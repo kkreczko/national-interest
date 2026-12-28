@@ -4,7 +4,7 @@ use ni_core::prelude::*;
 struct Q<'a> { st: &'a Stat, w: &'a World, d: &'a GameData, id: CountryId, sees: bool, all: bool, lang: &'a str, p: &'a Value }
 
 pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    const METHODS: [&str; 21] = ["routes", "arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "network"];
+    const METHODS: [&str; 22] = ["routes", "arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "upkeep", "network"];
     if !METHODS.contains(&method) { return None; }
     let d = ctx.data;
     let id = match pick(d, w, &params["country"]) { Ok(Some(c)) => c, Ok(None) => viewer.country.unwrap_or(CountryId(0)), Err(e) => return Some(Err(e)) };
@@ -14,7 +14,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
         "firms" => q.firms(), "firm" => q.firm(viewer), "trade" => q.trade(), "finance" => Ok(q.finance()), "shadow" => Ok(q.shadow()), "crypto" => Ok(q.crypto(viewer)),
         "housing" => Ok(q.housing()), "routes" => Ok(q.routes()),
         "arms" => Ok(crate::arms::view(d, w, q.c(), &|k| q.t(k))),
-        "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), _ => Ok(q.network()),
+        "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), "upkeep" => Ok(q.upkeep()), _ => Ok(q.network()),
     })
 }
 
@@ -463,6 +463,29 @@ impl Q<'_> {
             top.sort_by(|a, b| b.0.total_cmp(&a.0));
             json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "gdp": e.gdp_y, "share": e.gdp_y / total, "per_person_usd": e.gdp_y / c.econ.m.fx / r.pop.total().max(1e-9) * 1000.0, "unemployment": e.unemployment, "employed": e.employed, "transport": e.transport, "power": e.power, "digital": e.digital, "housing": e.housing, "damage": r.damage, "occupied_by": r.occupied_by.map(|o| self.entity(EntityRef::Country(o))), "seized": self.seized(r.id, &top), "industries": top.iter().take(5).map(|(v, i)| json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "workers": v})).collect::<Vec<_>>()})
         }).collect::<Vec<_>>()})
+    }
+    fn upkeep(&self) -> Value {
+        let c = self.c();
+        let u = &c.econ.x.upkeep;
+        if !u.ready { return Value::Null; }
+        let r = upkeep_rules(self.d);
+        let gdp = (c.econ.m.gdp_real / u.unit.max(1e-12)).max(1e-9);
+        let b = crate::upkeep::buys(r, bureau_rules(self.d), c);
+        let next = crate::upkeep::ahead(self.d, c);
+        let row = |a: &Built, k: usize| json!({"id": WORKS[k], "name": self.t(&format!("works.{}", WORKS[k])), "condition": a.condition(), "condition_start": a.start, "good": a.good, "fair": a.fair, "poor": a.poor(), "worth": a.stock / gdp, "backlog": a.backlog(r) / gdp, "broken": a.broken, "ahead": next[k]});
+        json!({
+            "works": (0..5).map(|k| row(&c.asset(k), k)).collect::<Vec<_>>(),
+            "regions": c.regions.iter().map(|z| json!({"id": EntityRef::Region(z.id), "name": self.name(EntityRef::Region(z.id)), "condition": z.econ.assets.iter().map(Built::condition).collect::<Vec<_>>(), "backlog": z.econ.assets.iter().map(|a| a.backlog(r)).sum::<f64>() / gdp, "dark_hours": u.dark(&z.econ.assets[GRID], r) * 8760.0, "damage": z.damage})).collect::<Vec<_>>(),
+            "need": u.bill / gdp, "paid": u.bought / gdp, "spent": u.paid / gdp, "built": u.built / gdp, "backlog": c.backlog(r) / gdp, "urgent": u.urgent / gdp, "dark_hours": c.darkness(r) * 8760.0, "dark_hours_start": u.dark0 * 8760.0, "freight": self.upkeep_freight(), "skill": b.skill, "honest": b.honest,
+            "share": c.policies[self.d.policy("upkeep_share").i()],
+            "breakdowns": u.list.iter().rev().take(12).map(|x| json!({"date": x.date, "region": EntityRef::Region(x.region), "name": self.name(EntityRef::Region(x.region)), "kind": WORKS[x.kind as usize], "kind_name": self.t(&format!("works.{}", WORKS[x.kind as usize])), "dead": x.dead, "hurt": x.hurt, "cost_usd": x.cost})).collect::<Vec<_>>(),
+            "breakdowns_year": u.list.iter().filter(|x| self.w.date.months_since(x.date) < 12).count(),
+        })
+    }
+    fn upkeep_freight(&self) -> f64 {
+        let c = self.c();
+        let (r, n) = (upkeep_rules(self.d), c.regions.len().max(1) as f64);
+        c.regions.iter().map(|z| hauled(&z.econ.assets, r)).sum::<f64>() / n / c.econ.x.upkeep.haul0.max(0.1)
     }
     fn network(&self) -> Value {
         let n = &self.w.network;

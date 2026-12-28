@@ -3383,6 +3383,7 @@
    "+region.eff"
   ],
   "levers": [
+   "policy:upkeep_share",
    "policy:spend_infrastructure",
    "action:economy.project?kind=digital"
   ]
@@ -3433,6 +3434,7 @@
    "+region.eff"
   ],
   "levers": [
+   "policy:upkeep_share",
    "policy:spend_infrastructure",
    "action:economy.project"
   ]
@@ -3447,6 +3449,7 @@
    "+region.eff"
   ],
   "levers": [
+   "policy:upkeep_share",
    "policy:spend_infrastructure",
    "action:economy.project"
   ]
@@ -7680,6 +7683,76 @@
    "policy:drink_driving",
    "policy:road_policing",
    "policy:vehicle_standards"
+  ]
+ },
+ "works.condition": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "item": "works.{}",
+  "affects": [
+   "+region.transport",
+   "+region.power",
+   "-works.breakdowns",
+   "+approval"
+  ],
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure"
+  ]
+ },
+ "works.backlog": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure"
+  ]
+ },
+ "works.paid": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "+works.condition",
+   "-works.backlog"
+  ],
+  "levers": [
+   "policy:upkeep_share",
+   "policy:spend_infrastructure",
+   "policy:open_tenders",
+   "policy:public_wages"
+  ]
+ },
+ "works.dark": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "levers": [
+   "policy:upkeep_share",
+   "action:economy.project"
+  ]
+ },
+ "works.breakdowns": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "economy",
+  "tab": "logistics",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "policy:upkeep_share"
   ]
  }
 }

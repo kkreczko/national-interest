@@ -592,7 +592,8 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     x.printed *= 0.95;
 }
 
-pub fn infrastructure(st: &Stat, c: &mut Country, frozen: bool) {
+pub fn infrastructure(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
+    let rules = upkeep_rules(d);
     let p = |k: usize| c.policies[k];
     let (infra, housing) = (p(st.p.spend_infrastructure), p(st.p.spend_housing));
     let real = crate::fiscal::paid(&c.econ.x) / (c.econ.price[st.id.construction] / c.econ.m.cpi).clamp(0.5, 2.0) * c.econ.x.fill[st.id.construction];
@@ -603,20 +604,19 @@ pub fn infrastructure(st: &Stat, c: &mut Country, frozen: bool) {
     for r in &mut c.regions {
         let e = &mut r.econ;
         if !frozen {
-            let wear = |now: f64, start: f64, bound: f64, fast: f64, slow: f64| { let goal = start.max(1.0) * (1.0 + bound * grow.min(0.0)); (goal - now) * if now > goal { fast } else { slow } };
-            let (road, line) = (wear(e.transport, e.quality[0], 0.8, 0.035, 0.01), wear(e.power, e.quality[1], 0.35, 0.03, 0.02));
-            e.transport += ((0.028 * grow.max(0.0) + road) / 12.0) * (1.0 - r.damage);
-            e.power += ((0.02 * grow.clamp(0.0, 1.0) + line) / 12.0) * (1.0 - r.damage);
             e.digital += (0.985 - e.digital).max(0.0) * (0.05 + 0.03 * grow.max(0.0)) / 12.0;
             e.housing += (0.4 * (build.clamp(0.3, 3.0).powf(0.5) - 1.0).clamp(-0.4, 0.5) + 4.0 * (housing - base.1) * real - 0.12 * e.home.strain.clamp(-0.5, 1.0) - 0.3 * (e.housing - 1.0)) / 24.0;
-            for (v, lo, hi) in [(&mut e.transport, 0.2, 2.0), (&mut e.power, 0.2, 2.0), (&mut e.housing, 0.3, 1.6)] { *v = v.clamp(lo, hi); }
+            e.housing = e.housing.clamp(0.3, 1.6);
         }
         let q = e.quality;
         let soft = |v: f64, v0: f64, k: f64| (v / v0.max(0.05)).clamp(0.3, 2.0).powf(k);
         e.eff = if r.occupied_by.is_some() { 0.0 } else { (1.0 - 0.8 * r.damage) / (1.0 - 0.8 * e.damage0) * soft(e.transport, q[0], 0.15) * soft(e.power, q[1], 0.1) * soft(e.digital, q[2], 0.06) * (1.0 - 0.12 * r.unrest.max(0.0).powi(2)) * (1.0 - e.cut) };
     }
     let n = c.regions.len().max(1) as f64;
-    c.econ.x.logistics = (n / c.regions.iter().map(|r| r.econ.transport / r.econ.quality[0].max(0.05)).sum::<f64>().max(1e-6)).clamp(0.6, 2.5).powf(0.5) * c.econ.x.logistics0;
+    let u = &c.econ.x.upkeep;
+    let dear: Vec<f64> = c.regions.iter().map(|r| if u.ready { hauled(&r.econ.assets, rules) / u.haul0.max(0.1) } else { 1.0 }).collect();
+    let reach = n / c.regions.iter().zip(&dear).map(|(r, k)| r.econ.transport / r.econ.quality[0].max(0.05) * k).sum::<f64>().max(1e-6);
+    c.econ.x.logistics = reach.clamp(0.6, 2.5).powf(0.5) * dear.iter().sum::<f64>() / n * c.econ.x.logistics0;
 }
 
 pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {

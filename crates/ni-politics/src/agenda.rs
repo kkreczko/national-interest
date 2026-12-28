@@ -17,6 +17,7 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
         "war" => &[("spend_military", 0.3)],
         "inequality" => &[("income_tax_high", 0.2), ("social_assistance", 0.25), ("wealth_tax", 0.15)],
         "energy" => &[("subsidy_energy", 0.3), ("spend_infrastructure", 0.2)],
+        "works" => &[("upkeep_share", 0.15), ("spend_infrastructure", 0.1)],
         _ => &[],
     }
 }
@@ -130,6 +131,9 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     let level = |k: &str| co.policy(data.policy(k));
     let [pay, office] = co.bureaus.need(br, level("public_wages"), level("spend_administration"));
     for (k, need, by) in [("public_wages", pay, br.agenda[3]), ("spend_administration", office, br.agenda[4])] { if need > br.agenda[2] { push(data.policy(k), by, Some(&("issue.officials".to_string(), need))); } }
+    let ur = upkeep_rules(data);
+    let worn = ("issue.works".to_string(), ur.agenda[0] * co.neglected()[0].max(0.0));
+    if worn.1 > ur.agenda[1] { let (k, by) = if level("upkeep_share") < ur.agenda[4] { ("upkeep_share", ur.agenda[2]) } else { ("spend_infrastructure", ur.agenda[3]) }; push(data.policy(k), by, Some(&worn)); }
     for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
     if tight > 0.1 {
         let deficit = ("issue.deficit".to_string(), tight);

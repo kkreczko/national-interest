@@ -65,7 +65,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         let loans = x.hh_loans;
         for r in &mut c.regions { if r.occupied_by.is_some() { continue; } for k in 0..10 { let g = &mut r.groups[k]; r.econ.plan[k] = flow * g.size / n / 4.0; g.debt = loans * g.size / n; } }
         state::spending(st, d, c, true);
-        state::infrastructure(st, c, true);
+        state::infrastructure(st, d, c, true);
     }
     const ROUNDS: usize = 9;
     let mut held: Vec<Vec<f64>> = vec![];
@@ -301,6 +301,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         if bal > 0.0 { ledger.retire(dealer, bal, Flow::Other); } else { ledger.issue(dealer, -bal, Flow::Other); }
         x.employed0 = regions.iter().map(|r| r.econ.employed).sum();
     }
+    crate::upkeep::begin(st, d, w);
 }
 
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
@@ -435,7 +436,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::fiscal::month(c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
-        state::infrastructure(st, c, false);
+        state::infrastructure(st, d, c, false);
         state::labor(st, d, c, e.date);
         crate::growth::revalue(c, e.world_price);
         openness(st, d, c, e.date);
@@ -459,7 +460,8 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::act::projects(st, w, ctx);
     crate::arms::month(st, d, w);
     prices(st, w);
-    net::expand(st, w);
+    crate::upkeep::month(st, d, w, ctx);
+    net::expand(w);
     crate::money::reforms(st, w);
     for c in &mut w.countries { state::reset(st, c); c.econ.x.price_prev.clone_from(&c.econ.price); }
 }

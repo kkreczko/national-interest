@@ -168,6 +168,8 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/politics/crises.json` | writing | thirteen scripts for the crisis staff with odds and effects chosen by hand | made for the game |
 | `data/politics/names.json` | writing | parts from which names of new parties are put together, and names that are refused | made for the game |
 | `data/state/desks.json` | data | `tools/build_state.py` (reproduces): how the bodies of a state differ in corruption, from the Enterprise Surveys, and people in public administration, from the Worldwide Bureaucracy Indicators; `filled` lists the gaps. See "Corruption and the civil service" below | World Bank, CC BY 4.0 |
+| `data/economy/upkeep_start.json` | data | `tools/build_upkeep.py` (reproduces): condition of roads, losses of the grid, safe water and hours without power at the five starts; `filled` lists the gaps. See "Upkeep of public works" below | World Bank, CC BY 4.0 |
+| `data/economy/upkeep_rules.json` | mixed | the numbers of wear, repair and breakdowns, each marked under `sources` | made for the game; facts from the sources below |
 | `data/state/rules.json` | estimate | the numbers of the mechanism of corruption and the civil service, each marked under `sources` | made for the game |
 | `data/society/culture.json` | estimate | `tools/gen_culture.py` (reproduces): views of 59 societies on four axes, by judgement; no survey was used | made for the game |
 | `data/society/faith.json`, `data/society/generations.json` | estimate | religious make-up, practice and tension; what generations lived through: from general knowledge, not compared with censuses or surveys | made for the game |
@@ -202,6 +204,15 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `korwin` | https://en.wikipedia.org/wiki/New_Hope_(Poland) |
 | `razem` | https://www.bankier.pl/wiadomosc/Program-wyborczy-Adriana-Zandberga-atomowa-Polska-8-proc-PKB-na-zdrowie-i-podatek-od-3-mieszkania-8941971.html, https://en.wikipedia.org/wiki/Partia_Razem |
 | `mem` | a picture passed around the net, "Mój plan na naprawę Polski"; its author is not established |
+
+## Upkeep of public works
+
+| Source | Address | Licence | Used for |
+|---|---|---|---|
+| World Bank, World Development Indicators: LP.LPI.INFR.XQ (Logistics Performance Index), EG.ELC.LOSS.ZS (source data: International Energy Agency), SH.H2O.SMDW.ZS (source data: WHO/UNICEF Joint Monitoring Programme) | https://api.worldbank.org/v2 | CC BY 4.0 in the metadata of each series, read on 28.12.2026; the terms of the International Energy Agency were not read | `roads`, `loss`, `water` in `data/economy/upkeep_start.json`; `loss` in the rules |
+| World Bank, Enterprise Surveys: IC.FRM.INFRA.IN2, IC.FRM.INFRA.IN3_C | https://api.worldbank.org/v2/sources/13 | CC BY 4.0 in the metadata of IN2 | `dark` in the start, and in the rules (240 surveys) |
+| World Bank, Road Deterioration in Developing Countries, report of October 1987 | https://documents1.worldbank.org/curated/en/108251468326159492/text/multi-page.txt | facts only | cost of driving by condition (table 2.1), three to five times the cost when repair comes late, five to eight years for a fair road; yardstick outside the model: 43 billion dollars of restoration for 12 billion of upkeep not done |
+| U.S. Bureau of Economic Analysis, BEA Depreciation Estimates | https://apps.bea.gov/national/pdf/BEA_depreciation_rates.pdf | public domain | service lives, rate of depreciation of highways |
 
 ## Licences of the World Bank series
 

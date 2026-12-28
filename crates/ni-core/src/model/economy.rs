@@ -78,6 +78,8 @@ pub struct RegionEcon {
     pub digital: f64,
     pub housing: f64,
     #[serde(default)]
+    pub assets: [super::Built; 5],
+    #[serde(default)]
     pub home: Home,
     #[serde(default)]
     pub demand: Vec<f64>,
@@ -360,6 +362,8 @@ pub struct EconX {
     pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, #[serde(default)] pub real_years: Vec<f64>, pub cpi_months: Vec<f64>, #[serde(default)] pub core_months: Vec<f64>, #[serde(default)] pub core_now: f64,
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,
+    #[serde(default)]
+    pub upkeep: super::Upkeep,
     pub quiet: Vec<(String, super::Date)>,
     pub homes: Homes,
     pub real_slow: f64,

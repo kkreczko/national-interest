@@ -29,6 +29,7 @@ pub mod state;
 pub mod tables;
 pub mod territory;
 pub mod trade;
+pub mod upkeep;
 pub mod view;
 pub mod week;
 
