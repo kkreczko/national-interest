@@ -6,6 +6,7 @@ static var _comma := RegEx.create_from_string("(?<=[0-9]),(?=[0-9])")
 
 func _init() -> void:
 	var line := get_line_edit()
+	line.expand_to_text_length = true
 	for c: Dictionary in line.text_submitted.get_connections():
 		var read: Callable = c.callable
 		line.text_submitted.disconnect(read)

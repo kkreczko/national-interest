@@ -183,7 +183,14 @@ func _build() -> Theme:
 	t.set_color("button_checked_color", "CheckButton", GREEN)
 	t.set_constant("arrow_margin", "OptionButton", 12)
 	t.set_constant("modulate_arrow", "OptionButton", 1)
+	for way in ["up", "down"]:
+		t.set_color(way + "_icon_modulate", "SpinBox", TEXT_DIM)
+		t.set_color(way + "_hover_icon_modulate", "SpinBox", TEXT)
+		t.set_color(way + "_pressed_icon_modulate", "SpinBox", RED)
+		t.set_color(way + "_disabled_icon_modulate", "SpinBox", Color(TEXT_DIM, 0.4))
 	for kind in ["LineEdit", "TextEdit"]:
+		t.set_color("font_uneditable_color", kind, TEXT_DIM)
+		t.set_color("font_readonly_color", kind, TEXT_DIM)
 		t.set_stylebox("normal", kind, plate("field", 10, 7, 8))
 		t.set_stylebox("read_only", kind, plate("field", 10, 7, 8))
 		t.set_stylebox("focus", kind, plate("field_focus", 10, 7, 8))
