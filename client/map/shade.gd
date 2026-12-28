@@ -22,7 +22,7 @@ func _plain(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("map_" + k, Color(Look.land[k]))
 	m.set_shader_parameter("map_lanes", float(Look.land.get("lanes", 0.4)))
 	m.set_shader_parameter("map_lakes", float(Look.land.get("lakes", 1.0)))
-	m.set_shader_parameter("map_most", float(Look.land.get("most", 0.0)))
+	m.set_shader_parameter("map_regions", float(Look.land.get("regions", 0.0)))
 	for k: String in ["fill", "band", "hills", "border_width", "within_width", "coast_width", "shelf", "river", "halo"]:
 		m.set_shader_parameter("map_" + k, float(Look.land[k]))
 

@@ -99,7 +99,7 @@ const TONES := {
 		"HOT": "1746a2", "TAB": "111111", "OVER": "ffffff", "SAID": "111111", "SAID_TEXT": "ffffff", "HEARD": "ffffff", "WARNED": "ffffff", "SHADE": "ffffffa0", "PALE": "ffffff",
 	},
 	"d": {
-		"INK": "f1e7d3", "PAPER": "17130f", "PAPER_DIM": "30281f", "DESK_DEEP": "17130f", "SEA": "1d3640", "SEA_DEEP": "1d3640",
+		"INK": "f1e7d3", "PAPER": "17130f", "PAPER_DIM": "30281f", "DESK_DEEP": "17130f", "SEA": "172a2d", "SEA_DEEP": "172a2d",
 		"TEXT": "f1e7d3", "TEXT_DIM": "c0b6a6", "SHEET": "231d18", "CARD": "30281f", "RULE": "7d7264", "EDGE": "00000000",
 		"RED": "ff9079", "GREEN": "b4e07f", "AMBER": "f1e7d3", "BLUE": "f1e7d3",
 		"NIGHT": "231d18", "NIGHT_RULE": "463b2f", "IVORY": "f1e7d3", "IVORY_DIM": "c0b6a6", "BRASS": "f1e7d3", "BRIGHT_RED": "ff9079", "BRIGHT_GREEN": "b4e07f",
@@ -223,7 +223,7 @@ const FORMS := {
 	"a": {"section": 2.0, "bars": "scale", "bar": 11, "across": 1.0, "medal": "edge", "grid": 1.0, "head": 0.0, "faces": "cfd5db", "link": 0, "stat": 124.0},
 	"b": {"section": 0.0, "bars": "solid", "bar": 9, "across": 0.92, "medal": "tab", "grid": 0.0, "head": 0.0, "faces": "565656", "link": 1, "stat": 102.0},
 	"c": {"section": 5.0, "bars": "units", "bar": 15, "across": 1.03, "medal": "domain", "grid": 0.0, "head": 62.0, "faces": "c3c8cc", "link": 0, "stat": 125.0},
-	"d": {"section": 3.0, "bars": "ticks", "bar": 13, "across": 1.0, "medal": "domain", "grid": 0.0, "head": 0.0, "faces": "463b2f", "link": 1, "stat": 118.0},
+	"d": {"section": 3.0, "bars": "ticks", "bar": 13, "across": 1.0, "medal": "domain", "grid": 0.0, "head": 0.0, "faces": "463b2f", "scales": [0.75, 0.83334, 1.0], "usual": 1, "link": 1, "stat": 118.0},
 }
 
 const SERIES := {
@@ -295,7 +295,8 @@ const MAPS := {
 	},
 	"d": {
 		"glyphs": "glyphs_d", "glyph_rows": 1168, "land": "463b2f", "border": "f1e7d3", "within": "17130f", "coast": "f1e7d3", "mark": "f1e7d3",
-		"fill": 1.0, "band": 0.0, "hills": 0.0, "border_width": 1.0, "within_width": 0.5, "coast_width": 1.0, "shelf": 0.0, "loose": 0.04, "swell": 1.0, "most": 32.0, "lanes": 0.0, "lakes": 0.0, "river": 0.3, "halo": 0.0, "calm": [0.94, 0.28, 0.64, 0.68],
+		"fill": 1.0, "band": 0.0, "hills": 0.0, "border_width": 1.0, "within_width": 0.5, "coast_width": 1.0, "shelf": 0.0, "loose": 0.04, "swell": 1.0, "most": 32.0, "lanes": 0.0, "lakes": 0.0, "river": 0.3, "halo": 0.0, "regions": 235.0,
+		"inks": ["7e4238", "7d583a", "605f3c", "47593f", "4a5865", "5f4356", "365953"], "mine": ["a23c2b", "965624", "6c6724", "3f7038", "3b6590", "84406f", "1d7067"],
 	},
 }
 

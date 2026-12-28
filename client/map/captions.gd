@@ -14,6 +14,13 @@ var _picked_for := -1.0
 var _widths := {}
 var blocked: Array[Rect2] = []
 var _clear := Rect2()
+var _pins: Array[Rect2] = []
+var _strays: Array = []
+const STRAY := 26
+const STRAY_FROM := 900.0
+const SMALL := 2.0e5
+const SMALL_FROM := 190.0
+const SIDES := [0, 1, 3, 2, 4, 5, 6, 7]
 
 func setup(store: RefCounted, rig: Camera3D, names: Node) -> void:
 	_store = store
@@ -36,8 +43,10 @@ func reset() -> void:
 
 func step(dt: float, moved: bool) -> void:
 	_wait -= dt
-	if (moved or _clear != Game.clear) and _wait <= 0.0:
+	var turned := _clear != Game.clear or Look.look == "d" and _pins != blocked
+	if (moved or turned) and _wait <= 0.0:
 		_clear = Game.clear
+		_pins = blocked
 		_wait = 0.09
 		_choose()
 	var alive := false
@@ -48,7 +57,7 @@ func step(dt: float, moved: bool) -> void:
 		alive = alive or before != s[0]
 		if s[0] <= 0.0 and not s[1]:
 			_shown.erase(i)
-	if moved or alive:
+	if moved or alive or turned and Look.look == "d":
 		queue_redraw()
 
 func point(p: Vector2) -> Vector2:
@@ -71,21 +80,33 @@ func _choose() -> void:
 	var soft: Array[Rect2] = []
 	var ratio: float = size.y / maxf(get_window().size.y, 1.0) / _rig.pixel
 	var mid: Vector2 = _rig.focus
+	var seen := {}
 	for f: Array in _names.frames:
 		var spot: Vector2 = f[0]
 		if absf(spot.y - mid.y) > half.y:
 			continue
 		var em: float = f[1] * ratio
-		if em > 13.0 and em < 90.0 and (f[4] == 0.0 or em * f[4] / f[1] > size.y * 0.1) and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
+		if Look.land.has("regions") and f[4] > 0.0 and span > float(Look.land.regions):
+			continue
+		if em > (9.0 if Look.land.has("regions") else 13.0) and em < (900.0 if Look.land.has("regions") else 90.0) and (f[4] == 0.0 or Look.land.has("regions") or em * f[4] / f[1] > size.y * 0.1) and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)
 			if Game.clear.has_area() and Look.land.has("most"):
-				var small := minf(1.0, Look.land.most * size.y / 900.0 / em) if f[4] == 0.0 else 1.0
+				var small := minf(1.0, Look.land.most * (1.0 if f[4] == 0.0 else 0.62) / em)
 				box *= small
 				var room := Game.clear.grow(-12.0)
-				c = c.clamp(room.position + box, (room.end - box).max(room.position + box))
+				var into := c.clamp(room.position + box, (room.end - box).max(room.position + box))
+				if f[4] == 0.0:
+					var way: Variant = _slide(f, ratio)
+					if way == null:
+						continue
+					seen[f[5]] = true
+					into = c + way
+				c = into
 			soft.append(Rect2(c - box, box * 2.0))
+	if Look.look == "d":
+		_gather(seen, soft, ratio)
 	var count := 0
 	for i: int in _picked:
 		var c: Array = _cities[i]
@@ -100,21 +121,19 @@ func _choose() -> void:
 		var fs := _size(c)
 		var w := _wide(i, c, fs)
 		var old: int = _shown[i][2] if _shown.has(i) else -1
+		if Look.look == "d":
+			_place(i, c, at, w, fs, soft, ratio)
+			continue
 		var best := -1
 		for pass_i in 2:
 			for k: int in ([old, 0, 1, 2, 3] if old >= 0 else [0, 1, 2, 3]):
 				var r := _box(at, w, fs, k, c)
-				if k == 2 and c[6] > 0 and Look.look == "d":
-					continue
 				if _free(r, _boxes) and (pass_i == 1 or _free(r, soft)):
 					best = k
 					break
 			if best >= 0 or (c[3] < 3.0e5 and c[6] == 0):
 				break
-			if Look.look == "d":
-				best = _least(at, w, fs, c, soft)
-				break
-		if best < 0 or Game.clear.has_area() and not Game.clear.encloses(_box(at, w, fs, best, c)):
+		if best < 0:
 			continue
 		_boxes.append(_box(at, w, fs, best, c).grow(2.0))
 		if _shown.has(i):
@@ -126,20 +145,100 @@ func _choose() -> void:
 		if count > 80 * _rig.breadth():
 			break
 
-func _least(at: Vector2, w: float, fs: int, c: Array, soft: Array[Rect2]) -> int:
-	var best := -1
-	var low := INF
-	for k: int in ([0, 1, 3] if c[6] > 0 else [0, 1, 2, 3]):
-		var r := _box(at, w, fs, k, c)
-		if not _free(r, _boxes):
+func _whose(at: Vector2, home: Vector2, ratio: float) -> int:
+	var land: int = _store.pick(_rig.focus + (at - home) / ratio)
+	return _store.owner_of[land] if land >= 0 else -1
+
+func _wing(r: Rect2) -> bool:
+	var z := Screen.zone()
+	return r.end.x < z.position.x or r.position.x > z.end.x
+
+func _slide(f: Array, ratio: float) -> Variant:
+	var spot: Vector2 = f[0]
+	var x: float = spot.x + 8192.0 * roundf((_rig.focus.x - spot.x) / 8192.0)
+	var eye: Vector3 = _rig.global_position
+	var near := eye.distance_to(Vector3(_rig.focus.x, 0.0, _rig.focus.y)) / eye.distance_to(Vector3(x, 0.0, spot.y))
+	var scale := minf(ratio * near, Look.land.most / f[7])
+	var half: Vector2 = f[6] * scale
+	var edge := 14.0 * size.y / maxf(get_window().size.y, 1.0)
+	var low: Vector2 = Game.clear.position + half + Vector2(edge, edge)
+	var high: Vector2 = Game.clear.end - half - Vector2(edge, edge)
+	var on: Vector2 = _rig.unproject_position(Vector3(x, 0.0, spot.y))
+	if _wing(Rect2(on - half, half * 2.0).grow(edge)):
+		return Vector2.ZERO
+	var off := on.clamp(low, high.max(low)) - on
+	if low.x > high.x or maxf(absf(off.x) / half.x, absf(off.y) / maxf(half.y, half.x * 0.4)) > 0.9:
+		return null
+	return off
+
+func _gather(seen: Dictionary, soft: Array[Rect2], ratio: float) -> void:
+	_strays = []
+	var room := Game.clear.grow(-20.0)
+	if room.size.x < 80.0 or room.size.y < 80.0 or _rig.span > STRAY_FROM:
+		return
+	var home := point(_rig.focus)
+	var best := {}
+	for y in range(int(room.position.y + 14.0), int(room.end.y - 10.0), 26):
+		var held := -2
+		var from := room.position.x
+		for x in range(int(room.position.x), int(room.end.x) + 22, 22):
+			var who := -1
+			if x <= room.end.x and not Game.veil.grow(8.0).has_point(Vector2(x, y)):
+				who = _whose(Vector2(x, y - 12.0), home, ratio)
+				if who >= 0 and who != _whose(Vector2(x, y + 12.0), home, ratio):
+					who = -1
+			if who == held:
+				continue
+			var long := x - 22.0 - from
+			if held >= 0 and not seen.has(held) and long > best.get(held, [0.0])[0]:
+				best[held] = [long, Vector2(from + long * 0.5, y)]
+			held = who
+			from = x
+	for who: int in best:
+		var name: String = _store.country_name(who)
+		var w := Look.ui_medium.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, STRAY).x
+		if w + 24.0 > best[who][0]:
 			continue
-		var over := 0.0
+		var at: Vector2 = best[who][1]
+		var spot: Vector2 = _rig.focus + (at - home) / ratio
+		for k in 3:
+			spot += (at - point(spot)) / ratio
+		_strays.append([name, spot, w])
+		soft.append(Rect2(at - Vector2(w * 0.5, STRAY * 0.45), Vector2(w, STRAY * 0.9)))
+
+func _place(i: int, c: Array, at: Vector2, w: float, fs: int, soft: Array[Rect2], ratio: float) -> void:
+	if c[3] < SMALL and _rig.span > SMALL_FROM:
+		return
+	var dot := Rect2(at - Vector2(7, 7), Vector2(14, 14))
+	var home: int = _store.pick(Vector2(c[4], c[5]))
+	var held: int = _store.owner_of[home] if home >= 0 else -1
+	var old: int = _shown[i][2] if _shown.has(i) else -1
+	var best := -1
+	var least := 0.9 if c[6] > 0 else 0.45
+	for k: int in SIDES:
+		var r := _box(at, w, fs, k, c)
+		if not _free(r.grow(1.0), _boxes) or Game.clear.has_area() and not Game.clear.encloses(r.grow(4.0)) and not _wing(r.grow(4.0)) or Game.veil.intersects(r):
+			continue
+		var bad := 0.0 if k == old else 0.05 + 0.02 * k
 		for b in soft:
-			over += b.intersection(r).get_area()
-		if over < low:
-			low = over
+			bad += 2.0 * b.intersection(r).get_area() / r.get_area()
+		for n in 7:
+			var off := Vector2(r.position.x + r.size.x * n / 6.0, r.get_center().y) - at
+			var land: int = _store.pick(Vector2(c[4], c[5]) + off / ratio)
+			if (_store.owner_of[land] if land >= 0 else -1) != held:
+				bad += 0.055
+		if bad < least:
+			least = bad
 			best = k
-	return best
+	if best < 0:
+		return
+	_boxes.append(_box(at, w, fs, best, c).grow(3.0))
+	_boxes.append(dot)
+	if _shown.has(i):
+		_shown[i][1] = true
+		_shown[i][2] = best
+	else:
+		_shown[i] = [0.0, true, best]
 
 func _wide(i: int, c: Array, fs: int) -> float:
 	var key := i * 64 + fs
@@ -173,9 +272,19 @@ func _box(at: Vector2, w: float, fs: int, k: int, c: Array) -> Rect2:
 			return Rect2(at.x - d - w, at.y - h * 0.5, w, h)
 		2:
 			return Rect2(at.x - w * 0.5, at.y - d - h, w, h)
+		4:
+			return Rect2(at.x + d * 0.6, at.y + d * 0.6, w, h)
+		5:
+			return Rect2(at.x + d * 0.6, at.y - d * 0.6 - h, w, h)
+		6:
+			return Rect2(at.x - d * 0.6 - w, at.y + d * 0.6, w, h)
+		7:
+			return Rect2(at.x - d * 0.6 - w, at.y - d * 0.6 - h, w, h)
 	return Rect2(at.x - w * 0.5, at.y + d, w, h)
 
 func _draw() -> void:
+	for x: Array in _strays:
+		draw_string(Look.ui_medium, (point(x[1]) + Vector2(-x[2] * 0.5, STRAY * 0.33)).round(), x[0], HORIZONTAL_ALIGNMENT_LEFT, -1, STRAY, Color(Look.INK, 0.94))
 	var near: bool = _rig.span < 60.0
 	for i: int in _shown:
 		var s: Array = _shown[i]
@@ -195,5 +304,5 @@ func _draw() -> void:
 				draw_circle(at, d + 3.2, Color(Look.INK, a), false, 1.3, true)
 				draw_circle(at, d * 0.45, Color(Look.PAPER, a), true, -1.0, true)
 		var base := Vector2(r.position.x, r.position.y + fs * 0.82).round()
-		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3 if Look.look == "d" else 6, Color(Look.PAPER, a * 0.82))
+		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5 if Look.look == "d" else 6, Color(Look.PAPER, a * (0.95 if Look.look == "d" else 0.82)))
 		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Look.INK, a))
