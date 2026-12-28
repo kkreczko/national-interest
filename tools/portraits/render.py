@@ -533,6 +533,21 @@ def under_jacket(p):
     return p - away * (0.055 * soft(np.abs(p[:, 0]), 0.30, 0.55))[:, None] - np.array([0.0, 0.05, 0.0]) * soft(np.abs(p[:, 0]), 0.45, 0.8)[:, None]
 
 
+def round_neck(v, gap=0.025):
+    faces = [f for f, g in zip(human.base()[2], human.base()[4]) if g == "body"]
+    tree = BVHTree.FromPolygons(v.tolist(), faces)
+
+    def out(p):
+        p = p.copy()
+        for i in np.nonzero(p[:, 1] > 5.4)[0]:
+            co, n, _, _ = tree.find_nearest(Vector(p[i]))
+            if co is not None and -0.3 < (Vector(p[i]) - co) @ n < gap:
+                p[i] = co + n * gap
+        return p
+
+    return out
+
+
 def dressed(spec, v, keep, real):
     worn = [{"name": name, "tint": spec.get("cloth"), "dye": spec.get("dye")} for name in spec["clothes"]]
     if real and spec["male"] < 0.5:
@@ -552,9 +567,9 @@ def dressed(spec, v, keep, real):
         worn = [{"name": look["suit"], "without": tie, "dye": spec["dye"]}]
         if not plain:
             worn.append({"name": look["suit"], "only": tie, "tint": tuple(r.choice(w["ties"]))})
-    rest = human.base()[0]
+    rest, around = human.base()[0], round_neck(v) if real else None
     for x in worn:
-        o, f = fitted("clothes", x["name"], v, "cloth", x.get("tint"), 0.85, relief=0.2, range_=(0.0, 1.0, 0.35, 1.25) if real and x.get("tint") else (0.0, 0.55, 0.35, 1.9), thread=real, without=x.get("without", ()), only=x.get("only", ()), turned=under_jacket if x.get("under") else None)
+        o, f = fitted("clothes", x["name"], v, "cloth", x.get("tint"), 0.85, relief=0.2, range_=(0.0, 1.0, 0.35, 1.25) if real and x.get("tint") else (0.0, 0.55, 0.35, 1.9), thread=real, without=x.get("without", ()), only=x.get("only", ()), turned=under_jacket if x.get("under") else around)
         if x.get("dye"):
             hue, sat, val = x["dye"]
             recolor(o.data.materials[0], hue, min(sat, 0.28), val)
