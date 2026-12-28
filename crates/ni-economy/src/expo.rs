@@ -139,11 +139,21 @@ pub fn exposure(st: &Stat, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]
             op => measure(&mut s, op),
         }
     }
+    fortunes(&mut s, ops, now[st.p.wealth_tax]);
     s.out.sort_by(|a, b| b.magnitude.abs().total_cmp(&a.magnitude.abs()));
     s.out.truncate(60);
     s.out
 }
 
+fn fortunes(s: &mut Sum, ops: &[LawOp], rate: f64) {
+    let (t, c) = (&s.st.tails, s.c);
+    let (y, old) = (c.econ.m.gdp, c.policies[s.st.p.wealth_tax]);
+    let people: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
+    let (was, new) = (t.wealth_floor(c, y, people), t.wealth_planned(c, y, people, ops));
+    let money = t.wealth_yield(y, people, rate, new) - t.wealth_yield(y, people, old, was);
+    if money.abs() < 1e-9 { return; }
+    s.few(t.wealth(y, people, if rate > 0.0 { new } else { was }), people, -money * c.econ.x.tax_effort, "why.taxes");
+}
 fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
     let (st, d, c) = (s.st, s.d, s.c);
     let q = &st.p;
@@ -188,11 +198,6 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         s.group(1, -(new[p].powi(2) - old[p].powi(2)) * base * 0.0004, "why.audit");
     } else if p == q.property_tax {
         s.groups(|k| RICH[k], -dv * y * 2.2 * x.tax_effort, "why.taxes");
-    } else if p == q.wealth_tax {
-        let t = &st.tails;
-        let people: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum();
-        let base = t.wealth(y, people, t.wealth_floor(c, y, people));
-        s.few(base, people, -dv * base.money * (1.0 - t.wealth_lost(new[p])) * x.tax_effort, "why.taxes");
     } else if p == q.capital_gains_tax {
         s.groups(|k| [0.05, 0.0, 0.0, 0.8, 1.2, 0.1, 2.6, 0.0, 0.4, 0.0][k], -dv * year(Flow::Dividend) * 0.5, "why.taxes");
     } else if p == q.bank_levy || p == q.bank_capital {
