@@ -425,6 +425,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::lanes::collect(w);
     crate::havoc::month(st, d, w);
     let late = crate::credit::month(w);
+    let fuels = crate::carbon::open(st, d, w);
     let origins = w.market.origins.clone();
     let minds = &w.minds;
     let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
@@ -450,6 +451,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         adapt(st, d, c);
         firms::entry(st, d, c, &names, &mut out, &mut rng);
         crate::housing::habits(st, d, c);
+        crate::fleet::month(st, d, c, &fuels, e.date, &mut out);
         state::plans(c);
         let recent = state::recent_gdp(c);
         let x = &mut c.econ.x;
@@ -463,6 +465,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     for (i, n) in late { outs[i].notes.push(n); }
     settle(st, w, ctx.data, &e, &outs, false);
     crate::effects::publish(w, outs);
+    crate::fleet::world(d, w);
     shadow::world(st, w, ctx);
     crate::act::projects(st, w, ctx);
     crate::arms::month(st, d, w);

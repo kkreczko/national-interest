@@ -1,0 +1,37 @@
+{
+"coal": 94.6,
+"gas": 56.1,
+"oil": 73.3,
+"stored": [
+0.75,
+0.5
+],
+"cement": {
+"2000": 685.0,
+"2008": 1121.9,
+"2014": 1436.6,
+"2022": 1655.5,
+"2027": 1489.7
+},
+"flaring": {
+"2000": 328.4,
+"2008": 342.1,
+"2014": 412.1,
+"2022": 423.7,
+"2027": 448.5
+},
+"sources": {
+"physical": {
+"coal": "IPCC 2006 guidelines, bituminous coal, kg of carbon dioxide a GJ",
+"gas": "the same, natural gas",
+"oil": "the same, crude oil"
+},
+"read": {
+"cement": "Global Carbon Budget by way of Our World in Data, Mt a year before the start, 2024 for 2027",
+"flaring": "the same"
+},
+"estimate": {
+"stored": "part of the oil and of the gas taken by petrochemicals that stays in the product"
+}
+}
+}

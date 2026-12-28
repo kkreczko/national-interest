@@ -1,5 +1,6 @@
 use crate::stat::*;
 use ni_core::{model::climate::*, prelude::*, rayon::prelude::*};
+use std::collections::BTreeMap;
 
 const TRACKS: usize = 40;
 
@@ -75,19 +76,21 @@ pub fn effects(st: &Stat, w: &World, now: &[Weather], month: u32) -> Vec<Effects
     out
 }
 
-pub fn fuels(w: &World, d: &GameData) -> [f64; 3] {
-    let g = ["coal", "crude_oil", "natural_gas"].map(|k| d.good(k).i());
-    g.map(|g| w.countries.iter().map(|c| c.econ.x.book.made.get(g).copied().unwrap_or(0.0)).sum())
+pub fn table(d: &GameData) -> &'static Warming { d.table(|d| serde_json::from_value(d.extra("climate/warming.json").expect("missing data/climate/warming.json")).expect("bad file data/climate/warming.json")) }
+#[derive(serde::Deserialize)]
+pub struct Warming { pub per_1000_gt: f64, pub other: f64, pub norm: f64, pub start: BTreeMap<String, f64>, pub land: BTreeMap<String, f64> }
+impl Warming {
+    fn at(d: &GameData, v: &BTreeMap<String, f64>) -> f64 { v.get(&d.start.to_string()).or(v.values().last()).copied().unwrap_or(0.0) }
+    pub fn now(&self, d: &GameData) -> f64 { Self::at(d, &self.start) }
+    pub fn land(&self, d: &GameData) -> f64 { Self::at(d, &self.land) }
 }
 
-pub const CARBON: [f64; 3] = [15.6, 12.4, 7.9];
-pub const DEFAULT_CARBON: f64 = 38.0;
 pub fn emissions(w: &mut World, d: &GameData) {
-    let now = fuels(w, d);
+    let t = table(d);
+    let burnt: f64 = w.countries.iter().filter(|c| c.alive()).map(|c| c.econ.x.burn.iter().sum::<f64>()).sum::<f64>() / 1000.0;
     let c = &mut w.climate;
-    if c.fuel0.iter().any(|x| *x <= 0.0) && now.iter().all(|x| *x > 0.0) { c.fuel0 = now; }
-    let year = if c.fuel0.iter().all(|x| *x > 0.0) { 2.0 + (0..3).map(|k| CARBON[k] * (now[k] / c.fuel0[k]).clamp(0.0, 3.0)).sum::<f64>() } else { DEFAULT_CARBON };
-    c.emissions += (year - c.emissions) * if c.emissions > 0.0 { 0.2 } else { 1.0 };
-    c.emitted += c.emissions / 12.0;
-    c.warming += (c.emissions * 0.00045 + 0.006) / 12.0;
+    if burnt > 0.0 { c.emissions = burnt; }
+    let year = c.emissions + t.land(d);
+    c.emitted += year / 12.0;
+    c.warming += (year * t.per_1000_gt / 1000.0 + t.other) / 12.0;
 }

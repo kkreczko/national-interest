@@ -120,7 +120,7 @@ pub struct Climate {
     pub now: Vec<Weather>, pub next: Vec<Weather>,
     pub effects: Vec<Effects>,
     pub past: Vec<Vec<[f32; 4]>>,
-    pub warming: f64, pub emissions: f64, pub emitted: f64, pub fuel0: [f64; 3],
+    pub warming: f64, pub emissions: f64, pub emitted: f64,
     pub quake: Vec<Hazard>, pub wear: Vec<Hazard>, pub germs: Vec<Hazard>,
     pub works: Vec<Works>, pub care: Vec<Care>,
     pub disasters: Vec<Disaster>,

@@ -3,8 +3,9 @@ use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default)]
-pub struct Act { want: Vec<(usize, f64)>, run: Vec<(Option<usize>, f64)>, crew: Vec<(Option<usize>, f64)>, fat: Vec<(Option<usize>, f64)>, uses: Vec<(Option<usize>, usize, f64)>, labor: f64, top: f64, vacancy: f64, undeclared: f64, more: [f64; 5], slow: f64, place: BTreeMap<String, f64> }
+pub struct Act { want: Vec<(usize, f64)>, run: Vec<(Option<usize>, f64)>, crew: Vec<(Option<usize>, f64)>, fat: Vec<(Option<usize>, f64)>, uses: Vec<(Option<usize>, usize, f64)>, labor: f64, top: f64, vacancy: f64, undeclared: f64, more: [f64; 5], slow: f64, place: BTreeMap<String, f64>, machine: [f64; 4] }
 
+pub const MACHINES: [&str; 4] = ["car", "coal_stove", "gas_boiler", "lorry"];
 pub const MORE: [&str; 5] = ["wary", "heirs", "staff", "home", "shell"];
 
 #[derive(Clone, Debug, Default)]
@@ -20,7 +21,7 @@ impl Table {
             let side = |key: &str| list(a, key).into_iter().filter_map(|(k, v)| industry(&k).map(|i| (i, v))).collect::<Vec<_>>();
             let one = |key: &str| a[key].as_f64().unwrap_or(0.0);
             let uses = a["use"].as_object().map_or(vec![], |o| o.iter().filter_map(|(k, v)| industry(k).map(|i| (i, v))).flat_map(|(i, v)| v.as_object().map_or(vec![], |q| q.iter().filter_map(|(g, x)| good(g).map(|g| (i, g, x.as_f64().unwrap_or(0.0)))).collect::<Vec<_>>())).collect());
-            Act { want: list(a, "want").into_iter().filter_map(|(k, v)| good(&k).map(|g| (g, v))).collect(), run: side("run"), crew: side("crew"), fat: side("fat"), uses, labor: one("labor"), top: one("top"), vacancy: one("vacancy"), undeclared: one("undeclared"), more: MORE.map(one), slow: one("slow"), place: list(a, "place").into_iter().collect() }
+            Act { want: list(a, "want").into_iter().filter_map(|(k, v)| good(&k).map(|g| (g, v))).collect(), run: side("run"), crew: side("crew"), fat: side("fat"), uses, labor: one("labor"), top: one("top"), vacancy: one("vacancy"), undeclared: one("undeclared"), more: MORE.map(one), slow: one("slow"), place: list(a, "place").into_iter().collect(), machine: MACHINES.map(|k| a["machine"][k].as_f64().unwrap_or(0.0)) }
         };
         let part = |k: &str| v[k].as_object().map_or(BTreeMap::new(), |o| o.iter().map(|(k, a)| (k.clone(), act(a))).collect());
         Table { ban: part("ban"), limit: part("limit"), levy: part("levy") }
@@ -29,10 +30,10 @@ impl Table {
 }
 
 #[derive(Clone, Debug)]
-pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub active: bool }
+pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub machine: [f64; 4], pub active: bool }
 
 impl Law {
-    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, active: false } }
+    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, machine: [0.0; 4], active: false } }
     fn add(&mut self, st: &Stat, a: &Act, k: f64) {
         for (g, v) in &a.want { self.want[*g] *= (1.0 + v * k).max(0.02); }
         let public = |i: usize| st.public.contains(&i);
@@ -46,6 +47,7 @@ impl Law {
         self.vacancy += a.vacancy * k;
         self.undeclared += a.undeclared * k;
         for (v, x) in [&mut self.wary, &mut self.heirs, &mut self.staff, &mut self.home, &mut self.shell].into_iter().zip(a.more) { *v = (*v + x * k).clamp(0.0, 1.0); }
+        for (v, x) in self.machine.iter_mut().zip(a.machine) { *v = 1.0 - (1.0 - *v) * (1.0 - x * k).clamp(0.0, 1.0); }
         self.active = true;
     }
 }

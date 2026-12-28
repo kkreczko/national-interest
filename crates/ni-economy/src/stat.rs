@@ -64,7 +64,7 @@ pols!(income_tax_low, income_tax_mid, income_tax_high, social_contributions, cor
     audit_large, audit_small, tariff_general, export_controls, capital_controls, foreign_ownership, pension_level, retirement_age, unemployment_benefit, child_benefit, social_assistance, minimum_wage, labor_protection, union_rights, working_week, public_wages,
     spend_education, spend_health, spend_infrastructure, spend_research, spend_military, spend_police, spend_intelligence, spend_administration, spend_culture, spend_housing, spend_foreign_aid,
     subsidy_farming, subsidy_energy, subsidy_industry, subsidy_hightech, subsidy_renewables, business_regulation, environment_regulation, antitrust, nuclear_power, crypto_policy, bank_capital, cb_independence, inflation_target, deposit_guarantee, fx_intervention, down_payment, debt_service_limit, down_payment_guarantee, mortgage_subsidy, vacancy_tax, reserve_requirement, export_conversion, digital_currency,
-    drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
+    drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense, support_electric_cars, support_heat_pumps);
 
 #[derive(Clone, Copy, serde::Deserialize)]
 pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }

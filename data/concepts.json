@@ -3061,6 +3061,83 @@
    "action:economy.project"
   ]
  },
+ "power.emissions": {
+  "kind": "metric",
+  "unit": "megatonnes",
+  "panel": "economy",
+  "tab": "energy",
+  "good": -1,
+  "levers": [
+   "policy:carbon_tax",
+   "policy:subsidy_renewables",
+   "policy:support_electric_cars",
+   "policy:support_heat_pumps",
+   "policy:excise_fuel"
+  ],
+  "affects": [
+   "+power.world_emissions"
+  ]
+ },
+ "power.world_emissions": {
+  "kind": "metric",
+  "unit": "gigatonnes",
+  "panel": "economy",
+  "tab": "energy",
+  "good": -1,
+  "affects": [
+   "+power.warming"
+  ]
+ },
+ "power.warming": {
+  "kind": "metric",
+  "unit": "degrees",
+  "panel": "economy",
+  "tab": "energy",
+  "good": -1
+ },
+ "power.electric_cars": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "policy:support_electric_cars",
+   "policy:excise_fuel",
+   "policy:carbon_tax"
+  ],
+  "affects": [
+   "-power.emissions",
+   "+power.demand"
+  ]
+ },
+ "power.heat_pumps": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "policy:support_heat_pumps",
+   "policy:carbon_tax"
+  ],
+  "affects": [
+   "-power.emissions",
+   "-power.gas_demand",
+   "+power.demand"
+  ]
+ },
+ "power.lorries": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "policy:excise_fuel",
+   "policy:carbon_tax"
+  ],
+  "affects": [
+   "-power.emissions"
+  ]
+ },
  "price_cap": {
   "kind": "term",
   "panel": "economy",

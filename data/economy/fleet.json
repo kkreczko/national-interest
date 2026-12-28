@@ -1,0 +1,828 @@
+{
+"car": {
+"most": 850,
+"shape": 5.897,
+"bend": 0.064,
+"slow": 0.09,
+"scrap": 0.06,
+"distance": 13000,
+"burn": 0.65,
+"draw": 0.19,
+"price": 30000,
+"engine": 4500,
+"pack": 55,
+"pack_at": 150,
+"pack_bend": 0.4,
+"pack_span": [
+20,
+60
+],
+"years": 6,
+"cheap": 0.3,
+"cheap_at": 40000,
+"cheap_span": [
+0.4,
+1.2
+]
+},
+"lorry": {
+"scrap": 0.08,
+"distance": 80000,
+"burn": 3.2,
+"draw": 1.3,
+"price": 130000,
+"engine": 15000,
+"pack": 450,
+"years": 3,
+"base": -4.0
+},
+"heat": {
+"life": 18,
+"need": 12000,
+"boiler": 0.9,
+"cop": 3.0,
+"price": [
+4500,
+9000
+],
+"years": 8,
+"grown": 0.3,
+"leave_coal": 20000,
+"pumps": 0.08,
+"sold": 0.1,
+"known": {
+"NOR": 0.6,
+"SWE": 0.42,
+"FIN": 0.42
+}
+},
+"choice": {
+"base": -2.2,
+"slope": 11.4,
+"pace": 0.6,
+"seed": 0.0005,
+"room": 1.5,
+"most": 0.985,
+"net": 0.25
+},
+"thrift": {
+"pace": 0.01,
+"price": 0.3,
+"plant": 0.016,
+"life": 14
+},
+"answer": {
+"motor": 0.29,
+"gas": 0.18,
+"coal": 0.18
+},
+"ban": {
+"wait": 0.4,
+"sweep": 0.9
+},
+"cells": {
+"add": 2.3,
+"most": 0.35,
+"spare": 0.5,
+"ahead": 0.5
+},
+"pack": {
+"floor": 45,
+"learning": 0.32,
+"yearly": 0.107,
+"portable_growth": 0.25,
+"portable_most": 150,
+"start": {
+"2000": {
+"cost": 4000,
+"made": 10,
+"portable": 2
+},
+"2008": {
+"cost": 1415,
+"made": 120,
+"portable": 16
+},
+"2014": {
+"cost": 537,
+"made": 400,
+"portable": 45
+},
+"2022": {
+"cost": 153,
+"made": 2400,
+"portable": 120
+},
+"2027": {
+"cost": 125,
+"made": 8500,
+"portable": 150
+}
+}
+},
+"dollar": {
+"2000": 0.565,
+"2008": 0.707,
+"2014": 0.777,
+"2022": 0.96,
+"2027": 1.08
+},
+"start": {
+"2000": {
+"rest": [
+0,
+0
+],
+"known": {}
+},
+"2008": {
+"rest": [
+0,
+0
+],
+"known": {}
+},
+"2014": {
+"rest": [
+0,
+0
+],
+"known": {
+"AUS": [
+0.00033,
+5e-05
+],
+"AUT": [
+0.002,
+0.00053
+],
+"BEL": [
+0.0011,
+0.00033
+],
+"BRA": [
+2e-05,
+0.0
+],
+"CAN": [
+0.0022,
+0.00027
+],
+"CHL": [
+2e-05,
+1e-05
+],
+"CHN": [
+0.00096,
+0.00031
+],
+"COL": [
+0.0001,
+2e-05
+],
+"DNK": [
+0.0028,
+0.00068
+],
+"FIN": [
+0.0021,
+0.00016
+],
+"FRA": [
+0.0053,
+0.0017
+],
+"DEU": [
+0.0023,
+0.00028
+],
+"GRC": [
+5e-05,
+0.0
+],
+"ISL": [
+0.014,
+0.0008
+],
+"IND": [
+0.00016,
+0.00012
+],
+"IDN": [
+0.0,
+0.0
+],
+"ISR": [
+0.0021,
+0.0005
+],
+"ITA": [
+0.0008,
+6e-05
+],
+"JPN": [
+0.0063,
+0.0012
+],
+"MYS": [
+0.0,
+0.0
+],
+"MEX": [
+1e-05,
+1e-05
+],
+"NLD": [
+0.055,
+0.0036
+],
+"NZL": [
+0.00041,
+3e-05
+],
+"NOR": [
+0.058,
+0.0065
+],
+"POL": [
+0.00013,
+0.0
+],
+"PRT": [
+0.0017,
+0.00027
+],
+"RUS": [
+0.0,
+0.0
+],
+"ZAF": [
+7e-05,
+1e-05
+],
+"KOR": [
+0.00048,
+9e-05
+],
+"ESP": [
+0.0012,
+9e-05
+],
+"SWE": [
+0.0053,
+0.00058
+],
+"CHE": [
+0.0042,
+0.00058
+],
+"THA": [
+1e-05,
+0.0
+],
+"TUR": [
+0.0,
+3e-05
+],
+"ARE": [
+0.00037,
+0.00033
+],
+"GBR": [
+0.0016,
+0.00027
+],
+"USA": [
+0.0071,
+0.00079
+]
+}
+},
+"2022": {
+"rest": [
+0.01533,
+0.001
+],
+"known": {
+"AUS": [
+0.027,
+0.0032
+],
+"AUT": [
+0.2,
+0.021
+],
+"BEL": [
+0.18,
+0.029
+],
+"BRA": [
+0.0092,
+0.00063
+],
+"BGR": [
+0.022,
+0.0
+],
+"KHM": [
+0.00059,
+7e-05
+],
+"CAN": [
+0.064,
+0.012
+],
+"CHL": [
+0.0029,
+0.00034
+],
+"CHN": [
+0.16,
+0.029
+],
+"COL": [
+0.014,
+0.0015
+],
+"CRI": [
+0.036,
+0.0025
+],
+"HRV": [
+0.038,
+0.0
+],
+"CYP": [
+0.017,
+0.0
+],
+"CZE": [
+0.031,
+0.0
+],
+"DNK": [
+0.35,
+0.052
+],
+"EST": [
+0.032,
+0.0
+],
+"FIN": [
+0.31,
+0.032
+],
+"FRA": [
+0.17,
+0.02
+],
+"DEU": [
+0.26,
+0.026
+],
+"GRC": [
+0.069,
+0.0026
+],
+"HUN": [
+0.07,
+0.0
+],
+"ISL": [
+0.7,
+0.093
+],
+"IND": [
+0.0041,
+0.00055
+],
+"IDN": [
+0.0012,
+0.00015
+],
+"IRL": [
+0.16,
+0.0
+],
+"ISR": [
+0.069,
+0.013
+],
+"ITA": [
+0.091,
+0.006
+],
+"JPN": [
+0.012,
+0.0052
+],
+"JOR": [
+0.076,
+0.0022
+],
+"LVA": [
+0.039,
+0.0
+],
+"LTU": [
+0.05,
+0.0
+],
+"LUX": [
+0.2,
+0.0
+],
+"MYS": [
+0.0028,
+0.00077
+],
+"MEX": [
+0.0078,
+0.00076
+],
+"NPL": [
+0.099,
+0.0
+],
+"NLD": [
+0.29,
+0.042
+],
+"NZL": [
+0.094,
+0.011
+],
+"NOR": [
+0.86,
+0.22
+],
+"PHL": [
+0.0017,
+0.00041
+],
+"POL": [
+0.036,
+0.0019
+],
+"PRT": [
+0.2,
+0.014
+],
+"ROU": [
+0.052,
+0.0
+],
+"RUS": [
+0.0013,
+0.00015
+],
+"SYC": [
+0.042,
+0.0
+],
+"SGP": [
+0.081,
+0.011
+],
+"SVK": [
+0.03,
+0.0
+],
+"SVN": [
+0.038,
+0.0
+],
+"ZAF": [
+0.00088,
+0.00023
+],
+"KOR": [
+0.063,
+0.011
+],
+"ESP": [
+0.073,
+0.0062
+],
+"SWE": [
+0.43,
+0.06
+],
+"CHE": [
+0.23,
+0.029
+],
+"THA": [
+0.012,
+0.0021
+],
+"TUR": [
+0.0063,
+0.00074
+],
+"ARE": [
+0.025,
+0.0057
+],
+"GBR": [
+0.18,
+0.021
+],
+"USA": [
+0.047,
+0.0088
+],
+"VNM": [
+0.00042,
+5e-05
+]
+}
+},
+"2027": {
+"rest": [
+0.05526,
+0.0218
+],
+"known": {
+"AUS": [
+0.15,
+0.03
+],
+"AUT": [
+0.31,
+0.07
+],
+"BEL": [
+0.44,
+0.13
+],
+"BRA": [
+0.09,
+0.01
+],
+"BGR": [
+0.06,
+0.0
+],
+"KHM": [
+0.05,
+0.01
+],
+"CAN": [
+0.11,
+0.04
+],
+"CHL": [
+0.04,
+0.0045
+],
+"CHN": [
+0.53,
+0.14
+],
+"COL": [
+0.1,
+0.01
+],
+"CRI": [
+0.17,
+0.02
+],
+"HRV": [
+0.054,
+0.0
+],
+"CYP": [
+0.15,
+0.0
+],
+"CZE": [
+0.1,
+0.0
+],
+"DNK": [
+0.71,
+0.23
+],
+"EST": [
+0.17,
+0.0
+],
+"FIN": [
+0.57,
+0.12
+],
+"FRA": [
+0.26,
+0.06
+],
+"DEU": [
+0.3,
+0.06
+],
+"GRC": [
+0.14,
+0.01
+],
+"HUN": [
+0.14,
+0.0
+],
+"ISL": [
+0.62,
+0.25
+],
+"IND": [
+0.04,
+0.0075
+],
+"IDN": [
+0.15,
+0.01
+],
+"IRL": [
+0.34,
+0.0
+],
+"ISR": [
+0.21,
+0.08
+],
+"ITA": [
+0.13,
+0.02
+],
+"JPN": [
+0.03,
+0.01
+],
+"JOR": [
+0.12,
+0.009
+],
+"LAO": [
+0.36,
+0.05
+],
+"LVA": [
+0.19,
+0.0
+],
+"LTU": [
+0.18,
+0.0
+],
+"LUX": [
+0.35,
+0.0
+],
+"MYS": [
+0.07,
+0.0087
+],
+"MEX": [
+0.07,
+0.0056
+],
+"NPL": [
+0.68,
+0.0
+],
+"NLD": [
+0.58,
+0.13
+],
+"NZL": [
+0.12,
+0.04
+],
+"NOR": [
+0.97,
+0.36
+],
+"PHL": [
+0.1,
+0.01
+],
+"POL": [
+0.14,
+0.02
+],
+"PRT": [
+0.38,
+0.06
+],
+"ROU": [
+0.056,
+0.0
+],
+"RUS": [
+0.02,
+0.0015
+],
+"SGP": [
+0.37,
+0.09
+],
+"SVK": [
+0.091,
+0.0
+],
+"SVN": [
+0.15,
+0.0
+],
+"ZAF": [
+0.0088,
+0.0011
+],
+"KOR": [
+0.11,
+0.03
+],
+"ESP": [
+0.2,
+0.02
+],
+"SWE": [
+0.61,
+0.16
+],
+"CHE": [
+0.34,
+0.08
+],
+"THA": [
+0.23,
+0.02
+],
+"TUR": [
+0.22,
+0.03
+],
+"ARE": [
+0.09,
+0.03
+],
+"GBR": [
+0.35,
+0.07
+],
+"USA": [
+0.1,
+0.02
+],
+"UZB": [
+0.06,
+0.01
+],
+"VNM": [
+0.4,
+0.1
+]
+}
+}
+},
+"sources": {
+"read": {
+"start": "International Energy Agency, Global EV Outlook 2026, share of electric cars in sales and in the stock, by way of Our World in Data; the last full year known at the start: 2013 for 2014, 2021 for 2022, 2025 for 2027",
+"pack.start.2008.cost": "US Department of Energy, Fact of the Week 1354, pack for a light car, dollars of 2023",
+"heat.known": "IEA, The Future of Heat Pumps 2022: 60% of the heating of buildings in Norway, over 40% in Sweden and Finland",
+"dollar": "US Bureau of Labor Statistics, CPI-U, yearly mean against 2023; 2027 carried on at the target of 2.5%",
+"thrift.plant": "fall of the world's primary energy for a unit of output, 1.6% a year in 2000-2022, from the tables of Our World in Data (Energy Institute, Maddison Project)"
+},
+"second_hand": {
+"pack.start.2022.cost": "the figure of the Department of Energy for 2022 as quoted by the trade press",
+"heat.sold": "IEA, The Future of Heat Pumps 2022: one tenth of heating in 2021"
+},
+"fitted": {
+"car.bend": "by hand to cars per head in China, India, Poland and the United States in 2024, no run",
+"choice.base": "by hand to the shares of sales in China, Germany, Norway and the United States in 2024 at their prices, no run",
+"choice.slope": "the same",
+"choice.pace": "growth of the shares of China 2018-2022 and of the world 2014-2022 in the outlook of the IEA",
+"pack.floor": "with pack.yearly to 1415 dollars in 2008 and 139 in 2023",
+"pack.yearly": "with pack.floor to 1415 dollars in 2008 and 139 in 2023",
+"pack.start.2014.cost": "the curve between 2008 and 2023",
+"pack.start.2027.cost": "the curve after 2023"
+},
+"estimate": {
+"car": "",
+"lorry": "",
+"heat": "",
+"choice": "",
+"thrift": "",
+"ban": "",
+"cells": "",
+"pack": "",
+"start.2022.rest.1": "",
+"start.2014.rest": "",
+"answer": "answer of driving and heating to the price within the year; the order of the published surveys, not read at a source",
+"car.shape": "the curve of Gompertz of ownership by income; not read at a source",
+"choice.net": "chargers, workshops and second-hand cars that come with the electric cars already on the road, as a part of the price of a car",
+"ban.sweep": "part of the stoves a ban on burning coal takes out of use in a year when the police see to it",
+"cells.spare": "answer of makers of batteries to dear lithium and cobalt: cells without cobalt, cells of sodium",
+"cells.ahead": "how strongly makers of cells and miners build for the orders they see coming, added to their outlook every month",
+"cells.add": "battery of 55 kWh at 125 dollars in a car of 30,000, cars being 0.8 of the industry, over the 0.08 in its recipe"
+}
+}
+}

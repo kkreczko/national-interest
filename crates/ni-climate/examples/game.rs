@@ -50,7 +50,7 @@ fn main() {
         println!("{k}: articles about disasters {n} of {all}; {one}");
     }
     println!("export ban proposals {bans}, worst harvest {worst:?}");
-    println!("emissions {:.1} warming {:.2} fuels {:?} now {:?}", c.emissions, c.warming, c.fuel0, ni_climate::weather::fuels(w, &data));
+    println!("emissions {:.1} warming {:.2}", c.emissions, c.warming);
     let grades: Vec<f64> = c.disasters.iter().filter(|g| g.dead > 50.0).map(|g| (g.grade * 100.0).round() / 100.0).collect();
     println!("ratings {grades:?}");
     for x in w.events.iter().filter(|x| x.key.starts_with("climate") && x.importance > 34.0).rev().take(30) { println!("{} {:4.0} {} | {}", x.date.0 - w.settings.start.0, x.importance, w.render(&data, "pl", &format!("event.{}.title", x.key), &x.args), w.render(&data, "pl", &format!("event.{}.body", x.key), &x.args)); }

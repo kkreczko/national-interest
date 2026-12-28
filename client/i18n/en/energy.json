@@ -1,0 +1,14 @@
+{
+ "ui.energy.emissions": "Carbon dioxide",
+ "ui.energy.ours": "this country, a year",
+ "ui.energy.person": "per person",
+ "ui.energy.world": "world, a year",
+ "ui.energy.warming": "warming since 1850-1900",
+ "ui.energy.machines": "Cars and heating",
+ "ui.energy.cars": "cars per 1000 people",
+ "ui.energy.electric_new": "electric among new cars",
+ "ui.energy.electric": "electric among all cars",
+ "ui.energy.lorries": "electric lorries",
+ "ui.energy.pumps": "homes on heat pumps",
+ "ui.energy.coal": "homes heated by coal"
+}
