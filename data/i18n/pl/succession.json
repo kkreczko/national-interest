@@ -76,6 +76,8 @@
  "event.politics.party_race.body": "{country}, {party}: delegaci dzielą się na dwa obozy. Prowadzą {a} i {b}.",
  "event.politics.party_race.title": "Walka o przywództwo w partii rządzącej",
  "event.politics.party_race_over.body": "{country}: wygrywa {who}, za którym stoją {base}. {other} gratuluje przez zaciśnięte zęby.",
+ "event.politics.party_revolt.body": "{country}: posłowie partii {party} nie chcą już iść do wyborów z obecnym przywództwem ({leader}). O władzę w partii walczą {a} i {b}.",
+ "event.politics.party_revolt.title": "Partia rządząca występuje przeciw swojemu przywódcy",
  "event.politics.party_race_over.title": "Partia rządząca ma nowego przywódcę",
  "event.politics.president_lost.body": "{country}: urząd opuszcza {leader}. Obowiązki przejmuje {who}. Wybory najpóźniej za tyle miesięcy: {months}.",
  "event.politics.president_lost.title": "Kraj bez prezydenta",

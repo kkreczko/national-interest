@@ -279,9 +279,23 @@ fn end_regency(w: &mut World, c: CountryId) {
     let who = chief(w, c);
     w.emit(Event::new("politics.regency_over", 46.0 * k).country(c).args(args! {"country" => E::Country(c), "who" => person_or(w, who)}));
 }
+pub fn revolt(w: &mut World, ctx: &Ctx, c: CountryId) -> bool {
+    let p = &w.country(c).politics;
+    if p.succession.contest.is_some() || p.succession.acting.is_some() { return true; }
+    let list = rivals(w, ctx.data, c);
+    let Some(l) = government::lead(p).filter(|_| w.country(c).full() && list.len() > 1) else { return false };
+    let (date, old) = (w.date, government::leader_name(w, c));
+    let k = government::weight(w.country(c));
+    w.emit(Event::new("politics.party_revolt", 56.0 * k).country(c).entity(E::Party(c, l)).args(args! {"country" => E::Country(c), "party" => E::Party(c, l), "leader" => old.clone(), "a" => E::Person(list[0].person), "b" => E::Person(list[1].person)}));
+    w.country_mut(c).politics.succession.contest = Some(Contest { kind: "room".into(), since: date, until: date.plus(2), rivals: list, old });
+    true
+}
 fn contest(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let Some(mut t) = w.country(c).politics.succession.contest.clone() else { return };
+    let g = &w.country(c).politics;
+    let over = g.forming.is_some() || g.government.since > t.since || !g.regime.needs_majority() || t.rivals.first().is_some_and(|r| w.person(r.person).party != government::lead(g));
+    if t.kind == "room" && over { w.country_mut(c).politics.succession.contest = None; return; }
     t.rivals.retain(|r| government::valid(w, c, Some(r.person)).is_some());
     let fresh = rivals(w, ctx.data, c);
     for r in &mut t.rivals { if let Some(f) = fresh.iter().find(|f| f.person == r.person) { r.force += 0.35 * (f.force - r.force); } r.force += 0.12 * r.backed; r.backed *= 0.6; }
@@ -292,18 +306,18 @@ fn contest(w: &mut World, ctx: &Ctx, c: CountryId) {
     let k = government::weight(w.country(c));
     let cause = w.cause(None, "cause.succession", args! {"country" => E::Country(c)}, false);
     w.country_mut(c).politics.succession.contest = None;
-    let Some(best) = t.rivals.first().cloned() else { if t.kind == "party" { government::install(w, ctx, c, None, "leader_lost"); } else { crown(w, ctx, c, Heir { born: date.year() - 50, ..Default::default() }, cause); } return };
+    let Some(best) = t.rivals.first().cloned() else { if t.kind != "clan" { government::install(w, ctx, c, None, "leader_lost"); } else { crown(w, ctx, c, Heir { born: date.year() - 50, ..Default::default() }, cause); } return };
     let lead = best.force - t.rivals.get(1).map_or(0.0, |r| r.force);
     let x = w.person(best.person);
     let next = Heir { person: Some(x.id), name: x.name(), female: x.female, born: x.born };
-    w.emit(Event::new(if t.kind == "party" { "politics.party_race_over" } else { "politics.clans_settled" }, if t.kind == "party" { 52.0 } else { 70.0 } * k).country(c).cause(cause).entity(E::Person(best.person)).args(args! {"country" => E::Country(c), "who" => E::Person(best.person), "base" => format!("#rival.{}", best.base), "other" => person_or(w, t.rivals.get(1).map(|r| r.person))}));
+    w.emit(Event::new(if t.kind != "clan" { "politics.party_race_over" } else { "politics.clans_settled" }, if t.kind != "clan" { 52.0 } else { 70.0 } * k).country(c).cause(cause).entity(E::Person(best.person)).args(args! {"country" => E::Country(c), "who" => E::Person(best.person), "base" => format!("#rival.{}", best.base), "other" => person_or(w, t.rivals.get(1).map(|r| r.person))}));
     for r in t.rivals.iter().skip(1) {
         let bitter = -0.25 - 0.4 * w.person(r.person).traits.ambition;
         let m = Memory { cause: Some(cause), args: args! {"who" => E::Person(best.person)}, ..Memory::new(date, E::Person(best.person), bitter, "memory.lost_succession") };
         w.person_mut(r.person).memories.push(m);
     }
-    if t.kind == "party" {
-        government::install(w, ctx, c, Some(best.person), "succession");
+    if t.kind != "clan" {
+        government::install(w, ctx, c, Some(best.person), if t.kind == "room" { "party_ouster" } else { "succession" });
         if let (Some(l), true) = (government::lead(&w.country(c).politics), lead < 0.06) { let q = &mut w.country_mut(c).politics.parties[l as usize]; q.cohesion = (q.cohesion - 0.12).max(0.0); q.rift = (q.rift + 0.2).min(1.0); }
         w.country_mut(c).politics.succession = Succession::default();
         return;
