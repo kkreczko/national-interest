@@ -39,7 +39,7 @@
  "cross.free": "We restrict nothing.",
  "cross.since": "since {date}, reason: {why}",
  "cross.until": "until {date}",
- "cross.from_start": "in force before the game began",
+ "cross.from_start": "before the game began",
  "cross.everyone": "all states",
  "cross.lift": "Lift",
  "cross.rate": "fee {rate}",
