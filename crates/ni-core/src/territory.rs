@@ -96,6 +96,7 @@ fn blank(w: &World, id: CountryId, parent: CountryId, def: &CountryDef, capital:
     econ.reserves.iter_mut().for_each(|x| *x = 0.0);
     let mut society = p.society.clone();
     society.felt.clear();
+    society.insurers.acc = None;
     society.faith.sponsors.clear();
     society.faith.told.clear();
     let mut tech = p.tech.clone();
