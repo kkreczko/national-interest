@@ -1052,6 +1052,7 @@ name = "ni-society"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-economy",
  "ni-nations",
  "rayon",
  "serde",

@@ -1,0 +1,14 @@
+{
+ "concept.informal_work": "informal work",
+ "concept.informal_work.about": "The share of working people without a contract the state knows about: families living off their own land, street traders and one-person workshops, and staff paid under the table.",
+ "concept.own_farms": "living off own land",
+ "concept.own_farms.about": "The share of working people who farm their own small plot. The family eats part of the harvest and sells the rest. When jobs vanish people go back to the land, but every extra pair of hands adds less to the harvest.",
+ "concept.own_trade": "street trade and workshops",
+ "concept.own_trade.about": "The share of working people who sell, carry, sew, cook and build on their own account. Little money is needed to start, so this is where people go when firms do not hire and [[unemployment|benefits]] are low. Earnings are small and no taxes are paid.",
+ "concept.unrecorded": "output missing from the books",
+ "concept.unrecorded.about": "What is made and sold in a year without the state knowing: pay under the table, street trade and small workshops, and part of what gangs earn. Offices can only estimate it.",
+ "card.no_contract": "hired without a contract",
+ "card.own_people": "people working this way",
+ "card.own_pay": "what they earn a month",
+ "card.firm_pay": "average pay in a firm a month"
+}

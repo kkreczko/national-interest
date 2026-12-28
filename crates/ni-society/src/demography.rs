@@ -103,6 +103,14 @@ fn institutions(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, f: &FolkR
     for r in &mut c.regions { r.pop.health += (s.health * (1.0 - 0.5 * r.damage) - r.pop.health) / 24.0; }
 }
 
+pub fn moved(r: &mut Region, land: f64, trade: f64) {
+    if r.econ.own.seen == [0.0; 2] { return; }
+    let active: f64 = r.groups.iter().enumerate().filter(|(k, _)| *k != GroupKind::Students.i() && *k != GroupKind::Retirees.i() && *k != GroupKind::Jobless.i()).map(|(_, g)| g.size).sum::<f64>().max(1e-9);
+    let seen = &mut r.econ.own.seen;
+    seen[0] = (seen[0] - land / active).max(1e-9);
+    seen[1] += trade / active;
+}
+
 fn resize_groups(c: &mut Country, p: &P) {
     use GroupKind::*;
     let retire = p.get(c, "retirement_age");
@@ -123,13 +131,21 @@ fn resize_groups(c: &mut Country, p: &P) {
         let now: f64 = working.iter().map(|g| r.groups[*g].size).sum();
         let mean: f64 = working.iter().map(|g| r.groups[*g].income * r.groups[*g].size).sum::<f64>() / now.max(1e-9);
         let skilled: f64 = { let (mut h, mut n) = (0.0, 0.0); for a in &r.pop.ages[5..13] { h += a[2]; n += a.iter().sum::<f64>(); } h / n.max(1e-9) };
+        let labor = r.econ.labor.max(1e-9);
+        let own = &mut r.econ.own;
+        let held = [own.hands / labor, own.people[1] / labor];
+        if own.seen == [0.0; 2] { own.seen = held; }
+        let moved = [held[0] - own.seen[0], held[1] - own.seen[1]];
+        for (s, m) in own.seen.iter_mut().zip(&moved) { *s += 0.25 * m; }
         let mut weight = [0.0; 10];
         for g in &working {
             let x = &r.groups[*g];
             let pull = if mean > 0.0 { ((x.income / mean).max(0.05).ln() * 0.004).clamp(-0.004, 0.004) } else { 0.0 };
             let barrier = if [MiddleClass.i(), Professionals.i()].contains(g) { (skilled * 2.2).min(1.0) } else { 1.0 };
+            let pull = if *g == Farmers.i() { 0.0 } else { pull };
             weight[*g] = x.size.max(adults * 1e-4) * (1.0 + if pull > 0.0 { pull * barrier } else { pull });
         }
+        for (g, m) in [Farmers.i(), ServiceWorkers.i()].into_iter().zip(moved) { weight[g] = (weight[g] + m * active).max(adults * 1e-4); }
         let sum: f64 = weight.iter().sum();
         for g in &working { target[*g] = active * (1.0 - jobless) * weight[*g] / sum.max(1e-9); }
         for (x, t) in r.groups.iter_mut().zip(target) { x.size += (t - x.size) * 0.25; }

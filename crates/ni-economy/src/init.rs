@@ -138,7 +138,6 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     let kusd = gdp / pop;
     let w = region_weights(st, d, c, s);
     let free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
-    let x_week: Vec<f64> = s.x.iter().map(|x| x / WEEKS_PER_YEAR).collect();
 
     let lf = ind("labor_force") / 1000.0;
     let working: Vec<f64> = c.regions.iter().map(|r| r.pop.aged(15, 65)).collect();
@@ -146,9 +145,13 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     let part = (lf / working.iter().sum::<f64>().max(1e-9)).clamp(0.2, 0.95);
     let lf = part * free_pop;
     let jobs = lf * (1.0 - ind("unemployment"));
+    let shares = [ind("emp_agr"), ind("emp_ind"), ind("emp_srv")];
+    let own = crate::own::start(st, d, &c.iso3, s, shares, jobs);
+    let x_week: Vec<f64> = s.x.iter().zip(&own.part).map(|(x, p)| x * (1.0 - p) / WEEKS_PER_YEAR).collect();
+    let away = own.trade / jobs.max(1e-9) / (shares[1] + shares[2]).max(1e-9);
     let mut crew = vec![0.0; ni];
     let mut pay = vec![0.0; ni];
-    for (secs, share) in [(vec![Sec::Agr], ind("emp_agr")), (vec![Sec::Mining, Sec::Manuf, Sec::Utility, Sec::Constr], ind("emp_ind")), (vec![Sec::Service, Sec::Illegal], ind("emp_srv"))] {
+    for (secs, share) in [(vec![Sec::Agr], shares[0] - own.farm / jobs.max(1e-9)), (vec![Sec::Mining, Sec::Manuf, Sec::Utility, Sec::Constr], shares[1] * (1.0 - away)), (vec![Sec::Service, Sec::Illegal], shares[2] * (1.0 - away))] {
         let set: Vec<usize> = (0..ni).filter(|i| secs.contains(&st.sec[*i])).collect();
         let bill = |i: usize| d.industries[i].labor * x_week[i];
         let weight = |i: usize| { let k = &d.industries[i].skills; bill(i) / (0.7 * k[0] + 1.0 * k[1] + 1.7 * k[2]) };
@@ -229,7 +232,9 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     let capex = c.econ.ledger.open(AccKind::Other, false);
     let crime = c.econ.ledger.open(AccKind::Gang, false);
     let shadow = |k: &str| def.shadow.get(k).copied().unwrap_or(0.0);
-    let undeclared = (shadow("share_gdp") * 0.9).clamp(0.02, 0.6);
+    let sold: f64 = (0..ni).filter(|i| st.sec[*i] != Sec::Agr).map(|i| s.x[i] * own.part[i] * (1.0 - d.industries[i].inputs.iter().map(|v| v.1).sum::<f64>())).sum::<f64>() / gdp;
+    let undeclared = ((shadow("share_gdp") - sold) * 0.9).clamp(0.02, 0.6);
+    let scale = { let v = |k: &dyn Fn(usize) -> f64| (0..ni).filter(|i| st.sec[*i] != Sec::Illegal).map(|i| d.industries[i].capital * k(i)).sum::<f64>(); v(&|i| s.x[i]) / v(&|i| s.x[i] * (1.0 - own.part[i])).max(1e-9) };
     let per_adult = |g: usize| s.cons[g] / WEEKS_PER_YEAR / c.regions.iter().zip(&free).filter(|x| *x.1).flat_map(|x| x.0.groups.iter().map(|g| g.size)).sum::<f64>().max(1e-9);
     let mut raw = vec![0.0; ng];
     for i in 0..ni { if st.sec[i] != Sec::Illegal { let v = d.industries[i].capital * s.x[i] * (st.dep[i] + s.growth.max(0.0)); st.invest(i, |g, a| raw[g] += v * a); } }
@@ -242,7 +247,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         ex_order: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), ex_out: vec![0.0; ng], ex_fill: vec![1.0; ng], ex_paid: vec![0.0; ng], import_ref: vec![1.0; ng], mu: s.mu.clone(), mu0: s.mu.clone(), range: 1.0, rivals: vec![1.0; ng], force0: 0.0,
         intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
         output: x_week.clone(), output0: x_week.clone(), knowhow: vec![1.0; ni], ind_pnl: vec![Pnl::default(); ni], ind_avg: vec![Pnl::default(); ni], infeed: vec![1.0; ni], va_base: vec![0.0; ni], cpi_base: vec![1.0; ng],
-        wage: [1.0; 3], cap_scale: s.cap_scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
+        wage: [1.0; 3], cap_scale: s.cap_scale * scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: foreseen(ind("inflation").clamp(0.0, 0.6), c.policies[st.p.inflation_target], c.policies[st.p.cb_independence]), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, grip: [1.0; 4], policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
         swing: d.extra("economy/makers.json").and_then(|v| v["spare_pumping"][&c.iso3].as_f64()).unwrap_or(0.0), policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, tax_wage: c.bureaus.honest(TENDERS), mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
@@ -345,6 +350,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     x.debt_ref = ind("debt_gdp");
     x.foreign_assets = 0.0;
     c.econ.plants = plants;
+    crate::own::settle_people(st, d, c, own.farm, own.trade);
+    x.own = OwnTrades { unit: own.unit, loose: own.loose, feed: vec![1.0; ni], out: vec![0.0; ng], ..Default::default() };
     c.firms = firms;
     c.econ.supply = (0..ng).map(|g| (s.q[g] + s.m[g]) / WEEKS_PER_YEAR).collect();
     c.econ.demand = (0..ng).map(|g| x.dem[g] + x.dem_ex[g]).collect();
@@ -354,7 +361,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     (m.policy_rate, m.bond_yield) = calib::yields(&st.debt, def);
     let term = crate::state::term(x.expected, m.policy_rate);
     m.loan_rate = m.policy_rate + 0.02 + 0.6 * (m.bond_yield - m.policy_rate - term).max(1e-4);
-    m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / jobs.max(1e-9) * 4000.0;
+    m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / (jobs - own.farm - own.trade).max(1e-9) * 4000.0;
     m.stock_index = 100.0;
     m.shadow_share = shadow("share_gdp");
     m.consumer_confidence = 0.5;
