@@ -1,0 +1,77 @@
+[
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Dlaczego ceny rosną?"
+ },
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Co się stanie, jeśli podniosę VAT do 27 procent?"
+ },
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Czemu spada mi poparcie?"
+ },
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Dlaczego mamy taki deficyt?"
+ },
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Czy pogoda wpływa na liczbę zakochanych?"
+ },
+ {
+  "country": "POL",
+  "kind": "why",
+  "text": "Skąd biorą się protesty?"
+ },
+ {
+  "country": "USA",
+  "kind": "why",
+  "text": "Why is unemployment where it is?"
+ },
+ {
+  "country": "USA",
+  "kind": "why",
+  "text": "What happens to the debt if I cut the corporate tax to 10 percent?"
+ },
+ {
+  "country": "USA",
+  "kind": "why",
+  "text": "Why don't people trust the state?"
+ },
+ {
+  "country": "USA",
+  "kind": "why",
+  "text": "How do I bring house prices down?"
+ },
+ {
+  "country": "POL",
+  "kind": "speech",
+  "text": "Rodacy! W ciągu roku obniżymy VAT do 20 procent i podniesiemy płacę minimalną o 10 procent. Koniec z dyktatem Brukseli: najpierw Polska."
+ },
+ {
+  "country": "POL",
+  "kind": "speech",
+  "text": "Dziękuję wszystkim strażakom. Jesteśmy jednym narodem i razem przetrwamy tę zimę. Będzie nam się żyło lepiej."
+ },
+ {
+  "country": "POL",
+  "kind": "speech",
+  "text": "Przepraszam za to, co się stało. Popełniliśmy błąd. Obiecuję, że zlikwiduję cenzurę internetu i oddam ludziom ich wolności."
+ },
+ {
+  "country": "USA",
+  "kind": "speech",
+  "text": "My fellow Americans, our enemies are watching. We will raise military spending to 5 percent of GDP. The police will get every power they ask for."
+ },
+ {
+  "country": "USA",
+  "kind": "speech",
+  "text": "Q: Will taxes go up? A: No. We will not raise the income tax. Q: And child care? A: I promise every family with children 200 dollars a month."
+ }
+]

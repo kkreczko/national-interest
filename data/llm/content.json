@@ -3,8 +3,15 @@
     "letters": 6000, "rounds": 2, "answer": 9000, "firms": 40, "quoted": 0.6, "stem": 4,
     "decisions": ["nations.bloc", "nations.bloc_stance", "nations.found_bloc", "nations.diplomatic_ties", "nations.demand", "nations.war", "nations.peace", "nations.treaty", "nations.end_treaty", "nations.sanction", "nations.lift_sanctions", "nations.aid", "nations.pledge", "nations.mobilize", "nations.nuclear_program", "economy.currency_regime", "economy.project", "politics.early_election", "politics.emergency"]
   },
-  "talk": { "answer": 1200, "turns": 16, "earlier": 6, "months": 3, "laws": 6, "states": 8, "lines": 6, "commitments": 3, "promises": 3 },
+  "talk": { "answer": 1200, "turns": 16, "earlier": 6, "months": 3, "laws": 6, "states": 8, "lines": 6, "commitments": 3, "promises": 3, "ultimatum": "żąda|domaga|ultimatum|oddaj|zwróć|wycofaj|albo |inaczej |we demand|i demand|or else|hand over|give back|withdraw|unless|if you do not|if you don't" },
   "press": { "articles": 16, "part": 4, "answer": 2400 },
+  "facts": { "months": 12, "least": 3, "steady": 0.02 },
+  "why": { "answer": 1200, "asked": 3, "near": 4, "stem": 5, "ahead": 6, "least": 0.002, "times": 3.0, "shown": 8, "supposed": "jeśli|jeżeli|gdyby|co będzie|co by |skutk|what if|what would|what happens| if i | if we |effect of", "skipped": "wpływa|wpływają|wpłynie|zmienia|zmieni", "words": {
+    "inflation": "cen|drog|droż|inflac|price|expens|cost of living", "unemployment": "bezrobo|prac|job|unemploy|work", "growth": "gospodark|wzrost|recesj|economy|growth|recession", "gdp_real": "pkb|gdp|output", "approval": "poparci|sondaż|popular|approval|polls|voters", "real_wage/mid": "płac|pensj|zarob|wage|salar|pay",
+    "balance_gdp": "deficyt|dziur|deficit|budget|budżet", "debt_gdp": "dług|zadłuż|debt", "bond_yield": "oprocentow|obligac|bond|yield", "policy_rate": "stop|interest rate|rate cut|rate rise", "fx": "kurs|walut|złot|currency|exchange", "crime": "przestęp|bezpiecz|crime|safety", "health": "zdrow|szpital|lekarz|health|hospital|doctor", "education": "szko|edukac|school|education",
+    "home.price": "mieszka|czynsz|housing|house|rent", "stability": "stabil|stabil", "unrest": "protest|zamiesz|rozruch|unrest|riot", "legitimacy": "legitym|legitim", "gini": "nierówno|biedn|bogat|inequal|poor|rich", "trust": "zaufan|trust", "mood": "nastr|mood|happy", "shadow_share": "szar|shadow", "radicalism": "radyk|radical", "coup_risk": "zamach|coup", "stock_index": "giełd|akcj|stock|shares", "reserves": "rezerw|reserves"
+  } },
+  "speech": { "answer": 1200, "promises": 5, "vows": "obiecuj|przyrzek|gwarantuj|zobowiąz|obniż|podnies|podwyż|wprowadz|zniesie|zakaż|zlikwid|we will|i will|i promise|we shall|i pledge", "topics": { "threat": "zagroż|wojn|wróg|atak|napaś|threat|war |enemy|attack", "apology": "przeprasz|przykro|błąd|wybacz|sorry|apolog|mistake|forgive", "reform": "reform|zmieni|obniż|podnies|napraw|change|fix|cut|raise" } },
   "sources": {
     "estimate": {
       "law.letters": "longest text of a law sent to a model, in letters; a party programme of sixteen points has about seven hundred",
@@ -24,7 +31,20 @@
       "talk.promises": "promises of the leader taken from one message",
       "press.articles": "articles of one issue written by a model",
       "press.part": "articles in one question; the parts are asked at the same time, the front page first",
-      "press.answer": "longest answer for one part, in tokens"
+      "press.answer": "longest answer for one part, in tokens",
+      "facts.months": "how far back the value stands that a figure of today is set against",
+      "facts.least": "fewest months of history from which a direction is told",
+      "facts.steady": "relative change below which a figure counts as unchanged",
+      "why.answer": "longest answer to a question about a figure, in tokens",
+      "why.asked": "topics taken from the words of the question",
+      "why.near": "topics added because they act on the ones asked about, those that moved most first",
+      "why.stem": "letters by which a word of the question meets the name of a figure",
+      "why.ahead": "months for which a supposed change of the law is worked out, once with it and once without; two quarters show the first effects and take seconds",
+      "why.least": "smallest difference shown, as a share of the figure, or in shares for figures that are shares",
+      "why.times": "times the difference made by a decision without effects (a new holiday) that a difference has to exceed, as in the experiments",
+      "why.shown": "differences shown, the largest first",
+      "speech.answer": "longest answer when a speech is read, in tokens",
+      "speech.promises": "promises taken from one speech"
     }
   }
 }

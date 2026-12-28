@@ -96,7 +96,7 @@ fn a_refused_draft_is_asked_for_again_with_the_reason() {
     assert_eq!((r["by"].as_str(), r["ops"][0]["value"].as_f64(), r["faults"].as_array().unwrap().len()), (Some("stub"), Some(0.15), 0), "{r}");
 }
 
-fn say(reply: &str, threat: &str, commitments: Value, promised: Value) -> Value { json!({"reply": reply, "attitude": -0.05, "commitments": commitments, "threat": threat, "leader_promised": promised}) }
+fn say(reply: &str, threat: &str, commitments: Value, promised: Value) -> Value { json!({"parts": [{"text": reply, "kind": "speech", "rests_on": []}], "attitude": -0.05, "commitments": commitments, "threat": threat, "leader_promised": promised, "leader_demands": [], "leader_offers": []}) }
 
 #[test]
 fn promises_and_threats_from_a_conversation_become_state() {
@@ -142,11 +142,101 @@ fn a_person_knows_the_state_of_the_own_post_and_answers_without_a_model() {
 }
 
 #[test]
+fn a_figure_moved_the_wrong_way_is_sent_back_once_and_then_dropped() {
+    let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let n = asked.clone();
+    let url = stub(move |_| {
+        n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let mut v = say("Dzień dobry.", "none", json!([]), json!([]));
+        for says in ["up", "down", "steady"] { v["parts"].as_array_mut().unwrap().push(json!({"text": format!("Bezrobocie {says}."), "kind": "fact", "rests_on": [{"fact": "own_country_now.unemployment", "says": says}]})); }
+        (200, v)
+    });
+    let s = game("moves", "POL", "pl", Some(url));
+    s.with_idle(|g| { for _ in 0..4 { g.engine.step_month(&[]); } Ok(()) }).unwrap();
+    let c = find("POL");
+    let p = holder(&s, c, Office::Finance);
+    let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Jak bezrobocie?"})).unwrap();
+    let line = s.with(|g| Ok(g.engine.world.talks.iter().find(|t| t.with == p).unwrap().lines[1].clone())).unwrap();
+    assert_eq!((asked.load(std::sync::atomic::Ordering::SeqCst), r["unfounded"].as_array().unwrap().len(), line.parts.len()), (2, 2, 2), "{r}");
+    assert_eq!((line.parts[0].kind.as_str(), line.parts[1].kind.as_str(), line.parts[1].topics.as_slice()), ("speech", "fact", ["unemployment".to_string()].as_slice()));
+}
+
+#[test]
+fn an_ultimatum_to_a_foreign_leader_becomes_a_demand() {
+    let mut v = say("Nie ustąpimy.", "person", json!([]), json!([]));
+    v["leader_demands"] = json!([{"quote": "Oddajcie Drezno albo nałożymy sankcje", "demand": "cede_region", "means": "sanctions", "object": "Drezno", "third": "", "months": 2}]);
+    let s = game("ultimatum", "POL", "pl", Some(stub(move |_| (200, v.clone()))));
+    let (c, de) = (find("POL"), find("DEU"));
+    let p = s.with(|g| Ok(g.engine.world.country(de).politics.leader())).unwrap();
+    let region = s.with(|g| Ok(g.engine.world.name(&g.engine.data, EntityRef::Region(g.engine.world.country(de).regions.iter().find(|r| r.id != g.engine.world.country(de).capital).unwrap().id), "pl"))).unwrap();
+    let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Oddajcie Drezno albo nałożymy sankcje!"})).unwrap();
+    let waits = s.with(|g| Ok(g.engine.world.talks.iter().find(|t| t.with == p).unwrap().pending.clone())).unwrap();
+    assert!(waits.iter().all(|q| q.action != "people.threaten"), "{region}: {r}");
+    match waits.iter().position(|q| q.action == "nations.demand") {
+        None => assert_eq!(r["refused"].as_array().unwrap().len(), 1, "{r}"),
+        Some(i) => {
+            assert_eq!((waits[i].params["demand"].as_str(), waits[i].params["means"].as_str()), (Some("cede_region"), Some("sanctions")));
+            s.with_idle(|g| { let t = g.engine.world.talks.iter().find(|t| t.with == p).unwrap().id; g.engine.execute(Command::new(c, Source::Player, "people.confirm", json!({"talk": t, "index": i}))) }).unwrap();
+            s.with(|g| { assert!(g.engine.world.diplomacy.threats.iter().any(|t| t.from == c && t.to == de)); Ok(()) }).unwrap();
+        }
+    }
+}
+
+#[test]
+fn an_ultimatum_is_heard_without_a_model() {
+    let (c, de) = (find("POL"), find("DEU"));
+    let s = game("plain-ultimatum", "POL", "pl", None);
+    let p = s.with(|g| Ok(g.engine.world.country(de).politics.leader())).unwrap();
+    s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Dzień dobry, jak się pan miewa?"})).unwrap();
+    s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Wypłacicie nam reparacje albo nałożymy sankcje!"})).unwrap();
+    let waits = s.with(|g| Ok(g.engine.world.talks.iter().find(|t| t.with == p).unwrap().pending.clone())).unwrap();
+    assert_eq!(waits.iter().map(|q| (q.action.as_str(), q.params["demand"].as_str(), q.params["means"].as_str())).collect::<Vec<_>>(), [("nations.demand", Some("tribute"), Some("sanctions"))]);
+}
+
+#[test]
+fn an_offered_bribe_is_remembered_and_can_leak_with_and_without_a_model() {
+    let mut v = say("Nie jestem na sprzedaż.", "none", json!([]), json!([]));
+    v["leader_offers"] = json!([{"quote": "Dam panu 40 tysięcy złotych", "amount": 0.04}]);
+    let c = find("POL");
+    let p_of = |s: &Shared| s.with(|g| { let w = &g.engine.world; Ok(w.people.iter().filter(|p| p.country == c && p.active() && p.office.is_some() && w.country(c).politics.leader() != p.id).max_by(|a, b| a.traits.integrity.total_cmp(&b.traits.integrity)).unwrap().id) }).unwrap();
+    for (name, url) in [("bribe", Some(stub(move |_| (200, v.clone())))), ("plain-bribe", None)] {
+        let s = game(name, "POL", "pl", url);
+        let p = p_of(&s);
+        s.with_idle(|g| { let t = &mut g.engine.world.person_mut(p).traits; (t.integrity, t.greed) = (1.0, 0.0); Ok(()) }).unwrap();
+        let text = "Proszę o poparcie. Dam panu 40 tysięcy złotych.";
+        let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": text})).unwrap();
+        let again = s.talk(c, &json!({"person": EntityRef::Person(p), "text": text})).unwrap();
+        s.with(|g| {
+            let w = &g.engine.world;
+            let ops: Vec<_> = w.ops.iter().filter(|o| o.kind == "bribe" && o.target == EntityRef::Person(p)).collect();
+            assert_eq!((ops.len(), ops[0].insiders[0].person, ops[0].status == OpStatus::Failed), (1, p, true), "{name}: {r} {again}");
+            assert_eq!(w.person(p).memories.iter().filter(|m| m.key == "memory.bribe_offer").count(), usize::from(r["outcome"]["data"]["offer"]["insulted"] == true), "{name}");
+            assert!(r["outcome"]["data"]["offer"]["op"].is_number() && again["outcome"]["data"]["offer"].is_null(), "{name}: {r} {again}");
+            Ok(())
+        }).unwrap();
+    }
+}
+
+#[test]
+fn a_question_says_first_what_never_changes() {
+    let s = game("stable", "POL", "pl", None);
+    let (c, us) = (find("POL"), find("USA"));
+    s.with(|g| {
+        let (a, b) = (reader::question(&g.engine, c, "pl", "VAT 15%"), reader::question(&g.engine, us, "pl", "Wojsko razy dwa"));
+        assert_eq!((a.system == b.system, a.schema == b.schema, a.turns[0].text == b.turns[0].text), (true, true, false));
+        let (p, q) = (g.engine.world.country(us).politics.leader(), g.engine.world.country(find("DEU")).politics.leader());
+        let ask = |who| ni_server::dialogue::question(&g.engine, c, who, "pl", &[], "Dzień dobry").0;
+        assert_eq!(ask(p).system, ask(q).system);
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
 fn an_article_with_an_invented_figure_stays_in_its_plain_version() {
     let url = stub(|q| {
         let text = q["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap().to_string();
         let ids: Vec<u64> = text.split("\"id\":").skip(1).filter_map(|x| x.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()).collect();
-        (200, json!({"articles": ids.iter().map(|i| json!({"id": i, "title": "New title", "body": if i % 2 == 0 { "nothing new happened" } else { "it cost 987654321 lives" }})).collect::<Vec<_>>()}))
+        (200, json!({"articles": ids.iter().map(|i| json!({"id": i, "title": if i % 2 == 0 { "New title" } else { "It cost 987654321 lives" }, "parts": [{"text": "nothing new happened", "rests_on": [{"fact": "facts.0", "says": "none"}]}, {"text": "it cost 987654321 lives", "rests_on": [{"fact": "facts.0", "says": "none"}]}, {"text": "a sad day", "rests_on": []}]})).collect::<Vec<_>>()}))
     });
     let s = game("paper", "USA", "en", Some(url));
     s.with_idle(|g| { g.engine.step_month(&[]); g.engine.step_month(&[]); Ok(()) }).unwrap();
@@ -160,10 +250,67 @@ fn an_article_with_an_invented_figure_stays_in_its_plain_version() {
         let now = s.newspaper(Viewer { country: Some(c), omniscient: false }, date).unwrap();
         let list = now["articles"].as_array().unwrap();
         if list.iter().filter(|a| a["written_by"] == "stub" || a["unfounded"] == "987654321").count() >= n.min(16) {
-            for (i, a) in list.iter().enumerate().take(16) { assert_eq!(a["title"] == "New title", i % 2 == 0, "{a}"); }
+            for (i, a) in list.iter().enumerate().take(16) { assert_eq!(a["title"] == "New title", i % 2 == 0, "{a}"); if i % 2 == 0 { assert_eq!((a["body"].as_str(), a["opinion"].as_str(), a["dropped"].as_array().map(Vec::len)), (Some("nothing new happened"), Some("a sad day"), Some(1)), "{a}"); } }
             break;
         }
         assert!(start.elapsed() < Duration::from_secs(20), "{now}");
         std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn a_question_about_a_figure_is_answered_from_its_card_only() {
+    let url = stub(|_| (200, json!({"not_modelled": "", "parts": [
+        {"text": "It rests on a card.", "rests_on": [{"fact": "c0.value.now", "says": "none"}]},
+        {"text": "Because of the moon.", "rests_on": []},
+        {"text": "It was 987654 last week.", "rests_on": [{"fact": "c0.value", "says": "none"}]}]})));
+    let c = find("POL");
+    let v = Viewer { country: Some(c), omniscient: false };
+    let (on, off) = (game("why", "POL", "en", Some(url)), game("why-off", "POL", "en", None));
+    let r = on.why(v, "Why is unemployment what it is?").unwrap();
+    assert_eq!((r["cards"][0]["topic"].as_str(), r["parts"].as_array().unwrap().len(), r["parts"][0]["topics"][0].as_str(), r["by"].as_str()), (Some("unemployment"), 1, Some("unemployment"), Some("stub")), "{r}");
+    let plain = off.why(v, "Why is unemployment what it is?").unwrap();
+    assert_eq!((plain["by"].as_str(), plain["cards"] == r["cards"]), (Some("rules"), true));
+    assert!(!plain["cards"].as_array().unwrap().is_empty());
+    let none = off.why(v, "Zxqv?").unwrap();
+    assert!(none["cards"].as_array().unwrap().is_empty());
+    let pl = off.why(v, "Co będzie, jeśli podniosę VAT do 30%?").unwrap();
+    assert!(pl["cards"].as_array().unwrap().iter().any(|x| x["topic"] == "policy.vat"), "{pl}");
+    let ahead = pl["forecast"]["figures"].as_array().unwrap();
+    let prices = ahead.iter().find(|x| x["topic"] == "inflation").unwrap_or_else(|| panic!("{}", pl["forecast"]));
+    assert!(prices["with"].as_f64() > prices["without"].as_f64(), "{prices}");
+    assert!(plain["forecast"].is_null() && ahead.iter().all(|x| x["name"].as_str().is_some_and(|n| !n.is_empty())));
+}
+
+#[test]
+fn every_topic_of_a_question_and_of_a_talk_has_a_card() {
+    let v = Viewer { country: Some(find("POL")), omniscient: false };
+    let s = game("topics", "POL", "en", None);
+    let known = ni_server::content::Content::of(&data()).why.words.keys().cloned().collect::<Vec<_>>();
+    s.with(|g| {
+        for t in known.iter().map(String::as_str).chain(ni_server::dialogue::TOPICS.iter().map(|t| t.1)) { assert!(ni_server::cards::card(g, v, &json!({"topic": t, "months": 12})).is_ok(), "{t}"); }
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn an_address_records_promises_and_moves_the_line_of_the_party() {
+    let text = "Rodacy! Obniżymy VAT do 15 procent. Rynek poradzi sobie lepiej niż urzędnik.";
+    let url = stub(|_| (200, json!({"topic": "reform", "promises": [{"quote": "Obniżymy VAT do 15 procent", "order": "VAT 15 procent"}, {"quote": "zamek dla każdego", "order": "VAT 5 procent"}], "positions": [{"axis": "econ", "direction": 1.0, "quote": "Rynek poradzi sobie lepiej niż urzędnik"}]})));
+    let c = find("POL");
+    for (name, url) in [("speech", Some(url)), ("speech-off", None)] {
+        let model = url.is_some();
+        let s = game(name, "POL", "pl", url);
+        let r = s.read_speech(c, text).unwrap();
+        assert_eq!((r["params"]["topic"].as_str(), r["params"]["ops"][0]["value"].as_f64(), r["promises"].as_array().unwrap().len(), r["positions"].as_array().unwrap().len()), (Some("reform"), Some(0.15), 1, usize::from(model)), "{r}");
+        s.with_idle(|g| {
+            let lead = |g: &ni_server::game::Game| { let p = &g.engine.world.country(c).politics; let l = p.government.coalition.first().copied().unwrap() as usize; (p.parties[l].views[0], p.pledges.iter().filter(|x| x.to.is_none() && x.who.is_none() && x.made == g.engine.world.date).count()) };
+            let before = lead(g);
+            g.engine.execute(Command::new(c, Source::Player, "politics.address", r["params"].clone()))?;
+            let after = lead(g);
+            assert_eq!(after.1, before.1 + 1);
+            if model { assert!((after.0 - before.0 - 0.04).abs() < 1e-6 || before.0 > 0.96, "{before:?} {after:?}"); } else { assert_eq!(after.0, before.0); }
+            Ok(())
+        }).unwrap();
     }
 }

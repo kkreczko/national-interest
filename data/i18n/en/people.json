@@ -353,6 +353,7 @@
  "opres.vet.clean": "The file is complete, and there is no dirt in it.",
  "opres.vet.fail": "The vetting was broken off: someone warned the subject.",
  "opres.vet.ok": "The file is complete. We know with whom, for what and since when.",
+ "pending.nations.demand": "An ultimatum to {country}: “{what}”",
  "pending.nations.treaty": "{who} will put the treaty to their government",
  "pending.people.information": "{who} will share what they know",
  "pending.people.recruit": "{who} will start working for our service",
