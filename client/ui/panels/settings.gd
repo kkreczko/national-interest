@@ -92,6 +92,11 @@ func _models() -> void:
 		_save(false))
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.limit"))), limit]))
 	add(Kit.dim(Kit.t("ui.models.used", {"usd": I18n.num(_info.usage.usd, 2)})))
+	var spent: Dictionary = _info.usage.get("usd_by_task", {})
+	for k in spent:
+		var t: Array = _info.usage.by_task.get(k, [0, 0, 0])
+		var kept: Array = _info.usage.get("cached", {}).get(k, [0, 0])
+		add(Kit.dim(Kit.t("ui.models.used.task", {"task": Kit.t("task." + str(k)), "usd": I18n.num(spent[k], 2), "n": I18n.num(t[2], 0), "tokens": I18n.num(t[0] / 1000.0, 0), "cached": I18n.percent(float(kept[0]) / maxf(float(t[0]), 1.0), 0)}), 13))
 
 func _provider(p: Dictionary, on: bool) -> Control:
 	var c := Kit.col(6)

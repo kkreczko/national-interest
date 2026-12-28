@@ -57,7 +57,7 @@ func _load() -> void:
 	_side.add_child(Kit.para(p.position, 15, Look.TEXT_DIM))
 	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.opinion"), 15)), Kit.signed_bar(p.opinion, 100), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
 	for l in r.result.lines:
-		_bubble(l.text, l.player)
+		_bubble(l.text, l.player, l.get("parts", []))
 	for i in r.result.pending.size():
 		_lines.add_child(_deal(r.result.pending[i], i, r.result.talk))
 	for s in r.result.suggestions:
@@ -72,8 +72,24 @@ func _down() -> void:
 	if is_inside_tree():
 		_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
 
-func _bubble(s: String, mine: bool) -> void:
-	var l := Kit.para(s, 16, Look.IVORY if mine else Look.TEXT, Look.ui if mine else Look.serif)
+func _said(parts: Array) -> Control:
+	var box := Kit.col(4)
+	var topics := {}
+	for p in parts:
+		var view: bool = p.kind == "opinion"
+		var l := Kit.para(str(p.text), 16, Look.TEXT_DIM if view else Look.TEXT, Look.serif_italic if view else Look.serif)
+		if view:
+			l.tooltip_text = Kit.t("talk.opinion")
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.add_child(l)
+		for t in p.topics:
+			topics[t] = true
+	if not topics.is_empty():
+		box.add_child(Kit.flow([Kit.dim(Kit.t("talk.rests_on"), 13)] + topics.keys().map(func(t: String) -> Control: return CardBody.link(I18n.t("metric." + t) if I18n.has("metric." + t) else Kit.t("talk.figure." + t.get_slice("/", 0)), t, "", 13)), 8))
+	return box
+
+func _bubble(s: String, mine: bool, parts := []) -> void:
+	var l: Control = Kit.para(s, 16, Look.IVORY if mine else Look.TEXT, Look.ui if mine else Look.serif) if parts.is_empty() else _said(parts)
 	var c := Kit.wide(Kit.card(l, Look.BLUE.darkened(0.25) if mine else Color("e0dcca")), 4.0)
 	_lines.add_child(Kit.row([Kit.fill(), c] if mine else [c, Kit.fill()]))
 
