@@ -38,7 +38,7 @@ var SAID_TEXT: Color
 var HEARD: Color
 var WARNED: Color
 var SHADE: Color
-var PALE: Color
+var PALE := Color(0.95, 0.93, 0.88)
 
 var ui: Font
 var ui_medium: Font
