@@ -173,7 +173,7 @@ pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital]
 fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
 
 fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
-fn graft(c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.econ.x.tax_wage).clamp(0.0, 1.0) * (1.2 - c.honesty()) }
+fn graft(c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.bureaus.honest(TENDERS)).clamp(0.0, 1.0) * (1.2 - c.honesty()) }
 pub fn value(f: &Firm) -> f64 { (f.share_price * f.shares).max(0.0) }
 fn state_share(c: &Country, f: &Firm) -> f64 { f.owners.iter().filter(|o| o.0 == EntityRef::Country(c.id)).map(|o| o.1).sum::<f64>().min(1.0) }
 
@@ -231,7 +231,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if let Some(i) = kind_industry(q.kind) { for f in c.firms.iter().filter(|f| !f.bankrupt && f.industry == i && f.ownership != Ownership::State).take(4) { p.losers.push((EntityRef::Firm(f.id), -0.2, "why.state_competitor".into())); } }
             if monthly * 12.0 > 0.01 * y { p.warnings.push("warn.costly_project".into()); }
             if c.econ.x.funding < 0.95 { p.warnings.push("warn.no_credit".into()); }
-            if c.econ.x.tax_wage < 0.4 { p.warnings.push("warn.graft".into()); }
+            if c.bureaus.honest(TENDERS) < 0.4 { p.warnings.push("warn.graft".into()); }
         }
         "economy.cancel_project" => { let j = &w.network.projects.get(cmd.num("project")? as usize).filter(|j| j.owner == me && !j.done && !j.cancelled).ok_or("unknown project")?; p.cost.capital = 3.0 + 6.0 * j.progress; p.losers.push((EntityRef::Region(j.region), -0.4, "why.abandoned".into())); if let Some(f) = j.contractor { p.losers.push((EntityRef::Firm(f), -0.4, "why.contract_lost".into())); } }
         "economy.reserve" => {
@@ -262,7 +262,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.cost.capital = 1.5 + if fi.ownership == Ownership::State { 0.0 } else { (fi.revenue_y / y * 60.0).min(4.0) };
             p.losers.push((EntityRef::Firm(f), -0.5, "why.audit".into()));
             for (o, s) in &fi.owners { if !matches!(o, EntityRef::Country(_)) { p.losers.push((*o, -0.5 * s, "why.audit".into())); } }
-            p.success = Some((0.25 + 0.45 * c.policies[st.p.audit_large] + 0.2 * c.econ.x.tax_wage).min(0.95));
+            p.success = Some((0.25 + 0.45 * c.policies[st.p.audit_large] + 0.2 * c.bureaus.honest(TAX)).min(0.95));
             p.warnings.push("warn.audit_enemies".into());
         }
         "economy.rescue_firm" => {
@@ -556,7 +556,7 @@ fn privatize(st: &Stat, w: &mut World, id: CountryId, firm: FirmId, share: f64, 
         w.emit(Event::new("market.float", 34.0).country(id).entity(EntityRef::Firm(firm)).cause(cause).args(args! {"country" => me, "firm" => EntityRef::Firm(firm), "share" => (sold * 100.0).round() as i64, "months" => 3}));
         return;
     }
-    let ask = value(&f) * sold * (0.62 + 0.38 * c.econ.x.tax_wage.clamp(0.0, 1.0));
+    let ask = value(&f) * sold * (0.62 + 0.38 * c.bureaus.honest(TENDERS).clamp(0.0, 1.0));
     let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
     let foreign = (0.45 * c.policies[st.p.foreign_ownership]).min(world_cash * 1e-4 / ask.max(1e-9) * c.econ.m.fx).min(0.6);
     let mut got = c.econ.ledger.pay(dealer, gov, ask * foreign, Flow::AssetSale);
