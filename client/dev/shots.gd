@@ -204,6 +204,8 @@ func _run() -> void:
 		await _power(JSON.parse_string(OS.get_environment("NI_GOD")))
 	if OS.has_environment("NI_PREMISE"):
 		PremiseForm._text = OS.get_environment("NI_PREMISE")
+	if OS.has_environment("NI_SPEECH"):
+		SpeechBox._text = OS.get_environment("NI_SPEECH")
 	for w in want:
 		if w in ["menu", "scenarios", "lessons", "play"]:
 			continue
