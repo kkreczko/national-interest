@@ -34,7 +34,7 @@
 "tonnes": [2.4, 2.4, 10.0, 5.0, 3.0, 5.0, 0.05, 0.4],
 "peace": [170, 170, 250, 400, 400, 400, 500, 200],
 "war": [18, 18, 10, 45, 60, 60, 60, 25],
-"life": [32, 32, 50, 40, 40, 50, 15, 35],
+"life": [30, 30, 50, 45, 37.5, 50, 20, 25],
 "lead": 36
 },
 "sea": {
@@ -53,7 +53,7 @@
 "level": {"least": 1, "most": 4},
 "drill": {"full": 0.8, "least": 0.2, "most": 1.2},
 "stake": {"years": 25, "yield": 0.04},
-"orders": {"history": 72, "funding": 0.95, "least": 0.02, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
+"orders": {"history": 72, "funding": 0.95, "least": 0.02, "keep": 0.25, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
 "sources": {
 "read": {
 "people.dead": "ILO Convention 102, schedule to part XI: survivors 40%",
@@ -70,6 +70,7 @@
 "land.upkeep": "CBO 2016: cost of an armoured and a Stryker brigade less 90 thousand USD a head and less fuel, over the value of the brigade's gear in arms.json",
 "air.upkeep": "CBO 2016, F-16, B-1, C-17, KC-135 and MQ-9 squadrons and the aviation brigade less 90 thousand USD a head, times 1.18 for prices of 2022; the MQ-9 scaled by price to the drone of air.json",
 "sea.upkeep": "CBO 2016, CVN, SSN, DDG-51, amphibious ship and LCS less 90 thousand USD a head, times 1.18, scaled by the price of the class in navy.json to the ship's price in CBO's analysis of the 2020 shipbuilding plan",
+"air.life.0, air.life.1, air.life.3, air.life.4, air.life.6, air.life.7": "CBO, The Cost of Replacing Today's Naval Aviation Fleet (January 2020), table A-3: fighter and attack aircraft 30 years, helicopters 25, patrol aircraft between 25 (E-2D) and 50 (P-8A), here the middle; CBO, The Cost of Replacing Today's Army Aviation Fleet (May 2019), table A-3: MQ-1C drones 20, light transports 45",
 "sea.life.0, sea.life.3": "CBO, analysis of the 2020 shipbuilding plan: carriers 50, destroyers 35-45 years",
 "sea.tonnes.3": "CRS RL33360: 2,400 barrels are 3.9% of what a DDG-51 burns in a year (escorts)",
 "research": "CRS R45441: government defence research and development 2017, over output; Germany, Japan, Switzerland, the Netherlands, Romania, Bulgaria, Belgium, Latvia, Greece, Italy, Finland, New Zealand from A/80/225, Spain and Ukraine from A/74/155",
@@ -109,7 +110,7 @@
 "air.tonnes": "",
 "air.peace": "",
 "air.war": "",
-"air.life": "",
+"air.life": "bombers and tankers, not in the two tables read",
 "air.lead": "",
 "sea.upkeep.2": "between the coastal ship and the escort",
 "sea.goods": "",
@@ -127,6 +128,7 @@
 "drill": "bounds",
 "stake.years": "no government looks further ahead",
 "stake.yield": "none counts its future at less",
+"orders.keep": "weight for security of a contract that only replaces what wears out, that of a force plan without fear",
 "orders": "months before the start over which the orders already running at the start are written, funding and least threat at which a state orders, the largest yearly cost of one contract as a share of output (below the 0.4% of output the brain takes on in one turn), months between orders of one class, months after which foreign factories are asked, relation needed to buy abroad, weight of prestige; years in which gear loses all but 1/e of its worth, years by which drones run ahead of aircraft; of the makers: capacity always open to an order, share of the free capacity an order at home and abroad may take, months before the first and least months of building, longest contract in months"
 }
 },

@@ -339,7 +339,7 @@ fn shift(d: &GameData, c: &mut Country) {
 #[derive(Clone, Debug, serde::Deserialize)]
 struct Makers { spare: f64, home: f64, abroad: f64, start: i32, least: i32, longest: i32 }
 #[derive(Clone, Debug, serde::Deserialize)]
-struct Habits { history: i32, funding: f64, least: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64, old: f64, drones: f64, makers: Makers }
+struct Habits { history: i32, funding: f64, least: f64, keep: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64, old: f64, drones: f64, makers: Makers }
 impl Habits {
     fn months(&self, lead: i32, need: f64, weekly: f64) -> i32 { (lead as f64 + need / (weekly * WEEKS).max(1e-9)).min(self.makers.longest as f64).ceil() as i32 }
     fn weekly(&self, orders: &[ArmsOrder], made: f64, k: &Class, abroad: bool) -> f64 { let m = &self.makers; free(orders, made, k).max(m.spare * made) * if abroad { m.abroad } else { m.home } }
@@ -351,6 +351,21 @@ impl Habits {
     }
 }
 fn habits(d: &GameData) -> &'static Habits { d.table(|d| serde_json::from_value(d.extra("military/needs.json").expect("missing data/military/needs.json")["orders"].clone()).expect("orders in data/military/needs.json")) }
+
+struct Lives { land: Vec<f64>, air: Vec<f64>, sea: Vec<f64>, ages: f64 }
+fn lives(d: &GameData) -> &'static Lives {
+    d.table(|d| {
+        let v = d.extra("military/needs.json").expect("missing data/military/needs.json");
+        let number = |v: &Value, what: &str| v.as_f64().unwrap_or_else(|| panic!("{what} is not a number"));
+        let list = |v: &Value, what: &str| v.as_array().unwrap_or_else(|| panic!("{what} is not a list")).iter().map(|x| number(x, what)).collect::<Vec<_>>();
+        let arms = d.extra("military/arms.json").expect("missing data/military/arms.json");
+        let gear = arms["gear"].as_array().expect("gear in data/military/arms.json");
+        Lives {
+            land: gear.iter().map(|g| 1.0 / (12.0 * number(&g["wear"], "wear of gear in data/military/arms.json")).max(1e-6)).collect(),
+            air: list(&v["air"]["life"], "air.life in data/military/needs.json"), sea: list(&v["sea"]["life"], "sea.life in data/military/needs.json"), ages: number(&v["wear"]["ages"], "wear.ages in data/military/needs.json"),
+        }
+    })
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct Threat { pub foe: Option<CountryId>, pub fear: f64, pub mine: f64, pub beside: f64, pub duty: f64, pub against: f64, pub unfilled: f64 }
@@ -388,52 +403,72 @@ pub fn capacity(st: &Stat, d: &GameData, w: &World, me: CountryId) -> f64 {
 }
 
 pub struct Programme { pub class: String, pub count: f64, pub seller: Option<CountryId>, pub fear: f64, pub short: f64 }
-pub fn establishment(d: &GameData, c: &Country) -> Vec<(Class, f64, f64)> {
+struct Held { class: Class, full: f64, now: f64, life: f64, sets: Vec<(f64, f64)> }
+fn held(d: &GameData, c: &Country) -> Vec<Held> {
     let f = &c.forces;
     let h = habits(d);
-    let age = |y: f64| (y / h.old).exp();
+    let l = lives(d);
     let (land, wet, sky) = (["land", "missiles"].map(|k| c.tech.year(k)), c.tech.year("naval"), c.tech.year("air"));
     let gear: Vec<String> = d.extra("military/arms.json").and_then(|x| x["gear"].as_array().map(|v| v.iter().map(|g| g["id"].as_str().unwrap_or_default().to_string()).collect())).unwrap_or_default();
     classes(d).into_iter().filter_map(|k| {
-        let (full, good) = match k.id.split_once('.') {
-            Some(("air", id)) => { let i = Craft::parse(id)?.i(); let now = sky + if id == "drone" { h.drones } else { 0.0 }; f.wings.iter().filter(|x| x.craft.i() == i).fold((0.0, 0.0), |a, x| (a.0 + x.full, a.1 + x.planes * age(x.year.min(now) - now))) }
-            Some(("navy", id)) => { let i = Ship::parse(id)?.i(); f.fleets.iter().fold((0.0, 0.0), |a, x| (a.0 + x.full[i], a.1 + x.ships[i] * age(x.year.min(wet) - wet))) }
+        let (full, now, life, sets) = match k.id.split_once('.') {
+            Some(("air", id)) => { let i = Craft::parse(id)?.i(); let own = || f.wings.iter().filter(move |x| x.craft.i() == i); (own().map(|x| x.full).sum(), sky + if id == "drone" { h.drones } else { 0.0 }, *l.air.get(i)?, own().map(|x| (x.planes, x.year)).collect()) }
+            Some(("navy", id)) => { let i = Ship::parse(id)?.i(); (f.fleets.iter().map(|x| x.full[i]).sum(), wet, *l.sea.get(i)?, f.fleets.iter().map(|x| (x.ships[i], x.year)).collect()) }
             Some(_) => return None,
-            None => { let i = gear.iter().position(|g| *g == k.id)?; let now = land[usize::from(i == 3 || i == 4)]; if i == 5 { return None; } let kept = f.level.get(i).copied().unwrap_or(1.0); f.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.need[i] * kept, a.1 + u.gear[i] * age((u.year[i] as f64).min(now) - now))) }
+            None => { let i = gear.iter().position(|g| *g == k.id)?; let now = land[usize::from(i == 3 || i == 4)]; if i == 5 { return None; } let kept = f.level.get(i).copied().unwrap_or(1.0); (f.units.iter().map(|u| u.need[i] * kept).sum(), now, *l.land.get(i)?, f.units.iter().map(|u| (u.gear[i], u.year[i] as f64)).chain([(f.stock[i], f.stock_year[i] as f64)]).collect()) }
         };
-        Some((k, full, good))
+        Some(Held { class: k, full, now, life, sets })
     }).collect()
 }
-fn missing(kit: &[(Class, f64, f64)], orders: &[ArmsOrder]) -> Vec<(Class, f64)> {
-    kit.iter().filter_map(|(k, full, good)| {
+pub fn establishment(d: &GameData, c: &Country) -> Vec<(Class, f64, f64)> {
+    let old = habits(d).old;
+    held(d, c).into_iter().map(|x| { let good = x.sets.iter().map(|(n, y)| n * ((y.min(x.now) - x.now) / old).exp()).sum(); (x.class, x.full, good) }).collect()
+}
+pub fn renewal(d: &GameData, c: &Country, date: Date) -> Vec<(Class, f64)> {
+    let (h, ages, year) = (habits(d), lives(d).ages, date.year() as f64);
+    held(d, c).into_iter().map(|x| {
+        let have: f64 = x.sets.iter().map(|s| s.0).sum();
+        let built = x.sets.iter().map(|s| s.0 * s.1).sum::<f64>() / have.max(1e-9);
+        let leaves = have / x.life.max(ages * (year - built).max(1.0));
+        let n = (x.full - have).max(0.0) + leaves * (x.class.months + h.pause) as f64 / 12.0;
+        (x.class, n)
+    }).collect()
+}
+fn missing(kit: &[(Class, f64, f64)], worn: &[(Class, f64)], grows: bool, orders: &[ArmsOrder]) -> Vec<(Class, f64)> {
+    kit.iter().zip(worn).filter_map(|((k, full, good), (_, worn))| {
         let due: f64 = orders.iter().filter(|o| o.class == k.id && o.state == OrderState::Open).map(|o| o.count - o.handed).sum();
-        let n = full - good - due;
+        let n = if grows { (full - good).max(*worn) } else { *worn } - due;
         (n >= 1.0).then(|| (k.clone(), n))
     }).collect()
 }
-struct Desk<'a> { orders: &'a [ArmsOrder], date: Date, made: &'a (dyn Fn(CountryId, usize) -> f64 + Sync), threat: &'a Threat, kit: &'a [(Class, f64, f64)], bans: &'a trade::Bans }
+struct Desk<'a> { orders: &'a [ArmsOrder], date: Date, made: &'a (dyn Fn(CountryId, usize) -> f64 + Sync), threat: &'a Threat, kit: &'a [(Class, f64, f64)], worn: &'a [(Class, f64)], bans: &'a trade::Bans }
 fn programme(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Programme> {
     let c = w.country(me);
     let t = threat(w, d, me);
-    if t.fear * t.short() < habits(d).least || !c.forces.armed { return None; }
-    choose(st, d, w, me, &Desk { orders: &c.econ.x.arms.orders, date: w.date, made: &|s, g| able(st, w.country(s), g), threat: &t, kit: &establishment(d, c), bans: &trade::Bans::new(d, w) })
+    if !c.forces.armed { return None; }
+    choose(st, d, w, me, &Desk { orders: &c.econ.x.arms.orders, date: w.date, made: &|s, g| able(st, w.country(s), g), threat: &t, kit: &establishment(d, c), worn: &renewal(d, c, w.date), bans: &trade::Bans::new(d, w) })
 }
 fn choose(st: &Stat, d: &GameData, w: &World, me: CountryId, q: &Desk) -> Option<Programme> {
     let c = w.country(me);
     let h = habits(d);
     let t = q.threat;
     let short = t.short();
-    if t.fear * short < h.least || !c.forces.armed { return None; }
+    let grows = t.fear * short >= h.least;
+    if !c.forces.armed { return None; }
     let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
     let open = || q.orders.iter().filter(|o| o.state == OrderState::Open);
     let value = |o: &ArmsOrder| o.unit * c.econ.price[o.good.i()] / c.econ.m.fx.max(1e-12);
-    let bought: f64 = open().map(|o| o.rate * value(o)).sum();
+    let bought: f64 = c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open).map(|o| o.rate * value(o)).sum();
+    let arms: std::collections::BTreeSet<usize> = q.kit.iter().map(|k| k.0.good.i()).collect();
+    let lasting: f64 = arms.iter().map(|g| c.forces.lasting.get(*g).copied().unwrap_or(0.0) * c.econ.price[*g]).sum::<f64>() / c.econ.m.fx.max(1e-12);
+    let renewed = (lasting - bought).max(0.0);
     let owed: f64 = open().map(|o| o.count * value(o) / h.building(o)).sum();
-    let room = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bought) - owed;
+    let room = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bought - renewed) - owed;
     let coming: f64 = open().map(|o| (o.count - o.handed) * o.unit).sum();
-    let lacking = t.lacking(c.military.equipment) - coming;
+    let worn: f64 = q.worn.iter().map(|(k, n)| k.price * n).sum();
+    let lacking = if grows { t.lacking(c.military.equipment).max(worn) } else { worn } - coming;
     if room <= 0.0 || lacking <= 0.0 { return None; }
-    let mut list = missing(q.kit, q.orders);
+    let mut list = missing(q.kit, q.worn, grows, q.orders);
     list.retain(|k| !q.orders.iter().any(|o| o.class == k.0.id && (q.date.months_since(o.placed) < h.pause || o.state == OrderState::Open && o.handed <= 0.0)));
     list.sort_by(|a, b| (b.0.price * b.1).total_cmp(&(a.0.price * a.1)).then(a.0.id.cmp(&b.0.id)));
     list.iter().find_map(|(k, n)| {
@@ -465,13 +500,13 @@ pub fn running(st: &Stat, d: &GameData, w: &mut World) {
     let books: Vec<Vec<ArmsOrder>> = w.countries.par_iter().map(|c| {
         let me = c.id;
         let t = threat(w, d, me);
-        if !c.alive() || !c.forces.armed || at_war(w, me) || !c.econ.x.arms.orders.is_empty() || t.fear * t.short() < h.least { return vec![]; }
-        let kit = establishment(d, c);
+        if !c.alive() || !c.forces.armed || at_war(w, me) || !c.econ.x.arms.orders.is_empty() { return vec![]; }
+        let (kit, worn) = (establishment(d, c), renewal(d, c, now));
         let mut book: Vec<ArmsOrder> = vec![];
         for back in (1..=h.history).rev() {
             let date = now.plus(-back);
             settle(h, &mut book, date);
-            let Some(q) = choose(st, d, w, me, &Desk { orders: &book, date, made: &|s, g| made[s.i()][g], threat: &t, kit: &kit, bans: &bans }) else { continue };
+            let Some(q) = choose(st, d, w, me, &Desk { orders: &book, date, made: &|s, g| made[s.i()][g], threat: &t, kit: &kit, worn: &worn, bans: &bans }) else { continue };
             let Some(k) = list.iter().find(|k| k.id == q.class) else { continue };
             let from = q.seller.unwrap_or(me);
             let weekly = h.weekly(if q.seller.is_some() { &w.country(from).econ.x.arms.orders } else { &book }, made[from.i()][k.good.i()], k, q.seller.is_some());
@@ -508,7 +543,7 @@ pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Cand
     if !war && x.funding > habits(d).funding && let Some(q) = programme(st, d, w, me) {
         let mut p = json!({"class": q.class, "count": q.count});
         if let Some(s) = q.seller { p["seller"] = json!(w.country(s).iso3); }
-        add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", q.class)}, &[("security", q.fear * q.short), ("power", habits(d).power)]);
+        add("arms_order", p, "arms_order", args! {"class" => format!("#arms.{}", q.class)}, &[("security", (q.fear * q.short).max(habits(d).keep)), ("power", habits(d).power)]);
     }
     if war && x.funding > 0.8 && x.arms.orders.iter().filter(|o| o.state == OrderState::Open).count() < 3 {
         let list = classes(d);

@@ -97,3 +97,21 @@ fn a_game_starts_with_orders_already_running() {
         assert!(ids.len() == c.econ.x.arms.orders.len() && ids.iter().all(|i| *i <= c.econ.x.arms.next));
     }
 }
+
+#[test]
+fn a_book_of_orders_at_the_start_needs_no_enemy() {
+    let d = data();
+    let mut w = ni_server::new_engine(d.clone(), 1, "en").world.clone();
+    for c in &mut w.countries { c.econ.x.arms.orders.clear(); }
+    let all: Vec<String> = w.countries.iter().map(|c| c.iso3.clone()).collect();
+    for k in &all { fear(&mut w, k, 0.0); }
+    arms::running(&Stat::new(&d), &d, &mut w);
+    for k in ["USA", "CHN", "GBR", "FRA", "TUR", "AUS"] {
+        let ages: Vec<i32> = w.country(id(k)).econ.x.arms.orders.iter().map(|o| w.date.months_since(o.placed)).collect();
+        println!("{k} afraid of nobody, months since signing: {ages:?}");
+        assert!(ages.len() >= 3 && ages.iter().max().unwrap() - ages.iter().min().unwrap() >= 12, "{k}: {ages:?}");
+    }
+    for k in ["SAU", "ISR", "COL", "ESP", "CAN", "ARE", "SGP"] { assert!(!w.country(id(k)).econ.x.arms.orders.is_empty(), "{k} has no orders"); }
+    let some = w.countries.iter().filter(|c| c.forces.armed).filter(|c| !c.econ.x.arms.orders.is_empty()).count();
+    println!("{some} of {} armed states have orders", w.countries.iter().filter(|c| c.forces.armed).count());
+}
