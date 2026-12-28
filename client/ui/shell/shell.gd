@@ -80,6 +80,7 @@ func _ready() -> void:
 		god = GodBar.new()
 		god.beside = _layers
 		_zone.add_child(god)
+		god._strip.resized.connect(_settle.call_deferred)
 	Game.refreshed.connect(_refresh)
 	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
 	Game.answers_awaited.connect(func(_n: int) -> void: turn_state())
@@ -232,7 +233,7 @@ func _fill_legend() -> void:
 
 func _place_layers() -> void:
 	_layers.reset_size()
-	_layers.position = Vector2(_desk.position.x - _layers.size.x - 14.0, _zone.size.y - _layers.size.y - 14.0)
+	_layers.position = Vector2(_desk.position.x - _layers.size.x - 14.0, _floor() - _layers.size.y - 14.0)
 	Game.veil = Rect2(Screen.zone().position + _layers.position, _layers.size)
 
 func turn_state() -> void:
@@ -328,7 +329,8 @@ func _settle() -> void:
 	Cards.set_dock(Rect2(Screen.zone().position + _told.position, _told.size) if _told.visible else Rect2())
 	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
 	if god:
-		god.fit(end)
+		god.right = z.x - desk
+		god.fit(maxf(end, Rail.WIDE))
 	_rail.mark(_domain)
 	turn_state()
 	_build_lengths(inbox.slim)
@@ -340,9 +342,12 @@ func _shrink(desk: float) -> void:
 	_place_layers()
 	turn_state()
 
+func _floor() -> float:
+	return god._strip.position.y if god else _zone.size.y
+
 func _window(from: float, to: float) -> void:
 	var z := Screen.zone()
-	Game.clear = Rect2(z.position.x + maxf(from, Rail.WIDE), Strip.TALL, to - maxf(from, Rail.WIDE), z.size.y - Strip.TALL)
+	Game.clear = Rect2(z.position.x + maxf(from, Rail.WIDE), Strip.TALL, to - maxf(from, Rail.WIDE), _floor() - Strip.TALL)
 
 func is_open() -> bool:
 	return _page != null
