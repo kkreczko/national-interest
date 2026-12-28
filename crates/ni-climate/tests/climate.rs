@@ -471,6 +471,10 @@ fn a_warmer_world_grows_less_and_takes_lives() {
     let of = |w: &World, k: &str| w.climate.heat[id(k).i()];
     assert!(of(&hot, "IND").dead > 20.0 * of(&hot, "DEU").dead && of(&hot, "IND").lost > 0.03);
     assert!(of(&cool, "IND").dead < 0.1 * of(&hot, "IND").dead);
+    let body = &hot.country(id("IND")).society.ills.body;
+    let risk = |band: usize, cause: &str| body.hot[band][CAUSES.iter().position(|x| *x == cause).unwrap()];
+    println!("IND deaths by cause on hot days, at 25 {:.3?}, at 75 {:.3?}", body.hot[5], body.hot[15]);
+    assert!(risk(15, "lungs") > 3.0 * risk(15, "cancer") && risk(5, "injury") > 2.0 * risk(15, "injury") && risk(5, "injury") < 1.5);
     let (mut all, mut n) = (0.0, 0.0);
     for c in &cool.countries { let p = c.population(); all += p * cool.climate.heat[c.id.i()].hours / (1.0 - 11f64.powi(24) / 12f64.powi(24)); n += p; }
     println!("hours lost in the world at the start {:.4}, zones {}", all / n, st.zones.len());

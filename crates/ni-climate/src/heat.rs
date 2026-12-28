@@ -1,11 +1,11 @@
-use crate::{loss::kill, stat::*, weather::probability};
+use crate::{stat::*, weather::probability};
 use ni_core::{model::climate::Heat, prelude::*};
 use EntityRef as E;
 
 #[derive(serde::Deserialize)]
 pub struct Work { pub line: [f64; 3], pub spread: f64, pub vapour: [f64; 3], pub inside: f64, pub noon: f64, pub deviation: f64, pub felt: [f64; 3], pub pace: f64 }
 #[derive(serde::Deserialize)]
-pub struct Death { pub line: f64, pub spread: f64, pub rate: f64, pub poor: f64, pub fall: f64, pub old: f64, pub told: f64 }
+pub struct Death { pub line: f64, pub spread: f64, pub rate: f64, pub poor: f64, pub fall: f64, pub causes: [[f64; 9]; 2], pub told: f64 }
 #[derive(serde::Deserialize)]
 pub struct Fear { pub line: f64, pub weight: f64 }
 #[derive(serde::Deserialize)]
@@ -32,6 +32,18 @@ pub fn lost(t: &Work, temp: f64, wet: f64, effort: usize) -> f64 {
 }
 pub fn days(t: &Death, temp: f64) -> f64 { 365.25 / 12.0 * probability((t.line - temp) / t.spread) }
 
+fn spread(c: &mut Country, t: &Death, share: f64) {
+    let mut n = [0.0; AGE_BANDS];
+    for r in &c.regions { for (x, a) in n.iter_mut().zip(&r.pop.ages) { *x += a.iter().sum::<f64>(); } }
+    let b = &mut c.society.ills.body;
+    if b.toll.len() != AGE_BANDS { return; }
+    let lean = |i: usize| t.causes[usize::from(i >= 12)];
+    let (mut all, mut hit) = (0.0, 0.0);
+    for (i, row) in b.toll.iter().enumerate() { for q in 0..9 { let x = n[i] * row[q] / (1.0 + b.hot.get(i).map_or(0.0, |h| h[q])); all += x; hit += x * lean(i)[q]; } }
+    let k = share * all / hit.max(1e-12);
+    b.hot = (0..AGE_BANDS).map(|i| lean(i).map(|x| x * k)).collect();
+}
+
 pub fn month(w: &mut World, ctx: &Ctx, st: &Stat) {
     let t = table(ctx.data);
     let m = w.date.month() as usize - 1;
@@ -44,15 +56,15 @@ pub fn month(w: &mut World, ctx: &Ctx, st: &Stat) {
         let grown = if care > 0.0 { (w.countries[c].econ.m.gdp_real / w.countries[c].population().max(1e-9) / care).clamp(0.2, 8.0) } else { 1.0 };
         let deadly = t.death.rate * (def.ind("gdp_pc_ppp").max(400.0) * grown / t.death.poor).max(1.0).powf(-t.death.fall);
         let (mut people, mut hot, mut dead, mut extra, mut whole) = (1e-9, 0.0, 0.0, [0.0; 3], 0.0);
+        let (mut extra_deaths, mut deaths) = (0.0, 0.0);
         let farm = def.ind("emp_agr").clamp(0.0, 0.9);
         let make = def.ind("emp_ind").clamp(0.0, 0.6);
         let part = [(1.0 - farm - make).max(0.0), 0.7 * make, farm + 0.3 * make];
-        let mut killed = [0.0; AGE_BANDS];
-        for r in &mut w.countries[c].regions {
+        for r in &w.countries[c].regions {
             let (z, now) = (&st.zones[r.id.i()], &w.climate.now[r.id.i()]);
             let n = r.pop.total();
             let usual = z.t[m] + z.shift(z.begun);
-            let more = days(&t.death, z.t[m] + z.shift(warming)) - days(&t.death, usual);
+            let more = (0..12).map(|k| days(&t.death, z.t[k] + z.shift(warming)) - days(&t.death, z.t[k] + z.shift(z.begun))).sum::<f64>();
             people += n;
             hot += n * more;
             for k in 0..3 {
@@ -60,24 +72,19 @@ pub fn month(w: &mut World, ctx: &Ctx, st: &Stat) {
                 extra[k] += n * (v - lost(&t.work, usual, z.thirst[m], k));
                 whole += n * v * part[k];
             }
-            let gone = (r.pop.deaths_y * deadly * more.max(0.0)).min(0.01 * n);
-            if gone > 0.0 {
-                let before: [f64; AGE_BANDS] = std::array::from_fn(|i| r.pop.ages[i].iter().sum());
-                kill(r, gone * 1000.0 * t.death.old, true);
-                kill(r, gone * 1000.0 * (1.0 - t.death.old), false);
-                for (i, a) in r.pop.ages.iter().enumerate() { killed[i] += before[i] - a.iter().sum::<f64>(); }
-                dead += gone;
-            }
+            extra_deaths += r.pop.deaths_y * deadly * more.max(0.0);
+            deaths += r.pop.deaths_y;
         }
-        let body = &mut w.countries[c].society.ills.body;
-        if body.killed.len() == AGE_BANDS { for (a, b) in body.killed.iter_mut().zip(killed) { *a += b; } }
+        let share = extra_deaths / deaths.max(1e-9);
+        dead += deaths * share / (1.0 + share);
+        spread(&mut w.countries[c], &t.death, share);
         let x = &mut w.countries[c].econ.x;
         for k in 0..3 { x.sweat[k] += ((extra[k] / people).clamp(-0.2, 0.5) - x.sweat[k]) * t.work.pace; }
         let v = &mut w.climate.heat[c];
-        v.days += hot / people - v.days / 12.0;
+        v.days = hot / people;
         v.hours += (whole / people - v.hours) / 12.0;
         v.lost += (extra.iter().zip(part).map(|(a, b)| a * b).sum::<f64>() / people - v.lost) / 12.0;
-        v.dead += dead * 1000.0 - v.dead / 12.0;
+        v.dead = dead * 1000.0;
         let share = v.dead / 1000.0 / people;
         if share > t.death.told && (v.told == 0 || date.0 - v.told > 60) {
             v.told = date.0;
