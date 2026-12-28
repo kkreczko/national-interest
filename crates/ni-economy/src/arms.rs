@@ -1,7 +1,7 @@
 use crate::{stat::*, trade};
 use ni_core::prelude::*;
 
-pub const ACTIONS: [&str; 4] = ["arms_order", "arms_cancel", "war_economy", "crisis_shield"];
+pub const ACTIONS: [&str; 5] = ["force_plan", "arms_order", "arms_cancel", "war_economy", "crisis_shield"];
 const CIVIL: [(&str, &str); 6] = [("car_ind", "arms_ind"), ("parts_ind", "arms_ind"), ("machinery_ind", "arms_ind"), ("transport_equipment", "arms_ind"), ("appliance_ind", "arms_ind"), ("electronics_ind", "advanced_arms")];
 const REACH: f64 = 0.45;
 const YIELD: f64 = 0.6;
@@ -71,6 +71,7 @@ pub fn defs() -> Vec<ActionDef> {
     vec![
         action("economy.arms_order", "military", false, vec![param("class", ParamKind::Text), param("count", num(1.0, 1e6, "count")), optional("seller", ParamKind::Country), optional("firm", ParamKind::Entity { kinds: vec!["firm".into()] }), optional("offset", num(0.0, 0.5, "share")), optional("licence", ParamKind::Bool)]),
         action("economy.arms_cancel", "military", false, vec![param("order", num(0.0, 1e9, ""))]),
+        action("economy.force_plan", "military", false, vec![param("share", num(0.001, 1.0, "gdp")), param("years", num(1.0, 15.0, "years")), optional("kit", num(1.0, 4.0, "count"))]),
         action("economy.war_economy", "military", false, vec![param("level", num(0.0, 1.0, "share"))]),
         action("economy.crisis_shield", "finance", false, vec![param("furlough", num(0.0, 1.0, "share")), param("grants", num(0.0, 1.0, "share"))]),
     ]
@@ -95,6 +96,22 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command, kind: &str) ->
             if q.cost / (q.months as f64 / 12.0).max(1.0) > 0.01 * y { p.warnings.push("warn.costly_arms".into()); }
         }
         "arms_cancel" => { let o = &c.econ.x.arms.orders[order_at(w, cmd)?]; p.cost.money = 0.1 * (o.count - o.ready) * o.unit * usd(c, o.good.i()) * c.econ.m.fx; p.warnings.push("warn.cancel_fee".into()); }
+        "force_plan" => {
+            let now = c.policies[d.policy("spend_military").i()].max(1e-4);
+            let (share, years) = (cmd.num("share")?.clamp(0.001, now.max(0.15)), cmd.num("years")?.clamp(1.0, 15.0));
+            let kit = cmd.num("kit").unwrap_or(1.0).clamp(1.0, 4.0);
+            if (share / now - 1.0).abs() < 0.01 && kit < 1.05 { return Err("the plan changes nothing: the army already gets that much".into()); }
+            let men = (share / now).sqrt();
+            let value = { let (full, missing) = crate::buildup::worth(d, c); full * (men * kit - 1.0).max(0.0) + missing };
+            p.cost.capital = 3.0 + 3.0 * (share / now - 1.0).abs().min(3.0);
+            p.effects.insert("share".into(), share);
+            p.effects.insert("personnel".into(), (c.military.personnel * men).round());
+            p.effects.insert("recruits_most".into(), crate::buildup::recruits(d, c).round());
+            p.effects.insert("industry_months".into(), crate::buildup::months(st, d, w, me, value) as f64);
+            if men * c.military.personnel > crate::buildup::recruits(d, c).max(c.military.personnel) { p.warnings.push("warn.force_plan_people".into()); }
+            if crate::buildup::bounded(st, d, w, me, share, 1.0).spend < 0.95 * share && share > now { p.warnings.push("warn.force_plan_purse".into()); }
+            if crate::buildup::months(st, d, w, me, value) as f64 > years * 12.0 + 1.0 { p.warnings.push("warn.force_plan_industry".into()); }
+        }
         "war_economy" => {
             let v = cmd.num("level")?.clamp(0.0, 1.0);
             let war = at_war(w, me);
@@ -153,6 +170,22 @@ pub fn apply(st: &Stat, d: &GameData, w: &mut World, cmd: &Command, kind: &str) 
             let a = args! {"country" => home, "class" => format!("#arms.{class}")};
             let cause = w.cause(Some(me), "cause.arms_cancel", a.clone(), false);
             done(cause, "arms_cancel", a)
+        }
+        "force_plan" => {
+            let years = cmd.num("years")?.clamp(1.0, 15.0);
+            let foe = threat(w, d, me).foe.filter(|f| w.diplomacy.threat(me, *f) > habits(d).least);
+            let c = w.country(me);
+            let now = c.policies[d.policy("spend_military").i()].max(1e-4);
+            let share = cmd.num("share")?.clamp(0.001, now.max(0.15));
+            let able = (crate::buildup::recruits(d, c) / c.military.personnel.max(1.0)).max(1.0);
+            let plan = ForcePlan { since: date, until: date.plus((years * 12.0).round() as i32), men: (share / now).sqrt().min(able), spend: [now, share], line: c.forces.units.iter().map(|u| u.full).sum(), grown: 1.0, kit: cmd.num("kit").unwrap_or(1.0).clamp(1.0, 4.0), kitted: 1.0, foe, cause: None };
+            let a = args! {"country" => home, "from" => (now * 1000.0).round() / 10.0, "share" => (share * 1000.0).round() / 10.0, "years" => years.round(), "until" => plan.until.year()};
+            let cause = w.cause(Some(me), "cause.force_plan", a.clone(), false);
+            w.country_mut(me).forces.plan = Some(ForcePlan { cause: Some(cause), ..plan });
+            let mut e = Event::new(if share >= now { "force_plan" } else { "force_cut" }, 34.0 + (20.0 * (share / now - 1.0).abs()).min(24.0)).country(me).cause(cause).args(a.clone());
+            if let Some(f) = foe.filter(|_| share > now) { e = e.country(f); }
+            w.emit(e);
+            done(cause, "force_plan", a)
         }
         "war_economy" => {
             let v = cmd.num("level")?.clamp(0.0, 1.0);
@@ -319,7 +352,7 @@ impl Threat {
     pub fn short(&self) -> f64 { (1.0 - self.mine / self.due().max(1e-9)).max(0.0) }
     pub fn lacking(&self, equipment: f64) -> f64 { (equipment * (((self.against - self.beside) / self.mine.max(1e-9)).max(1.0).powf(1.0 / ARMS_WEIGHT) - 1.0)).max(self.unfilled) }
 }
-fn borders(w: &World, me: CountryId) -> std::collections::BTreeSet<CountryId> {
+pub fn borders(w: &World, me: CountryId) -> std::collections::BTreeSet<CountryId> {
     let n = w.network.regions;
     let owner = |r: u16| w.region_loc[r as usize].0;
     w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && e.a < n && e.b < n).map(|e| (owner(e.a), owner(e.b))).flat_map(|(a, b)| [(a, b), (b, a)]).filter(|(a, b)| *a == me && *b != me).map(|x| x.1).collect()
@@ -337,8 +370,18 @@ pub fn threat(w: &World, d: &GameData, me: CountryId) -> Threat {
     Threat { foe: Some(foe), fear: k.threat(me, foe), mine: power(me), beside, duty, against, unfilled: full - good }
 }
 
+pub fn capacity(st: &Stat, d: &GameData, w: &World, me: CountryId) -> f64 {
+    let (h, c) = (habits(d), w.country(me));
+    let goods: std::collections::BTreeSet<usize> = classes(d).iter().map(|k| k.good.i()).collect();
+    let made = |s: &Country| goods.iter().map(|g| able(st, s, *g) * WEEKS_PER_YEAR * usd(s, *g)).sum::<f64>();
+    let size = |s: &Country| s.econ.m.gdp / s.econ.m.fx.max(1e-12);
+    let friends: Vec<&Country> = w.countries.iter().filter(|o| o.id != me && w.diplomacy.score(me, o.id) > h.score).collect();
+    let all = friends.iter().map(|o| size(o)).sum::<f64>() + size(c);
+    made(c) * h.makers.home + friends.iter().map(|o| made(o)).sum::<f64>() * h.makers.abroad * size(c) / all.max(1e-9)
+}
+
 pub struct Programme { pub class: String, pub count: f64, pub seller: Option<CountryId>, pub fear: f64, pub short: f64 }
-fn establishment(d: &GameData, c: &Country) -> Vec<(Class, f64, f64)> {
+pub fn establishment(d: &GameData, c: &Country) -> Vec<(Class, f64, f64)> {
     let f = &c.forces;
     let h = habits(d);
     let age = |y: f64| (y / h.old).exp();
@@ -404,7 +447,7 @@ pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Cand
     let c = w.country(me);
     let (x, m) = (&c.econ.x, &c.econ.m);
     let y = m.gdp.max(1e-9);
-    let mut out = vec![];
+    let mut out: Vec<Candidate> = crate::buildup::candidate(st, d, w, me).into_iter().collect();
     let mut add = |action: &str, params: Value, key: &str, args: Args, v: &[(&str, f64)]| out.push(Candidate { action: format!("economy.{action}"), params, key: format!("option.{key}"), args, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
     let war = at_war(w, me);
     if war && x.arms.level < 0.5 { let v = (x.arms.level + 0.25).min(0.6); add("war_economy", json!({"level": v}), "war_economy", args! {}, &[("security", 0.45), ("survival", 0.2), ("growth", -0.15)]); }
@@ -439,7 +482,7 @@ pub fn view(d: &GameData, w: &World, c: &Country, name: &dyn Fn(&str) -> String)
     json!({
         "classes": classes(d).iter().map(|k| json!({"id": k.id, "name": name(&format!("arms.{}", k.id)), "good": d.goods[k.good.i()].id, "price_usd": k.price * usd(c, k.good.i()), "months": k.months})).collect::<Vec<_>>(),
         "orders": a.orders.iter().map(|o| json!({"id": o.id, "class": o.class, "name": name(&format!("arms.{}", o.class)), "seller": o.seller.map(|s| w.country(s).iso3.clone()), "firm": o.firm.map(EntityRef::Firm), "count": o.count, "ready": o.ready, "handed": o.handed, "paid": o.paid, "placed": o.placed, "due": o.placed.plus(o.months), "offset": o.offset, "licence": o.licence, "state": o.state})).collect::<Vec<_>>(),
-        "depot": a.depot, "licences": a.licences, "war_economy": {"level": a.level, "now": a.shift}, "sold_usd": a.sold,
+        "depot": a.depot, "licences": a.licences, "war_economy": {"level": a.level, "now": a.shift}, "sold_usd": a.sold, "force_plan": c.forces.plan.as_ref().map(|p| json!({"since": p.since, "until": p.until, "share_from": p.spend[0], "share_to": p.spend[1], "due_now": p.due(w.date), "men": p.men, "grown": p.grown, "kit": p.kit, "kitted": p.kitted, "against": p.foe.map(EntityRef::Country)})),
     })
 }
 
