@@ -283,7 +283,9 @@ def sign(path, size):
     lay(p.hair, float(np.interp(hue, c["hair"][0], c["hair"][1])), 5)
     hat = np.clip(p.raw["hat"] + p.raw["gold"], 0, 1)
     shell = float(np.median(srgb(sun[p.raw["hat"] > 0.95]))) if (p.raw["hat"] > 0.95).sum() > 100 else 0.0
-    lay(hat, float(np.interp(shell, c["hat"][0], c["hat"][1])), 5)
+    shade = float(np.interp(shell, c["hat"][0], c["hat"][1]))
+    ground, clear = c["ramp"][2], c["apart"]
+    lay(hat, shade if abs(shade - ground) > clear else ground + (clear if shade > ground else -clear), 5)
     if (hat > 0.5).any():
         apart = within(srgb(sun), (hat > 0.9).astype(np.float32), 3 * k)
         if p.about["extra"] in ("cap", "ghutra"):
@@ -317,11 +319,15 @@ def sign(path, size):
 TREATMENTS = {"1": ("photo", rendered), "3": ("drawn", sign)}
 
 
+def stored(tones, out):
+    Image.fromarray((tones * 255 + 0.5).astype(np.uint8), "LA").convert("RGBA").save(out, "WEBP", lossless=True, quality=100, method=6, exact=True)
+
+
 def work(job):
     path, out, name, size = job
     image = TREATMENTS[name][1](path, size)
     if image.shape[2] == 2:
-        Image.fromarray((image * 255 + 0.5).astype(np.uint8), "LA").save(out)
+        stored(image, out)
         return
     order = [2, 1, 0] + ([3] if image.shape[2] == 4 else [])
     cv2.imwrite(out, (image[..., order] * 255 + 0.5).astype(np.uint8))
@@ -334,11 +340,11 @@ if __name__ == "__main__":
     for name in names:
         os.makedirs(os.path.join(out, name), exist_ok=True)
         for path in sorted(glob.glob(os.path.join(renders, TREATMENTS[name][0], "*.npz"))):
-            jobs.append((path, os.path.join(out, name, os.path.basename(path)[:-4] + ".png"), name, (320, 320) if name == "3" else (320, 400)))
+            jobs.append((path, os.path.join(out, name, os.path.basename(path)[:-4] + (".webp" if name == "3" else ".png")), name, (320, 320) if name == "3" else (320, 400)))
     if "3" in names:
         for name, shape in BADGES.items():
             os.makedirs(os.path.join(out, "3", "badges"), exist_ok=True)
-            Image.fromarray((badge(shape, LOOK["sign"]["side"]) * 255 + 0.5).astype(np.uint8), "LA").save(os.path.join(out, "3", "badges", name + ".png"))
+            stored(badge(shape, LOOK["sign"]["side"]), os.path.join(out, "3", "badges", name + ".webp"))
     with concurrent.futures.ProcessPoolExecutor(int(os.environ.get("NI_WORKERS", 3))) as pool:
         list(pool.map(work, jobs))
     print(len(jobs))
