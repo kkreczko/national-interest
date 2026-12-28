@@ -1,0 +1,18 @@
+{
+ "checks": [
+  {"policy": "judicial_independence", "by": -0.12},
+  {"policy": "press_freedom", "by": -0.12},
+  {"policy": "election_fairness", "by": -0.12},
+  {"policy": "party_restrictions", "by": 0.12},
+  {"policy": "assembly_rights", "by": -0.12}
+ ],
+ "weights": {
+  "spread": 0.3, "horizon": 48, "soon": 0.7, "taint": 0.6, "scandal": 0.4, "rents": 0.7, "ambition": 0.3, "conscience": 0.45, "guards": 0.6, "plot": 0.3, "package": 3, "partners": 2.0,
+  "worth": 12.0, "press": 0.25, "rivals": 0.3, "closed": 0.2
+ },
+ "coup": {"fog": 0.25, "officers": 0.3, "units": 0.3, "follow": 0.35, "firm": 1.1, "garrison": 1.5, "distance": 0.5, "shield": [0.42, 0.33], "cornered": 0.75, "ready": 0.5, "despair": 0.12, "burst": 1.5, "street": 0.35, "rally": 0.1},
+ "sources": {
+  "read": {},
+  "estimate": {"checks": "", "weights": "", "coup": ""}
+ }
+}

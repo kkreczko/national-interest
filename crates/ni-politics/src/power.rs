@@ -154,7 +154,7 @@ pub fn threat(c: &Country) -> Threat {
     let free = p.regime.democratic();
     Threat { parts: vec![
         ("why.coup.army", army), ("why.coup.services", spies), ("why.coup.elites", helpers), ("why.coup.conspirators", 0.3 * pr.conspiracy), ("why.coup.foreign", if pr.backer.is_some() { 0.08 } else { 0.0 }),
-        ("why.coup.legitimacy", -p.legitimacy * if free { 0.75 } else { 0.42 }), ("why.coup.approval", -0.3 * p.approval), ("why.coup.watch", -0.25 * p.pillars[1] * (0.4 + 0.6 * c.services.counter)),
+        ("why.coup.legitimacy", -p.legitimacy * if free { p.anchors.get("grip/shield").copied().unwrap_or(0.75) } else { 0.42 }), ("why.coup.street", p.anchors.get("grip/street").copied().unwrap_or(0.0) * p.revolt), ("why.coup.approval", -0.3 * p.approval), ("why.coup.watch", -0.25 * p.pillars[1] * (0.4 + 0.6 * c.services.counter)),
     ] }
 }
 
@@ -190,7 +190,10 @@ pub fn plots(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
     let (strength, exposure) = (plot.strength, plot.exposure);
     w.country_mut(c).politics.plot = Some(plot);
-    if exposure >= 1.0 { foil(w, c, "plot_foiled"); } else if strength >= 1.0 && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
+    let g = &crate::grip::book(ctx.data).coup;
+    if exposure >= 1.0 { foil(w, c, "plot_foiled"); return; }
+    let cornered = exposure >= g.cornered && strength >= g.ready;
+    if (strength >= g.burst || (strength >= 1.0 || cornered) && believes(w, ctx, c, if cornered { g.despair } else { 0.0 })) && !crisis::hand_over(w, ctx, c) { coup(w, ctx, c); }
 }
 pub(crate) fn recruits(w: &World, c: CountryId, pillar: u8) -> Vec<PersonId> {
     let home = EntityRef::Country(c);
@@ -222,16 +225,46 @@ pub fn foil(w: &mut World, c: CountryId, key: &str) {
     w.emit(e);
 }
 
-fn coup(w: &mut World, ctx: &Ctx, c: CountryId) {
-    let co = w.country(c);
+fn balance(co: &Country, follow: f64) -> f64 {
     let p = &co.politics;
     let plot = p.plot.clone().unwrap_or_default();
-    let side = |i: usize| p.pillar_power[i] * (p.pillars[i] - 0.5) * if i < 2 { 1.6 } else { 0.7 };
+    let side = |i: usize| p.pillar_power[i] * (p.pillars[i] - (1.0 - p.pillars[i]) * follow) * if i < 2 { 0.8 } else { 0.35 };
     let defenders: f64 = (0..4).map(side).sum::<f64>() + 0.5 * p.legitimacy * if p.regime.democratic() { 1.4 } else { 0.7 } + 0.4 * (p.approval - 0.3);
     let attackers = 0.25 + 0.2 * (plot.members.len() as f64 / 6.0) + if plot.foreign.is_some() { 0.1 } else { 0.0 };
-    let fog = ctx.rng("politics.coup", c.0 as u64).range(-0.06, 0.06);
-    if attackers + fog <= defenders { foil(w, c, "coup_failed"); let p = &mut w.country_mut(c).politics; p.revolt = (p.revolt + 0.05).min(1.0); return; }
-    topple(w, ctx, c);
+    attackers - defenders
+}
+fn commanders(w: &World, c: CountryId) -> f64 {
+    let plot = w.country(c).politics.plot.as_ref();
+    let v: Vec<f64> = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&Role::Officer) && plot.is_none_or(|p| !p.members.contains(&x.id))).map(|x| 0.5 * x.opinion_of(EntityRef::Country(c)) + x.traits.loyalty - 0.5 * x.traits.ambition).collect();
+    if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
+}
+fn believes(w: &World, ctx: &Ctx, c: CountryId, despair: f64) -> bool {
+    let co = w.country(c);
+    let g = &crate::grip::book(ctx.data).coup;
+    let known = co.politics.plot.as_ref().map_or(0.0, |x| x.members.len() as f64 / 6.0);
+    let fog = g.fog * (1.0 - 0.5 * known) * (0.5 + 0.5 * co.services.counter);
+    balance(co, 1.0) + despair + ctx.rng("politics.coup", c.0 as u64).range(-fog, fog) > 0.0
+}
+fn coup(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let g = crate::grip::book(ctx.data).coup.clone();
+    let units = ctx.rng("politics.coup.units", c.0 as u64).range(-g.units, g.units);
+    let known = w.country(c).politics.plot.as_ref().map_or(0.0, |x| x.members.len() as f64 / 6.0).min(1.0);
+    if balance(w.country(c), g.follow + (1.0 - g.follow) * known) - g.officers * commanders(w, c) + units > 0.0 { topple(w, ctx, c); return; }
+    let members = w.country(c).politics.plot.as_ref().map_or(vec![], |x| x.members.clone());
+    foil(w, c, "coup_failed");
+    let cause = w.cause(Some(c), "cause.plot_foiled", args! {"country" => EntityRef::Country(c)}, false);
+    for m in members {
+        if !w.people.get(m.i()).is_some_and(|x| x.active()) { continue; }
+        let x = w.person(m);
+        if x.traits.courage + x.traits.loyalty < x.fear + x.traits.cunning { w.person_mut(m).status = LifeStatus::Exiled; } else { crate::powers::inquiry::arrest(w, c, m, cause); }
+    }
+    let p = &mut w.country_mut(c).politics;
+    let mood = p.legitimacy + p.approval - 1.0;
+    p.revolt = (p.revolt - g.rally * mood).clamp(0.0, 1.0);
+    p.legitimacy = (p.legitimacy + g.rally * mood).clamp(0.0, 1.0);
+    w.country_mut(c).explain.add("legitimacy", "why.legitimacy.coup_failed", g.rally * mood, Some(cause));
+    for k in 0..10 { w.impact(EntityRef::Group(c, k), g.rally * mood, 0.0, cause); }
+    w.country_mut(c).politics.anchors.insert("grip/plot".into(), 1.0);
 }
 pub fn topple(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);

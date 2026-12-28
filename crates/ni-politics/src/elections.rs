@@ -25,13 +25,16 @@ fn regional_votes(c: &Country) -> (Vec<Vec<f64>>, f64) {
     (v, if size > 0.0 { voted / size } else { 0.0 })
 }
 
-fn fraud(c: &Country, data: &GameData, own: f64, ordered: f64) -> f64 {
+pub fn room(c: &Country, data: &GameData, ordered: f64) -> f64 {
     let p = &c.politics;
     let integrity = 0.75 * c.policy(data.policy("election_fairness")) + 0.25 * c.policy(data.policy("judicial_independence"));
     let reach = 0.35 + 0.65 * p.pillars[1];
-    let room = ((0.48 - integrity).max(0.0) * 0.95 + ordered * (1.1 - integrity)) * reach;
+    ((0.48 - integrity).max(0.0) * 0.95 + ordered * (1.1 - integrity)) * reach
+}
+fn fraud(c: &Country, data: &GameData, own: f64, ordered: f64) -> f64 {
+    let p = &c.politics;
     let goal: f64 = if p.regime.democratic() { 0.51 + 0.2 * ordered } else { 0.72 };
-    room.min((goal - own).max(0.0)).min(0.6)
+    room(c, data, ordered).min((goal - own).max(0.0)).min(0.6)
 }
 
 fn largest_remainder(quota: &[f64], total: u32) -> Vec<u32> {
@@ -135,6 +138,7 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
         w.emit(Event::new("politics.election", 60.0 * k).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "winner" => EntityRef::Party(c, i), "share" => (shares[i as usize] * 1000.0).round() / 10.0, "seats" => seats[i as usize], "second" => EntityRef::Party(c, second as u8), "second_share" => (shares[second] * 1000.0).round() / 10.0, "turnout" => (turnout * 100.0).round()}));
     }
     scandal(w, ctx, c, stolen);
+    crate::grip::voted_out(w, ctx, c, winner);
 }
 pub fn allies(p: &mut Politics) {
     let Some(l) = p.presidency.as_ref().and_then(|x| x.party) else { return };

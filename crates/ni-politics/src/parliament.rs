@@ -129,6 +129,7 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
     let strain = ((co.econ.m.debt / co.econ.m.gdp.max(1.0)) - 0.4).clamp(0.0, 1.0) + ((co.econ.m.spending - co.econ.m.revenue) / co.econ.m.gdp.max(1.0) * 8.0).clamp(0.0, 0.6);
     let gov = who.government.clamp(-1.0, 1.0);
     let head = government::lead(p);
+    let weaker = if democratic { crate::grip::erodes(data, co, ops) } else { 0.0 };
     let mut out = Forecast { needed, ..Default::default() };
     for (i, q) in p.parties.iter().enumerate() {
         let mut r: Vec<Reason> = vec![];
@@ -150,6 +151,7 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
         if !democratic && !p.governing(me) { add("why.vote.loyalty", gov * if q.outcast { 0.15 } else { 0.7 }, None); }
         else if !democratic { add("why.vote.loyalty", gov * 0.35, None); }
         if !p.governing(me) && q.relation > 0.05 { add("why.vote.relations", gov * q.relation * 0.7, None); }
+        if head != Some(me) { add("why.vote.checks", (-crate::grip::book(data).weights.partners * weaker).clamp(-1.0, 0.0), None); }
         if who.party == Some(me) { add("why.vote.own_bill", 0.9, None); }
         for d in deals.iter().filter(|d| d.0 == me) { add("why.vote.deal", d.1 * 0.95, None); }
         let own: f64 = r.iter().map(|x| x.value).sum();

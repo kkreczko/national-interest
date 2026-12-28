@@ -12,6 +12,7 @@ mod drive;
 mod elections;
 pub mod god;
 mod government;
+pub mod grip;
 pub mod laws;
 mod moves;
 mod parliament;
@@ -81,6 +82,7 @@ impl System for PoliticsSystem {
             audience::month(w, ctx, c, &crowds[c.i()], &heads[c.i()]);
             tenure::count(w, ctx, c);
             bench::month(w, ctx, c);
+            grip::month(w, ctx, c);
             powers::month(w, ctx, c);
             power::capital(w, ctx, c);
         }

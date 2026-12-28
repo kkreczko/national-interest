@@ -1,0 +1,10 @@
+{
+ "cause.grip": "Free elections worn down ({country})",
+ "event.politics.democracy_ends.body": "Elections are still held, but they can hardly remove {leader} any more. The steps that led here: {steps}.",
+ "event.politics.democracy_ends.title": "{country}: the vote no longer decides",
+ "law.title.grip": "Order without a free vote",
+ "why.ai.grip": "{title}: a weaker check on the government",
+ "why.coup.street": "crowds in the streets",
+ "why.legitimacy.coup_failed": "The failed coup",
+ "why.vote.checks": "a government without checks no longer needs them"
+}
