@@ -283,7 +283,7 @@ pub fn retire(w: &mut World, c: CountryId, i: u8, heir: Option<u8>) {
     prune(&mut co.politics);
 }
 
-pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8) -> f64 {
+pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8, weak: Option<(f64, f64)>) -> f64 {
     let co = w.country(c);
     let p = &co.politics;
     let (a, b) = (&p.parties[into as usize], &p.parties[from as usize]);
@@ -296,7 +296,10 @@ pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8) -> f64 
     let (vote, funds, local, issues) = (b.vote, b.funds, b.local.clone(), b.issues.clone());
     let k = government::weight(co);
     let (me, gone) = (E::Party(c, into), E::Party(c, from));
-    let cause = w.cause(None, "cause.party_merged", args! {"party" => me, "old" => gone}, false);
+    let cause = match weak {
+        Some((polls, hurdle)) => w.cause(None, "cause.party_merged_weak", args! {"party" => me, "old" => gone, "polls" => percent(polls), "hurdle" => percent(hurdle)}, false),
+        None => w.cause(None, "cause.party_merged", args! {"party" => me, "old" => gone}, false),
+    };
     let co = w.country_mut(c);
     let q = &mut co.politics.parties[into as usize];
     q.seats += n;
@@ -485,6 +488,7 @@ pub fn join_list(w: &mut World, c: CountryId, a: u8, b: u8) {
     let k = government::weight(w.country(c));
     w.emit(Event::new("politics.party_list", 36.0 * k).country(c).entity(E::Party(c, a)).entity(E::Party(c, b)).args(args! {"country" => E::Country(c), "party" => E::Party(c, a), "other" => E::Party(c, b)}));
 }
+fn percent(x: f64) -> f64 { (x * 1000.0).round() / 10.0 }
 fn alliances(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     let p = &co.politics;
@@ -501,7 +505,23 @@ fn alliances(w: &mut World, ctx: &Ctx, c: CountryId) {
             if soon && x.list.is_none() && x.polls > 0.004 { consider("list", affinity(w, c, a, b, "list") - 0.08); }
         }
     }
-    match best { Some((_, a, b, "merger")) => { merge(w, ctx, c, b, a); } Some((_, a, b, _)) => { let (a, b) = if w.country(c).politics.parties[a as usize].polls > w.country(c).politics.parties[b as usize].polls { (a, b) } else { (b, a) }; join_list(w, c, a, b); } None => {} }
+    let union = best.filter(|x| x.3 == "merger").map(|x| (x.1, x.2));
+    let key = union.map(|(a, b)| format!("union/{a}/{b}"));
+    let now = w.date;
+    w.country_mut(c).politics.anchors.retain(|k, _| !k.starts_with("union/") || Some(k) == key.as_ref());
+    match best { Some((_, a, b, "merger")) => {
+        let polls = w.country(c).politics.parties[a as usize].polls;
+        let since = w.country(c).politics.anchors.get(key.as_deref().unwrap_or_default()).copied();
+        match since {
+            None => {
+                w.country_mut(c).politics.anchors.insert(key.unwrap_or_default(), now.0 as f64);
+                let k = government::weight(w.country(c));
+                w.emit(Event::new("politics.merger_talks", 40.0 * k).country(c).entity(E::Party(c, a)).entity(E::Party(c, b)).args(args! {"country" => E::Country(c), "party" => E::Party(c, b), "old" => E::Party(c, a), "polls" => percent(polls), "hurdle" => percent(need)}));
+            }
+            Some(d) if now.0 as f64 - d >= crate::tenure::book(ctx.data).w.union as f64 => { w.country_mut(c).politics.anchors.remove(key.as_deref().unwrap_or_default()); merge(w, ctx, c, b, a, Some((polls, need))); }
+            Some(_) => {}
+        }
+    } Some((_, a, b, _)) => { let (a, b) = if w.country(c).politics.parties[a as usize].polls > w.country(c).politics.parties[b as usize].polls { (a, b) } else { (b, a) }; join_list(w, c, a, b); } None => {} }
 }
 
 pub fn crown(w: &mut World, c: CountryId, i: u8, who: PersonId, reason: &str) {

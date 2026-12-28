@@ -97,6 +97,9 @@ fn a_sick_leader_is_replaced_for_a_while_and_then_for_good() {
     play(&mut e, c);
     let boss = chief(&e, c);
     let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    p.next_election = Some(now.plus(40));
+    if let Some(x) = &mut p.presidency { x.next = now.plus(40); }
     let v = &mut e.world.person_mut(boss).vitals;
     (v.since, v.away, v.open) = (Some(now), Some(now.plus(20)), true);
     let gain = e.world.country(c).politics.capital_gain;

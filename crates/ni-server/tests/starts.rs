@@ -110,3 +110,18 @@ fn a_save_remembers_its_start() {
     assert_eq!(look(&s), (2008, 2008, Date::new(2008, 1)));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn the_first_month_leaves_every_chamber_as_it_was_unless_an_event_says_why() {
+    const TOLD: [&str; 7] = ["politics.party_merged", "politics.party_split", "politics.party_switch", "politics.party_dissolved", "politics.party_banned", "politics.election", "politics.party_founded"];
+    let mut e = ni_server::new_engine(load(START_YEAR), 11, "en");
+    let seats = |e: &Engine| e.world.countries.iter().map(|c| c.politics.parties.iter().map(|q| q.seats).collect::<Vec<_>>()).collect::<Vec<_>>();
+    let before = seats(&e);
+    e.step_month(&[]);
+    for ((c, a), b) in e.world.countries.iter().zip(&before).zip(&seats(&e)) {
+        let changed: Vec<usize> = (0..b.len()).filter(|i| a.get(*i) != b.get(*i)).collect();
+        let told = e.world.events.iter().any(|x| TOLD.contains(&x.key.as_str()) && x.countries.contains(&c.id));
+        assert!(changed.is_empty() || told, "{}: {a:?} became {b:?}", c.iso3);
+        assert!(!e.world.events.iter().any(|x| matches!(x.key.as_str(), "politics.party_merged" | "politics.party_dissolved") && x.countries.contains(&c.id)), "{}: a party is gone in the first month", c.iso3);
+    }
+}
