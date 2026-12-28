@@ -3,5 +3,9 @@
  "address.monarch": "monarch",
  "address.president": "president",
  "address.prime_minister": "prime minister",
- "reader.refused": "“{what}”: the simulation cannot carry this out as it was drafted."
+ "reader.refused": "“{what}”: the simulation cannot carry this out as it was drafted.",
+ "action.cabinet.study": "Estimate of a change",
+ "action.cabinet.study.desc": "The minister responsible works out what a proposed change of the law would bring.",
+ "param.cabinet.study.field": "field",
+ "result.cabinet.study": "{who} prepares the estimate."
 }

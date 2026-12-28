@@ -18,6 +18,15 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
     ("gazoport|lng$", "lng", None), ("gazociag|gas pipeline", "pipeline_gas", None), ("ropociag|oil pipeline", "pipeline_oil", None), ("kolej|tor kolej|railway|high speed rail", "rail", None), ("autostrad|drog ekspres|motorway|highway", "road", None), ("port$|portu$|porty$|seaport|harbour", "port", None), ("szpital|hospital", "hospital", None), ("uniwersyt|universit", "university", None), ("fabryk|factory|factories", "factory", None), ("swiatlowod|fibre|broadband", "digital", None),
 ];
 
+const SACK: &str = "zwolnij|zwolnic|zwalnia|odwolaj|odwolac|odwoluj|zdymisj|dymisj|wyrzuc|wywal|dismiss|fire$|firing|sack$|get$ rid|remove";
+const NAME: &str = "mianuj|mianow|powolaj|powolac|powoluj|zostani|appoint|nominat|make$|name$";
+const POSTS: &[(&str, &str)] = &[
+    ("foreign", "minist spraw zagran|szef dyplomac|foreign minist|foreign secretar|minist of foreign"), ("interior", "minist spraw wewn|interior minist|minist of interior|home secretar"), ("finance", "minist finans|finance minist|minist of finance|treasury secretar"),
+    ("defense", "minist obron|defence minist|defense minist|minist of defen|defense secretar|defence secretar"), ("justice", "minist sprawiedliw|justice minist|minist of justice"), ("economy", "minist gospodark|economy minist|minist of econom"), ("education", "minist edukac|minist oswiat|education minist|minist of education"),
+    ("health", "minist zdrow|health minist|minist of health|health secretar"), ("energy", "minist energi|energy minist|minist of energy"), ("intelligence_chief", "szef wywiad|szefa wywiad|intelligence chief|chief of intelligence|spy chief"), ("army_chief", "dowodc armi|szef sztab|szefa sztab|army chief|chief of staff"),
+    ("central_bank_governor", "prezes bank central|prezesa bank central|prezes nbp|prezesa nbp|central bank governor|governor of central|governor of the"),
+];
+
 #[derive(Clone, Debug)]
 pub struct Deed { pub action: &'static str, pub params: Value, pub refused: bool }
 
@@ -44,6 +53,26 @@ fn coin(cl: &Clause, leave: bool) -> Option<Value> {
     Some(json!({"regime": if anchor == "EUR" { "union" } else { "adopted" }, "anchor": anchor}))
 }
 
+fn staff(ear: &Ear, cl: &Clause) -> Option<(&'static str, Value)> {
+    let (w, c) = (ear.w, ear.c);
+    let known = |p: PersonId| w.person(p).active() && ["pl", "en"].iter().any(|l| ear.named(&cl.ws, [spelled(&w.person(p).last, l); 2]) >= 3);
+    let post = POSTS.iter().find(|p| cl.is(p.1)).map(|p| p.0);
+    if let Some(o) = post.and_then(Office::parse).filter(|_| cl.is(NAME)) {
+        if let Some(who) = crate::government::nominees(w, c, Viewer { country: Some(c), omniscient: false }, o).into_iter().find(|p| known(*p)) { return Some(("politics.appoint", json!({"office": o.id(), "person": EntityRef::Person(who)}))); }
+    }
+    if !cl.is(SACK) { return None; }
+    let office = post.or_else(|| if cl.is("podat|oplat|sklad|tax|fee$|fees$|vat$") { None } else { w.country(c).politics.offices.iter().find(|x| crate::actions::filled(x.0) && known(x.1)).map(|x| x.0.id()) })?;
+    Some(("politics.dismiss", json!({"office": office})))
+}
+pub fn called(w: &World, data: &GameData, lang: &str, action: &str, params: &Value) -> String {
+    let name = data.text(lang, &format!("action.{action}")).to_string();
+    if !matches!(action, "politics.appoint" | "politics.dismiss") { return name; }
+    let Some(office) = params["office"].as_str().and_then(Office::parse) else { return name };
+    let person = params["person"].as_str().and_then(|p| match p.parse() { Ok(EntityRef::Person(p)) if p.i() < w.people.len() => Some(w.person(p).called(lang)), _ => None });
+    let what = data.text(lang, &format!("office.{}", office.id())).to_string();
+    format!("{name}: {}", person.map_or(what.clone(), |p| format!("{p}, {what}")))
+}
+
 pub fn deeds(ear: &Ear, text: &str, hint: &[String]) -> Vec<Deed> {
     let low = plain(text);
     let cut = REFUSED.iter().filter_map(|m| low.find(m).map(|i| (i, m.len()))).min();
@@ -59,7 +88,8 @@ pub fn deeds(ear: &Ear, text: &str, hint: &[String]) -> Vec<Deed> {
     let leave = cl.is(LEAVE);
     let against = leave || cl.is("wypowiedz|odrzuc|zerwa|koniec$|precz|nie$|stop$|reject|scrap|end$|no$|rezygnac|zrezygn");
     let force = cl.is("wojn|najazd|napas|zaatak|podbi|zbombard|declare war|war on|attack|invade|conquer") && !cl.is("wojn celn|trade war|zakoncz|end$|koniec$|unik");
-    if let Some(d) = cl.is("zazada|zadam|zadac|domag|ultimatum|demand|zwrot$|zwroc").then(|| who.first()).flatten() {
+    if let Some((action, params)) = staff(ear, &cl) { push(action, params); }
+    else if let Some(d) = cl.is("zazada|zadam|zadac|domag|ultimatum|demand|zwrot$|zwroc").then(|| who.first()).flatten() {
         let what = if cl.is("reparac|odszkod|trybut|zaplac|kontrybuc|reparation|tribute|pay$") { "tribute" } else if cl.is("wycofa|withdraw|wojsk z") { "withdraw" } else if cl.is("znies sankc|zniesien sankc|lift sanction") { "lift_sanctions" } else if cl.is("wystap sojusz|opusc sojusz|leave alliance") { "leave_alliance" } else if cl.is("otwar ryn|otworz ryn|open market") { "open_market" } else { "return_object" };
         let region = ear.data.countries.iter().find(|c| c.iso3 == *d).and_then(|_| { let id = ear.data.find_country(d)?; ear.w.country(id).regions.iter().map(|r| r.id).find(|r| { let n = ear.w.name(ear.data, EntityRef::Region(*r), "pl"); ear.named(&cl.ws, [&n, &n]) >= 5 && !places(ear, &words(&plain(&n))).contains(d) }) });
         let means = second.as_ref().map_or(threat(&cl), |s| threat(&ear.clause(s)));
@@ -155,7 +185,7 @@ pub fn plan(w: &World, ctx: &Ctx, c: CountryId, lang: &str, text: &str) -> Value
             let exists = known.iter().any(|a| a.id == d.action);
             let cmd = Command::new(c, Source::Player, d.action, d.params.clone());
             let trouble = if !exists { Some(ctx.data.text(lang, "politics.plan.missing").to_string()) } else { ctx.systems.iter().find(|s| s.actions().iter().any(|a| a.id == d.action)).and_then(|s| s.preview(w, ctx, &cmd).err()) };
-            json!({"action": d.action, "params": d.params, "name": ctx.data.text(lang, &format!("action.{}", d.action)), "when": if d.refused { "refused" } else { "now" }, "available": exists, "problem": trouble})
+            json!({"action": d.action, "params": d.params, "name": called(w, ctx.data, lang, d.action, &d.params), "when": if d.refused { "refused" } else { "now" }, "available": exists, "problem": trouble})
         }).collect();
         let condition = p.deeds.iter().any(|d| d.refused).then(|| ctx.data.text(lang, "politics.plan.refused").to_string());
         json!({"text": p.text, "title": if laws.is_empty() { String::new() } else { agenda::title(w, ctx.data, &laws) }, "laws": laws, "changes": laws::describe_ops_for(w, ctx.data, Some(c), lang, &laws), "parts": laws::parts(w, ctx.data, c, lang, &laws), "constitutional": crate::parliament::constitutional(w.country(c), ctx.data, &laws), "problem": problem, "actions": actions, "condition": condition, "unsupported": p.lost})

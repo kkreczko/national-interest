@@ -281,7 +281,10 @@ fn a_question_about_a_figure_is_answered_from_its_card_only() {
     assert!(!plain["cards"].as_array().unwrap().is_empty());
     let none = off.why(v, "Zxqv?").unwrap();
     assert!(none["cards"].as_array().unwrap().is_empty());
-    let pl = off.why(v, "Co będzie, jeśli podniosę VAT do 30%?").unwrap();
+    let ask = "Co będzie, jeśli podniosę VAT do 30%?";
+    off.with_idle(|g| { g.meta.mode = ni_server::game::Mode::Editor; Ok(()) }).unwrap();
+    let pl = off.why(v, ask).unwrap();
+    off.with_idle(|g| { g.meta.mode = ni_server::game::Mode::Play; Ok(()) }).unwrap();
     assert!(pl["cards"].as_array().unwrap().iter().any(|x| x["topic"] == "policy.vat"), "{pl}");
     let ahead = pl["forecast"]["figures"].as_array().unwrap();
     let prices = ahead.iter().find(|x| x["topic"] == "inflation").unwrap_or_else(|| panic!("{}", pl["forecast"]));
@@ -317,6 +320,95 @@ fn an_address_records_promises_and_moves_the_line_of_the_party() {
             let after = lead(g);
             assert_eq!(after.1, before.1 + 1);
             if model { assert!((after.0 - before.0 - 0.04).abs() < 1e-6 || before.0 > 0.96, "{before:?} {after:?}"); } else { assert_eq!(after.0, before.0); }
+            Ok(())
+        }).unwrap();
+    }
+}
+
+#[test]
+fn a_leader_who_plays_orders_the_estimate_from_a_minister_and_gets_a_range() {
+    let c = find("POL");
+    let v = Viewer { country: Some(c), omniscient: false };
+    let s = game("study", "POL", "pl", None);
+    let ask = "Co będzie, jeśli podniosę VAT do 30%?";
+    let capital = |x: f64| s.with_idle(|g| { g.engine.world.country_mut(c).politics.capital = x; Ok(()) }).unwrap();
+    let left = || s.with(|g| Ok(g.engine.world.country(c).politics.capital)).unwrap();
+    let price = ni_server::content::Content::of(&data()).why.study_capital;
+    capital(30.0);
+    let first = s.why(v, ask).unwrap()["forecast"].clone();
+    let minister = holder(&s, c, Office::Finance);
+    assert_eq!((first["figures"].as_array().map(Vec::len), first["offer"]["capital"].as_f64(), first["adviser"]["id"].as_str(), left()), (Some(0), Some(price), Some(EntityRef::Person(minister).to_string().as_str()), 30.0), "{first}");
+    let got = s.study(v, ask).unwrap()["forecast"].clone();
+    assert_eq!((left(), got["copies"].as_u64(), got["offer"].is_null()), (30.0 - price, Some(3), true), "{got}");
+    let prices = got["figures"].as_array().unwrap().iter().find(|x| x["topic"] == "inflation").unwrap_or_else(|| panic!("{got}"));
+    let (low, high) = (prices["change"][0].as_f64().unwrap(), prices["change"][1].as_f64().unwrap());
+    assert!(low > 0.0 && high > low, "{prices}");
+    assert!(s.study(v, "Dlaczego rosną ceny?").is_err());
+    capital(price - 0.5);
+    assert!(s.study(v, ask).unwrap_err().contains("not enough political capital"));
+    assert_eq!(left(), price - 0.5);
+    s.with_idle(|g| { let w = &mut g.engine.world; w.country_mut(c).politics.offices.retain(|o| !matches!(o.0, Office::Finance | Office::Economy)); w.country_mut(c).politics.capital = 30.0; Ok(()) }).unwrap();
+    assert!(s.study(v, ask).unwrap_err().contains("vacant"));
+}
+
+#[test]
+fn a_minister_is_dismissed_and_replaced_by_words() {
+    let s = game("staff", "POL", "pl", None);
+    let c = find("POL");
+    let own = Viewer { country: Some(c), omniscient: false };
+    let (old, next, free) = s.with(|g| {
+        let list = g.engine.query(own, "politics.candidates", &json!({"office": "finance", "limit": 3}))?;
+        let id = |x: &Value| x["id"].as_str().unwrap().to_string();
+        let free = list["list"].as_array().unwrap().iter().find(|x| x["problem"].is_null()).unwrap();
+        Ok((id(&list["holder"]), id(free), free["name"].as_str().unwrap().to_string()))
+    }).unwrap();
+    s.with(|g| {
+        let e = &g.engine;
+        let shown = reader::question(e, c, "pl", "Zwolnij ministra finansów").turns[0].text.clone();
+        assert!(shown.contains(&format!("finance: {old} ")) && shown.contains(&format!("{next} {free}")), "{shown}");
+        let text = format!("Zwolnij ministra finansów. Mianuj {free} ministrem finansów.");
+        let form = |action: &str, params: Value| json!({"quote": if action.ends_with("dismiss") { "Zwolnij ministra finansów".to_string() } else { format!("Mianuj {free} ministrem finansów") }, "op": "decision", "action": action, "params": params.to_string(), "refused": false});
+        let read = |changes: Value| reader::interpret(e, c, "pl", &text, &json!({"title": "T", "explanation": "", "unsupported": [], "changes": changes}));
+        let r = read(json!([form("politics.dismiss", json!({"office": "finance"})), form("politics.appoint", json!({"office": "finance", "person": next})), form("politics.appoint", json!({"office": "finance", "person": free})), form("politics.appoint", json!({"office": "finance", "person": "Zxqv Qwx"}))]));
+        assert_eq!((r.actions.len(), r.faults.len()), (3, 1), "{:?} {:?}", r.actions, r.faults);
+        assert_eq!((r.actions[1]["params"]["person"].as_str(), r.actions[2]["params"]["person"].as_str(), r.actions[1]["problem"].is_null()), (Some(next.as_str()), Some(next.as_str()), true), "{:?}", r.actions);
+        assert!(r.actions[1]["name"].as_str().unwrap().contains(&free) && r.actions[1]["name"].as_str().unwrap().contains("finans"));
+        Ok(())
+    }).unwrap();
+    let plain = |text: &str| s.translate_law(c, text).unwrap()["actions"].as_array().unwrap().iter().map(|a| (a["action"].as_str().unwrap().to_string(), a["params"].clone())).collect::<Vec<_>>();
+    assert_eq!(plain("Zdymisjonuj ministra finansów"), [("politics.dismiss".to_string(), json!({"office": "finance"}))]);
+    assert_eq!(plain("Fire the minister of health"), [("politics.dismiss".to_string(), json!({"office": "health"}))]);
+    assert_eq!(plain(&format!("Mianuj ministrem finansów: {free}")), [("politics.appoint".to_string(), json!({"office": "finance", "person": next}))]);
+    assert!(plain("Zwolnij małe firmy z podatku").is_empty());
+    s.with_idle(|g| { g.engine.world.country_mut(c).politics.capital = 40.0; g.engine.execute(Command::new(c, Source::Player, "politics.appoint", json!({"office": "finance", "person": next}))) }).unwrap();
+    assert_eq!(EntityRef::Person(holder(&s, c, Office::Finance)).to_string(), next);
+}
+
+#[test]
+fn a_treaty_agreed_in_a_talk_is_still_weighed_by_the_other_state() {
+    let c = find("POL");
+    let own = |k: &str, to: CountryId| Command::new(c, Source::Player, "nations.treaty", json!({"country": EntityRef::Country(to), "kind": k}));
+    let probe = ni_server::new_engine(data(), 7, "pl");
+    let kinds = probe.actions().find(|a| a.id == "nations.treaty").and_then(|a| a.params.iter().find_map(|p| if let ParamKind::Choice { options } = &p.kind { Some(options.clone()) } else { None })).unwrap();
+    let chances: Vec<(f64, CountryId, String)> = probe.world.country_ids().filter(|t| *t != c && probe.world.country(*t).full()).flat_map(|t| kinds.iter().map(move |k| (t, k.clone()))).filter_map(|(t, k)| Some((probe.preview(&own(&k, t)).ok()?.success?, t, k))).collect();
+    let best = |up: bool| chances.iter().max_by(|a, b| if up { a.0.total_cmp(&b.0) } else { b.0.total_cmp(&a.0) }).unwrap().clone();
+    for (name, (chance, to, kind)) in [("treaty-yes", best(true)), ("treaty-no", best(false))] {
+        let k = kind.clone();
+        let agreed = json!([{"action": "nations.treaty", "kind": k, "secret": false, "summary": "Podpiszemy ten traktat."}]);
+        let s = game(name, "POL", "pl", Some(stub(move |_| (200, say("Zgoda.", "none", agreed.clone(), json!([]))))));
+        let p = s.with(|g| Ok(g.engine.world.country(to).politics.leader())).unwrap();
+        let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Podpiszmy ten traktat."})).unwrap();
+        s.with_idle(|g| {
+            let e = &mut g.engine;
+            e.world.country_mut(c).politics.capital = 50.0;
+            let t = e.world.talks.iter().find(|t| t.with == p).unwrap();
+            assert_eq!(t.pending.iter().map(|q| (q.action.as_str(), q.params["kind"].as_str())).collect::<Vec<_>>(), [("nations.treaty", Some(kind.as_str()))], "{r}");
+            let had = e.world.diplomacy.treaties.len();
+            let id = t.id;
+            let expected = e.preview(&Command::new(c, Source::Player, "people.confirm", json!({"talk": id, "index": 0})))?.success.unwrap();
+            let out = e.execute(Command::new(c, Source::Player, "people.confirm", json!({"talk": id, "index": 0})))?;
+            assert_eq!((out.data["accepted"].as_bool(), e.world.diplomacy.treaties.len() - had), (Some(chance > 0.5), usize::from(chance > 0.5)), "{name} {chance} {expected} {kind}");
+            assert!(e.world.country(c).politics.capital < 50.0, "a proposal costs capital");
             Ok(())
         }).unwrap();
     }
