@@ -1,0 +1,16 @@
+{
+ "eco.works": "Upkeep of public works",
+ "eco.works.about": "Roads, lines and pipes wear out with age, traffic, heat and floods. Repairs done in time are cheap. Put off for years, they cost several times more.",
+ "eco.works.cover": "Upkeep done",
+ "eco.works.backlog": "Backlog, share of GDP",
+ "eco.works.freight": "Freight cost (start = 100%)",
+ "eco.works.dark": "Hours without power a year",
+ "eco.works.breakdowns": "Serious breakdowns in a year",
+ "eco.works.share": "Share of infrastructure money that goes to upkeep: {n}",
+ "eco.works.now": "Condition",
+ "eco.works.start": "At the start",
+ "eco.works.ahead": "In five years",
+ "eco.works.poor": "In poor condition",
+ "eco.works.last": "Recent breakdowns",
+ "eco.works.dead": "dead: {n}"
+}
