@@ -6,7 +6,7 @@ use std::{collections::{BTreeMap, BTreeSet, VecDeque}, sync::{Arc, Condvar, Mute
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-pub struct Tally { pub date: Date, pub asked: u32, pub model: u32, pub other: u32, pub missed: u32, pub late: u32, pub dropped: u32, pub held: u32 }
+pub struct Tally { pub date: Date, pub ready: u32, pub model: u32, pub other: u32, pub missed: u32, pub late: u32, pub held: u32, pub sent: u32, pub unused: u32 }
 
 type Key = (Seat, Date);
 type Got = Result<Reply, LlmError>;
@@ -14,14 +14,14 @@ struct Slot { number: u64, question: Question, orders: Value, got: Option<Got> }
 struct Job { number: u64, key: Key, ask: Ask, by: Arc<dyn Answers> }
 
 #[derive(Default)]
-struct Inner { hurry: bool, asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
+struct Inner { hurry: bool, sent: u32, unused: u32, asked: u64, slots: BTreeMap<Key, Slot>, queue: VecDeque<Job>, busy: usize, told: Option<String>, took: f64 }
 #[derive(Default)]
 pub struct Plans { inner: Arc<(Mutex<Inner>, Condvar)>, tape: Mutex<Option<(Arc<dyn Answers>, Arc<Tape>)>> }
 
 fn lock(x: &(Mutex<Inner>, Condvar)) -> MutexGuard<'_, Inner> { x.0.lock().unwrap_or_else(|e| e.into_inner()) }
 
 impl Plans {
-    pub fn clear(&self) { let mut i = lock(&self.inner); i.slots.clear(); i.queue.clear(); i.told = None; }
+    pub fn clear(&self) { let mut i = lock(&self.inner); i.slots.clear(); i.queue.clear(); i.told = None; (i.sent, i.unused) = (0, 0); }
     pub fn answered_by(&self, a: Option<(Arc<dyn Answers>, Arc<Tape>)>) { *self.tape.lock().unwrap_or_else(|e| e.into_inner()) = a; self.clear(); }
     pub fn taped(&self) -> bool { self.tape.lock().unwrap_or_else(|e| e.into_inner()).is_some() }
 }
@@ -37,11 +37,12 @@ fn work(inner: Arc<(Mutex<Inner>, Condvar)>) {
         let job = {
             let mut i = lock(&inner);
             let next = loop { match i.queue.pop_front() { Some(j) if i.slots.get(&j.key).is_none_or(|s| s.number != j.number) => {} other => break other } };
-            match next { Some(j) => j, None => { i.busy -= 1; return; } }
+            match next { Some(j) => { i.sent += 1; j } None => { i.busy -= 1; return; } }
         };
         let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.by.answer(&job.ask))).unwrap_or(Err(LlmError::Network("the question broke down".into())));
         let mut i = lock(&inner);
-        if let Some(s) = i.slots.get_mut(&job.key).filter(|s| s.number == job.number) { s.got = Some(got); }
+        if matches!(got, Err(LlmError::None | LlmError::NoKey | LlmError::Budget)) { i.sent = i.sent.saturating_sub(1); }
+        match i.slots.get_mut(&job.key).filter(|s| s.number == job.number) { Some(s) => s.got = Some(got), None => i.unused += u32::from(got.is_ok()) }
         inner.1.notify_all();
     }
 }
@@ -70,7 +71,9 @@ impl Shared {
         if seats.is_empty() { return; }
         {
             let mut i = lock(&self.plans.inner);
-            i.slots.retain(|k, s| s.orders == orders(e, &k.0));
+            let mut lost = 0;
+            i.slots.retain(|k, s| { let keep = s.orders == orders(e, &k.0); if !keep && s.got.as_ref().is_some_and(|g| g.is_ok()) { lost += 1; } keep });
+            i.unused += lost;
             let overdue: BTreeSet<&Seat> = i.slots.iter().filter(|(k, s)| k.1 < e.world.date && s.got.is_none()).map(|(k, _)| &k.0).collect();
             seats.retain(|k| !i.slots.contains_key(k) && !overdue.contains(&k.0));
         }
@@ -133,7 +136,7 @@ impl Shared {
                 let key = (seat, date);
                 let lost = !key.0.kind.paced();
                 match i.slots.get(&key) {
-                    Some(s) => { tally.asked += 1; if s.got.is_none() { tally.missed += 1; } }
+                    Some(s) => { tally.ready += 1; if s.got.is_none() { tally.missed += 1; } }
                     None if i.slots.iter().any(|(k, s)| k.0 == key.0 && k.1 < date && s.got.is_none()) => tally.held += 1,
                     None => {}
                 }
@@ -147,11 +150,13 @@ impl Shared {
                 let over = date.months_since(key.1) >= patience;
                 if !gone && !over && i.slots[&key].got.is_none() { continue; }
                 let s = i.slots.remove(&key).expect("slot");
-                if gone && s.got.as_ref().is_some_and(|g| g.is_ok()) { tally.dropped += 1; }
+                if gone && s.got.as_ref().is_some_and(|g| g.is_ok()) { tally.unused += 1; }
                 if gone { continue; }
                 if s.got.is_some() { *counts.entry("late").or_default() += 1; }
                 now.push((s.question, s.got.unwrap_or(Err(LlmError::Timeout))));
             }
+            tally.sent = std::mem::take(&mut i.sent);
+            tally.unused += std::mem::take(&mut i.unused);
             now
         };
         for (question, got) in &now {
@@ -159,7 +164,7 @@ impl Shared {
             *counts.entry(by.id()).or_default() += 1;
             if by == Decider::Model { if question.ask.date == date.0 { tally.model += 1; } else { tally.late += 1; } }
         }
-        tally.other = tally.asked.saturating_sub(tally.model + tally.missed);
+        tally.other = tally.ready.saturating_sub(tally.model + tally.missed);
         if !taped && tally != (Tally { date, ..Default::default() }) {
             g.meta.answers.retain(|t| t.date < date);
             g.meta.answers.push(tally);
