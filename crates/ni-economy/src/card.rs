@@ -362,6 +362,17 @@ impl Look<'_> {
             "imports" => Card { facts: e["partners"].as_array()?.iter().map(|s| CardPart::new(name(s), num(&s["share"])).unit("percent").topic(s["id"].as_str().unwrap_or_default())).collect(), ..Card::of(of("imports_twh")) }.note("card.suppliers"),
             "exports" => Card::of(of("exports_twh")),
             "emissions" => Card::of(num(&v["emissions"]["mt"])).parts(v["emissions"]["sectors"].as_array()?.iter().map(|s| CardPart::new(name(s), num(&s["mt"])))).fact("#card.carbon_person", num(&v["emissions"]["per_person"]), "tonnes", "").fact("#card.carbon_share", num(&v["emissions"]["world_share"]), "percent", "power.world_emissions"),
+            "carbon" => { let s = v["emissions"]["sectors"].as_array()?.iter().find(|s| s["id"] == self.ask.item)?.clone(); Card::of(num(&s["mt"])).fact("#card.carbon_part", num(&s["share"]), "percent", "power.emissions") }
+            "carbon_person" => Card::of(num(&v["emissions"]["per_person"])).fact("#concept.power.emissions", num(&v["emissions"]["mt"]), "megatonnes", "power.emissions"),
+            "cars" | "electric_stock" | "coal_heating" => {
+                let f = &v["fleet"];
+                if f.is_null() { return Some(Card::default().note("card.no_data")); }
+                match k {
+                    "cars" => Card::of(num(&f["cars_per_1000"])).fact("#concept.power.electric_stock", num(&f["electric"]), "percent0", "power.electric_stock"),
+                    "electric_stock" => Card::of(num(&f["electric"])).fact("#concept.power.electric_cars", num(&f["electric_new"]), "percent0", "power.electric_cars"),
+                    _ => Card::of(num(&f["coal"])).fact("#card.homes_gas", num(&f["gas"]), "percent", "").fact("#concept.power.heat_pumps", num(&f["pumps"]), "percent0", "power.heat_pumps"),
+                }
+            }
             "world_emissions" => Card::of(num(&v["emissions"]["world_gt"])).fact("#concept.power.warming", num(&v["emissions"]["warming_preindustrial"]), "degrees", "power.warming"),
             "warming" => Card::of(num(&v["emissions"]["warming_preindustrial"])).fact("#concept.power.world_emissions", num(&v["emissions"]["world_gt"]), "gigatonnes", "power.world_emissions"),
             "electric_cars" => { let f = &v["fleet"]; if f.is_null() { return Some(Card::default().note("card.no_data")); } Card::of(num(&f["electric_new"])).fact("#card.car_saving", num(&f["saving"]), "signed", "").fact("#card.car_dearer", -num(&f["dearer"]), "signed", "").fact("#card.car_support", num(&f["support"]), "signed", "policy.support_electric_cars").fact("#card.car_other", num(&f["other"]), "signed", "").fact("#card.car_goal", num(&f["goal"]), "percent", "").fact("#card.car_stock", num(&f["electric"]), "percent", "").fact("#card.battery", num(&f["battery"]), "dollars", "").note("card.car_choice") }

@@ -3138,6 +3138,75 @@
    "-power.emissions"
   ]
  },
+ "power.carbon": {
+  "kind": "metric",
+  "unit": "megatonnes",
+  "panel": "economy",
+  "tab": "energy",
+  "item": "emission.{}",
+  "good": -1,
+  "levers": [
+   "policy:carbon_tax",
+   "policy:subsidy_renewables"
+  ],
+  "affects": [
+   "+power.emissions"
+  ]
+ },
+ "power.carbon_person": {
+  "kind": "metric",
+  "unit": "tonnes",
+  "panel": "economy",
+  "tab": "energy",
+  "good": -1,
+  "levers": [
+   "policy:carbon_tax",
+   "policy:subsidy_renewables"
+  ],
+  "affects": [
+   "+power.emissions"
+  ]
+ },
+ "power.cars": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "policy:excise_fuel"
+  ],
+  "affects": [
+   "+power.emissions"
+  ]
+ },
+ "power.electric_stock": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "energy",
+  "levers": [
+   "policy:support_electric_cars",
+   "policy:excise_fuel"
+  ],
+  "affects": [
+   "-power.emissions",
+   "+power.demand"
+  ]
+ },
+ "power.coal_heating": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "economy",
+  "tab": "energy",
+  "good": -1,
+  "levers": [
+   "policy:support_heat_pumps",
+   "policy:carbon_tax"
+  ],
+  "affects": [
+   "+power.emissions"
+  ]
+ },
  "price_cap": {
   "kind": "term",
   "panel": "economy",

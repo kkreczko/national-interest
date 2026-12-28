@@ -43,6 +43,35 @@ static func energy(p: PanelBase) -> void:
 		var line := Poster.apart(Poster.capital(str(r.name)), ScaleBar.of([[float(r.weeks), ink]], most, [float(r.planned)] if r.planned > 0.0 else [], 14.0), "%s / %s" % [I18n.num(r.weeks, 1), I18n.num(r.planned, 1)], "good.reserve/" + str(r.id))
 		p.add(Kit.row([Kit.wide(line), Panels.act("economy.reserve", {"good": r.id}, Kit.t("shell.energy.store"))], 10) if Game.can_act() else line)
 	p.add(Poster.note(Kit.t("shell.energy.weeks")))
+	_carbon(p, x.emissions)
+	if x.fleet != null:
+		_machines(p, x.fleet)
+
+static func _carbon(p: PanelBase, air: Dictionary) -> void:
+	p.section(Kit.t("ui.energy.emissions"), "power.emissions")
+	if air.world_gt <= 0.0:
+		p.add(Poster.note(Kit.t("ui.first_month")))
+		return
+	p.add(Poster.facts([
+		Poster.fact(I18n.num(air.mt, 0) + " Mt", Poster.capital(Kit.t("ui.energy.ours")), "power.emissions"),
+		Poster.fact(I18n.num(air.per_person, 1) + " t", Poster.capital(Kit.t("ui.energy.person")), "power.carbon_person"),
+		Poster.fact(I18n.num(air.world_gt, 1) + " Gt", Poster.capital(Kit.t("ui.energy.world")), "power.world_emissions"),
+		Poster.fact(Kit.signed(air.warming_preindustrial, false) + " °C", Poster.capital(Kit.t("ui.energy.warming")), "power.warming"),
+	], 4))
+	for s in air.sectors:
+		if s.share > 0.001:
+			p.add(Poster.apart(Poster.capital(str(s.name)), ScaleBar.of([[float(s.share), Look.fill(Look.RED)]], 1.0, [], 14.0), I18n.num(s.mt, 0) + " Mt", "power.carbon/" + str(s.id)))
+
+static func _machines(p: PanelBase, f: Dictionary) -> void:
+	p.section(Kit.t("ui.energy.machines"))
+	p.add(Poster.facts([
+		Poster.fact(I18n.num(f.cars_per_1000, 0), Poster.capital(Kit.t("ui.energy.cars")), "power.cars"),
+		Poster.fact(I18n.percent(f.electric_new, 0), Poster.capital(Kit.t("ui.energy.electric_new")), "power.electric_cars"),
+		Poster.fact(I18n.percent(f.electric, 0), Poster.capital(Kit.t("ui.energy.electric")), "power.electric_stock"),
+		Poster.fact(I18n.percent(f.lorries, 0), Poster.capital(Kit.t("ui.energy.lorries")), "power.lorries"),
+		Poster.fact(I18n.percent(f.pumps, 0), Poster.capital(Kit.t("ui.energy.pumps")), "power.heat_pumps"),
+		Poster.fact(I18n.percent(f.coal, 0), Poster.capital(Kit.t("ui.energy.coal")), "power.coal_heating"),
+	], 3))
 
 static func _twh(v: float, key: String, topic: String, digits: int) -> Control:
 	return Poster.fact(I18n.num(v, digits) + " TWh", Poster.capital(Kit.t(key)), topic)
