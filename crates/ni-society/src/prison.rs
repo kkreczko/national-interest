@@ -90,7 +90,7 @@ pub fn work(x: &Prisons) -> f64 { (x.at("made.work") * (x.crew / x.total().max(1
 fn courts(c: &Country, p: &P, r: &PrisonRules) -> f64 {
     let service = c.institutions.list.get("courts").map_or(1.0, |i| if i.base > 0.02 { (i.service / i.base).clamp(0.0, r.solved_service_bound[1]) } else { 1.0 });
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
-    (p.get(c, "spend_police") * funded / c.society.prisons.at("money").max(1e-6)).max(1e-3).powf(r.court_money) * (1.0 - r.court_service + r.court_service * service)
+    (p.get(c, "spend_police") * funded / c.society.prisons.at("money").max(1e-6)).max(1e-3).powf(r.court_money) * c.bureaus.bench.exp() * (1.0 - r.court_service + r.court_service * service)
 }
 pub fn germs(c: &Country, r: &PrisonRules) -> f64 { let x = &c.society.prisons; if x.ready { (1.0 + r.germs * x.total() * 1e-5 * x.crowd()) / (1.0 + r.germs * x.at("total") * 1e-5 * x.at("crowd")) } else { 1.0 } }
 
