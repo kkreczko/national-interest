@@ -61,15 +61,14 @@ func _ready() -> void:
 	_settle()
 	_refresh()
 
-func _bar_box() -> StyleBoxTexture:
+func _bar_box() -> StyleBox:
 	var s := StyleBoxTexture.new()
-	Look.hang(s, "band")
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.texture_margin_bottom = 8
 	s.content_margin_left = 14
 	s.content_margin_right = 14
 	s.content_margin_bottom = 7
-	return s
+	return Look.over(s, "band")
 
 func _build_band() -> void:
 	var p := PanelContainer.new()
@@ -108,7 +107,7 @@ func _build_top() -> void:
 	_top.add_child(length)
 	Look.dress(_turn, "seal")
 	_turn.add_theme_font_override("font", Look.caps_bold)
-	_turn.add_theme_font_size_override("font_size", 21)
+	_turn.add_theme_font_size_override("font_size", Look.sized(21))
 	_turn.custom_minimum_size = Vector2(190, 46)
 	_turn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_turn.pressed.connect(func() -> void:
@@ -132,11 +131,10 @@ func _build_top() -> void:
 func _build_rail() -> void:
 	var p := PanelContainer.new()
 	var back := StyleBoxTexture.new()
-	Look.hang(back, "rail")
 	back.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	back.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	back.content_margin_top = 8
-	p.add_theme_stylebox_override("panel", back)
+	p.add_theme_stylebox_override("panel", Look.over(back, "rail"))
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	p.offset_top = TOP_H
 	p.offset_right = RAIL_W
@@ -301,7 +299,7 @@ func _refresh() -> void:
 		d.panel.reload()
 
 func _figure(key: String, value: String, color: Color, panel: String) -> void:
-	var b := FigureButton.create("balance_gdp" if key == "balance" else key, [Kit.number(value, color, 21), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
+	var b := FigureButton.create("balance_gdp" if key == "balance" else key, [Kit.number(value, color, Look.scale("figure", 21)), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			open(panel))
@@ -381,7 +379,7 @@ func open(name: String, a := {}) -> void:
 	if d:
 		d.fill(a)
 	else:
-		d = Drawer.create(name, a, WIDE.get(name, DRAWER_W))
+		d = Drawer.create(name, a, WIDE.get(name, DRAWER_W) * Look.form.across)
 		d.closing.connect(func() -> void: close(d))
 		d.grown.connect(_settle)
 		_drawers.append(d)

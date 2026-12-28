@@ -21,10 +21,10 @@ func say(s: String, bad := false, spare := false) -> void:
 		if p.get_meta("words", "") == s and not p.is_queued_for_deletion():
 			_last(p, bad)
 			return
-	var l := Kit.para(s, 18, Look.IVORY)
+	var l := Kit.para(s, 18, Look.WARNED if bad else Look.IVORY)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.plate("seal" if bad else "dark", 22, 12))
+	p.add_theme_stylebox_override("panel", Look.plate("alarm" if bad else "dark", 22, 12))
 	p.add_child(l)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.set_meta("words", s)

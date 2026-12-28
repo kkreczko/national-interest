@@ -1,6 +1,8 @@
 extends RefCounted
 
-const PHASES := {"cells": Look.TEXT_DIM, "insurgency": Look.AMBER, "war": Look.RED, "frozen": Look.BLUE, "state": Look.BLUE, "over": Look.TEXT_DIM}
+
+static func _phases() -> Dictionary:
+	return {"cells": Look.TEXT_DIM, "insurgency": Look.AMBER, "war": Look.RED, "frozen": Look.BLUE, "state": Look.BLUE, "over": Look.TEXT_DIM}
 
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("conflict.country")
@@ -75,7 +77,7 @@ static func _where(m: Dictionary) -> Control:
 	return f
 
 static func _head(m: Dictionary) -> Control:
-	return Kit.told([Kit.wide(Kit.para(m.name, 18, Look.TEXT)), Kit.text(m.phase_text, 15, PHASES.get(m.phase, Look.TEXT))], "rebel_group")
+	return Kit.told([Kit.wide(Kit.para(m.name, 18, Look.TEXT)), Kit.text(m.phase_text, 15, _phases().get(m.phase, Look.TEXT))], "rebel_group")
 
 static func _movement(m: Dictionary, me: int, own: bool) -> Control:
 	var c := Kit.col(6)

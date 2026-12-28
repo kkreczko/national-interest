@@ -22,7 +22,7 @@ var _spot := Vector2(-6000, -6000)
 func _init() -> void:
 	custom_minimum_size.x = WIDTH
 	position = _spot
-	var plate: StyleBoxTexture = Look.plate("card", 17, 13)
+	var plate: StyleBox = Look.plate("card", 17, 13)
 	add_theme_stylebox_override("panel", plate)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_box.add_theme_constant_override("separation", 7)
