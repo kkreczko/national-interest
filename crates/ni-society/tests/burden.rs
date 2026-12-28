@@ -78,6 +78,29 @@ fn habits_air_and_care_change_deaths_only_slowly() {
 }
 
 #[test]
+fn students_without_money_of_their_own_eat_at_the_table_of_their_families() {
+    let (k, s) = (id("KEN"), GroupKind::Students.i());
+    let mut e = engine(4);
+    for r in &mut e.world.country_mut(k).regions { for (n, g) in r.groups.iter_mut().enumerate() { g.income = if n == s { 1e-4 } else { 1.0 + n as f64 }; } }
+    months(&mut e, 9);
+    let b = &c(&e, "KEN").society.ills.body;
+    let hungry: Vec<f64> = b.floor.iter().map(|z| hunger::normal(*z)).collect();
+    println!("share of the undernourished at the start by group {hungry:.2?}, in the whole country {:.2}", b.lacking0);
+    assert!((hungry[s] - b.lacking0).abs() < 0.12, "{} against {}", hungry[s], b.lacking0);
+    let dead = |fed: f64| {
+        let mut e = engine(4);
+        for r in &mut e.world.country_mut(k).regions { r.groups[s].income = 1e-4; }
+        months(&mut e, 9);
+        e.world.plagues.accord.members.remove(&k);
+        years(&mut e, 1, |w| { for r in &mut w.country_mut(k).regions { r.econ.fed = [fed; 10]; } });
+        c(&e, "KEN").society.ills.body.starved_all / c(&e, "KEN").population()
+    };
+    let (little, much) = (dead(0.97), dead(0.7));
+    println!("dead of hunger in a year with 3% less food {:.5}, with 30% less {:.5}", little, much);
+    assert!(little < 0.0005 && much > 4.0 * little);
+}
+
+#[test]
 fn hunger_kills_the_weakest_first_and_foreign_aid_saves_lives() {
     let k = id("ETH");
     let farmers = GroupKind::Farmers.i();
