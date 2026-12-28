@@ -20,8 +20,8 @@
  "ui.hospitals.head.start": "Na początku",
  "ui.hospitals.head.vacant": "Wolne etaty",
  "ui.hospitals.head.new": "Nowi rocznie",
- "ui.hospitals.head.left": "Wyjechali rocznie",
- "ui.hospitals.head.came": "Przyjechali rocznie",
+ "ui.hospitals.head.left": "Wyjechali",
+ "ui.hospitals.head.came": "Przyjechali",
  "ui.hospitals.gone_to": "Lekarze wyjeżdżają najczęściej do:",
  "ui.hospitals.anger": "Niezadowolenie personelu",
  "ui.hospitals.pay": "Płace w porównaniu z oczekiwaniami",
@@ -33,12 +33,12 @@
  "ui.hospitals.head.load": "Obłożenie",
  "ui.hospitals.head.wait": "Tygodnie",
  "ui.hospitals.head.minutes": "Karetka",
- "ui.hospitals.head.lost": "Zgony do uniknięcia",
+ "ui.hospitals.head.lost": "Do uniknięcia",
  "ui.hospitals.access": "Kto ma dostęp do opieki",
  "ui.hospitals.access.about": "Objęci opieką publiczną, leczący się prywatnie i pozostawieni bez jednego i drugiego.",
  "ui.hospitals.head.insured": "Publicznie",
  "ui.hospitals.head.pays": "Prywatnie",
  "ui.hospitals.head.without": "Bez opieki",
  "ui.hospitals.act": "Co można zrobić",
- "ui.hospitals.build": "Zbuduj szpital"
+ "ui.hospitals.build": "Zbuduj"
 }
