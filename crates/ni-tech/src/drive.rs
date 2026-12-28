@@ -38,7 +38,7 @@ pub fn labs(st: &Stat, d: &GameData, c: &Country) -> Labs {
     let army = 0.05 * arms.powf(0.6) * p(st.p.military) * gdp * paid;
     let tech = c.society.graduates[0];
     let minds = ((c.society.education.clamp(0.05, 1.0)) * (0.72 + 0.28 * (tech / 0.13).min(1.7))).clamp(0.05, 1.3) * (1.0 + 0.03 * t.prestige.min(4.0));
-    let state = (0.45 * c.politics.stability + 0.3 * p(st.p.anticorruption) + 0.25 * (1.0 - p(st.p.regulation))).clamp(0.05, 1.0);
+    let state = (0.45 * c.politics.stability + 0.3 * c.honesty() + 0.25 * (1.0 - p(st.p.regulation))).clamp(0.05, 1.0);
     let digital = c.regions.iter().map(|r| r.econ.digital).sum::<f64>() / c.regions.len().max(1) as f64;
     let open = (0.5 * p(st.p.foreign) + 0.5 * digital.min(1.0)).clamp(0.0, 1.0);
     let mut field = [0.0; N];

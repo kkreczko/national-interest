@@ -7,7 +7,7 @@ pub fn dev(c: &Country, d: &GameData, care: &Care) -> f64 {
     let i = &d.countries[c.id.i()];
     let grown = (c.econ.m.gdp_real / c.population().max(1e-9) / care.income0.max(1e-12)).clamp(0.2, 8.0);
     let pc = i.ind("gdp_pc_ppp").max(400.0) * grown;
-    (0.6 * ((pc / 1500.0).ln() / (60000.0_f64 / 1500.0).ln()).clamp(0.0, 1.0) + 0.25 * i.ind("gov_eff").clamp(0.0, 1.0) + 0.15 * c.politics.stability).clamp(0.0, 1.0)
+    (0.6 * ((pc / 1500.0).ln() / (60000.0_f64 / 1500.0).ln()).clamp(0.0, 1.0) + 0.25 * c.able() + 0.15 * c.politics.stability).clamp(0.0, 1.0)
 }
 pub fn probability(z: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.2316419 * z.abs());

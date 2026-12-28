@@ -62,7 +62,7 @@ impl<'a> Maker<'a> {
     pub fn new(w: &World, d: &'a GameData, c: CountryId, rng: Rng) -> Self {
         let co = w.country(c);
         let regions = co.regions.iter().map(|r| (r.id, r.pop.total() * if r.id == co.capital { 2.5 } else { 1.0 })).collect();
-        Maker { d, names: names(d), c, rng, women: 0.12 + 0.38 * policy(w, d, c, "gender_equality"), corrupt: 1.0 - d.countries[c.i()].ind("corruption"), center: co.politics.center, unit: income_unit(w, c), regions }
+        Maker { d, names: names(d), c, rng, women: 0.12 + 0.38 * policy(w, d, c, "gender_equality"), corrupt: 1.0 - co.clean(), center: co.politics.center, unit: income_unit(w, c), regions }
     }
     pub fn person(&mut self, w: &mut World, role: Role, s: Spec) -> PersonId {
         let id = PersonId(w.people.len() as u32);
@@ -442,7 +442,7 @@ pub fn connect(w: &mut World, m: &mut Maker, id: PersonId, pool: &[PersonId]) {
 pub fn service_target(w: &World, d: &GameData, c: CountryId) -> [f64; 3] {
     let co = w.country(c);
     let def = &d.countries[c.i()];
-    let eff = def.ind("gov_eff");
+    let eff = co.able();
     let size = clamp01((co.econ.m.gdp.max(1.0).log10() - 4.0) / 3.4);
     let money = (policy(w, d, c, "spend_intelligence") / 0.003).clamp(0.0, 3.0).sqrt();
     let nuke = if def.nuclear { 0.12 } else { 0.0 };

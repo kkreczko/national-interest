@@ -57,7 +57,7 @@ pub fn reach(d: &InstitutionDef, s: &Setup, x: &Crowd) -> [f64; 10] {
 }
 pub fn quality(c: &Country, data: &GameData, d: &InstitutionDef, s: &Setup) -> f64 {
     let p = |k: &str| data.find_policy(k).map_or(0.5, |i| c.policy(i));
-    let honest = p("anticorruption");
+    let honest = c.honesty();
     match s.provider {
         Provider::State => 1.0, Provider::Local => 0.96 + 0.1 * p("decentralization"), Provider::Nonprofit => 0.95, Provider::Nobody => 0.6,
         Provider::Firms => 1.0 + d.market * (0.6 + 0.8 * p("antitrust")) - if s.funding.public() { 0.16 * (1.0 - honest) } else { 0.0 },
@@ -104,8 +104,8 @@ pub fn levy_weights(m: &MatterDef, who: &str, x: &Crowd) -> [f64; 10] {
     }
     v
 }
-pub fn levy_yield(c: &Country, data: &GameData, m: &MatterDef, rate: f64, amount: f64, x: &Crowd) -> f64 {
-    let honest = data.find_policy("anticorruption").map_or(0.5, |p| c.policy(p));
+pub fn levy_yield(c: &Country, _: &GameData, m: &MatterDef, rate: f64, amount: f64, x: &Crowd) -> f64 {
+    let honest = c.honesty();
     let office = c.institutions.list.get("tax_office").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).clamp(0.05, 1.05) } else { 1.0 });
     let comply = (0.55 + 0.4 * honest) * office;
     let people = c.population();
@@ -142,7 +142,7 @@ pub fn severity(c: &Country, m: &MatterDef, min: Option<f64>, max: Option<f64>) 
 
 pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i32>) -> Part {
     let mut out = Part::default();
-    let honest = data.find_policy("anticorruption").map_or(0.5, |p| c.policy(p));
+    let honest = c.honesty();
     let guess = if age.is_none() { 1.0 } else { 0.0 };
     match op {
         LawOp::Ban { subject, on: true, penalty, enforcement, months, .. } => {

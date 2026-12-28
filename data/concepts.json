@@ -7383,5 +7383,52 @@
    "~generation_trust",
    "~generation_protest"
   ]
+ },
+ "corruption": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "affects": [
+   "+graft",
+   "-trust",
+   "+lawlessness"
+  ],
+  "levers": [
+   "policy:anticorruption",
+   "policy:open_tenders",
+   "policy:press_freedom",
+   "policy:judicial_independence",
+   "policy:public_wages",
+   "action:state.inquiry"
+  ]
+ },
+ "bribery": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "item": "desk.{}",
+  "affects": [
+   "+corruption"
+  ],
+  "levers": [
+   "action:state.inquiry",
+   "policy:anticorruption",
+   "policy:public_wages"
+  ]
+ },
+ "graft": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "levers": [
+   "policy:open_tenders",
+   "action:state.inquiry"
+  ]
  }
 }

@@ -58,6 +58,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let law = crate::laws::read(st, d, c, out.date);
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
+    let honest_tax = c.bureaus.honest(TAX);
     let Country { regions, firms, econ, market, .. } = c;
     let Econ { ledger, gov, bank, fx_dealer, plants, price, x, m, loans, bad_loans, .. } = econ;
     let (gov, bank, dealer) = (*gov, *bank, *fx_dealer);
@@ -177,7 +178,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
             if !frozen && caught * t.corp > 0.0004 * m.gdp / 12.0 && rng.chance(0.02) {
                 out.notes.push(Note { cause: x.policy_cause[st.p.audit_large], key: "cause.audit".into(), event: Some(Event::new("tax_fraud", 30.0).country(id).entity(EntityRef::Firm(fi.id)).args(args! {"firm" => EntityRef::Firm(fi.id), "amount" => (caught * (t.corp + 0.12)).round()})), impacts: vec![(EntityRef::Firm(fi.id), -0.25, -fine)], ..Default::default() });
             }
-            if !frozen { let aim = (0.35 * (1.0 - x.tax_wage) * (1.2 - t.audit_large) * (0.6 + 1.6 * t.corp)).clamp(0.0, 0.6); fi.tax_evasion += (aim - fi.tax_evasion) * 0.03; }
+            if !frozen { let aim = (0.35 * (1.0 - honest_tax) * (1.2 - t.audit_large) * (0.6 + 1.6 * t.corp)).clamp(0.0, 0.6); fi.tax_evasion += (aim - fi.tax_evasion) * 0.03; }
         }
         let net = fi.pnl.profit();
         profits += net;

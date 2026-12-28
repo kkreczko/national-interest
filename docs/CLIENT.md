@@ -100,6 +100,7 @@ The tab "population" of the society panel (`ui/panels/society.gd`, texts in `cli
 ## Private ledger and skins
 
 - `ui/panels/society.gd`, tab `hospitals`: occupancy, waiting, avoidable deaths, staff and where doctors go, regions with a button to build a hospital, and who is left without care, all from one answer of `society.hospitals`. Texts: `i18n/{pl,en}/hospitals.json`.
+- `ui/panels/cabinet.gd`, tab `offices`: corruption of each body of the state, what moves it, a button for an inquiry and the affairs that came to light, all from one answer of `state.bodies`. Texts: `i18n/{pl,en}/offices.json`.
 - `ui/panels/interest.gd`: tabs for the fortune, offers, deals, exposure and purchases, all from one answer of `people.purse`. Texts: `i18n/{pl,en}/interest.json`, errors: `i18n/errors/interest.json`.
 - `I18n.money` shows amounts below one million of a currency in whole units, because private sums are small.
 - A skin replaces the plate textures, not the layout or the colours of text. `Look.wear("marble")` swaps the texture of every live plate; the art is in `assets/ui/<skin>/` with the same file names as the default. Textures outside `Look.plate` must be hung with `Look.hang(style_box, "band")`, and nodes that draw by themselves take `Look.art(name)` and redraw on `Look.dressed`.

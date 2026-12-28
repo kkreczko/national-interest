@@ -1038,6 +1038,7 @@ dependencies = [
  "ni-people",
  "ni-politics",
  "ni-society",
+ "ni-state",
  "ni-tech",
  "rayon",
  "rmp-serde",
@@ -1053,6 +1054,16 @@ dependencies = [
  "ni-core",
  "ni-nations",
  "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ni-state"
+version = "0.1.0"
+dependencies = [
+ "ni-core",
+ "ni-people",
  "serde",
  "serde_json",
 ]

@@ -331,7 +331,7 @@ pub fn bloc_terms(w: &World, ctx: &Ctx, c: CountryId, bloc: &str) -> Vec<(&'stat
         v.push(("why.democracy", if x.politics.regime.democratic() { ((p("press_freedom") + p("judicial_independence") + p("election_fairness")) / 2.0).min(1.0) } else { 0.0 }));
         v.push(("why.no_war", if wars_of(w, c).next().is_some() || x.regions.iter().any(|r| r.occupied_by.is_some()) { if bloc == "NATO" { 0.0 } else { 0.5 } } else { 1.0 }));
     }
-    if bloc == "EU" { v.push(("why.clean_state", (p("anticorruption") / 0.55).min(1.0))); v.push(("why.reforms", ((p("business_regulation") + p("environment_regulation")) / 0.8).min(1.0))); }
+    if bloc == "EU" { v.push(("why.clean_state", (x.honesty() / 0.55).min(1.0))); v.push(("why.reforms", ((p("business_regulation") + p("environment_regulation")) / 0.8).min(1.0))); }
     v
 }
 fn accessions(w: &mut World, ctx: &Ctx) {
