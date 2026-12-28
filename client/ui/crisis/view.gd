@@ -8,7 +8,6 @@ const Odds := preload("res://ui/crisis/odds.gd")
 const TOP := 78.0
 const LEFT := 336.0
 const RIGHT := 372.0
-const LEANS := {"force": Look.RED, "talk": Look.BLUE, "open": Look.GREEN, "hide": Look.TEXT_DIM, "wait": Look.AMBER}
 
 var crisis := {}
 var _title := Kit.text("", 23, Look.IVORY, Look.caps_bold)
@@ -25,6 +24,9 @@ var _tools := HBoxContainer.new()
 var _talking := ""
 var _seen := {}
 var _busy := false
+
+static func _leans() -> Dictionary:
+	return {"force": Look.RED, "talk": Look.BLUE, "open": Look.GREEN, "hide": Look.TEXT_DIM, "wait": Look.AMBER}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -51,13 +53,12 @@ func _build_top() -> void:
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
 	var s := StyleBoxTexture.new()
-	Look.hang(s, "band")
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.texture_margin_bottom = 8
 	s.content_margin_left = 18
 	s.content_margin_right = 14
 	s.content_margin_bottom = 7
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", Look.over(s, "band"))
 	var names := Kit.col(-2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for l: Label in [_title, _phase]:
@@ -87,7 +88,6 @@ func _build_side(left: bool) -> void:
 	else:
 		p.offset_left = -RIGHT
 	var s := StyleBoxTexture.new()
-	Look.hang(s, "drawer")
 	s.texture_margin_right = 10
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
@@ -95,7 +95,7 @@ func _build_side(left: bool) -> void:
 	s.content_margin_right = 14
 	s.content_margin_top = 14
 	s.content_margin_bottom = 12
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", Look.over(s, "drawer"))
 	if left:
 		var c := Kit.col(10)
 		c.add_child(Kit.heading(Kit.t("ui.crisis.cables")))
@@ -263,7 +263,7 @@ func _show_center(over: bool) -> void:
 func _option(o: Dictionary) -> Control:
 	var c := Kit.col(5)
 	var blocked: bool = o.blocked != null
-	var tag := Kit.text(o.lean_name, 15, LEANS.get(o.lean, Look.TEXT_DIM), Look.caps)
+	var tag := Kit.text(o.lean_name, 15, _leans().get(o.lean, Look.TEXT_DIM), Look.caps)
 	var head := Kit.para(o.name, 18, Look.TEXT, Look.ui_bold)
 	c.add_child(Kit.row([head, tag], 6))
 	c.add_child(Kit.para(o.about, 15, Look.TEXT_DIM))

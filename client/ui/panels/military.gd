@@ -1,8 +1,10 @@
 extends PanelBase
 
-const POSTURES := {"hold": Look.BLUE, "attack": Look.RED, "limited": Look.AMBER, "withdraw": Look.TEXT_DIM}
 const Conflicts := preload("res://ui/panels/conflicts.gd")
 var _open := {}
+
+static func _postures() -> Dictionary:
+	return {"hold": Look.BLUE, "attack": Look.RED, "limited": Look.AMBER, "withdraw": Look.TEXT_DIM}
 
 func title() -> String:
 	return Kit.t("panel.military")
@@ -235,7 +237,7 @@ func _sector(s: Dictionary) -> Control:
 	if mine != null:
 		var k := int(mine)
 		var p: Variant = s.posture[k]
-		c.add_child(Kit.row([Kit.wide(Kit.term(Kit.t("choice.posture." + str(p)) + (" · " + Kit.t("ui.military.by_hand") if s.manual else ""), "front_posture", 15, POSTURES.get(p, Look.TEXT))), Kit.term(Kit.t("ui.military.supply"), "unit_quality.supply", 14, Look.TEXT_DIM), Cards.attach(Kit.bar(s.supply[k], Look.AMBER), "unit_quality.supply"), Kit.term(Kit.t("ui.military.recon"), "front_recon", 14, Look.TEXT_DIM), Cards.attach(Kit.bar(s.recon, Look.BLUE), "front_recon")]))
+		c.add_child(Kit.row([Kit.wide(Kit.term(Kit.t("choice.posture." + str(p)) + (" · " + Kit.t("ui.military.by_hand") if s.manual else ""), "front_posture", 15, _postures().get(p, Look.TEXT))), Kit.term(Kit.t("ui.military.supply"), "unit_quality.supply", 14, Look.TEXT_DIM), Cards.attach(Kit.bar(s.supply[k], Look.AMBER), "unit_quality.supply"), Kit.term(Kit.t("ui.military.recon"), "front_recon", 14, Look.TEXT_DIM), Cards.attach(Kit.bar(s.recon, Look.BLUE), "front_recon")]))
 		if s.chance != null:
 			c.add_child(Kit.meter(Kit.t("ui.military.chance"), s.chance, Look.GREEN if s.chance > 0.5 else Look.RED, "", "battle_chance"))
 		var why := Kit.reasons(s.why, 0.6, "battle_reason")

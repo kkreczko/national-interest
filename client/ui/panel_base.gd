@@ -22,7 +22,11 @@ func _ready() -> void:
 	var all := tabs()
 	if tab == "" and not all.is_empty():
 		tab = all[0]
-	if all.size() > 1:
+	if all.size() > 1 and Look.plain:
+		add_child(TabRow.create(all, tab, func(t: String) -> void:
+			tab = t
+			reload(), str(get_script().resource_path).get_file().get_basename()))
+	elif all.size() > 1:
 		var bar := Kit.flow([], 2)
 		var group := ButtonGroup.new()
 		for t in all:
@@ -94,4 +98,6 @@ func add(c: Control) -> Control:
 
 func section(s: String, topic := "") -> void:
 	add(Kit.gap(2))
+	if Look.form.section > 0.0:
+		add(Kit.rule())
 	add(Kit.heading(s, topic))

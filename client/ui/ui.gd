@@ -58,7 +58,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	_modal = Control.new()
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(Look.NIGHT, 0.6)
+	shade.color = Look.SHADE
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -71,7 +71,11 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var room := root.get_viewport_rect().size
 	var c := Kit.col(10)
 	if not paper:
-		c.add_child(Kit.row([Kit.wide(Kit.title(title)), Kit.cross(close_modal)]))
+		var head := Kit.row([Kit.wide(Kit.title(title)), Kit.cross(close_modal)])
+		if Look.form.head > 0.0:
+			head.custom_minimum_size.y = Look.form.head - 14.0
+			Look.paint_head(head, Look.OVER)
+		c.add_child(head)
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if height > 0:
 		c.add_child(inner)
@@ -88,7 +92,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	if paper:
 		p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.INK, 0, 26))
 	else:
-		p.add_theme_stylebox_override("panel", Look.plate("sheet", 40, 32, 44))
+		p.add_theme_stylebox_override("panel", Look.plate("window", 40, 32, 44))
 	p.add_child(c)
 	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
 	p.add_to_group(Toasts.WINDOW)

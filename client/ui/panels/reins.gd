@@ -1,7 +1,9 @@
 class_name Reins
 extends RefCounted
 
-const MOODS := {"calm": Look.TEXT_DIM, "uneasy": Look.AMBER, "angry": Look.AMBER, "breaking": Look.RED}
+
+static func _moods() -> Dictionary:
+	return {"calm": Look.TEXT_DIM, "uneasy": Look.AMBER, "angry": Look.AMBER, "breaking": Look.RED}
 
 static func do(p: PanelBase, action: String, params: Dictionary) -> void:
 	var r: Dictionary = await Game.act("cabinet." + action, params)
@@ -92,7 +94,7 @@ static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 	skill.add_child(Kit.bar(f.skill, Look.BLUE, 8, 90))
 	line.add_child(Cards.attach(skill, "office_competence/" + str(f.office)))
 	if f.mood != "calm":
-		line.add_child(Cards.attach(Kit.text(f.mood_name, 14, MOODS[f.mood]), "cabinet_strain"))
+		line.add_child(Cards.attach(Kit.text(f.mood_name, 14, _moods()[f.mood]), "cabinet_strain"))
 	c.add_child(line)
 	if f.open > 0:
 		c.add_child(Cards.attach(Kit.text(Kit.t("ui.reins.waiting", {"n": int(f.open)}), 15, Look.AMBER), "cabinet_matters"))
