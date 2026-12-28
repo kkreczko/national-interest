@@ -121,11 +121,39 @@ impl Engine {
     fn keep(&mut self, d: Decision) {
         let (every, kept) = (d.hold.unwrap_or_else(|| self.world.settings.minds.every(&self.data, d.kind)), MindRules::of(&self.data).kept);
         let club = (d.kind == MindKind::Club && d.by == Decider::Model).then(|| self.whip(&d)).flatten();
+        let own = (d.kind == MindKind::Person && d.by == Decider::Model).then(|| d.clone());
         self.world.minds.file(d, every, kept);
+        if let Some(d) = own { self.post(&d); }
         if let Some(mut x) = club {
             x.decision = self.world.minds.next - 1;
             self.world.minds.clubs.retain(|y| (y.country, y.bill, y.party) != (x.country, x.bill, x.party));
             self.world.minds.clubs.push(x);
+        }
+    }
+    fn post(&mut self, d: &Decision) {
+        let decision = self.world.minds.next - 1;
+        let stood = || d.chosen.iter().filter(|c| c.refused.is_none());
+        let (Some((what, id)), EntityRef::Person(person)) = (d.field.split_once('.'), d.actor) else { return };
+        match what {
+            "bill" => {
+                let signs = |v: &[Choice]| v.iter().find(|c| c.action == SIGN && c.refused.is_none()).and_then(|c| c.params["sign"].as_bool());
+                let (Some(own), Ok(bill)) = (signs(&d.chosen), id.parse::<u32>()) else { return };
+                let Some(b) = self.world.country(d.country).politics.bills.iter().find(|b| b.id == bill) else { return };
+                let Ok(ops) = crate::laws::validate(&self.world, &self.data, d.country, &b.ops) else { return };
+                self.world.minds.pens.retain(|y| (y.country, y.bill) != (d.country, bill));
+                self.world.minds.pens.push(Pen { country: d.country, bill, person, ops, signs: own, turned: signs(&d.rules) != Some(own), decision, used: false });
+            }
+            "war" => {
+                let new: Vec<Directive> = stood().filter(|c| c.action == ORDER).filter_map(|c| Some(Directive { sector: c.params["sector"].as_u64()? as u32, side: c.params["side"].as_u64()? as u8, posture: serde_json::from_value(c.params["posture"].clone()).ok()?, decision })).collect();
+                self.world.minds.orders.retain(|o| !new.iter().any(|n| (n.sector, n.side) == (o.sector, o.side)));
+                self.world.minds.orders.extend(new);
+            }
+            "act" => {
+                let act = stood().find(|c| c.action == ACT).and_then(|c| c.params["act"].as_str()).map(String::from);
+                let until = self.world.date.plus(MindRules::of(&self.data).person.stand);
+                self.world.minds.stands.insert(person, Resolve { act, until, decision });
+            }
+            _ => {}
         }
     }
     fn whip(&self, d: &Decision) -> Option<Club> {

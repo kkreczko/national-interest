@@ -41,7 +41,12 @@ pub fn signature(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &
     if let Some(h) = holder(w, c) { for d in who.promises.iter().filter(|d| d.0 == h) { add("promise", d.1); } }
     if let Some(h) = holder(w, c) { let x = w.person(h); add("fear", x.fear * gov * 0.4); let hold: f64 = w.ties.of(EntityRef::Person(h)).filter(|t| t.to == EntityRef::Country(c) && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| t.strength).sum(); add("leverage", gov * hold * 0.6); }
     r.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs()));
-    let score: f64 = r.iter().map(|x| x.value).sum();
+    let own: f64 = r.iter().map(|x| x.value).sum();
+    let Some(pen) = w.minds.pen(c, ops).filter(|x| holder(w, c) == Some(x.person)) else { return Some(Signature { score: own, signs: own >= LIMIT, reasons: r }) };
+    let paid: f64 = r.iter().filter(|x| x.key == "why.president.deal" || x.key == "why.president.promise").map(|x| x.value).sum();
+    let score = if pen.signs { own.max(LIMIT) } else { (own - paid).min(LIMIT - MindRules::of(data).person.firm) + paid };
+    if (score - own).abs() > 0.004 { r.push(Reason { key: "why.president.mind".into(), value: score - own, who: None }); }
+    r.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs()));
     Some(Signature { score, signs: score >= LIMIT, reasons: r })
 }
 

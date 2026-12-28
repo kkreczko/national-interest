@@ -266,9 +266,10 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
         if !powers::panels::read(w, ctx, c, id) { continue; }
         let from = w.told();
         vote(w, ctx, c, id);
-        if !w.minds.clubs.is_empty() { divided(w, c, id, from); }
+        if !powers::pens::written(w, c, id, from) && !w.minds.clubs.is_empty() { divided(w, c, id, from); }
     }
     if !w.minds.clubs.is_empty() { settled(w, c); }
+    if !w.minds.pens.is_empty() { powers::pens::settled(w, c); }
 }
 fn divided(w: &mut World, c: CountryId, id: u32, from: (u32, u32)) {
     let p = &w.country(c).politics;

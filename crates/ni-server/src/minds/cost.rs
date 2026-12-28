@@ -1,4 +1,4 @@
-use super::{Range, Seat, parliaments, question, seats, task};
+use super::{Range, Seat, occasions, question, seats, task};
 use ni_core::prelude::*;
 use ni_llm::Hub;
 
@@ -14,17 +14,18 @@ pub fn estimate(e: &Engine, s: &MindSettings, hub: &Hub) -> Value {
         let step = mine.len().div_ceil(rules.cost.sample.max(1)).max(1);
         let sizes: Vec<Option<usize>> = mine.iter().step_by(step).map(|x| question(e, x).map(|q| letters(&q.ask.request))).collect();
         let asked: Vec<f64> = sizes.iter().flatten().map(|n| *n as f64).collect();
-        let (club, open) = (*k == MindKind::Club && s.asks(*k), asked.len() as f64 / sizes.len().max(1) as f64);
-        let asked = if club && asked.is_empty() { vec![rules.club.letters] } else { asked };
+        let (rate, letters) = if *k == MindKind::Club { (rules.club.rate, rules.club.letters) } else { (rules.person.rate, rules.person.letters) };
+        let (occasional, open) = (!k.paced() && s.asks(*k), asked.len() as f64 / sizes.len().max(1) as f64);
+        let asked = if occasional && asked.is_empty() { vec![letters] } else { asked };
         let measured = hub.mean(task(*k)).filter(|m| m.2 >= rules.cost.measured_after);
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
         let (tin, tout) = measured.map_or((mean(&asked) / rules.cost.letters_per_token, rules.cost.answer_tokens[k]), |m| (m.0, m.1));
         let (mut actors, mut n, mut money, mut free) = (0.0, 0.0, Some(0.0), false);
         let ranks: Vec<Value> = Rank::ALL.iter().filter_map(|r| {
-            let who = if club { parliaments(e, s, *r) as f64 } else { mine.iter().filter(|x| rank(x) == *r).count() as f64 * open };
+            let who = if occasional { occasions(e, s, *k, *r) as f64 } else { mine.iter().filter(|x| rank(x) == *r).count() as f64 * open };
             if who <= 0.0 { return None; }
             let every = s.stride(&e.data, *k, *r);
-            let m = every.map_or(0.0, |x| if club { who * rules.club.rate } else { who / f64::from(x) });
+            let m = every.map_or(0.0, |x| if occasional { who * rate } else { who / f64::from(x) });
             let by = hub.quote(task(*k), *r == Rank::Last);
             let cost = by.as_ref().map(|p| m * (tin * p.price_in + tout * p.price_out) / 1e6);
             actors += who;
