@@ -515,6 +515,28 @@ fn float_currency_does_not_oscillate() {
 }
 
 #[test]
+fn mines_and_wells_start_near_their_record() {
+    let mut bad = vec![];
+    for start in [2000, 2008, 2014, 2022, 2027] {
+        let d = GameData::load_start(&GameData::locate(), start).unwrap();
+        let st = Stat::new(&d);
+        let mut pol: Vec<Vec<f64>> = ni_core::genesis::new_world(&d, 1, "pl").countries.iter().map(|c| c.policies.clone()).collect();
+        for (i, p) in pol.iter_mut().enumerate() { ni_economy::calib::fit_government(&st, &d, CountryId(i as u16), &d.countries[i], p); }
+        let s = ni_economy::calib::solve(&st, &d, &pol);
+        let record = ni_economy::calib::recorded(&st, &d).0;
+        for n in ["crude_oil", "natural_gas", "coal", "iron_ore", "copper_ore"] {
+            let g = d.good(n).i();
+            let made: f64 = s.iter().map(|c| c.q[g]).sum();
+            let (most, who) = s.iter().enumerate().filter(|(i, _)| record[*i][g] > 1e-3).map(|(i, c)| (c.q[g] / made / record[i][g], &d.countries[i].iso3)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            let astray = 0.5 * s.iter().enumerate().map(|(i, c)| (c.q[g] / made - record[i][g]).abs()).sum::<f64>();
+            println!("{start} {n}: most above its recorded share {who} {most:.2}, in the wrong state {astray:.2} of the world output");
+            if most > 3.0 || astray > 0.4 { bad.push(format!("{start} {n} {who} {most:.2} astray {astray:.2}")); }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
 fn oil_price_moves_the_budget_of_oil_states() {
     let (a, mut b) = (calm_after(12), engine());
     let line = |e: &Engine, k: &str| { let c = e.world.country(id(k)); c.econ.x.budget.revenue.iter().filter(|i| matches!(i.key.as_str(), "resource_income" | "royalties")).map(|i| i.month).sum::<f64>() * 12.0 / c.econ.x.gdp0 };
