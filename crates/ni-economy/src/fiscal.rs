@@ -10,6 +10,7 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
 pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let law = law(c);
     let id = c.id;
+    let iso = c.iso3.clone();
     let own = c.steered("finance");
     let (m, x) = (&c.econ.m, &mut c.econ.x);
     let y = m.gdp.max(1e-9) / 12.0;
@@ -43,10 +44,10 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             let usual = easy * f.habit + (1.0 - easy) * (goal * nominal - grown);
             let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
-            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
+            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * if arm(&iso, "pull") { 1.0 } else { (1.0 - slack / 0.05).clamp(0.0, 1.0) } - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
             let shut = x.funding < 0.9;
             let steady = debt < goal + 0.05 && f.now + grown < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
-            let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };
+            let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else if arm(&iso, "cuts") { 0.001 } else { 0.0 } } else { 0.001 };
             let ease = if fire > 0.02 { 0.0 } else if f.now < -0.04 && slack > 0.01 { 0.012 } else if x.funding < 0.95 { 0.0 } else if slack > 0.04 { 0.006 } else if slack > 0.015 { 0.003 } else if hot > 0.005 { 0.0003 } else { 0.001 };
             let speed = if x.funding > 0.95 && fire <= 0.02 { 0.03 } else { 0.05 };
             if own { ((speed + if f.now < f.limit { slack } else { 0.0 }) * (f.now - f.limit)).clamp(-ease, calm) } else { -0.004 }
@@ -104,4 +105,10 @@ pub fn access(d: &GameData, w: &mut World) {
         a / b
     }).collect();
     for (c, v) in w.countries.iter_mut().zip(v) { c.econ.x.access += (v - c.econ.x.access) * 0.3; }
+}
+
+pub fn arm(iso: &str, name: &str) -> bool {
+    static ARMS: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
+    let (who, what) = ARMS.get_or_init(|| (std::env::var("NI_ARM_WHO").unwrap_or_default(), std::env::var("NI_ARM").unwrap_or_default()));
+    (who == iso || who == "all") && what.split(',').any(|w| w == name)
 }

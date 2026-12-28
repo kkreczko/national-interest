@@ -313,6 +313,7 @@ pub fn indexed(b: &Budget) -> BudgetItem { b.spending.iter().find(|i| i.key == "
 pub fn term(expected: f64, rate: f64) -> f64 { 0.008 + 0.35 * (expected - rate + 0.01).clamp(-0.05, 0.2) }
 
 pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
+    let floorless = crate::fiscal::arm(&c.iso3, "floor");
     let p = |k: usize| c.policies[k];
     let (indep, capital, guarantee, openness) = (p(st.p.cb_independence), p(st.p.bank_capital), p(st.p.deposit_guarantee), 1.0 - p(st.p.capital_controls));
     let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
@@ -400,7 +401,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     x.owing.hard += ((aid.min(dollars) + (dollars - aid.min(dollars)) * sold) * x.cheap[0] - x.owing.hard) / st.debt.turnover;
     let limit = 0.09 + 0.05 * (1.0 - indep);
     let market = (1.0 - (x.spread - limit).max(0.0) * 7.0).clamp(0.55, 1.0);
-    x.funding += (if prints { market.max(0.94) } else { market } - x.funding) * 0.3;
+    x.funding += (if prints && !floorless { market.max(0.94) } else { market } - x.funding) * 0.3;
     if x.funding > 0.995 { x.funding = 1.0; }
     if x.default_months > 0 { x.default_months -= 1; }
     x.buyout = (x.buyout - 0.02 / 12.0).max(0.0);
