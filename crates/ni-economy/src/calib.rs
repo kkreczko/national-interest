@@ -9,10 +9,17 @@ fn crude_share(year: i32) -> f64 {
     let Some(b) = t.get(k + 1) else { return t[k].1 };
     t[k].1 + (b.1 - t[k].1) * (f64::from(year - t[k].0) / f64::from(b.0 - t[k].0)).clamp(0.0, 1.0)
 }
+fn commodities(d: &GameData) -> Vec<(String, f64)> {
+    let table: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_value(d.extra("economy/commodities.json").expect("data/economy/commodities.json")).expect("data/economy/commodities.json");
+    let years: Vec<(i32, std::collections::BTreeMap<String, f64>)> = table.into_iter().filter_map(|(y, v)| Some((y.parse().ok()?, serde_json::from_value(v).ok()?))).collect();
+    let k = years.iter().rposition(|v| v.0 <= d.start).unwrap_or(0);
+    let (from, to) = (&years[k], &years[(k + 1).min(years.len() - 1)]);
+    let t = if to.0 > from.0 { (f64::from(d.start - from.0) / f64::from(to.0 - from.0)).clamp(0.0, 1.0) } else { 0.0 };
+    from.1.iter().map(|(g, v)| (g.clone(), v + (to.1[g] - v) * t)).collect()
+}
 const WORLD_GAS: f64 = 0.0085;
 const WORLD: &[(&str, f64)] = &[
-    ("coal", 0.8), ("iron_ore", 0.21), ("copper_ore", 0.18), ("nickel_zinc_ore", 0.12), ("bauxite", 0.025), ("titanium", 0.02), ("lithium", 0.025), ("cobalt", 0.006), ("rare_earths", 0.01), ("uranium", 0.01),
-    ("precious_metals", 0.34), ("mineral_salts", 0.07), ("aggregates", 0.35), ("timber", 0.3), ("cereals", 0.78), ("rice", 0.33), ("oilseeds", 0.42), ("sugar_crops", 0.16), ("cotton_fibers", 0.08), ("coffee_cocoa", 0.13), ("rubber", 0.03),
+    ("aggregates", 0.35),
     ("nuclear_fuel", 0.03), ("steel", 1.2), ("aluminium", 0.2), ("copper", 0.24), ("other_metals", 0.15), ("battery_materials", 0.07), ("cement", 0.36), ("glass_ceramics", 0.36), ("lumber", 0.4), ("paper", 0.36), ("plastics", 0.72),
     ("basic_chemicals", 1.4), ("fertilizers", 0.18), ("textiles", 0.55), ("composites", 0.1), ("clothing", 0.95), ("cigarettes", 0.33), ("pharmaceuticals", 1.1), ("medical_equipment", 0.46), ("machinery", 2.3), ("electrical_equipment", 1.4),
     ("semiconductors", 0.43), ("advanced_chips", 0.27), ("chip_equipment", 0.12), ("computers", 0.62), ("telecom_equipment", 0.4), ("batteries", 0.2), ("instruments", 0.45), ("robots", 0.1), ("cars", 1.8), ("trucks_buses", 0.4), ("vehicle_parts", 1.25), ("trains", 0.07), ("ships", 0.16),
@@ -138,16 +145,21 @@ fn squeeze(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [
     kept
 }
 
-fn linked(d: &GameData) -> Vec<(bool, bool)> {
-    let mut v: Vec<(bool, bool)> = d.countries.iter().map(|c| (c.production.natural_gas_twh > 0.0, false)).collect();
+fn linked(d: &GameData) -> Vec<(bool, bool, bool)> {
+    let mut v = vec![(false, false, false); d.countries.len()];
     for r in &d.regions { if r.coastal && let Some(c) = d.find_country(&r.iso3) { v[c.i()].0 = true; } }
     for e in &d.network.edges {
         let (gas, power) = (e.mode == "pipeline_gas", e.mode == "power");
         if !gas && !power { continue; }
         for n in [&e.a, &e.b] { if let Some(c) = d.find_region(n).and_then(|r| d.find_country(&d.regions[r.i()].iso3)) { v[c.i()].0 |= gas; v[c.i()].1 |= power; } }
     }
+    for (l, c) in v.iter_mut().zip(&d.countries) { l.2 = !l.0 && c.production.natural_gas_twh > 0.0; }
     v
 }
+
+const SLACK: f64 = 0.03;
+const FREE: f64 = 0.12;
+const EATEN: f64 = 12.0;
 
 struct Glob { theta: Vec<f64>, fuel: f64, gas: f64, man: f64, agr: f64, pool: Vec<f64>, wx: Vec<f64>, world: Vec<f64>, anchor_sum: Vec<f64> }
 
@@ -196,6 +208,12 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         gov_demand(st, d, &policies[ci], &crate::army::initial(st, d, CountryId(ci as u16), &policies[ci]), |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
     }
     let links = linked(d);
+    let world: Vec<(usize, f64)> = WORLD.iter().map(|(k, v)| (d.good(k).i(), *v)).chain(commodities(d).into_iter().map(|(k, v)| (d.good(&k).i(), v))).collect();
+    let fuel = [st.id.crude, st.id.gas, st.id.coal];
+    let dug = |c: &Solved, gl: &Glob, ci: usize, g: usize| {
+        let whole = anchor[ci][g];
+        if agr_good[g] { whole * c.k_agr } else if !mine_good[g] { whole } else if fuel.contains(&g) { (whole * c.k_mine).max(whole.min(c.demand[g] / gl.world[g].max(1e-9))) } else { whole * c.k_mine }
+    };
     const ROUNDS: usize = 500;
     for round in 0..ROUNDS {
         let step = if round < 60 { 0.5 } else { 0.25 };
@@ -207,13 +225,14 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             c.intensity[st.id.motor] = gl.fuel;
             c.intensity[st.id.aviation] = gl.fuel;
             let gas_rich = def.production.natural_gas_twh / GWH_GAS * 1e3 / c.gdp;
+            let burnt = c.intensity[st.id.gas];
             c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(0.35, 3.0);
-            if !links[ci].0 { c.intensity[st.id.gas] = 0.0; c.intensity[st.id.motor] *= 1.25; }
-            let nx: f64 = c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>();
+            if links[ci].2 { c.intensity[st.id.gas] = burnt.min(c.intensity[st.id.gas]); } else if !links[ci].0 { c.intensity[st.id.gas] = 0.0; c.intensity[st.id.motor] *= 1.25; }
+            let aim = (def.ind("exports_gdp") - def.ind("imports_gdp")) * c.gdp;
+            let nx = aim + (c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>() - aim).clamp(-SLACK * c.gdp, SLACK * c.gdp);
             let (g_sum, ip): (f64, f64) = (c.gov.iter().sum(), c.inv_pub.iter().sum());
             let i_priv = (def.ind("invest") * c.gdp - ip).max(0.04 * c.gdp);
             let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx).max(0.12 * c.gdp);
-            let tilt_agr = gl.agr * c.tilt_agr;
             let mut w = vec![0.0; st.ng];
             let mut sum = 0.0;
             for g in 0..st.ng {
@@ -226,7 +245,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 else if g == st.id.healthcare { b *= 0.35 + 2.2 * policies[ci][d.policy("private_healthcare").i()]; }
                 else {
                     if gl.theta[g] != 1.0 { b *= gl.theta[g]; }
-                    if agr_good[g] { b *= tilt_agr; }
+                    if agr_good[g] { b *= gl.agr * if st.kcal[g] > 0.0 && c.tilt_agr > 1.0 { 1.0 + (c.tilt_agr - 1.0) * (c.q[g] / c.demand[g].max(1e-9)).min(1.0) } else { c.tilt_agr.min(1.0) }; }
                     if man_good[g] { b *= gl.man * c.tilt_man; }
                 }
                 w[g] = b;
@@ -256,7 +275,8 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         });
         gl.world.fill(0.0);
         gl.anchor_sum.fill(0.0);
-        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { gl.world[g] += c.demand[g]; gl.anchor_sum[g] += anchor[ci][g] * if agr_good[g] { c.k_agr } else if mine_good[g] { c.k_mine } else { 1.0 }; } }
+        for c in &s { for g in 0..st.ng { gl.world[g] += c.demand[g]; } }
+        for (ci, c) in s.iter().enumerate() { for g in 0..st.ng { gl.anchor_sum[g] += dug(c, &gl, ci, g); } }
         s.par_iter_mut().enumerate().for_each(|(ci, c)| {
             let def = &d.countries[ci];
             for g in 0..st.ng {
@@ -264,12 +284,12 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 if st.illegal[g] || t <= 0.0 { c.m[g] = 0.0; continue; }
                 let dem = c.demand[g];
                 if anchored[g] {
-                    let k = if agr_good[g] { c.k_agr } else if mine_good[g] { c.k_mine } else { 1.0 };
-                    let raw = gl.world[g] * anchor[ci][g] * k / gl.anchor_sum[g].max(1e-12);
+                    let raw = gl.world[g] * dug(c, &gl, ci, g) / gl.anchor_sum[g].max(1e-12);
                     let y = raw * t + dem * (1.0 - t);
                     let two_way = 0.12 * t * y.min(dem);
                     c.m[g] = (dem - y).max(0.0) + two_way;
                     c.e[g] = c.m[g] + y - dem;
+                    if g == st.id.gas && links[ci].2 { (c.m[g], c.e[g]) = (0.0, 0.0); c.intensity[g] *= (raw / dem.max(1e-9)).clamp(0.5, 2.0); }
                 } else {
                     let i = st.makers[g][0].0;
                     let sp = spec(def, i);
@@ -303,21 +323,30 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             fix(&mut c.k_man, def.ind("va_manuf") * basic, man, 0.35, 1e-3, 1e3);
             fix(&mut c.tilt_man, def.ind("va_manuf") * basic, man, 0.1, 0.35, 2.0);
             let (agr, srv) = (va(st, d, c, Sec::Agr), va(st, d, c, Sec::Service));
-            fix(&mut c.k_agr, def.ind("va_agr") * basic, agr, 0.4, 1e-3, 1e3);
+            let sold = ((1.0 - FREE) * xt / fixed_x.max(1e-9)).min(5.0);
+            let part = |of: &[bool], v: &[f64]| (0..st.ng).filter(|g| anchored[*g] && of[*g]).map(|g| v[g]).sum::<f64>();
+            let surplus: Vec<f64> = c.e.iter().zip(&c.m).map(|(e, m)| (e - m).max(0.0)).collect();
+            let (agr_x, agr_m, wanted) = (part(&agr_good, &surplus), part(&agr_good, &c.m), def.ind("va_agr") * basic / agr.max(1e-9));
+            let bound = agr_x > 0.01 * c.gdp && sold < wanted;
+            let kept = 1.0 - (1.0 - sold) * (agr_x / part(&agr_good, &c.q).max(1e-9)).min(1.0);
+            fix(&mut c.k_agr, if bound { kept.min(wanted) } else { wanted }, 1.0, 0.4, 1e-4, 1e3);
             fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, 0.3, 0.05, 20.0);
-            let agr_x: f64 = (0..st.ng).filter(|g| agr_good[*g]).map(|g| c.e[g]).sum();
-            if agr_x > 0.02 * c.gdp && x_sum > 1.03 * xt && fixed_x > 0.6 * xt { c.tilt_agr = (c.tilt_agr * (1.0 + 0.1 * (x_sum / xt.max(1e-9) - 1.0).min(1.0)).max(1.03)).min(12.0); } else if c.tilt_agr > 1.0 { c.tilt_agr = (c.tilt_agr * 0.995).max(1.0); }
+            let bought = (1.0 - FREE) * mt / fixed_m.max(1e-9);
+            if bound { fix(&mut c.tilt_agr, wanted, 1.0, 0.2, 0.3, EATEN); } else if bought < 1.0 && agr_m > 0.02 * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, 0.2, 0.3, EATEN); } else { c.tilt_agr += (1.0 - c.tilt_agr) * 0.01; }
             let mine = va(st, d, c, Sec::Mining);
             let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(0.02 * basic);
-            if mine > room { fix(&mut c.k_mine, room, mine, 0.3, 0.1, 3.0); } else { c.k_mine += (1.0 - c.k_mine) * 0.03; }
+            let ratio = if part(&mine_good, &c.e) > 0.01 * c.gdp { sold } else { 1.0 }.min(room / mine.max(1e-9));
+            if ratio < 1.0 { fix(&mut c.k_mine, ratio, 1.0, 0.3, 1e-4, 30.0); } else { c.k_mine += (1.0 - c.k_mine) * (0.1 * (ratio - 1.0)).min(0.03); }
         });
-        let avg = s.iter().map(|c| c.k_mine * c.gdp).sum::<f64>() / world_gdp;
+        let level = |sec: Sec, k: &dyn Fn(&Solved) -> f64| { let v = s.iter().map(|c| { let v = va(st, d, c, sec).max(0.0); (v, v * k(c).ln()) }).fold((1e-9, 0.0), |a, b| (a.0 + b.0, a.1 + b.1)); (v.1 / v.0).exp() };
+        let avg = level(Sec::Mining, &|c| c.k_mine);
+        let avg_agr = level(Sec::Agr, &|c| c.k_agr);
         let avg_x = (s.iter().map(|c| c.k_x.ln() * c.gdp).sum::<f64>() / world_gdp).exp();
-        s.iter_mut().for_each(|c| { c.k_mine /= avg; c.k_x /= avg_x; });
+        s.iter_mut().for_each(|c| { c.k_mine = (c.k_mine / avg).min(30.0); c.k_agr /= avg_agr; c.k_x /= avg_x; });
         let crude_t = crude_share(d.start) * world_gdp;
         gl.fuel = (gl.fuel * (crude_t / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
         gl.gas = (gl.gas * (WORLD_GAS * world_gdp / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
-        for (k, v) in WORLD { let g = d.good(k).i(); gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
+        for &(g, v) in &world { gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
         let target = |k: &str| -> f64 { s.iter().zip(&d.countries).map(|(c, f)| f.ind(k) * (c.gdp - c.product_tax)).sum() };
         gl.man = (gl.man * (target("va_manuf") / va_world(Sec::Manuf, &s)).powf(0.2)).clamp(0.2, 4.0);
         gl.agr = (gl.agr * (target("va_agr") / va_world(Sec::Agr, &s)).powf(0.2)).clamp(0.2, 4.0);
@@ -361,7 +390,7 @@ fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: 
 pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 {
     (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity).iter().map(|v| v.1).sum::<f64>())).sum()
 }
-impl Solved { pub fn multipliers(&self) -> (f64, f64, f64, f64, f64) { (self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man) } }
+impl Solved { pub fn multipliers(&self) -> [f64; 7] { [self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man, self.k_agr, self.tilt_agr] } }
 
 const ILLEGAL: &[(&str, f64)] = &[("opiates", 0.0005), ("cocaine", 0.0008), ("cannabis", 0.0011), ("synthetic_drugs", 0.0007), ("illicit_arms", 0.0001), ("contraband", 0.0026), ("counterfeits", 0.0034)];
 pub fn illegal(st: &Stat, d: &GameData, s: &mut [Solved]) {
