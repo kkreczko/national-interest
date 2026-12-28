@@ -21,6 +21,7 @@ fn main() {
     let mut wealth: Vec<Vec<f64>> = vec![e.world.countries.iter().map(income).collect()];
     let (mut tries, mut news) = (BTreeMap::<(bool, usize, &str), usize>::new(), vec![]);
     let (mut eroded, mut left) = (0, 0);
+    let (mut worn, mut votes) = (std::collections::BTreeSet::<u16>::new(), Vec::<String>::new());
     let mut heads: Vec<(PersonId, f64)> = e.world.countries.iter().map(|c| (c.politics.leader(), ni_politics::grip::tilt(c, &data))).collect();
     let (mut wish, mut laws) = ([[0usize; 5]; 5], [[0usize; 2]; 5]);
     for _ in 0..years {
@@ -40,10 +41,17 @@ fn main() {
             for x in &e.world.events[seen.min(e.world.events.len())..] {
                 let Some(c) = x.countries.first().map(|c| e.world.country(*c)) else { continue };
                 let k = match x.key.as_str() { "politics.coup" => "won", "politics.coup_failed" => "failed", "politics.plot_foiled" => "foiled", "politics.democracy_ends" => "worn", "politics.revolution" => "revolution", _ => continue };
+                if k == "worn" { worn.insert(c.id.0); }
                 let (was, money) = (flag.last().unwrap()[c.id.i()], wealth.last().unwrap()[c.id.i()]);
                 let band = BANDS.iter().position(|b| money >= b.0 && money < b.1).unwrap_or(4);
                 *tries.entry((was, band, k)).or_default() += 1;
                 news.push(format!("{}-{:02} {} {k} ({})", x.date.year(), x.date.month(), c.iso3, if was { "democracy" } else { "other" }));
+            }
+            for x in e.world.events[seen.min(e.world.events.len())..].iter().filter(|x| matches!(x.key.as_str(), "politics.election" | "politics.election_president")) {
+                let Some(c) = x.countries.first().map(|c| e.world.country(*c)) else { continue };
+                if !worn.contains(&c.id.0) { continue; }
+                let Some(l) = c.politics.elections.last() else { continue };
+                votes.push(format!("{}-{:02} {} {} stolen {:.2} fairness {:.2} approval {:.2} winner's vote {:.2} legitimacy {:.2} revolt {:.2} now {:?}", x.date.year(), x.date.month(), c.iso3, x.key.trim_start_matches("politics."), l.fraud, c.policy(data.policy("election_fairness")), c.politics.approval, l.winner.map_or(0.0, |i| l.votes[i as usize]), c.politics.legitimacy, c.politics.revolt, c.politics.regime));
             }
             for c in &e.world.countries {
                 let h = &mut heads[c.id.i()];
@@ -79,5 +87,7 @@ fn main() {
     let other: usize = flag[1..].iter().zip(&flag).map(|(_, a)| a.iter().filter(|x| !**x).count()).sum();
     for (was, name) in [(true, "democracies"), (false, "the rest")] { println!("{name}: coups won {}, failed {}, plots foiled {}, revolutions {}, worn down {}", of(was, "won"), of(was, "failed"), of(was, "foiled"), of(was, "revolution"), of(was, "worn")); }
     println!("years of the rest {other}; executives that left after weakening the checks {eroded}, of them by an election {left}");
+    println!("votes in states once worn down:");
+    for v in &votes { println!("  {v}"); }
     println!("{}", news.join("; "));
 }
