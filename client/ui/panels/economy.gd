@@ -392,7 +392,7 @@ func _finance() -> void:
 	section(Kit.t("eco.central_bank"))
 	add(Kit.flow([
 		Kit.stat(Kit.t("eco.rate"), I18n.percent(c.policy_rate), Look.TEXT, "", "policy_rate"), Kit.stat(Kit.t("eco.real_rate"), I18n.percent(c.real_rate), Look.TEXT, "", "real_rate"), Kit.stat(Kit.t("eco.target"), I18n.percent(c.target), Look.TEXT, "", "inflation_target"), Kit.stat(Kit.t("eco.expected"), I18n.percent(c.expected_inflation), Look.score(-(c.expected_inflation - c.target) * 12), "", "expected_inflation"),
-		Kit.stat(Kit.t("eco.independence"), I18n.percent(c.independence, 0), Look.TEXT, "", "real_independence"), Kit.stat(Kit.t("eco.fx_reserves"), _usd(c.reserves_usd), Look.TEXT, "", "reserves"),
+		Kit.stat(Kit.t("eco.independence"), I18n.percent(c.independence, 0), Look.TEXT, "", "policy.cb_independence"), Kit.stat(Kit.t("eco.fx_reserves"), _usd(c.reserves_usd), Look.TEXT, "", "reserves"),
 	], 26))
 	add(Kit.flow([Panels.act("economy.print_money"), Panels.act("economy.rescue_bank")], 6))
 	var m: Dictionary = x.currency

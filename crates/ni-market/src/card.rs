@@ -25,6 +25,7 @@ pub fn card(st: &Stat, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
 fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
     let m = &c.market;
     if k == "world_value" { return Some(Card::of(w.countries.iter().filter(|c| c.alive()).map(|c| c.market.cap / c.econ.m.fx.max(1e-12)).sum()).fact("#concept.stock.world", w.market.index / 100.0, "index100", "stock.world")); }
+    if k == "fear" { return Some(Card::of(view::yearly(w.market.fear)).fact("#card.usual_fear", view::yearly(w.market.usual), "percent0", "")); }
     if k == "world" { return Some(Card::of(w.market.index / 100.0).past(w.market.trace.iter().rev().take(240).rev().map(|t| t[0] as f64 / 100.0))); }
     if m.list.is_empty() { return Some(Card::words("#market.no_exchange")); }
     let t = m.trace.last().copied().unwrap_or_default();

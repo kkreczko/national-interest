@@ -19,6 +19,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
 fn ratio(a: f64, b: f64) -> f64 { if b.abs() > 1e-9 { a / b } else { 0.0 } }
 fn since(v: &[[f32; TRACE]], k: usize, months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1][k] as f64, v[n.saturating_sub(months + 1)][k] as f64) - 1.0 } }
 pub fn step(v: &[f32], months: usize) -> f64 { let n = v.len(); if n < 2 { 0.0 } else { ratio(v[n - 1] as f64, v[n.saturating_sub(months + 1)] as f64) - 1.0 } }
+pub fn yearly(v: f64) -> f64 { (v * WEEKS_PER_YEAR).sqrt() }
 pub fn swing(v: &[[f32; TRACE]]) -> f64 {
     let r: Vec<f64> = v.windows(2).rev().take(24).map(|x| (x[1][0] as f64 / (x[0][0] as f64).max(1e-9)).max(1e-9).ln()).collect();
     if r.len() < 3 { return 0.0; }
@@ -140,7 +141,7 @@ impl Q<'_> {
         v.sort_by(|a, b| usd(b).total_cmp(&usd(a)));
         let m = &self.w.market;
         json!({
-            "index": m.index, "history": m.trace.iter().map(|t| t[0]).collect::<Vec<_>>(), "fear": (m.fear * WEEKS_PER_YEAR).sqrt(), "usual_fear": (m.usual * WEEKS_PER_YEAR).sqrt(), "value_usd": v.iter().map(|c| usd(c)).sum::<f64>(),
+            "index": m.index, "history": m.trace.iter().map(|t| t[0]).collect::<Vec<_>>(), "fear": yearly(m.fear), "usual_fear": yearly(m.usual), "value_usd": v.iter().map(|c| usd(c)).sum::<f64>(),
             "exchanges": v.iter().map(|c| { let m = &c.market; let t = m.trace.last().copied().unwrap_or_default(); json!({"id": EntityRef::Country(c.id), "country": c.iso3, "name": self.name(EntityRef::Country(c.id)), "city": self.city(c), "open": m.closed == 0, "index": m.index, "month": since(&m.trace, 0, 1), "year": since(&m.trace, 0, 12), "value_usd": usd(c), "value_gdp": ratio(m.cap, c.econ.m.gdp), "pe": t[3], "yield": t[4], "foreign": t[6], "swing": swing(&m.trace), "listed": m.list.len()}) }).collect::<Vec<_>>(),
         })
     }
