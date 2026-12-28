@@ -37,7 +37,7 @@
  "talk.figure.real_wage": "Płace po uwzględnieniu cen",
  "talk.figure.debt_gdp": "Dług do PKB",
  "press.opinion": "Zdaniem redakcji: {text}",
- "ui.models.used.task": "{task}: {usd} USD, liczba pytań: {n}, przeczytane tokeny: {tokens} tys., w tym z pamięci podręcznej {cached}",
+ "ui.models.used.task": "pytania: {n} · przeczytane tokeny (w tysiącach): {tokens}, w tym z pamięci podręcznej: {cached}",
  "param.politics.address.econ": "Gospodarka: od wsparcia państwa do wolnego rynku",
  "param.politics.address.social": "Społeczeństwo: od swobód do tradycji",
  "param.politics.address.auth": "Państwo: od swobód obywatelskich do silnej władzy",
@@ -54,5 +54,7 @@
  "ask.forecast.order": "Zamów szacunek (kapitał polityczny: {n})",
  "ask.forecast.preparing": "Ministerstwo liczy skutki zmiany…",
  "effect.attention": "uwaga słuchaczy",
- "effect.promises": "obietnice dla narodu"
+ "effect.promises": "obietnice dla narodu",
+ "ui.models.spending": "Wydatki w tym miesiącu",
+ "ui.models.to_minds": "Kto podejmuje decyzje z modelem i ile to będzie kosztować"
 }
