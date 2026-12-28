@@ -110,6 +110,7 @@ func _order() -> void:
 	var r: Dictionary = await Net.ask("why.study", {"question": asked})
 	if r.ok and str(_last.get("question", "")) == asked:
 		_last["forecast"] = r.result.forecast
+		Game.refresh()
 	if not is_inside_tree():
 		return
 	Kit.clear(_out)
