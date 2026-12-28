@@ -149,8 +149,23 @@ fn a_legal_trade_in_hard_drugs_in_one_state_feeds_the_underworld_of_another() {
 fn retirement_at_55_fills_the_pension_rolls_and_empties_the_budget_and_the_exchange() {
     moves("retire_early", "economy.budget.spending[pensions].month", 0.1);
     shifts("retire_early", "core.balance_to_gdp", -0.003);
-    moves("retire_early", "economy.finance.stocks.index", -0.05);
     moves("retire_early", "core.debt_to_gdp", 0.01);
+    let (key, states) = ("economy.finance.stocks.index", ["POL", "BRA"]);
+    let mut falls = [vec![], vec![]];
+    for seed in 1..=3 {
+        let arms = [vec![], states.map(|at| (at, MORE[0].1)).to_vec(), vec![("JPN", "Declare a new national holiday.")]];
+        let [base, with, calm] = std::thread::scope(|s| arms.map(|laws| s.spawn(move || game(seed, &laws, MONTHS))).map(|r| r.join().unwrap()));
+        for (at, falls) in states.into_iter().zip(&mut falls) {
+            let (fall, noise) = (change(base[at][key], with[at][key]), change(base[at][key], calm[at][key]));
+            println!("retirement at 55 alone in {at}, game {seed}: shares {:+.2}%, placebo {:+.2}%", fall * 100.0, noise * 100.0);
+            assert!(fall < 0.0 && -fall >= 3.0 * noise.abs(), "{at}, game {seed}: shares moved by {fall:.4} against {noise:.4} for the placebo");
+            falls.push(fall);
+        }
+    }
+    for (at, falls) in states.into_iter().zip(falls) {
+        let mean = falls.iter().sum::<f64>() / falls.len() as f64;
+        assert!(mean <= -0.05, "{at}: shares fell by {:.1}% on the average of three games, expected at least 5%", -mean * 100.0);
+    }
 }
 
 #[test]
