@@ -12,7 +12,7 @@ import style
 
 HEADS = json.load(open(os.path.join(HERE, "treatments.json")))["samples"]
 PAPER, INK = (246, 247, 248), (40, 44, 50)
-BESIDE = ["euro_f06_0", "easia_m07_0", "sasia_cle03_1"]
+LARGE = ["easia_f01_2", "easia_m07_0", "seasia_f00_1"]
 
 
 def sized(image, width):
@@ -25,7 +25,7 @@ def sized(image, width):
 
 
 def chart(path):
-    return np.asarray(Image.open(path)).astype(np.float32) / 255
+    return np.asarray(Image.open(path).convert("LA")).astype(np.float32) / 255
 
 
 def marked(tones, sign):
@@ -35,23 +35,27 @@ def marked(tones, sign):
 
 
 def tint(folder, head, colour, side, sign=None):
-    tones = chart(os.path.join(folder, "3", head + ".png"))
+    tones = chart(os.path.join(folder, "3", head + ".webp"))
     if sign:
-        tones = marked(tones, chart(os.path.join(folder, "3", "badges", sign + ".png")))
+        tones = marked(tones, chart(os.path.join(folder, "3", "badges", sign + ".webp")))
     image = style.tinted(tones, colour)
     return sized(Image.fromarray((np.clip(image, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"), side)
 
 
-def sheet(folder, first, colours, out):
+def sheet(folder, first, renders, colours, out):
     pad, gap, label = 24, 12, 26
-    old = [Image.open(os.path.join(first, h + ".png")) for h in BESIDE] if first else []
+    old = lambda h: Image.open(os.path.join(first, h + ".png"))
     new = lambda h: Image.open(os.path.join(folder, "1", h + ".png"))
-    rows = [("1 now, 320 px", [new(h) for h in HEADS[k:k + 6]], 320, 320 + gap) for k in (0, 6)]
-    if old:
-        rows.append(("1 before and now, 320 px", [i for h, o in zip(BESIDE, old) for i in (o, new(h))], 320, 320 + gap))
+    rows = []
+    if first:
+        rows += [("before and now, 320 px", [i for h in HEADS[k:k + 3] for i in (old(h), new(h))], 320, 320 + gap) for k in range(0, len(HEADS), 3)]
+    else:
+        rows += [("320 px", [new(h) for h in HEADS[k:k + 6]], 320, 320 + gap) for k in (0, 6)]
+    if renders:
+        large = [style.rendered(os.path.join(renders, "photo", h + ".npz"), (640, 800)) for h in LARGE]
+        rows.append(("now, 640 px", [Image.fromarray((i * 255 + 0.5).astype(np.uint8)) for i in large], 640, 640 + gap * 2))
     for c in colours:
         rows.append((f"3 on {c}, 96 px", [tint(folder, h, c, 96) for h in HEADS], 96, (320 + gap) // 2))
-    for c in colours:
         signs = [None] * 8 + ["star", "star", "chevrons", "chevrons"]
         rows.append((f"3 on {c}, 40 px, the last four with a badge of office", [tint(folder, h, c, 40, s) for h, s in zip(HEADS, signs)], 40, (320 + gap) // 2))
     width = pad * 2 + 6 * 320 + 5 * gap
@@ -68,5 +72,6 @@ def sheet(folder, first, colours, out):
 
 
 if __name__ == "__main__":
-    folder, out = sys.argv[1], sys.argv[2]
-    sheet(folder, sys.argv[4] if len(sys.argv) > 4 else None, sys.argv[3].split(","), out)
+    folder, out, colours = sys.argv[1:4]
+    first, renders = [*sys.argv[4:], None, None][:2]
+    sheet(folder, first, renders, [c for c in colours.split(",") if c], out)
