@@ -362,8 +362,11 @@ func _refresh() -> void:
 	_serial += 1
 	var now := _serial
 	var p := _all()
+	var id := str(_power.id)
 	var a: Dictionary = await Net.ask("god.aim", {"target": p.target})
-	var r: Dictionary = await Net.ask("action.preview", {"action": _power.id, "params": p})
+	if now != _serial or not is_inside_tree():
+		return
+	var r: Dictionary = await Net.ask("action.preview", {"action": id, "params": p})
 	if now != _serial or _power.is_empty() or not is_inside_tree():
 		return
 	var hit: Array = a.result.regions if a.ok else []
