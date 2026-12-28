@@ -360,30 +360,31 @@ fn each_substance_stands_under_a_law_of_its_own() {
     ];
     let states = ["USA", "BRA", "JPN"];
     let everywhere = |text: &'static str| states.map(|k| (k, text));
+    let mut poor = vec![];
     let mut seen: BTreeMap<(&str, &str), Vec<(f64, f64)>> = BTreeMap::new();
-    for seed in [1, 2, 3] {
+    for seed in [4, 5, 6] {
         let (base, calm) = (game(seed, &[], 24), game(seed, &everywhere("Increase lobbying transparency."), 24));
         for (text, moves, still) in cases {
             let with = game(seed, &everywhere(text), 24);
             for at in states {
                 for (key, _) in moves {
-                    let (effect, noise) = (change(base[at][*key], with[at][*key]), change(base[at][*key], calm[at][*key]));
-                    println!("seed {seed}, {at}, {text} {key}: {:+.2}%, placebo {:+.2}%", 100.0 * effect, 100.0 * noise);
+                    let (effect, noise) = (change(calm[at][*key], with[at][*key]), change(base[at][*key], calm[at][*key]));
+                    println!("seed {seed}, {at}, {text} {key}: against the placebo {:+.2}%, placebo against no law {:+.2}%", 100.0 * effect, 100.0 * noise);
                     seen.entry((text, key)).or_default().push((effect, noise));
                 }
-                for key in still { let (a, b) = (base[at][*key], with[at][*key]); assert!((a - b).abs() < 1e-3, "{at}: {text} moves {key} from {a} to {b}"); }
+                for key in still { let (a, b) = (base[at][*key], with[at][*key]); if (a - b).abs() >= 1e-3 { poor.push(format!("seed {seed}, {at}: {text} moves {key} from {a} to {b}")); } }
             }
         }
     }
-    let mut poor = vec![];
     for (text, moves, _) in cases {
         for (key, sign) in moves {
             let v = &seen[&(text, *key)];
             let n = v.len() as f64;
             let (effect, noise) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1.abs()).sum::<f64>() / n);
-            let line = format!("mean of three states and three seeds, {text} {key}: {:+.2}%, size of the placebo {:.2}%", 100.0 * effect, 100.0 * noise);
+            let error = (v.iter().map(|x| (x.0 - effect).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+            let line = format!("mean of three states and three seeds, {text} {key}: {:+.2}%, standard error {:.2}%, size of the placebo {:.2}%", 100.0 * effect, 100.0 * error, 100.0 * noise);
             println!("{line}");
-            if effect * sign <= 0.003 || effect.abs() < 3.0 * noise { poor.push(line); }
+            if v.iter().any(|x| x.0 * sign <= 0.0) || effect * sign <= 0.003 || effect.abs() < 3.0 * error || effect.abs() < 3.0 * noise { poor.push(line); }
         }
     }
     assert!(poor.is_empty(), "these do not move as they should:\n{}", poor.join("\n"));
