@@ -27,8 +27,8 @@
  "concept.institution.about": "Kto ją prowadzi, kto za nią płaci i kto może z niej korzystać. Liczba porównuje jej dostępność i jakość z początkiem gry. Zmiana wymaga ustawy i czasu.",
  "concept.institution_disorder": "bałagan po zmianach",
  "concept.institution_disorder.about": "Jaką część pracy instytucji zakłóciła niedawna zmiana tego, kto ją prowadzi, kto za nią płaci albo kto może z niej korzystać. Z czasem mija.",
- "concept.graduates": "absolwenci w roku",
- "concept.graduates.about": "Ile osób w roku kończy taką naukę. Zajmują miejsca pracy, które wymagają tych umiejętności.",
+ "concept.graduates": "absolwenci w roczniku",
+ "concept.graduates.about": "Jaka część rocznika młodych ludzi kończy taką naukę. Absolwenci zajmują miejsca pracy, które wymagają tych umiejętności.",
  "graduates.technical": "techniczni",
  "graduates.medical": "medyczni",
  "graduates.other": "inni",
@@ -172,5 +172,5 @@
  "card.dose_stock": "dawki w zapasie",
  "card.fear_of_illness": "lęk przed chorobą",
  "card.old_per_worker": "osoby po 75. roku życia na osobę w wieku pracy",
- "card.nurses": "nowi lekarze i pielęgniarki w roku"
+ "card.nurses": "młodzi po studiach medycznych"
 }

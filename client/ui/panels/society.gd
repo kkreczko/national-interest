@@ -90,7 +90,7 @@ func _population() -> void:
 	add(Kit.meter(Kit.t("metric.health"), p.health, Look.BLUE, "", "health"))
 	section(Kit.t("ui.graduates"))
 	for k in p.graduates:
-		add(Kit.told([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.num(p.graduates[k], 1) + " " + Kit.t("unit.thousand"))], "graduates/" + str(k)))
+		add(Kit.told([Kit.wide(Kit.text(Kit.t("graduates." + k))), Kit.number(I18n.percent(p.graduates[k]))], "graduates/" + str(k)))
 	await _refuge()
 
 func _births(p: Dictionary) -> void:
