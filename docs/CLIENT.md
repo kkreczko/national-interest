@@ -133,7 +133,7 @@ The tab "population" of the society panel (`ui/panels/society.gd`, texts in `cli
 - `ui/scenario/premise.gd` (`PremiseForm`): a scenario from a question. It sends the premise to `scenario.draft`, shows the model's reading, the steps, the choices it made (another answer drafts again) and what the game cannot do, and hands the file to the editor or the start screen. Without a model it says so and points to the settings.
 - Texts: `i18n/{pl,en}/scenario_editor.json`, refusals `i18n/errors/scenario.json`.
 - Screenshots: `NI_ONLY=scenarios` shows the list, `NI_DRAFT=<id of the library> NI_ONLY=tools/scenario` the editor with the report of a trial run.
-- `NI_DRAFT` also takes the absolute path of a scenario file. `NI_PREMISE='What if…' NI_ONLY='premise//click=Draft the scenario' NI_WAIT=45` drafts one with the model set up in `NI_CONFIG`. `NI_ONLY='step//kind=power,step//kind=action,step//kind=law,moment//index=0'` shows the forms.
+- `NI_DRAFT` also takes the absolute path of a scenario file. `NI_PREMISE='What if…' NI_ONLY='premise//click=Draft the scenario' NI_WAIT=45` drafts one with the model set up in `NI_CONFIG`. `NI_ONLY='step//kind=action,step//kind=law,moment//index=0'` shows the forms; `moment` needs a scenario with moments, such as `the_gap`.
 - Trial: the scene `dev/scenario.tscn` (works with `--headless`) records a power and a decision, saves, checks and shares the draft, takes a code and a dropped file, and refuses a file of a newer format. It prints `wrong: 0` when all is well. Set `NI_CONFIG` to a folder of your own first.
 
 ## Models in decisions

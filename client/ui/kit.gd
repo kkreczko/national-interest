@@ -162,7 +162,8 @@ static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = 
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in head.size():
 		var l := text(str(head[i]), 13, Look.TEXT_DIM)
-		if i > 0:
+		var under: Variant = rows[0][i] if not rows.is_empty() and rows[0].size() > i else null
+		if i > 0 and not (under is Label and under.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if ratios.size() > i and ratios[i] > 0 or ratios.is_empty() and i == 0:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
