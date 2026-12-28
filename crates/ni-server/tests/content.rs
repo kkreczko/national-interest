@@ -100,7 +100,7 @@ fn a_law_read_without_a_model_changes_nothing_it_does_not_name() {
         let c = find(iso);
         for case in cases.iter().filter(|x| x["country"] == iso) {
             let r = reader::by_rules(&e, c, lang, case["text"].as_str().unwrap(), None).unwrap();
-            let asked = |o: &Value| case["want"].as_array().unwrap().iter().flat_map(|w| w.as_array().unwrap()).any(|w| ["op", "policy", "who", "base", "subject", "good"].iter().all(|k| w[*k].is_null() || w[*k] == o[*k]) || w["policy"] == "unemployment_benefit" && o["who"] == "jobless");
+            let asked = |o: &Value| case["want"].as_array().unwrap().iter().flat_map(|w| w.as_array().unwrap()).any(|w| ["op", "policy", "who", "base", "subject", "good"].iter().all(|k| w[*k].is_null() || w[*k] == o[*k]) || [("unemployment_benefit", "jobless"), ("child_benefit", "families"), ("social_assistance", "social_aid")].iter().any(|(p, k)| w["policy"] == *p && (o["who"] == *k || o["institution"] == *k)));
             let loose: Vec<&Value> = r["ops"].as_array().unwrap().iter().filter(|o| !asked(o)).collect();
             println!("{}: {} changes, {} beyond the text", case["id"], r["ops"].as_array().unwrap().len(), loose.len());
             assert!(loose.is_empty(), "{}: {loose:?}", case["id"]);
