@@ -28,7 +28,6 @@
 "family_lasting": 4.0,
 "family_early": 5.0,
 "family_memory": 36.0,
-"homes": 0.15,
 "slump": 1.0,
 "mood": 0.2,
 "uprooted": 0.5,
@@ -98,7 +97,7 @@
     "fade": "relative risks of tobacco, drink, weight and air fall towards one at the end of life",
     "planned_care": "", "planned_abortion": "", "girls_money": "", "girls_equal": "", "girls_years": "", "girls_top": "", "late_room": "",
     "cash_child": "cost of the benefit per child in output per head for one unit of the policy",
-    "homes": "", "slump": "", "mood": "", "uprooted": "", "hunger": "", "birth_bound": "", "son_bound": "", "youth_crime": "", "fallen_women": "women among soldiers killed",
+    "slump": "", "mood": "", "uprooted": "", "hunger": "", "birth_bound": "", "son_bound": "", "youth_crime": "", "fallen_women": "women among soldiers killed",
     "kin_dead": "", "kin_least": "", "guests": "contracts without the right to settle in the states of the Gulf, a stay of about twelve years", "returners": "by age band", "wage_here": "", "jobs_there": "", "jobs_here": "", "door": "", "guard": "", "change_bound": "", "leave_most": "", "faith_leave": "share of a persecuted community that would go abroad in all, at the greatest pressure", "flee_hunger": "", "flee_near": "",
     "movers": "by age band, after the common shape of migration schedules"
   }
