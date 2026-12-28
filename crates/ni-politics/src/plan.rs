@@ -159,7 +159,8 @@ fn post(ear: &Ear, cl: &Clause) -> Option<Office> { ear.k.orders.posts.iter().ma
 fn orders(ear: &Ear, text: &str) -> (Vec<Deed>, String) {
     let o = &ear.k.orders;
     let (mut found, mut rest): (Vec<Deed>, Vec<String>) = (vec![], vec![]);
-    let mut dismissing = false;
+    let (mut dismissing, mut dissolving, mut dropped) = (false, false, false);
+    let seizing = { let cl = ear.clause(text); cl.is(&o.crowned) || cl.is(&o.alone) };
     let english = ear.w.settings.lang != "pl" || text.contains(" and ") || text.contains(" the ");
     for part in speech::pieces(text) {
         let mut kept: Vec<String> = vec![];
@@ -167,13 +168,16 @@ fn orders(ear: &Ear, text: &str) -> (Vec<Deed>, String) {
         for b in speech::conjuncts(&part, &ear.k.signs.ordinal) {
             let cl = ear.clause(&b);
             let calm = b.trim_end().ends_with('?') || cl.ws.iter().take(3).any(|w| speech::touched(w, &ear.k.keeps));
+            let again = dissolving;
+            dissolving = !calm && (cl.is(&o.dissolve) || dissolving && cl.ws.len() <= 2 && cl.is(&o.houses));
+            if dissolving && (seizing || again) { dropped = true; continue; }
             let who = post(ear, &cl);
             let gone = !calm && cl.is(&o.dismiss) && chiefs && who.is_some();
             let more = dismissing && who.is_some() && cl.ws.len() <= 4 && ear.verb(&b).is_empty();
             dismissing = gone || more;
             let deed = if dismissing { who.map(|x| ("politics.dismiss", json!({"office": x.id()}))) }
                 else if calm { None }
-                else if cl.is(&o.snap) { Some(("politics.early_election", json!({}))) }
+                else if cl.is(&o.snap) || dissolving { Some(("politics.early_election", json!({}))) }
                 else if cl.is(&o.trust) { Some(("politics.confidence_vote", json!({}))) }
                 else if cl.is(&o.crisis) { let months = cl.nums.iter().find(|x| x.months() && !x.under).map_or(ear.k.doses.emergency, |x| x.value.clamp(1.0, 12.0)); Some(("politics.emergency", json!({"months": if cl.is(&ear.k.signs.remove) || cl.is(&ear.k.signs.lift) { 0.0 } else { months }}))) }
                 else { None };
@@ -181,18 +185,30 @@ fn orders(ear: &Ear, text: &str) -> (Vec<Deed>, String) {
         }
         if !kept.is_empty() { rest.push(kept.join(if english { " and " } else { " i " })); }
     }
-    let rest = if found.is_empty() { text.to_string() } else { rest.join("; ") };
+    let rest = if found.is_empty() && !dropped { text.to_string() } else { rest.join("; ") };
     (found, rest)
 }
 fn attempt(ear: &Ear, text: &str) -> Point {
     let (found, rest) = orders(ear, text);
-    if found.is_empty() { return laws_and_deeds(ear, text); }
+    if found.is_empty() && rest == text { return laws_and_deeds(ear, text); }
     let mut p = if rest.is_empty() { Point { text: String::new(), laws: vec![], deeds: vec![], lost: vec![], unread: vec![] } } else { laws_and_deeds(ear, &rest) };
     p.deeds.extend(found);
     Point { text: text.into(), ..p }
 }
+fn own_deeds(ear: &Ear, text: &str) -> Option<Vec<Deed>> {
+    let low = plain(text);
+    if REFUSED.iter().any(|m| low.contains(m)) { return None; }
+    let mut groups: Vec<String> = vec![];
+    for part in speech::pieces(text) { for b in speech::conjuncts(&part, &ear.k.signs.ordinal) {
+        let alone = deeds(ear, &b, &["XXX".into()]).is_empty();
+        match groups.last_mut().filter(|_| alone) { Some(l) if !places(ear, &ear.clause(&b).ws).is_empty() => { l.push_str(", "); l.push_str(&b); } _ => groups.push(b) }
+    } }
+    let each: Vec<Vec<Deed>> = groups.iter().map(|g| deeds(ear, g, &[])).filter(|v| !v.is_empty()).collect();
+    let kinds: std::collections::BTreeSet<&str> = each.iter().flatten().map(|d| d.action).collect();
+    (each.len() > 1 && kinds.len() > 1).then(|| each.into_iter().flatten().collect())
+}
 fn laws_and_deeds(ear: &Ear, text: &str) -> Point {
-    let deeds = deeds(ear, text, &[]);
+    let deeds = own_deeds(ear, text).unwrap_or_else(|| deeds(ear, text, &[]));
     if deeds.is_empty() { let (laws, lost) = speech::hear(ear, text); return Point { text: text.into(), laws, deeds, lost, unread: ear.unread.take() }; }
     let mut laws = vec![];
     let mut lost = vec![];
