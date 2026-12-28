@@ -319,10 +319,10 @@ func _burden(b: Dictionary) -> void:
 		add(Kit.row([Kit.wide(Kit.text(str(g.name), 15)), Kit.wide(Kit.dim(Kit.t("ui.society.worst", {"cause": Kit.t("cause_of_death." + str(g.worst))}), 13), 1.6), Kit.bar(float(g.load) / top, Look.AMBER), Kit.fixed(Kit.number(I18n.num(float(g.load), 0), Look.TEXT_DIM, 14), 46)]))
 	section(Kit.t("ui.society.food"))
 	add(Kit.flow([
-		Kit.stat(Kit.t("ui.society.kcal"), I18n.num(float(b.food.kcal), 0), Look.score(float(b.food.kcal) / maxf(float(b.food.kcal_start), 1.0) - 1.0), "", "hunger"),
+		Cards.skip(Kit.stat(Kit.t("ui.society.kcal"), I18n.num(float(b.food.kcal), 0), Look.score(float(b.food.kcal) / maxf(float(b.food.kcal_start), 1.0) - 1.0))),
 		Kit.stat(Kit.t("ui.society.hungry"), _pct(b.food.hungry, 1), Look.score(-5.0 * (float(b.food.hungry) - float(b.food.hungry_start))), "", "hunger"),
-		Kit.stat(Kit.t("ui.society.relief"), I18n.num(float(b.food.relief), 0), Look.TEXT, "", "hunger"),
-		Kit.stat(Kit.t("ui.society.starved"), I18n.num(float(b.food.dead) * 1000.0, 0), Look.RED if float(b.food.dead) > 0.1 else Look.TEXT, "", "hunger"),
+		Cards.skip(Kit.stat(Kit.t("ui.society.relief"), I18n.num(float(b.food.relief), 0), Look.TEXT)),
+		Cards.skip(Kit.stat(Kit.t("ui.society.starved"), I18n.num(float(b.food.dead) * 1000.0, 0), Look.RED if float(b.food.dead) > 0.1 else Look.TEXT)),
 	], 26))
 	if b.food.famine != null:
 		add(Kit.text(Kit.t("ui.society.famine"), 15, Look.RED))
@@ -350,7 +350,7 @@ func _burden(b: Dictionary) -> void:
 	add(Kit.dim(Kit.t("ui.society.pact.in" if bool(p.member) else "ui.society.pact.out", {"n": int(p.members)}), 14))
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.society.pact.teeth"), _pct(p.teeth), Look.TEXT, "", "health_accord"),
-		Kit.stat(Kit.t("ui.society.pact.poor"), _pct(p.doses_poor), Look.TEXT, "", "health_accord"),
+		Cards.skip(Kit.stat(Kit.t("ui.society.pact.poor"), _pct(p.doses_poor), Look.TEXT)),
 	], 26))
 	if not p.outside.is_empty():
 		var out := Kit.flow([Kit.dim(Kit.t("ui.society.pact.outside") + ":", 14)], 8)
