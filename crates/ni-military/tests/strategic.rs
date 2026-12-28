@@ -434,3 +434,22 @@ fn a_no_fly_zone_grounds_the_weak_and_costs_the_defiant() {
     assert!(free.1 > 50.0 && open.1 < 0.5 * free.1);
     assert!(bold.0 > 1.5 * free.0 && bold.0 > 1.5 * open.0 && bold.2 > 0);
 }
+
+#[test]
+fn a_border_war_breaks_the_links_the_front_reaches_and_not_those_of_a_whole_large_state() {
+    let mut e = engine(1);
+    let i = war(&mut e, "COD", "RWA");
+    let links = |e: &Engine, k: &str, but: &str| {
+        let own = |r: u16| (r as usize) < e.world.region_loc.len() && e.world.region_loc[r as usize].0 == id(k);
+        let foe = |r: u16| (r as usize) < e.world.region_loc.len() && e.world.region_loc[r as usize].0 == id(but);
+        let n = e.world.network.regions;
+        let v: Vec<f64> = e.world.network.edges.iter().filter(|x| x.a < n && x.b < n && (own(x.a) || own(x.b)) && !foe(x.a) && !foe(x.b)).map(|x| x.damage).collect();
+        assert!(!v.is_empty(), "{k} has no links");
+        v.iter().sum::<f64>() / v.len() as f64
+    };
+    let before = links(&e, "COD", "RWA");
+    for _ in 0..12 { e.world.wars[i].until = None; months(&mut e, 1); }
+    let (large, small) = (links(&e, "COD", "RWA"), links(&e, "RWA", "COD"));
+    println!("links away from the front after a year: Congo {before:.3} then {large:.3}, Rwanda {small:.3}");
+    assert!(large < before + 0.03 && small > 0.3, "Congo {large:.3}, Rwanda {small:.3}");
+}
