@@ -1,7 +1,7 @@
 use crate::{config::*, local::LocalServer, prompts, providers::Http};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::{fmt, path::PathBuf, sync::Mutex, time::{Duration, Instant}};
+use std::{collections::BTreeMap, fmt, path::PathBuf, sync::{Condvar, Mutex}, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum LlmError {
@@ -25,7 +25,31 @@ pub struct Request { pub system: String, pub turns: Vec<Turn>, pub schema: Optio
 pub struct Reply { pub text: String, pub json: Value, pub provider: String }
 
 const PAUSES: [u64; 2] = [2, 6];
-pub struct Hub { store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
+#[derive(Default)]
+struct Gate { doors: Mutex<BTreeMap<String, (usize, f64)>>, moved: Condvar }
+impl Gate {
+    fn enter(&self, p: &Provider) {
+        let mut d = self.doors.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            let most = p.at_once() as f64;
+            let x = d.entry(p.id.clone()).or_insert((0, most));
+            x.1 = x.1.min(most);
+            if x.0 < x.1 as usize { x.0 += 1; return; }
+            d = self.moved.wait(d).unwrap_or_else(|e| e.into_inner());
+        }
+    }
+    fn leave(&self, p: &Provider, crowded: bool) {
+        let mut d = self.doors.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(x) = d.get_mut(&p.id) {
+            x.0 = x.0.saturating_sub(1);
+            x.1 = if crowded { (x.1 / 2.0).max(1.0) } else { (x.1 + 1.0 / x.1).min(p.at_once() as f64) };
+        }
+        self.moved.notify_all();
+    }
+}
+struct Pass<'a> { gate: &'a Gate, p: &'a Provider, crowded: bool }
+impl Drop for Pass<'_> { fn drop(&mut self) { self.gate.leave(self.p, self.crowded); } }
+pub struct Hub { gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
 
 fn plain(s: &str) -> String {
     s.split('¤').enumerate().map(|(i, x)| if i % 2 == 1 { format!("{x} million USD") } else { x.to_string() }).collect()
@@ -47,7 +71,7 @@ impl Hub {
         let store = Store::new(dir);
         let config = store.config();
         let local = LocalServer::new(store.dir().join("local"));
-        Hub { usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
+        Hub { gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
     }
     pub fn config(&self) -> Config { self.config.lock().unwrap().clone() }
     pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
@@ -57,7 +81,7 @@ impl Hub {
         let c = self.config();
         let u = self.current_usage();
         json!({"presets": presets(), "config": c, "keys": presets().iter().chain(&c.providers).filter(|p| self.store.key(&p.id).is_some()).map(|p| p.id.clone()).collect::<std::collections::BTreeSet<_>>(),
-            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), !self.order(t).is_empty()))})
+            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), self.ready(t))), "at_once": AT_ONCE})
     }
     fn current_usage(&self) -> Usage {
         let mut u = self.usage.lock().unwrap();
@@ -70,38 +94,44 @@ impl Hub {
         if p.needs_key && key.is_none() { return Err(LlmError::NoKey); }
         self.http.models(p, key.as_deref())
     }
-    fn order(&self, task: Task) -> Vec<Provider> {
+    fn order(&self, task: Task, small: bool) -> Vec<Provider> {
         let c = self.config.lock().unwrap();
         let usable = |p: &&Provider| !p.model.is_empty() && (!p.needs_key || self.store.key(&p.id).is_some());
-        let mut v: Vec<Provider> = match c.assign.get(&task) {
+        let mut v: Vec<Provider> = match c.small.get(&task).filter(|v| small && !v.is_empty()).or(c.assign.get(&task)) {
             Some(ids) if !ids.is_empty() => ids.iter().filter_map(|id| c.providers.iter().find(|p| p.id == *id)).filter(usable).cloned().collect(),
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
-            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: false });
+            v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: false, at_once: None });
         }
         v
     }
-    pub fn first(&self, task: Task) -> Option<String> { self.order(task).first().map(|p| p.id.clone()) }
-    pub fn ready(&self, task: Task) -> bool { !self.order(task).is_empty() }
+    pub fn first(&self, task: Task) -> Option<String> { self.order(task, false).first().map(|p| p.id.clone()) }
+    pub fn ready(&self, task: Task) -> bool { !self.order(task, false).is_empty() }
+    pub fn hands(&self) -> usize {
+        let all: BTreeMap<String, usize> = Task::DECIDING.iter().flat_map(|t| [false, true].map(|s| self.order(*t, s).into_iter().next())).flatten().map(|p| { let n = p.at_once(); (p.id, n) }).collect();
+        all.values().sum::<usize>().max(1)
+    }
     fn spent_out(&self, p: &Provider) -> bool { p.id != LOCAL_ID && self.current_usage().usd >= self.config.lock().unwrap().monthly_limit_usd }
     pub fn can_pay(&self, task: Task) -> Result<(), LlmError> {
-        let order = self.order(task);
+        let order: Vec<Provider> = [self.order(task, false), self.order(task, true)].concat();
         if order.is_empty() { Err(LlmError::None) } else if order.iter().all(|p| self.spent_out(p)) { Err(LlmError::Budget) } else { Ok(()) }
     }
-    pub fn quote(&self, task: Task) -> Option<Provider> { self.order(task).into_iter().next() }
+    pub fn quote(&self, task: Task, small: bool) -> Option<Provider> { self.order(task, small).into_iter().next() }
     pub fn purse(&self) -> (f64, f64) { (self.config.lock().unwrap().monthly_limit_usd, self.current_usage().usd) }
     pub fn cap_mark(&self) -> String { format!("{} {}", this_month(), self.purse().0) }
     pub fn mean(&self, task: Task) -> Option<(f64, f64, u64)> { self.current_usage().by_task.get(&task).filter(|t| t.2 > 0).map(|t| (t.0 as f64 / t.2 as f64, t.1 as f64 / t.2 as f64, t.2)) }
 
     pub fn seconds(&self, task: Task) -> Option<f64> { self.current_usage().took.get(&task).filter(|t| t.1 > 0).map(|t| t.0 / t.1 as f64) }
 
-    pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
+    pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> { self.ask_for(task, false, prefer, q) }
+    pub fn ask_for(&self, task: Task, small: bool, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
         let mut q = q.clone();
         q.system = plain(&q.system);
         for t in &mut q.turns { t.text = plain(&t.text); }
         let q = &q;
-        let mut order = self.order(task);
+        let mut order = self.order(task, small);
+        let queued = Task::DECIDING.contains(&task);
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;
         let ends = order.len();
@@ -111,12 +141,16 @@ impl Hub {
                 if self.spent_out(&p) { last = LlmError::Budget; break; }
                 let mut q = q.clone();
                 if let Some((text, why)) = &said { q.turns.extend([Turn { user: false, text: text.clone() }, Turn { user: true, text: prompts::again(why) }]); }
+                let mut pass = queued.then(|| { self.gate.enter(&p); Pass { gate: &self.gate, p: &p, crowded: false } });
                 let began = Instant::now();
-                let error = match self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, Task::REPEATING.contains(&task)) {
+                let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, true);
+                if let (Some(x), Err(LlmError::RateLimited)) = (&mut pass, &got) { x.crowded = true; }
+                drop(pass);
+                let error = match got {
                     Ok(r) => {
                         self.account(task, &p, &r.tokens, began.elapsed().as_secs_f64());
                         match r.text.and_then(|text| decode(&text, q.schema.as_ref()).map_err(|e| { said = Some((text.clone(), e.clone())); LlmError::BadOutput(e) }).map(|json| (text, json))) {
-                            Ok((text, json)) => return Ok(Reply { text, json, provider: p.id }),
+                            Ok((text, json)) => return Ok(Reply { text, json, provider: p.id.clone() }),
                             Err(e) => e,
                         }
                     }

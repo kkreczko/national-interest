@@ -18,13 +18,27 @@ impl MindKind {
 pub enum Reach { #[default] None, Powers, Neighbours, Named, All }
 impl Reach { pub const ALL: [Reach; 5] = [Reach::None, Reach::Named, Reach::Neighbours, Reach::Powers, Reach::All]; }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pace { #[default] Even, Weighted, Near }
+impl Pace { pub const ALL: [Pace; 3] = [Pace::Even, Pace::Weighted, Pace::Near]; pub fn is_even(&self) -> bool { *self == Pace::Even } }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Rank { First, Middle, Last }
+impl Rank { pub const ALL: [Rank; 3] = [Rank::First, Rank::Middle, Rank::Last]; }
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct MindSettings { pub on: bool, pub kinds: BTreeSet<MindKind>, pub reach: Reach, #[serde(skip_serializing_if = "BTreeSet::is_empty")] pub states: BTreeSet<String>, pub every: BTreeMap<MindKind, i32> }
+pub struct MindSettings { pub on: bool, pub kinds: BTreeSet<MindKind>, pub reach: Reach, #[serde(skip_serializing_if = "Pace::is_even")] pub pace: Pace, #[serde(skip_serializing_if = "BTreeSet::is_empty")] pub states: BTreeSet<String>, pub every: BTreeMap<MindKind, i32> }
 impl MindSettings {
     pub fn is_default(&self) -> bool { *self == MindSettings::default() }
     pub fn asks(&self, k: MindKind) -> bool { self.on && self.kinds.contains(&k) }
     pub fn every(&self, data: &GameData, k: MindKind) -> i32 { if !k.paced() { return 1; } self.every.get(&k).copied().unwrap_or(MindRules::of(data).every[&k]).max(1) }
+    pub fn stride(&self, data: &GameData, k: MindKind, rank: Rank) -> Option<i32> {
+        let (every, r) = (self.every(data, k), &MindRules::of(data).pace);
+        if self.pace.is_even() || !k.paced() || k == MindKind::Cabinet { return Some(every); }
+        match rank { Rank::First => Some(every.min(r.first[&k])), Rank::Middle => Some(every), Rank::Last => (self.pace == Pace::Weighted).then(|| (every * r.last).min(r.most.max(every))) }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,7 +54,7 @@ pub struct Choice { pub action: String, pub params: Value, pub key: String, pub 
 pub struct Decision {
     #[serde(default)] pub id: u32, pub date: Date, pub country: CountryId, pub actor: EntityRef, pub kind: MindKind, #[serde(default)] pub field: String,
     pub by: Decider, #[serde(default)] pub note: String, #[serde(default)] pub provider: String, #[serde(default)] pub line: String,
-    #[serde(default)] pub chosen: Vec<Choice>, #[serde(default)] pub rules: Vec<Choice>,
+    #[serde(default)] pub chosen: Vec<Choice>, #[serde(default)] pub rules: Vec<Choice>, #[serde(default, skip_serializing_if = "Option::is_none")] pub hold: Option<i32>,
 }
 impl Decision {
     pub fn differs(&self) -> bool {
@@ -160,13 +174,15 @@ pub struct BankRules { pub steps: Vec<f64>, pub wide: f64, pub shares: Vec<f64>,
 #[derive(Clone, Debug, Deserialize)]
 pub struct FirmRules { pub most: usize, pub least: f64, pub paces: Vec<f64>, pub issues: Vec<f64>, pub preys: usize }
 #[derive(Clone, Debug, Deserialize)]
+pub struct PaceRules { pub great: f64, pub first: BTreeMap<MindKind, i32>, pub last: i32, pub most: i32 }
+#[derive(Clone, Debug, Deserialize)]
 pub struct ClubRules { pub bills: usize, pub clubs: usize, pub least: f64, pub near: f64, pub size: f64, pub whip: f64, pub wavering: usize, pub votes: usize, pub rate: f64, pub letters: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct CostRules { pub letters_per_token: f64, pub answer_tokens: BTreeMap<MindKind, f64>, pub sample: usize, pub measured_after: u64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct MindRules {
     pub every: BTreeMap<MindKind, i32>, pub every_choices: Vec<i32>, pub moves: BTreeMap<MindKind, usize>, pub options: BTreeMap<MindKind, usize>,
-    pub patience_seconds: f64, pub ahead_months: i32, pub wait_share: f64, pub workers: usize, pub kept: usize, pub words: usize, pub named: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub firm: FirmRules, pub club: ClubRules, pub cost: CostRules,
+    pub patience_seconds: f64, pub ahead_months: i32, pub late_months: i32, pub pace: PaceRules, pub wait_share: f64, pub workers: usize, pub kept: usize, pub words: usize, pub named: usize, pub answer_limit: BTreeMap<MindKind, u32>, pub news: NewsRules, pub bank: BankRules, pub firm: FirmRules, pub club: ClubRules, pub cost: CostRules,
 }
 impl MindRules {
     pub fn of(data: &GameData) -> &'static MindRules { data.table(|d| serde_json::from_value(d.extra("llm/minds.json").expect("data/llm/minds.json")).expect("data/llm/minds.json")) }

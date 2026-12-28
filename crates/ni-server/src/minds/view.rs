@@ -15,7 +15,7 @@ fn info(s: &Shared, g: &Game) -> Value {
     let (w, d) = (&g.engine.world, &g.engine.data);
     let now = &w.settings.minds;
     json!({
-        "settings": now, "reaches": Reach::ALL, "paces": MindRules::of(d).every_choices, "recorded": w.minds.next, "replay": s.plans.taped(),
+        "settings": now, "reaches": Reach::ALL, "paces": MindRules::of(d).every_choices, "spreads": Pace::ALL, "waiting": s.waiting(), "recorded": w.minds.next, "replay": s.plans.taped(),
         "kinds": MindKind::ALL.iter().map(|k| json!({"kind": k, "every": now.every(d, *k), "paced": k.paced(), "ready": s.hub.ready(task(*k))})).collect::<Vec<_>>(),
         "named": w.countries.iter().filter(|c| matches!(c.controller, Controller::Llm { .. })).map(|c| c.id).collect::<Vec<_>>(),
     })

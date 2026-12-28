@@ -106,7 +106,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let Case { options, usual, facts } = case(e, id);
     if options.is_empty() { return None; }
     let list: Vec<Value> = options.iter().enumerate().map(|(i, o)| { let mut v = json!({"option": i, "move": w.render(&e.data, lang, &o.key, &o.args), "usual": usual[i]}); for (k, x) in facts[i].as_object().into_iter().flatten() { v[k] = x.clone(); } v }).collect();
-    let q = prompts::firm(lang, &w.firm(id).name, &w.name(&e.data, EntityRef::Country(id.country()), lang), w.settings.minds.every(&e.data, MindKind::Firm), rules.moves[&MindKind::Firm], &tidy(briefing(e, seat, id)), &json!(list), rules.answer_limit[&MindKind::Firm]);
+    let q = prompts::firm(lang, &w.firm(id).name, &w.name(&e.data, EntityRef::Country(id.country()), lang), super::months(e, seat), rules.moves[&MindKind::Firm], &tidy(briefing(e, seat, id)), &json!(list), rules.answer_limit[&MindKind::Firm]);
     Some((actor(w, id), options, q))
 }
 pub fn actor(w: &World, id: FirmId) -> EntityRef { head(w, id).map_or(EntityRef::Firm(id), EntityRef::Person) }

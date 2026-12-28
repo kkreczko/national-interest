@@ -12,7 +12,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let lang = &w.settings.lang;
     let mut report = ni_nations::briefing(w, &e.ctx(), c);
     report["what_you_decided_before"] = past(e, seat);
-    let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), w.settings.minds.every(&e.data, MindKind::State), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
+    let q = prompts::nation(lang, &w.name(&e.data, EntityRef::Country(c), lang), super::months(e, seat), &tidy(report), &shown(e, c, &options), rules.moves[&MindKind::State], rules.answer_limit[&MindKind::State]);
     Some((EntityRef::Country(c), options, q))
 }
 
