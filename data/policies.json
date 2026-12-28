@@ -1902,5 +1902,22 @@
 0.0
 ],
 "basis": "law"
+},
+{
+"id": "upkeep_share",
+"name_pl": "udział utrzymania w wydatkach na infrastrukturę",
+"name_en": "share of infrastructure money spent on upkeep",
+"domain": "spending",
+"unit": "rate",
+"min": 0.0,
+"max": 1.0,
+"default": 0.57,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law"
 }
 ]

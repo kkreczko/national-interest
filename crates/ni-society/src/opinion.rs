@@ -13,7 +13,7 @@ pub fn source(w: &World, cause: CauseId) -> u64 {
     let text = format!("{}{}", c.key, serde_json::to_string(&c.args).unwrap_or_default());
     text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
-const DRIVERS: [&str; 21] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees", "why.narratives", "why.slums"];
+const DRIVERS: [&str; 22] = ["why.income", "why.prices", "why.jobs", "why.views", "why.health_care", "why.schools", "why.crime", "why.war", "why.propaganda", "why.critical_press", "why.fatigue", "why.decisions", "why.institutions", "why.faith", "why.clergy", "why.kinship", "why.pandemic", "why.ills", "why.refugees", "why.narratives", "why.slums", "why.works"];
 
 pub fn init(c: &mut Country, base: Views, policy: Views) {
     let mean = c.regions.iter().map(|r| r.pop.total()).sum::<f64>() / c.regions.iter().map(|r| r.area).sum::<f64>().max(1.0);
@@ -73,8 +73,10 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let felt: [f64; 10] = std::array::from_fn(|k| crate::body::felt(c, k) + crate::hospital::felt(c, ctx.data, k));
     let angry: [f64; 10] = std::array::from_fn(|k| crate::body::anger(c, k));
     let strain = c.society.refuge.strain;
+    let rules = upkeep_rules(ctx.data);
+    let works: Vec<f64> = c.regions.iter().map(|r| { let [fall, broken] = c.neglect(r); -(rules.felt[0] * fall + rules.felt[1] * broken).clamp(-0.05, 0.25) }).collect();
     let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
-    for (r, local) in c.regions.iter_mut().zip(local) {
+    for ((r, local), works) in c.regions.iter_mut().zip(local).zip(works) {
         let (damage, loss) = (r.damage, crate::homefront::loss(r, home));
         let slums = crate::towns::mood(r, ni_core::model::towns::town_rules(ctx.data));
         for (k, g) in r.groups.iter_mut().enumerate() {
@@ -102,6 +104,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 (-strain * (0.3 + 0.45 * g.views[1]).clamp(-0.1, 0.9)).max(-0.14),
                 sway.group(Feel::Approval, k),
                 if [0, 2, 9].contains(&k) { slums } else { 0.0 },
+                works,
             ];
             let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
@@ -158,6 +161,9 @@ pub fn polarization(c: &Country) -> f64 {
 }
 fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
     let waiting = crate::hospital::issue(c, d);
+    let r = upkeep_rules(d);
+    let [fall, broken] = c.neglected();
+    let dark = (c.darkness(r) - c.econ.x.upkeep.dark0).max(0.0);
     let m = &c.econ.m;
     let n = c.regions.len().max(1) as f64;
     let mean = |f: fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>() / n;
@@ -165,7 +171,7 @@ fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
         ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
         ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06 + waiting), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
         ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - c.honesty()).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
-        ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0)),
+        ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0) + r.issue[2] * dark), ("works", (r.issue[0] * fall + r.issue[1] * broken).max(0.0)),
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     v.truncate(6);

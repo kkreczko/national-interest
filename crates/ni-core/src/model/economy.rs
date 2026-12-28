@@ -78,6 +78,8 @@ pub struct RegionEcon {
     pub digital: f64,
     pub housing: f64,
     #[serde(default)]
+    pub assets: [super::Built; 5],
+    #[serde(default)]
     pub home: Home,
     #[serde(default)]
     pub demand: Vec<f64>,
@@ -381,6 +383,8 @@ pub struct EconX {
     pub own: OwnTrades,
     #[serde(default)]
     pub supply: WorkSupply,
+    #[serde(default)]
+    pub upkeep: super::Upkeep,
     pub quiet: Vec<(String, super::Date)>,
     pub homes: Homes,
     pub real_slow: f64,

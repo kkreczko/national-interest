@@ -184,6 +184,15 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/economy/upkeep_start.json`, `upkeep_rules.json`
+`upkeep_start.json` is built by `python3 tools/build_upkeep.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds the columns in `fields`:
+- `roads`: score of trade and transport infrastructure in the Logistics Performance Index, 1 to 5 laid on 0 to 1. It is the judgement of forwarders, not a survey of roads. The first year is 2007, so 2000 uses 2007.
+- `loss`: share of electricity lost in lines, theft included.
+- `water`: share of people with safely managed drinking water, taken as the condition of the pipes; the weakest of the four, because it measures access as well.
+- `dark`: share of hours without power, outages a month times their length in the Enterprise Surveys.
+
+`filled` lists the states without a record, read from the line on income a head. Public buildings have no record: their condition is the mean of the others (two parts roads). All regions of a state start alike. `upkeep_rules.json` marks every number under `sources`. The outcome depends most on `ages`, `dear`, `timely`, `first` and `haul`; `fail` and `hit` set only how often one hears of it.
+
 ## `data/state/`
 
 ### `desks.json`
