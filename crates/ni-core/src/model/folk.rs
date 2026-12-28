@@ -18,6 +18,7 @@ pub struct Folk {
     pub men: Vec<f64>,
     pub women: Vec<f64>,
     pub schooled: Vec<f64>,
+    pub missed: Vec<f64>,
     pub dying: [Vec<f64>; 2],
     pub best: [Vec<f64>; 2],
     pub now: [Vec<f64>; 2],
@@ -99,6 +100,7 @@ impl Folk {
         }
         self.schooled.pop();
         self.schooled.insert(0, 0.0);
+        if self.missed.pop().is_some() { self.missed.insert(0, 0.0); }
     }
     pub fn lose_men(&mut self, passed: f64, dead: &[f64], women: f64) {
         if !self.ready() || dead.is_empty() { return; }

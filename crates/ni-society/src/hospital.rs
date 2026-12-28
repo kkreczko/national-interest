@@ -125,7 +125,8 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
     let need = demand(c, t, r, &h.served);
     let (covered, pays, now_open) = access(c, r, h.private);
     let reach = if fresh || h.open <= 0.0 { now_open } else { h.open + (now_open - h.open) / insurer_rules(d).reach_pace };
-    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike);
+    let away = crate::schools::kept_from_work(c, d);
+    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - away);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
     let mut hands = vec![0.0; n];

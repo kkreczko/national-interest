@@ -37,6 +37,7 @@ pub fn init(c: &mut Country, d: &GameData, p: &P, now: Date) {
     let bands = real(c);
     c.society.folk.agree(&bands, passed);
     remember(c, p, r, home_rules(d));
+    crate::schools::init(c, d, now);
 }
 fn remember(c: &mut Country, p: &P, r: &FolkRules, h: &HomeRules) {
     let paid = cash(c, p, r);

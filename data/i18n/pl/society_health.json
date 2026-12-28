@@ -1,6 +1,6 @@
 {
  "action.society.health_policy": "Obostrzenia epidemiczne",
- "action.society.health_policy.desc": "Granice, lockdown, testy, maseczki, obowiązek szczepień i ukrywanie danych. Każdy stopień kosztuje pieniądze i cierpliwość ludzi; lockdown wprost obniża aktywność gospodarczą.",
+ "action.society.health_policy.desc": "Granice, lockdown, szkoły, testy, maseczki, obowiązek szczepień i ukrywanie danych. Każdy stopień kosztuje pieniądze i cierpliwość ludzi; lockdown wprost obniża aktywność gospodarczą.",
  "action.society.vaccines": "Szczepionki",
  "action.society.vaccines.desc": "Badania przyspieszają wyścig po szczepionkę, zamówienia dają pierwszeństwo w dostawach, fabryki zwiększają moce produkcyjne, a darowizna dawek poprawia stosunki z obdarowanym państwem. Można też zakazać wywozu dawek, ale świat to zapamięta.",
  "budget.health_crisis": "Walka z epidemią",
@@ -45,7 +45,7 @@
  "event.plague.policy_ease.title": "Luzowanie obostrzeń: {country}",
  "event.plague.policy_hide.body": "Urzędy przestają publikować liczby zakażeń.",
  "event.plague.policy_hide.title": "Dane o epidemii trafiają do szuflady: {country}",
- "event.plague.policy_lockdown.body": "Zamknięte są szkoły, lokale i większość zakładów. Na ulicach pusto.",
+ "event.plague.policy_lockdown.body": "Zamknięte są sklepy, lokale i większość zakładów. Na ulicach pusto.",
  "event.plague.policy_lockdown.title": "Lockdown: {country}",
  "event.plague.policy_tighten.body": "Rząd podniósł poziom ograniczeń.",
  "event.plague.policy_tighten.title": "Zaostrzenie obostrzeń: {country}",

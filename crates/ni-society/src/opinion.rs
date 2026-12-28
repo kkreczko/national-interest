@@ -75,7 +75,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let strain = c.society.refuge.strain;
     let rules = upkeep_rules(ctx.data);
     let works: Vec<f64> = c.regions.iter().map(|r| { let [fall, broken] = c.neglect(r); -(rules.felt[0] * fall + rules.felt[1] * broken).clamp(-0.05, 0.25) }).collect();
-    let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
+    let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c) + crate::schools::mood(c, school_rules(ctx.data))] }).collect();
     for ((r, local), works) in c.regions.iter_mut().zip(local).zip(works) {
         let (damage, loss) = (r.damage, crate::homefront::loss(r, home));
         let slums = crate::towns::mood(r, ni_core::model::towns::town_rules(ctx.data));

@@ -246,6 +246,9 @@ God mode, group "Diseases": `god.outbreak {disease, share}`, `god.eradicate {dis
 ### Roads (`society.roads {country}`)
 `null` in the first month. `rate` and `rate_start` (killed a year per 100,000), `killed` and `injured` (thousands a year), `share` (of deaths by injury at the start), `parts` (`risk`: traffic, speed, drink, safety, fleet, roads, walkers; `change` since the start, 0.1 is a tenth more risk).
 
+### Closed schools (part of `society.health {country}`)
+`levels.schools`, and `schools`: `shut` (share of people living where schools are closed today, 0 in the holidays), `at_home` (share of workers at home with children), `missed` and `missed_adults` (school years lost by pupils and by adults of 18 to 64), `regions` (`region`, `level`, `alone`: the region decided itself). Action `society.health_policy {schools, region?}`; with `region` no other level may be given. Events: `plague.policy_schools_shut|policy_schools_open|schools_region`. Cards: `lessons_lost`, `epidemic_rule.schools`.
+
 ### Health insurers (`society.insurers {country}`)
 `null` where health care is not paid for by private insurance. `price` (a year of cover for one working-age adult, dollars), `premiums`, `claims`, `costs` (a year), `balance` (the reserve), `months` (reserve in months of claims), `unpaid` (share of bills the insurers cannot pay), `without` (share of people with no cover), `account` (ledger account), `groups` (`group`, `name`, `state`, `insured`, `without`). Cards: `health_premium, uninsured`.
 

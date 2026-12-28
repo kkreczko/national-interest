@@ -17,6 +17,7 @@ pub mod pact;
 pub mod plague;
 pub mod prison;
 pub mod roads;
+pub mod schools;
 pub mod insurers;
 pub mod amnesty;
 pub mod remedy;
