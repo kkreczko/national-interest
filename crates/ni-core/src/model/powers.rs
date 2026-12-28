@@ -54,6 +54,7 @@ pub struct Powers {
     #[serde(default)] pub initiative: f64,
     #[serde(default)] pub vetoes: u32,
     #[serde(default)] pub signed: u32,
+    #[serde(default)] pub refusals: Vec<Date>,
     #[serde(default)] pub staffed: bool,
     #[serde(default)] pub refused: Vec<(PersonId, Office, Date)>,
     #[serde(default)] pub panels: Vec<super::Panel>,

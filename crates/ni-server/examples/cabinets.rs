@@ -36,7 +36,7 @@ fn table(done: &[Done], open: &[(String, bool, bool, &'static str, i32)], name: 
 
 const CAMPS: [&str; 3] = ["own camp", "neutral", "cohabitation"];
 #[derive(Default)]
-struct Camp { months: usize, signed: usize, refused: usize, overridden: usize, eased: usize, scores: Vec<f64>, reasons: BTreeMap<String, f64> }
+struct Camp { months: usize, signed: usize, refused: usize, overridden: usize, eased: usize, hard: [usize; 3], scores: Vec<f64>, reasons: BTreeMap<String, f64> }
 struct Paper { camp: usize, score: f64, reasons: Vec<(String, f64)> }
 
 fn camp(p: &Politics) -> Option<usize> {
@@ -66,6 +66,7 @@ fn signatures(e: &Engine, desk: &mut BTreeMap<(u16, u32), Paper>, camps: &mut [C
             t.refused += usize::from(!signed);
             t.overridden += usize::from(!signed && b.stage == BillStage::Passed);
             t.eased += usize::from(signed && x.score < 0.0);
+            if c.politics.presidency.as_ref().is_some_and(|x| x.veto_override > 0.55) { t.hard[0] += 1; t.hard[1] += usize::from(!signed); t.hard[2] += usize::from(!signed && b.stage == BillStage::Passed); }
             t.scores.push(x.score);
             for (k, v) in x.reasons { *t.reasons.entry(k).or_default() += v; }
         }
@@ -77,6 +78,7 @@ fn presidents(camps: &mut [Camp; 3]) {
         t.scores.sort_by(f64::total_cmp);
         let at = |q: f64| t.scores.get((q * n) as usize).copied().unwrap_or(0.0);
         println!("presidents, full states, {name}: {y:.0} years, {n} bills, refused {} ({:.1}% , {:.2} a year), overridden {}, signed against the score {}; margin at tenths 1 3 5 7 9: {:.2} {:.2} {:.2} {:.2} {:.2}", t.refused, 100.0 * t.refused as f64 / n.max(1.0), t.refused as f64 / y.max(1e-9), t.overridden, t.eased, at(0.1), at(0.3), at(0.5), at(0.7), at(0.9));
+        println!("   where more than half of the seats is needed to override: {} bills, refused {}, overridden {}", t.hard[0], t.hard[1], t.hard[2]);
         let mut r: Vec<_> = t.reasons.iter().collect();
         r.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
         println!("   mean of each reason: {}", r.iter().take(9).map(|(k, v)| format!("{k} {:+.3}", *v / n.max(1.0))).collect::<Vec<_>>().join("; "));
