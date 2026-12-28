@@ -198,7 +198,7 @@ func _open(name: String, a: Dictionary) -> void:
 		"entity":
 			_entity(str(a.id))
 		"talk":
-			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120 if Look.look == "d" else 1040, 780 if Look.look == "d" else 760)
+			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120 if Look.look == "d" else 1040, 0 if Look.look == "d" else 760)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
 		"finale":
