@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-treatments=${1:?"treatments, for example 1 or 2,3"}
+treatments=${1:?"treatments: 1, 3 or 1,3"}
 out=${2:-target/out/faces}
 set_=${3:-samples}
 work=target/out/portraits/$set_
 python=tools/bin/venv/bin/python
 modes=()
 [[ $treatments == *1* ]] && modes+=(photo)
-[[ $treatments == *[23]* ]] && modes+=(drawn)
+[[ $treatments == *3* ]] && modes+=(drawn)
 rm -rf "$work"
 mkdir -p "$work/parts"
 if [ "$set_" = samples ]; then "$python" tools/portraits/people.py "$work/parts" 1 samples; else "$python" tools/portraits/people.py "$work/parts" 38; fi
