@@ -1,6 +1,8 @@
 {
 "interest_cap": 0.35,
 "seasoned": 0.8,
+"held_rate": 0.5,
+"neutral_least": -0.01,
 "paid_whole": 0.08,
 "paid_beyond": 0.25,
 "dollar_yield": 0.04,
@@ -13,9 +15,13 @@
 "fund_return": 0.03,
 "fund_draw": 0.05,
 "sources": {
+"second_hand": {
+"neutral_least": "a low rate held through a burst of inflation does not pull the neutral real rate below this: the lowest estimate the Bank of Japan publishes is -0.9% (Review 26-E-4, March 2026, as reported)"
+},
 "estimate": {
 "interest_cap": "most of its revenue that a state without a recorded rate pays in interest at the start",
 "seasoned": "rate on the debt outstanding against the rate on new debt, where no rate is recorded",
+"held_rate": "part of a recorded policy rate taken to last, in the yield of long bonds and in the neutral rate; the rest is what inflation alone asks for",
 "paid_whole": "up to this rate the whole interest is paid in cash",
 "paid_beyond": "part of the interest above that rate paid in cash; the rest is added to the debt as indexation",
 "dollar_yield": "rate on dollar debt when no state issues the dollar",

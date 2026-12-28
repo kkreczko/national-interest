@@ -351,7 +351,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     c.econ.imports = x.import_qty.clone();
     c.econ.exports = x.dem_ex.clone();
     let m = &mut c.econ.m;
-    (m.policy_rate, m.bond_yield) = calib::yields(def);
+    (m.policy_rate, m.bond_yield) = calib::yields(&st.debt, def);
     let term = crate::state::term(x.expected, m.policy_rate);
     m.loan_rate = m.policy_rate + 0.02 + 0.6 * (m.bond_yield - m.policy_rate - term).max(1e-4);
     m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / jobs.max(1e-9) * 4000.0;
@@ -368,6 +368,8 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     x.reach = [1.5, 1.6, 1.5, 1.3, 0.6, 1.0];
     x.avg_yield = m.bond_yield * 0.8 * x.cheap[0];
     x.neutral = (calib::usual_yields(def).0 - x.expected - 0.9 * (0.5 * (infl + x.expected) - c.policies[st.p.inflation_target].max(0.6 * infl))).clamp(-0.6, 0.02);
+    let held = x.neutral + calib::lasting_rate(&st.debt, def) - calib::usual_yields(def).0;
+    x.neutral = held.max(x.neutral.min(st.debt.neutral_least));
     let now = crate::state::fisher(m.loan_rate, x.expected);
     let usual = x.neutral + m.loan_rate - m.policy_rate - now;
     x.real_rate0 = now + 0.3 * usual.max(0.0) + 0.5 * (usual - 0.015).max(0.0);
