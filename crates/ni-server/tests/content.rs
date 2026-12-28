@@ -46,7 +46,7 @@ fn recorded_answers_become_the_laws_they_were_meant_to_be() {
             let case = cases.iter().find(|x| x["id"] == a["id"]).unwrap();
             let r = reader::interpret(&e, c, lang, case["text"].as_str().unwrap(), &a["answer"]);
             let v = judge::law(&e, c, case, &reader::shown(&e, c, lang, case["text"].as_str().unwrap(), &r, "recorded"));
-            assert_eq!(v.met, v.wanted, "{}: {:?} {:?}", a["id"], v.wrong, r.faults);
+            assert!(v.right() && v.met == v.wanted, "{}: {:?} {:?}", a["id"], v.wrong, r.faults);
         }
     }
 }
