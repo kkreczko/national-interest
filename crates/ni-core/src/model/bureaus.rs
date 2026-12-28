@@ -1,0 +1,149 @@
+use super::{Country, Date};
+use crate::{data::{CountryDef, GameData}, ids::PersonId};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+pub const DESKS: [&str; 7] = ["tax", "customs", "police", "courts", "ministries", "regions", "tenders"];
+pub const TAX: usize = 0;
+pub const CUSTOMS: usize = 1;
+pub const POLICE: usize = 2;
+pub const COURTS: usize = 3;
+pub const MINISTRIES: usize = 4;
+pub const REGIONS: usize = 5;
+pub const TENDERS: usize = 6;
+pub const USUAL: f64 = 0.9;
+const FLOOR: f64 = 0.02;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BureauRules {
+    pub weight: [f64; 7],
+    pub settle: u32,
+    pub pace: f64,
+    pub custom: f64,
+    pub keep: f64,
+    pub pay: f64,
+    pub press: f64,
+    pub courts: f64,
+    pub caught: f64,
+    pub merit: f64,
+    pub tone: f64,
+    pub digital: f64,
+    pub law: f64,
+    pub offers: f64,
+    pub offers_base: f64,
+    pub contracts: f64,
+    pub contracts_base: f64,
+    pub open: f64,
+    pub risk: [f64; 4],
+    pub memory: f64,
+    pub convicted: f64,
+    pub freed: f64,
+    pub procurement: f64,
+    pub overprice: f64,
+    pub petty: f64,
+    pub theft: [f64; 7],
+    pub taker: [f64; 3],
+    pub fair: [f64; 3],
+    pub order: [f64; 2],
+    pub affair: f64,
+    pub affair_weight: [f64; 7],
+    pub eye: [f64; 3],
+    pub spread: f64,
+    pub quiet: f64,
+    pub weak: f64,
+    pub evidence: [f64; 2],
+    pub scandal: [f64; 2],
+    pub anger: f64,
+    pub party: f64,
+    pub step_down: f64,
+    pub inquiry: [f64; 2],
+}
+pub fn bureau_rules(d: &GameData) -> &'static BureauRules {
+    d.table(|d| {
+        let mut v = d.extra("state/rules.json").expect("data/state/rules.json is missing");
+        if let Some(o) = v.as_object_mut() { o.remove("sources"); }
+        serde_json::from_value(v).expect("data/state/rules.json does not hold every rule of the state's bodies")
+    })
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+struct DeskData { fields: Vec<String>, states: BTreeMap<String, Vec<f64>> }
+fn desk_data(d: &GameData) -> &'static DeskData { d.table(|d| d.extra("state/desks.json").and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()) }
+
+pub fn logit(x: f64) -> f64 { let x = x.clamp(FLOOR, 1.0 - FLOOR); (x / (1.0 - x)).ln() }
+pub fn logistic(x: f64) -> f64 { (1.0 / (1.0 + (-x).exp())).clamp(FLOOR, 1.0 - FLOOR) }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Desk {
+    pub honest: f64,
+    pub custom: f64,
+    pub root: f64,
+    pub trail: f64,
+    pub taken: f64,
+    pub hit: Option<Date>,
+    pub inquiry: Option<Date>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Affair { pub date: Date, pub desk: u8, pub who: PersonId, pub amount: f64, pub by: String, pub end: String, pub probe: Option<u32> }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Bureaus {
+    pub ready: bool,
+    pub clean: f64,
+    pub able: f64,
+    pub fair: f64,
+    pub clean0: f64,
+    pub able0: f64,
+    pub fair0: f64,
+    pub desks: [Desk; 7],
+    pub months: u32,
+    pub start: BTreeMap<String, f64>,
+    pub bite: f64,
+    pub offered: f64,
+    pub contracts: f64,
+    pub graft: f64,
+    pub affairs: Vec<Affair>,
+    pub told: BTreeMap<String, Date>,
+    pub trend: Vec<(f32, f32)>,
+}
+impl Bureaus {
+    pub fn seed(d: &GameData, def: &CountryDef) -> Self {
+        let r = bureau_rules(d);
+        let data = desk_data(d);
+        let row = data.states.get(&def.iso3);
+        let shift = |k: usize| data.fields.iter().position(|f| f == DESKS[k]).and_then(|i| row?.get(i).copied()).unwrap_or(0.0);
+        let clean = def.ind("corruption").clamp(FLOOR, 1.0 - FLOOR);
+        let all: f64 = r.weight.iter().sum();
+        let centre = (0..7).map(|k| r.weight[k] * shift(k)).sum::<f64>() / all;
+        let room = 4.0 * clean * (1.0 - clean);
+        let mut b = Bureaus { ready: true, clean, clean0: clean, able: def.ind("gov_eff"), able0: def.ind("gov_eff"), fair: def.ind("rule_of_law"), fair0: def.ind("rule_of_law"), ..Default::default() };
+        for k in 0..7 { let v = (clean + (shift(k) - centre) * room).clamp(FLOOR, 1.0 - FLOOR); b.desks[k] = Desk { honest: v, custom: v, root: v, ..Default::default() }; }
+        b.clean0 = b.mean(r);
+        b.clean = b.clean0;
+        b
+    }
+    pub fn mean(&self, r: &BureauRules) -> f64 { (0..7).map(|k| r.weight[k] * self.desks[k].honest).sum::<f64>() / r.weight.iter().sum::<f64>().max(1e-9) }
+    pub fn at(&self, k: &str) -> f64 { self.start.get(k).copied().unwrap_or(0.0) }
+    pub fn honest(&self, k: usize) -> f64 { if self.ready { self.desks[k].honest } else { 0.5 } }
+    pub fn theft(&self, r: &BureauRules) -> f64 { 1.0 - (0..7).map(|k| r.theft[k] * self.honest(k)).sum::<f64>() / r.theft.iter().sum::<f64>().max(1e-9) }
+    pub fn takers(&self, r: &BureauRules) -> f64 { 1.0 - (r.taker[0] * self.honest(POLICE) + r.taker[1] * self.honest(CUSTOMS) + r.taker[2] * self.honest(COURTS)) / r.taker.iter().sum::<f64>().max(1e-9) }
+    pub fn overprice(&self, r: &BureauRules) -> f64 { r.overprice * (1.0 - self.honest(TENDERS)).powi(2) }
+    pub fn drift(&self) -> f64 { logit(self.clean) - logit(self.clean0) }
+}
+
+impl Country {
+    pub fn clean(&self) -> f64 { self.bureaus.clean }
+    pub fn able(&self) -> f64 { self.bureaus.able }
+    pub fn fair(&self) -> f64 { self.bureaus.fair }
+    pub fn honesty(&self) -> f64 { USUAL * self.bureaus.clean }
+    pub fn order(&self, d: &GameData, start: f64) -> f64 {
+        let (b, r) = (&self.bureaus, bureau_rules(d));
+        logistic(logit(start) + r.order[0] * b.drift() + r.order[1] * (logit(b.able) - logit(b.able0)))
+    }
+}

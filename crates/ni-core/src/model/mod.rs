@@ -1,4 +1,5 @@
 pub mod borders;
+mod bureaus;
 pub mod climate;
 pub mod committee;
 pub mod conflict;
@@ -37,6 +38,7 @@ pub mod tech;
 pub mod vitals;
 pub mod territory;
 pub use borders::*;
+pub use bureaus::*;
 pub use climate::Climate;
 pub use committee::*;
 pub use conflict::*;
@@ -144,6 +146,8 @@ pub struct Country {
     pub explain: crate::explain::Explain,
     #[serde(default)]
     pub market: Floor,
+    #[serde(default)]
+    pub bureaus: Bureaus,
 }
 impl Country {
     pub fn full(&self) -> bool { self.tier == Tier::Full }

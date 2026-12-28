@@ -126,7 +126,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("met", g.met);
             p.cost = Cost { capital: 1.0, money: x, covert: 0.0 };
             if g.stock + x > 8.0 * n { p.warnings.push("warn.climate.too_much".into()); }
-            if handler_risk(c, d) { p.warnings.push("warn.climate.theft".into()); }
+            if handler_risk(c) { p.warnings.push("warn.climate.theft".into()); }
         }
         "climate.rebuild" => {
             let r = region(w, d, cmd)?;
@@ -143,7 +143,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("months", months);
             p.cost = Cost { capital: 1.5, money: money / months, covert: 0.0 };
             if money + planned > x.damage * worth * 1.15 { p.warnings.push("warn.climate.too_much".into()); }
-            if handler_risk(c, d) { p.warnings.push("warn.climate.theft".into()); }
+            if handler_risk(c) { p.warnings.push("warn.climate.theft".into()); }
             p.winners.push((E::Region(r), 0.35, "why.climate.rebuild".into()));
         }
         "climate.appeal" => {
@@ -239,7 +239,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     }
     Ok(p)
 }
-fn handler_risk(c: &Country, d: &GameData) -> bool { c.policy(d.policy("anticorruption")) < 0.45 }
+fn handler_risk(c: &Country) -> bool { c.honesty() < 0.45 }
 fn tone(cmd: &Command) -> Result<Tone, String> { Ok(match cmd.str("tone")? { "truth" => Tone::Truth, "calm" => Tone::Calm, "silence" => Tone::Silence, _ => return Err("unknown message".into()) }) }
 fn circle(w: &World, c: CountryId) -> Vec<PersonId> {
     let p = &w.country(c).politics;

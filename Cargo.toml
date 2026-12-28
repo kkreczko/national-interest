@@ -19,6 +19,7 @@ ni-military = { path = "crates/ni-military" }
 ni-conflict = { path = "crates/ni-conflict" }
 ni-cabinet = { path = "crates/ni-cabinet" }
 ni-tech = { path = "crates/ni-tech" }
+ni-state = { path = "crates/ni-state" }
 ni-god = { path = "crates/ni-god" }
 ni-llm = { path = "crates/ni-llm" }
 serde = { version = "1", features = ["derive"] }

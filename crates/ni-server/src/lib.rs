@@ -32,7 +32,7 @@ pub fn asleep() -> Vec<String> {
     every_system().iter().map(|s| s.id().to_string()).filter(|k| (!keep.is_empty() && !keep.contains(k)) || drop.contains(k)).collect()
 }
 pub fn every_system() -> Vec<Box<dyn System>> {
-    vec![Box::new(ni_god::GodSystem), Box::new(ni_economy::Economy), Box::new(ni_market::MarketSystem), Box::new(ni_society::SocietySystem), Box::new(ni_politics::PoliticsSystem), Box::new(ni_people::PeopleSystem), Box::new(ni_nations::NationsSystem), Box::new(ni_climate::ClimateSystem), Box::new(ni_tech::TechSystem), Box::new(ni_military::MilitarySystem), Box::new(ni_conflict::ConflictSystem), Box::new(ni_politics::crisis::CrisisSystem), Box::new(ni_cabinet::CabinetSystem)]
+    vec![Box::new(ni_god::GodSystem), Box::new(ni_economy::Economy), Box::new(ni_market::MarketSystem), Box::new(ni_society::SocietySystem), Box::new(ni_politics::PoliticsSystem), Box::new(ni_people::PeopleSystem), Box::new(ni_state::StateSystem), Box::new(ni_nations::NationsSystem), Box::new(ni_climate::ClimateSystem), Box::new(ni_tech::TechSystem), Box::new(ni_military::MilitarySystem), Box::new(ni_conflict::ConflictSystem), Box::new(ni_politics::crisis::CrisisSystem), Box::new(ni_cabinet::CabinetSystem)]
 }
 pub fn chosen(awake: &[String]) -> Result<(Vec<Box<dyn System>>, Box<dyn Brain>), String> {
     if awake.is_empty() { return Ok((systems(), brain())); }

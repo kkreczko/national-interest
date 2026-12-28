@@ -196,7 +196,7 @@ pub fn capacity(co: &Country, data: &GameData) -> (f64, Vec<(String, f64)>) {
     let ruin = co.regions.iter().map(|r| (r.damage + 0.6 * r.unrest) * r.pop.total()).sum::<f64>() / n;
     let net = if d.digital > 0.0 { d.digital } else { 0.4 };
     let parts = vec![
-        ("tradition", 0.52 * data.countries[co.id.i()].ind("gov_eff")), ("honesty", 0.12 * v("anticorruption")), ("network", 0.1 * net), ("built", d.built),
+        ("tradition", 0.52 * co.able()), ("honesty", 0.12 * co.honesty()), ("network", 0.1 * net), ("built", d.built),
         ("pay", 0.09 * (v("public_wages") / usual("public_wages")).clamp(0.3, 1.4)), ("staff", 0.08 * (v("spend_administration") / usual("spend_administration")).clamp(0.2, 1.3)),
         ("trust", 0.12 * co.politics.legitimacy), ("ruin", -0.35 * ruin.min(1.0)), ("wound", -d.wound),
     ];
@@ -226,7 +226,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     let base = 0.12 + 1.3 * d.capacity.powf(1.15);
     let mut drags: Vec<Drag> = vec![];
     let mut add = |key: &str, value: f64, who: Option<E>| if value.abs() > 0.015 { drags.push(Drag { key: format!("why.rollout.{key}"), value, who }); };
-    let usual = 0.25 + 0.5 * data.countries[c.i()].ind("gov_eff");
+    let usual = 0.25 + 0.5 * co.able();
     let own = minister.map_or(-0.12, |x| 0.7 * (w.person(x).ability(office) - usual));
     let share = if envoy.is_some() { 0.35 } else { 1.0 };
     add(if own < 0.0 { "minister_weak" } else { "minister_good" }, own.clamp(-0.3, 0.25) * share, minister.map(E::Person));
@@ -246,7 +246,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     if trial { add("court", -0.2, None); }
     let open = d.list.iter().filter(|x| x.done < 0.9 && x.weight > 0.2).count() as f64;
     add("overload", -(0.035 * (open - 4.0).max(0.0)).min(0.4) * if r.priority { 0.3 } else { 1.0 }, None);
-    let honest = 0.5 * data.countries[c.i()].ind("corruption") + 0.5 * co.policy(data.policy("anticorruption"));
+    let honest = 0.5 * co.clean() + 0.5 * co.honesty();
     add("corruption", -0.22 * (0.75 - honest).max(0.0), None);
     let deficit = (co.econ.m.spending - co.econ.m.revenue) / co.econ.m.gdp.max(1.0);
     let broke = (co.econ.m.bond_yield - 0.12).clamp(0.0, 0.2) + (deficit - 0.09).clamp(0.0, 0.2);
@@ -270,7 +270,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
 }
 pub fn pilfer(w: &World, data: &GameData, c: CountryId, r: &Rollout) -> f64 {
     let co = w.country(c);
-    let rot = 1.0 - (0.55 * data.countries[c.i()].ind("corruption") + 0.45 * co.policy(data.policy("anticorruption")));
+    let rot = 1.0 - (0.55 + 0.45 * USUAL) * (1.0 - co.bureaus.theft(bureau_rules(data)));
     let keeper = government::valid(w, c, r.envoy.or(co.politics.holder(r.office.unwrap_or(Office::Interior)))).map_or(0.5, |p| w.person(p).traits.integrity);
     let watched = r.audited.map_or(1.0, |a| { let m = w.date.months_since(a) as f64; 0.3 + 0.7 * (m / 24.0).min(1.0) });
     (0.75 * rot * rot * (1.45 - keeper) * watched * if r.local { 1.15 } else { 1.0 }).clamp(0.0, 0.55)

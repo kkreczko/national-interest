@@ -31,7 +31,7 @@ fn solved(c: &Country, p: &P, r: &PrisonRules) -> f64 {
     let g = |k| p.get(c, k);
     let service = c.institutions.list.get("police").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).clamp(r.solved_service_bound[0], r.solved_service_bound[1]) } else { 1.0 });
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
-    (g("spend_police").max(r.solved_floor) * funded).powf(r.solved_money) * (1.0 - r.solved_service + r.solved_service * service) * (r.solved_powers[0] + r.solved_powers[1] * g("police_powers")) * (r.solved_honesty[0] + r.solved_honesty[1] * g("anticorruption")) * (1.0 + r.solved_gangs * g("organized_crime_focus"))
+    (g("spend_police").max(r.solved_floor) * funded).powf(r.solved_money) * (1.0 - r.solved_service + r.solved_service * service) * (r.solved_powers[0] + r.solved_powers[1] * g("police_powers")) * (r.solved_honesty[0] + r.solved_honesty[1] * USUAL * c.bureaus.honest(POLICE)) * (1.0 + r.solved_gangs * g("organized_crime_focus"))
 }
 fn repression(c: &Country, p: &P, r: &PrisonRules) -> f64 {
     let g = |k| p.get(c, k);

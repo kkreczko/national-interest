@@ -224,7 +224,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let secret = !mega && st.find(&what).is_some_and(|b| b.secret);
             let (_, _, risk, _, prestige) = terms(st, &what, mega).ok_or("unknown research programme")?;
             let (cost, _) = bill(w, d, me, &what, mega).ok_or("unknown research programme")?;
-            let waste = 1.0 - w.country(me).politics.stability.clamp(0.0, 1.0) * 0.5 - 0.5 * w.country(me).policy(d.policy("anticorruption"));
+            let waste = 1.0 - w.country(me).politics.stability.clamp(0.0, 1.0) * 0.5 - 0.5 * w.country(me).honesty();
             let mut rng = ctx.rng("tech.cost", me.0 as u64 * 1000 + w.country(me).tech.ventures.len() as u64);
             let hidden = cost * (0.95 + rng.f() * (0.35 + 0.9 * risk) * (0.7 + 0.8 * waste));
             let cause = w.cause(Some(me), if mega { "cause.tech.project" } else { "cause.tech.program" }, a.clone(), secret);

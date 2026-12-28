@@ -64,7 +64,8 @@ pub fn force(st: &Stat, p: &[f64]) -> f64 { 0.35 * p[st.p.drug_policy] + 0.35 * 
 pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let id = c.id;
     let p = |k: usize| c.policies[k];
-    let (border, focus, anti, small_audit) = (p(st.p.border_control), p(st.p.organized_crime_focus), p(st.p.anticorruption), p(st.p.audit_small));
+    let (border, focus, small_audit) = (p(st.p.border_control), p(st.p.organized_crime_focus), p(st.p.audit_small));
+    let honest = USUAL * (1.0 - c.bureaus.takers(bureau_rules(d)));
     let tax = p(st.p.social_contributions) * 0.5 + p(st.p.vat) * 0.5 + p(st.p.income_tax_low) * 0.5 + 0.15 * p(st.p.business_regulation) + 0.1 * p(st.p.minimum_wage);
     let levies: f64 = c.measures.iter().map(|m| match &m.op { LawOp::Levy { base, rate, .. } if base == "payroll" => 0.5 * rate, LawOp::Levy { base, rate, .. } if base == "revenue" => 2.0 * rate, _ => 0.0 }).sum();
     let tax = tax + levies;
@@ -72,7 +73,7 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let trust = c.society.trust;
     let law = crate::laws::read(st, d, c, out.date);
     let hidden = c.econ.x.shadow.banned / (c.econ.m.gdp / 12.0).max(1e-9);
-    let Country { regions, econ, .. } = c;
+    let Country { regions, econ, bureaus, .. } = c;
     let Econ { ledger, gov, x, m, .. } = econ;
     let gov = *gov;
     let Some(crime) = x.crime else { return };
@@ -88,7 +89,8 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     x.shadow.interdiction += ((0.05 + 0.15 * border + 0.08 * focus - 0.05 * x.shadow.transit).clamp(0.01, 0.4) - x.shadow.interdiction) * 0.15;
     let cash = ledger.balance(crime);
     let scale = x.shadow.revenue.max(cash * 0.05);
-    let bribes = (0.05 * scale * (1.3 - anti)).min(cash);
+    bureaus.offered = (0.05 * scale).min(cash);
+    let bribes = (0.05 * scale * (1.3 - honest)).min(cash);
     let paid = ledger.pay(crime, regions[0].groups[5].acc, bribes, Flow::Bribe);
     regions[0].econ.other_income[5] += paid;
     x.shadow.bribes = paid;
@@ -114,11 +116,11 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
 }
 
 pub fn world(st: &Stat, w: &mut World, ctx: &Ctx) {
-    gangs(st, w);
+    gangs(st, w, bureau_rules(ctx.data));
     crypto(st, w, ctx);
 }
 
-fn gangs(st: &Stat, w: &mut World) {
+fn gangs(st: &Stat, w: &mut World, rules: &BureauRules) {
     let mut weight: Vec<f64> = vec![0.0; w.countries.len()];
     for g in &w.gangs { for (c, p) in &g.presence { weight[c.i()] += p * g.power; } }
     let mut got = vec![0.0; w.gangs.len()];
@@ -144,11 +146,11 @@ fn gangs(st: &Stat, w: &mut World) {
     for gi in 0..w.gangs.len() {
         let g = w.gangs[gi].clone();
         let home = &mut w.countries[g.home.i()];
-        let anti = home.policies[st.p.anticorruption];
+        let honest = USUAL * (1.0 - home.bureaus.takers(rules));
         let push = force(st, &home.policies);
         let cash = home.econ.ledger.balance(g.acc);
         let state = home.regions.iter().position(|r| r.id == home.capital).unwrap_or(0);
-        let bribe = home.econ.ledger.pay(g.acc, home.regions[state].groups[5].acc, cash * 0.03 * (1.2 - anti), Flow::Bribe);
+        let bribe = home.econ.ledger.pay(g.acc, home.regions[state].groups[5].acc, cash * 0.03 * (1.2 - honest), Flow::Bribe);
         let fronts: Vec<Acc> = g.fronts.iter().filter(|f| f.country() == g.home).filter_map(|f| home.firms.get(f.idx())).filter(|f| !f.bankrupt).map(|f| f.acc).collect();
         let wash = cash * 0.12;
         let mut clean = 0.0;
