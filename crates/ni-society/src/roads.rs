@@ -26,7 +26,8 @@ fn obeyed(c: &Country, p: &P, r: &RoadRules) -> f64 {
 }
 
 fn drunk(c: &Country, r: &RoadRules) -> f64 { c.society.ills.body.fact("alcohol") * c.society.ills.body.now[1] / r.litres }
-fn sober(c: &Country, p: &P, r: &RoadRules) -> f64 { r.sober * p.get(c, "drink_driving") * obeyed(c, p, r) }
+fn law(c: &Country, p: &P, r: &RoadRules, k: &str) -> f64 { r.law[0] + r.law[1] * p.get(c, k) }
+fn sober(c: &Country, p: &P, r: &RoadRules) -> f64 { r.sober * law(c, p, r, "drink_driving") * obeyed(c, p, r) }
 
 fn factors(c: &Country, d: &GameData, p: &P, r: &RoadRules) -> [f64; 7] {
     let x = &c.society.roads;
@@ -36,9 +37,9 @@ fn factors(c: &Country, d: &GameData, p: &P, r: &RoadRules) -> [f64; 7] {
     let drunk = drunk(c, r);
     [
         up(bought(c, d, "motor_fuels"), x.fuel, 0.05, 8.0).powf(r.traffic) * (up(x.fuel, x.at("fuel"), 0.05, 8.0) * (r.thrift * x.years).exp()).powf(r.traffic_long),
-        (1.0 - r.slower * p.get(c, "speed_limits") * kept).powf(r.speed_power),
+        (1.0 - r.slower * law(c, p, r, "speed_limits") * kept).powf(r.speed_power),
         1.0 + r.drink * drunk * (1.0 - sober(c, p, r)),
-        1.0 - r.safety * p.get(c, "vehicle_standards") * kept,
+        1.0 - r.safety * law(c, p, r, "vehicle_standards") * kept,
         x.fleet,
         up(mean(&|z| z.econ.transport), x.at("transport"), 0.2, 4.0).powf(-r.roads) * (1.0 + r.ruin * mean(&|z| z.damage)),
         up(c.econ.m.gdp_real / people, x.at("income"), 0.2, 6.0).powf(-r.walkers),
