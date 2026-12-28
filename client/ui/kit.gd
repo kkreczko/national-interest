@@ -222,8 +222,8 @@ static func reasons(list: Array, scale := 1.0, topic := "", harm := false) -> Co
 	return c
 
 static func signed(x: float, percent := true) -> String:
-	var s := I18n.num(x * (100.0 if percent else 1.0), 1)
-	return ("+" + s if x > 0 else s)
+	var v := x * (100.0 if percent else 1.0)
+	return ("+" if v >= 0.05 else "") + I18n.num(v, 1)
 
 static func stat(label: String, value: String, color := Look.TEXT, tip := "", topic := "", subject := "") -> Control:
 	var c := col(0)

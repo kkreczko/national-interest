@@ -6601,7 +6601,7 @@
  },
  "graduates": {
   "kind": "metric",
-  "unit": "people",
+  "unit": "percent",
   "good": 1,
   "panel": "society",
   "tab": "population",

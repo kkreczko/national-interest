@@ -27,8 +27,8 @@
  "concept.institution.about": "Who runs it, who pays for it and who may use it. The figure compares its availability and quality with the start of the game. A change needs a law and takes time.",
  "concept.institution_disorder": "disruption after changes",
  "concept.institution_disorder.about": "How much of the work of the institution is upset by a recent change of who runs it, who pays or who may use it. It passes with time.",
- "concept.graduates": "graduates a year",
- "concept.graduates.about": "How many people finish this kind of education in a year. They fill the posts that need such skills.",
+ "concept.graduates": "graduates in a year group",
+ "concept.graduates.about": "What part of a year group of young people finishes this kind of education. They fill the posts that need such skills.",
  "graduates.technical": "technical",
  "graduates.medical": "medical",
  "graduates.other": "other fields",
@@ -172,5 +172,5 @@
  "card.dose_stock": "doses in store",
  "card.fear_of_illness": "fear of illness",
  "card.old_per_worker": "people over 75 per person of working age",
- "card.nurses": "new doctors and nurses a year"
+ "card.nurses": "young people who finish medical studies"
 }
