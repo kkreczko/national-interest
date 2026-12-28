@@ -21,7 +21,13 @@ pub struct PartnerBook { pub kept: u32, pub broken: u32, pub credit: f64, pub so
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Compact { pub since: Date, pub price: u32, pub notice: Option<Date> }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Tenure {
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub backers: BTreeMap<u8, Compact>,
     pub books: BTreeMap<u8, PartnerBook>,
     pub motion: Option<Motion>,
     pub counts: Vec<Count>,

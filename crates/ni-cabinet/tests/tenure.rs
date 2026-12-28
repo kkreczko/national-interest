@@ -220,3 +220,49 @@ fn one_party_with_a_majority_is_safe_in_the_chamber() {
     months(&mut e, 6);
     assert_eq!(news(&e, c, "motion_carried"), 0);
 }
+
+fn alone(seed: u64) -> (Engine, CountryId) {
+    let (mut e, c) = game(seed, "SWE");
+    cabinet(&mut e, c, &[0.4, 0.25, 0.35], &[0]);
+    e.world.country_mut(c).politics.parties[0].views = [0.0; 4];
+    far(&mut e, c, 1, 0.34);
+    far(&mut e, c, 2, -0.9);
+    e.world.country_mut(c).politics.next_election = Some(e.world.date.plus(44));
+    let since = e.world.date.plus(-1);
+    e.world.country_mut(c).politics.forming = Some(since);
+    e.step_month(&[]);
+    (e, c)
+}
+
+#[test]
+fn a_cabinet_without_a_majority_buys_votes_from_outside_with_promises() {
+    let (e, c) = alone(5);
+    println!("{}", log(&e, c));
+    let p = pol(&e, c);
+    assert_eq!(p.government.coalition, vec![0]);
+    let b = p.tenure.backers.get(&1).expect("no support from outside");
+    let open = p.pledges.iter().filter(|x| x.to == Some(1)).count();
+    assert!(b.price >= 1 && open == b.price as usize, "{} promises for a price of {}", open, b.price);
+    assert_eq!(news(&e, c, "support_agreed"), 1);
+    let v = view(&e, c);
+    let x = v["count"]["voters"].as_array().unwrap().iter().find(|x| x["party"]["id"] == 1).unwrap().clone();
+    assert!(x["side"].as_i64().unwrap() > 0 && x["backing"]["price"] == b.price, "{x}");
+}
+
+#[test]
+fn broken_promises_end_the_support_and_kept_ones_do_not() {
+    let run = |sore: f64| {
+        let (mut e, c) = alone(5);
+        assert!(pol(&e, c).tenure.backers.contains_key(&1), "{}", log(&e, c));
+        for _ in 0..4 {
+            let p = &mut e.world.country_mut(c).politics;
+            p.tenure.books.insert(1, PartnerBook { sore, ..Default::default() });
+            for x in p.pledges.iter_mut().filter(|x| x.to == Some(1)) { x.due = Date::new(2100, 1); }
+            e.step_month(&[]);
+        }
+        println!("{}", log(&e, c));
+        (pol(&e, c).tenure.backers.contains_key(&1), news(&e, c, "support_withdrawn"))
+    };
+    assert_eq!(run(0.0), (true, 0));
+    assert_eq!(run(2.0), (false, 1));
+}

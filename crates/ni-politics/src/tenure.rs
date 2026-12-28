@@ -13,7 +13,7 @@ pub struct Weights {
     pub oppose: BTreeMap<String, f64>, pub far: f64, pub oppose_far: f64, pub oppose_liking: f64, pub oppose_mood: f64, pub oppose_fear: f64, pub oppose_gain: f64, pub accord: f64, pub leak: f64, pub vote_no: f64, pub vote_yes: f64,
     pub honeymoon: i32, pub close: i32, pub gesture: [f64; 3], pub deal: f64, pub bargain: f64,
     pub talk: f64, pub patience: f64, pub viable: f64, pub repeat: i32, pub refusals: u32, pub president_lead: f64, pub president_rest: i32, pub snap_gain: f64,
-    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64,
+    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub renew: i32, pub aid: f64,
 }
 #[derive(Clone, Debug, Deserialize)]
 struct Raw { rules: BTreeMap<String, Value>, weights: Weights }
@@ -70,7 +70,7 @@ pub fn case(w: &World, data: &GameData, c: CountryId, i: u8, rival: Option<&[u8]
         ("office", -k.office * (need / seats.max(1.0)).min(1.5) * (0.25 + 0.75 * (time / k.horizon).min(1.0))),
         ("policy", k.policy * (far - 0.12)),
         ("votes", k.votes * swing(co, i) * (0.5 + 0.5 * near) * (w.date.months_since(p.government.since) as f64 / k.settle).clamp(0.0, 1.0) + k.slump * slump),
-        ("credit", -k.credit * books.map_or(0.0, |b| b.credit).clamp(-1.0, 1.0)),
+        ("credit", -k.credit * books.map_or(0.0, |b| b.credit).clamp(-2.0, 1.0)),
         ("pledges", k.sore * books.map_or(0.0, |b| b.sore)),
         ("scandal", k.taint * (head.map_or(0.0, |l| l.taint) + 0.5 * co.services.pressure.scandal)),
         ("relation", -k.liking * (q.relation - k.ease)),
@@ -119,6 +119,92 @@ pub fn rival(p: &Politics, k: &Weights) -> Option<(f64, Vec<u8>)> {
     best.filter(|b| b.0 > k.viable)
 }
 
+pub fn stance(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
+    let q = &p.parties[i as usize];
+    k.oppose.get("trust").copied().unwrap_or(0.0) + k.oppose_far * (view_distance(&q.views, mine) - k.far) - k.oppose_liking * q.relation + k.oppose_mood * (0.45 - p.approval) + k.oppose_fear * gain(p, i).min(0.4) + k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0)
+}
+pub fn consent(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
+    let q = &p.parties[i as usize];
+    k.office - k.policy * (view_distance(&q.views, mine) - 0.12) + k.liking * (q.relation - k.ease).min(0.0) - k.fear * gain(p, i)
+}
+pub struct Backers { pub list: Vec<(u8, u32)>, pub holds: bool }
+pub fn backers(p: &Politics, r: &Rules, k: &Weights, set: &[u8], terms: u32) -> Backers {
+    let mine = line(p, set);
+    let own: u32 = set.iter().map(|i| p.parties[*i as usize].seats).sum();
+    let step = k.accord * k.accord_step;
+    let (mut against, mut open) = (0u32, vec![]);
+    for (i, q) in p.parties.iter().enumerate().filter(|(i, q)| q.seats > 0 && !q.banned && !set.contains(&(*i as u8))) {
+        let lean = stance(p, k, i as u8, &mine);
+        let price = ((lean + k.vote_yes) / step).ceil().max(1.0) as u32;
+        if lean > k.vote_no { against += q.seats; }
+        if !q.outcast && price <= terms { open.push((lean, price, q.seats, i as u8)); }
+    }
+    open.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.3.cmp(&b.3)));
+    let (mut support, mut list) = (own, vec![]);
+    let holds = |against: u32, support: u32| match r.investiture.as_str() { "positive" => support > against, "negative" => against < government::majority(p), _ => support >= against };
+    for (lean, price, seats, i) in open {
+        if support >= government::majority(p) { break; }
+        support += seats;
+        if lean > k.vote_no { against -= seats; }
+        list.push((i, price));
+    }
+    Backers { holds: holds(against, support), list }
+}
+pub fn sign(w: &mut World, ctx: &Ctx, c: CountryId, list: &[(u8, u32)]) {
+    let now = w.date;
+    let k = &book(ctx.data).w;
+    for (i, price) in list {
+        let wishes: Vec<Vec<LawOp>> = agenda::wishes(w, ctx.data, c, *i).into_iter().map(|x| x.ops).filter(|o| !o.iter().all(|y| parliament::in_force(w.country(c), ctx.data, y))).take(*price as usize).collect();
+        let price = *price;
+        if wishes.is_empty() || wishes.len() < price as usize { continue; }
+        let p = &mut w.country_mut(c).politics;
+        for (n, ops) in wishes.into_iter().enumerate() { p.pledges.push(Pledge { to: Some(*i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months * (n as i32 + 1)), kept: None }); }
+        p.tenure.backers.insert(*i, Compact { since: now, price, notice: None });
+        let f = government::weight(w.country(c));
+        let (me, leader) = (E::Party(c, *i), government::leader_name(w, c));
+        w.emit(Event::new("politics.support_agreed", 50.0 * f).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "leader" => leader, "count" => price}));
+    }
+}
+pub fn drop_backer(w: &mut World, c: CountryId, i: u8, reason: &str) {
+    let p = &mut w.country_mut(c).politics;
+    if p.tenure.backers.remove(&i).is_none() { return; }
+    for x in p.pledges.iter_mut().filter(|x| x.to == Some(i) && x.kept.is_none()) { x.kept = Some(false); }
+    let f = government::weight(w.country(c));
+    let (me, leader) = (E::Party(c, i), government::leader_name(w, c));
+    w.emit(Event::new("politics.support_withdrawn", 60.0 * f).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "leader" => leader, "reason" => format!("#why.tenure.{reason}")}));
+}
+pub fn covered(p: &Politics) -> bool { p.coalition_seats() + p.tenure.backers.keys().map(|i| p.parties[*i as usize].seats).sum::<u32>() >= government::majority(p) }
+fn seek(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let co = w.country(c);
+    let p = &co.politics;
+    let k = &book(ctx.data).w;
+    if co.played() || covered(p) || left(p, w.date) <= k.close || w.date.months_since(p.government.since) % k.repeat != 0 { return; }
+    let have = &p.tenure.backers;
+    let list: Vec<(u8, u32)> = backers(p, rules(ctx.data, co), k, &p.government.coalition, k.terms).list.into_iter().filter(|x| !have.contains_key(&x.0)).collect();
+    sign(w, ctx, c, &list);
+}
+fn support(w: &mut World, ctx: &Ctx, c: CountryId) {
+    seek(w, ctx, c);
+    let now = w.date;
+    let k = &book(ctx.data).w;
+    let p = &w.country(c).politics;
+    if p.tenure.backers.is_empty() { return; }
+    let t = tally(w, ctx.data, c, MotionKind::Trust, None);
+    let views: BTreeMap<u8, (f64, &'static str)> = t.voters.iter().filter(|v| p.tenure.backers.contains_key(&v.party)).map(|v| (v.party, (v.lean, v.parts.iter().filter(|x| x.0 != "hostile").max_by(|a, b| a.1.total_cmp(&b.1)).map_or("policy", |x| x.0)))).collect();
+    for i in p.tenure.backers.keys().copied().collect::<Vec<_>>() {
+        let Some((lean, why)) = views.get(&i).copied() else { w.country_mut(c).politics.tenure.backers.remove(&i); continue };
+        let p = &mut w.country_mut(c).politics;
+        let open = p.pledges.iter().any(|x| x.to == Some(i) && x.kept.is_none());
+        let Some(b) = p.tenure.backers.get_mut(&i) else { continue };
+        b.notice = (lean > k.vote_no).then(|| b.notice.unwrap_or(now));
+        let (since, notice) = (b.since, b.notice);
+        if notice.is_some_and(|d| now.months_since(d) >= 2) { drop_backer(w, c, i, why); continue; }
+        if !open && now.months_since(since) > 0 && now.months_since(since) % k.renew == 0 {
+            if let Some(ops) = wish(w, ctx.data, c, i) { w.country_mut(c).politics.pledges.push(Pledge { to: Some(i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months), kept: None }); }
+        }
+    }
+}
+
 pub struct Voter { pub party: u8, pub seats: u32, pub lean: f64, pub side: i8, pub parts: Vec<(&'static str, f64)> }
 pub struct Tally { pub against: u32, pub support: u32, pub away: u32, pub needed: u32, pub voters: Vec<Voter>, pub falls: bool }
 
@@ -145,6 +231,11 @@ pub fn tally(w: &World, data: &GameData, c: CountryId, kind: MotionKind, next: O
             if let Some(h) = &heir { parts.push(("rival", if next.is_some_and(|n| n.contains(&me)) { k.oppose_gain } else { view_distance(&q.views, &mine) - view_distance(&q.views, h) })); }
             else { parts.push(("election", k.oppose_fear * gain(p, me).min(0.4))); }
             if let Some(a) = p.tenure.accords.get(&me).filter(|a| a.abs() > 0.01) { parts.push(("accord", k.accord * a)); }
+            if let Some(b) = p.tenure.backers.get(&me) {
+                parts.push(("backing", -k.accord * k.accord_step * b.price as f64));
+                parts.push(("rupture", -k.rupture));
+                if let Some(x) = p.tenure.books.get(&me) { parts.push(("pledges", k.sore * x.sore)); }
+            }
         }
         let lean: f64 = parts.iter().map(|x| x.1).sum();
         let side = if lean > k.vote_no { -1 } else if lean < -k.vote_yes { 1 } else { 0 };
@@ -184,7 +275,7 @@ pub fn dissolves(w: &World, data: &GameData, c: CountryId) -> Result<(), String>
 }
 fn camp(p: &Politics) -> Option<u8> { p.presidency.as_ref().and_then(|x| x.party).filter(|i| (*i as usize) < p.parties.len()) }
 
-pub fn law(p: &mut Politics, gains: &[f64]) { for (i, g) in gains.iter().enumerate() { if p.governing(i as u8) { let b = p.tenure.books.entry(i as u8).or_default(); b.credit = (b.credit + g).clamp(-2.0, 2.0); } } }
+pub fn law(p: &mut Politics, hurt: f64, gains: &[f64]) { for (i, g) in gains.iter().enumerate() { if p.governing(i as u8) { let b = p.tenure.books.entry(i as u8).or_default(); b.credit = (b.credit + if *g < 0.0 { hurt * g } else { *g }).clamp(-2.0, 2.0); } } }
 pub fn pledge(p: &mut Politics, k: &Weights, i: u8, kept: bool) {
     let b = p.tenure.books.entry(i).or_default();
     if kept { b.kept += 1; b.sore = (b.sore - k.kept).max(0.0); } else { b.broken += 1; b.sore = (b.sore + k.broken).min(2.0); }
@@ -194,6 +285,7 @@ pub fn enter(w: &mut World, c: CountryId, i: u8) {
     let p = &mut w.country_mut(c).politics;
     if p.governing(i) { return; }
     p.government.coalition.push(i);
+    p.tenure.backers.remove(&i);
     p.parties[i as usize].relation = p.parties[i as usize].relation.max(0.35);
     government::share_portfolio(p);
     government::staff(w, c);
@@ -251,6 +343,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         b.notice = (x.value > 0.0).then(|| b.notice.unwrap_or(now));
     }
     for (i, why) in out { leave(w, c, i, why); }
+    support(w, ctx, c);
     presides(w, ctx, c);
     oppose(w, ctx, c, other.map(|r| r.1));
 }

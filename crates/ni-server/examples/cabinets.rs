@@ -3,8 +3,8 @@ use std::{collections::BTreeMap, sync::Arc};
 
 const KINDS: [&str; 5] = ["single_maj", "mwc", "surplus", "single_min", "coal_min"];
 
-struct Spell { iso: String, full: bool, known: bool, start: i32, kind: &'static str, party: Vec<u8>, head: PersonId, vote: usize, planned: Option<i32>, closing: Option<&'static str> }
-struct Done { full: bool, known: bool, kind: &'static str, months: i32, end: &'static str, whole: bool, why: String }
+struct Spell { iso: String, full: bool, known: bool, start: i32, kind: &'static str, party: Vec<u8>, head: PersonId, vote: usize, planned: Option<i32>, closing: Option<&'static str>, aid: &'static str }
+struct Done { full: bool, known: bool, kind: &'static str, months: i32, end: &'static str, whole: bool, why: String, aid: &'static str }
 
 fn kind(p: &Politics) -> &'static str {
     let half = p.seats_total as f64 / 2.0;
@@ -12,9 +12,14 @@ fn kind(p: &Politics) -> &'static str {
     let all: f64 = set.iter().sum();
     match (set.len(), all > half) { (0 | 1, false) => "single_min", (_, false) => "coal_min", (0 | 1, true) => "single_maj", _ => if set.iter().all(|s| all - s <= half) { "mwc" } else { "surplus" } }
 }
+fn aid(p: &Politics) -> &'static str {
+    let seats = |i: &u8| p.parties.get(*i as usize).map_or(0, |q| q.seats);
+    let all = p.coalition_seats() + p.tenure.backers.keys().map(seats).sum::<u32>();
+    if p.tenure.backers.is_empty() { "no agreement" } else if all * 2 > p.seats_total { "agreements to a majority" } else { "agreements short of one" }
+}
 fn votes(p: &Politics) -> usize { p.elections.iter().filter(|e| e.kind == ElectionKind::Parliament).count() }
 fn set(p: &Politics) -> Vec<u8> { let mut v = p.government.coalition.clone(); v.sort_unstable(); v }
-fn spell(c: &Country, known: bool, now: i32, planned: Option<i32>) -> Spell { let p = &c.politics; Spell { iso: c.iso3.clone(), full: c.full(), known, start: now, kind: kind(p), party: set(p), head: p.government.leader, vote: votes(p), planned, closing: None } }
+fn spell(c: &Country, known: bool, now: i32, planned: Option<i32>) -> Spell { let p = &c.politics; Spell { iso: c.iso3.clone(), full: c.full(), known, start: now, kind: kind(p), party: set(p), head: p.government.leader, vote: votes(p), planned, closing: None, aid: aid(p) } }
 
 fn table(done: &[Done], open: &[(String, bool, bool, &'static str, i32)], name: &str, pick: impl Fn(bool, bool) -> bool) {
     println!("{name}\n  {:11} {:>5} {:>7} {:>6} {:>8} {:>8} {:>6} {:>7}", "type", "n", "months", "median", "replaced", "earlyel", "early", "per yr");
@@ -73,7 +78,7 @@ fn main() {
             let end = s.closing.unwrap_or("replaced");
             let why = if s.closing.is_some() { "election".to_string() } else if s.party != set(p) && p.government.since.months_since(e.world.date) < -1 { let t = set(p); if s.party.iter().all(|x| t.contains(x)) { "joined" } else if t.iter().all(|x| s.party.contains(x)) { "left" } else { "changed" }.into() } else { p.past.last().and_then(|g| g.fall.clone()).unwrap_or_default() };
             if watch.contains(&s.iso) { println!("   {} {} cabinet of {} months ends: {end} ({why})", s.iso, s.kind, now - s.start.max(0)); }
-            done.push(Done { full: s.full, known: s.known, kind: s.kind, months: now - s.start.max(0), end, whole: s.start >= 0, why });
+            done.push(Done { full: s.full, known: s.known, kind: s.kind, months: now - s.start.max(0), end, whole: s.start >= 0, why, aid: s.aid });
             let planned = s.planned;
             spells.insert(id, spell(c, known, now, planned));
         }
@@ -97,6 +102,15 @@ fn main() {
         for d in done.iter().filter(|d| d.full && d.kind == k) { *why.entry(if d.end == "replaced" { d.why.clone() } else { d.end.to_string() }).or_default() += 1; }
         println!("ends, full states, {k}: {why:?}");
     }
+    for k in ["no agreement", "agreements short of one", "agreements to a majority"] {
+        let v: Vec<&Done> = done.iter().filter(|d| d.full && d.kind.ends_with("_min") && d.aid == k).collect();
+        let mut why = BTreeMap::<&str, usize>::new();
+        for d in &v { *why.entry(if d.end == "replaced" { &d.why } else { d.end }).or_default() += 1; }
+        println!("minorities, full states, {k}: n {}, mean months {:.1}, {why:?}", v.len(), v.iter().map(|d| d.months).sum::<i32>() as f64 / v.len().max(1) as f64);
+    }
+    let mut left = BTreeMap::<String, usize>::new();
+    for x in e.world.events.iter().filter(|x| x.key == "politics.coalition_exit" && x.countries.first().is_some_and(|c| e.world.country(*c).full())) { *left.entry(x.args.get("reason").map_or(String::new(), |r| r.to_string())).or_default() += 1; }
+    println!("partners left over: {left:?}");
     let count = |k: &str| e.world.events.iter().filter(|x| x.key == k && x.countries.first().is_some_and(|c| e.world.country(*c).full())).count();
-    println!("{}", ["coalition_exit", "coalition_join", "government_fall", "confidence_won", "confidence_lost", "motion_tabled", "motion_failed", "motion_carried", "motion_deal", "snap_election", "budget_at_risk", "budget_defeated", "budget_passed", "dissolved_by_president", "early_election", "partner_heard", "partner_soothed", "partner_refused", "pledge_kept_partner", "pledge_broken", "party_split_majority", "law_passed", "law_rejected"].map(|k| format!("{k} {}", count(&format!("politics.{k}")))).join(", "));
+    println!("{}", ["coalition_exit", "coalition_join", "government_fall", "confidence_won", "confidence_lost", "motion_tabled", "motion_failed", "motion_carried", "motion_deal", "snap_election", "budget_at_risk", "budget_defeated", "budget_passed", "dissolved_by_president", "early_election", "partner_heard", "partner_soothed", "partner_refused", "pledge_kept_partner", "pledge_broken", "support_agreed", "support_withdrawn", "talks_failed", "party_split_majority", "law_passed", "law_rejected"].map(|k| format!("{k} {}", count(&format!("politics.{k}")))).join(", "));
 }
