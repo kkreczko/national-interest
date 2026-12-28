@@ -28,14 +28,19 @@ fn world(laws: &[(&str, &str)], months: i32) -> Worlds { game(1, laws, months) }
 
 fn game(seed: u64, laws: &[(&str, &str)], months: i32) -> Worlds { let d = data(); played(ni_server::new_engine(d.clone(), seed, "en"), d, laws, months) }
 
-fn played(mut e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], months: i32) -> Worlds {
+fn played(e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], months: i32) -> Worlds { course(e, d, laws, &[months]).remove(0) }
+
+fn course(mut e: Engine, d: Arc<GameData>, laws: &[(&str, &str)], stops: &[i32]) -> Vec<Worlds> {
     for _ in 0..3 { e.step_month(&[]); }
     for (iso, text) in laws {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
         for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()) && p["done"].as_array().is_some_and(|l| !l.is_empty()), "{iso} could not read: {text}: {p}"); }
     }
-    for _ in 0..months { e.step_month(&[]); }
-    STATES.iter().map(|k| (k.to_string(), figures(&e, d.find_country(k).unwrap()))).collect()
+    let mut month = 0;
+    stops.iter().map(|stop| {
+        while month < *stop { e.step_month(&[]); month += 1; }
+        STATES.iter().map(|k| (k.to_string(), figures(&e, d.find_country(k).unwrap()))).collect()
+    }).collect()
 }
 
 fn place(law: usize, turn: usize) -> &'static str { STATES[(law + turn * 3) % STATES.len()] }
@@ -122,8 +127,21 @@ fn prohibition_cuts_drinking_and_excise_and_feeds_the_underworld() {
     moves("prohibition", "society.health.body.alcohol", -0.08);
     moves("prohibition", "economy.budget.revenue[excise].month", -0.08);
     moves("prohibition", "economy.shadow.laundered", 0.06);
-    moves("prohibition", "core.shadow_economy", 0.01);
     moves("prohibition", "core.trust", -0.005);
+}
+
+#[test]
+fn the_hidden_trade_in_alcohol_builds_up_over_years_after_a_ban() {
+    let states = ["DEU", "TUR"];
+    let key = "core.shadow_economy";
+    let arm = |text: Option<&'static str>| { let (d, laws) = (data(), text.map_or(vec![], |t| states.map(|k| (k, t)).to_vec())); course(ni_server::new_engine(d.clone(), 1, "en"), d, &laws, &[24, 48]) };
+    let [base, calm, with] = std::thread::scope(|p| [None, Some("Declare a new national holiday."), Some("Ban alcohol.")].map(|t| p.spawn(move || arm(t))).map(|h| h.join().unwrap()));
+    for at in states {
+        let [(early, noise), (late, _)] = [0, 1].map(|t| (change(base[t][at][key], with[t][at][key]), change(base[t][at][key], calm[t][at][key])));
+        println!("{at}: hidden trade after a ban on alcohol {:+.2}% at 24 months, placebo {:+.2}%, {:+.2}% at 48 months", early * 100.0, noise * 100.0, late * 100.0);
+        assert!(early > 0.0 && early >= 3.0 * noise.abs(), "{at}: the shadow economy moved by {:+.2}% in 24 months, placebo {:+.2}%", early * 100.0, noise * 100.0);
+        assert!(late >= 0.01, "{at}: the shadow economy moved by {:+.2}% in 48 months, expected at least +1.0%", late * 100.0);
+    }
 }
 
 #[test]
