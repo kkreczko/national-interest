@@ -140,3 +140,27 @@ fn a_danger_is_renewed_in_place_and_a_strike_leaves_a_wound() {
     let hit = w.strike(Strike { edge: sea, hit: 0.5, kind: Peril::Sabotage, by, cause: None }) + w.strike(Strike { edge: sea, hit: 0.5, kind: Peril::Sabotage, by, cause: None });
     assert!((hit - 0.75).abs() < 1e-9 && (w.network.edges[sea as usize].damage - 0.75).abs() < 1e-9 && w.lanes.wounds.len() == 2);
 }
+
+#[test]
+fn every_start_has_the_towns_and_the_farmers_of_its_own_year() {
+    for start in [2000, 2008, 2014, 2022, 2027] {
+        let d = Arc::new(GameData::load_start(&GameData::locate(), start).unwrap());
+        let e = Engine::new(d.clone(), vec![], Box::new(Idle), 1, "en");
+        let (mut off, mut people) = (0.0, 0.0);
+        for c in &d.countries {
+            let own: Vec<_> = d.regions.iter().filter(|r| r.iso3 == c.iso3).collect();
+            let all = own.iter().map(|r| r.population).sum::<f64>().max(1e-9);
+            let town = own.iter().map(|r| r.urban * r.population).sum::<f64>() / all;
+            assert!((town - c.ind("urban")).abs() < 0.03, "{start} {}: the regions make {town:.2} of townspeople, the state {:.2}", c.iso3, c.ind("urban"));
+            let w = e.world.country(d.find_country(&c.iso3).unwrap());
+            let idle = [GroupKind::Students, GroupKind::Retirees, GroupKind::Jobless].map(|g| g.i());
+            let of = |f: &dyn Fn(usize) -> bool| w.regions.iter().flat_map(|r| r.groups.iter().enumerate()).filter(|(i, _)| f(*i)).map(|(_, g)| g.size).sum::<f64>();
+            let farm = of(&|i| i == GroupKind::Farmers.i()) / of(&|i| !idle.contains(&i));
+            off += (farm - c.ind("emp_agr")).abs() * all;
+            people += all;
+            if ["CHN", "IND", "THA", "NPL", "TUR", "POL"].contains(&c.iso3.as_str()) { println!("{start} {}: {:.2} of the working people farm, the record says {:.2}", c.iso3, farm, c.ind("emp_agr")); }
+        }
+        println!("{start}: farmers off the record by {:.3} on average", off / people);
+        assert!(off / people < 0.04, "{start}: farmers off the record by {:.3}", off / people);
+    }
+}
