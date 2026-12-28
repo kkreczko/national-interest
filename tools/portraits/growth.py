@@ -145,11 +145,13 @@ def over_sheet(sheet, r, count, length, steps=9, guides=3500, lift=0.03, wild=0.
     t = np.linspace(-1, 1, steps)
     out = lines[pick] + (at - mids[pick])[:, None]
     normal = sheet.n[g]
+    middle = np.array([0.0, sheet.c[:, 1].max() - 0.9, np.median(sheet.c[:, 2])])
+    normal = normal * np.where((normal * (at - middle) * np.array([1.0, 0.3, 1.0])).sum(1) < 0, -1.0, 1.0)[:, None]
     out = out + normal[:, None] * (r.random(len(at)) ** 1.5 * lift)[:, None, None]
     drift = r.normal(0, lock, (len(mids), 3))[pick]
     out = out + drift[:, None] * (np.abs(t) ** 2)[None, :, None] + r.normal(0, wild, (len(at), 3))[:, None] * t[None, :, None]
     free = r.random(len(at)) < loose
-    out = out + (r.normal(0, 0.09, (len(at), 3)) + normal * 0.05)[:, None] * (free[:, None] * np.clip(t, 0, 1)[None] ** 1.6)[..., None]
+    out = out + (r.normal(0, 0.05, (len(at), 3)) + normal * 0.035)[:, None] * (free[:, None] * np.clip(t, 0, 1)[None] ** 1.6)[..., None]
     return out, t
 
 
@@ -194,11 +196,11 @@ def lashes(rim, c, r, count, length, upper, steps=6):
     root = rim[i] + (rim[i + 1] - rim[i]) * (x - i)[:, None]
     side = np.sign(c[0]) if abs(c[0]) > 1e-6 else 1
     across = np.clip((root[:, 0] - c[0]) * side / (np.ptp(rim[:, 0]) / 2 + 1e-6), -1, 1)
-    out = np.stack([side * (0.15 + 0.75 * across), np.full(count, 0.25 if upper else -0.75), np.full(count, 1.0 if upper else 0.55)], 1)
+    out = np.stack([side * (0.15 + 0.75 * across), np.full(count, -0.18 if upper else -0.75), np.full(count, 1.0 if upper else 0.55)], 1)
     out = unit(out + r.normal(0, 0.12, (count, 3)))
     size = length * r.uniform(0.65, 1.1, count) * (0.75 + 0.35 * np.clip(across, -0.6, 1))
     t = np.linspace(0, 1, steps)
-    rise = np.array([0, 0.75 if upper else -0.15, 0])
+    rise = np.array([0, 0.62 if upper else -0.15, 0])
     return root[:, None] + size[:, None, None] * (out[:, None] * t[None, :, None] + rise * (t ** 2)[None, :, None])
 
 
@@ -231,3 +233,11 @@ def revolve(rows, c, turn, n):
             k = (i + 1) % n
             f.append([j * n + i, (j + 1) * n + i, (j + 1) * n + k, j * n + k])
     return np.array(v) @ turn.T + c, f, np.array(uv), np.array(tone)
+
+
+def kept(sheet, pts, r, loose):
+    top = sheet.p[..., 1].max() + 0.02
+    ok = pts[..., 1].max(1) < top
+    for k in (0, pts.shape[1] // 2, -1):
+        ok &= np.array([sheet.tree.find(p)[2] for p in pts[:, k]]) < sheet.size * 0.6 + 0.030
+    return pts[ok | (r.random(len(pts)) < loose * 0.5) & (pts[..., 1].max(1) < top + 0.05)]

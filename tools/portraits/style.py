@@ -7,6 +7,7 @@ import sys
 
 import cv2
 import numpy as np
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOOK = json.load(open(os.path.join(HERE, "treatments.json")))
@@ -126,6 +127,9 @@ def rendered(path, size):
     b = d["beauty"]
     a = np.clip(b[..., 3:], 0, 1)
     x = np.maximum(b[..., :3], 0) * c["exposure"]
+    skin = d["base"][..., 0] > 0.9
+    if skin.sum() > 500:
+        x = x * np.clip((c["meter"] / np.percentile((x @ LUMA)[skin], 60)) ** c["follow"], 0.7, 1.6)
     x = x + plate(about, (x.shape[1], x.shape[0]), c) * (1 - a)
     x = x + (blur(x, 14 * x.shape[1] / 640) - x) * c["bloom"]
     y = filmic(x)
@@ -191,206 +195,78 @@ def lambert(p):
     return n @ (to / np.linalg.norm(to))
 
 
-def valleys(p):
-    k = p.scale
-    n = p.d["normal"]
-    yaw = np.radians(p.about["yaw"])
-    x = blur(n[..., 0] * float(np.cos(yaw)) + n[..., 1] * float(np.sin(yaw)), 3.4 * k)
-    y = blur(n[..., 2], 3.4 * k)
-    return -(cv2.Sobel(x, cv2.CV_32F, 1, 0, scale=1 / 8) - cv2.Sobel(y, cv2.CV_32F, 0, 1, scale=1 / 8)) * k
+OK_A = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
+OK_B = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
 
 
-def thread(mask, length, width):
-    n, label, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
-    keep = [i for i in range(1, n) if np.hypot(stats[i, cv2.CC_STAT_WIDTH], stats[i, cv2.CC_STAT_HEIGHT]) >= length]
-    m = np.isin(label, keep).astype(np.uint8)
-    thin = np.zeros_like(m)
-    cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
-    for _ in range(40):
-        if not m.any():
-            break
-        e = cv2.erode(m, cross)
-        thin |= m & (1 - cv2.dilate(e, cross))
-        m = e
-    away = cv2.distanceTransform(1 - thin, cv2.DIST_L2, 5) if thin.any() else np.full(mask.shape, 99, np.float32)
-    return np.clip(width / 2 + 0.5 - away, 0, 1)
+def oklab(c):
+    return OK_B @ np.cbrt(OK_A @ linear(np.asarray(c, float)))
 
 
-def palette(p, mask, colors, apart=13):
-    k = p.scale
-    c = srgb(p.d["color"] / np.maximum(p.alpha, 0.05)[..., None])
-    sure = (mask > 0.9).astype(np.float32)
-    if sure.sum() < 500:
-        return c, []
-    lab = cv2.cvtColor(np.clip(within(c, sure, 4 * k), 0, 1), cv2.COLOR_RGB2LAB)
-    data = lab[sure > 0]
-    cv2.setRNGSeed(7)
-    _, _, mid = cv2.kmeans(data[:: max(1, len(data) // 20000)].copy(), colors, None, (3, 40, 0.5), 4, cv2.KMEANS_PP_CENTERS)
-    kept = []
-    for m in mid[np.argsort(mid[:, 0])]:
-        if all(np.linalg.norm(m - q) > apart for q in kept):
-            kept.append(m)
-    area = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * round(13 * k) + 1,) * 2)
-    size = min(2 * round(9 * k) + 1, 255)
-    while True:
-        label = np.linalg.norm(lab[:, :, None] - np.array(kept, np.float32)[None, None], axis=3).argmin(-1).astype(np.uint8)
-        label = cv2.medianBlur(cv2.medianBlur(label, size), size)
-        inside = [(label == i) & (sure > 0) for i in range(len(kept))]
-        wide = [cv2.erode(((label == i) | (sure == 0)).astype(np.uint8), area)[m].mean() if m.sum() > 400 * k * k else 0 for i, m in enumerate(inside)]
-        thin = int(np.argmin(wide))
-        if len(kept) == 1 or wide[thin] > 0.10:
-            break
-        near = min((i for i in range(len(kept)) if i != thin), key=lambda i: np.linalg.norm(kept[i] - kept[thin]))
-        a, b = inside[thin].sum() + 1, inside[near].sum() + 1
-        kept[near] = (kept[near] * b + kept[thin] * a) / (a + b)
-        kept.pop(thin)
-    flat = cv2.cvtColor(np.array(kept, np.float32)[None], cv2.COLOR_LAB2RGB)[0]
-    share = np.stack([blur((label == i).astype(np.float32), 2 * k) for i in range(len(kept))], -1)
-    seams = [m for m in np.moveaxis(share, -1, 0)] if len(kept) > 1 else []
-    share = np.stack([edge(m) for m in np.moveaxis(share, -1, 0)], -1)
-    return (share[..., None] * flat).sum(2) / np.maximum(share.sum(-1), 1e-3)[..., None], seams
+def display(lab):
+    return srgb(np.linalg.inv(OK_A) @ (np.linalg.inv(OK_B) @ lab) ** 3)
 
 
-def irises(p):
-    k = p.scale
-    lum = p.d["color"] @ LUMA
-    n, label, stats, _ = cv2.connectedComponentsWithStats((p.eye > 0.5).astype(np.uint8))
-    found = []
-    for i in sorted(range(1, n), key=lambda i: -stats[i, cv2.CC_STAT_AREA])[:2]:
-        m = (label == i) & (p.raw["eye"] > 0.8)
-        if m.sum() < 60:
-            continue
-        v = lum[m]
-        dark = m & (lum < np.percentile(v, 92) * 0.55)
-        if dark.sum() < 20:
-            continue
-        y, x = np.nonzero(dark)
-        left, right = np.percentile(x, 3), np.percentile(x, 97)
-        found.append(((left + right) / 2, np.median(y), (right - left) / 2))
-    if len(found) == 2:
-        r = sorted(f[2] for f in found)
-        r = min(max(r), r[0] * 1.15)
-        found = [(x, y, r) for x, y, _ in found]
-    return found
+def inks(colour):
+    t = LOOK["sign"]["tint"]
+    lab = oklab(rgb(colour))
+    g = min(max(lab[0], t["least"]), t["most"])
+    shade = g * t["shade"] if g >= t["turn"] else g + t["lift"]
+    level = (g * t["deep"], shade, g, max(g, shade) + (t["bright"] - max(g, shade)) * t["between"], t["bright"])
+    return np.array([display(np.array([l, lab[1] * k, lab[2] * k])) for l, k in zip(level, t["chroma"])], np.float32)
 
 
-def drawn(path, size, ground=True):
-    p = Parts(path)
-    c, k = LOOK["drawing"], p.scale
-    ink, shade = rgb(c["ink"]), np.array(c["shade"], np.float32)
-    light = (p.d["direct"] + p.d["bounce"]) @ LUMA
-    line = np.zeros_like(light)
-    out = np.zeros((*light.shape, 3), np.float32) 
-    skin = p.tone(p.raw["skin"]) ** c["skin_gamma"]
-    side = lambert(p)
-    top = np.percentile(light[p.raw["skin"] > 0.9], 95) if (p.raw["skin"] > 0.9).any() else 1.0
-    dim = shapes(p, (p.skin > 0.6).astype(np.float32), side * 0.75 + 0.25 * np.clip(light / top, 0, 1), 9, 0.42, 9000)
-    pale = float(skin @ LUMA)
-    out = out + skin
-    out = over(out, skin * np.array(c["skin"], np.float32), edge(dim))
-    lips = np.clip(blur(p.d["lips"][..., 0] + p.d["lips"][..., 1], 2.0 * k), 0, 1)
-    red = np.clip(skin * np.array([0.90, 0.68, 0.70] if p.about["male"] < 0.5 else [0.92, 0.80, 0.80]), 0, 1)
-    out = over(out, red * (1 - 0.18 * edge(dim)[..., None]), edge(ease(lips, 0.10, 0.62)) * 0.8)
-    upper, lower = (blur(p.d["lips"][..., i], 2.2 * k) for i in (0, 1))
-    here = ease(cv2.GaussianBlur(np.minimum(upper, lower), (0, 0), 1.5 * k), 0.10, 0.22)
-    line = np.maximum(line, stroke(0.5 + (upper - lower) / np.maximum(upper + lower, 0.05) / 2, c["line"] * k * 0.95) * here)
-    if (p.fuzz > 0.5).any() and p.about["beard"] == "stubble":
-        out = over(out, rgb(LOOK["hair"][p.about["hair_color"]]) * 0.6 + skin * 0.4, edge(p.fuzz) * 0.40)
-    eye = edge(p.eye)
-    white = np.array([0.93, 0.94, 0.95], np.float32) * (0.80 + 0.20 * pale)
-    yy, xx = np.mgrid[0:light.shape[0], 0:light.shape[1]].astype(np.float32)
-    open_ = eye.copy()
-    out = over(out, white, open_)
-    for x, y, r in irises(p):
-        away = np.hypot(xx - x, yy - y)
-        disc = lambda radius, dx=0.0, dy=0.0: np.clip(radius + 0.5 - np.hypot(xx - x - dx, yy - y - dy), 0, 1) * open_
-        out = over(out, ink, disc(r * 1.08))
-        out = over(out, rgb(LOOK["eyes"][p.about["eyes"]]), disc(r * 0.86))
-        out = over(out, ink * 0.6, disc(r * 0.46))
-        out = over(out, np.ones(3, np.float32), disc(max(r * 0.24, 2.2 * k), -r * 0.34, -r * 0.36))
-    m = blur(p.eye, 1.2 * k)
-    rising = ease(-cv2.Sobel(m, cv2.CV_32F, 0, 1, ksize=5), -0.05, 0.4)
-    top = ease(cv2.Sobel(blur(p.eye, 3 * k), cv2.CV_32F, 0, 1, ksize=5), 0.02, 0.10)
-    line = np.maximum(line, stroke(m, c["line"] * k * 1.9) * top)
-    line = np.maximum(line, stroke(m, c["line"] * k * 0.7) * (1 - top) * 0.55)
-    hue = rgb(LOOK["hair"][p.about["hair_color"]])
-    out = over(out, np.minimum(hue * 0.72, 0.62), edge(p.brow))
-    fold = valleys(p)
-    face = (p.raw["skin"] > 0.9).astype(np.float32)
-    calm = (blur(p.eye, 16 * k) < 0.05) & (blur(p.brow, 6 * k) < 0.25)
-    strong = 0.034 if p.about["age"] > 60 else 0.044
-    line = np.maximum(line, thread((fold > strong) & (cv2.erode(face, np.ones((5, 5))) > 0) & calm, 52 * k, c["line"] * k * 0.75) * 0.9)
-    cloth, seams = palette(p, p.raw["cloth"], 4)
-    a = edge(p.cloth)
-    fall = shapes(p, p.raw["cloth"], light, 13, 0.40, 5000)
-    dress = cloth * (1 - edge(fall)[..., None] * (1 - shade))
-    out = out * (1 - a[..., None]) + dress * a[..., None]
-    line = line * (1 - a)
-    for w in seams:
-        line = np.maximum(line, stroke(w, c["line"] * k * 0.8) * (blur(p.raw["cloth"], 5 * k) > 0.96))
-    a = edge(p.hair)
-    if a.any():
-        glow = p.d["beauty"][..., :3] @ LUMA
-        furry = (p.hair > 0.6).astype(np.float32)
-        dark = shapes(p, furry, glow, 16, 0.34, 7000)
-        bright = shapes(p, furry, -glow, 14, 0.26, 5000)
-        tint = over(over(np.zeros_like(out) + hue, hue * shade, edge(dark)), np.minimum(hue * 1.10 + 0.07, 0.97), edge(bright))
-        out = out * (1 - a[..., None]) + tint * a[..., None]
-        line = line * (1 - a)
-    a = edge(p.hat)
-    if a.any():
-        hat, seams = palette(p, p.raw["hat"], 3, 9)
-        dark = shapes(p, p.raw["hat"], light, 11, 0.38, 4000)
-        hat = hat * (1 - edge(dark)[..., None] * (1 - shade))
-        out = out * (1 - a[..., None]) + hat * a[..., None]
-        line = line * (1 - a)
-        for w in seams:
-            line = np.maximum(line, stroke(w, c["line"] * k * 0.8) * (blur(p.raw["hat"], 4 * k) > 0.94))
-        line = np.maximum(line, thread((fold > 0.05) & (p.raw["hat"] > 0.9), 70 * k, c["line"] * k * 0.8))
-        out = over(out, np.array([0.83, 0.66, 0.32], np.float32), edge(p.gold))
-        line = np.maximum(line, stroke(p.gold, c["line"] * k * 0.6))
-    z = np.where(p.alpha > 0.6, np.minimum(p.d["depth"], 40), 40)
-    z = cv2.medianBlur(z.astype(np.float32), 5)
-    rims = np.max([stroke(m, c["line"] * k) for m in (p.hair, p.cloth, p.hat)] + [stroke(m, c["line"] * k) for m in seams], 0)
-    reach = max(1, round(2 * k))
-    jump = cv2.dilate(z, np.ones((2 * reach + 1,) * 2)) - z
-    quiet = (p.hair < 0.4) & (p.eye < 0.05) & (blur(p.raw["glass"], 4 * k) < 0.05) & (p.alpha > 0.95) & (blur(p.raw["lash"], 5 * k) < 0.02) & (blur(rims, 4 * k) < 0.06)
-    line = np.maximum(line, thread((jump > 0.09) & (jump < 20) & quiet, 40 * k, c["line"] * k))
-    for m in (p.hair, p.cloth, p.hat):
-        line = np.maximum(line, stroke(m, c["line"] * k) * (blur(p.solid, 1) > 0.5))
-    g = edge(p.glass)
-    line = np.maximum(line * (1 - g), 0)
-    if g.any():
-        frame = p.tone(p.raw["glass"])
-        out = over(out, np.minimum(frame, 0.35) if frame.mean() < 0.6 else frame, g)
-        line = np.maximum(line, stroke(p.glass, c["line"] * k * 0.55) * (frame.mean() >= 0.6))
-    out = over(np.clip(out, 0, 1), ink, np.clip(line, 0, 1))
-    rim = stroke(p.solid, c["outline"] * k)
-    out = over(out, ink, rim)
-    a = np.maximum(edge(p.solid), rim)
-    if ground:
-        out = over(np.zeros_like(out) + rgb(c["ground"]), 0, a) + out * a[..., None]
-        return np.clip(shrink(out, size), 0, 1)
-    out = shrink(np.dstack([out * a[..., None], a]), size)
-    out[..., :3] /= np.maximum(out[..., 3:], 1e-3)
+def tinted(chart, colour):
+    steps, tone = inks(colour), chart[..., 0]
+    return np.dstack([np.interp(tone, LOOK["sign"]["ramp"], steps[:, i]) for i in range(3)] + [chart[..., 1]]).astype(np.float32)
+
+
+def star(yy, xx, r):
+    a = np.arctan2(xx, -yy)
+    k = np.pi / 5
+    a = np.abs((a + k) % (2 * k) - k)
+    d = np.hypot(xx, yy)
+    inner = 0.45
+    x, y = d * np.sin(a), d * np.cos(a)
+    bx, by = inner * np.sin(k), inner * np.cos(k)
+    return r * (((y - 1) * bx - x * (by - 1)) / np.hypot(bx, by - 1))
+
+
+def chevrons(yy, xx, r):
+    y = yy + 0.12 - np.abs(xx) * 0.75
+    bars = np.minimum(np.abs(y + 0.28), np.abs(y - 0.40)) - 0.21
+    return r * np.maximum(bars, np.abs(xx) - 0.80)
+
+
+def badge(shape, side):
+    n, c, r = 960, 762.0, 190.0
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    away = np.hypot(xx - c, yy - c)
+    glyph = shape((yy - c) / 132, (xx - c) / 132, 132)
+    ground = LOOK["sign"]["ramp"][2]
+    tone = np.where(away < r - 26, 1.0, ground) * 1.0
+    tone = tone + (0.0 - tone) * np.clip(0.5 - glyph, 0, 1)
+    a = np.clip(r - away, 0, 1)
+    out = shrink(np.dstack([tone * a, a]).astype(np.float32), (side, side))
+    out[..., 0] /= np.maximum(out[..., 1], 1e-3)
     return np.clip(out, 0, 1)
+
+
+BADGES = {"star": star, "chevrons": chevrons}
 
 
 def sign(path, size):
     p = Parts(path)
     c, k = LOOK["sign"], p.scale
     h, w = p.alpha.shape
-    ground = rgb(c["grounds"].get(p.about["id"], c["other"]))
-    bright = ground + (1 - ground) * c["light"]
-    dark = ground * c["dark"]
-    steps = np.array([dark, ground * 0.60, ground * 0.45 + bright * 0.55, bright])
-    tone = lambda t: np.array([np.interp(t, c["ramp"], steps[:, i]) for i in range(3)], np.float32)
+    ground = c["ramp"][2]
+    tone = lambda t: np.array([t], np.float32)
     pale = float(p.tone(p.raw["skin"]) @ LUMA)
     level = float(np.interp(pale, c["skin"][0], c["skin"][1]))
     round_ = lambda m, s, least=6000: closed(m, s * k, least * k * k)
-    out = np.zeros((h, w, 3), np.float32) + tone(level)
+    out = np.zeros((h, w, 1), np.float32) + tone(level)
     side = shapes(p, (p.skin > 0.6).astype(np.float32), lambert(p), 17, c["share"], 26000)
-    out = over(out, tone(level * c["shadow"]), edge(side))
+    out = over(out, tone(level * c["shadow"][0] if level > 0.72 else c["shadow"][1]), edge(side))
     if p.about["beard"] == "stubble":
         out = over(out, tone(level * 0.6), edge(p.fuzz) * 0.7)
     seam = np.zeros((h, w), np.float32)
@@ -418,12 +294,13 @@ def sign(path, size):
         if p.about["extra"] in ("cap", "ghutra"):
             lay((apart < shell * 0.62) * hat, c["hat"][1][0] * 0.4, 3)
         lay(p.raw["gold"], 1.0, 2)
-    out = over(out, ground, np.clip(seam, 0, 1))
-    glass = blur(p.raw["glass"], 1.6 * k)
-    glass = cv2.dilate((glass > 0.16).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * round(1.6 * k) + 1,) * 2)).astype(np.float32)
-    out = over(out, dark if level > 0.5 else bright, edge(blur(glass, 1.6 * k)))
+    out = over(out, tone(ground), np.clip(seam, 0, 1))
+    lens = p.d["lips"][..., 2]
+    if p.about["glasses"] and (lens > 0.5).any():
+        rims = closed((lens > 0.5).astype(np.float32), 5 * k, 1500 * k * k)
+        wires = np.maximum(stroke(rims, c["glasses"] * k), edge(blur(cv2.dilate((p.raw["glass"] > 0.35).astype(np.float32), np.ones((3, 3), np.uint8), iterations=max(int(2 * k), 1)), 1.2 * k)))
+        out = over(out, tone(0.0), np.clip(wires, 0, 1))
     solid = edge(round_(p.alpha, 6))
-    rim = stroke(round_(p.alpha, 6), c["line"] * k)
     out = over(np.zeros_like(out) + ground, out, solid)
     top = int(np.nonzero((p.alpha > 0.5).sum(1) > 12 * k)[0][0])
     y, x = np.nonzero(p.raw["eye"] > 0.5)
@@ -435,19 +312,22 @@ def sign(path, size):
     out = cv2.warpAffine(out, m, (960, 960), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     yy, xx = np.mgrid[0:960, 0:960].astype(np.float32)
     away = np.hypot(xx - 479.5, yy - 479.5)
-    out = over(out, ground * 0.72, np.clip(away - 480 + c["ring"], 0, 1))
     a = np.clip(480 - away, 0, 1)
-    out = shrink(np.dstack([out * a[..., None], a]), size)
-    out[..., :3] /= np.maximum(out[..., 3:], 1e-3)
+    out = out.reshape(960, 960)
+    out = shrink(np.dstack([out * a, a]), size)
+    out[..., 0] /= np.maximum(out[..., 1], 1e-3)
     return np.clip(out, 0, 1)
 
 
-TREATMENTS = {"1": ("photo", rendered), "2": ("drawn", drawn), "3": ("drawn", sign)}
+TREATMENTS = {"1": ("photo", rendered), "3": ("drawn", sign)}
 
 
 def work(job):
     path, out, name, size = job
     image = TREATMENTS[name][1](path, size)
+    if image.shape[2] == 2:
+        Image.fromarray((image * 255 + 0.5).astype(np.uint8), "LA").save(out)
+        return
     order = [2, 1, 0] + ([3] if image.shape[2] == 4 else [])
     cv2.imwrite(out, (image[..., order] * 255 + 0.5).astype(np.uint8))
 
@@ -460,6 +340,10 @@ if __name__ == "__main__":
         os.makedirs(os.path.join(out, name), exist_ok=True)
         for path in sorted(glob.glob(os.path.join(renders, TREATMENTS[name][0], "*.npz"))):
             jobs.append((path, os.path.join(out, name, os.path.basename(path)[:-4] + ".png"), name, (320, 320) if name == "3" else (320, 400)))
+    if "3" in names:
+        for name, shape in BADGES.items():
+            os.makedirs(os.path.join(out, "3", "badges"), exist_ok=True)
+            Image.fromarray((badge(shape, LOOK["sign"]["side"]) * 255 + 0.5).astype(np.uint8), "LA").save(os.path.join(out, "3", "badges", name + ".png"))
     with concurrent.futures.ProcessPoolExecutor(int(os.environ.get("NI_WORKERS", 3))) as pool:
         list(pool.map(work, jobs))
     print(len(jobs))
