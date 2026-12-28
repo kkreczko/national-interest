@@ -1,0 +1,10 @@
+{
+ "concept.health_premium": "składka ubezpieczenia zdrowotnego",
+ "concept.health_premium.about": "Ile ubezpieczyciel żąda za rok ochrony jednej dorosłej osoby w wieku produkcyjnym. Składka zależy od kosztów leczenia, kosztów działania ubezpieczycieli i od tego, jak chorzy są kupujący: gdy zdrowi rezygnują, reszta płaci więcej.",
+ "concept.uninsured": "osoby bez ubezpieczenia zdrowotnego",
+ "concept.uninsured.about": "Osoby, których nie chroni ani państwo, ani ubezpieczyciel. Płacą za lekarza same albo odkładają leczenie, a szkody dla zdrowia narastają latami.",
+ "card.premiums_gdp": "składki jako część PKB",
+ "card.claims_gdp": "wypłaty na leczenie jako część PKB",
+ "card.insurer_costs": "część składek na działanie ubezpieczycieli",
+ "card.insurer_months": "rezerwa w miesiącach wypłat"
+}

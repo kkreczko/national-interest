@@ -333,6 +333,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
             else if private <= 0.08 && i.now.provider == Provider::Firms { i.before = Some(i.now); i.now.provider = Provider::State; i.since = date; i.disorder = 0.3; }
         }
         let mut cover = reach(d, &i.now, &x);
+        if d.id == "health" && i.now.funding == Funding::Insurance && i.now.provider != Provider::Nobody && let Some(held) = co.society.insurers.cover() { cover = held.map(|v| v * i.now.scope.min(1.0)); }
         let mut q = quality(co, data, d, &i.now);
         if let (Some(old), Some(until)) = (i.before, i.until) {
             let span = until.months_since(i.since).max(1) as f64;

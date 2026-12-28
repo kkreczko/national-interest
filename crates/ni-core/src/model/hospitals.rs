@@ -147,6 +147,7 @@ pub struct Hospitals {
     pub strikes: u32,
     pub private: f64,
     pub covered: [f64; 10],
+    pub open: f64,
     pub pays: [f64; 10],
     pub care: [f64; 10],
     pub served: [f64; 9],

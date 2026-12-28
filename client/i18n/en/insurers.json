@@ -1,0 +1,13 @@
+{
+ "ui.insurers": "Health insurers",
+ "ui.insurers.price": "Premium for a year",
+ "ui.insurers.without": "Without cover",
+ "ui.insurers.premiums": "Premiums",
+ "ui.insurers.claims": "Paid for treatment",
+ "ui.insurers.balance": "Reserve",
+ "ui.insurers.months": "Reserve, in months",
+ "ui.insurers.head.state": "State",
+ "ui.insurers.head.insured": "Policy",
+ "ui.insurers.head.without": "No cover",
+ "ui.insurers.unpaid": "Insurers cannot pay {n} of the bills for treatment."
+}

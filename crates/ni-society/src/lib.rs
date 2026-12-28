@@ -18,6 +18,7 @@ pub mod plague;
 pub mod prison;
 pub mod roads;
 pub mod schools;
+pub mod insurers;
 pub mod amnesty;
 pub mod remedy;
 pub mod scourge;
@@ -128,6 +129,7 @@ impl System for SocietySystem {
             out.extend(scourge::month(c, ctx, &around, now, gifts[i], &ended));
             let germs = scourge::germs(c);
             out.extend(roads::month(c, ctx, &p, now));
+            insurers::month(c, ctx.data, &p);
             out.extend(hospital::month(c, ctx, &p, now, sky));
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             out.extend(prison::month(c, ctx, &p, now));
@@ -172,7 +174,7 @@ impl System for SocietySystem {
         all.extend(refuge::candidates(w, ctx, actor));
         all
     }
-    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| roads::card(w, ask)).or_else(|| card::card(w, ctx, ask)).or_else(|| figures::card(w, ctx, ask)) }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { amnesty::card(w, ctx.data, ask).or_else(|| hospital::card(w, ctx.data, ask)).or_else(|| roads::card(w, ask)).or_else(|| insurers::card(w, ask)).or_else(|| card::card(w, ctx, ask)).or_else(|| figures::card(w, ctx, ask)) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { opinion::exposure(w, ctx, actor, ops) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
         let c = params["country"].as_str().and_then(|k| ctx.data.find_country(k)).or_else(|| params["country"].as_u64().filter(|i| (*i as usize) < w.countries.len()).map(|i| CountryId(i as u16))).or(v.country);
@@ -183,10 +185,11 @@ impl System for SocietySystem {
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
             ("generations", Some(c)) => Ok(cohorts::overview(w.late(), ctx, w.late().country(c))),
             ("roads", Some(c)) => Ok(roads::view(w.country(c))),
+            ("insurers", Some(c)) => Ok(insurers::view(w, ctx.data, w.country(c))),
             ("hospitals", Some(c)) => Ok(hospital::view(w, ctx.data, w.country(c))),
             ("prisons", Some(c)) => Ok(amnesty::view(w, ctx.data, w.country(c))),
             ("refuge", Some(c)) => Ok(refuge::overview(w, ctx, w.country(c))),
-            ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "hospitals" | "roads" | "refuge", None) => Err("choose a country".into()),
+            ("overview" | "population" | "faith" | "health" | "generations" | "prisons" | "hospitals" | "roads" | "insurers" | "refuge", None) => Err("choose a country".into()),
             _ => return None,
         })
     }
