@@ -3,6 +3,7 @@ extends RefCounted
 
 const LABEL := 138.0
 const VALUE := 84.0
+const STEP := 28.0
 
 static func lead(value: String, words: String, way := 0, good := 0, topic := "") -> Control:
 	var big := Kit.text(value, Look.scale("lead", 48), Look.TEXT, Look.hero)
@@ -21,7 +22,7 @@ static func line(label: String, middle: Control, value := "", topic := "", tone 
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var r := Kit.row([l, Kit.wide(middle)], 12)
 	if value != "":
-		var v := Kit.fixed(Kit.number(value, tone, 18), VALUE)
+		var v := Kit.fixed(Kit.number(value, tone, 18), maxf(VALUE, ceilf(Look.condensed_bold.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, Look.sized(18)).x) + 2.0))
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(v)
 	return Cards.attach(r, topic)
@@ -83,6 +84,45 @@ static func reason(words: String, v: float, tall := 13.0, least := 0.0005) -> Co
 	var said := Kit.para(words, 15)
 	said.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return Kit.row([pad, said], 8)
+
+static func marked(name: String, inner: Control, tall := 26.0, color := Look.TEXT) -> Control:
+	var s := Sign.of(name, tall, color)
+	s.custom_minimum_size.x = maxf(s.custom_minimum_size.x, tall + 6.0)
+	var r := Kit.row([s, Kit.wide(inner)], 10)
+	if inner.has_meta("card"):
+		Cards.attach(r, inner.get_meta("card"))
+	return r
+
+static func share(label: String, v: float, color: Color, topic := "", digits := 0) -> Control:
+	return line(label, ScaleBar.of([[v, color]], 1.0, [], 14.0), I18n.percent(v, digits), topic)
+
+static func cell(s: String, tone := Look.TEXT) -> Control:
+	return Cards.skip(Kit.number(s, tone, 15))
+
+static func level(v: float, color: Color, was := NAN) -> Control:
+	return ScaleBar.of([[v, color]], 1.0, [] if is_nan(was) else [was], 14.0)
+
+static func stepper(inner: Control, less: Control, more: Control) -> Control:
+	var r := Kit.row([Kit.wide(inner)], 8)
+	for b: Control in [less, more]:
+		r.add_child(_square(b) if b is Button else Kit.fixed(Control.new(), STEP))
+	return r
+
+static func _square(b: Button) -> Button:
+	for st: Array in [["normal", Color.TRANSPARENT, Look.TEXT_DIM], ["hover", Look.NIGHT_RULE, Look.TEXT], ["pressed", Look.NIGHT_RULE, Look.TEXT], ["disabled", Color.TRANSPARENT, Look.NIGHT_RULE]]:
+		var box := Look.box(st[1], st[2], 0, 0)
+		box.set_border_width_all(2)
+		b.add_theme_stylebox_override(st[0], box)
+	b.custom_minimum_size = Vector2(STEP, STEP)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+static func top(c: Control) -> Control:
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return c
+
+static func capital(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 static func actions(list: Array) -> Control:
 	return Kit.flow(list, 8)
