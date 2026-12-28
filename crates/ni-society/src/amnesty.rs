@@ -118,7 +118,10 @@ pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
     let heads = c.population() / 1e5;
     Some(match ask.concept {
         "prisoners" => Card::of(x.total()).fact("#card.inmates", x.total() * heads, "people", "").fact("#card.rate_start", x.at("total"), "number", "").fact("#card.entered_year", x.entered * heads * 12.0, "people", "").fact("#card.left_year", x.left * heads * 12.0, "people", "").parts((0..5).map(|k| CardPart::new(format!("#freed.{}", HELD[k]), x.cause(k)))),
+        "inmates" => Card::of(x.total() * heads).fact("#concept.prisoners", x.total(), "number", "prisoners").fact("#card.entered_year", x.entered * heads * 12.0, "people", "").fact("#card.left_year", x.left * heads * 12.0, "people", ""),
+        "prison_places" => Card::of(x.room * heads).fact("#concept.inmates", x.total() * heads, "people", "inmates").fact("#concept.prison_crowding", x.crowd(), "percent0", "prison_crowding"),
         "prison_crowding" => Card::of(x.crowd()).fact("#card.places", x.room * heads, "people", "").fact("#card.crowding_start", x.at("crowd"), "percent0", "").fact("#card.riots", x.riots as f64, "number", "").fact("#card.strain", x.strain.min(1.0), "percent0", ""),
+        "prison_bill" => Card::of(x.due).fact("#concept.prison_cost", x.due / c.econ.m.gdp.max(1e-9), "rate", "prison_cost"),
         "prison_cost" => Card::of(x.due / c.econ.m.gdp.max(1e-9)).fact("#card.cost_inmate", x.cost(r) * 1e5 / x.total().max(1e-9), "number1", "").fact("#card.prison_staff", x.crew * heads, "people", "").fact("#card.cost_staff", r.staff_pay * x.crew * 1e-5 / x.cost(r).max(1e-12), "percent0", "").fact("#card.cost_extra", x.extra, "rate", ""),
         "prison_term" => Card::of(x.held[..4].iter().sum::<f64>() / x.left.max(1e-9)).fact("#card.term_violent", x.term[0], "months", "").fact("#card.term_other", x.term[1], "months", "").fact("#card.remand", x.stay, "months", "").fact("#card.backlog", x.backlog(), "months", ""),
         "court_backlog" => Card::of(x.backlog()).fact("#card.backlog_start", x.at("backlog"), "months", ""),

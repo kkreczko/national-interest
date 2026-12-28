@@ -40,6 +40,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             card.fact("#card.young_burden", part(0, 15) / work, "percent0", "").fact("#card.men_army", f.aged(18, 27, now)[0], "people", "")
         }
         "population" => Card::of(people).fact("#concept.births", c.regions.iter().map(|r| r.pop.births_y).sum(), "people", "births").fact("#concept.deaths", c.regions.iter().map(|r| r.pop.deaths_y).sum(), "people", "deaths").fact("#concept.net_migration", c.society.migration, "people", "net_migration"),
+        "life_men" | "life_women" => Card::of(folk::life_of(&c.society.folk, usize::from(ask.concept == "life_women"))).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy"),
         "births" => Card::of(c.regions.iter().map(|r| r.pop.births_y).sum()).fact("#concept.births_per_woman", c.society.folk.period, "number2", "births_per_woman"),
         "deaths" => Card::of(c.regions.iter().map(|r| r.pop.deaths_y).sum()).fact("#concept.life_expectancy", b.life, "number1", "life_expectancy").parts((0..9).map(|q| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), b.dead[q]).topic(format!("death_cause.{}", CAUSES[q])).unit("people"))),
         "school_age" => Card::of(c.society.folk.aged(6, 19, c.society.folk.passed(w.date)).iter().sum()),
