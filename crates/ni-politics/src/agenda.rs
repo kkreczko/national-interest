@@ -36,7 +36,7 @@ fn defence(data: &GameData, w: &World, c: CountryId) -> Option<(LawOp, f64)> {
 #[derive(Clone, Debug)]
 pub struct Idea { pub ops: Vec<LawOp>, pub score: f64, pub issue: Option<String>, pub weight: f64, pub ideology: f64, pub policy: PolicyId }
 
-fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
+pub(crate) fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
     let d = &data.policies[p.i()];
     let old = c.enacted(data, p);
     let mut value = (old + by * laws::span(d)).clamp(d.min, d.max);
@@ -274,6 +274,8 @@ fn goals(w: &World, data: &GameData, c: CountryId, idea: &Idea) -> BTreeMap<Stri
         add("survival", joy * if co.politics.regime.democratic() { 2.0 } else { 1.0 });
         add("stability", -reform::chaos(&part) * 0.8);
     }
+    let weaker = crate::grip::erodes(data, co, &idea.ops);
+    if weaker > 0.0 && co.politics.regime.democratic() { add("survival", weaker * crate::grip::book(data).weights.worth * crate::grip::stake(w, data, c).value); }
     for (p, _, _, d) in laws::changes(co, data, &idea.ops) {
         match data.policies[p.i()].id.as_str() {
             "spend_infrastructure" | "spend_research" | "spend_education" | "engineering_focus" | "vocational_focus" | "subsidy_hightech" => add("growth", d * 0.5),
@@ -330,6 +332,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             }
             list.extend(own);
         }
+        list.extend(crate::grip::idea(w, data, c, &government::lead_views(p), Some(l)));
         for idea in list {
             let decree = laws::decree_cost(co, data, date, &idea.ops);
             let exposures = if co.full() && decree.is_none() { ctx.exposure(w, c, &idea.ops) } else { vec![] };
@@ -340,8 +343,8 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             value.values_mut().for_each(|x| *x *= chance);
             *value.entry("survival".into()).or_insert(0.0) += hurt * 0.8 - decree.unwrap_or(0.0) * 6.0 - (1.0 - chance) * 0.15;
             let name = title(w, data, &idea.ops);
-            let key = match idea.issue.as_deref() { Some("pledge") => "why.ai.pledge", Some(_) => "why.ai.issue", None => "why.ai.belief" };
-            let a = args! {"title" => name.clone(), "issue" => idea.issue.as_ref().filter(|x| *x != "pledge").map_or(String::new(), |x| format!("#{x}"))};
+            let key = match idea.issue.as_deref() { Some("pledge") => "why.ai.pledge", Some("grip") => "why.ai.grip", Some(_) => "why.ai.issue", None => "why.ai.belief" };
+            let a = args! {"title" => name.clone(), "issue" => idea.issue.as_ref().filter(|x| *x != "pledge" && *x != "grip").map_or(String::new(), |x| format!("#{x}"))};
             out.push(Candidate { action: if decree.is_some() { "politics.decree" } else { "politics.bill" }.into(), params: json!({"title": name, "text": "", "ops": idea.ops}), value, key: key.into(), args: a });
         }
     }

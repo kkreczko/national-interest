@@ -66,6 +66,16 @@ pub fn relations(p: &mut Politics) {
     }
 }
 
+fn garrison(d: &GameData, c: CountryId, r: Regime) -> ([f64; 4], [f64; 4]) {
+    let (mut mood, mut power) = pillars(r);
+    if !r.democratic() { return (mood, power); }
+    let g = &crate::grip::book(d).coup;
+    let i = |k: &str| d.countries[c.i()].ind(k);
+    let weak = ((g.firm - i("gov_eff") - i("stability")) / g.firm).max(0.0);
+    power[0] = (power[0] + g.garrison * weak).min(0.85);
+    mood[0] = (mood[0] - g.distance * weak).max(0.35);
+    (mood, power)
+}
 fn pillars(r: Regime) -> ([f64; 4], [f64; 4]) {
     match r {
         x if x.democratic() => ([0.68, 0.64, 0.62, 0.58], [0.3, 0.35, 0.55, 0.35]),
@@ -87,7 +97,7 @@ fn full(c: &mut Country, data: &GameData, r: Raw, start: Date) {
     p.next_election = r.next_election.as_deref().and_then(date);
     p.emergency = r.emergency.as_deref().and_then(date);
     p.fourth = r.fourth;
-    (p.pillars, p.pillar_power) = pillars(r.regime);
+    (p.pillars, p.pillar_power) = garrison(data, c.id, r.regime);
     if let Some(x) = r.pillars { p.pillars = x; }
     if let Some(x) = r.pillar_power { p.pillar_power = x; }
     let find = |s: &str| r.parties.iter().position(|q| q.short == s).map(|i| i as u8);
@@ -112,7 +122,7 @@ fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
     let power = raw.map_or(0.5, |r| r.power).clamp(0.2, 0.96);
     let p = &mut c.politics;
     p.regime = regime;
-    (p.pillars, p.pillar_power) = pillars(regime);
+    (p.pillars, p.pillar_power) = garrison(ctx.data, c.id, regime);
     p.fourth = if matches!(regime, Regime::Theocracy | Regime::AbsoluteMonarchy) || v[1] > 0.55 { "clergy" } else { "apparatus" }.into();
     p.chamber = Chamber { name_pl: ctx.data.text("pl", "chamber.parliament").into(), name_en: ctx.data.text("en", "chamber.parliament").into(), voting: Voting::Mixed, threshold: 0.04, constitutional: 0.667 };
     p.term_months = raw.map_or(60, |r| r.term_months.max(36));

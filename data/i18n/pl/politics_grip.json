@@ -1,0 +1,10 @@
+{
+ "cause.grip": "Wolne wybory podkopane krok po kroku ({country})",
+ "event.politics.democracy_ends.body": "Wybory nadal się odbywają, ale {leader} niemal nie może ich już przegrać. Kroki, które do tego doprowadziły: {steps}.",
+ "event.politics.democracy_ends.title": "{country}: głosowanie już nie rozstrzyga",
+ "law.title.grip": "Ustrój bez wolnych wyborów",
+ "why.ai.grip": "{title}: słabsza kontrola nad rządem",
+ "why.coup.street": "tłumy na ulicach",
+ "why.legitimacy.coup_failed": "Nieudany zamach stanu",
+ "why.vote.checks": "rząd bez hamulców przestaje ich potrzebować"
+}
