@@ -203,3 +203,31 @@ fn a_purged_bench_loses_skill_that_is_not_counted_as_money() {
     months(&mut e, 6);
     assert!(c(&e, "ITA").bureaus.bench < -0.05);
 }
+
+#[test]
+fn the_bodies_are_known_before_the_first_month() {
+    let mut e = engine(1);
+    let ask = |e: &Engine, k: CountryId| e.query(Viewer { country: Some(k), omniscient: false }, "state.bodies", &json!({"country": k.0})).unwrap();
+    let ids: Vec<CountryId> = e.world.country_ids().into_iter().filter(|k| e.world.country(*k).alive()).collect();
+    let before: Vec<Value> = ids.iter().map(|k| ask(&e, *k)).collect();
+    assert!(e.world.countries.iter().all(|x| !x.bureaus.staffed));
+    months(&mut e, 1);
+    let near = |a: &Value, b: &Value, part: f64, least: f64, what: &str| { let (a, b) = (a.as_f64().unwrap(), b.as_f64().unwrap()); assert!((a - b).abs() <= part * b.abs() + least, "{what}: {a} before the first month and {b} after it"); };
+    for (k, old) in ids.iter().zip(&before) {
+        let new = ask(&e, *k);
+        let iso = &e.world.country(*k).iso3;
+        for f in ["officials", "pay", "pay_expected"] { assert!(old[f].as_f64().unwrap() > 0.0, "{iso} {f}"); near(&old[f], &new[f], 0.03, 1.0 * f64::from(f == "officials"), &format!("{iso} {f}")); }
+        near(&old["graft"], &new["graft"], 0.03, 2e-5, &format!("{iso} graft"));
+        for i in 0..2 { near(&old["tax_gap"][i], &new["tax_gap"][i], 0.03, 0.002, &format!("{iso} tax_gap")); }
+        for (a, b) in old["desks"].as_array().unwrap().iter().zip(new["desks"].as_array().unwrap()).take(6) {
+            let at = |f: &str| format!("{iso} {} {f}", a["id"]);
+            for f in ["staff", "left", "hired"] { near(&a[f], &b[f], 0.05, 2.0, &at(f)); }
+            for f in ["work", "able", "empty"] { near(&a[f], &b[f], 0.02, 0.01, &at(f)); }
+            near(&a["taken"], &b["taken"], 0.03, 2e-5, &at("taken"));
+        }
+    }
+    let poland = &before[ids.iter().position(|k| *k == id("POL")).unwrap()];
+    println!("Poland before the first month: {} officials, pay {}, taken {}, tax gap {}, police {}", poland["officials"], poland["pay"], poland["graft"], poland["tax_gap"], poland["desks"][0]);
+    months(&mut e, 11);
+    println!("fingerprint after a year {:016x}", e.fingerprint());
+}
