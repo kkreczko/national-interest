@@ -16,6 +16,13 @@ func _ready() -> void:
 	Game.defs_ready.connect(_run)
 	Net.start_local()
 
+func _settled() -> void:
+	for i in 900:
+		await get_tree().process_frame
+		var open := get_tree().root.find_children("*", "PanelBase", true, false).filter(func(p: PanelBase) -> bool: return p.is_visible_in_tree())
+		if i > 4 and open.all(func(p: PanelBase) -> bool: return p.body.get_child_count() > 0 and not p.body.get_children().any(func(c: Node) -> bool: return c.has_meta("old"))):
+			return
+
 func _shot(name: String, wait := 1.2) -> void:
 	await get_tree().create_timer(float(OS.get_environment("NI_WAIT")) if OS.has_environment("NI_WAIT") else wait).timeout
 	await RenderingServer.frame_post_draw
@@ -237,6 +244,7 @@ func _run() -> void:
 			await get_tree().process_frame
 		if parts[0] != "-":
 			Game.open_panel.emit(parts[0], a)
+			await _settled()
 		if said != "":
 			await get_tree().create_timer(1.5).timeout
 			for t: Talk in get_tree().root.find_children("*", "Talk", true, false):
