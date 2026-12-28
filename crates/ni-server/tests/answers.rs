@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{barter, demands, menace, reprisal};
+use ni_nations::{barter, demands, guard, menace, reprisal};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -181,4 +181,14 @@ fn a_player_hit_by_a_tariff_is_asked_what_to_do() {
     }
     months(&mut e, 1);
     assert!(e.world.diplomacy.grudges.iter().any(|g| g.on == id("CAN") && g.answer.is_empty()), "nobody answers for the player");
+}
+
+#[test]
+fn a_neighbour_that_arms_is_answered_and_a_distant_state_is_not() {
+    let run = |k: f64| { let mut e = engine(7); months(&mut e, 2); if k != 1.0 { e.execute(act("IND", "god.army", json!({"target": "IND", "factor": k}))).unwrap(); } months(&mut e, 3); e };
+    let (calm, armed) = (run(1.0), run(3.0));
+    let want = |e: &Engine, c: &str| { let g = &e.world.diplomacy.guards[id(c).i()]; g.want / g.usual };
+    assert!(want(&armed, "PAK") > want(&calm, "PAK") + 0.01, "{} {}", want(&armed, "PAK"), want(&calm, "PAK"));
+    for far in ["BRA", "NOR", "ZAF"] { assert!((want(&armed, far) - want(&calm, far)).abs() < 0.01, "{far}"); }
+    assert!(guard::chance(&armed.world, guard::rules(&data()), id("PAK")) < 0.5);
 }

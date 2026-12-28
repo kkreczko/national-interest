@@ -249,8 +249,8 @@ What a war does at home, read by `home_rules` in `ni-core/src/model/homefront.rs
 ### `generations.json`
 `kinds.<kind>`: how an experience from youth shifts views (`views`, four axes), `trust`, `protest` and `practice` — **estimates**. `past.<ISO>`: a list of `{from, to, kind, weight, pl, en, about?}`, that is what the state lived through in the given years; `about` is the ISO of the state tied to the experience (occupier, invader, ally). The code assigns the experience to the cohorts that were 15–25 at the time and skips entries after the start year. The choice and weights of the events of the 20th and 21st centuries are **the author's estimates from general knowledge of world history**; dates are sometimes rounded to whole years.
 
-## `data/nations/menace.json`, `demands.json`, `reprisal.json`
-Choices of governments towards each other: the threat, the worth of a demand, the answer to a trade barrier. Every number has its mark in `sources`. The formulas are in `docs/PROTOCOL.md` under "Threat, demands, answers in trade".
+## `data/nations/menace.json`, `demands.json`, `reprisal.json`, `guard.json`
+Choices of governments towards each other: the threat, the worth of a demand, the answer to a trade barrier, the response of defence spending. Every number has its mark in `sources`. The formulas are in `docs/PROTOCOL.md` under "Threat, demands, answers in trade, arms races".
 
 ## `data/nations/orgs.json`
 

@@ -71,7 +71,11 @@ pub struct Diplomacy {
     #[serde(default)] pub grudges: Vec<Grudge>,
     #[serde(default)] pub customs: Vec<f64>,
     #[serde(default)] pub scanned: Option<Date>,
+    #[serde(default)] pub guards: Vec<Guard>,
 }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Guard { pub usual: f64, pub want: f64, pub danger: f64, pub before: f64, pub share: f64, pub last: f64, pub foe: Option<CountryId> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Grudge { pub id: u32, pub by: CountryId, pub on: CountryId, pub since: Date, pub until: Option<Date>, pub kind: String, pub rate: f64, pub hit: f64, pub harm: f64, pub aimed: f64, pub grave: bool, pub reply: bool, pub ops: Vec<LawOp>, pub base: f64, pub answer: String, pub answered: Option<Date>, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]

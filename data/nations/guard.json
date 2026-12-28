@@ -1,0 +1,22 @@
+{
+ "sources": {
+  "clash": "fitted: yearly chance of a deadly dispute between two states for one point of threat; 6.2 pairs a year in 2000-2014 in the MID 4.03 record against the threats of the 2000 start, only the count is used",
+  "answer": "read: a rise of one percentage point in the chance of a deadly dispute raises military spending by 3 percent, Nordhaus, Oneal and Russett 2012, https://doi.org/10.1017/s0020818312000173",
+  "race": "read: elasticity of the military burden to the military spending of the states around (0.12, t = 4.2, 103 states, 1988-2003), Dunne, Perlo-Freeman and Smith 2009, table 1, https://eprints.bbk.ac.uk/id/eprint/9705/1/0901.pdf",
+  "habit": "estimate: months in which a level of spending that lasts becomes the usual one",
+  "eager": "estimate: the gap between the spending wanted and the spending in force, as a logarithm, at which half of the attention of a government is on it",
+  "step": "estimate: the largest change of defence spending in one law, as a share of what is spent",
+  "least": "estimate: the smallest change of the share of GDP worth a law",
+  "notable": "estimate: growth of the share of defence in a year that makes news",
+  "news": "estimate: weight with which the newspaper picks this news: the base and the part that grows with the threat"
+ },
+ "clash": 0.157,
+ "answer": 3.0,
+ "race": 0.12,
+ "habit": 120.0,
+ "eager": 0.15,
+ "step": 0.25,
+ "least": 0.0005,
+ "notable": 0.05,
+ "news": [30.0, 40.0]
+}
