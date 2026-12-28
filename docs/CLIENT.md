@@ -105,7 +105,6 @@ The threat column in Foreign affairs opens the card `threat_from/<number of the 
 ## Private ledger and skins
 
 - `ui/panels/society.gd`, tab `hospitals`: occupancy, waiting, avoidable deaths, staff and where doctors go, regions with a button to build a hospital, and who is left without care, all from one answer of `society.hospitals`. Texts: `i18n/{pl,en}/hospitals.json`.
-- `ui/panels/cabinet.gd`, tab `offices`: corruption of each body of the state, what moves it, a button for an inquiry and the affairs that came to light, all from one answer of `state.bodies`. Texts: `i18n/{pl,en}/offices.json`.
 - `ui/panels/cabinet.gd`, tab `offices`: effectiveness, staff and corruption of each body of the state, what moves them, buttons for dismissals, new directors and a pay freeze, a button for an inquiry and the affairs that came to light, all from one answer of `state.bodies`. Texts: `i18n/{pl,en}/offices.json`.
 - `ui/panels/economy.gd`, tab `logistics`, `_works()`: upkeep done, backlog, freight cost, hours without power, condition of the five works now, at the start and in five years, and the last breakdowns, all from `economy.upkeep`. Texts: `i18n/{pl,en}/works.json`.
 - `ui/panels/interest.gd`: tabs for the fortune, offers, deals, exposure and purchases, all from one answer of `people.purse`. Texts: `i18n/{pl,en}/interest.json`, errors: `i18n/errors/interest.json`.
