@@ -25,7 +25,7 @@ func _draw_all() -> void:
 	_switch("screen.calm", "calm")
 	_note(Kit.t("screen.calm.about"))
 	add_child(Kit.heading(Kit.t("screen.interface")))
-	_choice(Kit.t("screen.scale"), Screen.SCALES.map(func(k: float) -> String: return I18n.percent(k, 0)), maxi(Screen.SCALES.find(Screen.scale), 0), func(i: int) -> void: Screen.keep("scale", Screen.SCALES[i]))
+	_choice(Kit.t("screen.scale"), Screen.scales.map(func(k: float) -> String: return I18n.percent(k, 0) if Screen.scales == Screen.SCALES else Kit.t("shell.scale.%d" % Screen.scales.find(k))), maxi(Screen.scales.find(Screen.scale), 0), func(i: int) -> void: Screen.keep("scale", Screen.scales[i]))
 	_words("screen.width", Screen.WIDTHS, "width")
 	_note(Kit.t("screen.width.about"))
 	_words("screen.panels", Screen.PANELS, "panels")
