@@ -114,7 +114,7 @@ func _pillars() -> void:
 	add(Kit.flow([Kit.stat(Kit.t("metric.coup_risk"), I18n.percent(g.coup_risk, 1), Look.score(-g.coup_risk * 6), "", "coup_risk"), Kit.stat(Kit.t("ui.revolt"), I18n.percent(g.revolt, 0), Look.score(-g.revolt * 2), "", "revolt")], 28))
 	if g.plot != null:
 		add(Cards.attach(Kit.card(Kit.para(Kit.t("ui.plot", {"who": Kit.t("pillar." + g.plot.pillar), "date": I18n.date(int(g.plot.since)), "known": I18n.percent(g.plot.known, 0)}), 16, Look.RED)), "plot"))
-	add(Cards.attach(Kit.reasons(g.coup_parts), "coup_risk"))
+	add(Cards.attach(Kit.reasons(g.coup_parts, 1.0, "", true), "coup_risk"))
 	section(Kit.t("ui.pillars"))
 	for p in g.pillars:
 		var c := Kit.col(6)

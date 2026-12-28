@@ -80,7 +80,7 @@ func _forces() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.military.ammo"), Kit.t("ui.military.months", {"n": I18n.num(d.ammo, 1)}), Look.RED if d.ammo < 0.4 else Look.TEXT, Kit.t("ui.military.ammo_tip"), "ammunition"),
 		Kit.stat(Kit.t("ui.military.ammo_made"), "+" + I18n.percent(d.ammo_made, 1), Look.TEXT, "", "ammunition_made"),
-		Kit.stat(Kit.t("ui.military.ammo_used"), "-" + I18n.percent(use, 1), Look.RED if use > d.ammo_made else Look.TEXT, "", "ammunition_used"),
+		Kit.stat(Kit.t("ui.military.ammo_used"), ("-" if use >= 0.0005 else "") + I18n.percent(use, 1), Look.RED if use > d.ammo_made else Look.TEXT, "", "ammunition_used"),
 	], 26))
 	add(Kit.meter(Kit.t("ui.military.fuel"), d.fuel, Look.AMBER, "", "army_fuel"))
 	_arms(o)
@@ -369,7 +369,7 @@ func _occupation() -> void:
 			c.add_child(Kit.meter(Kit.t("ui.military.collaboration"), o.collaboration, Look.BLUE, "", "occupation_help"))
 		if o.has("garrison"):
 			c.add_child(Kit.flow([Kit.stat(Kit.t("ui.military.garrison"), _men(o.garrison), Look.RED if o.garrison < o.wanted * 0.5 else Look.TEXT, "", "occupation_garrison"), Kit.stat(Kit.t("ui.military.wanted"), _men(o.wanted), Look.TEXT, "", "occupation_garrison")], 26))
-			c.add_child(Kit.reasons(o.why, 1.0, "occupation_reason"))
+			c.add_child(Kit.reasons(o.why, 1.0, "occupation_reason", true))
 			if Game.can_act() and int(o.by) == Game.me():
 				var tools := Kit.flow([], 6)
 				for x in ["mild", "firm", "harsh"]:
@@ -610,7 +610,7 @@ func _ladder(l: Dictionary, rungs: Array) -> void:
 		c.add_child(line)
 	if l.why != null and not l.why.is_empty():
 		c.add_child(Cards.attach(Kit.dim(Kit.t("ui.military.pressure", {"n": I18n.num(l.pressure, 2)})), "nuclear_step"))
-		c.add_child(Kit.reasons(l.why, 1.0, "nuclear_step"))
+		c.add_child(Kit.reasons(l.why, 1.0, "nuclear_step", true))
 	if Game.can_act() and int(l.who) == Game.me() and int(l.step) > 0:
 		c.add_child(Kit.flow([Panels.act("military.deescalate", {"country": int(l.foe)})]))
 	add(Kit.card(c))

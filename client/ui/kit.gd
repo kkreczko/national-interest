@@ -203,22 +203,22 @@ static func meter(label: String, value: float, color := Look.BLUE, tip := "", to
 	Cards.attach(r, topic, subject)
 	return r
 
-static func signed_bar(value: float, width := 110) -> Control:
+static func signed_bar(value: float, width := 110, harm := false) -> Control:
 	var b := Bar.new()
 	b.signed = true
 	b.value = value
-	b.color = Look.GREEN if value >= 0 else Look.RED
+	b.color = Look.GREEN if (value >= 0) != harm else Look.RED
 	b.custom_minimum_size = Vector2(width, 8)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
-static func reasons(list: Array, scale := 1.0, topic := "") -> Control:
+static func reasons(list: Array, scale := 1.0, topic := "", harm := false) -> Control:
 	var c := col(4)
 	for x in list:
 		if absf(float(x.value)) < 0.0005:
 			continue
 		var l := para(str(x.text), 15)
-		c.add_child(told([l, signed_bar(float(x.value) * scale), fixed(number(signed(float(x.value)), Look.score(signf(x.value))), 48)], topic.replace("{}", str(x.get("key", "")).trim_prefix("why."))))
+		c.add_child(told([l, signed_bar(float(x.value) * scale, 110, harm), fixed(number(signed(float(x.value)), Look.score(-signf(x.value) if harm else signf(x.value))), 48)], topic.replace("{}", str(x.get("key", "")).trim_prefix("why."))))
 	return c
 
 static func signed(x: float, percent := true) -> String:
