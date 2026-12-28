@@ -55,7 +55,7 @@ static func _held(list: Array) -> float:
 	return s
 
 static func _reason(x: Dictionary) -> Control:
-	return Kit.told([Kit.wide(Kit.text(x.text, 15)), Kit.signed_bar(clampf(float(x.value) / 2.0, -1.0, 1.0)), Kit.fixed(Kit.number(Kit.signed(float(x.value) * 10.0, false), Look.TEXT_DIM, 14), 52)], "rebel_risk")
+	return Kit.told([Kit.wide(Kit.text(x.text, 15)), Kit.signed_bar(clampf(float(x.value) / 2.0, -1.0, 1.0), 110, true), Kit.fixed(Kit.number(Kit.signed(float(x.value) * 10.0, false), Look.TEXT_DIM, 14), 52)], "rebel_risk")
 
 static func _stance(s: Dictionary) -> Control:
 	var c := Kit.col(4)
