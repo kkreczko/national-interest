@@ -52,8 +52,6 @@
   "shell.population.year": "Bilans roku",
   "shell.population.births": "Urodzenia",
   "shell.population.deaths": "Zgony",
-  "shell.population.came": "Przyjazdy",
-  "shell.population.left": "Wyjazdy",
   "shell.population.ages": "Wiek i wykształcenie",
   "shell.population.figure": "Mężczyźni po lewej, kobiety po prawej. Jedna postać to {n}. Na jasnym polu przedział, w którym leży mediana wieku: {median}.",
   "shell.school.0": "podstawowe",
@@ -163,5 +161,6 @@
   "shell.head.cabinet/pledges": "złożone",
   "shell.head.law/parties": "w kraju",
   "shell.head.law/bills": "w parlamencie",
-  "shell.head.law/laws": "obowiązują"
+  "shell.head.law/laws": "obowiązują",
+  "shell.population.net": "Saldo migracji"
 }
