@@ -422,6 +422,7 @@ func _hospitals() -> void:
 		rows.append([Kit.entity("region:%d" % int(x.id), str(x.name)), cell.call(one.call(x.beds), Look.TEXT), cell.call(_pct(x.load), Look.score(4.0 * (0.95 - float(x.load)))), cell.call(one.call(x.wait), Look.TEXT), cell.call(Kit.t("ui.hospitals.min", {"n": I18n.num(float(x.minutes), 0)}), Look.TEXT), cell.call(I18n.num(float(x.avoidable_per_100k), 0), Look.TEXT), Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build")) if Game.can_act() else Kit.text("")])
 	add(Kit.table([Kit.t("ui.hospitals.head.region"), Kit.t("ui.hospitals.head.beds"), Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), Kit.t("ui.hospitals.head.lost"), ""], rows, [1.5, 0.7, 0.8, 0.8, 0.8, 1.0, 1.1], ["", "hospital_beds", "hospital_load", "hospital_wait", "rescue_minutes", "avoidable_deaths", ""]))
 	await _roads()
+	await _insurers()
 	section(Kit.t("ui.hospitals.access"))
 	add(Kit.dim(Kit.t("ui.hospitals.access.about"), 14))
 	var folk: Array = []
@@ -445,6 +446,26 @@ func _roads() -> void:
 	add(Cards.skip(Kit.dim(Kit.t("ui.roads.about"), 14)))
 	for x in s.parts:
 		add(Cards.skip(Kit.row([Kit.wide(Kit.text(Kit.t("road_risk." + str(x.risk)), 15)), Kit.signed_bar(clampf(-float(x.change), -1.0, 1.0)), Kit.fixed(Kit.number(I18n.percent(float(x.change), 0), Look.score(-3.0 * float(x.change)), 14), 60)])))
+
+func _insurers() -> void:
+	var s: Variant = await get_data("society.insurers")
+	if s == null:
+		return
+	section(Kit.t("ui.insurers"))
+	add(Kit.flow([
+		Kit.stat(Kit.t("ui.insurers.price"), I18n.local(float(s.price)), Look.TEXT, "", "health_premium"),
+		Kit.stat(Kit.t("ui.insurers.without"), _pct(s.without, 1), Look.score(-5.0 * float(s.without)), "", "uninsured"),
+		Cards.skip(Kit.stat(Kit.t("ui.insurers.premiums"), I18n.local(float(s.premiums) * 1e9))),
+		Cards.skip(Kit.stat(Kit.t("ui.insurers.claims"), I18n.local(float(s.claims) * 1e9))),
+		Cards.skip(Kit.stat(Kit.t("ui.insurers.balance"), I18n.local(float(s.balance) * 1e9))),
+		Cards.skip(Kit.stat(Kit.t("ui.insurers.months"), I18n.num(float(s.months), 1))),
+	], 26))
+	if float(s.unpaid) > 0.01:
+		add(Cards.skip(Kit.para(Kit.t("ui.insurers.unpaid", {"n": _pct(s.unpaid)}), 15, Look.RED)))
+	var rows: Array = []
+	for x in s.groups:
+		rows.append([Cards.skip(Kit.text(str(x.name), 15)), Kit.text(_pct(x.state), 15), Kit.text(_pct(x.insured), 15), Kit.text(_pct(x.without), 15)])
+	add(Kit.table(["", Kit.t("ui.insurers.head.state"), Kit.t("ui.insurers.head.insured"), Kit.t("ui.insurers.head.without")], rows, [1.6, 0.8, 0.8, 0.9], ["", "uninsured", "uninsured", "uninsured"]))
 
 func _justice() -> void:
 	var now := serial()

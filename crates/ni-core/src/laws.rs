@@ -1,4 +1,4 @@
-use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World, prison_rules}, statute};
+use crate::{args, data::GameData, ids::*, model::{Access, Bar, BorderOrder, Country, Date, Event, FREED, Funding, LifeStatus, Ownership, Penalty, Phase, Provider, Regime, Rule, World, insurer_rules, prison_rules}, statute};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -82,8 +82,17 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
             LawOp::Amnesty { who, share, months } => { if !FREED.contains(&who.as_str()) { return Err(format!("unknown group of prisoners {who}")); } *share = finite(*share, 0.0, 1.0)?; *months = (*months).clamp(0, 480); }
         }
         Ok(op)
-    }).collect::<Result<_, String>>()?;
-    Ok(statute::expand(co, data, ops))
+    }).collect::<Result<Vec<LawOp>, String>>()?;
+    Ok(statute::expand(co, data, handover(co, data, ops)))
+}
+fn handover(co: &Country, data: &GameData, mut ops: Vec<LawOp>) -> Vec<LawOp> {
+    for op in &mut ops {
+        let LawOp::Institution { institution, months, .. } = &*op else { continue };
+        let Some(old) = co.institutions.list.get(institution).filter(|_| institution == "health" && *months == 0).map(|i| i.now) else { continue };
+        let market = |x: &crate::model::Setup| x.funding == Funding::Insurance;
+        if market(&old) != market(&statute::change(old, op)) && let LawOp::Institution { months, .. } = op { *months = insurer_rules(data).handover; }
+    }
+    ops
 }
 
 pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause: CauseId) -> Vec<LawOp> {

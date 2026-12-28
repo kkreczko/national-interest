@@ -1,0 +1,10 @@
+{
+ "concept.health_premium": "health insurance premium",
+ "concept.health_premium.about": "What an insurer asks for a year of cover for one working-age adult. It follows the cost of care, the running of the insurers and how sick those who buy are: when the healthy stay away, the price goes up for the rest.",
+ "concept.uninsured": "people without health insurance",
+ "concept.uninsured.about": "People whom neither the state nor an insurer covers. They pay for a doctor themselves or put off treatment, and the harm to their health builds up over years.",
+ "card.premiums_gdp": "premiums, share of GDP",
+ "card.claims_gdp": "paid out for treatment, share of GDP",
+ "card.insurer_costs": "share of premiums spent on running insurers",
+ "card.insurer_months": "reserve, in months of claims"
+}
