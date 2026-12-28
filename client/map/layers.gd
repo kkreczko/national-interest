@@ -25,6 +25,7 @@ const SPEC := {
 	"transport": ["cool", "plain", "index", 0.0],
 	"power": ["cool", "plain", "index", 0.0],
 	"digital": ["cool", "plain", "index", 0.0],
+	"amenity": ["cool", "plain", "index", 0.0],
 	"housing": ["cool", "plain", "index", 0.0],
 	"unemployment": ["hot", "plain", "percent", 0.0],
 	"growth": ["split", "centre", "percent", 0.0],
