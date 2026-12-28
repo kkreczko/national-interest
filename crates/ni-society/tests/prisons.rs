@@ -16,6 +16,21 @@ fn grow(before: f64, after: f64) -> f64 { after / before - 1.0 }
 fn release(e: &mut Engine, k: &str, who: &str, share: f64, term: i32) { let cause = e.world.cause(None, "cause.amnesty", args! {}, false); ni_core::laws::amnesty(&mut e.world, &data(), id(k), who, share, term, cause); }
 
 #[test]
+fn the_prisons_are_known_before_the_first_month() {
+    let mut e = engine(1);
+    let ask = |e: &Engine, k: &str| e.query(Viewer { country: Some(id(k)), omniscient: true }, "society.prisons", &serde_json::json!({})).unwrap();
+    let before: Vec<serde_json::Value> = ["POL", "USA", "BRA"].iter().map(|k| ask(&e, k)).collect();
+    months(&mut e, 1);
+    for (k, x) in ["POL", "USA", "BRA"].iter().zip(&before) {
+        let after = ask(&e, k);
+        for field in ["inmates", "capacity", "crowding", "stay", "reoffend", "entered"] {
+            let (a, b) = (x[field].as_f64().unwrap_or(0.0), after[field].as_f64().unwrap());
+            assert!(a > 0.0 && grow(a, b).abs() < 0.02, "{k}: {field} is {a} at the opening and {b} after a month");
+        }
+    }
+}
+
+#[test]
 fn the_start_agrees_with_the_record_and_holds() {
     let mut e = engine(1);
     months(&mut e, 1);

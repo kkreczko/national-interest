@@ -79,6 +79,7 @@ impl System for SocietySystem {
         plague::init(w, ctx.data);
         cohorts::init(w, ctx.data);
         refuge::init(w);
+        for c in &mut w.countries { prison::open(c, ctx, &p, w.date); }
     }
     fn opening(&self, w: &mut World, ctx: &Ctx) {
         let (p, now) = (P::new(ctx.data), w.date);

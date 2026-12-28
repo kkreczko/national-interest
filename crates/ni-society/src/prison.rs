@@ -120,10 +120,23 @@ fn book_costs(c: &mut Country, d: &GameData, more: f64) {
     c.society.prisons.extra = more;
 }
 
+pub(crate) fn open(c: &mut Country, ctx: &Ctx, p: &P, now: Date) {
+    let luck = ctx.rng("society.prison", c.id.0 as u64).f();
+    init(c, ctx.data, p, now, luck);
+    c.society.prisons.opening = true;
+}
+
 pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> {
     let mut out = vec![];
     let r = prison_rules(ctx.data);
-    if !c.society.prisons.ready { let luck = ctx.rng("society.prison", c.id.0 as u64).f(); init(c, ctx.data, p, now, luck); return out; }
+    if !c.society.prisons.ready { open(c, ctx, p, now); }
+    if std::mem::take(&mut c.society.prisons.opening) {
+        let (base, money) = (now_at(c, ctx.data, p, r), p.get(c, "spend_police"));
+        let start = &mut c.society.prisons.start;
+        for (k, v) in base { start.insert(k.into(), v); }
+        start.insert("money".into(), money);
+        return out;
+    }
     let state = now_at(c, ctx.data, p, r);
     let tempt = temptation(c, r);
     let goal = repression(c, p, r);
