@@ -40,6 +40,7 @@ pub struct Economy;
 impl System for Economy {
     fn id(&self) -> &'static str { "economy" }
     fn init(&self, w: &mut World, ctx: &Ctx) { init::init(w, ctx); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { month::opening(&Stat::new(ctx.data), w, ctx); }
     fn week(&self, w: &mut World, ctx: &Ctx) {
         let st = Stat::new(ctx.data);
         month::weeks(&st, w, ctx, false);

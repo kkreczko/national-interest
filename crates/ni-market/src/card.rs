@@ -24,20 +24,21 @@ pub fn card(st: &Stat, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
 
 fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
     let m = &c.market;
-    if k == "world_value" { return Some(Card::of(w.countries.iter().filter(|c| c.alive()).map(|c| c.market.cap / c.econ.m.fx.max(1e-12)).sum()).fact("#concept.stock.world", w.market.index / 100.0, "index100", "stock.world")); }
-    if k == "fear" { return Some(Card::of(view::yearly(w.market.fear)).fact("#card.usual_fear", view::yearly(w.market.usual), "percent0", "")); }
-    if k == "world" { return Some(Card::of(w.market.index / 100.0).past(w.market.trace.iter().rev().take(240).rev().map(|t| t[0] as f64 / 100.0))); }
+    if k == "world_value" { return Some(Card::of(w.countries.iter().filter(|c| c.alive()).map(|c| c.market.cap / c.econ.m.fx.max(1e-12)).sum()).fact("#concept.stock.world", w.late().market.index / 100.0, "index100", "stock.world")); }
+    if k == "fear" { let m = &w.late().market; return Some(Card::of(view::yearly(m.fear)).fact("#card.usual_fear", view::yearly(m.usual), "percent0", "")); }
+    if k == "world" { return Some(Card::of(w.late().market.index / 100.0).past(w.market.trace.iter().rev().take(240).rev().map(|t| t[0] as f64 / 100.0))); }
     if m.list.is_empty() { return Some(Card::words("#market.no_exchange")); }
-    let t = m.trace.last().copied().unwrap_or_default();
+    let t = w.late().country(c.id).market.trace.last().copied().unwrap_or_default();
     let at = |k: usize| t[k] as f64;
     let n = m.trace.len();
     let past = |months: usize| if n > months { m.trace[n - 1 - months][0] as f64 } else { m.trace.first().map_or(100.0, |t| t[0] as f64) };
     let month = at(0) / past(1).max(1e-9) - 1.0;
     let all = m.cap.max(1e-9);
+    if w.opening.is_some() && matches!(k, "change" | "year" | "turnover") { return Some(Card::words(FIRST_MONTH)); }
     Some(match k {
-        "index" => Card::of(at(0) / 100.0).past(column(c, 0).iter().map(|v| v / 100.0)).fact("#concept.stock.change", month, "signed", "stock.change").fact("#concept.stock.pe", at(3), "number1", "stock.pe").fact("#concept.stock.fall", m.index / m.peak.max(1e-9) - 1.0, "signed", "stock.fall"),
+        "index" => Card::of(at(0) / 100.0).past(column(c, 0).iter().map(|v| v / 100.0)).soon("#concept.stock.change", w.opening.is_none().then_some(month), "signed", "stock.change").fact("#concept.stock.pe", at(3), "number1", "stock.pe").fact("#concept.stock.fall", m.index / m.peak.max(1e-9) - 1.0, "signed", "stock.fall"),
         "change" => Card::of(month).parts(split(&m.parts, month)),
-        "year" => Card::of(at(0) / past(12).max(1e-9) - 1.0).fact("#concept.stock.change", month, "signed", "stock.change"),
+        "year" => Card::of(at(0) / past(12).max(1e-9) - 1.0).soon("#concept.stock.change", w.opening.is_none().then_some(month), "signed", "stock.change"),
         "fall" => Card::of(m.index / m.peak.max(1e-9) - 1.0),
         "size" => Card::of(at(2)).past(column(c, 2)).fact("#concept.gdp", c.econ.m.gdp / c.econ.m.fx, "usd", "gdp").fact("#concept.stock_value", m.cap, "money", "stock_value"),
         "value_usd" => Card::of(m.cap / c.econ.m.fx.max(1e-12)).fact("#concept.stock_value", m.cap, "money", "stock_value").fact("#concept.gdp", c.econ.m.gdp / c.econ.m.fx, "usd", "gdp"),
@@ -72,9 +73,9 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
     let Some(l) = c.market.of(id.idx()) else { return Some(Card::words("#market.not_listed")) };
     let n = l.hist.len();
     let month = if n > 1 { l.hist[n - 1] as f64 / (l.hist[n - 2] as f64).max(1e-12) - 1.0 } else { 0.0 };
-    let paid: f64 = l.paid.iter().rev().take(12).map(|v| *v as f64).sum::<f64>() * 12.0 / l.paid.len().clamp(1, 12) as f64;
+    if w.opening.is_some() && matches!(k, "change" | "year" | "volume") { return Some(Card::words(FIRST_MONTH)); }
     Some(match k {
-        "price" => Card::of(f.share_price).past(l.hist.iter().rev().take(240).rev().map(|v| *v as f64)).fact("#concept.share.change", month, "signed", "share.change").fact("#concept.share.fair", l.fair * belief::shift(c).exp() / f.shares.max(1e-12), "price", "share.fair"),
+        "price" => Card::of(f.share_price).past(l.hist.iter().rev().take(240).rev().map(|v| *v as f64)).soon("#concept.share.change", w.opening.is_none().then_some(month), "signed", "share.change").fact("#concept.share.fair", l.fair * belief::shift(c).exp() / f.shares.max(1e-12), "price", "share.fair"),
         "change" => {
             let mut card = Card::of(month);
             if let Some(m) = l.marks.last().filter(|m| m.date.0 >= w.date.0 - 1) {
@@ -88,10 +89,10 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
             }
             card
         }
-        "year" => Card::of(view::step(&l.hist, 12)).fact("#concept.share.change", month, "signed", "share.change"),
+        "year" => Card::of(view::step(&l.hist, 12)).soon("#concept.share.change", w.opening.is_none().then_some(month), "signed", "share.change"),
         "value" => Card::of(l.last / c.econ.m.fx.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price").fact("#concept.share.pe", if l.earn > 0.0 { l.last / l.earn } else { 0.0 }, "number1", "share.pe"),
         "pe" => Card::of(if l.earn > 0.0 { l.last / l.earn } else { 0.0 }).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
-        "yield" => Card::of(if l.last > 0.0 { paid / l.last } else { 0.0 }).fact("#concept.share.dividend", l.dividend, "money", "share.dividend"),
+        "yield" => Card::of(if l.last > 0.0 { view::payout(l) / l.last } else { 0.0 }).fact("#concept.share.dividend", l.dividend, "money", "share.dividend"),
         "dividend" => Card::of(l.dividend).past(l.paid.iter().map(|v| *v as f64 * 12.0)).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
         "fair" => Card::of(l.fair * belief::shift(c).exp() / f.shares.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price"),
         "rating" => Card::of(l.rating).told("#concept.share.rating", view::grade(l.rating), "").fact("#concept.firm.debt", f.debt, "money", "firm.debt"),

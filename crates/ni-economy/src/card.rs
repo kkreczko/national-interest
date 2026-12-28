@@ -2,6 +2,7 @@ use crate::{money, state, stat::*, view};
 use ni_core::prelude::*;
 
 const TOP: usize = 9;
+const LATE: [&str; 8] = ["productivity", "spread", "policy_rate", "next_rate", "governor_loyalty", "fx_attack", "overvalued", "capital_inflow"];
 
 struct Look<'a> { st: &'a Stat, w: &'a World, ctx: &'a Ctx<'a>, ask: &'a CardAsk<'a>, c: &'a Country }
 
@@ -66,7 +67,7 @@ impl Look<'_> {
             "inflation" => Card::of(m.inflation).fact("#concept.expected_inflation", x.expected, "percent", "expected_inflation").fact("#concept.inflation_target", self.policy(self.st.p.inflation_target), "percent", "inflation_target"),
             "unemployment" => match self.home() {
                 Some(r) => Card::of(r.econ.unemployment).fact("#card.country_mean", m.unemployment, "percent", "").fact("#card.employed", r.econ.employed, "people", ""),
-                None => Card::of(m.unemployment).fact("#concept.natural_unemployment", x.u_natural, "percent", "natural_unemployment").fact("#card.labor_force", x.labor_force, "people", "").fact("#card.vacancies", x.vacancies, "percent", ""),
+                None => Card::of(m.unemployment).fact("#concept.natural_unemployment", x.u_natural, "percent", "natural_unemployment").fact("#card.labor_force", x.labor_force, "people", "").soon("#card.vacancies", self.w.opening.is_none().then_some(x.vacancies), "percent", ""),
             },
             "natural_unemployment" => Card::of(x.u_natural).fact("#concept.unemployment", m.unemployment, "percent", "unemployment"),
             "wage" => Card::of(m.wage).fact("#skill.low", x.wage[0] / m.cpi - 1.0, "signed", "real_wage/low").fact("#skill.mid", x.wage[1] / m.cpi - 1.0, "signed", "real_wage/mid").fact("#skill.high", x.wage[2] / m.cpi - 1.0, "signed", "real_wage/high").note("card.wage_since"),
@@ -428,6 +429,7 @@ impl Look<'_> {
         let history: Vec<f64> = m["history"].as_array()?.iter().map(num).collect();
         Some(match k {
             "price" => Card::of(num(&m["price"])).past(history).fact("#concept.coin.trust", num(&m["trust"]), "percent", &link("trust")).fact("#concept.coin.market", num(&m["market_usd"]), "usd", &link("market")),
+            "change" if m["month_change"].is_null() => Card::words(FIRST_MONTH),
             "change" => Card::of(num(&m["month_change"])).fact("#card.year_change", num(&m["year_change"]), "signed", ""),
             "market" => Card::of(num(&m["market_usd"])).fact("#concept.coin.price", num(&m["price"]), "coin", &link("price")),
             "trust" => Card::of(num(&m["trust"])),
@@ -449,4 +451,4 @@ impl Look<'_> {
     }
 }
 
-pub fn card(st: &Stat, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { Look { st, w, ctx, ask, c: w.country(ask.country) }.card() }
+pub fn card(st: &Stat, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { Look { st, w, ctx, ask, c: if LATE.contains(&ask.concept) { w.late() } else { w }.country(ask.country) }.card() }

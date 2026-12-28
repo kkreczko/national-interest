@@ -35,6 +35,9 @@ fn ratio(a: f64, b: f64) -> f64 { if b.abs() > 1e-9 { a / b } else { 0.0 } }
 
 impl Q<'_> {
     fn c(&self) -> &Country { self.w.country(self.id) }
+    fn l(&self) -> &EconX { &self.w.late().country(self.id).econ.x }
+    fn flow(&self, v: f64) -> Value { if self.w.opening.is_some() { Value::Null } else { json!(v) } }
+    fn grid(&self) -> f64 { let v = &self.l().grid; v.iter().sum::<f64>() / v.len().max(1) as f64 }
     fn t(&self, k: &str) -> String { self.d.text(self.lang, k).to_string() }
     fn name(&self, e: EntityRef) -> String { self.w.name(self.d, e, self.lang) }
     fn entity(&self, e: EntityRef) -> Value { json!({"id": e, "name": self.name(e)}) }
@@ -56,18 +59,18 @@ impl Q<'_> {
         let uses: Vec<Value> = ["households", "government", "investment"].iter().enumerate().map(|(k, id)| json!({"id": id, "name": self.t(&format!("use.{id}")), "value": spent(k)})).collect();
         json!({
             "money": self.money(), "gdp": m.gdp, "gdp_usd": m.gdp / m.fx, "gdp_real": m.gdp_real, "per_person_usd": m.gdp / m.fx / pop * 1000.0, "growth": m.growth, "inflation": m.inflation, "expected_inflation": x.expected, "cpi": m.cpi,
-            "unemployment": m.unemployment, "natural_unemployment": x.u_natural, "labor_force": x.labor_force, "vacancies": x.vacancies, "wage": m.wage, "wages": skills.iter().zip(x.wage).map(|(k, v)| json!({"id": k, "name": self.t(&format!("skill.{k}")), "value": v / m.cpi})).collect::<Vec<_>>(),
-            "gini": m.gini, "consumer_confidence": m.consumer_confidence, "business_confidence": m.business_confidence, "productivity_growth": x.tfp_trend,
+            "unemployment": m.unemployment, "natural_unemployment": x.u_natural, "labor_force": x.labor_force, "vacancies": self.flow(x.vacancies), "wage": m.wage, "wages": skills.iter().zip(x.wage).map(|(k, v)| json!({"id": k, "name": self.t(&format!("skill.{k}")), "value": v / m.cpi})).collect::<Vec<_>>(),
+            "gini": m.gini, "consumer_confidence": m.consumer_confidence, "business_confidence": m.business_confidence, "productivity_growth": self.l().tfp_trend,
             "sectors": SECTORS.iter().enumerate().map(|(k, id)| json!({"id": id, "name": self.t(&format!("why.{id}")), "value": sum(k), "share": sum(k) / total})).collect::<Vec<_>>(),
             "uses": uses,
             "exports": m.exports, "imports": m.imports, "revenue": m.revenue, "spending": m.spending, "balance": m.revenue - m.spending, "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp),
             "policy_rate": m.policy_rate, "loan_rate": m.loan_rate, "bond_yield": m.bond_yield, "fx": m.fx, "reserves_usd": m.reserves, "stock_index": m.stock_index, "shadow_share": m.shadow_share, "energy_security": m.energy_security,
-            "catch_up": self.catch_up(), "curb": x.curb, "coped": x.coped, "shield": x.shield, "war": json!({"taken_usd": x.spoils[0], "lost_usd": x.spoils[1], "grid": x.grid.iter().sum::<f64>() / x.grid.len().max(1) as f64}),
+            "catch_up": self.catch_up(), "curb": x.curb, "coped": x.coped, "shield": x.shield, "war": json!({"taken_usd": x.spoils[0], "lost_usd": x.spoils[1], "grid": self.grid()}),
             "history": {"gdp_real": x.real_years, "cpi": x.cpi_months},
             "shortages": self.shortages(),
         })
     }
-    fn catch_up(&self) -> Value { let k = &self.c().econ.x.chase; json!({"gap": k.gap, "yearly": k.catchup, "rebound": k.rebound, "invest": k.parts[1], "reach": k.parts[2], "schooling": k.parts[3], "institutions": k.parts[4], "farms": k.parts[5]}) }
+    fn catch_up(&self) -> Value { let k = &self.l().chase; json!({"gap": k.gap, "yearly": k.catchup, "rebound": k.rebound, "invest": k.parts[1], "reach": k.parts[2], "schooling": k.parts[3], "institutions": k.parts[4], "farms": k.parts[5]}) }
     fn shortages(&self) -> Vec<Value> {
         let c = self.c();
         let x = &c.econ.x;
@@ -83,7 +86,7 @@ impl Q<'_> {
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
             "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "interest_year": crate::state::interest(&self.st.debt, x)[0], "indexation_year": crate::state::interest(&self.st.debt, x)[1], "debt_year": x.owing.year, "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
-            "collection": x.tax_effort, "restraint": {"cut_gdp": x.fiscal.cut, "held": x.fiscal.held, "deficit": x.fiscal.now, "limit": if x.fiscal.by_law || !c.played() { json!(x.fiscal.limit) } else { Value::Null }, "by_law": x.fiscal.by_law}, "default_months": x.default_months,
+            "collection": x.tax_effort, "restraint": {"cut_gdp": self.l().fiscal.cut, "held": self.l().fiscal.held, "deficit": self.l().fiscal.now, "limit": if self.l().fiscal.by_law || !c.played() { json!(self.l().fiscal.limit) } else { Value::Null }, "by_law": self.l().fiscal.by_law}, "default_months": x.default_months,
         })
     }
 
@@ -295,8 +298,8 @@ impl Q<'_> {
         json!({
             "money": self.money(),
             "central_bank": {"policy_rate": m.policy_rate, "real_rate": m.policy_rate - x.expected, "neutral_rate": x.neutral + x.lesson, "target": c.policies[self.st.p.inflation_target], "path": crate::money::aim(&self.st, c), "independence": c.policies[self.st.p.cb_independence], "expected_inflation": x.expected, "reserves_usd": m.reserves, "reserve_months": ratio(m.reserves, m.imports / m.fx / 12.0), "printed": x.printed, "zone": zone},
-            "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0, "capital_inflow_usd": x.capital_in / m.fx * 12.0, "foreign_assets_usd": x.foreign_assets},
-            "bonds": {"debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "spread": x.spread, "funding": x.funding, "default_months": x.default_months, "holders": holders.iter().map(|(k, v)| json!({"id": k, "name": self.t(&format!("holder.{k}")), "value": v, "share": ratio(*v, m.debt)})).collect::<Vec<_>>()},
+            "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0, "capital_inflow_usd": self.l().capital_in / m.fx * 12.0, "foreign_assets_usd": x.foreign_assets},
+            "bonds": {"debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "spread": self.l().spread, "funding": x.funding, "default_months": x.default_months, "holders": holders.iter().map(|(k, v)| json!({"id": k, "name": self.t(&format!("holder.{k}")), "value": v, "share": ratio(*v, m.debt)})).collect::<Vec<_>>()},
             "banks": {"equity": e.bank_equity, "required": need, "health": e.bank_equity / need, "loans": e.loans, "bad_loans": e.bad_loans, "bad_share": ratio(e.bad_loans, e.loans), "deposits": deposits, "loan_rate": m.loan_rate, "credit": x.credit, "panic": x.panic, "firm_debt": firm_debt, "small_debt": small, "household_debt": x.hh_loans},
             "stocks": {"index": m.stock_index, "value": listed.iter().map(|f| act::value(f)).sum::<f64>(), "top": listed.iter().take(12).map(|f| self.firm_row(f)).collect::<Vec<_>>()},
         })
@@ -304,10 +307,10 @@ impl Q<'_> {
 
     fn monetary(&self) -> Value {
         let c = self.c();
-        let (m, x, cur, st) = (&c.econ.m, &c.econ.x, &c.econ.x.cur, self.st);
+        let (m, x, cur, late, st) = (&c.econ.m, &c.econ.x, &c.econ.x.cur, &self.l().cur, self.st);
         let y = m.gdp.max(1e-9);
         let usd = |v: f64| if self.sees { v } else { let k = 10f64.powf(v.abs().max(1e-9).log10().floor() - 1.0); (v / k).round() * k };
-        let reasons: Vec<Value> = cur.reasons.iter().filter(|r| r.1.abs() > 2e-4).map(|(k, v)| json!({"text": self.t(k), "value": v})).collect();
+        let reasons: Vec<Value> = late.reasons.iter().filter(|r| r.1.abs() > 2e-4).map(|(k, v)| json!({"text": self.t(k), "value": v})).collect();
         let ways: Vec<Value> = [("float", ""), ("managed", ""), ("peg", "USD"), ("peg", "EUR"), ("board", "USD"), ("board", "EUR"), ("adopted", "USD"), ("adopted", "EUR"), ("union", "EUR")].iter().filter_map(|(k, a)| {
             let w = crate::bank::way(st, self.w, self.id, money::parse_regime(k)?, if a.is_empty() { "USD" } else { a });
             if w.hurdles.contains(&"blocked.regime_same") { return None; }
@@ -315,22 +318,22 @@ impl Q<'_> {
             Some(json!({"regime": k, "name": self.t(&format!("regime.{k}")), "about": self.t(&format!("regime.{k}.desc")), "anchor": if a.is_empty() { Value::Null } else { json!(a) }, "months": w.months, "capital": w.capital, "error": list.first(), "hurdles": list}))
         }).collect();
         let series = |k: usize| cur.history.iter().map(|h| h[k]).collect::<Vec<_>>();
-        let governor = cur.governor.filter(|p| p.i() < self.w.people.len());
-        let stance = if cur.hawk > 0.2 { "hawk" } else if cur.hawk < -0.2 { "dove" } else { "centrist" };
+        let governor = late.governor.filter(|p| p.i() < self.w.people.len());
+        let stance = if late.hawk > 0.2 { "hawk" } else if late.hawk < -0.2 { "dove" } else { "centrist" };
         let members: Vec<Value> = self.w.countries.iter().filter(|o| o.id != c.id && o.currency.code == c.currency.code).map(|o| self.entity(EntityRef::Country(o.id))).collect();
         json!({
             "money": self.money(),
-            "regime": {"id": money::regime_id(cur.regime), "name": self.t(&format!("regime.{}", money::regime_id(cur.regime))), "about": self.t(&format!("regime.{}.desc", money::regime_id(cur.regime))), "anchor": if money::fixed(cur.regime) || cur.regime == FxRegime::Adopted { json!(cur.anchor) } else { Value::Null }, "band": cur.band, "parity": if cur.parity > 0.0 { json!(c.currency.per_usd * cur.parity) } else { Value::Null }, "since": cur.since, "pressure": cur.threat, "overvalued": cur.gap, "defence": cur.cover, "members": members,
+            "regime": {"id": money::regime_id(cur.regime), "name": self.t(&format!("regime.{}", money::regime_id(cur.regime))), "about": self.t(&format!("regime.{}.desc", money::regime_id(cur.regime))), "anchor": if money::fixed(cur.regime) || cur.regime == FxRegime::Adopted { json!(cur.anchor) } else { Value::Null }, "band": cur.band, "parity": if cur.parity > 0.0 { json!(c.currency.per_usd * cur.parity) } else { Value::Null }, "since": cur.since, "pressure": late.threat, "overvalued": late.gap, "defence": late.cover, "members": members,
                 "moving": cur.moving.as_ref().map(|v| json!({"to": money::regime_id(v.to), "name": self.t(&format!("regime.{}", money::regime_id(v.to))), "anchor": v.anchor, "ready": v.ready}))},
             "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0},
             "reserves": {"usd": usd(m.reserves), "usable_usd": usd(money::usable(c)), "frozen_usd": usd(cur.frozen), "months": money::months_of_imports(c), "assets": money::ASSETS.iter().enumerate().map(|(k, a)| json!({"id": a, "name": self.t(&format!("asset.{a}")), "usd": usd(cur.assets[k]), "share": ratio(cur.assets[k], m.reserves), "frozen": cur.blocked[k]})).collect::<Vec<_>>(), "intervention_usd": if self.sees && cur.intervene_left > 0 { json!({"monthly": cur.intervene, "months": cur.intervene_left, "quiet": cur.quiet}) } else { Value::Null },
                 "swaps": cur.swaps.iter().map(|s| json!({"id": EntityRef::Country(s.from), "name": self.name(EntityRef::Country(s.from)), "usd": s.usd, "until": s.until})).collect::<Vec<_>>(),
                 "credits": x.credits.iter().map(|k| json!({"kind": k.kind, "total_usd": k.total, "drawn_usd": k.drawn, "owed_usd": k.owed, "rate": k.rate, "since": k.since, "senior": k.senior, "missed": k.missed, "repay_from": k.since.plus(k.grace)})).collect::<Vec<_>>()},
-            "bank": {"policy_rate": m.policy_rate, "next_rate": cur.next, "reasons": reasons, "ordered": cur.forced.is_some(), "ordered_months": if cur.forced.is_some() { cur.forced_left } else { 0 }, "target": c.policies[st.p.inflation_target], "inflation": m.inflation, "expected_inflation": x.expected, "independence": c.policies[st.p.cb_independence], "real_independence": money::effective_independence(st, c), "credibility": cur.credibility, "pressure": cur.lean,
-                "governor": governor.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p)), "stance": stance, "stance_name": self.t(&format!("stance.{stance}")), "hawk": cur.hawk, "loyalty": if self.sees { json!(cur.loyal) } else { Value::Null }})),
+            "bank": {"policy_rate": m.policy_rate, "next_rate": late.next, "reasons": reasons, "ordered": cur.forced.is_some(), "ordered_months": if cur.forced.is_some() { cur.forced_left } else { 0 }, "target": c.policies[st.p.inflation_target], "inflation": m.inflation, "expected_inflation": x.expected, "independence": c.policies[st.p.cb_independence], "real_independence": money::effective_independence(st, c), "credibility": cur.credibility, "pressure": cur.lean,
+                "governor": governor.map(|p| json!({"id": EntityRef::Person(p), "name": self.name(EntityRef::Person(p)), "stance": stance, "stance_name": self.t(&format!("stance.{stance}")), "hawk": late.hawk, "loyalty": if self.sees { json!(late.loyal) } else { Value::Null }})),
                 "promise": cur.guide_until.map(|d| json!({"direction": if cur.guide < 0.0 { "lower" } else if cur.guide > 0.0 { "higher" } else { "steady" }, "until": d}))},
             "balance_sheet": {"bonds": x.bonds.central, "bonds_gdp": ratio(x.bonds.central, y), "reserves": m.reserves * m.fx, "printed": x.printed, "program_gdp": if cur.qe_left > 0 { cur.qe } else { cur.auto }, "program_months": cur.qe_left, "reserve_requirement": c.policies[st.p.reserve_requirement]},
-            "trust": {"foreign_savings": cur.dollar.max(0.0), "foreign_debt": cur.fx_debt, "debt_change": cur.debt_gain, "flight_month": cur.flight, "deposit_freeze": cur.freeze, "digital": c.policies[st.p.digital_currency]},
+            "trust": {"foreign_savings": cur.dollar.max(0.0), "foreign_debt": cur.fx_debt, "debt_change": late.debt_gain, "flight_month": late.flight, "deposit_freeze": cur.freeze, "digital": c.policies[st.p.digital_currency]},
             "regimes": ways,
             "history": {"fx": series(0), "policy_rate": series(1), "inflation": series(2), "reserves_usd": cur.history.iter().map(|h| usd(h[3])).collect::<Vec<_>>()},
         })
@@ -349,12 +352,12 @@ impl Q<'_> {
         let change = |n: usize| h.history.len().checked_sub(n + 1).map_or(0.0, |i| price / h.history[i][0].max(1e-9) - 1.0);
         let rent = c.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9);
         let tools: Vec<Value> = [st.p.down_payment, st.p.debt_service_limit, st.p.down_payment_guarantee, st.p.mortgage_subsidy, st.p.vacancy_tax, st.p.spend_housing].iter().map(|p| { let d = &self.d.policies[*p]; json!({"id": d.id, "name": if self.lang == "pl" { &d.name_pl } else { &d.name_en }, "value": c.policies[*p], "min": d.min, "max": d.max}) }).collect();
-        let regions: Vec<Value> = c.regions.iter().filter(|r| r.econ.home.count > 0.0).map(|r| { let q = &r.econ.home; let n = r.pop.total().max(1e-9); json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "flats": q.count, "building": q.pipeline.iter().sum::<f64>(), "finished": q.done, "started": q.started, "price": q.price * q.base, "price_index": q.price, "price_change": (12.0 * q.step).exp_m1(), "expected": q.hope, "price_income": q.price * q.base / (r.econ.steady.iter().map(|v| v.max(0.0)).sum::<f64>() * 12.0 / n * 2.4).max(1e-9), "mortgages": q.loans.iter().sum::<f64>(), "loan_to_value": ratio(q.loans.iter().sum::<f64>(), q.count * q.price * q.base), "default_rate": q.distress, "quality": r.econ.housing, "rent": r.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9)}) }).collect();
+        let regions: Vec<Value> = c.regions.iter().filter(|r| r.econ.home.count > 0.0).map(|r| { let q = &r.econ.home; let new = &self.w.late().region(r.id).econ.home; let n = r.pop.total().max(1e-9); json!({"id": EntityRef::Region(r.id), "name": self.name(EntityRef::Region(r.id)), "flats": q.count, "building": q.pipeline.iter().sum::<f64>(), "finished": new.done, "started": new.started, "price": q.price * q.base, "price_index": q.price, "price_change": (12.0 * q.step).exp_m1(), "expected": q.hope, "price_income": q.price * q.base / (r.econ.steady.iter().map(|v| v.max(0.0)).sum::<f64>() * 12.0 / n * 2.4).max(1e-9), "mortgages": q.loans.iter().sum::<f64>(), "loan_to_value": ratio(q.loans.iter().sum::<f64>(), q.count * q.price * q.base), "default_rate": q.distress, "quality": r.econ.housing, "rent": r.econ.price[st.id.housing] / x.price0[st.id.housing].max(1e-9)}) }).collect();
         json!({
             "money": self.money(),
-            "flats": count, "building": sum(&|r| r.econ.home.pipeline.iter().sum::<f64>()), "started_month": sum(&|r| r.econ.home.started), "finished_month": sum(&|r| r.econ.home.done), "delay_months": crate::housing::DELAY,
+            "flats": count, "building": sum(&|r| r.econ.home.pipeline.iter().sum::<f64>()), "started_month": sum(&|r| self.w.late().region(r.id).econ.home.started), "finished_month": sum(&|r| self.w.late().region(r.id).econ.home.done), "delay_months": crate::housing::DELAY,
             "price": worth / count, "price_index": price, "month_change": change(1), "year_change": change(12), "real_index": price / m.cpi.max(1e-9), "rent_index": rent, "price_rent": price / rent.max(1e-9), "price_income": worth / count / (income / c.population().max(1e-9) * 2.4).max(1e-9), "value": worth,
-            "mortgages": {"debt": loans, "debt_gdp": ratio(loans, m.gdp), "loan_to_value": ratio(loans, worth), "new_month": h.lent, "fixed_rate": crate::housing::fixed_rate(c), "variable_rate": m.loan_rate, "average_rate": h.fixed * mean_rate(c) + (1.0 - h.fixed) * m.loan_rate, "fixed_share": h.fixed, "default_rate": ratio(sum(&|r| r.econ.home.distress * r.econ.home.loans.iter().sum::<f64>()), loans), "losses_year": h.lost, "consumer_debt": x.hh_loans - loans},
+            "mortgages": {"debt": loans, "debt_gdp": ratio(loans, m.gdp), "loan_to_value": ratio(loans, worth), "new_month": self.l().homes.lent, "fixed_rate": crate::housing::fixed_rate(c), "variable_rate": m.loan_rate, "average_rate": h.fixed * mean_rate(c) + (1.0 - h.fixed) * m.loan_rate, "fixed_share": h.fixed, "default_rate": ratio(sum(&|r| r.econ.home.distress * r.econ.home.loans.iter().sum::<f64>()), loans), "losses_year": h.lost, "consumer_debt": x.hh_loans - loans},
             "owners": h.owners, "caution": h.fear, "tools": tools, "regions": regions,
             "history": {"price": h.history.iter().map(|v| v[0]).collect::<Vec<_>>(), "real_price": h.history.iter().map(|v| v[1]).collect::<Vec<_>>()},
         })
@@ -372,14 +375,14 @@ impl Q<'_> {
         v["black_market"] = json!((0..st.ng).filter(|g| s.black_market.get(*g).is_some_and(|q| *q > 0.0)).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "value": blur(s.black_market[g] * c.econ.price[g] * WEEKS_PER_YEAR)})).collect::<Vec<_>>());
         if self.sees {
             v["markets"] = json!((0..st.ng).filter(|g| st.illegal[*g]).map(|g| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "street_value": blur(x.dem[g] * c.econ.price[g] * (1.0 + s.markup[g]) * WEEKS_PER_YEAR), "exports": blur(c.econ.exports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "imports": blur(c.econ.imports[g] * c.econ.price[g] * WEEKS_PER_YEAR), "markup": s.markup[g], "sources": self.suppliers(g, 4)})).collect::<Vec<_>>());
-            v["laundered"] = json!(blur(s.laundered * 12.0));
-            v["bribes"] = json!(blur(s.bribes * 12.0));
+            v["laundered"] = json!(blur(self.l().shadow.laundered * 12.0));
+            v["bribes"] = json!(blur(self.l().shadow.bribes * 12.0));
         }
         let mut gangs: Vec<(f64, &Gang)> = self.w.gangs.iter().filter_map(|g| g.presence.iter().find(|p| p.0 == c.id).map(|p| (p.1 * g.power, g))).collect();
         gangs.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
         v["gangs"] = json!(gangs.into_iter().take(if self.sees { 12 } else { 4 }).map(|(k, g)| {
             let mut r = json!({"id": EntityRef::Gang(g.id), "name": self.name(EntityRef::Gang(g.id)), "home": self.entity(EntityRef::Country(g.home)), "influence": (k * 20.0).round() / 20.0, "power": (g.power * 20.0).round() / 20.0, "heat": g.heat, "goods": g.goods.iter().map(|x| json!({"id": self.d.goods[x.i()].id, "name": self.good_name(x.i())})).collect::<Vec<_>>()});
-            if self.sees { r["revenue"] = json!(blur(g.revenue * 12.0 / self.w.country(g.home).econ.m.fx)); }
+            if self.sees { r["revenue"] = json!(blur(self.w.late().gangs[g.id.0 as usize].revenue * 12.0 / self.w.country(g.home).econ.m.fx)); }
             if self.all { r["fronts"] = json!(g.fronts.iter().map(|f| self.entity(EntityRef::Firm(*f))).collect::<Vec<_>>()); r["presence"] = json!(g.presence.iter().map(|(c, p)| json!({"id": EntityRef::Country(*c), "name": self.name(EntityRef::Country(*c)), "share": p})).collect::<Vec<_>>()); }
             r
         }).collect::<Vec<_>>());
@@ -388,13 +391,14 @@ impl Q<'_> {
 
     fn crypto(&self, viewer: Viewer) -> Value {
         let (c, x) = (self.c(), &self.c().econ.x);
-        let coins: Vec<Value> = self.w.crypto.iter().map(|k| {
+        let late = self.w.late();
+        let coins: Vec<Value> = self.w.crypto.iter().enumerate().map(|(i, k)| {
             let mine = k.holdings.iter().find(|h| h.0 == EntityRef::Country(self.id)).map_or(0.0, |h| h.1);
             let past = |n: usize| k.history.len().checked_sub(n + 1).map_or(0.0, |i| k.price / (k.history[i] as f64).max(1e-9) - 1.0);
             let holders: Vec<Value> = k.holdings.iter().filter(|h| match h.0 { EntityRef::Country(c) => viewer.sees(c), EntityRef::Gang(_) | EntityRef::Person(_) => viewer.omniscient, _ => true }).map(|h| json!({"id": h.0, "name": self.name(h.0), "amount": h.1, "usd": h.1 * k.price, "share": h.1 / k.supply.max(1e-9)})).collect();
-            json!({"code": k.code, "name": k.name, "price": k.price, "month_change": past(1), "year_change": past(12), "supply": k.supply, "market_usd": k.supply * k.price, "trust": k.trust, "privacy": k.privacy, "mined": k.proof_of_work > 0.0, "mining_usd": k.mining * 12.0, "history": k.history, "ours": if self.sees { json!({"amount": mine, "usd": mine * k.price}) } else { Value::Null }, "holders": holders})
+            json!({"code": k.code, "name": k.name, "price": k.price, "month_change": self.flow(past(1)), "year_change": self.flow(past(12)), "supply": k.supply, "market_usd": k.supply * k.price, "trust": k.trust, "privacy": k.privacy, "mined": k.proof_of_work > 0.0, "mining_usd": late.crypto.get(i).map_or(0.0, |k| k.mining) * 12.0, "history": k.history, "ours": if self.sees { json!({"amount": mine, "usd": mine * k.price}) } else { Value::Null }, "holders": holders})
         }).collect();
-        let mut miners: Vec<(f64, CountryId)> = self.w.countries.iter().map(|c| (c.econ.x.mining * c.econ.x.gwh * WEEKS_PER_YEAR / 1000.0, c.id)).filter(|v| v.0 > 0.01).collect();
+        let mut miners: Vec<(f64, CountryId)> = late.countries.iter().map(|c| (c.econ.x.mining * c.econ.x.gwh * WEEKS_PER_YEAR / 1000.0, c.id)).filter(|v| v.0 > 0.01).collect();
         miners.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let total: f64 = miners.iter().map(|m| m.0).sum::<f64>().max(1e-9);
         json!({"coins": coins, "policy": c.policies[self.st.p.crypto_policy], "miners": miners.iter().take(12).map(|(q, c)| json!({"id": EntityRef::Country(*c), "name": self.name(EntityRef::Country(*c)), "twh": q, "share": q / total})).collect::<Vec<_>>(), "state_mining": if self.sees { json!({"budget_gdp": x.state_mining, "coin": self.w.crypto.get(x.state_coin as usize).map(|k| k.code.clone())}) } else { Value::Null }})
@@ -439,7 +443,7 @@ impl Q<'_> {
         let total: f64 = st.id.power.iter().map(|i| x.output[*i]).sum::<f64>().max(1e-12);
         json!({
             "security": c.econ.m.energy_security,
-            "electricity": {"demand_twh": twh(x.dem[el]), "output_twh": twh(total), "imports_twh": twh(c.econ.imports[el]), "exports_twh": twh(c.econ.exports[el]), "price_change": c.econ.price[el] / x.price0[el].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[el], "crypto_twh": twh(x.mining),
+            "electricity": {"demand_twh": twh(x.dem[el]), "output_twh": twh(total), "imports_twh": twh(c.econ.imports[el]), "exports_twh": twh(c.econ.exports[el]), "price_change": c.econ.price[el] / x.price0[el].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[el], "crypto_twh": twh(self.l().mining),
                 "sources": st.id.power.iter().map(|i| { let cap: f64 = c.econ.plants.iter().filter(|p| p.industry.i() == *i).map(|p| p.capacity).sum(); json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "twh": twh(x.output[*i]), "share": x.output[*i] / total, "load": ratio(x.output[*i], cap), "cost_change": x.cost[*i] - 1.0}) }).collect::<Vec<_>>(), "partners": self.suppliers(el, 6)},
             "gas": {"demand_twh": gas(x.dem[st.id.gas]), "import_share": ratio(c.econ.imports[st.id.gas], c.econ.supply[st.id.gas]).min(1.0), "price_change": c.econ.price[st.id.gas] / x.price0[st.id.gas].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[st.id.gas], "lng_need_twh": gas(x.lng_need[0]), "lng_capacity_twh": gas(x.lng_in), "suppliers": self.gas_links()},
             "oil": {"import_share": ratio(c.econ.imports[st.id.crude], c.econ.supply[st.id.crude]).min(1.0), "shortage": 1.0 - x.fill[st.id.crude], "price_change": c.econ.price[st.id.crude] / x.price0[st.id.crude].max(1e-9) - 1.0, "suppliers": self.suppliers(st.id.crude, 8)},
