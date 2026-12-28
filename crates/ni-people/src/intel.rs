@@ -139,17 +139,23 @@ fn truth(w: &World, c: CountryId, metric: &str) -> Option<(f64, f64, f64)> {
         _ => None,
     }
 }
-pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str) -> Option<Estimate> {
-    let (x, prior, scale) = truth(w, subject, metric)?;
-    if viewer == subject { return Some(Estimate { value: x, low: x, high: x, confidence: 1.0 }); }
-    let s = &w.country(viewer).services;
-    let public = matches!(metric, "gdp" | "approval" | "stability" | "debt" | "reserves");
-    let conf = clamp01(s.intel.get(subject.i()).copied().unwrap_or(0.0) as f64 * if public { 0.5 } else { 1.0 } + if public { 0.5 } else { 0.0 }).min(0.97);
+pub fn blurred(w: &World, viewer: CountryId, subject: CountryId, metric: &str, [x, prior, scale]: [f64; 3], conf: f64) -> Estimate {
+    if viewer == subject { return Estimate { value: x, low: x, high: x, confidence: 1.0 }; }
     let mut rng = Rng::derive(w.seed, (w.date.0 / 3) as u64, metric, (viewer.0 as u64) << 16 | subject.0 as u64);
     let blur = if scale == 1.0 && prior != x { 2.0 * conf } else { 1.0 };
     let noise = rng.range(-1.0, 1.0) * (1.0 - conf) * 0.45 * blur.min(1.0) * scale;
-    let mut value = prior * (1.0 - conf) + x * conf + noise;
-    let mut spread = (1.0 - conf) * 0.5 * scale;
+    let value = prior * (1.0 - conf) + x * conf + noise;
+    let spread = (1.0 - conf) * 0.5 * scale;
+    Estimate { value, low: value - spread, high: value + spread, confidence: conf }
+}
+pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str) -> Option<Estimate> {
+    let (x, prior, scale) = truth(w, subject, metric)?;
+    let s = &w.country(viewer).services;
+    let public = matches!(metric, "gdp" | "approval" | "stability" | "debt" | "reserves");
+    let conf = clamp01(s.intel.get(subject.i()).copied().unwrap_or(0.0) as f64 * if public { 0.5 } else { 1.0 } + if public { 0.5 } else { 0.0 }).min(0.97);
+    let seen = blurred(w, viewer, subject, metric, [x, prior, scale], conf);
+    if viewer == subject { return Some(seen); }
+    let (mut value, mut spread) = (seen.value, (1.0 - conf) * 0.5 * scale);
     for f in s.findings.iter().filter(|f| f.key == "finding.people.metric" && f.about == E::Country(subject) && f.args.get("id").and_then(Value::as_str) == Some(metric)) {
         let level = f.args.get("value").and_then(Value::as_f64).unwrap_or(0.5);
         let claimed = if scale == 1.0 { level } else { x.abs().max(1.0) * (0.3 + 1.7 * level) };

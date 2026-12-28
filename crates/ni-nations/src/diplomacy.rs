@@ -64,9 +64,9 @@ pub fn harm(w: &World, near: &[std::collections::BTreeSet<CountryId>], from: Cou
         _ => { let r = known_strength(w, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * 1.5).max(1e-6); 0.85 * r / (0.6 + r) }
     }
 }
-pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: CountryId, to: CountryId, means: &str, gain: f64) -> [f64; 3] {
+pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &crate::demands::Face) -> [f64; 3] {
     let near = &field.near;
-    let will = |g: f64| crate::demands::credence(w, data, field, from, to, means, g);
+    let will = |g: f64| crate::demands::credence(w, data, field, from, to, means, g, face);
     let resolve = w.diplomacy.resolve[from.i()];
     let hot = aggression(w, from);
     let hostile = (-w.diplomacy.score(from, to) / 100.0).clamp(0.0, 1.0);
@@ -83,9 +83,10 @@ pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: Co
         _ => [1.0, will(gain), 1.0],
     }
 }
-pub fn demand_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 {
-    let pride = 0.1 + 0.25 * foreign_view(w.country(to)).max(0.0);
-    pride + match demand {
+pub fn pride(w: &World, c: CountryId) -> f64 { 0.1 + 0.25 * foreign_view(w.country(c)).max(0.0) }
+pub fn demand_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { pride(w, to) + object_cost(w, data, from, to, demand, p) }
+pub fn object_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 {
+    match demand {
         "lift_sanctions" => if embargoed(w, to, from) > 0 { 0.12 } else { 0.0 },
         "return_object" => 0.12 + if w.country(to).military.nukes > 0 { 0.12 } else { 0.0 }, "stop_support" => 0.2, "open_market" => 0.12, "tribute" => 0.25, "leave_alliance" => 0.5, "withdraw" => 0.4,
         "cede_region" => { let r = p["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()); let share = match r { Some(EntityRef::Region(r)) if w.region_loc.get(r.i()).is_some_and(|x| x.0 == to) => w.region(r).pop.total() / w.country(to).population().max(1e-9), _ => 0.5 }; 0.55 + 1.5 * share }
@@ -94,9 +95,9 @@ pub fn demand_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, d
         _ => 0.3,
     }
 }
-pub fn trusted(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 { belief(w, data, field, t.from, t.to, &t.action, crate::demands::gain(w, data, field, t.from, t.to, &t.demand, &t.params)).iter().product() }
+pub fn trusted(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 { belief(w, data, field, t.from, t.to, &t.action, crate::demands::gain(w, data, field, t.from, t.to, &t.demand, &t.params), &crate::demands::Face::of(w, t)).iter().product() }
 pub fn would_comply(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 {
-    trusted(w, data, field, t) * harm(w, &field.near, t.from, t.to, &t.action) - demand_cost(w, data, t.from, t.to, &t.demand, &t.params)
+    trusted(w, data, field, t) * harm(w, &field.near, t.from, t.to, &t.action) - crate::demands::yielding(w, data, field, t.from, t.to, &t.demand, &t.params)
 }
 pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Value, cause: CauseId) {
     let (me, now) = (w.country(from).iso3.clone(), w.date);
@@ -145,9 +146,10 @@ pub fn comply(w: &mut World, i: usize) {
     w.diplomacy.threats[i].resolved = true;
     let cause = w.cause(Some(t.from), "cause.threat", args! {"from" => cref(t.from), "to" => cref(t.to), "demand" => format!("#demand.{}", t.demand)}, false);
     grant(w, t.from, t.to, &t.demand, &t.params, cause);
+    stand_down(w, &t);
     let d = &mut w.diplomacy;
-    d.resolve[t.from.i()] = (d.resolve[t.from.i()] + 0.08).min(1.0);
-    d.resolve[t.to.i()] = (d.resolve[t.to.i()] - 0.06).max(0.05);
+    d.resolve[t.from.i()] = (d.resolve[t.from.i()] + crate::demands::YES[0]).min(1.0);
+    d.resolve[t.to.i()] = (d.resolve[t.to.i()] + crate::demands::YES[1]).max(0.05);
     shift(w, t.from, t.to, -10.0, 0.6);
     w.impact(cref(t.to), -0.25, 0.0, cause);
     w.emit(Event::new("threat_obeyed", 55.0).country(t.from).country(t.to).cause(cause).args(args! {"from" => cref(t.from), "to" => cref(t.to), "demand" => format!("#demand.{}", t.demand)}));
@@ -169,10 +171,15 @@ pub fn carry_out(w: &mut World, ctx: &Ctx, i: usize) -> Result<CauseId, String> 
     }
     Ok(cause)
 }
+fn stand_down(w: &mut World, t: &Threat) {
+    let busy = wars_of(w, t.from).next().is_some() || w.diplomacy.threats.iter().any(|x| x.id != t.id && x.from == t.from && !x.resolved && x.raised);
+    if t.raised && !busy && w.country(t.from).military.mobilization == 1 { crate::actions::posture(w, t.from, 0); }
+}
 pub fn back_down(w: &mut World, i: usize) {
     let t = w.diplomacy.threats[i].clone();
     w.diplomacy.threats[i].resolved = true;
     let loss = disgrace(&t.action, t.nuclear);
+    stand_down(w, &t);
     let r = &mut w.diplomacy.resolve[t.from.i()];
     *r = (*r - loss).max(0.02);
     let cause = w.cause(Some(t.from), "cause.bluff", args! {"from" => cref(t.from), "to" => cref(t.to)}, false);
