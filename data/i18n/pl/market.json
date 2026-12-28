@@ -110,6 +110,8 @@
  "concept.stock.usual_premium.about": "Premia, do której inwestorzy na tej giełdzie są przyzwyczajeni.",
  "concept.stock.world": "indeks światowy",
  "concept.stock.world.about": "Ceny akcji na wszystkich giełdach razem, ważone wielkością i liczone w dolarach.",
+ "concept.stock.value_usd": "wartość w dolarach",
+ "concept.stock.value_usd.about": "Ile warte są razem akcje wszystkich spółek na tej giełdzie, w dolarach, żeby dało się porównać giełdy. Zmienia się też wraz z [[fx|kursem waluty]].",
  "concept.stock.world_value": "wartość giełd świata",
  "concept.stock.world_value.about": "Ile razem warte są akcje na wszystkich giełdach, w dolarach.",
  "concept.stock.year": "zmiana indeksu w roku",

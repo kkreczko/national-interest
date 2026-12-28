@@ -15,7 +15,7 @@ static func asker(x: Dictionary, size := 46, night := false) -> Control:
 		c.add_child(Kit.text(str(x.who.name), 16, ink) if night else Kit.entity(str(x.who.ref), str(x.who.name), 16))
 	elif x.asks != null:
 		c.add_child(Kit.text(str(x.asks.name), 16, ink) if night else Kit.entity(str(x.asks.ref), str(x.asks.name), 16))
-	c.add_child(Kit.text(str(x.asks.name), 13, dim) if both else Kit.term(str(x.class_name), "cabinet_class." + str(x["class"]), 13, dim))
+	c.add_child(Kit.term(str(x.asks.name), str(x.asks.ref), 13, dim) if both else Kit.term(str(x.class_name), "cabinet_class." + str(x["class"]), 13, dim))
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return Kit.row([face, c], 10) if face else c
 

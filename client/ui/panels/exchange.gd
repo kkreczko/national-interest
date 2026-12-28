@@ -51,7 +51,7 @@ func _why(list: Array) -> void:
 			continue
 		var l := RichCard.create(str(x.text), 15)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		add(Kit.row([l, Kit.signed_bar(float(x.value) * 5.0), Kit.fixed(_move(x.value, "stock.reason"), 62)]))
+		add(Kit.told([l, Kit.signed_bar(float(x.value) * 5.0), Kit.fixed(_move(x.value, "stock.reason"), 62)], "stock.reason"))
 
 func _mark(m: Dictionary) -> void:
 	var c := Kit.col(3)
@@ -236,8 +236,8 @@ func _world() -> void:
 			tab = "floor"
 			reload())
 		Cards.attach(b, str(e.id))
-		rows.append([b, _cell(I18n.money(e.value_usd, "USD"), "stock_value", Look.TEXT, str(e.id)), _cell(I18n.percent(e.value_gdp, 0), "stock.size", Look.TEXT, str(e.id)), _move(e.month, "stock.change", str(e.id)), _move(e.year, "stock.year", str(e.id)), _cell(I18n.num(e.pe, 1), "stock.pe", Look.TEXT, str(e.id)), _cell(I18n.percent(e.swing, 0), "stock.swing", Look.TEXT, str(e.id))])
-	add(Kit.table([Kit.t("ui.exchange.exchange"), Kit.t("eco.value"), Kit.t("ui.exchange.size"), Kit.t("ui.exchange.month"), Kit.t("ui.exchange.year"), Kit.t("ui.exchange.pe"), Kit.t("ui.exchange.swing")], rows, [], ["", "stock_value", "stock.size", "stock.change", "stock.year", "stock.pe", "stock.swing"]))
+		rows.append([b, _cell(I18n.money(e.value_usd, "USD"), "stock.value_usd", Look.TEXT, str(e.id)), _cell(I18n.percent(e.value_gdp, 0), "stock.size", Look.TEXT, str(e.id)), _move(e.month, "stock.change", str(e.id)), _move(e.year, "stock.year", str(e.id)), _cell(I18n.num(e.pe, 1), "stock.pe", Look.TEXT, str(e.id)), _cell(I18n.percent(e.swing, 0), "stock.swing", Look.TEXT, str(e.id))])
+	add(Kit.table([Kit.t("ui.exchange.exchange"), Kit.t("eco.value"), Kit.t("ui.exchange.size"), Kit.t("ui.exchange.month"), Kit.t("ui.exchange.year"), Kit.t("ui.exchange.pe"), Kit.t("ui.exchange.swing")], rows, [], ["", "stock.value_usd", "stock.size", "stock.change", "stock.year", "stock.pe", "stock.swing"]))
 
 func _state() -> void:
 	var x: Variant = await get_data("market.exchange")

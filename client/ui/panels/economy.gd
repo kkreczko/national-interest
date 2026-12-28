@@ -175,7 +175,7 @@ func _good() -> void:
 	for u in g.use:
 		total += u.value
 	for u in g.use.slice(0, 10):
-		add(Cards.attach(Kit.row([Kit.wide(Kit.text(u.name, 15)), Kit.bar(u.value / maxf(total, 1e-9), Look.AMBER, 9, 200), Kit.fixed(Kit.number(_cash(u.value)), 110)]), "good.demand/" + str(g.id)))
+		add(Cards.attach(Kit.row([Kit.wide(Kit.text(u.name, 15)), Kit.bar(u.value / maxf(total, 1e-9), Look.AMBER, 9, 200), Kit.fixed(Kit.number(_cash(u.value)), 110)]), "good.use/%s:%s" % [g.id, u.id]))
 	for side in [["eco.suppliers", g.suppliers, "good.imports/", "good.from/"], ["eco.buyers", g.buyers, "good.exports/", "good.to/"]]:
 		if side[1].is_empty():
 			continue
@@ -367,7 +367,7 @@ func _energy() -> void:
 	], 26))
 	for s in e.sources:
 		if s.twh > 0.01:
-			add(Cards.attach(Kit.row([Kit.wide(Kit.text(s.name, 15)), Kit.bar(s.share, Look.AMBER, 9, 200), Kit.fixed(Kit.number(I18n.percent(s.share, 0)), 50), Kit.fixed(Kit.number(I18n.num(s.twh, 0) + " TWh"), 90)]), "power.source/" + str(s.id)))
+			add(Cards.attach(Kit.row([Kit.wide(Kit.text(s.name, 15)), Kit.bar(s.share, Look.AMBER, 9, 200), Kit.fixed(Kit.number(I18n.num(s.twh, 0 if s.twh >= 10.0 else 1) + " TWh"), 90), Kit.fixed(Kit.number(I18n.percent(s.share, 0), Look.TEXT_DIM), 50)]), "power.source/" + str(s.id)))
 	for fuel in ["gas", "oil"]:
 		var g: Dictionary = x[fuel]
 		var good: String = {"gas": "natural_gas", "oil": "crude_oil"}[fuel]
