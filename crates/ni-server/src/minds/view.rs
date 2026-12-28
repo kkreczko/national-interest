@@ -1,4 +1,4 @@
-use super::{Tape, adopt, cost, task};
+use super::{Tape, adopt, cost, person::{private, title}, task};
 use crate::game::{Game, Mode, Shared};
 use ni_core::prelude::*;
 use std::sync::Arc;
@@ -25,11 +25,12 @@ fn moves(g: &Game, list: &[Choice]) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
     json!(list.iter().map(|c| {
         let ops = ni_cabinet::fields::ops_in(&c.params);
-        json!({"act": if super::bank::names_rate(&c.action) || c.action.starts_with("firm.") || c.action == WHIP { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
+        json!({"act": if super::bank::names_rate(&c.action) || c.action.starts_with("firm.") || c.action == WHIP || c.action.starts_with("person.") { String::new() } else { data.text(lang, &format!("action.{}", c.action)).to_string() }, "text": w.render(data, lang, &c.key, &c.args), "details": ni_politics::describe_ops(w, data, lang, &ops), "reason": c.reason, "refused": c.refused})
     }).collect::<Vec<_>>())
 }
 
 fn open(w: &World, v: Viewer, d: &Decision) -> bool {
+    if private(d) { return v.omniscient; }
     match d.field.parse() { Ok(EntityRef::Firm(f)) if d.kind == MindKind::Firm => v.omniscient || v.country == Some(d.country) && w.firm(f).ownership == Ownership::State, _ => v.sees(d.country) }
 }
 pub fn open_to(w: &World, v: Viewer, id: u32) -> Option<u32> { w.minds.record.binary_search_by_key(&id, |d| d.id).ok().filter(|i| open(w, v, &w.minds.record[*i])).map(|_| id) }
@@ -37,7 +38,7 @@ pub fn open_to(w: &World, v: Viewer, id: u32) -> Option<u32> { w.minds.record.bi
 pub fn decision(g: &Game, v: Viewer, d: &Decision) -> Value {
     let (w, data, lang) = (&g.engine.world, &g.engine.data, &g.meta.lang);
     let mut out = json!({
-        "id": d.id, "date": d.date, "country": d.country, "actor": d.actor, "actor_name": w.name(data, d.actor, lang), "kind": d.kind, "field": d.field, "field_name": if d.field.is_empty() || d.kind == MindKind::Club { String::new() } else if let (MindKind::Firm, Ok(f)) = (d.kind, d.field.parse()) { w.name(data, f, lang) } else { data.text(lang, &format!("cabinet.field.{}", d.field)).to_string() },
+        "id": d.id, "date": d.date, "country": d.country, "actor": d.actor, "actor_name": w.name(data, d.actor, lang), "kind": d.kind, "field": d.field, "field_name": if d.field.is_empty() || d.kind == MindKind::Club { String::new() } else if d.kind == MindKind::Person { data.text(lang, &title(d)).to_string() } else if let (MindKind::Firm, Ok(f)) = (d.kind, d.field.parse()) { w.name(data, f, lang) } else { data.text(lang, &format!("cabinet.field.{}", d.field)).to_string() },
         "by": d.by, "provider": d.provider, "differs": d.differs(), "open": open(w, v, d),
     });
     if open(w, v, d) {
@@ -55,7 +56,7 @@ fn record(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let kind = p["kind"].as_str().filter(|k| !k.is_empty());
     let limit = p["limit"].as_u64().unwrap_or(60).min(400) as usize;
     let one = p["decision"].as_u64();
-    let mine = || w.minds.record.iter().filter(|d| one.is_none_or(|i| u64::from(d.id) == i) && only.is_none_or(|c| d.country == c) && kind.is_none_or(|k| d.kind.id() == k));
+    let mine = || w.minds.record.iter().filter(|d| one.is_none_or(|i| u64::from(d.id) == i) && only.is_none_or(|c| d.country == c) && kind.is_none_or(|k| d.kind.id() == k) && (v.omniscient || !private(d)));
     let mut counts = std::collections::BTreeMap::<&str, u32>::new();
     for d in mine() { *counts.entry(d.by.id()).or_default() += 1; }
     Ok(json!({"counts": counts, "differs": mine().filter(|d| open(w, v, d) && d.differs()).count(), "lost": w.minds.lost, "list": mine().rev().filter(|d| p["by"].as_str().is_none_or(|b| b.is_empty() || (b == "model") == (d.by == Decider::Model))).take(limit).map(|d| decision(g, v, d)).collect::<Vec<_>>()}))

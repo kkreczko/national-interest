@@ -17,11 +17,12 @@ pub enum Task {
     Bank,
     Firm,
     Club,
+    Person,
     Scenario }
 impl Task {
-    pub const ALL: [Task; 9] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club, Task::Scenario];
-    pub const DECIDING: [Task; 5] = [Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club];
-    pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Firm => "firm", Task::Club => "club", Task::Scenario => "scenario" } }
+    pub const ALL: [Task; 10] = [Task::Talk, Task::Press, Task::Law, Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club, Task::Person, Task::Scenario];
+    pub const DECIDING: [Task; 6] = [Task::Nation, Task::Cabinet, Task::Bank, Task::Firm, Task::Club, Task::Person];
+    pub fn kind(self) -> &'static str { match self { Task::Talk => "talk", Task::Press => "press", Task::Law => "law", Task::Nation => "state", Task::Cabinet => "cabinet", Task::Bank => "bank", Task::Firm => "firm", Task::Club => "club", Task::Person => "person", Task::Scenario => "scenario" } }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

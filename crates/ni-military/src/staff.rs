@@ -172,48 +172,82 @@ pub fn scout(w: &mut World, b: &Book) {
 }
 fn shells(w: &World, c: CountryId) -> f64 { let f = &w.country(c).forces; f.ammo / (f.units.iter().map(|u| u.full).sum::<f64>() / 4000.0).max(0.1) }
 
+pub struct Line { pub sector: u32, pub odds: f64, pub posture: Posture }
+
+pub fn propose(w: &World, b: &Book, i: usize, s: usize) -> Vec<Line> {
+    let x = &w.wars[i];
+    let lead = members(x, s)[0];
+    let ammo = shells(w, lead);
+    let tired = x.exhaustion[s];
+    let mut v: Vec<(f64, f64, &Sector)> = w.warfare.sectors.iter().filter(|q| q.war == i as u32 && !q.manual[s]).map(|q| {
+        let o = battle::odds(&battle::forecast(w, b, q, s));
+        let foe = front::field(w, q, s);
+        let owned = side_of(x, w.region_loc[foe.i()].0) == Some(s);
+        let worth = 1.0 + if x.targets.contains(&foe) { 0.35 } else { 0.0 } + if owned { 0.3 } else { 0.0 } + if w.country(members(x, 1 - s)[0]).capital == foe { 0.25 } else { 0.0 } + if q.posture[s] == Posture::Attack { 0.15 } else { 0.0 };
+        (o * worth, o, q)
+    }).collect();
+    v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.2.id.cmp(&z.2.id)));
+    let push = v.iter().filter(|q| q.2.men[s] > 0.0).count();
+    let (mut full, mut small) = (1 + push / 8, 1 + push / 4);
+    if tame(w, x) { full = 0; small = usize::from(w.date.months_since(x.since) < 3 && s == 0); }
+    let stern = if s == 0 { 0.0 } else { 0.08 } + 0.12 * tired;
+    v.into_iter().map(|(_, o, q)| {
+        let fed = q.supply[s] > 0.3 && ammo > 0.2;
+        let empty = q.men[1 - s] < 1.0;
+        let p = if front::beach(w, q) && !empty {
+            if q.battle.is_some() { q.posture[s] } else if q.men[s] > 0.0 && fed && ammo > 0.6 && o > 0.55 && q.rest == 0 && full > 0 && q.blockade[s] < 0.5 { full -= 1; Posture::Attack } else { Posture::Hold }
+        } else if q.men[s] < 1.0 || over(w, q, s) { Posture::Hold }
+            else if empty { Posture::Attack }
+            else if q.supply[s] < 0.03 && o < 0.4 { Posture::Withdraw }
+            else if fed && ammo > 0.35 && o > 0.6 + stern && full > 0 && q.rest == 0 && q.battle.is_none() { full -= 1; Posture::Attack }
+            else if fed && o > 0.13 + 1.5 * stern && small > 0 && q.battle.is_none() { small -= 1; Posture::Limited }
+            else if q.battle.is_some() { q.posture[s] }
+            else { Posture::Hold };
+        Line { sector: q.id, odds: o, posture: p }
+    }).collect()
+}
+fn tame(w: &World, x: &War) -> bool { nuclear::limited(w, x).max(nuclear::aims(w, x)) > 0.3 }
+fn over(w: &World, q: &Sector, s: usize) -> bool { q.sea && front::field(w, q, s) != q.ends[s] && !w.warfare.gains.get(&q.ends[1 - s]).is_some_and(|h| h.side as usize == s) }
+
+pub fn allowed(w: &World, q: &Sector, s: usize) -> Vec<Posture> {
+    let x = &w.wars[q.war as usize];
+    if q.manual[s] || q.battle.is_some() || q.men[s] < 1.0 || over(w, q, s) || q.men[1 - s] < 1.0 { return vec![]; }
+    let fed = q.supply[s] > 0.3 && shells(w, members(x, s)[0]) > 0.2 && q.rest == 0;
+    let coast = front::beach(w, q);
+    Posture::ALL.into_iter().filter(|p| match p { Posture::Hold => true, Posture::Attack => fed && !tame(w, x), Posture::Limited => fed && !coast, Posture::Withdraw => !coast }).collect()
+}
+
+pub struct Station { pub sector: u32, pub ours: RegionId, pub theirs: RegionId, pub sea: bool, pub odds: f64, pub reasons: Vec<(&'static str, f64)>, pub men: f64, pub supply: f64, pub recon: f64, pub losses: f64, pub now: Posture, pub usual: Posture, pub allowed: Vec<Posture> }
+pub struct Theatre { pub war: usize, pub side: usize, pub chief: PersonId, pub ammo: f64, pub tame: bool, pub posts: Vec<Station> }
+
+pub fn commanded(w: &World, c: CountryId) -> Vec<u32> { if chief(w, c).is_none() { return vec![]; } fights(w, c).filter(|(i, x)| side_of(x, c).is_some_and(|s| members(x, s)[0] == c && w.warfare.sectors.iter().any(|q| q.war == *i as u32 && allowed(w, q, s).len() > 1))).map(|x| x.0 as u32).collect() }
+fn chief(w: &World, c: CountryId) -> Option<PersonId> { w.country(c).politics.holder(Office::ArmyChief).filter(|h| w.person(*h).active()) }
+pub fn theatre(w: &World, data: &GameData, c: CountryId, war: u32) -> Option<Theatre> {
+    let b = book(data);
+    let x = w.wars.get(war as usize).filter(|x| x.until.is_none())?;
+    let s = side_of(x, c).filter(|s| members(x, *s)[0] == c)?;
+    let posts: Vec<Station> = propose(w, &b, war as usize, s).into_iter().filter_map(|l| {
+        let q = w.warfare.sector(l.sector)?;
+        let allowed = allowed(w, q, s);
+        let mut reasons = battle::forecast(w, &b, q, s);
+        reasons.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+        (allowed.len() > 1).then(|| Station { sector: l.sector, ours: q.ends[s], theirs: front::field(w, q, s), sea: q.sea, odds: l.odds, reasons, men: q.men[s], supply: q.supply[s], recon: q.recon[s], losses: q.losses[s], now: q.posture[s], usual: l.posture, allowed })
+    }).collect();
+    Some(Theatre { war: war as usize, side: s, chief: chief(w, c)?, ammo: shells(w, c), tame: tame(w, x), posts })
+}
+
 pub fn plan(w: &mut World, b: &Book) {
     let mut set: Vec<(u32, usize, Posture)> = vec![];
-    for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
-        for s in 0..2 {
-            let lead = members(x, s)[0];
-            let ammo = shells(w, lead);
-            let tired = x.exhaustion[s];
-            let mut v: Vec<(f64, f64, &Sector)> = w.warfare.sectors.iter().filter(|q| q.war == i as u32 && !q.manual[s]).map(|q| {
-                let o = battle::odds(&battle::forecast(w, b, q, s));
-                let foe = front::field(w, q, s);
-                let owned = side_of(x, w.region_loc[foe.i()].0) == Some(s);
-                let worth = 1.0 + if x.targets.contains(&foe) { 0.35 } else { 0.0 } + if owned { 0.3 } else { 0.0 } + if w.country(members(x, 1 - s)[0]).capital == foe { 0.25 } else { 0.0 } + if q.posture[s] == Posture::Attack { 0.15 } else { 0.0 };
-                (o * worth, o, q)
-            }).collect();
-            v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.2.id.cmp(&z.2.id)));
-            let push = v.iter().filter(|q| q.2.men[s] > 0.0).count();
-            let (mut full, mut small) = (1 + push / 8, 1 + push / 4);
-            let tame = nuclear::limited(w, x).max(nuclear::aims(w, x));
-            if tame > 0.3 { full = 0; small = usize::from(w.date.months_since(x.since) < 3 && s == 0); }
-            let stern = if s == 0 { 0.0 } else { 0.08 } + 0.12 * tired;
-            for (_, o, q) in v {
-                let fed = q.supply[s] > 0.3 && ammo > 0.2;
-                let empty = q.men[1 - s] < 1.0;
-                let coast = front::beach(w, q);
-                if coast && !empty {
-                    let p = if q.battle.is_some() { q.posture[s] } else if q.men[s] > 0.0 && fed && ammo > 0.6 && o > 0.55 && q.rest == 0 && full > 0 && q.blockade[s] < 0.5 { full -= 1; Posture::Attack } else { Posture::Hold };
-                    set.push((q.id, s, p));
-                    continue;
-                }
-                let over = q.sea && front::field(w, q, s) != q.ends[s] && !w.warfare.gains.get(&q.ends[1 - s]).is_some_and(|h| h.side as usize == s);
-                let p = if q.men[s] < 1.0 || over { Posture::Hold }
-                    else if empty { Posture::Attack }
-                    else if q.supply[s] < 0.03 && o < 0.4 { Posture::Withdraw }
-                    else if fed && ammo > 0.35 && o > 0.6 + stern && full > 0 && q.rest == 0 && q.battle.is_none() { full -= 1; Posture::Attack }
-                    else if fed && o > 0.13 + 1.5 * stern && small > 0 && q.battle.is_none() { small -= 1; Posture::Limited }
-                    else if q.battle.is_some() { q.posture[s] }
-                    else { Posture::Hold };
-                set.push((q.id, s, p));
-            }
-        }
-    }
+    for (i, _) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) { for s in 0..2 { set.extend(propose(w, b, i, s).into_iter().map(|l| (l.sector, s, l.posture))); } }
     for (id, s, p) in set { if let Some(q) = w.warfare.sectors.iter_mut().find(|q| q.id == id) { q.posture[s] = p; } }
+    if !w.minds.orders.is_empty() { command(w); }
+}
+fn command(w: &mut World) {
+    let all = std::mem::take(&mut w.minds.orders);
+    let (good, lost): (Vec<Directive>, Vec<Directive>) = all.into_iter().partition(|o| w.warfare.sector(o.sector).is_some_and(|q| w.wars[q.war as usize].until.is_none() && allowed(w, q, o.side as usize).contains(&o.posture)));
+    for o in &good { if let Some(q) = w.warfare.sectors.iter_mut().find(|q| q.id == o.sector) { q.posture[o.side as usize] = o.posture; } }
+    for o in lost { w.minds.refuse_where(o.decision, FOUGHT, |c| c.params["sector"].as_u64() == Some(u64::from(o.sector))); }
+    w.minds.orders = good;
 }
 
 pub fn plead(w: &mut World, b: &Book) {
@@ -250,12 +284,16 @@ pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
         if busy { continue; }
         let hit = |s: usize| matches!(p[s], Posture::Attack | Posture::Limited);
         let side = match (hit(0), hit(1)) { (true, true) => usize::from(p[0] == Posture::Limited && p[1] == Posture::Attack), (true, _) => 0, (_, true) => 1, _ => {
-            for s in 0..2 { if p[s] == Posture::Withdraw { withdraw(w, id, s); } }
+            for s in 0..2 { if p[s] == Posture::Withdraw { let from = w.told(); withdraw(w, id, s); credit(w, id, s, from); } }
             continue;
         } };
+        let from = w.told();
         battle::open(w, ctx, b, id, side, p[side] == Posture::Limited);
+        credit(w, id, side, from);
     }
+    w.minds.orders.clear();
 }
+fn credit(w: &mut World, id: u32, s: usize, from: (u32, u32)) { if let Some(by) = w.minds.orders.iter().find(|o| (o.sector, o.side as usize) == (id, s)).map(|o| o.decision) { w.mark(by, from); } }
 pub fn withdraw(w: &mut World, id: u32, s: usize) {
     let Some(q) = w.warfare.sector(id).cloned() else { return };
     let cause = w.wars[q.war as usize].cause;

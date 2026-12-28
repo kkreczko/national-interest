@@ -65,6 +65,29 @@ pub fn company(w: &World, d: &GameData, id: PersonId, firm: FirmId) -> (Vec<(&'s
     let usual = best(list).map(|x| x.0.id()).filter(|a| can.iter().any(|c| c.0 == *a));
     (can, usual)
 }
+pub fn faces(w: &World, c: CountryId) -> Vec<PersonId> {
+    let co = w.country(c);
+    let po = &co.politics;
+    let posts = [Office::HeadOfState, Office::ArmyChief, Office::CentralBankGovernor].into_iter().filter_map(|o| po.holder(o));
+    let mut v: Vec<PersonId> = posts.chain(po.presidency.as_ref().and_then(|x| x.person)).chain(co.forces.corps.iter().filter_map(|q| q.commander)).filter(|p| w.people.get(p.i()).is_some_and(|x| x.active() && !x.backbench && x.country == c) && po.government.leader != *p).collect();
+    v.sort_by(|a, b| w.person(*b).influence.total_cmp(&w.person(*a).influence).then(a.cmp(b)));
+    v.dedup();
+    v
+}
+pub fn urges(w: &World, d: &GameData, id: PersonId) -> (Vec<(&'static str, Args)>, Option<&'static str>) {
+    let p = w.person(id);
+    if !p.active() || p.backbench || !w.country(p.country).full() { return (vec![], None); }
+    let list = moves(w, d, p, &gov(w, p.country), income_unit(w, p.country));
+    let open = |a: Act| match a {
+        Act::Finance => rival(w, p).map(|x| args! {"party" => x}),
+        Act::Capital => shelter(w, d, p.country).map(|h| args! {"haven" => E::Country(h)}),
+        Act::Expose => knows_dirt(w, p).map(|x| args! {"about" => E::Person(x.0)}),
+        _ => Some(args! {}),
+    };
+    let can: Vec<(&'static str, Args)> = list.iter().filter_map(|x| open(x.0).map(|a| (x.0.id(), a))).collect();
+    let usual = best(list).map(|x| x.0.id()).filter(|a| can.iter().any(|c| c.0 == *a));
+    (can, usual)
+}
 fn rival(w: &World, p: &Person) -> Option<E> {
     let po = &w.country(p.country).politics;
     (0..po.parties.len() as u8).filter(|i| !po.governing(*i) && !po.parties[*i as usize].banned && p.party != Some(*i)).min_by(|a, b| view_distance(&po.parties[*a as usize].views, &p.views).total_cmp(&view_distance(&po.parties[*b as usize].views, &p.views))).map(|i| E::Party(p.country, i))
@@ -88,6 +111,7 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
     let units: Vec<f64> = w.slots().map(|c| income_unit(w, c)).collect();
     let heads: BTreeMap<PersonId, FirmId> = w.minds.boards.iter().filter(|b| w.date < b.1.until).filter_map(|b| b.1.head.map(|p| (p, *b.0))).collect();
     let mut told_by: BTreeMap<PersonId, u32> = BTreeMap::new();
+    let stood: BTreeMap<PersonId, u32> = w.minds.stands.iter().filter(|s| w.date < s.1.until && s.1.act.is_some()).map(|s| (*s.0, s.1.decision)).collect();
     let acts: Vec<(PersonId, Act, f64)> = w.people.par_iter().filter(|p| p.active() && w.country(p.country).full()).filter_map(|p| led(w, ctx.data, p, &govs[p.country.i()], units[p.country.i()], heads.get(&p.id).copied()).filter(|(a, _)| !p.backbench || matches!(a, Act::Resign | Act::Defect)).map(|(a, u)| (p.id, a, u))).collect();
     let mut sums: BTreeMap<CountryId, [f64; 4]> = BTreeMap::new();
     let mut loud: BTreeMap<CountryId, Vec<(f64, PersonId, Act, Args, Vec<E>)>> = BTreeMap::new();
@@ -103,6 +127,11 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
             w.mark(by, from);
             w.minds.came(f, PRESS);
             told_by.insert(id, by);
+        }
+        if let Some(by) = stood.get(&id) {
+            w.mark(*by, from);
+            if let Some(s) = w.minds.stands.get_mut(&id) { s.act = None; }
+            told_by.insert(id, *by);
         }
         let infl = if w.person(id).backbench { 0.0 } else { w.person(id).influence };
         let s = sums.entry(c).or_default();
@@ -137,10 +166,18 @@ pub fn month(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
             if let Some(by) = told_by.get(&id) { w.mark(*by, from); }
         }
     }
+    if !w.minds.stands.is_empty() { settled(w); }
     plots(w, ctx);
+}
+fn settled(w: &mut World) {
+    let next = w.date.plus(1);
+    let lost: Vec<u32> = w.minds.stands.values().filter(|s| next >= s.until && s.act.is_some()).map(|s| s.decision).collect();
+    w.minds.stands.retain(|_, s| next < s.until);
+    for id in lost { w.minds.refuse(id, PASSED); }
 }
 
 fn led(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64, firm: Option<FirmId>) -> Option<(Act, f64)> {
+    if let Some(s) = w.minds.stand(p.id, w.date) { return s.act.as_deref().and_then(|a| moves(w, d, p, g, unit).into_iter().find(|x| x.0.id() == a)); }
     let Some(board) = firm.and_then(|f| w.minds.board(f, w.date)) else { return choose(w, d, p, g, unit) };
     let mut list = moves(w, d, p, g, unit);
     if let Some(x) = list.iter().find(|x| COMPANY.contains(&x.0) && board.act() == Some(x.0.id())) { return Some(*x); }
