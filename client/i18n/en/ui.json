@@ -486,7 +486,7 @@
  "ui.society.dead_total": "deaths in total",
  "ui.society.dosed": "vaccinated",
  "ui.society.doubt": "distrust and conspiracy theories",
- "ui.society.hospitals": "hospital load",
+ "ui.society.hospitals": "beds for the epidemic taken",
  "ui.society.hotspots": "regions with outbreaks",
  "ui.society.no_plague": "There is no epidemic at the moment.",
  "ui.society.origin": "origin",
