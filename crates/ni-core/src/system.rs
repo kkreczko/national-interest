@@ -99,6 +99,7 @@ impl Ctx<'_> {
 pub trait System: Send + Sync {
     fn id(&self) -> &'static str;
     fn init(&self, w: &mut World, ctx: &Ctx) {}
+    fn opening(&self, w: &mut World, ctx: &Ctx) {}
     fn week(&self, w: &mut World, ctx: &Ctx) {}
     fn month(&self, w: &mut World, ctx: &Ctx) {}
     fn year(&self, w: &mut World, ctx: &Ctx) {}
@@ -118,6 +119,7 @@ pub struct Dormant(pub Box<dyn System>);
 impl System for Dormant {
     fn id(&self) -> &'static str { self.0.id() }
     fn init(&self, w: &mut World, ctx: &Ctx) { self.0.init(w, ctx) }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { self.0.opening(w, ctx) }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { self.0.territory(w, ctx, change) }
     fn actions(&self) -> Vec<ActionDef> { self.0.actions() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { self.0.preview(w, ctx, cmd) }

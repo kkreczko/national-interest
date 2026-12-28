@@ -229,9 +229,13 @@ pub struct World {
     pub lanes: Lanes,
     #[serde(default, skip_serializing_if = "Minds::is_empty")]
     pub minds: Minds,
+    #[serde(skip)]
+    pub opening: Option<std::sync::Arc<World>>,
 }
 
 impl World {
+    pub fn late(&self) -> &World { self.opening.as_deref().unwrap_or(self) }
+    pub fn fresh(&self) -> bool { self.date <= self.settings.start }
     pub fn country(&self, id: CountryId) -> &Country { &self.countries[id.i()] }
     pub fn country_mut(&mut self, id: CountryId) -> &mut Country { &mut self.countries[id.i()] }
     pub fn region(&self, id: RegionId) -> &Region { let (c, i) = self.region_loc[id.i()]; &self.countries[c.i()].regions[i as usize] }

@@ -77,6 +77,7 @@ impl Engine {
                 let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
                 for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
                 self.log.push((self.world.date, cmd));
+                if self.world.opening.is_some() { self.open(); }
             }
             return r;
         }
@@ -97,11 +98,20 @@ impl Engine {
             c.politics.capital -= p.cost.capital;
             c.services.points -= p.cost.covert;
         }
-        if cmd.source == Source::Editor { self.world.settings.edited = true; }
+        let edit = cmd.source == Source::Editor;
+        if edit { self.world.settings.edited = true; }
         if cmd.source != Source::Algorithm { self.log.push((self.world.date, cmd)); }
+        if edit && self.world.opening.is_some() { self.open(); }
         Ok(out)
     }
 
+    pub fn open(&mut self) {
+        self.world.opening = None;
+        if !self.world.fresh() { return; }
+        let mut w = self.world.clone();
+        for s in &self.systems { s.opening(&mut w, &self.ctx()); }
+        self.world.opening = Some(Arc::new(w));
+    }
     pub fn step_week(&mut self) {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
         for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
@@ -185,6 +195,7 @@ impl Engine {
         self.record_history();
         self.world.week = 0;
         self.world.date = self.world.date.plus(1);
+        self.world.opening = None;
         self.decided = false;
         self.redraw();
         true
