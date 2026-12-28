@@ -159,11 +159,11 @@ func _edit() -> void:
 	for p in Game.defs.policies:
 		policy.add_item(p.name_pl if I18n.lang == "pl" else p.name_en)
 	var amount := LineEdit.new()
-	var now := func(i: int) -> void: amount.text = str(c.policies[i])
+	var now := func(i: int) -> void: amount.text = _written(c.policies[i], 4)
 	now.call(0)
 	policy.item_selected.connect(now)
 	policy.fit_to_longest_item = false
-	add(Kit.row([Kit.wide(policy), Kit.wide(amount), Kit.button(Kit.t("ui.editor.set"), func() -> void: _put(base + "policies/%d" % policy.selected, amount.text.to_float()))]))
+	add(Kit.row([Kit.wide(policy), Kit.wide(amount), Kit.button(Kit.t("ui.editor.set"), func() -> void: _put(base + "policies/%d" % policy.selected, _read(amount.text)))]))
 	section(Kit.t("ui.editor.events"))
 	for d in Game.defs.actions:
 		if d.editor and not str(d.id).begins_with("god."):
@@ -202,9 +202,16 @@ func _controller(now: Variant) -> void:
 
 func _value(label: String, now: float, k: float, f: Callable) -> void:
 	var e := LineEdit.new()
-	e.text = String.num(now * k, 3)
+	e.text = _written(now * k, 0 if absf(now * k) >= 1000.0 else (1 if absf(now * k) >= 10.0 else 3))
 	e.custom_minimum_size.x = 150
-	add(Kit.row([Kit.wide(Kit.text(label, 15)), e, Kit.button(Kit.t("ui.editor.set"), func() -> void: f.call(e.text.replace(",", ".").to_float() / k))]))
+	add(Kit.row([Kit.wide(Kit.text(label, 15)), e, Kit.button(Kit.t("ui.editor.set"), func() -> void: f.call(_read(e.text) / k))]))
+
+static func _written(v: float, decimals: int) -> String:
+	var s := String.num(v, decimals).trim_suffix(".0")
+	return s.replace(".", ",") if I18n.lang == "pl" else s
+
+static func _read(s: String) -> float:
+	return s.replace(",", ".").replace(" ", "").replace("\u00a0", "").to_float()
 
 func _put(path: String, v: Variant) -> void:
 	_done(await Game.act("editor.set", {"path": path, "value": v}))
