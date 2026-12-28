@@ -258,6 +258,12 @@ pub struct Monetary {
     pub nest: f64,
     #[serde(default)]
     pub broke: Option<Date>,
+    #[serde(default)]
+    pub cover0: f64,
+    #[serde(default)]
+    pub street: f64,
+    #[serde(default)]
+    pub shy: f64,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

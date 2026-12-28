@@ -4,8 +4,8 @@ use rayon::prelude::*;
 use std::collections::BTreeMap;
 
 fn env(d: &GameData, w: &World) -> Env {
-    let gdp: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum::<f64>().max(1e-9);
-    let avg = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) * c.econ.m.gdp / c.econ.m.fx).sum::<f64>() / gdp;
+    let all: f64 = w.countries.iter().map(|c| c.econ.m.gdp_real).sum::<f64>().max(1e-9);
+    let avg = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) * c.econ.m.gdp_real).sum::<f64>() / all;
     let top = crate::growth::frontier(d, w);
     let know = avg(&|c| c.econ.x.score0);
     Env { date: w.date, world_price: avg(&|c| (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).ln().clamp(-3.0, 3.0)), world_infl: avg(&|c| c.econ.m.inflation.min(0.3)), world_real: avg(&|c| c.econ.m.policy_rate.min(0.3) - c.econ.x.expected.min(0.3)), world_score: know.max(1e-6), frontier: top.0, edge: top.1 }

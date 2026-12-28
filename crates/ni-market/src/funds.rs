@@ -66,7 +66,8 @@ pub fn month(st: &Stat, c: &mut Country) {
         let v = ledger.balance(acc);
         if v > 0.0 { give(ledger, regions, &h, all, acc, 0.5 * v); } else { call(ledger, regions, &h, all, acc, -0.5 * v); }
     }
-    mind.pull = (open / x.cheap[1].max(0.05)).clamp(0.1, 1.5).ln() - 3.0 * risk;
+    mind.shut = st.cash.door * (1.0 - open);
+    mind.pull = (1.0 - x.cur.shy + (open / x.cheap[1].max(0.05) - 1.0).clamp(0.0, 0.5)).ln() - 3.0 * risk;
     margin(ledger, &mut books[Holder::Hedge.i()], list, mind, regions, &h, all, bank, month, lost);
     let debt: f64 = books.iter().filter_map(|b| b.acc).map(|a| (-ledger.balance(a)).max(0.0)).sum();
     *lent = debt;

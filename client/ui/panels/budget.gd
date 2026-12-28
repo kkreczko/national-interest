@@ -155,6 +155,8 @@ func _currency() -> void:
 		add(Cards.attach(Kit.para(Kit.t("money.moving", {"to": r.moving.name, "date": I18n.date(int(r.moving.ready))}), 15, Look.AMBER), "fx_regime"))
 	if r.pressure > 0.01:
 		add(Kit.meter(Kit.t("money.attack"), r.pressure, Look.RED, "", "fx_attack"))
+	if float(r.get("street", 0.0)) > 0.02:
+		add(Kit.flow([Kit.stat(Kit.t("money.street"), "+" + I18n.percent(r.street, 0), Look.AMBER, "", "street_rate")], 26))
 	if absf(r.overvalued) > 0.02:
 		add(Cards.attach(Kit.para(Kit.t("money.overvalued" if r.overvalued > 0 else "money.undervalued", {"n": I18n.percent(absf(r.overvalued), 0)}), 15, Look.AMBER), "overvalued"))
 	if r.members.size() > 1:

@@ -1717,6 +1717,19 @@
    "action:nations.fund_program"
   ]
  },
+ "street_rate": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "budget",
+  "tab": "currency",
+  "affects": [
+   "-reserves"
+  ],
+  "levers": [
+   "policy:capital_controls"
+  ]
+ },
  "fx_change": {
   "kind": "metric",
   "unit": "signed",

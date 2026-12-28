@@ -43,7 +43,7 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     let dread = (w.market.mid / w.market.usual).max(0.05).ln().clamp(-1.0, 2.5);
     for o in w.market.origins.clone() { let t = &mut w.country_mut(o).market.world.tilt; *t += (-FLIGHT * dread - *t) * 0.6; }
     let air = Air { date: w.date, news: burst(&mut rng) * NEWS_WORLD * attention(w.market.fear, 0.4 * w.market.usual + 0.6 * long), fear: (w.market.fear / w.market.usual).max(0.05).ln(), tilts: w.market.origins.iter().map(|o| w.country(*o).market.world.tilt).collect(), names: w.market.origins.len() };
-    let (level, all) = w.countries.iter().filter(|c| c.alive()).fold((0.0, 0.0), |a, c| { let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12); (a.0 + y * worth(c).clamp(-3.0, 3.0), a.1 + y) });
+    let (level, all) = w.countries.iter().filter(|c| c.alive()).fold((0.0, 0.0), |a, c| { let y = c.econ.m.gdp_real; (a.0 + y * worth(c).clamp(-3.0, 3.0), a.1 + y) });
     let level = level / f64::max(all, 1e-9);
     for c in w.countries.iter_mut().filter(|c| c.alive()) { c.market.mind.cheap = (level - worth(c)).clamp(-0.6, 0.8); }
     let nets: Vec<Net> = w.countries.par_iter_mut().map(|c| {
@@ -170,6 +170,7 @@ fn trade(c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
                 value_at: core + if hedge { 0.5 * l.belief + mind.lean } else { l.belief }, speed: SPEED[k] / if hedge { 1.0 + rules.levy / 0.01 } else { 1.0 }, linear: hedge, floor: if hedge { if *short_ban > 0 || rules.shorts { 0.0 } else { -lend } } else { 0.0 },
             }
         });
+        if mind.shut > 0.0 && lines[BOOKS].want(from).0 < 0.0 { lines[BOOKS].speed *= 1.0 - mind.shut; }
         if books[Holder::Hedge.i()].reach < 0.0 { let h = &mut lines[Holder::Hedge.i()]; h.speed = 1.0; h.value = 0.0; h.target = h.own * (1.0 + books[Holder::Hedge.i()].reach).max(0.0); }
         let mut orders: Vec<(bool, f64, f64)> = vec![];
         let back = if l.back > 0.0 { (l.back / l.last).min(0.004 * l.lines().clamp(0.0, 1.0)).min(l.pot / l.last) } else { 0.0 };

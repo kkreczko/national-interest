@@ -55,6 +55,7 @@ pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
 }
 
 pub fn fisher(rate: f64, expected: f64) -> f64 { (1.0 + rate) / (1.0 + expected.max(-0.5)) - 1.0 }
+pub fn near(x: &EconX) -> f64 { (4.0 * (x.expected - 0.06)).clamp(0.0, 0.8) }
 pub fn yearly(rate: f64) -> f64 { rate.max(-0.5).ln_1p() }
 
 pub fn pace(x: &EconX) -> f64 { ((yearly(x.expected) + x.tfp_trend) / 12.0).exp_m1().clamp(-0.004, 0.5) }
@@ -288,7 +289,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
         let sold = want * x.funding.clamp(0.0, 1.0);
         let b = ledger.issue(gov, sold * 0.5, Flow::BondSale);
         x.bonds.bank += b;
-        let f = ledger.pay(dealer, gov, sold * 0.25 * openness, Flow::BondSale);
+        let f = ledger.pay(dealer, gov, sold * 0.25 * (1.0 - x.cur.shy) * x.cur.open0.max(1.0 - st.cash.door * (1.0 - openness)), Flow::BondSale);
         x.bonds.foreign += f;
         let mut h = 0.0;
         for (r, n) in regions.iter().zip(&heads) { for (k, s) in [(6usize, 0.3), (3, 0.25), (4, 0.25), (8, 0.2)] { h += ledger.pay(r.groups[k].acc, gov, ((sold - b - f) * n / all * s).min(ledger.balance(r.groups[k].acc) * 0.05), Flow::BondSale); } }
@@ -526,7 +527,7 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let tied = match x.cur.regime { FxRegime::Board | FxRegime::Adopted | FxRegime::Union => 0.75, FxRegime::Peg => 0.55, _ => 0.0 };
     let anchor = if m.inflation < target { 0.9 } else if x.cur.pact > 0 { 0.7 + 0.2 * indep } else { (indep * 0.6 + 0.1).max(tied) };
     let fresh = fresh(x, m.inflation);
-    let near = (4.0 * (x.expected - 0.06)).clamp(0.0, 0.8);
+    let near = near(x);
     let seen = 0.5 * (m.inflation + core(x, m.inflation)) * (1.0 - near) + fresh.clamp(-0.1, 10.0) * near;
     let seen = if seen < 0.0 { 0.35 * seen } else { seen };
     let goal = anchor * target + (1.0 - anchor) * seen;
