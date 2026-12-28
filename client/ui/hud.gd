@@ -295,7 +295,7 @@ func _refresh() -> void:
 		d.panel.reload()
 
 func _figure(key: String, value: String, color: Color, panel: String) -> void:
-	var b := FigureButton.create(key, [Kit.number(value, color, 21), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
+	var b := FigureButton.create("balance_gdp" if key == "balance" else key, [Kit.number(value, color, 21), Kit.text(Kit.t("top." + key), 14, Look.IVORY_DIM)])
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			open(panel))

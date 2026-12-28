@@ -92,7 +92,8 @@ impl Look<'_> {
             }
             "next_election" => { let d = p.next_election?; Card::words(format!("{:02}.{}", d.month(), d.year())).fact("#card.months_left", d.months_since(w.date) as f64, "months", "").fact("#card.term", p.term_months as f64, "months", "").fact("#card.threshold", p.chamber.threshold, "percent", "") }
             "emergency" => { let d = p.emergency.filter(|e| *e >= w.date); Card::words(if d.is_some() { "#card.in_force" } else { "#card.not_in_force" }).fact("#card.months_left", d.map_or(0.0, |d| d.months_since(w.date) as f64), "months", "") }
-            "coalition" | "majority" => {
+            "majority" => Card::of(government::majority(p) as f64).fact("#concept.coalition", p.coalition_seats() as f64, "number", "coalition").fact("#card.seats_all", p.seats_total as f64, "number", ""),
+            "coalition" => {
                 let need = government::majority(p) as f64;
                 let card = Card::of(p.coalition_seats() as f64).fact("#concept.majority", need, "number", "majority").fact("#card.seats_all", p.seats_total as f64, "number", "");
                 card.parts(p.government.coalition.iter().filter_map(|i| p.parties.get(*i as usize).map(|q| CardPart::new(format!("@{}", EntityRef::Party(c.id, *i)), q.seats as f64).topic(EntityRef::Party(c.id, *i).to_string()))))

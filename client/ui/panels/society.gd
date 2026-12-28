@@ -72,8 +72,8 @@ func _population() -> void:
 		Kit.stat(Kit.t("ui.people.fertility"), I18n.num(float(p.fertility), 2), Look.TEXT, "", "births_per_woman"),
 		Kit.stat(Kit.t("ui.people.median"), I18n.num(float(p.median), 1), Look.TEXT, "", "median_age"),
 		Kit.stat(Kit.t("ui.people.old"), _pct(p.burden_old), Look.TEXT, "", "old_burden"),
-		Kit.stat(Kit.t("ui.people.life_men"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_men), 1)}), Look.TEXT, "", "life_expectancy"),
-		Kit.stat(Kit.t("ui.people.life_women"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_women), 1)}), Look.TEXT, "", "life_expectancy"),
+		Kit.stat(Kit.t("ui.people.life_men"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_men), 1)}), Look.TEXT, "", "life_men"),
+		Kit.stat(Kit.t("ui.people.life_women"), Kit.t("ui.society.life_years", {"n": I18n.num(float(p.life_women), 1)}), Look.TEXT, "", "life_women"),
 		Kit.stat(Kit.t("ui.people.school"), _people(p.school_age), Look.TEXT, "", "school_age"),
 		Kit.stat(Kit.t("ui.people.army"), _people(p.army_age), Look.TEXT, "", "army_age"),
 	], 26))
@@ -132,7 +132,7 @@ func _forecast(p: Dictionary) -> void:
 	add(Kit.dim(Kit.t("ui.people.forecast.about"), 14))
 	var rows: Array = []
 	for x in p.forecast:
-		rows.append([_plain(str(int(x.year))), _plain(_people(x.people)), _plain(I18n.num(float(x.fertility), 2)), _plain(_pct(float(x.old) / maxf(float(x.people), 0.001))), _plain(I18n.num(float(x.median), 1)), _plain(I18n.num(float(x.life), 1))])
+		rows.append([Cards.skip(Kit.text(str(int(x.year)), 14)), _plain(_people(x.people)), _plain(I18n.num(float(x.fertility), 2)), _plain(_pct(float(x.old) / maxf(float(x.people), 0.001))), _plain(I18n.num(float(x.median), 1)), _plain(I18n.num(float(x.life), 1))])
 	add(Kit.table([Kit.t("ui.people.head.year"), Kit.t("ui.people.head.people"), Kit.t("ui.people.head.children"), Kit.t("ui.people.head.old"), Kit.t("ui.people.head.median"), Kit.t("ui.people.head.life")], rows, [0.7, 1.2, 0.9, 0.9, 0.9, 1.0], ["population", "population", "births_per_woman", "old_burden", "median_age", "life_expectancy"]))
 
 func _refuge() -> void:
@@ -152,11 +152,11 @@ func _refuge() -> void:
 	if float(r.closed) > 0.05:
 		add(Kit.dim(Kit.t("ui.society.border_shut"), 14))
 	for x in r.hosted.slice(0, 6):
-		add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_here")]))
+		add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_from/" + str(x.country).get_slice(":", 1))]))
 	if not r.ours.is_empty():
 		add(Kit.dim(Kit.t("ui.society.ours_abroad"), 14))
 		for x in r.ours.slice(0, 6):
-			add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_abroad")]))
+			add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_to/" + str(x.country).get_slice(":", 1))]))
 	for x in r.danger.slice(0, 5):
 		add(Kit.row([Kit.wide(Kit.entity(str(x.region), str(x.name), 15)), Cards.attach(Kit.bar(x.danger, Look.RED), "region.danger", str(x.region))]))
 	if Game.can_act():
@@ -418,16 +418,19 @@ func _hospitals() -> void:
 		add(Kit.flow([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")], 6))
 
 func _justice() -> void:
+	var now := serial()
 	var s: Variant = await get_data("society.prisons")
 	if s == null:
+		if now == serial():
+			add(Cards.skip(Kit.dim(Kit.t("ui.justice.none"), 15)))
 		return
 	var many := func(x: Variant) -> String: return _people(float(x) / 1000.0)
 	add(Kit.flow([
-		Kit.stat(Kit.t("ui.justice.inmates"), many.call(s.inmates), Look.TEXT, "", "prisoners"),
+		Kit.stat(Kit.t("ui.justice.inmates"), many.call(s.inmates), Look.TEXT, "", "inmates"),
 		Kit.stat(Kit.t("ui.justice.rate"), I18n.num(float(s.rate), 0), Look.TEXT, "", "prisoners"),
-		Kit.stat(Kit.t("ui.justice.places"), many.call(s.capacity), Look.TEXT, "", "prison_crowding"),
+		Kit.stat(Kit.t("ui.justice.places"), many.call(s.capacity), Look.TEXT, "", "prison_places"),
 		Kit.stat(Kit.t("ui.justice.crowding"), _pct(s.crowding), Look.score(4.0 * (1.0 - maxf(float(s.crowding), 1.0))), "", "prison_crowding"),
-		Kit.stat(Kit.t("ui.justice.cost"), I18n.local(float(s.cost)), Look.TEXT, "", "prison_cost"),
+		Kit.stat(Kit.t("ui.justice.cost"), I18n.local(float(s.cost)), Look.TEXT, "", "prison_bill"),
 		Kit.stat(Kit.t("ui.justice.term"), Kit.t("ui.justice.months", {"n": I18n.num(float(s.stay), 1)}), Look.TEXT, "", "prison_term"),
 		Kit.stat(Kit.t("ui.justice.reoffend"), _pct(s.reoffend), Look.TEXT, "", "reoffending"),
 	], 26))
@@ -444,7 +447,7 @@ func _justice() -> void:
 	add(Cards.attach(Kit.dim(Kit.t("ui.justice.by_cause.about", {"n": _pct(s.remand)}), 14), "inmate_make_up"))
 	for x in s.causes:
 		var term := Kit.t("ui.justice.months", {"n": I18n.num(float(x.months), 0)}) if float(x.months) > 0.0 else ""
-		add(Cards.attach(Kit.row([Kit.wide(Kit.text(Kit.t("freed." + str(x.id)), 15), 1.6), Kit.bar(float(x.inmates) / maxf(float(s.inmates), 1.0), Look.AMBER), Kit.fixed(Kit.number(many.call(x.inmates), Look.TEXT, 14), 90), Kit.fixed(Kit.number(term, Look.TEXT_DIM, 13), 80), Kit.fixed(Kit.dim(Kit.t("ui.justice.returns", {"n": _pct(x.returns)}) if float(x.returns) > 0.0 else "", 13), 100)]), "prison_cause/" + str(x.id)))
+		add(Cards.attach(Kit.row([Kit.wide(Kit.para(Kit.t("freed." + str(x.id)), 15), 1.6), Kit.bar(float(x.inmates) / maxf(float(s.inmates), 1.0), Look.AMBER), Kit.fixed(Kit.number(many.call(x.inmates), Look.TEXT, 14), 90), Kit.fixed(Kit.number(term, Look.TEXT_DIM, 13), 80), Kit.fixed(Kit.text(Kit.t("ui.justice.returns", {"n": _pct(x.returns)}) if float(x.returns) > 0.0 else "", 13, Look.TEXT_DIM), 100)]), "prison_cause/" + str(x.id)))
 	if not bool(s.causes_known):
 		add(Cards.attach(Kit.dim(Kit.t("ui.justice.mix_estimate"), 14), "inmate_make_up"))
 	section(Kit.t("ui.justice.made"))
@@ -479,7 +482,7 @@ func _justice() -> void:
 		var act: Control = Kit.text("")
 		if Game.can_act():
 			if bool(x.by_law):
-				act = Kit.flow([Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": floorf(1000.0 * float(s.pardon_limit) / float(x.share)) / 1000.0}, Kit.t("ui.justice.pardon")), Cards.attach(_bill(x, name, draft), "amnesty_forecast")], 4)
+				act = Kit.row([Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": floorf(1000.0 * float(s.pardon_limit) / float(x.share)) / 1000.0}, Kit.t("ui.justice.pardon")), Cards.attach(_bill(x, name, draft), "amnesty_forecast")], 4)
 			else:
 				act = Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": 1.0}, Kit.t("ui.justice.release"))
 		rows.append([Kit.text(name, 15), Kit.number(many.call(x.freed), Look.TEXT, 14), Kit.number(_shift(float(x.crime)), Look.score(-5.0 * float(x.crime)), 14), act])

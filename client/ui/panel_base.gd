@@ -72,6 +72,9 @@ func reload() -> void:
 			body.remove_child(c)
 			c.queue_free()
 
+func serial() -> int:
+	return _serial
+
 func get_data(method: String, params := {}) -> Variant:
 	var now := _serial
 	var q := params.duplicate()
