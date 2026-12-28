@@ -567,7 +567,7 @@ func _name_of(u: Dictionary) -> String:
 		return str(u.name)
 	if not u.has("task") and float(u.seen) < 0.45:
 		return Kit.t("ui.battle.unsure")
-	return Kit.t("arm." + str(u.arm)).capitalize() if I18n.lang == "en" else Kit.t("arm." + str(u.arm)).left(1).to_upper() + Kit.t("arm." + str(u.arm)).substr(1)
+	return Kit.t("arm." + str(u.arm)).left(1).to_upper() + Kit.t("arm." + str(u.arm)).substr(1)
 
 func _details(c: Control, u: Dictionary, wide: bool, night := false) -> void:
 	var ink := Look.IVORY if night else Look.TEXT
