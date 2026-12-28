@@ -47,7 +47,10 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             if full {
                 out.report["bill"] = json!({"title": b.title, "text": Some(&b.text).filter(|t| !t.is_empty()), "size_0_to_1": round(x.size), "changes": ni_politics::laws::describe_ops_for(w, d, Some(seat.country), lang, &x.ops), "brought_by": if b.government >= 1.0 { "the government".to_string() } else { w.name(d, b.proposer, lang) }, "changes_the_constitution": x.constitutional, "changes_as_the_committee_is_expected_to_soften_them": x.amended});
                 out.report["parliament"] = json!({"seats": co.politics.seats_total, "votes_needed": x.needed, "votes_expected_for": x.yes, "votes_needed_to_overrule_you": x.override_needed});
+                out.report["a_refusal_would_be_overruled"] = json!(x.yes >= x.override_needed);
+                out.report["quarrel_with_the_government_0_to_1"] = json!(round(co.politics.powers.feud));
                 out.report["score_of_the_rules"] = json!(round(x.score));
+                out.report["sign_from"] = json!(ni_politics::SIGNS_FROM);
                 out.report["what_moves_the_score"] = json!(x.reasons.iter().filter(|r| r.1.abs() >= 0.01).map(|r| json!({"why": d.text(lang, &r.0), "worth": round(r.1)})).collect::<Vec<_>>());
                 out.report["your_party_governs"] = json!(ni_politics::own_camp(&co.politics));
                 out.report["months_to_the_next_presidential_election"] = json!(co.politics.presidency.as_ref().map(|p| p.next.months_since(w.date)));

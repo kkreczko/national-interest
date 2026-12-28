@@ -11,12 +11,14 @@ pub trait Answers: Send + Sync {
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError>;
     fn moves(&self, _: &Ask) -> Vec<Move> { vec![] }
     fn hands(&self) -> Option<usize> { None }
+    fn speed(&self, _: Task, _: bool, _: Option<&str>, _: f64) -> Option<Speed> { None }
     fn dated(&self, _: i32) -> Option<Vec<&Line>> { None }
 }
 impl Answers for Hub {
     fn open(&self, task: Task) -> Result<(), LlmError> { self.can_pay(task) }
     fn answer(&self, ask: &Ask) -> Result<Reply, LlmError> { self.ask_for(ask.task, ask.small, ask.prefer.as_deref(), &ask.request) }
     fn hands(&self) -> Option<usize> { Some(Hub::hands(self)) }
+    fn speed(&self, task: Task, small: bool, prefer: Option<&str>, usual: f64) -> Option<Speed> { Hub::speed(self, task, small, prefer, usual) }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

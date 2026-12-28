@@ -49,7 +49,10 @@ impl Gate {
 }
 struct Pass<'a> { gate: &'a Gate, p: &'a Provider, crowded: bool }
 impl Drop for Pass<'_> { fn drop(&mut self) { self.gate.leave(self.p, self.crowded); } }
-pub struct Hub { gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
+#[derive(Clone, Debug, PartialEq)]
+pub struct Speed { pub provider: String, pub at_once: usize, pub mean: f64, pub slow: f64, pub answers: usize }
+const LAST: usize = 40;
+pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
 
 fn plain(s: &str) -> String {
     s.split('¤').enumerate().map(|(i, x)| if i % 2 == 1 { format!("{x} million USD") } else { x.to_string() }).collect()
@@ -71,7 +74,7 @@ impl Hub {
         let store = Store::new(dir);
         let config = store.config();
         let local = LocalServer::new(store.dir().join("local"));
-        Hub { gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
+        Hub { recent: Default::default(), gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
     }
     pub fn config(&self) -> Config { self.config.lock().unwrap().clone() }
     pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
@@ -124,6 +127,22 @@ impl Hub {
 
     pub fn seconds(&self, task: Task) -> Option<f64> { self.current_usage().took.get(&task).filter(|t| t.1 > 0).map(|t| t.0 / t.1 as f64) }
 
+    pub fn speed(&self, task: Task, small: bool, prefer: Option<&str>, usual: f64) -> Option<Speed> {
+        let order = self.order(task, small);
+        let p = order.iter().find(|p| prefer == Some(p.id.as_str())).or(order.first())?;
+        let at_once = self.gate.doors.lock().unwrap_or_else(|e| e.into_inner()).get(&p.id).map_or(p.at_once(), |d| (d.1 as usize).clamp(1, p.at_once()));
+        let mut took: Vec<f64> = self.recent.lock().unwrap_or_else(|e| e.into_inner()).get(&p.id).map(|v| v.iter().copied().collect()).unwrap_or_default();
+        took.sort_by(f64::total_cmp);
+        let (mean, slow) = if took.is_empty() { let m = self.seconds(task).unwrap_or(usual); (m, m) } else { (took.iter().sum::<f64>() / took.len() as f64, took[(took.len() * 9).div_ceil(10) - 1]) };
+        Some(Speed { provider: p.id.clone(), at_once, mean, slow, answers: took.len() })
+    }
+    fn timed(&self, p: &Provider, seconds: f64) {
+        let mut r = self.recent.lock().unwrap_or_else(|e| e.into_inner());
+        let v = r.entry(p.id.clone()).or_default();
+        v.push_back(seconds);
+        if v.len() > LAST { v.pop_front(); }
+    }
+
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> { self.ask_for(task, false, prefer, q) }
     pub fn ask_for(&self, task: Task, small: bool, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
         let mut q = q.clone();
@@ -146,6 +165,7 @@ impl Hub {
                 let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, true);
                 if let (Some(x), Err(LlmError::RateLimited)) = (&mut pass, &got) { x.crowded = true; }
                 drop(pass);
+                if queued && matches!(got, Ok(_) | Err(LlmError::Timeout)) { self.timed(&p, began.elapsed().as_secs_f64()); }
                 let error = match got {
                     Ok(r) => {
                         self.account(task, &p, &r.tokens, began.elapsed().as_secs_f64());

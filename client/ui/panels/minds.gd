@@ -58,12 +58,12 @@ func _arrived(all: Array) -> void:
 
 func _tally(name: String, list: Array) -> Control:
 	var sum := {}
-	for k in ["ready", "model", "other", "missed", "late", "held", "sent", "unused"]:
+	for k in ["ready", "model", "other", "missed", "late", "held", "sent", "unused", "room"]:
 		sum[k] = list.reduce(func(a: float, x: Dictionary) -> float: return a + float(x[k]), 0.0)
 	var c := Kit.col(2)
 	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.text(name, 15, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.number(Kit.t("minds.arrived.ready", {"n": I18n.num(sum.ready, 0)})))]))
-	for k in ["model", "missed", "other"]:
-		if sum.ready > 0 and (sum[k] > 0 or k != "other"):
+	for k in ["model", "room", "missed", "other"]:
+		if sum.ready > 0 and (sum[k] > 0 or k == "model"):
 			c.add_child(Cards.skip(Kit.text(Kit.t("minds.arrived.%s" % k, {"n": I18n.num(sum[k], 0), "percent": I18n.percent(sum[k] / sum.ready, 0)}), 14)))
 	for k in ["late", "held", "sent", "unused"]:
 		if sum[k] > 0 or k == "sent":

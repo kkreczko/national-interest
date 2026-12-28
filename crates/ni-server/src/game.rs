@@ -124,6 +124,7 @@ impl Shared {
         self.plans.answered_by(None);
         self.press.lock().unwrap().clear();
         *self.write() = Some(g);
+        self.plans.rest();
         self.push("game", Value::Null);
     }
     pub fn status(&self, g: &Game) -> Value {
@@ -151,7 +152,10 @@ impl Shared {
         loop {
             {
                 let mut l = self.wake.0.lock().unwrap();
-                while self.pending.load(Ordering::SeqCst) == 0 && !self.auto.load(Ordering::SeqCst) { l = self.wake.1.wait(l).unwrap(); }
+                while self.pending.load(Ordering::SeqCst) == 0 && !self.auto.load(Ordering::SeqCst) {
+                    l = self.wake.1.wait_timeout(l, std::time::Duration::from_secs(2)).unwrap().0;
+                    if self.pending.load(Ordering::SeqCst) == 0 { drop(l); self.fill_room(); l = self.wake.0.lock().unwrap(); }
+                }
             }
             self.running.store(true, Ordering::SeqCst);
             let auto = self.pending.load(Ordering::SeqCst) == 0;
@@ -159,7 +163,7 @@ impl Shared {
             let mut stopped = None;
             let mut failed = false;
             for done in 0..total {
-                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.month()));
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { self.plans.run(total - done); self.month() }));
                 match r {
                     Ok(s) => stopped = s,
                     Err(_) => { failed = true; break; }
@@ -167,6 +171,7 @@ impl Shared {
                 self.push("turn", json!({"done": done + 1, "total": total}));
                 if stopped.is_some() { break; }
             }
+            self.plans.rest();
             if !failed && (!auto || stopped.is_some() || self.auto.load(Ordering::SeqCst)) {
                 let taught = crate::lesson::is_open(&self);
                 failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
