@@ -36,6 +36,8 @@ func fill(_t: String) -> void:
 		if r.lost > 0:
 			parts.append(Kit.t("minds.count.lost", {"n": I18n.num(r.lost, 0)}))
 		add(Cards.skip(Kit.dim(" · ".join(parts), 14)))
+		if whom == null:
+			_arrived(r.answers)
 	var last := -1
 	for d in r.list:
 		if int(d.date) != last:
@@ -43,6 +45,30 @@ func fill(_t: String) -> void:
 			section(I18n.date(last))
 		add(_decision(d))
 	add(Kit.button(Kit.t("minds.to_setup"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+
+func _arrived(all: Array) -> void:
+	if all.is_empty():
+		return
+	section(Kit.t("minds.arrived"))
+	add(Kit.dim(Kit.t("minds.arrived.about"), 14))
+	add(_tally(I18n.date(int(all[0].date)), [all[0]]))
+	if all.size() > 1:
+		add(_tally(Kit.t("minds.arrived.year", {"n": I18n.num(all.size(), 0)}), all))
+	add(Kit.button(Kit.t("minds.arrived.change"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"})))
+
+func _tally(name: String, list: Array) -> Control:
+	var sum := {}
+	for k in ["asked", "model", "other", "missed", "late", "dropped", "held"]:
+		sum[k] = list.reduce(func(a: float, x: Dictionary) -> float: return a + float(x[k]), 0.0)
+	var c := Kit.col(2)
+	c.add_child(Kit.row([Kit.wide(Kit.text(name, 15, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(Kit.t("minds.arrived.asked", {"n": I18n.num(sum.asked, 0)})))]))
+	for k in ["model", "missed", "other"]:
+		if sum.asked > 0 and (sum[k] > 0 or k != "other"):
+			c.add_child(Cards.skip(Kit.text(Kit.t("minds.arrived.%s" % k, {"n": I18n.num(sum[k], 0), "percent": I18n.percent(sum[k] / sum.asked, 0)}), 14)))
+	for k in ["late", "dropped", "held"]:
+		if sum[k] > 0:
+			c.add_child(Cards.skip(Kit.dim(Kit.t("minds.arrived.%s" % k, {"n": I18n.num(sum[k], 0)}), 14)))
+	return Kit.card(c)
 
 func _pick(key: String, all: Array) -> Control:
 	var o := OptionButton.new()
