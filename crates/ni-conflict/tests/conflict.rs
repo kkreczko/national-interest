@@ -68,7 +68,7 @@ fn a_border_incident_costs_lives_and_opens_a_crisis() {
     let (a, b) = (e.world.conflict.disputes[i].by, e.world.conflict.disputes[i].holder);
     let score = e.world.diplomacy.score(a, b);
     let mut rng = Rng::derive(1, 0, "test", 0);
-    border::incident(&mut e.world, i, 3.0, None, &mut rng);
+    border::incident(&mut e.world, home_rules(&data()), i, 3.0, None, &mut rng);
     let q = &e.world.conflict.disputes[i];
     assert!(q.clashes == 1 && q.dead >= 1.0 && q.crisis.is_some(), "{q:?}");
     assert!(e.world.diplomacy.score(a, b) < score);

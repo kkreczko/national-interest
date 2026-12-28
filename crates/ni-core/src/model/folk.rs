@@ -37,7 +37,7 @@ pub struct Folk {
     pub kin: Vec<Kin>,
     pub came: f64,
     pub left: f64,
-    pub fallen: f64,
+    pub fallen: Vec<f64>,
 }
 
 impl Folk {
@@ -100,16 +100,15 @@ impl Folk {
         self.schooled.pop();
         self.schooled.insert(0, 0.0);
     }
-    pub fn lose_men(&mut self, passed: f64, bands: std::ops::Range<usize>, dead: f64, women: f64) {
-        if !self.ready() { return; }
+    pub fn lose_men(&mut self, passed: f64, dead: &[f64], women: f64) {
+        if !self.ready() || dead.is_empty() { return; }
         let mine = self.bands(passed);
-        let (men, all): (f64, f64) = (mine[bands.clone()].iter().map(|x| x[0]).sum(), mine[bands.clone()].iter().map(|x| x[0] + x[1]).sum());
-        let girls = (all - men).max(1e-12);
-        let (m, w) = ((dead * (1.0 - women) / men.max(1e-12)).min(0.9), (dead * women / girls).min(0.9));
+        let cut = |sex: usize, part: f64| -> [f64; AGE_BANDS] { std::array::from_fn(|b| (dead.get(b).copied().unwrap_or(0.0) * part / mine[b][sex].max(1e-12)).min(0.9)) };
+        let (m, w) = (cut(0, 1.0 - women), cut(1, women));
         for k in 0..self.men.len() {
-            let inside: f64 = Self::part(k, passed).iter().filter(|x| bands.contains(&x.0)).map(|x| x.1).sum();
-            self.men[k] *= 1.0 - m * inside;
-            self.women[k] *= 1.0 - w * inside;
+            let of = |v: &[f64; AGE_BANDS]| Self::part(k, passed).iter().map(|(b, x)| v[*b] * x).sum::<f64>();
+            self.men[k] *= 1.0 - of(&m);
+            self.women[k] *= 1.0 - of(&w);
         }
     }
 }

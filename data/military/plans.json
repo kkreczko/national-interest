@@ -1,0 +1,43 @@
+{
+"monthly": 0.01,
+"posts": {"forward": 0.8, "half": 0.3, "reserve": 0.15},
+"growth": {
+"pledges": [
+{"bloc": "NATO", "made": [2014, 9], "until": [2024, 9], "share": 0.02},
+{"bloc": "NATO", "made": [2025, 6], "until": [2035, 6], "share": 0.035}
+],
+"keep": 0.3,
+"answer": 0.4,
+"widest": 3,
+"lesson": 1.5,
+"step": 0.003,
+"debt": [0.6, 1.6],
+"revenue": 0.2,
+"volunteers": 0.025,
+"jobless": 0.05,
+"drafted": 0.1,
+"years": [4, 10],
+"worth": 0.08,
+"gear": 0.6,
+"heavier": 1.5,
+"pause": 36
+},
+"sources": {
+"read": {
+"growth.pledges": "NATO, Defence expenditures and NATO's 5% commitment, and the declaration of The Hague of 25 June 2025: at least 3.5% of output on core defence by 2035; the pledge of Wales in September 2014: 2% within ten years"
+},
+"estimate": {
+"monthly": "fastest growth of the establishment in a month, about 13% a year",
+"posts": "share of the formations a state would hold on its threatened borders at the greatest fear, the fear at which half of that share stands there, share of the rest held around the capital as the reserve",
+"growth.keep": "part of a pledge that an ally who fears nobody still means to keep; fear adds to it",
+"growth.answer, growth.widest": "growth of spending for each time the enemy is stronger than the state and its neighbours in arms, at full fear, and the greatest ratio counted",
+"growth.lesson": "how much more fear counts while the feared state attacks a neighbour",
+"growth.step": "most output that a year may add to the defence budget where the treasury is at ease",
+"growth.debt, growth.revenue": "debt to output from which the treasury slows the build-up and at which it has a quarter of its freedom left; greatest part of revenue for the forces",
+"growth.volunteers, growth.jobless, growth.drafted": "men from 20 to 40 who would serve at the going pay, those added by unemployment, those added by full conscription",
+"growth.years": "shortest and longest programme; the longest is also the time over which treasury and factories are reckoned",
+"growth.gear, growth.heavier": "part of the money left after running costs that goes to weapons of the establishment, the rest being stores, buildings and training; most that kit for each formation may grow by, over what it has",
+"growth.worth, growth.pause": "growth below which no programme is announced, months before it may be revised"
+}
+}
+}

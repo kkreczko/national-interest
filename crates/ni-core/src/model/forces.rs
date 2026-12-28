@@ -93,6 +93,20 @@ pub struct Arsenal {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct ForcePlan { pub since: Date, pub until: Date, pub men: f64, pub spend: [f64; 2], pub line: f64, pub grown: f64, pub kit: f64, pub kitted: f64, pub foe: Option<CountryId>, pub cause: Option<CauseId> }
+impl ForcePlan {
+    pub fn size(&self) -> f64 { (self.grown * self.kitted).max(1.0) }
+    pub fn due(&self, now: Date) -> f64 { let k = (now.months_since(self.since) as f64 / self.until.months_since(self.since).max(1) as f64).clamp(0.0, 1.0); self.spend[0] + (self.spend[1] - self.spend[0]) * k }
+    pub fn equipped(&self, now: Date, spend: f64) -> f64 {
+        let voted = if self.spend[1] > self.spend[0] { ((spend - self.spend[0]) / (self.due(now) - self.spend[0]).max(1e-6)).clamp(0.0, 1.0) } else { 1.0 };
+        let k = (2.0 * now.months_since(self.since) as f64 / self.until.months_since(self.since).max(1) as f64).clamp(0.0, 1.0);
+        1.0 + (self.kit - 1.0).max(0.0) * k * voted
+    }
+    pub fn funded(&self, spend: f64) -> f64 { (spend / self.spend[0].max(1e-4)).max(1.0).sqrt().min(self.men.max(1.0)) }
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Forces {
     pub ready: bool, pub next: u32,
     pub units: Vec<Unit>, pub corps: Vec<Corps>,
@@ -106,7 +120,7 @@ pub struct Forces {
     pub armed: bool, pub wings: Vec<Wing>, pub fleets: Vec<Fleet>, pub yard: Vec<Build>,
     pub stores: Stores, pub made: Stores, pub used: Stores, pub arsenal: Arsenal,
     pub ruin: f64, pub shelter: f64, pub dispersed: bool, pub sky: f64, pub lift: f64,
-    pub level: Vec<f64>, pub reserve: f64, pub bill: Vec<f64>, pub order: Vec<f64>, pub lasting: Vec<f64>, pub cash: f64, pub asked: f64, pub granted: f64, pub paid: f64, pub stake: f64, pub fired: f64, pub mourned: Vec<f64>, pub owed: f64, pub draft: f64,
+    pub level: Vec<f64>, pub reserve: f64, pub bill: Vec<f64>, pub order: Vec<f64>, pub lasting: Vec<f64>, pub cash: f64, pub asked: f64, pub granted: f64, pub paid: f64, pub stake: f64, pub fired: f64, pub mourned: Vec<f64>, pub owed: f64, pub draft: f64, pub raw: [f64; 2], pub toll: Vec<(u32, f64)>, pub plan: Option<ForcePlan>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
