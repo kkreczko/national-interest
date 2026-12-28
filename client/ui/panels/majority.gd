@@ -64,3 +64,5 @@ static func _count(p: PanelBase, g: Dictionary) -> void:
 		if g.bench != null and int(v.party.id) != int(g.bench.id):
 			line.add_child(Panels.act("politics.accord", {"party": str(v.party.ref)}, Kit.t("ui.majority.accord")))
 		p.add(line)
+		if v.get("backing") != null:
+			p.add(Cards.attach(Kit.dim(Kit.t("ui.majority.backing_ends" if v.backing.notice != null else "ui.majority.backing", {"open": int(v.backing.open), "kept": int(v.backing.kept), "broken": int(v.backing.broken)}), 14), "pledge"))
