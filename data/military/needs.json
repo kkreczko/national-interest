@@ -53,7 +53,7 @@
 "level": {"least": 1, "most": 4},
 "drill": {"full": 0.8, "least": 0.2, "most": 1.2},
 "stake": {"years": 25, "yield": 0.04},
-"orders": {"funding": 0.95, "least": 0.02, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
+"orders": {"history": 72, "funding": 0.95, "least": 0.02, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
 "sources": {
 "read": {
 "people.dead": "ILO Convention 102, schedule to part XI: survivors 40%",
@@ -127,7 +127,7 @@
 "drill": "bounds",
 "stake.years": "no government looks further ahead",
 "stake.yield": "none counts its future at less",
-"orders": "funding and least threat at which a state orders, the largest yearly cost of one contract as a share of output (below the 0.4% of output the brain takes on in one turn), months between orders of one class, months after which foreign factories are asked, relation needed to buy abroad, weight of prestige; years in which gear loses all but 1/e of its worth, years by which drones run ahead of aircraft; of the makers: capacity always open to an order, share of the free capacity an order at home and abroad may take, months before the first and least months of building, longest contract in months"
+"orders": "months before the start over which the orders already running at the start are written, funding and least threat at which a state orders, the largest yearly cost of one contract as a share of output (below the 0.4% of output the brain takes on in one turn), months between orders of one class, months after which foreign factories are asked, relation needed to buy abroad, weight of prestige; years in which gear loses all but 1/e of its worth, years by which drones run ahead of aircraft; of the makers: capacity always open to an order, share of the free capacity an order at home and abroad may take, months before the first and least months of building, longest contract in months"
 }
 },
 "warheads": {"cost": {"_": 14.4, "USA": 15.4, "RUS": 1.9, "CHN": 20.8, "FRA": 23.8, "GBR": 46.2, "PAK": 6.5, "PRK": 12.6, "ISR": 12.2, "IND": 0.0}, "goods": {"advanced_weapons": 0.5, "research": 0.5}}

@@ -74,3 +74,26 @@ fn the_forces_grow_with_the_money_voted_and_not_with_the_announcement() {
     assert!((word.3.grown - 1.0).abs() < 1e-9 && (word.3.kitted - 1.0).abs() < 1e-9);
     assert!(deed.0 > 1.25 * word.0 && deed.1 >= word.1 && deed.2 > word.2);
 }
+
+#[test]
+fn a_game_starts_with_orders_already_running() {
+    let d = data();
+    let e = ni_server::new_engine(d.clone(), 1, "en");
+    let w = &e.world;
+    let history = d.extra("military/needs.json").unwrap()["orders"]["history"].as_i64().unwrap() as i32;
+    let ages = |k: &str| w.country(id(k)).econ.x.arms.orders.iter().map(|o| w.date.months_since(o.placed)).collect::<Vec<_>>();
+    for k in ["POL", "DEU", "FRA", "JPN", "IND"] {
+        let a = ages(k);
+        println!("{k}: months since signing {a:?}");
+        assert!(a.len() >= 3 && a.iter().max().unwrap() - a.iter().min().unwrap() >= 12, "{k}: {a:?}");
+    }
+    for c in &w.countries {
+        for o in &c.econ.x.arms.orders {
+            let age = w.date.months_since(o.placed);
+            assert!((1..=history).contains(&age) && o.handed < o.count && o.handed <= o.ready + 1e-9 && o.ready <= o.count && o.rate.is_finite(), "{}: {} {}", c.iso3, o.class, o.count);
+        }
+        let mut ids: Vec<u32> = c.econ.x.arms.orders.iter().map(|o| o.id).collect();
+        ids.dedup();
+        assert!(ids.len() == c.econ.x.arms.orders.len() && ids.iter().all(|i| *i <= c.econ.x.arms.next));
+    }
+}
