@@ -119,7 +119,6 @@ fn legal_cannabis_grows_the_market_pays_excise_and_lowers_crime() {
     moves("cannabis", "economy.shadow.markets[cannabis].street_value", 0.04);
     moves("cannabis", "economy.budget.revenue[excise].share", 0.02);
     moves("cannabis", "core.crime", -0.004);
-    shifts("cannabis", "core.health", -0.0005);
 }
 
 #[test]
@@ -128,6 +127,25 @@ fn prohibition_cuts_drinking_and_excise_and_feeds_the_underworld() {
     moves("prohibition", "economy.budget.revenue[excise].month", -0.08);
     moves("prohibition", "economy.shadow.laundered", 0.06);
     moves("prohibition", "core.trust", -0.005);
+}
+
+#[test]
+fn legal_cannabis_pays_excise_and_costs_years_of_life() {
+    let states = ["USA", "JPN"];
+    let (excise, life) = ("economy.budget.revenue[excise].share", "society.health.body.life");
+    let arm = |seed: u64, text: Option<&'static str>| game(seed, &text.map_or(vec![], |t| states.map(|k| (k, t)).to_vec()), 24);
+    let mut poor = vec![];
+    for seed in [1, 2, 3] {
+        let [base, calm, with] = std::thread::scope(|p| [None, Some("Declare a new national holiday."), Some("Legalise cannabis.")].map(|t| p.spawn(move || arm(seed, t))).map(|h| h.join().unwrap()));
+        for at in states {
+            let (paid, still) = (change(base[at][excise], with[at][excise]), change(base[at][excise], calm[at][excise]));
+            let (years, drift) = (with[at][life] - base[at][life], calm[at][life] - base[at][life]);
+            let line = format!("seed {seed}, {at}: excise as a share of output {:+.2}%, placebo {:+.2}%; years of life {years:+.4}, placebo {drift:+.4}", paid * 100.0, still * 100.0);
+            println!("{line}");
+            if !(paid >= 0.02 && paid >= 3.0 * still.abs() && years <= -0.0175 && years.abs() >= 3.0 * drift.abs()) { poor.push(line); }
+        }
+    }
+    assert!(poor.is_empty(), "legal cannabis: excise of at least +2.0%, at least 0.0175 years of life lost and three times the placebo expected:\n{}", poor.join("\n"));
 }
 
 #[test]
