@@ -23,7 +23,7 @@
 },
 "estimate": {
 "street_excise": "what each point of the excise rate adds to that share",
-"still_months": "months in which smugglers and stills reach their full trade after a ban; the source says the next several years",
+"still_months": "time constant, in months, with which smugglers and stills reach their full trade after a ban; the source of still_first says only \"during the next several years\"",
 "cases_prescribed": "drug cases left when a substance is sold on prescription",
 "cases_illegal": "drug cases per unit of trade left on the street after legalisation, against a full ban",
 "cases_banned": "drug cases added per share of output spent on a trade banned by law, such as alcohol",
