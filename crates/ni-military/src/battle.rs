@@ -137,7 +137,7 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
 
 const WRECK: Gear = [1.5, 1.4, 0.5, 0.35, 0.35, 3.0, 1.1, 1.0];
 
-pub fn sync(w: &mut World, i: usize) {
+pub fn sync(w: &mut World, b: &Book, i: usize) {
     let lost = std::mem::take(&mut w.warfare.battles[i].planes);
     let lead = w.warfare.battles[i].lead;
     for s in 0..2 {
@@ -171,7 +171,7 @@ pub fn sync(w: &mut World, i: usize) {
             wrecks[side as usize][g] += q;
             if g != 5 { f.shop[g] += q * 0.35; }
         }
-        casualties(w, war, side as usize, c, place, lost);
+        casualties(w, b.home, war, side as usize, c, place, lost);
     }
     for s in 0..2 { for g in 0..8 { w.warfare.battles[i].gear_lost[s][g] += wrecks[s][g]; } }
 }
@@ -252,6 +252,6 @@ pub const REACH: u32 = 672;
 pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| w.country(x.lead[*k]).played() && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
 pub fn push(w: &mut World, b: &Book, i: usize, hours: u32) {
     field::run(&mut w.warfare.battles[i], hours);
-    sync(w, i);
+    sync(w, b, i);
     if !w.warfare.battles[i].active() { finish(w, b, i); }
 }

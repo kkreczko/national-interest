@@ -10,13 +10,13 @@ fn place(w: &World, q: &Quarrel) -> RegionId {
     let between = w.network.edges.iter().filter(|e| e.a < n && e.b < n).filter_map(|e| { let (a, b) = (RegionId(e.a as u16), RegionId(e.b as u16)); let (x, y) = (w.owner(a), w.owner(b)); if x == q.by && y == q.holder { Some(b) } else if x == q.holder && y == q.by { Some(a) } else { None } }).min();
     between.unwrap_or(w.country(q.holder).capital)
 }
-fn loses(w: &mut World, c: CountryId, dead: f64) {
+fn loses(w: &mut World, h: &HomeRules, c: CountryId, dead: f64) {
     let co = w.country_mut(c);
-    co.forces.dead += dead;
+    co.mourn(h, dead);
     let men: f64 = co.forces.units.iter().map(|u| u.men).sum();
     if men > 0.0 { let k = (1.5 * dead / men).min(0.05); for u in &mut co.forces.units { u.men *= 1.0 - k; } }
 }
-pub fn incident(w: &mut World, i: usize, scale: f64, cause: Option<CauseId>, rng: &mut Rng) -> f64 {
+pub fn incident(w: &mut World, h: &HomeRules, i: usize, scale: f64, cause: Option<CauseId>, rng: &mut Rng) -> f64 {
     let q = w.conflict.disputes[i].clone();
     let (a, b) = (w.country(q.by).military.strength(), w.country(q.holder).military.strength());
     let dead = (4.0 * scale * (1.6 * rng.normal()).exp()).clamp(1.0, 1500.0);
@@ -24,8 +24,8 @@ pub fn incident(w: &mut World, i: usize, scale: f64, cause: Option<CauseId>, rng
     let r = place(w, &q);
     let today = w.date;
     w.warfare.spill(r, dead);
-    loses(w, q.by, dead * ours);
-    loses(w, q.holder, dead * (1.0 - ours));
+    loses(w, h, q.by, dead * ours);
+    loses(w, h, q.holder, dead * (1.0 - ours));
     ni_nations::shift(w, q.by, q.holder, -(3.0 + 2.0 * dead.max(1.0).log10()), 0.15);
     let cause = cause.unwrap_or_else(|| w.cause(None, "cause.conflict.border", args! {"from" => cref(q.by), "to" => cref(q.holder)}, false));
     let x = &mut w.conflict.disputes[i];
@@ -91,7 +91,7 @@ pub fn month(w: &mut World, ctx: &Ctx, near: &[BTreeSet<CountryId>]) {
         let (heat, strain) = (x.heat, x.strain);
         if q.crisis.is_some_and(|d| today.months_since(d) == 8) { calm(w, i, hawk, &mut rng); }
         if rng.f() > RATE * heat * heat.sqrt() * (0.5 + strain) * if fresh { 2.5 } else { 1.0 } { continue; }
-        incident(w, i, 0.6 + 1.6 * heat, q.cause.filter(|_| fresh), &mut rng);
+        incident(w, home_rules(ctx.data), i, 0.6 + 1.6 * heat, q.cause.filter(|_| fresh), &mut rng);
     }
     reckon(w);
     brew(w, ctx, near);

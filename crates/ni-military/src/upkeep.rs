@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 
 pub const SHELL: f64 = 15.0;
 
-pub struct Around { pub fighting: bool, pub year: i32 }
+pub struct Around { pub fighting: bool, pub year: i32, pub date: Date }
 
 fn snapshot(m: &Military) -> Vec<f64> { vec![m.personnel, m.equipment, m.training, m.morale, m.readiness, m.supplies, m.reserves] }
 
@@ -64,6 +64,7 @@ pub fn wanted(c: &Country, d: &GameData) -> f64 {
 }
 
 fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
+    c.maim(b.home, c.forces.wounded * 0.08);
     let want = wanted(c, d);
     let k = c.military.mobilization.min(2) as usize;
     let draft = c.policies[d.policy("conscription").i()];
@@ -75,7 +76,6 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     while f.school.len() < 4 { f.school.push(0.0); }
     f.pool += f.school.remove(0) + f.wounded * 0.12;
     f.returned += f.wounded * 0.12;
-    f.disabled += f.wounded * 0.08;
     f.wounded *= 0.8;
     f.school.push(0.0);
     let units: f64 = f.units.iter().map(|u| u.men).sum();
@@ -247,6 +247,34 @@ fn pay(c: &mut Country, d: &GameData) {
     c.forces.extra_cost = sum;
 }
 
+fn grow(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
+    let spend = c.policies[d.policy("spend_military").i()];
+    let Some(plan) = c.forces.plan.clone() else { return };
+    let size = plan.funded(spend).max(plan.grown).min(plan.grown + b.plans.monthly);
+    let k = size / plan.grown.max(1e-9);
+    let kitted = plan.equipped(a.date, spend).max(plan.kitted).min(plan.kitted + 3.0 * b.plans.monthly);
+    let more = kitted / plan.kitted.max(1e-9);
+    for u in &mut c.forces.units { for n in &mut u.need { *n *= more; } }
+    let k = k * more;
+    for x in &mut c.forces.wings { x.full *= k; }
+    for x in &mut c.forces.fleets { for n in &mut x.full { *n *= k; } }
+    if let Some(p) = &mut c.forces.plan { p.grown = size; p.kitted = kitted; }
+    let full: f64 = c.forces.units.iter().map(|u| u.full).sum();
+    let Some(typical) = c.forces.units.first().map(|u| u.full / b.arms[u.arm.i()].men) else { return };
+    let short = plan.line * size - full;
+    let mix = raise::shares(b, &c.iso3);
+    let held = |arm: Arm| c.forces.units.iter().filter(|u| u.arm == arm).map(|u| u.full).sum::<f64>();
+    let all: f64 = Arm::ALL.iter().map(|q| mix[q.i()] * b.arms[q.i()].men).sum::<f64>().max(1e-9);
+    let lack = |arm: Arm| mix[arm.i()] * b.arms[arm.i()].men / all * plan.line * size - held(arm);
+    let Some(arm) = Arm::ALL.into_iter().filter(|q| mix[q.i()] > 0.0).max_by(|x, y| lack(*x).total_cmp(&lack(*y))) else { return };
+    let men = b.arms[arm.i()].men * typical;
+    if short < 0.5 * men || c.forces.pool < 0.4 * men || c.forces.units.len() >= 160 { return; }
+    let crowd = |r: RegionId| c.forces.units.iter().filter(|u| u.region == r).count();
+    let home = c.regions.iter().filter(|r| r.occupied_by.is_none()).min_by(|x, y| crowd(x.id).cmp(&crowd(y.id)).then(y.pop.total().total_cmp(&x.pop.total()))).map_or(c.capital, |r| r.id);
+    let id = raise_new(c, b, arm, home, false, a.year);
+    if let Some(u) = c.forces.units.iter_mut().find(|u| u.id == id) { for n in &mut u.need { *n *= kitted; } }
+}
+
 pub fn raise_new(c: &mut Country, b: &Book, arm: Arm, home: RegionId, wartime: bool, year: i32) -> u32 {
     let scale = c.forces.units.iter().filter(|u| u.arm == arm).map(|u| u.full / b.arms[arm.i()].men).fold(0.0, f64::max);
     let scale = if scale > 0.0 { scale } else { c.forces.units.first().map_or(1.0, |u| u.full / b.arms[u.arm.i()].men) };
@@ -270,6 +298,7 @@ pub fn raise_new(c: &mut Country, b: &Book, arm: Arm, home: RegionId, wartime: b
 pub fn country(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     if !c.forces.ready { return; }
     manpower(c, d, b, a);
+    if !a.fighting { grow(c, d, b, a); }
     gear(c, d, b, a);
     spirit(c, d, a);
     let f = &c.forces;

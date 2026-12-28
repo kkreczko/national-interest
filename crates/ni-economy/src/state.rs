@@ -38,17 +38,22 @@ pub fn benefits(st: &Stat, c: &Country, wage: f64) -> Vec<Benefit> {
 pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
     let law = crate::laws::read(st, d, c, date).labor * (1.0 - c.econ.x.unfit).clamp(0.5, 1.1);
     let ret = c.policies[st.p.retirement_age];
-    let army = (c.military.personnel - c.econ.x.mil0) / 1000.0;
+    let h = home_rules(d);
+    let raw = (c.forces.raw[0] - c.forces.raw[1]) / 1000.0;
+    let old = (c.military.personnel - c.econ.x.mil0) / 1000.0 - raw;
     let x = &c.econ.x;
     let pull = 1.0 + 0.12 * (x.part_wage - 1.0).clamp(-0.5, 0.5);
     let older = (ret - x.retire0) / 5.0;
-    let total: f64 = c.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.pop.aged(15, 65)).sum::<f64>().max(1e-9);
+    let sum = |lo: usize, hi: usize| c.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.pop.aged(lo, hi)).sum::<f64>().max(1e-9);
+    let (grown, fresh) = (sum(20, 60), sum(20, 25));
     let mut all = 0.0;
     for r in &mut c.regions {
         if r.occupied_by.is_some() { r.econ.labor = 0.0; continue; }
         let n = r.pop.aged(15, 65);
         let extra = if older >= 0.0 { older * r.pop.aged(65, 70) * 0.55 } else { older * r.pop.aged(60, 65) * 0.5 };
-        r.econ.labor = (n * r.econ.participation * pull + extra - army * n / total).max(0.01 * n) * law;
+        let rate = r.econ.participation * pull;
+        let gone = old * (rate * h.prime).min(1.0) * r.pop.aged(20, 60) / grown + raw * (rate * h.young).min(1.0) * r.pop.aged(20, 25) / fresh + r.pop.lame() * h.idle * rate;
+        r.econ.labor = (n * rate + extra - gone).max(0.01 * n) * law;
         all += r.econ.labor;
     }
     c.econ.x.labor_force = all;

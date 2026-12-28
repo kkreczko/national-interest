@@ -48,7 +48,8 @@ fn ships(b: &Book, c: &Country, usd: f64, shore: bool) -> crate::kit::Navy {
     b.kit.navy.get(&c.iso3).cloned().unwrap_or_else(|| crate::kit::Navy { lag: 30.0, skill: 0.45, ships: [0.0, 0.0, 0.0, (usd / 1500.0).min(4.0).floor(), (usd / 2500.0).min(2.0).floor(), (usd.sqrt() / 4.0).min(24.0).ceil()], ports: vec![] })
 }
 pub fn aim(b: &Book, c: &Country) -> Stores {
-    b.kit.depot.get(&c.iso3).copied().unwrap_or_else(|| { let s: f64 = c.forces.units.iter().map(|u| u.gear[4]).sum(); [0.0, 0.0, 0.0, c.forces.wings.iter().map(|x| x.planes * b.kit.roles[x.craft.i()].ground).sum::<f64>() * 4.0, s * 3.0] })
+    let size = c.forces.plan.as_ref().map_or(1.0, |p| p.size());
+    b.kit.depot.get(&c.iso3).map(|v| v.map(|x| x * size)).unwrap_or_else(|| { let s: f64 = c.forces.units.iter().map(|u| u.gear[4]).sum(); [0.0, 0.0, 0.0, c.forces.wings.iter().map(|x| x.planes * b.kit.roles[x.craft.i()].ground).sum::<f64>() * 4.0, s * 3.0] })
 }
 
 pub fn build(w: &mut World, d: &GameData, b: &Book, id: CountryId) {

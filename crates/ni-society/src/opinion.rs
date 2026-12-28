@@ -34,7 +34,8 @@ pub fn average(c: &Country, f: impl Fn(&Group) -> f64) -> f64 {
     s / f64::max(n, 1e-9)
 }
 
-pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: bool) {
+pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: bool, lift: f64) {
+    let home = home_rules(ctx.data);
     let get = |k| p.get(c, k);
     let policy = stance(ctx.data, &c.policies);
     let m = &c.econ.m;
@@ -74,7 +75,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let strain = c.society.refuge.strain;
     let local: Vec<[f64; 4]> = c.regions.iter().map(|r| { let f = faith::mood(c, r); [f[0], f[1], f[2], plague::mood(c)] }).collect();
     for (r, local) in c.regions.iter_mut().zip(local) {
-        let damage = r.damage;
+        let (damage, loss) = (r.damage, crate::homefront::loss(r, home));
         for (k, g) in r.groups.iter_mut().enumerate() {
             if g.income_ref <= 0.0 { g.income_ref = g.income; }
             let change = if g.income_ref > 0.0 { (g.income / g.income_ref - 1.0).clamp(-0.4, 0.3) } else { 0.0 };
@@ -90,7 +91,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 0.16 * (health - 0.68) * sick,
                 0.1 * (education - 0.65) * school,
                 -0.12 * (crime - 0.28) - 0.6 * (crime - usual_crime).clamp(-0.2, 0.3),
-                -0.35 * damage + if war { 0.04 } else { 0.0 },
+                -0.35 * damage + lift - home.grief.approval * loss,
                 (0.12 * propaganda + 0.07 * state_media) * (1.0 - 0.6 * press) * (1.2 - 0.5 * education),
                 -0.17 * press * (1.0 - 0.5 * state_media),
                 -(0.0011 * months).min(0.08),
@@ -104,7 +105,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
             size += g.size;
             g.approval += (target - g.approval) * pace;
-            let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage + 0.3 * g.shock + 0.5 * reform.get(k).copied().unwrap_or(0.0) + 1.5 * felt[k.min(9)]).clamp(0.02, 0.98);
+            let mood = (0.52 + 0.9 * change - 0.25 * (inflation - 0.03).clamp(0.0, 0.5) - 0.5 * (inflation - usual_prices).clamp(-0.05, 0.35) - 0.4 * (unemployment - 0.06) + 0.25 * (health - 0.68) - 0.3 * (crime - 0.28) - 0.5 * damage - home.grief.mood * loss + 0.3 * g.shock + 0.5 * reform.get(k).copied().unwrap_or(0.0) + 1.5 * felt[k.min(9)]).clamp(0.02, 0.98);
             g.mood += (mood - g.mood) * pace;
             let fear = (0.45 * spying + 0.35 * police - 0.25).clamp(0.0, 0.7) * (1.0 - 0.4 * press);
             let fear = (fear + 0.5 * sway.group(Feel::Fear, k)).clamp(0.0, 0.9);

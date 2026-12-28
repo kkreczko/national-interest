@@ -161,7 +161,7 @@ pub fn reckon(c: &Country, d: &GameData, b: &Book, now: Date, war: bool) -> Need
     let price = r.rounds.price / local;
     let fired = f.ammo_used * r.rounds.month;
     let drilled = size * r.rounds.drill / 12.0 * drill;
-    let hold = f.reserve.max(r.rounds.hold * f.ammo_used);
+    let hold = (f.reserve * f.plan.as_ref().map_or(1.0, |p| p.size())).max(r.rounds.hold * f.ammo_used);
     let gap = (hold - f.ammo).max(0.0) * r.rounds.month / r.rounds.reserve;
     let rounds = if f.ammo_used > 0.0 { fired + gap } else { drilled + gap };
     t.buy("ammunition", b.shells, rounds * price);
@@ -235,7 +235,7 @@ pub fn month(w: &mut World, d: &GameData, b: &Book) {
     let draft = d.policy("conscription").i();
     for c in &mut w.countries { begin(c, draft); }
     let ids: Vec<CountryId> = w.country_ids().collect();
-    let v: Vec<(Need, f64, f64, f64)> = ids.par_iter().map(|c| {
+    let v: Vec<(Need, f64, f64, f64, f64)> = ids.par_iter().map(|c| {
         let co = w.country(*c);
         let need = reckon(co, d, b, w.date, fights(w, *c).next().is_some());
         let asked = need.total();
@@ -244,15 +244,17 @@ pub fn month(w: &mut World, d: &GameData, b: &Book) {
         let limit = if more > top { more.min(purse(co)).max(top) } else { top };
         let granted = if asked > 0.0 { (limit / asked).min(1.0) } else { 1.0 };
         let over = (asked * granted - top).max(0.0) * 12.0 / usd(co).max(1e-9);
-        (need, asked, granted, over)
+        (need, asked, granted, over, co.military.personnel.min(co.military.regular.max(1.0)) * conscripts(co, d, b))
     }).collect();
-    for (c, (need, asked, granted, over)) in ids.into_iter().zip(v) {
+    for (c, (need, asked, granted, over, raw)) in ids.into_iter().zip(v) {
         let co = w.country_mut(c);
         let iso = co.iso3.clone();
         let f = &mut co.forces;
         let (dead, first) = match f.mourned[..] { [a, _] => ((f.dead - a).max(0.0), of(&b.rates.people.grave, &iso)[1]), _ => (0.0, 0.0) };
         f.owed += dead * first - f.owed / b.rates.people.spread;
         f.mourned = vec![f.dead, f.disabled];
+        if f.bill.is_empty() { f.raw[1] = raw; }
+        f.raw[0] = raw;
         f.bill = need.bill.to_vec();
         f.order = need.goods;
         f.lasting = need.lasting;
