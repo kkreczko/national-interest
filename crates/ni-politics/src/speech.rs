@@ -36,7 +36,7 @@ const ALIASES: &[(&str, &str)] = &[
     ("corporate_tax", "cit|podat korpor|podat firm|podat przedsieb|corporat tax|tax compan"), ("vat", "vat"), ("vat_food", "vat zywn|vat jedz|vat food"), ("excise_fuel", "podatk paliw|opodatkowan paliw|fuel tax|tax fuel|petrol tax|akcyz paliw|podat paliw|fuel tax|fuel duty|akcyz benzyn"), ("excise_alcohol_tobacco", "akcyz alkohol|akcyz papieros|akcyz tyton|tobacco tax|alcohol tax"),
     ("property_tax", "podat nieruch|podat katastr|property tax"), ("wealth_tax", "podat majat|wealth tax"), ("capital_gains_tax", "podat belk|zysk kapital|capital gain"), ("bank_levy", "podat bank|bank levy|bank tax"), ("carbon_tax", "podat wegl|podat emisj|oplat emisj|carbon tax"), ("windfall_tax", "nadmiar zysk|windfall"),
     ("audit_large", "kontrol skarb|kontrol duz firm|kontrol korpor|audit large|tax audit"), ("audit_small", "kontrol mal firm|audit small"), ("tariff_general", "clo ogoln|cla ogoln|general tariff"), ("export_controls", "kontrol eksport|export control"), ("capital_controls", "przeplyw kapital|capital control"), ("foreign_ownership", "obcy kapital|obceg kapital|zagran kapital|zagran inwest|foreign owner|foreign invest"),
-    ("pension_level", "emerytur|pension"), ("retirement_age", "wiek emeryt|retirement age"), ("unemployment_benefit", "zasil bezrob|unemploy benefit"), ("child_benefit", "swiadcz dziec|zasil rodzin|500 plus|800 plus|child benefit"), ("social_assistance", "pomoc spol|zasil spol|social assist|welfare"),
+    ("pension_level", "emerytur|pension"), ("retirement_age", "wiek emeryt|retirement age"), ("unemployment_benefit", "zasil bezrob|unemploy benefit|unemploy pay"), ("child_benefit", "swiadcz dziec|zasil rodzin|500 plus|800 plus|child benefit"), ("social_assistance", "pomoc spol|zasil spol|social assist|welfare"),
     ("minimum_wage", "plac minim|pensj minim|minim wage"), ("labor_protection", "ochron pracown|kodeks prac|labour protect|labor protect"), ("union_rights", "zwiaz zawod|trade union|union right"), ("working_week", "tydz prac|tydzien prac|czas prac|godzin prac|work week"), ("public_wages", "plac budzet|podwyz budzetow|plac nauczyc|plac lekarz|plac pielegniar|public pay|public sector pay|teacher pay|doctor pay|nurse pay|pay doctor|pay nurse"),
     ("spend_education", "wydat edukac|wydat szkol|nakl edukac|education spend|school fund"), ("spend_health", "wydat zdrow|wydat szpital|nakl zdrow|health spend|hospital fund"), ("spend_infrastructure", "wydat infrastr|infrastructure spend"), ("spend_research", "wydat nauk|research spend"), ("spend_military", "budzet wojsk|budzet armi|nakl obron|nakl wojsk|army budget|military budget|wydat wojsk|wydat obron|wydat armi|military spend|defence spend|defense spend"),
     ("spend_police", "wydat polic|police spend|police fund"), ("speed_limits", "ogranicz predk|limit predk|speed limit|mandat predk"), ("drink_driving", "jazd alkohol|jazd pijan|pijan kierowc|drunk driv|drink driv"), ("road_policing", "fotoradar|kontrol drog|kontrol kierowc|speed camera|road check|traffic polic"), ("vehicle_standards", "przeglad technicz|przeglad pojazd|pasy bezpiecz|seat belt|helmet|vehicle inspect|vehicle standard"), ("spend_intelligence", "wydat sluzb|wydat wywiad|intelligence spend"), ("spend_culture", "wydat kultur|culture spend"), ("spend_housing", "budown spolecz|mieszkan spolecz|mieszkan komunal|budow mieszkan|council hous|social hous"), ("spend_foreign_aid", "pomoc zagran|foreign aid"),
@@ -576,11 +576,11 @@ pub fn conjuncts(s: &str) -> Vec<String> {
 }
 const ORDINAL: &str = "pierwsz$|pierwszego$|drugi$|drugiego$|drugiej$|trzeci$|trzeciego$|trzeciej$|czwart|piateg$|piatego$|kazdy$|kazdego$|kazdej$|kolejny$|kolejnego$|nastepnego$|first$|second$|third$|fourth$|every$|each$";
 const EXCEPT: &str = "oprocz$|procz$|except$|excluding$|wyjatkiem$";
-fn spare(s: &str) -> (String, Option<String>) {
+fn spare(s: &str) -> Option<(String, String)> {
     let all: Vec<&str> = s.split_whitespace().collect();
-    let at = all.iter().enumerate().position(|(i, x)| { let w = words(&plain(x)); any(&w, "oprocz$|procz$|except$|excluding$") || any(&w, "wyjatkiem$") && i > 0 && all[i - 1].eq_ignore_ascii_case("z") });
-    let Some(i) = at.map(|i| if any(&words(&plain(all[i])), "wyjatkiem$") { i - 1 } else { i }).filter(|i| *i > 0) else { return (s.to_string(), None) };
-    (all[..i].join(" "), Some(all[i..].join(" ")))
+    let at = all.iter().position(|x| any(&words(&plain(x)), EXCEPT))?;
+    let from = if at > 0 && all[at - 1].eq_ignore_ascii_case("z") { at - 1 } else { at };
+    (from > 0 && at + 1 < all.len()).then(|| (all[..from].join(" "), all[at + 1..].join(" ")))
 }
 fn same_subject(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
@@ -614,24 +614,30 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     if let Some(v) = ear.swap(text) { return (v, vec![]); }
     let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
     let vague = |v: &Option<Vec<LawOp>>| v.as_ref().is_none_or(|v| v.iter().any(crate::reform::unset));
-    let mut saved: Vec<(String, String)> = vec![];
     let mut inner = String::new();
     let mut place: Option<&InstitutionDef> = None;
     let mut lead = String::new();
     for part in pieces(text) {
         let (kept, bits): (Vec<String>, Vec<String>) = conjuncts(&part).into_iter().partition(|b| ear.clause(b).keeps());
-        let part = if kept.is_empty() { part } else { bits.join(" oraz ") };
+        let whole = if kept.is_empty() { part } else { bits.join(" oraz ") };
         lost.extend(kept);
-        let (bits, spared): (Vec<String>, Vec<Option<String>>) = bits.into_iter().map(|b| if ear.clause(&b).is(INMATE) || ear.clause(&b).is(PARDON) { (b, None) } else { spare(&b) }).unzip();
-        let part = if spared.iter().any(Option::is_some) { bits.join(" oraz ") } else { part };
-        let verb = bits.iter().map(|b| ear.verb(b)).find(|v| !v.is_empty()).unwrap_or_default();
-        saved.extend(spared.into_iter().flatten().map(|t| (format!("{verb} {}", t.split_whitespace().filter(|x| !any(&words(&plain(x)), EXCEPT) && *x != "z").collect::<Vec<_>>().join(" ")), t)));
+        let mut saved: Vec<(String, Vec<LawOp>)> = vec![];
+        let bits: Vec<String> = bits.into_iter().filter_map(|b| {
+            let cl = ear.clause(&b);
+            let Some((order, words)) = spare(&b).filter(|_| !cl.is(INMATE) && !cl.is(PARDON)) else { return Some(b) };
+            let (all, kept) = (ear.parse(&order).unwrap_or_default(), ear.parse(&format!("{} {words}", ear.verb(&order))).unwrap_or_default());
+            if !all.iter().any(|o| kept.iter().any(|k| same_subject(o, k))) { lost.push(b); return None; }
+            saved.push((order.clone(), kept));
+            Some(order)
+        }).collect();
+        let part = if !saved.is_empty() { bits.join(" oraz ") } else { whole };
         let mut parsed: Vec<Option<Vec<LawOp>>> = vec![];
         for b in &bits {
             let cl = ear.clause(b);
             let named = ear.institution(&cl.ws).map(|x| x.1);
             let source = named.is_none() && cl.is("finansow|oplacan|financed|funded|paid for");
             let mut got = match place.filter(|_| source) { Some(d) => ear.parse(&format!("{} {b}", d.name_pl)), None => ear.parse(b) };
+            if let Some((_, k)) = saved.iter().find(|x| x.0 == *b) { got = got.map(|v| v.into_iter().filter(|o| !k.iter().any(|k| same_subject(o, k))).collect()); }
             if named.is_some() { place = named; }
             if source && !vague(&got) { parsed.push(got); continue; }
             let own = ear.verb(b);
@@ -641,7 +647,7 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
             if !own.is_empty() { inner = own; lead = stub; } else if !stub.is_empty() && !inner.is_empty() && !vague(&got) { lead = format!("{inner} {stub}"); }
             parsed.push(got);
         }
-        let whole = if bits.len() > 1 { ear.parse(&part) } else { None };
+        let whole = if bits.len() > 1 && saved.is_empty() { ear.parse(&part) } else { None };
         let fresh = whole.as_ref().is_some_and(|v| v.iter().any(|o| !parsed.iter().flatten().flatten().any(|p| same_subject(o, p))));
         if fresh && !vague(&whole) && parsed.iter().any(vague) {
             let tail = ear.clause(&part);
@@ -653,12 +659,6 @@ pub fn hear(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
             if vague(&got) { let cl = ear.clause(b); if ops.last_mut().is_some_and(|last| ear.modify(last, &cl, true)) { continue; } }
             match got { Some(v) => for op in v { merge(&mut ops, op); }, None => lost.push(b.clone()) }
         }
-    }
-    for (order, words) in saved {
-        let kept = ear.parse(&order).unwrap_or_default();
-        let before = ops.len();
-        ops.retain(|o| !kept.iter().any(|k| same_subject(o, k)));
-        if ops.len() == before { lost.push(words); }
     }
     if ear.clause(text).is("praw nabyt|nabyt praw|acquired right|vested right") { for op in &mut ops { if let LawOp::Institution { months, compensation, .. } = op { *compensation = 1.0; *months = (*months).max(240); } } }
     (ops, lost)
