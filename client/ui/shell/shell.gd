@@ -1,0 +1,385 @@
+class_name Shell
+extends Control
+
+const RAIL := ["state", "economy", "society", "world", "force", "record"]
+const HEAD := 74.0
+const PAGE := 664.0
+const ROOMY := 2000.0
+const LEGEND := 200.0
+var inbox := Desk.new()
+var god: GodBar
+var _zone := Control.new()
+var _strip := Strip.new()
+var _rail := Rail.new()
+var _contents := Contents.new()
+var _head := ColorRect.new()
+var _place := Kit.text("", 23, Look.OVER, Look.hero)
+var _title := Kit.text("", 32, Look.OVER, Look.hero)
+var _close: Button
+var _page: Page
+var _desk := PanelContainer.new()
+var _desk_name := Kit.text("", 23, Look.TEXT, Look.hero)
+var _count := Kit.text("", 23, Look.TEXT, Look.hero)
+var _lengths := HBoxContainer.new()
+var _turn := Button.new()
+var _turn_words := Label.new()
+var _turn_until := Label.new()
+var _turn_sign := Sign.of("leaf", 34, Look.OVER)
+var _progress := ColorRect.new()
+var _layers := PanelContainer.new()
+var _good := OptionButton.new()
+var _legend := VBoxContainer.new()
+var _last := {}
+var _domain := ""
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var band := ColorRect.new()
+	band.color = Look.PAPER
+	band.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	band.offset_bottom = Strip.TALL
+	add_child(band)
+	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_zone)
+	Screen.frame(_zone)
+	_build_desk()
+	_build_layers()
+	_zone.add_child(_contents)
+	_zone.add_child(_head)
+	_zone.add_child(_rail)
+	_zone.add_child(_strip)
+	_head.add_child(_place)
+	_head.add_child(_title)
+	_close = Button.new()
+	for st in ["normal", "hover", "pressed"]:
+		_close.add_theme_stylebox_override(st, Look.empty())
+	_close.focus_mode = Control.FOCUS_NONE
+	_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var x := Sign.of("close", 22, Look.OVER)
+	x.position = Vector2(12, (HEAD - 42.0) * 0.5)
+	_close.add_child(x)
+	_close.pressed.connect(func() -> void: close())
+	_head.add_child(_close)
+	_contents.chosen.connect(func(panel: String, tab: String) -> void: open(panel, {"tab": tab} if tab != "" else {}))
+	_rail.chosen.connect(toggle)
+	for c: Control in [_rail, _contents, _head, _desk, _layers, _strip._seal]:
+		c.add_to_group(Toasts.SOLID)
+	_desk.add_to_group(Toasts.WINDOW)
+	if Game.mode() != "play":
+		god = GodBar.new()
+		god.beside = _layers
+		_zone.add_child(god)
+	Game.refreshed.connect(_refresh)
+	Game.focus_changed.connect(func(_c: int) -> void: _refresh())
+	Game.answers_awaited.connect(func(_n: int) -> void: turn_state())
+	Game.turn_progress.connect(func(done: int, total: int) -> void:
+		_progress.visible = true
+		_progress.anchor_right = float(done) / maxf(total, 1))
+	Game.turn_finished.connect(func(_s: int) -> void: _progress.visible = false)
+	Game.selected.connect(_on_selected)
+	Screen.changed.connect(_settle)
+	inbox.changed.connect(_tell_desk)
+	resized.connect(_settle)
+	_settle()
+	_refresh()
+
+func _build_desk() -> void:
+	var s := Look.box(Look.SHEET, Color.TRANSPARENT, 0, 0)
+	_desk.add_theme_stylebox_override("panel", s)
+	_zone.add_child(_desk)
+	var c := Kit.col(0)
+	_desk.add_child(c)
+	var top := MarginContainer.new()
+	for side: Array in [["margin_left", 14], ["margin_right", 14], ["margin_top", 15], ["margin_bottom", 12]]:
+		top.add_theme_constant_override(side[0], side[1])
+	_desk_name.text = Kit.t("shell.desk")
+	top.add_child(Kit.row([Kit.wide(_desk_name), _count]))
+	c.add_child(top)
+	var list := Kit.scroll(inbox)
+	inbox.get_parent().add_theme_constant_override("margin_right", 0)
+	c.add_child(list)
+	_lengths.add_theme_constant_override("separation", 0)
+	c.add_child(_lengths)
+	_turn.focus_mode = Control.FOCUS_NONE
+	_turn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_turn.custom_minimum_size.y = 92
+	for st: Array in [["normal", Look.TEXT], ["hover", Color("fdf8ee")], ["pressed", Color("fdf8ee")], ["disabled", Look.NIGHT_RULE]]:
+		_turn.add_theme_stylebox_override(st[0], Look.box(st[1], Color.TRANSPARENT, 0, 0))
+	_turn.pressed.connect(func() -> void:
+		if Game.awaited > 0:
+			Net.ask("minds.hurry")
+		else:
+			Game.open_panel.emit("end_turn", {}))
+	_turn_words = Kit.text("", 23, Look.OVER, Look.hero)
+	_turn_until = Kit.text("", 15, Look.OVER, Look.ui_medium)
+	for l: Label in [_turn_words, _turn_until]:
+		l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		_turn.add_child(l)
+	_turn.add_child(_turn_sign)
+	_progress.color = Look.TEXT_DIM
+	_progress.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_progress.offset_bottom = 8
+	_progress.anchor_right = 0.0
+	_progress.visible = Game.busy
+	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn.add_child(_progress)
+	c.add_child(_turn)
+
+func _build_lengths(slim: bool) -> void:
+	Kit.clear(_lengths)
+	_lengths.visible = not slim and Game.mode() == "play"
+	var now := Inbox.turn()
+	for m: int in [1, 3, 6, 12]:
+		var b := Button.new()
+		b.text = Kit.t("shell.turn.%d" % m)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 15)
+		for st: Array in [["normal", Look.CARD if m == now else Look.SHEET], ["hover", Look.NIGHT_RULE], ["pressed", Look.NIGHT_RULE]]:
+			var box := Look.box(st[1], Color.TRANSPARENT, 0, 0)
+			box.content_margin_top = 7
+			box.content_margin_bottom = 7
+			box.border_color = Look.TEXT
+			box.border_width_top = 3 if m == now else 0
+			b.add_theme_stylebox_override(st[0], box)
+		b.add_theme_color_override("font_color", Look.TEXT if m == now else Look.TEXT_DIM)
+		b.pressed.connect(func() -> void:
+			await Net.ask("game.settings", {"turn_months": m})
+			Game.refresh())
+		Cards.attach(b, "turn")
+		_lengths.add_child(b)
+
+func _build_layers() -> void:
+	var s := Look.box(Look.SHEET, Color.TRANSPARENT, 0, 0)
+	s.set_content_margin_all(10)
+	_layers.add_theme_stylebox_override("panel", s)
+	_layers.custom_minimum_size.x = LEGEND
+	var c := Kit.col(8)
+	var o := OptionButton.new()
+	for l in Hud.LAYERS:
+		o.add_item(Kit.t("climate.layer." + l.trim_prefix("climate_") if l.begins_with("climate_") else "layer." + l))
+	var goods: Array = Game.defs.goods.map(func(g: Dictionary) -> Array: return [g.id, I18n.pick(g.name)])
+	goods.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
+	for g in goods:
+		_good.add_item(g[1])
+	_good.visible = false
+	var send := func() -> void:
+		var l: String = Hud.LAYERS[o.selected]
+		_good.visible = l in ["price", "stock"]
+		Game.show_layer(l, {"good": goods[_good.selected][0]} if _good.visible else {})
+	o.item_selected.connect(func(_i: int) -> void: send.call())
+	_good.item_selected.connect(func(_i: int) -> void: send.call())
+	Game.layer_changed.connect(func(l: String, a: Dictionary) -> void:
+		o.select(Hud.LAYERS.find(l))
+		_good.visible = a.has("good")
+		_draw_legend())
+	for x: OptionButton in [o, _good]:
+		for st: Array in [["normal", Look.SHEET], ["hover", Look.CARD], ["pressed", Look.CARD]]:
+			var box := Look.box(st[1], Color.TRANSPARENT, 0, 4)
+			box.content_margin_left = 34
+			x.add_theme_stylebox_override(st[0], box)
+		x.add_theme_color_override("font_pressed_color", Look.TEXT)
+	var mark := Sign.of("layers", 20)
+	mark.position = Vector2(4, 5)
+	o.add_child(mark)
+	for x: Control in [o, _good, _legend]:
+		c.add_child(x)
+	_layers.add_child(c)
+	_zone.add_child(_layers)
+
+func _draw_legend() -> void:
+	for m in get_tree().get_nodes_in_group("map"):
+		if m.has_signal("legend_changed") and not m.legend_changed.is_connected(_fill_legend):
+			m.legend_changed.connect(_fill_legend)
+	_fill_legend()
+
+func _fill_legend() -> void:
+	Kit.clear(_legend)
+	for m in get_tree().get_nodes_in_group("map"):
+		var l: Dictionary = m.legend() if m.has_method("legend") else {}
+		if not l.has("colors") or l.colors.is_empty():
+			continue
+		var steps := HBoxContainer.new()
+		steps.add_theme_constant_override("separation", 1)
+		for color: Color in l.colors:
+			var spot := ColorRect.new()
+			spot.color = color
+			spot.custom_minimum_size.y = 14
+			steps.add_child(Kit.wide(spot))
+		_legend.add_child(steps)
+		_legend.add_child(Kit.row([Kit.text(str(l.get("low", "")), 13, Look.TEXT_DIM), Kit.fill(), Kit.text(str(l.get("high", "")), 13, Look.TEXT_DIM)]))
+		for x: Array in l.get("marks", []):
+			var spot := ColorRect.new()
+			spot.color = x[0]
+			spot.custom_minimum_size = Vector2(14, 14)
+			spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
+	_place_layers.call_deferred()
+
+func _place_layers() -> void:
+	_layers.reset_size()
+	_layers.position = Vector2(_desk.position.x - _layers.size.x - 14.0, _zone.size.y - _layers.size.y - 14.0)
+
+func turn_state() -> void:
+	var asks := Game.busy and Game.awaited > 0
+	_turn.disabled = Game.busy and not asks
+	_turn.tooltip_text = Kit.t("minds.wait.stop.about") if asks else ""
+	var tone := Look.TEXT if _turn.disabled else Look.OVER
+	var slim: bool = inbox.slim
+	_turn_words.text = Kit.t("minds.wait.stop", {"n": I18n.num(Game.awaited, 0)}) if asks else Kit.t("ui.counting") if Game.busy else Kit.t("shell.turn.short" if slim else "ui.end_turn")
+	_turn_until.text = Kit.t("shell.turn.until", {"date": I18n.date(Game.date() + Inbox.turn())})
+	_turn_until.visible = not slim
+	_turn_words.add_theme_font_size_override("font_size", 15 if slim else 22)
+	_turn_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if slim else HORIZONTAL_ALIGNMENT_LEFT
+	_turn_words.offset_left = 0.0 if slim else 20.0
+	_turn_words.offset_top = 56.0 if slim else 18.0
+	_turn_until.offset_left = 20.0
+	_turn_until.offset_top = 49.0
+	_turn_sign.position = Vector2((_desk.size.x - 34.0) * 0.5, 16.0) if slim else Vector2(_desk.size.x - 58.0, 29.0)
+	for l: Label in [_turn_words, _turn_until]:
+		l.add_theme_color_override("font_color", tone)
+	_turn_sign.set_tone(tone)
+
+func _tell_desk() -> void:
+	_count.text = str(inbox.calls.size())
+	_count.visible = not inbox.slim and not inbox.calls.is_empty()
+	turn_state()
+
+func _refresh() -> void:
+	if not Game.has_game():
+		return
+	turn_state()
+	var c := Game.me()
+	_strip.show_country(c)
+	_build_lengths(inbox.slim)
+	var r: Dictionary = await Net.ask("world.country", {"country": c})
+	if not r.ok or not is_inside_tree():
+		return
+	_strip.fill(r.result, c, func(name: String) -> void: open(name))
+	if _page:
+		_page.panel.reload()
+	_contents.refresh()
+
+func _settle() -> void:
+	var z := Screen.zone().size
+	var roomy := z.x >= ROOMY
+	var listed := _page != null and _domain != ""
+	inbox.set_slim(is_open() and not roomy)
+	var desk := Desk.SLIM if inbox.slim else Desk.WIDE
+	_strip.position = Vector2.ZERO
+	_strip.size = Vector2(z.x, Strip.TALL)
+	_strip.fit(Rail.WIDE + Contents.WIDE)
+	_rail.position = Vector2(0, Strip.TALL)
+	_rail.size = Vector2(Rail.WIDE, z.y - Strip.TALL)
+	_desk.position = Vector2(z.x - desk, Strip.TALL)
+	_desk.size = Vector2(desk, z.y - Strip.TALL)
+	_desk_name.add_theme_font_size_override("font_size", 15 if inbox.slim else 22)
+	_desk_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if inbox.slim else HORIZONTAL_ALIGNMENT_LEFT
+	_count.visible = not inbox.slim and not inbox.calls.is_empty()
+	_contents.visible = listed
+	_head.visible = _page != null
+	var left := Rail.WIDE + (Contents.WIDE if listed else 0.0)
+	var end := 0.0
+	if _page:
+		var wide := minf(_page.wide, z.x - left - desk - 40.0)
+		_head.position = Vector2(Rail.WIDE, Strip.TALL)
+		_head.size = Vector2(left - Rail.WIDE + wide, HEAD)
+		_place.position = Vector2(20, HEAD * 0.5 - _place.get_combined_minimum_size().y * 0.5 + 2.0)
+		_title.position = Vector2(left - Rail.WIDE + 28.0, HEAD * 0.5 - _title.get_combined_minimum_size().y * 0.5 - 2.0)
+		_close.position = Vector2(_head.size.x - 56.0, 10)
+		_close.size = Vector2(46, HEAD - 20)
+		_contents.position = Vector2(Rail.WIDE, Strip.TALL + HEAD)
+		_contents.size = Vector2(Contents.WIDE, z.y - Strip.TALL - HEAD)
+		_page.position = Vector2(left, Strip.TALL + HEAD)
+		_page.custom_minimum_size.x = wide
+		_page.size = Vector2(wide, z.y - Strip.TALL - HEAD)
+		end = left + wide
+	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
+	if god:
+		god.fit(end)
+	_rail.mark(_domain)
+	turn_state()
+	_build_lengths(inbox.slim)
+	_shrink.call_deferred(desk)
+	_window(end, z.x - desk)
+
+func _shrink(desk: float) -> void:
+	_desk.size = Vector2(desk, Screen.zone().size.y - Strip.TALL)
+	_place_layers()
+	turn_state()
+
+func _window(from: float, to: float) -> void:
+	var z := Screen.zone()
+	Game.clear = Rect2(z.position.x + maxf(from, Rail.WIDE), Strip.TALL, to - maxf(from, Rail.WIDE), z.size.y - Strip.TALL)
+
+func is_open() -> bool:
+	return _page != null
+
+func close(_which: Variant = null) -> void:
+	if _page == null:
+		return
+	Sound.play("ui.close")
+	_drop()
+	_domain = ""
+	_settle()
+
+func _drop() -> void:
+	_zone.remove_child(_page)
+	_page.queue_free()
+	_page = null
+
+func toggle(name: String) -> void:
+	if name == _domain:
+		close()
+		return
+	var d := Book.domain(name)
+	if d.is_empty():
+		open(name)
+		return
+	var last: Array = _last.get(name, [])
+	if last.is_empty():
+		for a: Dictionary in d.areas:
+			if not a.tabs.is_empty():
+				last = [a.of, a.tabs[0]]
+				break
+	open(last[0], {"tab": last[1]})
+
+func open(name: String, a := {}) -> void:
+	if name == "press":
+		Game.open_panel.emit("press", {})
+		return
+	if not ResourceLoader.exists("res://ui/panels/%s.gd" % name):
+		return
+	Sound.play("ui.open")
+	if _page:
+		_drop()
+	a = a.duplicate()
+	var found := Book.find(name, str(a.get("tab", "")))
+	_page = Page.create(name, a, maxf(PAGE, Hud.WIDE.get(name, PAGE)))
+	_zone.add_child(_page)
+	_zone.move_child(_page, _contents.get_index())
+	_page.add_to_group(Toasts.SOLID)
+	_page.grown.connect(_settle)
+	if found.is_empty():
+		_domain = ""
+		_title.text = _page.panel.title()
+		_place.text = ""
+		_head.color = Look.TEXT
+	else:
+		var tab: String = _page.panel.tab if _page.panel.tab != "" else found[2]
+		_domain = found[0].id
+		_last[_domain] = [name, tab]
+		_head.color = Book.ink(_domain)
+		_place.text = Kit.t("shell.domain." + _domain)
+		_title.text = Kit.t("tab." + tab) if tab != "" else _page.panel.title()
+		_contents.show_domain(found[0], found[1].id, name, tab)
+	_settle()
+
+func _on_selected(entity: String) -> void:
+	if entity.begins_with("region:"):
+		open("region", {"region": int(entity.get_slice(":", 1))})
+	elif entity.begins_with("country:"):
+		open("country", {"country": int(entity.get_slice(":", 1))})
+	elif _page and _page.key in ["region", "country"]:
+		close()

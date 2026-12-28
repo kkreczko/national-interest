@@ -1,0 +1,82 @@
+class_name Desk
+extends Inbox
+
+const WIDE := 300.0
+const SLIM := 92.0
+const FACE := 48.0
+var slim := false
+
+func _ready() -> void:
+	super._ready()
+	add_theme_constant_override("separation", 3)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+func set_slim(on: bool) -> void:
+	if slim != on:
+		slim = on
+		_fill()
+
+func _fill() -> void:
+	Kit.clear(self)
+	var fresh := ""
+	for x: Dictionary in calls:
+		if not _known.has(tag(x.id)):
+			if fresh == "" and not x.handled:
+				fresh = str(x["class"])
+			_known[tag(x.id)] = true
+	if fresh != "":
+		Sound.play(Sound.matter(fresh))
+	for x: Dictionary in calls:
+		add_child(_entry(x))
+
+static func face(x: Dictionary, wide: float) -> Control:
+	if x.who != null:
+		return Medallion.of(x.who, wide)
+	if x.asks != null and str(x.asks.ref).begins_with("country:"):
+		return Medallion.state(int(str(x.asks.ref).get_slice(":", 1)), wide)
+	return Sign.of("state", wide)
+
+static func whose(x: Dictionary) -> String:
+	return Reins.first(str(x.asks.name if x.asks != null and (x.who == null or str(x.who.ref) != str(x.asks.ref)) else x.class_name))
+
+func _entry(x: Dictionary) -> Control:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for st: Array in [["normal", Look.SHEET if slim else Look.CARD], ["hover", Look.NIGHT_RULE], ["pressed", Look.NIGHT_RULE]]:
+		b.add_theme_stylebox_override(st[0], Look.box(st[1], Color.TRANSPARENT, 0, 0))
+	b.pressed.connect(func() -> void: Game.open_panel.emit("inbox", {"call": x.id}))
+	b.tooltip_text = "%s\n%s\n%s" % [whose(x), RichCard.plain(str(x.title)), Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))})]
+	var inner: Control
+	var months := Months.of(int(x.left), 3 if slim else 6)
+	if slim:
+		var c := Kit.col(6)
+		var f := face(x, FACE)
+		f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		months.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(f)
+		c.add_child(months)
+		inner = c
+	else:
+		var words := Kit.col(3)
+		words.add_child(Kit.text(whose(x), 13, Look.TEXT_DIM))
+		words.add_child(Kit.para(RichCard.plain(str(x.title)), 15, Look.TEXT, Look.ui_bold))
+		words.add_child(Kit.gap(1))
+		words.add_child(Kit.row([months, Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
+		var f := face(x, FACE)
+		f.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		inner = Kit.row([f, words], 12)
+	var pad := MarginContainer.new()
+	for side: Array in [["margin_left", 0 if slim else 14], ["margin_right", 0 if slim else 12], ["margin_top", 12], ["margin_bottom", 12]]:
+		pad.add_theme_constant_override(side[0], side[1])
+	pad.add_child(inner)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	for c: Control in pad.find_children("*", "Control", true, false) + [pad]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(pad)
+	var fit := func() -> void: b.custom_minimum_size.y = pad.get_combined_minimum_size().y
+	pad.minimum_size_changed.connect(fit)
+	pad.resized.connect(fit)
+	fit.call()
+	return b
