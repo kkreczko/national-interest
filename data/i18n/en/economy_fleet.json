@@ -36,5 +36,16 @@
  "budget.clean_support": "Support for electric cars and heat pumps",
  "cause.electric_cars": "electric cars became cheaper to own",
  "event.electric_majority.title": "{country}: most new cars are electric",
- "event.electric_majority.body": "{part}% of the cars now sold in {country} run on electricity. In the whole fleet it is {stock}%, because old cars stay on the road for years. Less petrol is sold, more power is needed."
+ "event.electric_majority.body": "{part}% of the cars now sold in {country} run on electricity. In the whole fleet it is {stock}%, because old cars stay on the road for years. Less petrol is sold, more power is needed.",
+ "concept.power.carbon": "carbon dioxide of a sector",
+ "concept.power.carbon.about": "How much carbon dioxide this part of the country puts into the air in a year.",
+ "concept.power.carbon_person": "carbon dioxide per person",
+ "concept.power.carbon_person.about": "The emissions of the country in a year divided by its people. It lets a large country be compared with a small one.",
+ "concept.power.cars": "cars per 1000 people",
+ "concept.power.cars.about": "How many passenger cars there are for every thousand people. Richer countries have more, up to a point at which nearly every adult has one.",
+ "concept.power.electric_stock": "electric cars on the road",
+ "concept.power.electric_stock.about": "The share of all passenger cars that run on electricity. It follows the sales of new cars with a delay of many years, because old cars stay on the road.",
+ "concept.power.coal_heating": "homes heated by coal",
+ "concept.power.coal_heating.about": "The share of the heating of homes that comes from coal. It falls when old stoves are replaced and when people get richer. A ban makes it fall within a few years.",
+ "card.carbon_part": "share of the emissions of the country"
 }
