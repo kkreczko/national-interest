@@ -23,7 +23,7 @@ pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str>
         },
         "economy" => match act {
             "currency_regime" | "intervene" | "swap_line" | "set_rate" | "pressure_bank" | "bond_program" | "rate_promise" | "redenominate" | "deposit_freeze" | "reserve_mix" | "print_money" => "bank",
-            "arms_order" | "arms_cancel" | "war_economy" => "defence",
+            "arms_order" | "force_plan" | "arms_cancel" | "war_economy" => "defence",
             "rescue_bank" | "rescue_firm" | "crisis_shield" | "crypto_mine" | "crypto_trade" => "finance",
             "project" => if ["lng", "pipeline_oil", "pipeline_gas", "power_line", "power_plant"].contains(&text("kind")) { "energy" } else { "economy" },
             "reserve" => if ["crude_oil", "natural_gas", "coal", "uranium", "motor_fuels", "aviation_fuel", "nuclear_fuel"].contains(&text("good")) { "energy" } else { "economy" },

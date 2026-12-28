@@ -29,7 +29,7 @@ fn lean(p: &str, o: &Candidate, ops: &[LawOp], data: &GameData) -> f64 {
         "prices" => (if matches!(issue.as_str(), "prices" | "energy" | "housing") || matches!(act, "economy.set_rate" | "cabinet.pact" | "economy.reserve") { 0.25 } else { 0.0 }) + 0.2 * v("wealth") - if act == "economy.print_money" { 0.4 } else { 0.0 },
         "jobs" => (if matches!(issue.as_str(), "jobs" | "incomes") || matches!(act, "economy.rescue_firm" | "economy.crisis_shield" | "economy.project") { 0.25 } else { 0.0 }) + 0.3 * v("growth"),
         "order" => (if matches!(issue.as_str(), "crime" | "migration" | "corruption") || matches!(act, "society.calm" | "people.arrest" | "conflict.strategy" | "conflict.amnesty" | "conflict.offer" | "conflict.militia") { 0.25 } else { 0.0 }) + 0.3 * v("stability"),
-        "army" => 0.5 * v("security") + 0.2 * v("power") + if domain(&["spend_military", "conscription"]) || act.starts_with("military.") || act == "economy.arms_order" { 0.15 } else { 0.0 },
+        "army" => 0.5 * v("security") + 0.2 * v("power") + if domain(&["spend_military", "conscription"]) || act.starts_with("military.") || act == "economy.arms_order" || act == "economy.force_plan" { 0.15 } else { 0.0 },
         "alliances" => (if matches!(act, "nations.treaty" | "nations.bloc" | "nations.contract" | "nations.aid" | "nations.exercise" | "nations.reply" | "tech.share" | "tech.partner") { 0.25 } else { 0.0 }) + 0.4 * v("prestige"),
         "election" => 0.5 * v("survival") + if act == "politics.address" { 0.15 } else { 0.0 },
         "programme" => if o.key == "why.ai.pledge" { 0.45 } else { 0.5 * v("ideology") },
