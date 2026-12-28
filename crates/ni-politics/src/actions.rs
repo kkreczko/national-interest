@@ -59,7 +59,8 @@ fn law_of<'a>(w: &'a World, cmd: &Command) -> Result<&'a Law, String> {
     let id = cmd.num("law")? as u32;
     w.country(cmd.actor).politics.laws.iter().find(|l| l.cause.0 == id && !l.repealed).ok_or("there is no such law in force".into())
 }
-fn office_of(cmd: &Command) -> Result<Office, String> { Office::parse(cmd.str("office")?).filter(|o| !matches!(o, Office::HeadOfState | Office::HeadOfGovernment | Office::OppositionLeader)).ok_or("the government does not fill this office".into()) }
+pub fn filled(o: Office) -> bool { !matches!(o, Office::HeadOfState | Office::HeadOfGovernment | Office::OppositionLeader) }
+fn office_of(cmd: &Command) -> Result<Office, String> { Office::parse(cmd.str("office")?).filter(|o| filled(*o)).ok_or("the government does not fill this office".into()) }
 fn pillar_of(w: &World, cmd: &Command) -> Result<usize, String> {
     let s = cmd.str("pillar")?;
     let i = power::parse_pillar(s).ok_or("unknown pillar")?;
@@ -237,7 +238,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !TOPICS.contains(&t) { return Err("unknown topic".into()); }
             p.cost.capital = 5.0;
             let since = pol.last_address.map_or(99, |d| date.months_since(d));
-            p.effects.insert("force".into(), (since as f64 / 12.0).min(1.0));
+            p.effects.insert("attention".into(), (since as f64 / 12.0).min(1.0));
             if since < 6 { warn(&mut p, "too_often"); }
             let vows = vows(w, ctx, cmd)?;
             if !vows.is_empty() {
