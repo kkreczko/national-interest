@@ -172,10 +172,11 @@ MOODS = {
 }
 
 
-def express(v, spec, mood, amount=1.0, uneven=0.0, r=None):
+def express(v, spec, mood, amount=1.0, uneven=0.0, r=None, lids=1.0):
     out = v.copy()
     for name, w in MOODS[mood].items():
         lean = r.uniform(-uneven, uneven) if uneven else 0.0
+        w *= lids if name.startswith("eye-") else 1.0
         for side in ("left", "right") if "{}" in name else ("",):
             more = 1 + lean * {"left": 1, "right": -1}.get(side, 0)
             for race, rw in spec["race"].items():
@@ -201,6 +202,11 @@ def limited(features, most):
 
 
 def person(spec, look):
+    if look.get("scans"):
+        import bones
+
+        r = random.Random("uneven " + spec["id"][:-2])
+        return express(uneven(bones.person(spec, look["scans"]), r, look["uneven"]), spec, spec["mood"], look["mood"], look["lopsided"], r, look["scans"]["lids"])
     traits = {k: w * look["parts"].get(k.split("/")[0], 1.0) for k, w in spec["features"].items()}
     v = shape({**spec, "features": limited(traits, look["limit"] * (look["woman"] if spec["male"] < 0.5 else 1.0)), "fat": max(-0.5, min(look["weight"], spec["fat"]))})
     plain = shape({**spec, "features": {}, "fat": 0.1, "muscle": 0.0})

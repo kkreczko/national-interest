@@ -15,6 +15,7 @@ from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bones
 import flesh
 import growth
 import human
@@ -208,7 +209,8 @@ def skull(v):
 def brim(v, low):
     h = v[:13380]
     top = h[:, 1].max()
-    p = h[(h[:, 1] > top - low - 0.12) & (h[:, 1] < top - low + 0.16)]
+    ears = human.base()[0][:13380, 1] < 7.47 if REAL else False
+    p = h[(h[:, 1] > top - low - 0.12) & (h[:, 1] < top - low + 0.16) & ~np.asarray(ears)]
     lo, hi = p.min(0), p.max(0)
     return np.array([0.0, top - low, (lo[2] + hi[2]) / 2]), np.array([(hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2])
 
@@ -714,11 +716,14 @@ def strands(skin, density, flow, count, material, radius, seed, spread, curl=0.0
     fibres(pts, radius, material, sizes=0.6 + 0.4 * full)
 
 
+LINE, REAL = 7.88, False
+
+
 def scalp(style, b, rough=0.0, seed=0):
     x, y, z = np.abs(b[:, 0]), b[:, 1], b[:, 2]
     if rough:
         y = y + rough * (flesh.noise(b * 7.0, seed) + 0.6 * flesh.noise(b * 26.0, seed + 1)) + 0.4 * rough * np.sign(b[:, 0])
-    line = 7.88 + 0.10 * soft(x, 0.15, 0.45) - 0.55 * soft(x, 0.45, 0.66)
+    line = LINE + (0.07 * soft(x, 0.08, 0.36) - 0.60 * soft(x, 0.36, 0.70) if rough else 0.10 * soft(x, 0.15, 0.45) - 0.55 * soft(x, 0.45, 0.66))
     if style == "receding":
         line += 0.065 + 0.055 * soft(x, 0.05, 0.42) if rough else 0.24 * soft(x, 0.08, 0.36) * soft(0.62 - x, 0.0, 0.2)
     top = soft(y, line - 0.05, line + 0.16) if rough else soft(y, line - 0.03, line + 0.09)
@@ -908,7 +913,7 @@ def gaze(eyes):
     return turned
 
 
-def ball_material(path, grade, age):
+def ball_material(path, grade, age, dim=1.0):
     m, t, b = base_material("ball", "eye", 0.20, 0.35)
     i = picture(t, path)
     i.interpolation = "Cubic"
@@ -922,7 +927,7 @@ def ball_material(path, grade, age):
     n = t.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 16.0, 3.0, 1.2
     t.links.new(where.outputs["Position"], n.inputs["Vector"])
-    white = blend(t, ramp(t, tone.outputs["Fac"], 0.15, 0.85, 0.0, 1.0), (0.43, 0.405, 0.38 - 0.04 * age), (0.32, 0.18, 0.155))
+    white = blend(t, ramp(t, tone.outputs["Fac"], 0.15, 0.85, 0.0, 1.0), tuple(k * dim for k in (0.43, 0.405, 0.38 - 0.04 * age)), tuple(k * dim for k in (0.32, 0.18, 0.155)))
     veins = t.nodes.new("ShaderNodeMath")
     veins.operation = "MULTIPLY"
     t.links.new(ramp(t, n.outputs[0], 0.50, 0.53, 0.0, 1.0), veins.inputs[0])
@@ -968,14 +973,14 @@ def clear_material(name, rough, ior, color=(1.0, 1.0, 1.0)):
 
 def living_eyes(spec, skin, eyes, r):
     grade = LOOK["iris"][spec["eyes"]]
-    white = ball_material(os.path.join(human.PACKS, "eyes/materials", spec["eyes"] + "_eye.png"), grade, max(spec["age"] - 40, 0) / 31)
+    white = ball_material(os.path.join(human.PACKS, "eyes/materials", spec["eyes"] + "_eye.png"), grade, max(spec["age"] - 40, 0) / 31, 0.58 if "african" in spec["skin"] else 1.0)
     glass, wet = clear_material("cornea", 0.0, 1.376), clear_material("tear", 0.03, 1.34, (1.0, 0.93, 0.91))
     pink, _, b = base_material("caruncle", "eye", 0.18, 0.6)
     b.inputs["Base Color"].default_value = (0.42, 0.16, 0.13, 1) if "african" not in spec["skin"] else (0.30, 0.12, 0.10, 1)
     woman = spec["male"] < 0.5
     dark = plain_hair((0.012, 0.009, 0.008) if spec["age"] < 60 or woman else (0.05, 0.04, 0.035))
     for _, c, radius, turn in eyes:
-        ball, cornea = growth.eyeball(c, radius * 0.985, turn)
+        ball, cornea = growth.eyeball(c, radius * 0.985, turn, LOOK["real"]["iris"] / (radius * 0.985))
         for (v, f, uv, tone), m in ((ball, white), (cornea, glass)):
             o, _ = build("ball", v, f, uv, f, m, smooth=0)
             o.data.attributes.new("tone", "FLOAT", "POINT").data.foreach_set("value", tone.astype(np.float32))
@@ -1134,7 +1139,7 @@ def heads_of_hair(spec, skin, v, real, r):
         if spec["hair_color"] in ("grey", "white"):
             base = (0.10, 0.09, 0.082) if not woman else (0.09, 0.065, 0.05)
         old = max(spec["age"] - 45, 0) / 26
-        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1200 if woman else 1350, hair_material(tuple(k * 1.35 for k in base), 0.0 if woman else 0.30 * old, True), 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
+        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1450 if woman else 1350, hair_material(tuple(k * (1.9 if woman else 1.35) for k in base), 0.0 if woman else 0.30 * old, True), 0.0016 if woman else 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
         down = lambda q: (0.25 + flesh.zones(q)["cheek"]) * soft(q[:, 1], 5.9, 6.2) * soft(q[:, 2], -0.2, 0.2) * soft(-q[:, 1], -8.0, -7.8)
         strands(skin, down, lambda q, n: (np.stack([np.sign(q[:, 0]) * 0.5, -np.ones(len(q)), -0.3 * np.ones(len(q))], 1), np.full(len(q), 0.017), np.full(len(q), 0.45)), 16000, hair_material((0.30, 0.22, 0.17) if not tight else (0.06, 0.04, 0.03), 0.0, True), 0.0003, spec["seed"] + 3, 0.004, guides=900)
 
@@ -1142,30 +1147,49 @@ def heads_of_hair(spec, skin, v, real, r):
 LOOK_TOP = 8.4913
 
 
+def settled(skin, p, snug):
+    out = p.copy()
+    for i, a in enumerate(p):
+        w = snug * float(human.smooth(a[1], 6.5, 7.3))
+        co, n, _, _ = skin.tree.find_nearest(Vector(a)) if w else (None, None, None, None)
+        if co is not None:
+            away = a - np.array(co)
+            far = np.linalg.norm(away)
+            if away @ np.array(n) > 0 and far > 0.05:
+                out[i] = np.array(co) + away * ((0.05 + (far - 0.05) * (1 - w)) / far)
+    return out
+
+
 def long_hair(spec, skin, v, color, ash):
-    d = os.path.join(human.PACKS, "hair", spec["hair"])
+    v = bones.eased(spec, v)
+    piece = LOOK["real"]["long"]["instead"].get(spec["hair"], spec["hair"])
+    d = os.path.join(human.PACKS, "hair", piece)
     f = fit_of(os.path.join(d, [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")][0]))
     ov, vt, faces, uvs, _ = f.mesh()
-    p = f.place(v)[: len(ov)]
+    snug = lambda p: settled(skin, p, LOOK["real"]["long"]["snug"])
+    p = snug(f.place(v)[: len(ov)])
     sheet = growth.Sheet(p, faces, [vt[u] for u in uvs], f.look()["texture"])
     r = np.random.default_rng(spec["seed"])
     c = LOOK["real"]["long"]
-    fitted("hair", spec["hair"], v, "hair", tuple(k * 0.30 for k in color), 0.7, True, 1, 0.3)
+    man = spec["male"] > 0.5
+    if not man:
+        fitted("hair", piece, v, "hair", tuple(k * (0.62 if spec["hair_color"] in ("grey", "white", "blond", "light") else 0.30) for k in color), 0.7, True, 1, 0.3, turned=snug)
     m = hair_material(color, ash, True)
     pts, t = growth.over_sheet(sheet, r, c["count"], c["length"], lift=c["lift"], wild=c["wild"], loose=c["loose"], lock=c["lock"])
     fibres(growth.kept(sheet, pts, r, c["loose"]), c["radius"], m, 0.6)
-    strands(skin, lambda q: scalp("short", q, LOOK["real"]["ragged"], spec["seed"]) * (q[:, 1] < 8.36), combed("buzz", spec["part"], False, True), 60000, m, c["radius"], spec["seed"] + 4, 0.010)
+    strands(skin, lambda q: scalp("short", q, LOOK["real"]["ragged"], spec["seed"]) * (man | (q[:, 1] < 8.36)), combed("receding" if man else "buzz", spec["part"], man, True), 90000 if man else 60000, m, c["radius"], spec["seed"] + 4, 0.010)
 
 
 def portrait(spec, path, name, size):
-    global POSE
+    global POSE, LINE, REAL
     mode = LOOK["modes"][name]
-    real = bool(mode.get("real"))
+    real = REAL = bool(mode.get("real"))
     s = clear(mode)
     spec = directed(spec)
     r = random.Random("skin " + spec["id"])
     look = LOOK["face"]
     v = human.person(spec, {**look, **LOOK["real"]["face"]} if real else look)
+    LINE = bones.hairline(spec, v) - 0.03 if real else 7.88
     POSE = human.Pose(v, spec["turn"], spec["nod"], spec["roll"])
     _, vt, faces, uvs, groups = human.base()
     keep = np.zeros(len(v), bool)

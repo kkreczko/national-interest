@@ -17,3 +17,8 @@ for r in paul_lobe_haus reading_room large_corridor; do
   get "$r.hdr" "$rooms/${r}_2k.hdr"
   cp "$raw/dl/$r.hdr" "$raw/rooms/$r.hdr"
 done
+heads=${NI_HEADS:-$HOME/.local/opt/gnm/gnm_head.npz}
+mkdir -p "$(dirname "$heads")"
+[ -s "$heads" ] || { curl -A curl -fsSL --retry 3 -o "$heads.part" https://huggingface.co/google/gnm-v4/resolve/main/v4_0/gnm_head.npz && mv "$heads.part" "$heads"; }
+echo "89bfb586614cf9baf7afbbe552877d6e96ea9d1877117fb8d01ebca0b0a2fc44  $heads" | sha256sum -c --quiet
+NI_HEADS=$heads tools/bin/venv/bin/python tools/portraits/bones.py
