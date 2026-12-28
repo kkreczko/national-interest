@@ -63,7 +63,9 @@ impl System for SocietySystem {
             opinion::init(c, base, stance(ctx.data, &c.policies));
             demography::init(c, ctx.data, &p, w.date);
             demography::anchor(c, &p, prison_rules(ctx.data), folk_rules(ctx.data));
-            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2), homefront::lift(&fights[c.id.i()], p.get(c, "press_freedom"), home));
+            let press = p.get(c, "press_freedom");
+            let lift = homefront::lift(c, &fights[c.id.i()], press, home);
+            opinion::month(c, ctx, &p, &[], &calm, c.regions.iter().any(|r| r.damage > 0.2), lift);
         }
         migrate::init(w, ctx.data, &p);
         faith::init(w, ctx.data, &p);
@@ -101,7 +103,9 @@ impl System for SocietySystem {
             out.extend(ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]));
             out.extend(prison::month(c, ctx, &p, now));
             cohorts::month(c, ctx.data, now, at_war[i], occupied[i], revolt[i]);
-            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i], homefront::lift(&fights[i], p.get(c, "press_freedom"), home));
+            let press = p.get(c, "press_freedom");
+            let lift = homefront::lift(c, &fights[i], press, home);
+            opinion::month(c, ctx, &p, &hits[i], sway, at_war[i], lift);
             out.extend(unrest::month(c, ctx, &p, sway));
             out
         }).collect();

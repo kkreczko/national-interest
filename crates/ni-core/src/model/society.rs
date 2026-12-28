@@ -64,6 +64,8 @@ pub struct Society {
     pub issues: Vec<(String, f64)>,
     pub strikes: f64,
     #[serde(default)]
+    pub wars: Vec<(u32, f64)>,
+    #[serde(default)]
     pub birth_k: f64,
     #[serde(default)]
     pub death_k: f64,

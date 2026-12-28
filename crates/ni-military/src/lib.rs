@@ -65,7 +65,11 @@ fn setup(w: &mut World, ctx: &Ctx) {
 
 impl System for MilitarySystem {
     fn id(&self) -> &'static str { "military" }
-    fn init(&self, w: &mut World, ctx: &Ctx) { setup(w, ctx); }
+    fn init(&self, w: &mut World, ctx: &Ctx) {
+        setup(w, ctx);
+        ni_economy::arms::running(&ni_economy::stat::Stat::new(ctx.data), ctx.data, w);
+        need::month(w, ctx.data, &book(ctx.data));
+    }
     fn week(&self, w: &mut World, ctx: &Ctx) { battle::week(w, &book(ctx.data)); }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.countries.iter().any(|c| !c.forces.ready) { setup(w, ctx); }
