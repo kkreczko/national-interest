@@ -1,9 +1,9 @@
 use ni_core::prelude::*;
-use ni_society::homefront::{backing, Fight};
+use ni_society::homefront::{backing, lift, Fight};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
-fn fight(months: f64, attacked: bool, hurt: f64, winning: f64) -> Fight { Fight { months, attacked, leads: true, hurt, winning } }
+fn fight(months: f64, attacked: bool, hurt: f64, winning: f64) -> Fight { Fight { war: 0, months, attacked, leads: true, hurt, winning } }
 fn state() -> Country {
     let e = Engine::new(data(), vec![Box::new(ni_society::SocietySystem)], Box::new(Idle), 1, "en");
     let mut c = e.world.country(data().find_country("POL").unwrap()).clone();
@@ -62,4 +62,15 @@ fn a_region_under_occupation_gives_no_soldiers() {
     c.regions[1].occupied_by = Some(CountryId(1));
     c.mourn(h, 1000.0);
     assert!(c.regions[1].pop.fallen == 0.0 && (c.regions[0].pop.fallen - 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn what_a_war_did_to_approval_fades_over_months_once_it_is_over() {
+    let d = data();
+    let h = home_rules(&d);
+    let mut c = state();
+    let held = lift(&mut c, &[fight(3.0, true, 100.0, 0.0)], 0.8, h);
+    let after: Vec<f64> = (0..36).map(|_| lift(&mut c, &[], 0.8, h)).collect();
+    println!("in the war {held:.3}, one month after {:.3}, half a year {:.3}, two years {:.3}", after[0], after[5], after[23]);
+    assert!(after[0] > 0.8 * held && after[5] < 0.45 * held && after[23] < 0.02 * held && c.society.wars.is_empty());
 }

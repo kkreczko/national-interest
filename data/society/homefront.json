@@ -13,6 +13,7 @@
 "rally": {"attacked": 0.36, "ally": 0.17, "attacker": 0.17},
 "hold": 0.34,
 "fade": 19,
+"after": 5.75,
 "grief": {"fade": 12, "approval": 0.03, "mood": 0.05, "few": 1},
 "sources": {
 "read": {
@@ -22,6 +23,7 @@
 "per_decade": "Mueller 1973 as quoted: support for the wars in Korea and Vietnam fell by about 15 points every time American casualties grew tenfold; the abstract of Mueller 1971, read, has the logarithm without the figure"
 },
 "fitted": {
+"after": "to Gallup alone: approval of the president of the United States from 28 February 1991, 89%, to the end of October, 59%, against 58% before the war; months in which the part above that falls to 37% of itself",
 "rally.attacked, hold, fade": "to Ukraine alone: trust in the president in the polls of KIIS as reported by the press, 37% in February 2022, 90% in May 2022, 77, 64, 59, 52% from December 2023 to December 2024, 53 to 65% in 2025 and 2026, twelve points, root of the mean square error 5 points; casualties of those months are rounded guesses from the state's own statements",
 "rally.attacker, rally.ally": "to Russia alone, taken for every attacker and every ally who joins: approval of its president by Levada, 69% in January 2022, 83% in March, 77 to 87% until the end of 2024"
 },
