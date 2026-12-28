@@ -184,8 +184,8 @@ The game has 5–130 named companies per state instead of thousands, so `listed`
 ## `data/market/`
 - `rules.json`: every number of the mechanisms of `crates/ni-market` that is a choice, one group for each file of the crate; a rule used in several files stands once, in the group it belongs to. `sources` says in plain words what each stands for and names the places of a list in order; lists by kind of holder follow the order households, active funds, index funds, pension funds, insurers, hedge funds, the state. Read by `crates/ni-market/src/rules.rs`, which fails when a key is missing or unknown. The bounds of the action forms are named constants in `act.rs`.
 
-## `data/economy/fleet.json` and `carbon.json`
-`fleet.json`: `car`, `lorry`, `heat` describe the machines (distance a year, litres and kilowatt hours, price, years of use), `choice` the curve from advantage to share of sales and its pace, `pack` the price of a battery and how it falls, `start` the share of electric cars in sales and in the stock at each start by state (`rest` for the others). `carbon.json`: kilograms of carbon dioxide in a gigajoule, cement and flaring at each start in Mt.
+## `data/economy/fleet.json`, `carbon.json`, `power.json`
+`fleet.json`: `car`, `lorry`, `heat` describe the machines (distance a year, litres and kilowatt hours, price, years of use), `choice` the curve from advantage to share of sales and its pace, `pack` the price of a battery and how it falls, `start` the share of electric cars in sales and in the stock at each start by state (`rest` for the others). `carbon.json`: kilograms of carbon dioxide in a gigajoule, cement and flaring at each start in Mt. `power.json`: plants without fuel, the line of a blackout.
 
 ## `data/climate/`
 Created by `tools/build_climate.py`. `regions.json`: one entry per region, in the order of `data/world/regions.json`. Arrays have 12 months from January. A region's values are half the area mean and half the surroundings of its main city, 1991–2020 normal.

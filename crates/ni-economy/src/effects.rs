@@ -74,15 +74,17 @@ pub fn watch(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out: &mut Out)
     if x.shortage.len() != st.ng { x.shortage = vec![0; st.ng]; }
     for g in 0..st.ng {
         if st.illegal[g] || x.dem[g] * c.econ.price[g] * WEEKS_PER_YEAR < 0.0004 * c.econ.m.gdp { continue; }
-        let bad = x.fill[g] < 0.9;
+        let grid = crate::carbon::grid(d);
+        let power = g == st.id.electricity;
+        let bad = x.fill[g] < if power { 1.0 - grid.dark } else { 0.9 };
         x.shortage[g] = if bad { x.shortage[g].saturating_add(1) } else { 0 };
         let good = &d.goods[g].id;
         if x.shortage[g] == 2 && x.quiet_ok(&format!("short.{good}"), env.date) {
             x.quiet.push((format!("short.{good}"), env.date.plus(9)));
             let vital = st.food[g] || st.energy[g] || good == "pharmaceuticals";
-            let why = if x.embargo.is_some() && x.mu[g] > 0.2 { "cause.sanctions_shortage" } else if x.mu[g] > 0.4 { "cause.import_trouble" } else { "cause.shortage" };
+            let why = if x.embargo.is_some() && x.mu[g] > 0.2 { "cause.sanctions_shortage" } else if power && st.id.power[..2].iter().any(|i| x.output[*i] > 0.0 && x.infeed[*i] < 1.0 - grid.fuel) { "cause.no_fuel" } else if x.mu[g] > 0.4 { "cause.import_trouble" } else { "cause.shortage" };
             let hurt = (1.0 - x.fill[g]).min(0.6);
-            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: why.into(), event: Some(Event::new("shortage", if vital { 35.0 + 40.0 * hurt } else { 18.0 + 25.0 * hurt }).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "missing" => (100.0 * (1.0 - x.fill[g])).round() as i64})),
+            out.notes.push(Note { cause: if x.mu[g] > 0.2 { x.embargo } else { None }, key: why.into(), event: Some(Event::new(if power { "blackout" } else { "shortage" }, if vital { 35.0 + 40.0 * hurt } else { 18.0 + 25.0 * hurt }).country(id).args(args! {"country" => EntityRef::Country(id), "good" => format!("#good.{good}"), "missing" => (100.0 * (1.0 - x.fill[g])).round() as i64})),
                 impacts: if vital { (0..10).filter(|k| *k != 6).map(|k| (EntityRef::Group(id, k), -hurt * 0.4, 0.0)).collect() } else { vec![] }, ..Default::default() });
         }
         if x.price_prev.len() != st.ng { continue; }
