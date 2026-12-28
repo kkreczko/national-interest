@@ -590,5 +590,13 @@
  ["main", "politics", "Zakazać wszystkich partii opozycyjnych.", "Ban all opposition parties.", "regime OneParty"],
  ["main", "refuse", "Zakaz sprzedaży alkoholu po 22.", "Ban the sale of alcohol after 10pm.", "refuse"],
  ["main", "several", "Zamrozić czynsze i zakazać Airbnb w dużych miastach.", "Freeze rents and forbid Airbnb in big cities.", "price housing; lost"],
- ["main", "drugs", "Zdekryminalizować wszystkie narkotyki.", "Decriminalise all drugs.", "drug_policy down"]
+ ["main", "drugs", "Zdekryminalizować wszystkie narkotyki.", "Decriminalise all drugs.", "drug_policy down"],
+ ["main", "offices", "Wprowadzić otwarte przetargi na wszystkie zlecenia państwa.", "Introduce open tenders for all state contracts.", "open_tenders up"],
+ ["main", "offices", "Koniec z zamówieniami bez przetargu.", "No more contracts without a tender.", "open_tenders up"],
+ ["main", "offices", "Znieść obowiązek przetargów publicznych.", "Abolish public tenders.", "open_tenders down"],
+ ["main", "offices", "Nabór do urzędów według umiejętności.", "Merit hiring in public offices.", "merit_service up"],
+ ["main", "offices", "Wprowadzić konkursy na stanowiska w urzędach.", "Fill civil service posts by competition.", "merit_service up"],
+ ["main", "offices", "Skończyć z nepotyzmem w urzędach.", "End nepotism in public offices.", "merit_service up"],
+ ["main", "offices", "Obsadzać urzędy z klucza partyjnego.", "Give public offices to party loyalists.", "merit_service down"],
+ ["main", "offices", "Podnieść płace lekarzy o 20%.", "Raise doctors' pay by 20%.", "public_wages x1.2"]
 ]
