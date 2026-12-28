@@ -35,10 +35,15 @@ fn burst(rng: &mut Rng) -> f64 { let c: f64 = (0..5).map(|_| rng.normal().powi(2
 fn worth(c: &Country) -> f64 { (c.econ.m.cpi / c.econ.x.ext_value.max(1e-12)).max(1e-9).ln() - c.econ.x.chase.worth }
 fn felt(r: f64) -> f64 { if r < 0.0 { 1.0 + DREAD } else { 1.0 - DREAD } }
 
+const LONG: f64 = (belief::WORLD_VOL * belief::WORLD_VOL) / WEEKS_PER_YEAR;
+fn calm(m: &mut Market) { if m.usual <= 0.0 { m.usual = LONG; m.fear = LONG; } }
+fn par(m: &mut Market) { if m.index <= 0.0 { m.index = 100.0; m.total = 100.0; } }
+pub fn gauge(w: &mut World) { calm(&mut w.market); par(&mut w.market); }
+
 pub fn week(w: &mut World, ctx: &Ctx) {
     let mut rng = ctx.rng("market.world", 0);
-    let long = (belief::WORLD_VOL * belief::WORLD_VOL) / WEEKS_PER_YEAR;
-    if w.market.usual <= 0.0 { w.market.usual = long; w.market.fear = long; }
+    let long = LONG;
+    calm(&mut w.market);
     if w.market.mid <= 0.0 { w.market.mid = w.market.fear; }
     let dread = (w.market.mid / w.market.usual).max(0.05).ln().clamp(-1.0, 2.5);
     for o in w.market.origins.clone() { let t = &mut w.country_mut(o).market.world.tilt; *t += (-FLIGHT * dread - *t) * 0.6; }
@@ -65,7 +70,7 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     let r = if cap > 0.0 { gain / cap } else { 0.0 };
     let m = &mut w.market;
     for n in nets { m.fills.extend(n.fills); }
-    if m.index <= 0.0 { m.index = 100.0; m.total = 100.0; }
+    par(m);
     let all = if cap > 0.0 { (1.0 + r) * (drift / cap).exp() - 1.0 } else { 0.0 };
     m.index *= 1.0 + all;
     while m.index > 1e9 {

@@ -6,7 +6,7 @@ pub fn month(st: &Stat, d: &GameData, w: &mut World) {
     spoils(st, d, w);
 }
 
-fn grid(w: &mut World) {
+pub fn grid(w: &mut World) {
     let n = w.network.regions as usize;
     let mut sum = vec![(0.0, 0.0); n];
     for e in w.network.edges.iter().filter(|e| e.mode == Mode::Power) {

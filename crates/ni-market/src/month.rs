@@ -53,6 +53,15 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     ni_economy::effects::publish(w, outs);
 }
 
+pub fn opening(st: &Stat, w: &mut World) {
+    crate::exchange::gauge(w);
+    w.countries.par_iter_mut().filter(|c| c.alive()).for_each(|c| {
+        crate::act::law(st, c);
+        let row = figures(c);
+        c.market.trace.push(row);
+    });
+}
+
 pub fn kin(w: &mut World) {
     let mut earned: BTreeMap<FirmId, f64> = BTreeMap::new();
     for c in w.countries.iter().filter(|c| c.alive()) {
@@ -177,15 +186,22 @@ pub fn value(c: &mut Country) {
     c.market.list = list;
 }
 
-fn close(c: &mut Country, date: Date) {
-    if !c.alive() { return; }
+fn figures(c: &Country) -> [f32; TRACE] {
     let gdp = c.econ.m.gdp.max(1e-9);
-    let m = &mut c.market;
-    m.cap = m.list.iter().map(|l| l.last).sum();
+    let m = &c.market;
+    let cap: f64 = m.list.iter().map(|l| l.last).sum();
     let (div, earn): (f64, f64) = m.list.iter().fold((0.0, 0.0), |a, l| (a.0 + l.dividend, a.1 + l.earn));
     let away: f64 = m.list.iter().map(|l| l.foreign() * l.last).sum();
+    [m.index as f32, m.total as f32, (cap / gdp) as f32, (cap / earn.max(1e-3 * cap).max(1e-9)) as f32, (div / cap.max(1e-9)) as f32, (m.lent / gdp) as f32, (away / cap.max(1e-9)) as f32, if cap > 1e-6 * gdp { (m.month.traded / cap) as f32 } else { 0.0 }, m.mind.news as f32, m.mind.chart as f32]
+}
+
+fn close(c: &mut Country, date: Date) {
+    if !c.alive() { return; }
+    let row = figures(c);
+    let m = &mut c.market;
+    m.cap = m.list.iter().map(|l| l.last).sum();
     let r = (m.index / m.trace.last().map_or(100.0, |t| t[0] as f64).max(1e-9)).max(0.05).ln();
-    m.trace.push([m.index as f32, m.total as f32, (m.cap / gdp) as f32, (m.cap / earn.max(1e-3 * m.cap).max(1e-9)) as f32, (div / m.cap.max(1e-9)) as f32, (m.lent / gdp) as f32, (away / m.cap.max(1e-9)) as f32, if m.cap > 1e-6 * gdp { (m.month.traded / m.cap) as f32 } else { 0.0 }, m.mind.news as f32, m.mind.chart as f32]);
+    m.trace.push(row);
     if m.trace.len() > 1300 { m.trace.remove(0); }
     m.mind.year += r - m.mind.year / 12.0;
     for v in &mut m.abroad { *v *= 11.0 / 12.0; }
