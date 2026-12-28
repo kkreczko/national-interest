@@ -39,6 +39,12 @@ const SOURCES := {
 	"disasters": "climate.disasters", "prepared": "climate.preparedness",
 	"tenure": "politics.tenure", "government": "politics.government", "pillars": "politics.pillars", "assessment": "politics.assessment", "delivery": "politics.rollouts", "bodies": "state.bodies",
 	"parliament": "politics.parliament", "bills": "politics.bills", "laws": "politics.laws", "elections": "politics.elections", "powers": "politics.powers", "inbox": "cabinet.inbox",
+	"budget": "economy.budget", "money": "economy.monetary", "projects": "economy.projects", "economy": "economy.overview", "industries": "economy.industries", "firms": "economy.firms", "trade": "economy.trade", "energy": "economy.energy", "finance": "economy.finance", "housing": "economy.housing", "shadow": "economy.shadow",
+	"floor": "market.exchange", "listed": "market.screen", "bourses": "market.world", "tech": "tech.overview", "breaks": "tech.breakthroughs",
+	"generations": "society.generations", "country": "world.country", "forecast": "climate.forecast",
+	"relations": "nations.relations", "offers": "nations.offers", "treaties": "nations.treaties", "services": "people.services", "stories": "people.narratives", "operations": "people.operations", "findings": "people.findings",
+	"army": "military.overview", "air": "military.air", "navy": "military.navy", "wars": "nations.wars", "fights": "conflict.world", "battles": "military.battles", "occupied": "military.occupation",
+	"persons": "people.list", "talks": "people.conversations", "media": "people.media",
 }
 
 const HEADLINES := {
@@ -47,6 +53,14 @@ const HEADLINES := {
 	"cabinet/government": "government", "cabinet/majority": "tenure", "cabinet/matters": "inbox", "cabinet/delivery": "delivery", "cabinet/offices": "bodies", "cabinet/pillars": "pillars", "cabinet/pledges": "government", "cabinet/assessment": "assessment",
 	"law/parliament": "parliament", "law/parties": "parliament", "law/bills": "bills", "law/laws": "laws", "law/elections": "elections",
 	"powers/president": "powers", "powers/upper": "powers", "powers/court": "powers",
+	"people/list": "persons", "people/conversations": "talks", "people/media": "media",
+	"budget/revenue": "budget", "budget/spending": "budget", "budget/bank": "money", "budget/currency": "money", "budget/build": "projects",
+	"economy/overview": "economy", "economy/market": "economy", "economy/industry": "industries", "economy/firms": "firms", "economy/trade": "trade", "economy/energy": "energy", "economy/finance": "finance", "economy/housing": "housing", "economy/shadow": "shadow",
+	"exchange/floor": "floor", "exchange/companies": "listed", "exchange/exchanges": "bourses", "tech/tech_fields": "tech", "tech/tech_ranking": "tech", "tech/tech_breaks": "breaks",
+	"society/generations": "generations", "society/services": "country", "climate/forecast": "forecast",
+	"foreign/relations": "relations", "foreign/offers": "offers", "foreign/treaties": "treaties", "foreign/blocs": "country",
+	"intel/agencies": "services", "intel/information": "stories", "intel/operations": "operations", "intel/findings": "findings",
+	"military/forces": "army", "military/military_units": "army", "military/military_air": "air", "military/military_navy": "navy", "military/wars": "wars", "military/conflicts": "fights", "military/military_battles": "battles", "military/military_occupation": "occupied",
 }
 
 static func domain(id: String) -> Dictionary:
@@ -79,7 +93,23 @@ static func open_tabs(panel: String) -> Array:
 	p.free()
 	return out
 
+const TOPICS := {"society/faith": "", "cabinet/pillars": "coup_risk"}
+
+static func topic(key: String) -> String:
+	return str(TOPICS.get(key, _topics.get(key, "")))
+
+static var _topics := {}
+
 static func headline(key: String, d: Variant) -> Array:
+	var h := _headline(key, d)
+	if h.size() > 3 and h[3] != "":
+		_topics[key] = h[3]
+	return h
+
+static func _sum(d: Dictionary, what: String) -> float:
+	return d.values().reduce(func(n: float, x: Variant) -> float: return n + float(x[what] if what != "" else x), 0.0)
+
+static func _headline(key: String, d: Variant) -> Array:
 	if d == null:
 		return []
 	match key:
@@ -113,4 +143,59 @@ static func headline(key: String, d: Variant) -> Array:
 		"powers/president": return [I18n.num(float(d.president.trust) * 100.0), float(d.president.trust), 1, ""] if d.president != null else []
 		"powers/upper": return [I18n.percent(d.house.coalition, 0), float(d.house.coalition), 1, "", 0.005] if d.house != null else []
 		"powers/court": return [I18n.percent(d.court.authority, 0), float(d.court.authority), 1, "", 0.005] if d.court != null else []
+		"people/list": return [I18n.num(float(d.total)), float(d.total), 0, ""]
+		"people/conversations", "people/media", "foreign/offers", "foreign/treaties", "intel/operations", "intel/findings", "military/military_battles", "military/military_occupation": return [str(d.size()), float(d.size()), 0, ""]
+		"budget/revenue": return [I18n.percent(d.revenue_total / d.gdp, 0), float(d.revenue_total / d.gdp), 0, "", 0.005]
+		"budget/spending": return [I18n.percent(d.spending_total / d.gdp, 0), float(d.spending_total / d.gdp), 0, "", 0.005]
+		"budget/bank": return [I18n.percent(d.bank.policy_rate), float(d.bank.policy_rate), 0, "policy_rate"]
+		"budget/currency": return [I18n.num(float(d.currency.per_usd), 2), float(d.currency.per_usd), 0, "", 0.005] if d.currency != null else []
+		"budget/build": return [str(d.active.size()), float(d.active.size()), 0, ""]
+		"economy/overview": return [Kit.signed(d.growth) + "%", float(d.growth), 1, "growth"]
+		"economy/market": return [I18n.percent(d.inflation), float(d.inflation), -1, "inflation"]
+		"economy/industry":
+			var made := 0.0
+			var used := 0.0
+			for i in d.industries:
+				made += float(i.output)
+				used += float(i.output) * float(i.load)
+			return [I18n.percent(used / maxf(made, 1e-9), 0), used / maxf(made, 1e-9), 1, "", 0.005]
+		"economy/firms": return [I18n.num(float(d.total)), float(d.total), 0, ""]
+		"economy/trade": return [Kit.signed(d.exports_gdp - d.imports_gdp) + "%", float(d.exports_gdp - d.imports_gdp), 1, ""]
+		"economy/energy": return [I18n.percent(d.security, 0), float(d.security), 1, "", 0.005]
+		"economy/finance": return [I18n.percent(d.bonds.yield), float(d.bonds.yield), -1, ""]
+		"economy/housing": return [Kit.signed(d.year_change) + "%", float(d.year_change), 0, ""]
+		"economy/shadow": return [I18n.percent(d.share, 0), float(d.share), -1, "", 0.005]
+		"exchange/floor": return [I18n.num(float(d.index), 1), float(d.index), 1, "", 0.05] if d.open else []
+		"exchange/companies": return [I18n.num(float(d.total)), float(d.total), 0, ""]
+		"exchange/exchanges": return [I18n.num(float(d.index), 1), float(d.index), 0, "", 0.05]
+		"tech/tech_fields": return [I18n.num(float(d.score), 1), float(d.score), 1, "", 0.05]
+		"tech/tech_ranking": return [Kit.t("shell.place", {"n": int(d.rank)}), float(d.rank), -1, ""]
+		"tech/tech_breaks":
+			var made: int = d.list.filter(func(x: Dictionary) -> bool: return x.stage == "done").size()
+			return [str(made), float(made), 1, ""]
+		"society/generations":
+			var most: float = d.cohorts.map(func(x: Dictionary) -> float: return float(x.weight)).max() if not d.cohorts.is_empty() else 0.0
+			return [I18n.percent(most, 0), most, 0, "", 0.005] if most > 0.0 else []
+		"society/services": return [I18n.percent(d.society.education, 0), float(d.society.education), 1, "education", 0.005]
+		"climate/forecast": return [str(d.warnings.size()), float(d.warnings.size()), -1, ""]
+		"foreign/relations":
+			var friends: int = d.filter(func(x: Dictionary) -> bool: return x.allied).size()
+			return [str(friends), float(friends), 1, ""]
+		"foreign/blocs": return [str(d.blocs.size()), float(d.blocs.size()), 0, ""]
+		"intel/agencies": return [I18n.percent(d.foreign, 0), float(d.foreign), 1, "", 0.005]
+		"intel/information": return [str(d.stories.size()), float(d.stories.size()), 0, ""]
+		"military/forces": return [Poster.short(float(d.personnel) / 1000.0), float(d.personnel), 0, "", 500.0]
+		"military/military_units": return [I18n.num(float(d.units)), float(d.units), 0, ""]
+		"military/military_air":
+			var planes := _sum(d.total, "planes")
+			return [I18n.num(planes), planes, 0, "", 0.5]
+		"military/military_navy":
+			var ships := _sum(d.total, "")
+			return [I18n.num(ships), ships, 0, "", 0.5]
+		"military/wars":
+			var on: int = d.filter(func(x: Dictionary) -> bool: return x.until == null).size()
+			return [str(on), float(on), -1, ""]
+		"military/conflicts":
+			var on: int = d.movements.filter(func(x: Dictionary) -> bool: return x.phase in ["insurgency", "war", "frozen"]).size()
+			return [str(on), float(on), -1, ""]
 	return []
