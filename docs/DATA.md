@@ -192,7 +192,7 @@ Built by `python3 -I tools/build_state.py [directory with the raw files]`; missi
 - `staff` = share of public employment x its part in public administration x people at work, from the Worldwide Bureaucracy Indicators. A missing public share is read from the line on government effectiveness, a missing part is the median 0.32; `filled.staff` lists 128 states.
 
 ### `rules.json`
-Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep`.
+Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep` for corruption, and on `craft`, `gap`, `quit_pay`, `fill` and `raw` for effectiveness.
 
 ## `data/society/`
 

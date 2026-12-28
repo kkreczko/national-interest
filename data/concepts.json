@@ -1155,7 +1155,8 @@
    "action:politics.digitize",
    "policy:public_wages",
    "policy:spend_administration",
-   "policy:anticorruption"
+   "policy:anticorruption",
+   "policy:merit_service"
   ]
  },
  "capital": {
@@ -5164,7 +5165,9 @@
    "policy:press_freedom",
    "policy:judicial_independence",
    "policy:public_wages",
-   "action:state.inquiry"
+   "action:state.inquiry",
+   "policy:merit_service",
+   "action:state.purge"
   ]
  },
  "bribery": {
@@ -5192,6 +5195,104 @@
   "levers": [
    "policy:open_tenders",
    "action:state.inquiry"
+  ]
+ },
+ "effectiveness": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "affects": [
+   "+capacity",
+   "-tax_gap",
+   "-corruption"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "policy:merit_service",
+   "policy:spend_administration",
+   "action:state.purge",
+   "action:state.chiefs",
+   "action:state.freeze_pay",
+   "action:politics.digitize"
+  ]
+ },
+ "office_work": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "item": "desk.{}",
+  "affects": [
+   "+effectiveness"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "policy:merit_service",
+   "policy:spend_administration",
+   "action:state.chiefs",
+   "action:state.purge"
+  ]
+ },
+ "officials": {
+  "kind": "metric",
+  "unit": "people",
+  "good": 1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "affects": [
+   "+effectiveness"
+  ],
+  "levers": [
+   "policy:spend_administration",
+   "policy:spend_police",
+   "policy:public_wages",
+   "action:state.purge"
+  ]
+ },
+ "officials_anger": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "affects": [
+   "-effectiveness",
+   "-capacity"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "policy:merit_service",
+   "action:state.freeze_pay"
+  ]
+ },
+ "tax_gap": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "affects": [
+   "-revenue"
+  ],
+  "levers": [
+   "policy:public_wages",
+   "policy:spend_administration",
+   "action:state.inquiry"
+  ]
+ },
+ "permit_days": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "cabinet",
+  "tab": "offices",
+  "levers": [
+   "policy:public_wages",
+   "policy:spend_administration",
+   "action:politics.digitize"
   ]
  }
 }

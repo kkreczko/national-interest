@@ -188,9 +188,31 @@ func _offices() -> void:
 	var tone := Look.score(4.0 * (float(g.clean) - float(g.clean_start)))
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.offices.corruption"), rot.call(g.clean), tone, "", "corruption"),
+		Kit.stat(Kit.t("ui.offices.able"), I18n.percent(float(g.able), 0), Look.score(4.0 * (float(g.able) - float(g.able_start))), "", "effectiveness"),
+		Kit.stat(Kit.t("ui.offices.officials"), I18n.num(float(g.officials)), Look.TEXT, "", "officials"),
+		Kit.stat(Kit.t("ui.offices.anger"), I18n.percent(float(g.strain), 0), Look.score(-float(g.strain)), "", "officials_anger"),
+		Kit.stat(Kit.t("ui.offices.gap"), I18n.percent(float(g.tax_gap[1]), 0), Look.score(6.0 * (float(g.tax_gap[0]) - float(g.tax_gap[1]))), "", "tax_gap"),
+		Kit.stat(Kit.t("ui.offices.permit"), I18n.num(float(g.permit_days[1])), Look.score(2.0 * (float(g.permit_days[0]) / maxf(float(g.permit_days[1]), 1.0) - 1.0)), "", "permit_days"),
 		Kit.stat(Kit.t("ui.offices.graft"), I18n.percent(float(g.graft), 1), Look.TEXT, "", "graft"),
 	], 28))
 	add(Cards.skip(Kit.dim(Kit.t("ui.offices.start", {"n": rot.call(g.clean_start), "to": rot.call(g.clean_ahead)}), 14)))
+	if float(g.strike) > 0.0:
+		add(Cards.skip(Kit.para(Kit.t("ui.offices.strike", {"n": I18n.percent(float(g.strike), 0)}), 15, Look.BAD)))
+	if g.frozen != null:
+		add(Cards.skip(Kit.dim(Kit.t("ui.offices.frozen", {"n": str(int(g.frozen))}), 14)))
+	if Game.can_act():
+		add(Kit.flow([Panels.act("state.purge"), Panels.act("state.chiefs"), Panels.act("state.freeze_pay")], 10))
+	section(Kit.t("ui.offices.work"))
+	var crew: Array = []
+	for x in g.desks:
+		if float(x.staff) <= 0.0:
+			continue
+		var parts: Array = x.parts.duplicate()
+		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(float(a.value)) > absf(float(b.value)))
+		var why: Array = parts.slice(0, 2).map(func(y: Dictionary) -> String: return ("+ " if float(y.value) > 0.0 else "− ") + str(y.text))
+		var topic := "office_work/" + str(x.id)
+		crew.append([Kit.term(str(x.name), topic, 15), Kit.number(I18n.percent(float(x.work), 0), Look.score(3.0 * (float(x.work) - 1.0)), 15, topic), Kit.number(I18n.num(float(x.staff)), Look.TEXT, 15, "officials"), Kit.number(I18n.percent(float(x.empty), 0), Look.score(-4.0 * float(x.empty)), 15, topic), Kit.para("\n".join(why), 14, Look.TEXT_DIM)])
+	add(Kit.table(["", Kit.t("ui.offices.head.work"), Kit.t("ui.offices.head.staff"), Kit.t("ui.offices.head.empty"), Kit.t("ui.offices.head.why")], crew, [1.2, 0.7, 0.8, 0.7, 1.8], ["", "effectiveness", "officials", "officials", "effectiveness"]))
 	section(Kit.t("ui.offices.bodies"))
 	var rows: Array = []
 	for x in g.desks:

@@ -1,14 +1,25 @@
 {
  "tab.offices": "State bodies",
- "ui.offices.about": "The condition of each part of the state: how corrupt it is and what is changing that.",
+ "ui.offices.about": "The condition of each part of the state: how well it works, how corrupt it is and what is changing it.",
  "ui.offices.corruption": "Corruption",
  "ui.offices.graft": "Money lost (GDP)",
  "ui.offices.start": "At the start of the game corruption stood at {n}. With present policy it is heading for {to}.",
- "ui.offices.bodies": "Bodies",
+ "ui.offices.bodies": "Corruption in the bodies",
  "ui.offices.head.corruption": "Corruption",
  "ui.offices.head.why": "What changes it (+ helps, − harms)",
  "ui.offices.check": "Order an inquiry",
  "ui.offices.checked": "inquiry under way",
  "ui.offices.affairs": "Affairs brought to light",
- "ui.offices.none": "No affair has come to light in this game yet."
+ "ui.offices.none": "No affair has come to light in this game yet.",
+ "ui.offices.able": "Effectiveness",
+ "ui.offices.officials": "Officials",
+ "ui.offices.anger": "Officials' discontent",
+ "ui.offices.gap": "Unpaid taxes",
+ "ui.offices.permit": "Days for a permit",
+ "ui.offices.strike": "A strike is on. {n} of officials have walked out.",
+ "ui.offices.frozen": "Officials' pay is frozen for another {n} months.",
+ "ui.offices.work": "Work and staff",
+ "ui.offices.head.work": "Work (start of the game = 100%)",
+ "ui.offices.head.staff": "Staff",
+ "ui.offices.head.empty": "Empty posts"
 }
