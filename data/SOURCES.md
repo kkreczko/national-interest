@@ -223,6 +223,9 @@ The mark is the World Bank's. Some of the 96 come from publishers who sell their
 | Measures of the head: Zhuang and Bradtmiller 2005 with Anthrotech 2004 (NIOSH, 3,997 workers in the United States); Farkas 2005 and 2007 as tabulated in PMC4369102; PMC9459016 (Malaysia); PMC10371930 (lids, Australia); read for direction only, no value taken over: PMC9116947 (Egypt), PMC6786987 (Korea) | https://pmc.ncbi.nlm.nih.gov, https://www.cdc.gov/niosh | facts only | 106 of the 280 means by sex and region in `tools/portraits/norms.json`, a yardstick for the portraits, nine of them borrowed from another group; `from` names the table of each, and whatever is not listed there is our own estimate |
 | flag-icons | https://github.com/lipis/flag-icons | MIT (`client/assets/flags/LICENSE.txt`) | state flags |
 | Alegreya, Alegreya Sans | https://github.com/huertatipografica | SIL OFL 1.1 | fonts |
+| Barlow, Barlow Condensed | https://github.com/jpt/barlow | SIL OFL 1.1 (`client/assets/fonts/OFL-Barlow.txt`) | fonts of the trial look `b` |
+| Fira Sans | https://github.com/mozilla/Fira | SIL OFL 1.1 (`client/assets/fonts/OFL-FiraSans.txt`) | fonts of the trial look `a` |
+| Jost* | https://github.com/indestructible-type/Jost | SIL OFL 1.1 (`client/assets/fonts/OFL-Jost.txt`) | fonts of the trial look `c` |
 
 Icons, frames, paper and medallions are made by `tools/ui_art.py`.
 
