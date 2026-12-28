@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{demands, menace};
+use ni_nations::{barter, demands, menace, reprisal};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -111,4 +111,74 @@ fn a_dispute_ends_when_the_other_side_gives_way() {
     ni_nations::diplomacy::comply(&mut e.world, i);
     assert_eq!(open(&e, "PHL"), 0.0);
     assert!(open(&e, "JPN") > 0.0, "the other disputes stay");
+}
+
+#[test]
+fn a_heavy_tariff_is_answered_and_a_light_one_is_not() {
+    let run = |rate: f64| { let mut e = engine(3); months(&mut e, 2); let before = e.world.diplomacy.score(id("USA"), id("CHN")); if rate > 0.0 { tariff(&mut e, "USA", Some("CHN"), None, rate); } months(&mut e, 8); let after = e.world.diplomacy.score(id("USA"), id("CHN")); (e, after - before) };
+    let (calm, still) = run(0.0);
+    let (hard, fell) = run(0.6);
+    assert!(calm.world.diplomacy.grudges.iter().all(|g| !(g.by == id("USA") && g.on == id("CHN"))));
+    let g = hard.world.diplomacy.grudges.iter().find(|g| g.by == id("USA") && g.on == id("CHN")).expect("a grudge");
+    assert!(["duties", "controls"].contains(&g.answer.as_str()), "{g:?}");
+    assert!(fell < still - 8.0, "{fell} against {still}");
+    let back = hard.world.country(id("CHN")).measures.iter().filter(|m| matches!(&m.op, LawOp::Tariff { country: Some(c), good: Some(_), .. } | LawOp::Embargo { country: c, good: Some(_), on: true } if c == "USA")).count();
+    assert!(back > 0);
+    let e = hard.world.events.iter().find(|x| x.key == "trade_answer" && x.countries[0] == id("CHN")).expect("news of the answer");
+    let text = hard.world.render(&data(), "pl", "event.trade_answer.body", &e.args);
+    assert!(!text.contains('{') && !text.contains('#'), "{text}");
+}
+
+#[test]
+fn a_customs_union_answers_as_one() {
+    let mut e = engine(4);
+    months(&mut e, 2);
+    tariff(&mut e, "USA", None, Some("steel"), 0.25);
+    months(&mut e, 1);
+    let us = reprisal::team(&e.world, id("DEU"));
+    assert!(us.len() > 20 && us.contains(&id("POL")));
+    let voice = reprisal::voice(&e.world, &us);
+    assert_eq!(voice, id("DEU"));
+    assert!(e.candidates(id("POL")).iter().all(|o| o.action != "nations.trade_answer"));
+    let plan = reprisal::plan(&e.world, &data(), &us, id("USA"), "duties");
+    let hit: f64 = e.world.diplomacy.grudges.iter().filter(|g| us.contains(&g.on) && g.by == id("USA")).map(|g| g.hit).sum();
+    assert!(!plan.ops.is_empty() && plan.hit < 4.0 * hit, "{} against {hit}", plan.hit);
+    e.execute(act("DEU", "nations.trade_answer", json!({"country": "USA", "way": "duties"}))).unwrap();
+    for c in ["DEU", "POL", "FRA", "MLT"] { assert!(e.world.country(id(c)).measures.iter().any(|m| matches!(&m.op, LawOp::Tariff { country: Some(x), .. } if x == "USA")), "{c}"); }
+    assert!(e.execute(act("DEU", "nations.trade_answer", json!({"country": "USA", "way": "duties"}))).is_err());
+}
+
+#[test]
+fn a_trade_war_can_end_in_a_deal() {
+    let mut e = engine(5);
+    months(&mut e, 2);
+    tariff(&mut e, "USA", Some("CHN"), None, 0.4);
+    months(&mut e, 1);
+    let early = reprisal::truce(&e.world, &data(), id("USA"), id("CHN")).iter().map(|x| x.1).sum::<f64>();
+    if e.world.diplomacy.grudges.iter().any(|g| g.on == id("CHN") && g.answer.is_empty()) { e.execute(act("CHN", "nations.trade_answer", json!({"country": "USA", "way": "duties"}))).unwrap(); }
+    e.step_month(&[]);
+    assert!(e.world.diplomacy.grudges.iter().any(|g| g.by == id("CHN") && g.on == id("USA") && g.reply));
+    let hurt = reprisal::truce(&e.world, &data(), id("USA"), id("CHN")).iter().map(|x| x.1).sum::<f64>();
+    assert!(hurt > early, "{hurt} {early}");
+    let ctx = Ctx { data: &data(), seed: 5, tick: 0, systems: &[] };
+    reprisal::settle(&mut e.world, &ctx, id("USA"), id("CHN"));
+    assert!(e.world.diplomacy.grudges.iter().filter(|g| [g.by, g.on].contains(&id("USA")) && [g.by, g.on].contains(&id("CHN"))).all(|g| g.until.is_some()));
+    assert!(!e.world.country(id("USA")).measures.iter().any(|m| matches!(&m.op, LawOp::Tariff { country: Some(x), .. } if x == "CHN")));
+}
+
+#[test]
+fn a_player_hit_by_a_tariff_is_asked_what_to_do() {
+    let mut e = engine(6);
+    e.world.country_mut(id("CAN")).controller = Controller::Player { player: 1 };
+    months(&mut e, 2);
+    tariff(&mut e, "USA", Some("CAN"), None, 0.25);
+    months(&mut e, 1);
+    assert!(barter::sale(&e.world, id("USA"), id("CAN"), 0) >= 0.0);
+    let c = e.ctx().calls(&e.world, id("CAN")).into_iter().find(|c| c.id.starts_with("trade:")).expect("a call");
+    assert!(c.replies.len() >= 3 && !c.why.is_empty());
+    for l in ["pl", "en"] {
+        for t in std::iter::once(e.world.render(&data(), l, &c.key, &c.args)).chain(c.why.iter().map(|w| e.world.render(&data(), l, &w.0, &w.1))) { assert!(!t.contains('{') && !t.contains('#') && !t.starts_with("call."), "{t}"); }
+    }
+    months(&mut e, 1);
+    assert!(e.world.diplomacy.grudges.iter().any(|g| g.on == id("CAN") && g.answer.is_empty()), "nobody answers for the player");
 }

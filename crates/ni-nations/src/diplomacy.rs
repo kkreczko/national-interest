@@ -236,6 +236,7 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
             if !led(o.from) { war::leave(w, i, o.from, terms); } else if !led(o.to) { war::leave(w, i, o.to, terms); } else { war::settle(w, i, terms, o.from, *reparations); }
         }
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
+        OfferKind::Truce => crate::reprisal::settle(w, ctx, o.from, o.to),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::agree(w, ctx, o),
     }
 }
@@ -243,7 +244,7 @@ pub fn offer(w: &mut World, from: CountryId, to: CountryId, what: OfferKind) {
     let id = w.diplomacy.next_id;
     w.diplomacy.next_id += 1;
     let until = w.date.plus(3);
-    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into() };
+    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into(), OfferKind::Truce => "#offer.truce".into() };
     w.diplomacy.offers.push(Offer { id, from, to, what, until });
     w.emit(Event::new("offer", 62.0).country(to).country(from).args(args! {"from" => cref(from), "to" => cref(to), "what" => what_key, "offer" => id}).secret(vec![from, to]));
 }

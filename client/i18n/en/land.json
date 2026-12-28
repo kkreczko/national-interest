@@ -25,6 +25,7 @@
  "land.quiet": "The borders are quiet: nobody raises any claims.",
  "land.gone": "This state no longer exists.",
  "offerkind.land": "Transfer of a region: {regions}",
+ "offerkind.truce": "End of the trade war: both sides withdraw their new duties and bans",
  "offerkind.land_ask": "Request for a region: {regions}",
  "offerkind.land_swap": "Swap: {regions} for {swap}",
  "offerkind.union": "Union. The state that remains: {into}",
