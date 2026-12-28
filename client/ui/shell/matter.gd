@@ -3,6 +3,7 @@ extends RefCounted
 
 const SIDE := 212.0
 const WIDE := 1120.0
+const AIMS := {"security": "shield", "wealth": "coins", "stability": "pillar", "prestige": "globe", "ideology": "paper", "survival": "seat", "growth": "growth", "power": "hand", "priority": "stamp", "own_interest": "case"}
 
 static func photo(who: Dictionary, side: float) -> Control:
 	var f := PanelContainer.new()
@@ -37,24 +38,34 @@ static func build(x: Dictionary, done: Callable) -> Control:
 	words.add_child(Kit.para(RichCard.plain(str(x.title)), Look.scale("title", 32), Look.TEXT, Look.hero))
 	if str(x.text) != "":
 		words.add_child(Cards.rich(x.text, 18))
+	var known := Kit.col(8)
 	for s in x.details + x.why:
-		words.add_child(_known(str(s)))
-	words.add_child(Kit.gap(2))
-	var due := Kit.row([Months.of(int(x.left), 6), Kit.term(Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))}), "cabinet_call/" + str(x.id), 15, Look.RED if x.left <= 1 else Look.TEXT, Look.ui_bold)], 10)
-	words.add_child(due)
-	words.add_child(Kit.para(Kit.t("shell.matter.lapse", {"what": str(x.lapse)}), 15, Look.TEXT_DIM))
+		known.add_child(_known(str(s)))
 	if x.room != null:
-		words.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + str(x["class"])), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
-	var c := Kit.col(22)
+		known.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + str(x["class"])), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
+	words.add_child(Kit.gap(2))
+	words.add_child(Kit.row([Kit.wide(known, 1.5), Kit.wide(_term(x), 1.0)], 32))
+	var c := Kit.col(20)
 	c.add_child(Kit.row([_asker(x), Kit.wide(words)], 28))
+	var many: int = x.replies.size()
 	var g := GridContainer.new()
-	g.columns = mini(3, maxi(1, x.replies.size())) if x.replies.size() != 4 else 4
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
+	g.columns = many if many <= 4 else 3
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 14)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for r in x.replies:
-		g.add_child(_choice(x, r, done))
+		g.add_child(_choice(x, r, done, many > 3))
 	c.add_child(g)
+	return c
+
+static func _term(x: Dictionary) -> Control:
+	var turns := int(x.left) / maxi(Inbox.turn(), 1) + 1
+	var last := turns <= 1
+	var c := Kit.col(8)
+	c.add_child(Kit.row([Count.of([["leaf", Look.fill(Look.RED) if last else Look.TEXT, mini(turns, 8)]], 32.0, 38.0, mini(turns, 8))], 0))
+	c.add_child(Kit.para(Kit.t("shell.matter.last") if last else Kit.t("shell.matter.turns", {"n": turns}), 18, Look.RED if last else Look.TEXT, Look.ui_bold))
+	c.add_child(Kit.term(Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))}), "cabinet_call/" + str(x.id), 15, Look.TEXT))
+	c.add_child(Kit.para(Kit.t("shell.matter.lapse", {"what": str(x.lapse)}), 15, Look.TEXT_DIM))
 	return c
 
 static func _known(s: String) -> Control:
@@ -64,19 +75,39 @@ static func _known(s: String) -> Control:
 				return Poster.reason(Reins.first(RichCard.plain(s.trim_prefix(l))), 0.05 if side == "pro" else -0.05, 14.0)
 	return Cards.rich(s, 15, Look.TEXT)
 
-static func _price(sign: String, words: String, topic: String) -> Control:
-	return Cards.attach(Kit.row([Sign.of(sign, 22), Kit.text(words, 18, Look.TEXT, Look.ui_bold), Kit.text(Kit.t("shell.price." + sign), 13, Look.TEXT_DIM)], 7), topic)
+static func act(r: Dictionary) -> String:
+	var key := "shell.act.%s.%s" % [r.action, r.id]
+	return Kit.t(key) if I18n.has(key) else str(r.name)
 
-static func _choice(x: Dictionary, r: Dictionary, done: Callable) -> Control:
-	var c := Kit.col(10)
-	c.add_child(Kit.para(str(r.name), 22, Look.TEXT, Look.hero))
+static func _price(sign: String, words: String, topic: String) -> Control:
+	var said := Kit.col(-4)
+	said.add_child(Kit.text(words, 32, Look.TEXT, Look.hero))
+	said.add_child(Kit.text(Kit.t("shell.price." + sign), 13, Look.TEXT_DIM))
+	return Cards.attach(Kit.row([_wide(Sign.of(sign, 48)), said], 12), topic)
+
+static func _wide(s: Sign) -> Sign:
+	s.custom_minimum_size.x = maxf(s.custom_minimum_size.x, 48.0)
+	return s
+
+static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -> Control:
+	var b := Kit.button(act(r), func() -> void:
+		var out: Dictionary = await Game.act("cabinet.decide", {"call": x.id, "reply": r.id})
+		if out.ok:
+			done.call(), true)
+	b.disabled = not Game.can_act() or Game.busy or r.blocked != null
+	b.custom_minimum_size.y = 58
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_override("font", Look.hero)
+	b.add_theme_font_size_override("font_size", 18 if tight else 22)
+	Sound.mark(b, "")
+	var c := Kit.col(14)
 	if x.advice != null and str(x.advice.reply) == str(r.id):
 		var by := Kit.row([], 8)
 		if x.advice.who != null:
-			by.add_child(Medallion.of(x.advice.who, 26))
-		by.add_child(Kit.para(Kit.t("ui.inbox.advised", {"who": x.advice.who.name if x.advice.who != null else Kit.t("ui.inbox.staff")}), 13, Look.TEXT_DIM))
+			by.add_child(Medallion.of(x.advice.who, 32))
+		by.add_child(Kit.para(Kit.t("ui.inbox.advised", {"who": x.advice.who.name if x.advice.who != null else Kit.t("ui.inbox.staff")}), 15, Look.TEXT, Look.ui_medium))
 		c.add_child(by)
-	var cost := Kit.flow([], 18)
+	var cost := Kit.flow([], 24)
 	if r.preview != null and str(r.action) != "":
 		var v: Dictionary = r.preview
 		if float(v.cost.capital) > 0.0:
@@ -88,36 +119,46 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable) -> Control:
 		if v.success != null:
 			cost.add_child(_price("ballot", I18n.percent(v.success, 0), ""))
 	if cost.get_child_count() == 0:
-		cost.add_child(Kit.text(Kit.t("shell.matter.free"), 15, Look.TEXT_DIM))
+		var free := Kit.text(Kit.t("shell.matter.free"), 18, Look.TEXT_DIM, Look.ui_medium)
+		free.custom_minimum_size.y = 48
+		cost.add_child(free)
 	for k: Control in cost.get_children():
 		k.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.add_child(cost)
 	var why: Array = r.reasons.duplicate()
-	why.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.value) > float(b.value))
-	var list := Kit.col(5)
+	why.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p.value) > float(q.value))
+	var list := Kit.col(8)
 	for y in why:
-		var line := Poster.reason(str(y.text), float(y.value), 15.0)
-		if line:
-			list.add_child(line)
+		if absf(float(y.value)) >= 0.0005:
+			list.add_child(_change(y))
 	c.add_child(list)
 	if r.preview != null:
 		_effects(c, r.preview)
 	if r.blocked != null:
-		c.add_child(Kit.para(I18n.error(str(r.blocked)), 13, Look.RED))
-	var space := Kit.fill()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	c.add_child(space)
-	var b := Kit.button(Kit.t("shell.matter.choose"), func() -> void:
-		var out: Dictionary = await Game.act("cabinet.decide", {"call": x.id, "reply": r.id})
-		if out.ok:
-			done.call(), true)
-	b.disabled = not Game.can_act() or Game.busy or r.blocked != null
-	b.custom_minimum_size.y = 42
-	Sound.mark(b, "")
-	c.add_child(b)
-	var card := Kit.card(c)
+		c.add_child(Kit.para(I18n.error(str(r.blocked)), 15, Look.RED))
+	var under := MarginContainer.new()
+	for side: Array in [["margin_left", 18], ["margin_right", 18], ["margin_top", 2], ["margin_bottom", 18]]:
+		under.add_theme_constant_override(side[0], side[1])
+	under.add_child(c)
+	var all := Kit.col(14)
+	all.add_child(b)
+	all.add_child(under)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Look.box(Look.CARD, Color.TRANSPARENT, 0, 0))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_FILL
+	card.add_child(all)
 	return card
+
+static func _change(y: Dictionary) -> Control:
+	var v := float(y.value)
+	var many := Poster.weigh(v)
+	var signs := Count.of([["plus" if v > 0.0 else "minus", Look.GREEN if v > 0.0 else Look.fill(Look.RED), many]], 20.0, 24.0, 3)
+	signs.custom_minimum_size.x = 72.0
+	signs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var said := Kit.para(str(y.text), 18, Look.TEXT)
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return Kit.row([_wide(Sign.of(AIMS.get(str(y.key), "state"), 32)), signs, said], 12)
 
 static func _effects(c: VBoxContainer, v: Dictionary) -> void:
 	for w in v.warnings:
