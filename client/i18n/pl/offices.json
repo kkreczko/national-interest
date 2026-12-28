@@ -1,0 +1,14 @@
+{
+ "tab.offices": "Urzędy",
+ "ui.offices.about": "Stan poszczególnych części państwa: ile w nich korupcji i co ją zmienia.",
+ "ui.offices.corruption": "Korupcja",
+ "ui.offices.graft": "Tracone pieniądze (PKB)",
+ "ui.offices.start": "Na początku gry korupcja wynosiła {n}. Przy obecnej polityce zmierza do {to}.",
+ "ui.offices.bodies": "Urzędy",
+ "ui.offices.head.corruption": "Korupcja",
+ "ui.offices.head.why": "Co ją zmienia (+ pomaga, − szkodzi)",
+ "ui.offices.check": "Zlecić kontrolę",
+ "ui.offices.checked": "trwa kontrola",
+ "ui.offices.affairs": "Ujawnione afery",
+ "ui.offices.none": "W tej grze nie wyszła jeszcze na jaw żadna afera."
+}

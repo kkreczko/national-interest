@@ -115,7 +115,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "purse_clean" => Card::of(w.interest.lands[c.i()].clean),
         "purse_escape" => { let o = risk::odds(w, ctx, c, p, None, true); Card::of(o.escape).fact("#interest.threat", o.threat, "percent", "") }
         "lawlessness" => Card::of(lawless(w, ctx.data, c)),
-        "prosecution" => { let v = |k: &str| policy(w, ctx.data, c, k); let able = ctx.data.countries[c.i()].ind("gov_eff"); Card::of(strength(w, ctx.data, c)).part("#policy.anticorruption", 0.4 * v("anticorruption"), "policy.anticorruption").part("#policy.judicial_independence", 0.3 * v("judicial_independence"), "policy.judicial_independence").part("#policy.press_freedom", 0.15 * v("press_freedom"), "policy.press_freedom").part("#interest.administration", 0.15 * able, "") }
+        "prosecution" => { let v = |k: &str| policy(w, ctx.data, c, k); let able = w.country(c).able(); Card::of(strength(w, ctx.data, c)).part("#policy.anticorruption", 0.4 * v("anticorruption"), "policy.anticorruption").part("#policy.judicial_independence", 0.3 * v("judicial_independence"), "policy.judicial_independence").part("#policy.press_freedom", 0.15 * v("press_freedom"), "policy.press_freedom").part("#interest.administration", 0.15 * able, "") }
         _ => return None,
     })
 }

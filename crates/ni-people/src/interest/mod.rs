@@ -12,15 +12,15 @@ use crate::make::{clamp01, policy};
 use ni_core::prelude::*;
 
 pub fn lawless(w: &World, d: &GameData, c: CountryId) -> f64 {
-    let n = d.countries.get(c.i()).map_or(0.4, |x| x.ind("corruption"));
+    let n = w.country(c).clean();
     let v = |k: &str| policy(w, d, c, k);
     let shadow = w.country(c).econ.m.shadow_share;
-    let reform = v("anticorruption") - 0.9 * n;
+    let reform = v("anticorruption") - USUAL * w.country(c).bureaus.clean0;
     clamp01(1.0 - 0.72 * n - 0.1 * v("judicial_independence") - 0.1 * v("press_freedom") - 0.08 * v("lobbying_transparency") + 0.15 * (shadow - 0.15) - 0.28 * reform)
 }
 pub fn strength(w: &World, d: &GameData, c: CountryId) -> f64 {
     let v = |k: &str| policy(w, d, c, k);
-    let able = d.countries.get(c.i()).map_or(0.4, |x| x.ind("gov_eff"));
+    let able = w.country(c).able();
     clamp01(0.4 * v("anticorruption") + 0.3 * v("judicial_independence") + 0.15 * v("press_freedom") + 0.15 * able)
 }
 pub fn fit(w: &mut World) { let n = w.countries.len(); w.interest.lands.resize_with(n, LandInterest::default); }

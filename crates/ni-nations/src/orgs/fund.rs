@@ -69,13 +69,13 @@ fn route(w: &World, ctx: &Ctx, me: CountryId, x: &Condition, source: Source) -> 
     ["politics.bill", "politics.decree"].iter().find_map(|a| { let cmd = Command::new(me, source, a, json!({"title": title, "ops": list})); ctx.systems[i].preview(w, ctx, &cmd).ok().map(|p| (i, cmd, p)) })
 }
 
-fn creditors(w: &World, ctx: &Ctx, p: &Programme) -> (Vec<Ballot>, f64) {
+fn creditors(w: &World, _: &Ctx, p: &Programme) -> (Vec<Ballot>, f64) {
     let me = p.country;
     let c = w.country(me);
     let hurt = need(c);
     let broke = w.orgs.programmes.iter().filter(|q| q.country == me && q.phase == LoanPhase::Broken).count() as f64;
     let size = (gdp_usd(w, me) / 2.0e6).min(0.12);
-    let clean = c.policy(ctx.data.policy("anticorruption"));
+    let clean = c.honesty();
     let mut order: Vec<CountryId> = w.country_ids().filter(|x| *x != me && w.orgs.quota[x.i()] > 0.0).collect();
     order.sort_by(|a, b| w.orgs.quota[b.i()].total_cmp(&w.orgs.quota[a.i()]).then(a.cmp(b)));
     let mut list: Vec<Ballot> = vec![];
@@ -143,7 +143,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost.capital = 3.0;
             p.effects.insert("yearly_spending".into(), share / 3.0);
             p.effects.insert("owed".into(), share * c.econ.m.gdp);
-            if c.policy(ctx.data.policy("anticorruption")) < 0.3 { p.warnings.push("warn.loan_theft".into()); }
+            if c.honesty() < 0.3 { p.warnings.push("warn.loan_theft".into()); }
         }
     }
     Ok(p)

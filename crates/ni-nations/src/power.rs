@@ -108,7 +108,7 @@ pub fn goals(c: &Country, d: &CountryDef) -> std::collections::BTreeMap<String, 
     let free = c.politics.regime.democratic();
     let size = (d.ind("gdp_musd") / 25e6).sqrt().min(1.0);
     let poor = (1.0 - d.ind("gdp_pc_ppp") / 50_000.0).clamp(0.0, 1.0);
-    [("growth", 0.7 + 0.3 * poor), ("stability", 0.6 + 0.2 * (1.0 - d.ind("stability"))), ("power", if free { 0.15 } else { 0.55 } + 0.4 * size), ("security", 0.55), ("prestige", 0.25 + 0.4 * size), ("ideology", if free { 0.4 } else { 0.5 }), ("survival", if free { 0.75 } else { 0.95 }), ("wealth", 0.45 + 0.4 * (1.0 - d.ind("corruption")))]
+    [("growth", 0.7 + 0.3 * poor), ("stability", 0.6 + 0.2 * (1.0 - d.ind("stability"))), ("power", if free { 0.15 } else { 0.55 } + 0.4 * size), ("security", 0.55), ("prestige", 0.25 + 0.4 * size), ("ideology", if free { 0.4 } else { 0.5 }), ("survival", if free { 0.75 } else { 0.95 }), ("wealth", 0.45 + 0.4 * (1.0 - c.clean()))]
         .into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 pub fn danger(w: &World, near: &[BTreeSet<CountryId>], power: &[f64], a: CountryId, b: CountryId) -> f64 {

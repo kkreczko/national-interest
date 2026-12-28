@@ -39,7 +39,8 @@ pub fn potential(st: &Stat, d: &GameData, c: &mut Country, env: &Env) -> f64 {
     let (invest, trade, farm, school, skill) = (invest_share(c), trade_share(c), farm_share(st, c), c.society.education, learned(c));
     let pc = c.econ.m.gdp_real / c.population().max(1e-9);
     let (wide, stable, access, hurt) = ((c.policies[st.p.foreign_ownership] - crate::laws::read(st, d, c, env.date).wary).max(0.0), c.politics.stability, c.econ.x.access.max(0.0), ruin(c));
-    let rules = (def.ind("gov_eff") + def.ind("reg_quality") + def.ind("stability") + def.ind("rule_of_law")) / 4.0;
+    let order = c.order(d, def.ind("reg_quality"));
+    let rules = (c.able() + order + def.ind("stability") + c.fair()) / 4.0;
     let k = &mut c.econ.x.chase;
     if !k.known {
         *k = Chase { under: k.under, worth: k.worth, known: true, level0: def.ind("gdp_pc_ppp").max(100.0), real0: pc.max(1e-9), invest0: invest.max(0.01), farm0: farm.max(1e-4), school0: school, lag0: (env.edge - skill).max(0.5), trade0: trade.max(0.01), stable0: stable, wide0: wide, ..Default::default() };
@@ -56,7 +57,7 @@ pub fn potential(st: &Stat, d: &GameData, c: &mut Country, env: &Env) -> f64 {
     let farms = (def.ind("emp_agr") * (farm / k.farm0)).min(0.5);
     k.parts = [far * 0.0015, far * 0.075 * if inv < 0.22 { 0.35 * (inv - 0.22) } else { (inv - 0.22).min(0.12) + 0.4 * (inv - 0.34).max(0.0) }, far * 0.0055 * reach, far * 0.0055 * able, far * 0.008 * (inst - 0.35).max(-0.1), far * 0.005 * farms];
     let sum: f64 = k.parts.iter().sum();
-    let gate = ((0.5 * inst + 0.5 * def.ind("reg_quality")) / 0.42).clamp(0.12, 1.05).powf(1.5);
+    let gate = ((0.5 * inst + 0.5 * order) / 0.42).clamp(0.12, 1.05).powf(1.5);
     k.catchup = if sum > 0.0 { sum * gate * (1.0 - 2.0 * hurt).max(0.0) } else { sum };
     0.0105 + k.catchup
 }

@@ -11,6 +11,7 @@ The requirements come from `docs/PLAN.md`. This file describes how they are met.
 | `crates/ni-society` | demography, labour, views, mood, health, education, migration, protests |
 | `crates/ni-politics` | regimes, parties, parliament, laws, elections, government, coups |
 | `crates/ni-cabinet` | who runs each field of a state led by a human: settings, pins, instructions, matters for the leader, monthly report, dissent |
+| `crates/ni-state` | the bodies of the state: corruption, affairs, inquiries |
 | `crates/ni-people` | characters, network of interests, reactions, intelligence, covert operations, press |
 | `crates/ni-nations` | state AI, diplomacy, sanctions, war v1 |
 | `crates/ni-god` | interventions of an observer or an editor: targets, powers, lasting effects, the log |
@@ -157,6 +158,18 @@ System `market`, right after `economy`. State: `Country.market` (`Floor`: listin
 - **Risk.** Declarations are due in January. An inquiry gathers evidence from traceable money and known deeds, is slowed by shielding of the rulers where courts are dependent and speeded up against those out of favour. A sitting leader is charged but not tried. After losing office `risk::odds` weighs threat against escape: quiet retirement, trial, exile with the money or prison. Accounts and property in a state with an embargo on the owner's country are frozen.
 - **Purchases.** The catalogue is `data/people/interest.json`, prices in yearly incomes per head. Each item changes an existing mechanism: `ops::protection` and `vitals::assassins` (guard, bunker, double), `vitals::treat` (clinic), `risk::odds` (passport, refuge), `trace` (lawyers, shells), a media owner and independence (newspaper), group approval (club, foundation), relations (lobbyists), `succession.blessed` (heir), the `legacy` grade of a government (monument, mausoleum, memoir, film), `favor/2` of the elites and a secret that angers the street (luxury).
 - **Clean hands.** `LandInterest.clean` grows without dirty money. It adds a little trust and takes a little favour of the elites, more where favours are the custom.
+
+### The bodies of the state
+
+`ni-state`, state in `Country.bureaus` (`ni-core/src/model/bureaus.rs`), rules in `data/state/rules.json`, starting differences in `data/state/desks.json`. Seven bodies: tax office, customs, police, courts, ministries, regional offices and the desk that awards public contracts (`tenders`).
+
+- **Honesty** of a body runs from 0 to 1 on the scale of the World Governance Indicators, 1 = clean. It starts from the state's own index, moved by what firms say about that body in the Enterprise Surveys, so that the weighted mean is the index. All readers of the old constant index read `Country::clean()` or one body.
+- **What moves it.** Each month `honest::levers` adds up, in logits and against the first quarter of the game: pay of officials against the average wage, freedom of the press, independence of the courts, the risk of being caught, the example of the leader (`LandInterest.kickback`), effects of laws, digital services, bribes gangs offer (police, customs, courts), open tenders and the volume of contracts awarded without one (tenders). Nothing moves when nothing differs from the start.
+- **Two speeds.** The body follows the sum within about two and a half years. Its `custom` follows the body over twelve years, and half of it stays tied to the start: a reform that lasts is worth twice as much in the end, and one that is dropped fades.
+- **Risk of being caught** = anti-corruption enforcement x independence of the courts x `bite`, the memory of the last verdicts. A conviction where few were expected raises `bite`, a dropped case where convictions were expected lowers it.
+- **Affairs.** Every body has a `trail` that grows with bribery and with the eyes on it: press, prosecutors, officials who talk. When it is full, an affair breaks: a named person (a minister, governor or judge of weak character if there is one, otherwise an official created for it) with a public secret, a sum, pressure on the government and an inquiry by `ni_people::interest::risk`. Silence the press and the courts and the affairs stop, while the bribery grows.
+- **Money.** Tenders that are rigged more than at the start make the state pay more to entrepreneurs, tenders that are rigged less give the money back (`budget.graft`). `Bureaus::theft` is the one reading for theft from programmes and laws being carried out.
+- **For other modules:** `Country::{clean, able, fair, honesty, order}`, `Bureaus::{honest, theft, takers, overprice}`; `fair` is the live rule of law. `honesty()` is `clean` on the scale of the anti-corruption policy at the start (0.9 of the index) for formulas that used the policy as a measure of honesty.
 
 ## 5. Systems and actions
 A system implements `System` (`init`, `week`, `month`, `year`, `actions`, `apply`, `preview`). It registers actions as `ActionDef`: id, domain, secrecy, cost, parameters. The same definition produces the form in the client, the list of AI moves and the schema for a model.
