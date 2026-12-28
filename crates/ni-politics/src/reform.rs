@@ -185,7 +185,7 @@ pub fn brick(c: &Country, data: &GameData, x: &Crowd, op: &LawOp, age: Option<i3
         }
         LawOp::Ban { subject, on: false, .. } | LawOp::GoodLegality { good: subject, legal: true } if ILLICIT.contains(&subject.as_str()) && !(subject == "cannabis" && data.find_policy("cannabis_legal").is_some_and(|p| c.policy(p) > 0.5)) => {
             let hard = if subject == "cannabis" { 0.3 } else { 1.0 };
-            out.add("health", -0.022 * if subject == "cannabis" { trade_rules(data).harm } else { 1.0 });
+            out.add("health", -0.022 * hard);
             out.add("crime", -0.02 * craving(subject));
             out.add("corruption", -0.012);
             for k in 0..10 { out.mood[k] = 0.05 * hard * [-0.7, -1.2, -0.6, -0.5, 0.1, -0.5, -0.3, 0.7, -1.6, 0.2][k] * fade(age); }
