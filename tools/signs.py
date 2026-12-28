@@ -303,6 +303,10 @@ def onward():
     return poly((14, 6), (22, 6), (38, 24), (22, 42), (14, 42), (30, 24))
 
 
+def back():
+    return affinity.scale(onward(), -1, 1, origin=(24, 24))
+
+
 def close():
     return affinity.rotate(cross(24, 24, 22, 6), 45, origin=(24, 24))
 
@@ -328,8 +332,264 @@ def speech():
     return add(rect(3, 5, 42, 27), poly((11, 30), (24, 30), (11, 44))).difference(add(rect(9, 12, 30, 3.6), rect(9, 20, 20, 3.6)))
 
 
-FOLK = {f.__name__: f for f in (man, woman, child, worker, farmer, clerk, soldier, pensioner, student, nurse, doctor, jobless)}
-THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, onward, close, pin, menu, layers, ballot, speech)}
+def waiter():
+    apron = trunk().difference(add(rect(3, 25.4, 18, 1.2), poly((10.6, 13), (13.4, 13), (12, 16.6))))
+    tray = add(rect(13.4, 15.4, 13.4, 2), poly((18, 14.6), (18.6, 8), (22.4, 8), (23, 14.6)))
+    return over(add(HEAD, apron, poly((6.4, 27), (17.6, 27), (18.4, 39), (5.6, 39))), tray, 1.1)
+
+
+def engineer():
+    glasses = add(disc(10, 6.4, 1.5), disc(14, 6.4, 1.5), rect(10, 6, 4, .8))
+    suit = trunk().difference(add(poly((10, 13), (14, 13), (12, 18.6)), rect(11.5, 18, 1, 12)))
+    plan = add(affinity.rotate(rect(17, 18, 4.6, 20), 14, origin=(19, 28)), affinity.rotate(rect(15.9, 17, 6.8, 2.4), 14, origin=(19, 28)))
+    return over(add(HEAD.difference(glasses), suit), plan, 1.1)
+
+
+def official():
+    cap = add(poly((5.6, 1.4), (18.4, 1.4), (16.6, 5), (7.4, 5)), rect(6.4, 5.8, 11.2, 1.6))
+    head = add(cap, disc(12, 7.4, 4.1).intersection(rect(6, 8.2, 12, 6)))
+    coat = trunk().difference(add(rect(11.5, 13, 1, 17), disc(9.2, 17, .9), disc(9.2, 21, .9), disc(9.2, 25, .9)))
+    bag = add(rect(15, 27, 9.4, 8), rod((5.4, 14), (18.6, 28), w=1.5))
+    return over(add(head, coat), bag, .9)
+
+
+def owner():
+    hat = add(rect(7.8, -.2, 8.4, 5.6), rect(4.8, 5.2, 14.4, 1.8))
+    head = add(hat, disc(12, 7.8, 4.1).intersection(rect(6, 7.8, 12, 6)))
+    coat = add(trunk(), poly((6.6, 24), (17.4, 24), (19, 37), (13, 37), (12, 30), (11, 37), (5, 37))).difference(poly((9.8, 13), (14.2, 13), (12, 22)))
+    cane = add(rod((22, 26), (22, 47), w=1.8), rect(20, 24.6, 4, 2))
+    return over(add(head, coat), cane, 1.1)
+
+
+def prisoner():
+    bands = add(*[rect(0, y, 28, 1.9) for y in (16.4, 20.6, 24.8, 29, 33.2, 37.4, 41.6)])
+    cap = add(rect(7.4, 1.6, 9.2, 3.8), disc(12, 7, 4.3).intersection(rect(6, 6.4, 12, 6)))
+    return add(cap, trunk().difference(bands))
+
+
+def refugee():
+    pack = add(disc(3.6, 17.4, 5.4), rod((3.6, 14), (13, 13.4), w=1.6))
+    body = poly((9, 13.4), (16.4, 13.4), (20.6, 25.6), (17.8, 26.8), (15.6, 21.8), (16, 31), (21.6, 46), (17.8, 47), (12.4, 34), (8.6, 47), (4.8, 47), (8.8, 30))
+    return over(add(disc(14.4, 7, 4.4), body), pack, .9)
+
+
+def flood():
+    wave = lambda y: Polygon([(x, y + 2.6 * math.sin(x * math.pi / 8)) for x in range(1, 48)] + [(x, y + 4.4 + 2.6 * math.sin(x * math.pi / 8)) for x in range(47, 0, -1)])
+    home = add(poly((24, 3), (40, 15), (8, 15)), rect(12, 15, 24, 11).difference(rect(20.6, 18, 6.8, 5)))
+    return add(over(home, add(wave(24), rect(0, 27, 48, 21)), .9).difference(rect(0, 27, 48, 21)), wave(24), wave(33), wave(41.4))
+
+
+def storm():
+    arm = [(24 + (3 + 17 * t) * math.cos(4.4 * t), 24 + (3 + 17 * t) * math.sin(4.4 * t)) for t in [i / 30 for i in range(31)]]
+    blade = LineString(arm).buffer(3.1, cap_style=1)
+    return add(blade, affinity.rotate(blade, 180, origin=(24, 24)), disc(24, 24, 7)).difference(disc(24, 24, 3.4))
+
+
+def fire():
+    out = Polygon([(24, 1), (31, 10), (35, 17), (38, 14), (42, 25), (41, 35), (35, 43), (24, 47), (13, 43), (7, 35), (6, 26), (11, 18), (14, 22), (17, 11)]).buffer(1).buffer(-1)
+    core = Polygon([(24, 23), (30, 31), (31, 37), (28, 42), (24, 43.6), (20, 42), (17, 37), (18.4, 31)])
+    return out.difference(core)
+
+
+def sun():
+    rays = add(*[affinity.rotate(poly((21, 11.6), (27, 11.6), (24, 1)), i * 30, origin=(24, 24)) for i in range(12)])
+    return add(disc(24, 24, 10.4), rays)
+
+
+def snow():
+    arm = add(rect(22.4, 2, 3.2, 22), rod((16.6, 5.4), (24, 12), (31.4, 5.4), w=3), rod((19, 13.4), (24, 18), (29, 13.4), w=2.6))
+    return add(*[affinity.rotate(arm, i * 60, origin=(24, 24)) for i in range(6)])
+
+
+def quake():
+    crack = poly((22, 0), (28, 0), (24, 14), (31, 20), (23, 33), (27, 48), (21, 48), (17, 33), (24, 21), (17, 15))
+    home = add(poly((24, 4), (44, 20), (4, 20)), rect(8, 20, 32, 20))
+    return add(home.difference(crack), rect(1, 42, 46, 4).difference(crack))
+
+
+def germ():
+    spikes = add(*[affinity.rotate(add(rect(22.8, 4, 2.4, 9), disc(24, 4.6, 3)), i * 40, origin=(24, 24)) for i in range(9)])
+    return add(disc(24, 24, 12.6), spikes).difference(add(disc(20, 20, 2.7), disc(28.6, 23, 2.2), disc(22, 29.4, 2.4)))
+
+
+def blast():
+    burst = Polygon([(24 + math.sin(i * math.pi / 11) * (22 if i % 2 == 0 else 12.4), 19 - math.cos(i * math.pi / 11) * (19 if i % 2 == 0 else 10.4)) for i in range(22)])
+    return add(over(add(rect(4, 28, 40, 17), poly((33, 30), (34, 12), (40, 12), (41, 30))), burst, 1.6))
+
+
+def crops():
+    ear = add(rect(22.8, 9, 2.4, 38), ell(24, 5.4, 3, 5))
+    for i in range(4):
+        y = 14 + i * 6.6
+        grain = affinity.rotate(ell(24, y - 5, 2.9, 5.2), 38, origin=(24, y))
+        ear = add(ear.difference(add(grain, affinity.scale(grain, -1, 1, origin=(24, y))).buffer(.7)), grain, affinity.scale(grain, -1, 1, origin=(24, y)))
+    return ear
+
+
+def rood():
+    return add(rect(20.6, 2, 6.8, 44), rect(9, 12, 30, 6.8))
+
+
+def crescent():
+    return add(disc(21, 24, 20).difference(disc(28, 21, 16.4)), star(33.4, 20, 8.4))
+
+
+def wheel():
+    ring = disc(24, 24, 22).difference(disc(24, 24, 17))
+    spokes = add(*[affinity.rotate(rect(22.6, 4, 2.8, 20), i * 45, origin=(24, 24)) for i in range(8)])
+    return add(ring, spokes, disc(24, 24, 5.4)).difference(disc(24, 24, 2.2))
+
+
+def hexagram():
+    one = poly((24, 1), (44, 35.4), (4, 35.4))
+    line = lambda t: t.difference(affinity.scale(t, .66, .66, origin=(24, 24)))
+    return add(line(one), line(affinity.rotate(one, 180, origin=(24, 24))))
+
+
+def lotus():
+    petal = Polygon([(24, 8)] + [(24 + 7 * math.sin(math.pi * i / 12), 8 + 30 * i / 12) for i in range(1, 12)] + [(24, 38)] + [(24 - 7 * math.sin(math.pi * i / 12), 8 + 30 * i / 12) for i in range(11, 0, -1)])
+    out = petal
+    for a in (34, 66):
+        for side in (1, -1):
+            out = over(affinity.rotate(petal, a * side, origin=(24, 38)), out, 1.2)
+    return add(out, rect(9, 41.6, 30, 3.4))
+
+
+def candle():
+    flame = Polygon([(24, 1), (29, 9), (28.4, 14), (24, 16.6), (19.6, 14), (19, 9)]).buffer(.6)
+    return add(flame, rect(23.2, 16, 1.6, 4), rect(17, 19.6, 14, 21), rect(9, 41.6, 30, 4.4))
+
+
+def circle():
+    return disc(24, 24, 20).difference(disc(24, 24, 14.6))
+
+
+def bars():
+    return add(rect(5, 4, 38, 5), rect(5, 39, 38, 5), *[rect(x, 8, 4, 32) for x in (6.4, 16.8, 27.2, 37.6)], rect(5, 22, 38, 3.4))
+
+
+def levee():
+    wave = Polygon([(x, 22 + 1.7 * math.sin(x * math.pi / 5)) for x in range(1, 20)] + [(19, 40), (1, 40)])
+    bank = poly((27, 14), (34, 14), (47, 40), (15, 40))
+    return add(over(wave, bank, 1.6), rect(1, 42, 46, 3.6))
+
+
+def dam():
+    wall = poly((14, 6), (34, 6), (39, 44), (9, 44)).difference(add(*[rect(x, 19, 3.4, 16) for x in (15.6, 22.3, 29)]))
+    return add(wall, rect(1, 12, 11.4, 5), rect(35.6, 12, 11.4, 5), rect(1, 20, 10.4, 3), rect(36.6, 20, 10.4, 3))
+
+
+def siren():
+    dome = add(half(24, 26, 11), rect(13, 25.6, 22, 9)).difference(rect(19, 21, 3, 11))
+    rays = add(*[affinity.rotate(rect(22.4, 1, 3.2, 8.6), a, origin=(24, 26)) for a in (-62, -31, 0, 31, 62)])
+    return add(dome, rays, rect(8, 37, 32, 7))
+
+
+def umbrella():
+    dome = half(24, 24, 21.6).difference(add(disc(9.6, 25, 7.2), disc(24, 25, 7.2), disc(38.4, 25, 7.2)))
+    return add(dome, rect(22.6, 1, 2.8, 5), rod((24, 18), (24, 41), (20.6, 44.4), (16.4, 41.4), w=2.8))
+
+
+def engine():
+    cab = add(rect(2, 20, 30, 15), poly((33.4, 16), (42, 16), (46, 25), (46, 35), (33.4, 35))).difference(add(poly((36, 18.6), (40.6, 18.6), (43, 25), (36, 25)), rect(6, 24, 22, 2.4)))
+    ladder = add(affinity.rotate(add(rect(2, 10, 34, 1.9), rect(2, 15.4, 34, 1.9), *[rect(x, 10, 1.8, 7) for x in (5, 12, 19, 26, 33)]), -9, origin=(2, 17)))
+    wheels = add(disc(11, 37.6, 5), disc(37, 37.6, 5))
+    return add(over(cab, wheels, 1.4), ladder.difference(rect(0, 19, 48, 20)))
+
+
+def banner():
+    cloth = Polygon([(12, 5)] + [(12 + x, 5 + 2.6 * math.sin(x * math.pi / 15)) for x in range(1, 33)] + [(44 - x, 27 + 2.6 * math.sin((32 - x) * math.pi / 15)) for x in range(0, 33)])
+    return add(rect(5.4, 2, 4.2, 44), cloth)
+
+
+def chain():
+    link = ell(24, 24, 11.4, 8.4).difference(ell(24, 24, 5.8, 2.9))
+    left, right = affinity.translate(affinity.rotate(link, -45, origin=(24, 24)), -10.6, 10.6), affinity.translate(affinity.rotate(link, -45, origin=(24, 24)), 10.6, -10.6)
+    gap = affinity.rotate(rect(-4, 21.4, 56, 5.2), 45, origin=(24, 24))
+    spark = add(*[affinity.rotate(rect(22.4, 1, 3.2, 10), a, origin=(24, 24)) for a in (-66, -45, -24, 114, 135, 156)])
+    return add(add(left, right).difference(gap), spark)
+
+
+def book():
+    side = poly((4, 8), (15, 6), (23, 10), (23, 43), (15, 39), (4, 41)).difference(add(poly((8, 15), (19, 15.6), (19, 18.4), (8, 17.8)), poly((8, 22), (19, 22.6), (19, 25.4), (8, 24.8)), poly((8, 29), (19, 29.6), (19, 32.4), (8, 31.8))))
+    return add(side, affinity.scale(side, -1, 1, origin=(24, 24)))
+
+
+def bus():
+    body = rect(5, 6, 38, 32).difference(add(rect(9, 11, 30, 13), disc(12, 31, 2.6), disc(36, 31, 2.6), rect(18, 29.6, 12, 2.6)))
+    return add(body, rect(9, 39.4, 7, 5.6), rect(32, 39.4, 7, 5.6), rect(1.4, 14, 2.4, 9), rect(44.2, 14, 2.4, 9))
+
+
+def envelope():
+    return rect(3, 9, 42, 30).difference(add(rod((3, 10), (24, 27), (45, 10), w=2.6), rod((3, 39), (17.6, 25), w=2), rod((45, 39), (30.4, 25), w=2)))
+
+
+def antenna():
+    wave = lambda r: disc(24, 13, r).difference(disc(24, 13, r - 2.8)).difference(poly((24, 13), (48, -14), (0, -14))).difference(poly((24, 13), (52, 48), (-4, 48)))
+    mast = poly((22, 13), (26, 13), (35, 46), (13, 46)).difference(add(poly((22.6, 23), (25.4, 23), (26.6, 28), (21.4, 28)), poly((20.6, 31.6), (27.4, 31.6), (30.4, 42), (17.6, 42))))
+    return add(mast, disc(24, 12, 3.4), wave(11.6), wave(18.4))
+
+
+def drop():
+    out = Polygon([(24, 2)] + [(24 + 14.6 * math.cos(a), 31 + 14.6 * math.sin(a)) for a in [-.45 + (math.pi + .9) * i / 30 for i in range(31)]])
+    return out.difference(LineString([(24 + 9 * math.cos(a), 31 + 9 * math.sin(a)) for a in [1.7 + 1.3 * i / 12 for i in range(13)]]).buffer(1.5))
+
+
+def road():
+    return poly((18, 3), (30, 3), (45, 45), (3, 45)).difference(add(rect(23, 6, 2, 6), rect(22.5, 17, 3, 8), rect(21.8, 31, 4.4, 10)))
+
+
+def tree():
+    return add(poly((24, 1), (34, 14), (29.6, 14), (39, 26), (33, 26), (43, 38), (5, 38), (15, 26), (9, 26), (18.4, 14), (14, 14)), rect(20.8, 39, 6.4, 8))
+
+
+def eye():
+    lens = disc(24, 38, 25).intersection(disc(24, 10, 25))
+    return add(lens.difference(disc(24, 24, 9.2)), disc(24, 24, 6.2).difference(disc(26, 22, 1.9)))
+
+
+def gate():
+    pole = affinity.rotate(rect(9, 20, 38, 6), -14, origin=(9, 23)).difference(affinity.rotate(add(rect(17, 18, 5, 10), rect(28, 18, 5, 10), rect(39, 18, 5, 10)), -14, origin=(9, 23)))
+    return add(pole, rect(3, 14, 8.4, 31).difference(rect(5.6, 18, 3.2, 5)), rect(1, 42, 18, 4))
+
+
+def bolt():
+    return poly((28, 1), (9, 27), (21, 27), (17, 47), (39, 19), (26.4, 19), (33, 1))
+
+
+def heart():
+    side = Polygon([(24, 13)] + [(24 + 10.6 + 11 * math.cos(a), 15.6 - 11 * math.sin(a)) for a in [math.pi * .93 - i * math.pi * 1.1 / 24 for i in range(25)]] + [(24, 45)])
+    return add(side, affinity.scale(side, -1, 1, origin=(24, 24)))
+
+
+def tube():
+    glass = add(rect(14, 3, 20, 4.4), rect(17, 6, 14, 30), disc(24, 36, 7))
+    return glass.difference(rect(20, 9, 8, 11))
+
+
+def mask():
+    face = poly((8, 15), (24, 11), (40, 15), (38.4, 31), (24, 38), (9.6, 31)).difference(add(rect(13, 19, 22, 2), rect(13.4, 24, 21.2, 2), rect(14.6, 29, 18.8, 2)))
+    ear = lambda s: ell(24 + s * 17, 22.4, 6, 7).difference(ell(24 + s * 17, 22.4, 3.8, 4.8))
+    return over(add(ear(1), ear(-1)), face, 0)
+
+
+def needle():
+    body = add(rect(17.6, 12, 12.8, 22).difference(add(rect(17.6, 17, 6, 1.7), rect(17.6, 21.6, 6, 1.7), rect(17.6, 26.2, 6, 1.7))), rect(13, 9, 22, 3.4), rect(22, 3, 4, 7), rect(17, 0.6, 14, 3), rect(21, 34, 6, 3.6), rect(23.2, 37, 1.6, 11))
+    return affinity.rotate(body, 40, origin=(24, 24))
+
+
+def bread():
+    loaf = add(rect(5, 22, 38, 20), ell(24, 21, 21, 12)).difference(add(*[affinity.rotate(rect(x, 14, 2.4, 13), 24, origin=(x, 20)) for x in (13, 23, 33)]))
+    return loaf
+
+
+def bowl():
+    dish = half(24, 24, 20)
+    return add(affinity.scale(dish, 1, -1, origin=(24, 25)), rect(2, 21.6, 44, 3.4), rect(15, 43, 18, 3.4))
+
+
+FOLK = {f.__name__: f for f in (man, woman, child, worker, farmer, clerk, soldier, pensioner, student, nurse, doctor, jobless, waiter, engineer, official, owner, prisoner, refugee)}
+THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, onward, back, close, pin, menu, layers, ballot, speech, flood, storm, fire, sun, snow, quake, germ, blast, crops, rood, crescent, wheel, hexagram, lotus, candle, circle, bars, levee, dam, siren, umbrella, engine, banner, chain, book, bus, envelope, antenna, drop, road, tree, eye, gate, bolt, heart, tube, mask, needle, bread, bowl)}
 
 
 def ring(points):
