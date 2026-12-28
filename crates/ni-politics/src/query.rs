@@ -8,6 +8,7 @@ impl Q<'_> {
     fn name(&self, e: EntityRef) -> String { self.w.name(self.ctx.data, e, self.lang) }
     fn co(&self) -> &Country { self.w.country(self.c) }
     pub fn pol(&self) -> &Politics { &self.co().politics }
+    pub fn late(&self) -> &Country { self.w.late().country(self.c) }
     fn person(&self, id: Option<PersonId>, name: &str) -> Value {
         let id = government::valid(self.w, self.c, id);
         let shown = id.map_or_else(|| if name.is_empty() { self.t("politics.unnamed") } else { spelled(name, self.lang).to_string() }, |p| self.w.person(p).called(self.lang));
@@ -76,6 +77,7 @@ impl Q<'_> {
         let me = if self.sees { Some(self.c) } else { None };
         json!(p.parties.iter().enumerate().filter(|x| all || x.1.dissolved.is_none()).map(|(i, q)| {
             let e = support::electorate(co, i);
+            let new = self.late().politics.parties.get(i).unwrap_or(q);
             let mut voters: Vec<(usize, f64)> = e.iter().copied().enumerate().collect();
             voters.sort_by(|a, b| b.1.total_cmp(&a.1));
             let mut v = self.party(i as u8);
@@ -86,9 +88,9 @@ impl Q<'_> {
                 "strongholds": q.strongholds.iter().filter(|s| s.1 > 0.0).map(|s| self.name(EntityRef::Region(s.0))).collect::<Vec<_>>(),
             });
             if let (Some(a), Some(b)) = (v.as_object_mut(), more.as_object()) { a.extend(b.clone()); }
-            let mut owns: Vec<(&String, f64)> = q.issues.iter().map(|(k, x)| (k, *x)).filter(|x| x.1 > 0.4).collect();
+            let mut owns: Vec<(&String, f64)> = new.issues.iter().map(|(k, x)| (k, *x)).filter(|x| x.1 > 0.4).collect();
             owns.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
-            let mut why: Vec<(&String, f64)> = q.drivers.iter().map(|(k, x)| (k, *x)).filter(|x| x.1.abs() > 0.02).collect();
+            let mut why: Vec<(&String, f64)> = new.drivers.iter().map(|(k, x)| (k, *x)).filter(|x| x.1.abs() > 0.02).collect();
             why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()).then(a.0.cmp(b.0)));
             let mut backers: Vec<Value> = self.w.ties.of(EntityRef::Party(self.c, i as u8)).filter(|t| t.kind == TieKind::Funds && (!t.hidden || me.is_some_and(|c| t.known_to.contains(&c)))).map(|t| json!({"ref": t.to, "name": self.name(t.to), "strength": t.strength, "hidden": t.hidden})).collect();
             backers.truncate(6);
@@ -151,7 +153,7 @@ impl Q<'_> {
             let s = i.list.get(&d.id)?;
             let cover = if s.base > 0.0 { s.covered } else { reform::reach(d, &s.now, &x) };
             Some(json!({"id": d.id, "name": if pl { &d.name_pl } else { &d.name_en }, "office": d.office, "now": setup(&s.now), "before": s.before.as_ref().map(setup), "since": s.since, "until": s.until, "law": title(s.cause),
-                "service": if s.base > 0.0 { (s.service / s.base).min(1.5) } else { 1.0 }, "quality": s.quality, "disorder": s.disorder, "staff": s.staff, "morale": s.morale, "guaranteed": d.guaranteed, "acquired_rights": s.vested,
+                "service": if s.base > 0.0 { (s.service / s.base).min(1.5) } else { 1.0 }, "quality": s.quality, "disorder": s.disorder, "staff": self.late().institutions.list.get(&d.id).map_or(s.staff, |s| s.staff), "morale": s.morale, "guaranteed": d.guaranteed, "acquired_rights": s.vested,
                 "covered": GroupKind::ALL.iter().map(|g| json!({"group": g.id(), "name": self.t(&format!("group.{}", g.id())), "value": cover[g.i()]})).collect::<Vec<_>>()}))
         }).collect();
         let k = co.currency.per_usd;
@@ -186,7 +188,7 @@ impl Q<'_> {
         json!({
             "pillars": (0..4).map(|i| { let k = power::pillar_key(p, i); json!({"id": k.trim_start_matches("pillar."), "name": self.t(&k), "loyalty": p.pillars[i], "power": p.pillar_power[i],
                 "why": co.explain.sum(&format!("pillar.{}", power::PILLARS[i]), 12).iter().take(5).map(|x| json!({"text": self.t(&x.key), "value": x.value})).collect::<Vec<_>>()}) }).collect::<Vec<_>>(),
-            "coup_risk": p.coup_risk, "coup_parts": risk.parts.iter().filter(|x| x.1.abs() > 1e-3).map(|(k, v)| json!({"text": self.t(k), "value": v})).collect::<Vec<_>>(), "revolt": p.revolt,
+            "coup_risk": self.late().politics.coup_risk, "coup_parts": risk.parts.iter().filter(|x| x.1.abs() > 1e-3).map(|(k, v)| json!({"text": self.t(k), "value": v})).collect::<Vec<_>>(), "revolt": p.revolt,
             "plot": known.map(|x| json!({"pillar": power::pillar_key(p, x.pillar as usize).trim_start_matches("pillar."), "since": x.since, "known": x.exposure.min(1.0)})),
             "grievances": GroupKind::ALL.iter().map(|g| json!({"group": g.id(), "name": self.t(&format!("group.{}", g.id())), "value": p.grievances[g.i()]})).collect::<Vec<_>>(),
         })

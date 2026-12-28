@@ -32,7 +32,7 @@ pub fn view(q: &Q) -> Value {
         "rules": [q.t(&format!("rule.motion.{}", r.motion)), q.t(&format!("rule.dissolve.{}", r.dissolve)), q.t(&format!("rule.budget.{}", r.budget))],
         "partners": partners, "count": count, "motion": motion, "rival": rival.filter(|_| q.sees || p.tenure.bench.is_some()).map(|v| v.iter().map(|i| q.party(*i)).collect::<Vec<_>>()),
         "past": p.tenure.counts.iter().rev().take(6).map(|x| json!({"name": q.t(&format!("motion.{}", x.kind.id())), "date": x.date, "against": x.against, "support": x.support, "needed": x.needed, "fell": x.fell, "by": x.by.filter(|i| (*i as usize) < p.parties.len()).map(|i| q.party(i))})).collect::<Vec<_>>(),
-        "budget": {"rolled": p.tenure.rolled, "refused": p.tenure.refused, "next": p.tenure.budget},
+        "budget": {"rolled": p.tenure.rolled, "refused": p.tenure.refused, "next": q.late().politics.tenure.budget},
         "bench": p.tenure.bench.map(|i| q.party(i)), "mine": p.tenure.mine.filter(|i| !p.governing(*i) && (*i as usize) < p.parties.len()).map(|i| q.party(i)), "voice": p.tenure.voice,
     })
 }

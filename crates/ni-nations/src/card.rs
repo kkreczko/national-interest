@@ -5,7 +5,7 @@ pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let me = ask.country;
     let c = w.country(me);
     let other = || ask.item.parse::<u16>().ok().map(CountryId).filter(|o| o.i() < w.countries.len());
-    let haul = || w.borders.haul.get(me.i()).copied().unwrap_or_default();
+    let haul = || w.late().borders.haul.get(me.i()).copied().unwrap_or_default();
     let year = WEEKS_PER_YEAR * c.econ.m.fx;
     Some(match ask.concept {
         "relation_with" => {

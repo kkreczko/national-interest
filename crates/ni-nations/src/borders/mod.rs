@@ -186,9 +186,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
 }
 
-pub fn month(w: &mut World, ctx: &Ctx) {
+fn count(w: &mut World) {
     if w.borders.haul.len() != w.countries.len() { w.borders.haul = vec![Haul::default(); w.countries.len()]; }
     effects::tally(w);
+}
+pub fn opening(w: &mut World) { count(w); w.derive_borders(); }
+pub fn month(w: &mut World, ctx: &Ctx) {
+    count(w);
     if !w.borders.quiet {
         expire(w, ctx);
         ai::month(w, ctx);

@@ -227,10 +227,11 @@ pub fn view(w: &World, ctx: &Ctx, c: CountryId, sees: bool, knows: bool, lang: &
     let data = ctx.data;
     let co = w.country(c);
     let d = &co.politics.delivery;
+    let able = &w.late().country(c).politics.delivery;
     let t = |k: &str| data.text(lang, k).to_string();
     let person = |p: Option<PersonId>| government::valid(w, c, p).map(|p| json!({"id": p, "name": w.person(p).called(lang)}));
     let band = |x: f64| ["poor", "weak", "fair", "good", "excellent"][match x { x if x < 0.3 => 0, x if x < 0.45 => 1, x if x < 0.62 => 2, x if x < 0.8 => 3, _ => 4 }];
-    let mut v = json!({"capacity": d.capacity, "grade": band(d.capacity), "grade_name": t(&format!("delivery.grade.{}", band(d.capacity))), "parts": d.parts.iter().filter(|x| x.1.abs() > 0.002).map(|(k, x)| json!({"id": k, "name": t(&format!("delivery.part.{k}")), "value": x})).collect::<Vec<_>>(), "digital": d.digital, "building": d.boost, "urgent_max": URGENT});
+    let mut v = json!({"capacity": able.capacity, "grade": band(able.capacity), "grade_name": t(&format!("delivery.grade.{}", band(able.capacity))), "parts": able.parts.iter().filter(|x| x.1.abs() > 0.002).map(|(k, x)| json!({"id": k, "name": t(&format!("delivery.part.{k}")), "value": x})).collect::<Vec<_>>(), "digital": able.digital, "building": d.boost, "urgent_max": URGENT});
     if !sees { return v; }
     let list: Vec<Value> = d.list.iter().rev().map(|r| {
         let shown = if knows { r.done } else { r.told };

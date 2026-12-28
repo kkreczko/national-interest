@@ -54,6 +54,19 @@ impl System for PoliticsSystem {
             elections::monthly(w, ctx, c);
         }
     }
+    fn opening(&self, w: &mut World, ctx: &Ctx) {
+        for c in w.country_ids() { for q in w.country_mut(c).politics.parties.iter_mut().filter(|q| q.live() && q.issues.is_empty()) { q.issues = appeal::platform(q); } }
+        appeal::refresh(w, ctx);
+        let now = w.date;
+        for c in w.country_ids() {
+            rollout::measure(w.country_mut(c), now);
+            reform::month(w, ctx, c);
+            let co = w.country_mut(c);
+            co.politics.coup_risk = power::threat(co).risk();
+            tenure::due(co, now);
+            powers::panels::month(w, c);
+        }
+    }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         w.countries.par_iter_mut().for_each(support::update_approval);
         parties::start(w, ctx);

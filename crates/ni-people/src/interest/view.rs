@@ -53,6 +53,7 @@ pub fn trophies(w: &World, c: CountryId, p: PersonId) -> Vec<&'static str> {
 }
 
 pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, String> {
+    let w = w.late();
     let l = Lens { w, d: ctx.data, lang };
     if !w.interest.on() { return Ok(json!({"ready": false})); }
     let p = leader(w, c).ok_or("this state has no leader")?;
@@ -99,6 +100,7 @@ pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, S
 }
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    let w = w.late();
     if !w.interest.on() || !ask.sees { return if ask.concept.starts_with("purse") || ask.concept.starts_with("holding") || ask.concept.starts_with("private_good") { Some(Card::words("#card.interest_closed")) } else { None }; }
     let c = ask.country;
     let p = leader(w, c)?;

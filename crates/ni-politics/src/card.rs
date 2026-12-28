@@ -229,4 +229,5 @@ fn link(why: &str) -> &'static str {
     }
 }
 
-pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { let c = w.country(ask.country); Look { w, ctx, ask, c, p: &c.politics }.card() }
+const LATE: [&str; 3] = ["coup_risk", "capacity", "digital"];
+pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { let c = if LATE.contains(&ask.concept) { w.late() } else { w }.country(ask.country); Look { w, ctx, ask, c, p: &c.politics }.card() }

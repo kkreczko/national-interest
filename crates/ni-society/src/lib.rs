@@ -51,6 +51,8 @@ pub fn stance(data: &GameData, policies: &[f64]) -> Views {
     std::array::from_fn(|a| (s[a] / n[a].sqrt().max(1e-9) * 0.55).clamp(-1.0, 1.0))
 }
 
+fn in_war(w: &World) -> Vec<bool> { w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect() }
+
 impl System for SocietySystem {
     fn id(&self) -> &'static str { "society" }
     fn init(&self, w: &mut World, ctx: &Ctx) {
@@ -78,11 +80,28 @@ impl System for SocietySystem {
         cohorts::init(w, ctx.data);
         refuge::init(w);
     }
+    fn opening(&self, w: &mut World, ctx: &Ctx) {
+        let (p, now) = (P::new(ctx.data), w.date);
+        faith::leaders(w);
+        for c in w.countries.iter_mut().filter(|c| !c.society.folk.ready()) { folk::init(c, ctx.data, &p, now); }
+        let at_war = in_war(w);
+        let help = pact::help(w);
+        let sky = &w.climate;
+        w.countries.par_iter_mut().for_each(|c| {
+            let i = c.id.i();
+            demography::month(c, ctx.data, &p, prison_rules(ctx.data), now);
+            let germs = scourge::germs(c);
+            if !c.society.ills.ready { ills::month(c, ctx, &p, now, at_war[i], germs, sky, &help[i]); }
+            let (occupied, revolt) = (c.regions.iter().any(|r| r.occupied_by.is_some()), c.politics.revolt > 0.75);
+            cohorts::month(c, ctx.data, now, at_war[i], occupied, revolt);
+        });
+        migrate::month(w, ctx.data, &p);
+    }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         let p = P::new(ctx.data);
         let mut hits: Vec<Vec<opinion::Hit>> = vec![vec![]; w.countries.len()];
         for i in &w.impacts { if let EntityRef::Group(c, g) = i.target { hits[c.i()].push(opinion::Hit { group: g as usize, value: i.magnitude, cause: i.cause, source: opinion::source(w, i.cause) }); } }
-        let at_war: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
+        let at_war = in_war(w);
         faith::leaders(w);
         let now = w.date;
         for c in w.countries.iter_mut().filter(|c| !c.society.folk.ready()) { folk::init(c, ctx.data, &p, now); }
@@ -159,7 +178,7 @@ impl System for SocietySystem {
             ("population", Some(c)) => Ok(folk::overview(w, ctx, w.country(c))),
             ("faith", Some(c)) => Ok(faith::overview(w, ctx, w.country(c), v)),
             ("health", Some(c)) => Ok(plague::overview(w, ctx, w.country(c), v)),
-            ("generations", Some(c)) => Ok(cohorts::overview(w, ctx, w.country(c))),
+            ("generations", Some(c)) => Ok(cohorts::overview(w.late(), ctx, w.late().country(c))),
             ("roads", Some(c)) => Ok(roads::view(w.country(c))),
             ("hospitals", Some(c)) => Ok(hospital::view(w, ctx.data, w.country(c))),
             ("prisons", Some(c)) => Ok(amnesty::view(w, ctx.data, w.country(c))),

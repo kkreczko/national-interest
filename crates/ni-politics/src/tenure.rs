@@ -484,11 +484,13 @@ pub fn resolve(w: &mut World, ctx: &Ctx, c: CountryId, m: &Motion) -> Count {
     out
 }
 
+fn vote(p: &mut Politics, now: Date) -> Date { *p.tenure.budget.get_or_insert(Date::new(now.year(), 12)) }
+pub fn due(co: &mut Country, now: Date) { if runs(&co.politics) && co.politics.forming.is_none() && co.politics.tenure.motion.is_none() { vote(&mut co.politics, now); } }
 fn purse(w: &mut World, ctx: &Ctx, c: CountryId) {
     let now = w.date;
     let p = &mut w.country_mut(c).politics;
     if p.tenure.motion.is_some() { return; }
-    let due = *p.tenure.budget.get_or_insert(Date::new(now.year(), 12));
+    let due = vote(p, now);
     if due > now { return; }
     let t = tally(w, ctx.data, c, MotionKind::Budget, None);
     let quiet = Motion { kind: MotionKind::Budget, by: None, since: now, due: now, next: vec![], hopeless: false };

@@ -626,7 +626,7 @@ pub fn overview(w: &World, ctx: &Ctx, c: &Country, v: Viewer) -> Value {
         "id": FAITHS[i], "name": text(&format!("faith.{}", FAITHS[i])), "share": all[i], "start": first[i], "pressure": f.pressure[i], "pressure_start": f.pressure0[i], "grievance": f.grievance[i], "extremism": f.zeal[i], "main": i == lead,
         "kin": if f.pressure[i] - f.pressure0[i] > 0.1 && i != SECULAR { kins(i) } else { vec![] },
     })).collect();
-    let churches: Vec<Value> = f.churches.iter().map(|h| { let i = h.faith as usize; json!({
+    let churches: Vec<Value> = w.late().country(c.id).society.faith.churches.iter().map(|h| { let i = h.faith as usize; json!({
         "faith": FAITHS[i], "name": text(&format!("faith.{}", FAITHS[i])), "leader": h.leader.map(E::Person), "leader_name": h.leader.map(|l| w.person(l).called(lang)), "stance": h.stance, "stance_start": h.stance0, "wealth": h.wealth,
         "influence": influence(c, ctx.data, h), "captured": if own { json!(h.captured) } else { Value::Null }, "funding": h.funding, "budget": h.funding * c.econ.m.gdp,
     }) }).collect();
