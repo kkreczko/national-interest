@@ -79,7 +79,7 @@ fn spoils(st: &Stat, d: &GameData, w: &mut World) {
         let lit = wired(&c.econ.x, ri);
         let whole = 1.0 - 0.8 * c.regions[ri].damage;
         let mut goods = vec![0.0; st.ng];
-        let (mut worth, mut usual, mut seized) = (0.0, 0.0, 0.0);
+        let (mut worth, mut usual, mut earned) = (0.0, 0.0, 0.0);
         for p in c.econ.plants.iter_mut().filter(|p| p.region as usize == ri) {
             let i = p.industry.i();
             if st.sec[i] == Sec::Illegal { continue; }
@@ -89,13 +89,15 @@ fn spoils(st: &Stat, d: &GameData, w: &mut World) {
                 let q = p.capacity * c.econ.x.mix[i][k] * work * whole * 4.0;
                 let value = c.econ.x.pd[g.i()] / c.econ.m.fx * d.industries[i].value_added();
                 worth += q * value;
-                usual += p.capacity * c.econ.x.mix[i][k] * uref(st, i) * 4.0 * value;
-                if st.storable[g.i()] { goods[g.i()] += q * cut * d.industries[i].value_added(); seized += q * cut * value; }
+                let full = p.capacity * c.econ.x.mix[i][k] * uref(st, i) * 4.0 * value;
+                usual += full;
+                earned += if st.storable[g.i()] { q * value } else { full * lit * whole };
+                if st.storable[g.i()] { goods[g.i()] += q * cut * d.industries[i].value_added(); }
             }
         }
         let fx = c.econ.m.fx;
         c.econ.x.spoils[1] += worth;
-        let left = if usual > 0.0 { (worth - seized) / usual } else { taking(d, o).0 * (1.0 - cut) * whole };
+        let left = if usual > 0.0 { earned / usual } else { taking(d, o).0 * whole } * (1.0 - cut);
         let plate = left.clamp(0.0, 1.0).powf(rule(d).plate);
         let e = &mut c.regions[ri].econ;
         for k in 0..10 { if e.fed0[k] > 0.0 { e.fed[k] += (e.fed0[k] * plate - e.fed[k]) * rule(d).plate_pace; } }
