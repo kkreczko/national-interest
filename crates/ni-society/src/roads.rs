@@ -21,7 +21,7 @@ fn hours(c: &Country, d: &GameData, p: &P) -> f64 { let usual = d.policies[d.pol
 fn obeyed(c: &Country, p: &P, r: &RoadRules) -> f64 {
     let funded = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
     let service = c.institutions.list.get("police").map_or(1.0, |i| if i.base > 0.02 && i.service > 0.0 { (i.service / i.base).clamp(0.1, 1.5) } else { 1.0 });
-    let able = (p.get(c, "spend_police") * funded * service / r.money[0]).max(0.0).powf(r.money[1]) * (r.honest[0] + r.honest[1] * p.get(c, "anticorruption"));
+    let able = (p.get(c, "spend_police") * funded * service / r.money[0]).max(0.0).powf(r.money[1]) * (r.honest[0] + r.honest[1] * c.honesty());
     r.obeyed[0] + r.obeyed[1] * (1.0 - (-r.checks * p.get(c, "road_policing") * able).exp())
 }
 
