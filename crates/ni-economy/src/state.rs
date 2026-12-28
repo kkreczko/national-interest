@@ -110,9 +110,9 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     let mut keys: std::collections::BTreeMap<&str, (f64, Flow, [f64; 10])> = Default::default();
     let (mut bands, mut dues) = ([0.0; 3], [0.0; 10]);
     for b in list { let r = &mut regions[b.region]; let v = ledger.pay(gov, r.groups[b.group].acc, b.money * funding, b.flow); r.econ.other_income[b.group] += v; let e = keys.entry(b.key).or_insert((0.0, b.flow, [0.0; 10])); e.0 += v; e.2[b.group] += v; }
-    let mut helped = (0.0, [0.0; 10]);
-    for (r, k, money, flow) in aid { let v = ledger.pay(gov, regions[r].groups[k].acc, if flow == Flow::Program { money * funding } else { money }, flow); regions[r].econ.other_income[k] += v; helped.0 += v; helped.1[k] += v; }
-    if helped.0 > 0.0 { keys.insert("programs", (helped.0, Flow::Program, helped.1)); }
+    let (mut helped, mut hired) = ((0.0, [0.0; 10]), 0.0);
+    for (r, k, money, flow) in aid { let v = ledger.pay(gov, regions[r].groups[k].acc, if flow == Flow::Program { money * funding } else { money }, flow); regions[r].econ.other_income[k] += v; helped.0 += v; helped.1[k] += v; if flow == Flow::PublicWages { hired += v; } }
+    if helped.0 > 0.0 { x.settle(-hired, Flow::PublicWages); x.settle(hired - helped.0, Flow::Program); x.month_budget.push(("programs".into(), -helped.0)); x.split("programs", &helped.1); }
     for (k, (v, f, who)) in keys { x.enter(k, -v, f); x.split(k, &who); }
     if x.other_exp > 0.0 { let mut sum = 0.0; for (r, h) in regions.iter_mut().zip(&heads) { if *h > 0.0 { for g in &r.groups { sum += ledger.pay(gov, g.acc, x.other_exp * y * funding * g.size / all, Flow::SocialAid); } for (k, g) in r.groups.iter().enumerate() { r.econ.other_income[k] += x.other_exp * y * funding * g.size / all; } } } x.enter("other_transfers", -sum, Flow::SocialAid); }
     let gdp_pc = m.gdp / 12.0 / all;

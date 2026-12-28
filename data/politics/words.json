@@ -2,7 +2,6 @@
  "doses": {
   "step": 0.15,
   "introduce": 0.5,
-  "possession": 0.35,
   "programme": {"budget": 0.005, "months": 36},
   "weak": 0.3,
   "coal_carbon": 2.42,
@@ -67,6 +66,7 @@
   "rifles": "karabin szturm|karabink szturm|bron automat|broni automat|bron polautomat|broni polautomat|assault rifle|assault weapon|automatic weapon|semi automatic|semiautomatic|military style",
   "checks": "background check|sprawdzan kupuj|badan psycholog|rejestr broni|rejestracj broni|gun registr|gun licen|licence gun|license gun|weapons licen|licencj bron|registration gun|register gun",
   "others": "oprocz|poza$|except|but$|other$|others$|opozyc|opposition|pozostal|innych$|inne$|rival",
+  "excused": "depenaliz|dekryminal|decriminal",
   "party": "parti$|partie$|partii$|party$|parties$|ugrupowan",
   "highest": "top$ income|najwyzsz podat dochod|najwyzsz prog|gorn prog|najwyzsz stawk|gorn stawk|top rate|highest rate|top$ band|upper rate|trzec prog|drug prog",
   "lowest": "najnizsz prog|pierwsz prog|bottom band|najnizsz stawk|doln stawk|lowest rate|bottom rate|basic rate|pierwsz prog",
@@ -431,6 +431,6 @@
  ],
  "sources": {
   "physical": {"doses.coal_carbon": "tonnes of carbon dioxide from a tonne of steam coal: 25.8 GJ a tonne at 94.6 kg a GJ, IPCC 2006 Guidelines, volume 2, tables 1.2 and 1.4", "numbers.scales": "the meaning of a word for a power of ten", "numbers.words": "the meaning of a numeral", "numbers.stems": "the meaning of a numeral", "numbers.fractions": "the meaning of a word for a part"},
-  "estimate": {"doses.emergency": "months of a state of emergency whose order names no length", "doses.step": "share of the range of a policy moved by a law that says more or less without a figure", "doses.introduce": "share of the way to the end of the range moved by a law that brings a policy in without a figure", "doses.possession": "what is left of the severity against drugs when possession is no longer punished", "doses.programme": "yearly share of output and length of a programme whose law names neither", "doses.weak": "share of the content words that must be understood before a sentence is read at all"}
+  "estimate": {"doses.emergency": "months of a state of emergency whose order names no length", "doses.step": "share of the range of a policy moved by a law that says more or less without a figure", "doses.introduce": "share of the way to the end of the range moved by a law that brings a policy in without a figure", "doses.programme": "yearly share of output and length of a programme whose law names neither", "doses.weak": "share of the content words that must be understood before a sentence is read at all"}
  }
 }
