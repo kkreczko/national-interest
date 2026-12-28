@@ -14,10 +14,24 @@ pub struct Population {
     pub grief: f64,
     #[serde(default)]
     pub maimed: Vec<f64>,
+    #[serde(default)]
+    pub town: Vec<f64>,
+    #[serde(default)]
+    pub slum: f64,
+    #[serde(default)]
+    pub slum0: f64,
+    #[serde(default)]
+    pub gap: Option<[f64; 3]>,
+    #[serde(default)]
+    pub moved_y: f64,
 }
 pub const AGE_BANDS: usize = 17;
 impl Population {
     pub fn total(&self) -> f64 { self.ages.iter().flatten().sum() }
+    pub fn townspeople(&self) -> f64 { self.ages.iter().zip(&self.town).map(|(a, s)| a.iter().sum::<f64>() * s).sum() }
+    pub fn urban(&self) -> f64 { self.townspeople() / self.total().max(1e-12) }
+    pub fn slums(&self) -> f64 { self.slum * self.urban() }
+    pub fn housed_share(&self) -> f64 { 1.0 - self.slums() }
     pub fn aged(&self, lo: usize, hi: usize) -> f64 { self.ages.iter().take(hi / 5).skip(lo / 5).flatten().sum() }
 }
 
@@ -97,6 +111,8 @@ pub struct Society {
     pub folk: super::Folk,
     #[serde(default)]
     pub hospitals: super::Hospitals,
+    #[serde(default)]
+    pub towns: super::Towns,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Felt { pub group: u8, pub source: u64, pub value: f64 }

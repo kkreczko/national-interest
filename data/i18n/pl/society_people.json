@@ -37,5 +37,19 @@
  "births_why.war": "wojna i ucieczka",
  "births_why.away": "mężczyźni na wojnie",
  "births_why.laws": "ustawy i programy",
- "births_why.hunger": "głód"
+ "births_why.hunger": "głód",
+ "concept.town_share": "mieszkańcy miast",
+ "concept.town_share.about": "Część ludności, która mieszka w miastach. Rośnie, gdy młodzi wyjeżdżają ze wsi po lepsze zarobki i pracę, a wolniej, gdy mieszkania w miastach są drogie. W miastach rodzi się mniej dzieci i mniej osób pracuje na roli.",
+ "concept.slum_share": "mieszkańcy slumsów",
+ "concept.slum_share.about": "Część mieszkańców miast bez porządnego mieszkania, wody lub kanalizacji. Maleje, gdy rosną dochody i wydatki na mieszkania, a rośnie, gdy ludzie przybywają do miast szybciej, niż powstają domy. Slumsy sprzyjają chorobom, przestępczości i gniewowi.",
+ "card.moved_to_towns": "przeprowadzki do miast w ciągu roku",
+ "card.slum_people": "ludzie w slumsach",
+ "why.slums": "życie w slumsach",
+ "town_why.usual": "zwykły bieg rzeczy",
+ "town_why.own": "własne tempo kraju",
+ "town_why.wage": "lepsze zarobki w miastach",
+ "town_why.jobs": "praca w miastach",
+ "town_why.hunger": "głód na wsi",
+ "town_why.ruins": "zniszczone miasta",
+ "town_why.homes": "ceny mieszkań"
 }
