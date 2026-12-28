@@ -578,7 +578,7 @@
  "concept.natural_unemployment": "natural unemployment",
  "concept.natural_unemployment.about": "The jobless rate at which wages neither speed up nor slow down. It drifts slowly towards the unemployment the country actually has.",
  "concept.neutral_rate": "neutral rate",
- "concept.neutral_rate.about": "The real rate that neither speeds the economy up nor slows it down.",
+ "concept.neutral_rate.about": "The real rate that neither speeds the economy up nor slows it down. Its value at the start of the game is worked out from growth and from ten years of central bank rates. Source of the rates: Bank for International Settlements (BIS), of the prices: World Bank. The calculation is our own and BIS has not endorsed it.",
  "concept.next_election": "next election",
  "concept.next_election.about": "When voters decide who governs. A vote within reach calms the streets: angry people would rather wait for the ballot than [[revolt|revolt]].",
  "concept.next_rate": "planned rate",
