@@ -33,7 +33,7 @@ pub struct Signs {
     pub wage: String, pub output: String, pub points: String, pub yearly: String, pub monthly: String, pub program: String, pub incomes: String, pub holds: String, pub term: String, pub steer: String, pub exempt: String, pub make: String, pub only: String, pub vague: String, pub trades: String, pub highest: String, pub grant: String, pub body: String, pub burden: String, pub hourly: String, pub daily: String, pub weekly: String, pub acts: String, pub emphasis: String, pub rich: String, pub poor: String, pub paying: String, pub rifles: String, pub checks: String, pub others: String, pub party: String, pub excused: String, pub lowest: String,
 }
 #[derive(Deserialize)]
-pub struct Orders { pub dismiss: String, pub chief: String, pub snap: String, pub crisis: String, pub trust: String, pub crowned: String, pub alone: String, pub dissolve: String, pub houses: String, pub posts: Vec<(String, String)> }
+pub struct Orders { pub dismiss: String, pub appoint: String, pub chief: String, pub snap: String, pub crisis: String, pub trust: String, pub crowned: String, pub alone: String, pub dissolve: String, pub houses: String, pub posts: Vec<(String, String)> }
 #[derive(Deserialize)]
 pub struct Numbers { pub words: BTreeMap<String, f64>, pub stems: BTreeMap<String, f64>, pub scales: BTreeMap<String, f64>, pub fractions: BTreeMap<String, f64> }
 #[derive(Deserialize)]
