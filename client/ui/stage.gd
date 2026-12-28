@@ -41,6 +41,8 @@ func _draw() -> void:
 
 func _wing(r: Rect2, inner: float, way: float) -> void:
 	draw_texture_rect(_back, r, true)
+	if Look.plain:
+		return
 	var pale := Color(Look.BRASS, 0.16)
 	var pole := Vector2(r.get_center().x, -r.size.y * 0.55)
 	for i in range(1, 12):

@@ -3,30 +3,42 @@ extends Node
 signal dressed
 const SKINS := ["gilded", "marble", "tent", "cell"]
 
-const INK := Color("1d2b33")
-const PAPER := Color("e6e6dc")
-const PAPER_DIM := Color("d3d5ca")
-const DESK_DEEP := Color("16232a")
-const SEA := Color("7f9ea6")
-const SEA_DEEP := Color("5f828d")
+var INK: Color
+var PAPER: Color
+var PAPER_DIM: Color
+var DESK_DEEP: Color
+var SEA: Color
+var SEA_DEEP: Color
 
-const TEXT := Color("1e232a")
-const TEXT_DIM := Color("5d5b4c")
-const SHEET := Color("d4d0bc")
-const CARD := Color("c7c2ac")
-const RULE := Color("8d8669")
-const RED := Color("96281b")
-const GREEN := Color("3d6233")
-const AMBER := Color("875c0c")
-const BLUE := Color("284f6b")
+var TEXT: Color
+var TEXT_DIM: Color
+var SHEET: Color
+var CARD: Color
+var RULE: Color
+var EDGE: Color
 
-const NIGHT := Color("181e26")
-const NIGHT_RULE := Color("3e464e")
-const IVORY := Color("e8e2ce")
-const IVORY_DIM := Color("a9a692")
-const BRASS := Color("c79a4b")
-const BRIGHT_RED := Color("e0735a")
-const BRIGHT_GREEN := Color("9dbd7f")
+var RED: Color
+var GREEN: Color
+var AMBER: Color
+var BLUE: Color
+
+var NIGHT: Color
+var NIGHT_RULE: Color
+var IVORY: Color
+var IVORY_DIM: Color
+var BRASS: Color
+var BRIGHT_RED: Color
+var BRIGHT_GREEN: Color
+
+var HOT: Color
+var TAB: Color
+var OVER: Color
+var SAID: Color
+var SAID_TEXT: Color
+var HEARD: Color
+var WARNED: Color
+var SHADE: Color
+var PALE: Color
 
 var ui: Font
 var ui_medium: Font
@@ -38,36 +50,97 @@ var caps_bold: Font
 var serif: Font
 var serif_bold: Font
 var serif_italic: Font
+var hero: Font
 var theme: Theme
 var _plates := {}
 var _worn := []
 var _art := {}
 var skin := ""
+var look := ""
+var plain := false
+var form := {}
+var land := {}
+var _sizes := {}
+var _fills := {}
+
+func _init() -> void:
+	var asked := OS.get_environment("NI_LOOK")
+	look = asked if Looks.TONES.has(asked) else ""
+	plain = look != ""
+	form = Looks.FORMS[look]
+	land = Looks.MAPS.get(look, {})
+	_sizes = Looks.SIZES.get(look, {})
+	for k: String in Looks.TONES[look]:
+		set(k, Color(Looks.TONES[look][k]))
+	var strong: Dictionary = Looks.FILLS.get(look, {})
+	for k: String in strong:
+		_fills[get(k)] = Color(strong[k])
 
 func _ready() -> void:
-	ui = _figures("AlegreyaSans-Regular.ttf")
-	ui_medium = _figures("AlegreyaSans-Medium.ttf")
-	ui_bold = _figures("AlegreyaSans-Bold.ttf")
-	condensed = ui_medium
-	condensed_bold = ui_bold
-	caps = load("res://assets/fonts/AlegreyaSC-Regular.ttf")
-	caps_bold = load("res://assets/fonts/AlegreyaSC-Bold.ttf")
-	serif = _weight("Vollkorn-Variable.ttf", 400)
-	serif_bold = _weight("Vollkorn-Variable.ttf", 750)
-	serif_italic = _weight("Vollkorn-Italic-Variable.ttf", 400)
+	var faces: Dictionary = Looks.FACES[look]
+	for k: String in faces:
+		if faces[k] is Array:
+			set(k, _face(faces[k]))
+	for k: String in faces:
+		if faces[k] is String:
+			set(k, get(faces[k]))
 	theme = _build()
 	get_tree().root.theme = theme
 
-func _figures(file: String) -> Font:
+func _face(spec: Array) -> Font:
+	var base: Font = load("res://assets/fonts/" + str(spec[0]))
+	if spec.size() == 1:
+		return base
 	var f := FontVariation.new()
-	f.base_font = load("res://assets/fonts/" + file)
-	f.opentype_features = {"lnum": 1, "tnum": 1}
+	f.base_font = base
+	if spec[1] is Dictionary:
+		f.opentype_features = spec[1]
+	else:
+		f.variation_opentype = {"wght": spec[1]}
+	if spec.size() > 2:
+		f.spacing_top = spec[2][0]
+		f.spacing_bottom = spec[2][1]
 	return f
 
-func _weight(file: String, w: int) -> Font:
-	var f := FontVariation.new()
-	f.base_font = load("res://assets/fonts/" + file)
-	f.variation_opentype = {"wght": w}
+func sized(n: int) -> int:
+	return int(_sizes.get(str(n), n))
+
+func scale(role: String, n: int) -> int:
+	return int(_sizes.get(role, n))
+
+func fill(c: Color) -> Color:
+	return _fills.get(c, c)
+
+func colours(table: Dictionary, name := "") -> PackedColorArray:
+	var out := PackedColorArray()
+	for c: String in (table[look] if name == "" else table[look][name]):
+		out.append(Color(c))
+	return out
+
+func domain(key: String) -> Array:
+	return Looks.DOMAINS[Looks.ROOMS.get(key, "record")].map(func(c: String) -> Color: return Color(c))
+
+func flat(name: String, pad_x := -1.0, pad_y := -1.0) -> StyleBoxFlat:
+	var spec: Array = Looks.PLATES[look][name if Looks.PLATES[look].has(name) else Looks.ALIAS[name]]
+	var s := box(Color(spec[0]), Color.TRANSPARENT, spec[3])
+	s.border_color = Color(spec[1])
+	s.border_width_left = spec[2][0]
+	s.border_width_top = spec[2][1]
+	s.border_width_right = spec[2][2]
+	s.border_width_bottom = spec[2][3]
+	var pads: Array = spec[4] if spec.size() > 4 else [pad_x, pad_y]
+	s.content_margin_left = pads[0]
+	s.content_margin_right = pads[0]
+	s.content_margin_top = pads[1]
+	s.content_margin_bottom = pads[1]
+	return s
+
+func over(s: StyleBoxTexture, name: String) -> StyleBox:
+	if not plain:
+		return hang(s, name)
+	var f := flat(name)
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		f.set_content_margin(side, maxf(s.get_content_margin(side), 0.0) if Looks.PLATES[look][name].size() < 5 else 0.0)
 	return f
 
 func box(bg: Color, border := Color.TRANSPARENT, radius := 0, pad := 10) -> StyleBoxFlat:
@@ -80,9 +153,12 @@ func box(bg: Color, border := Color.TRANSPARENT, radius := 0, pad := 10) -> Styl
 		s.set_border_width_all(1)
 	return s
 
-func plate(name: String, pad_x := 14.0, pad_y := 6.0, edge := 14.0) -> StyleBoxTexture:
+func plate(name: String, pad_x := 14.0, pad_y := 6.0, edge := 14.0) -> StyleBox:
 	var key := "%s/%s/%s/%s" % [name, pad_x, pad_y, edge]
 	if _plates.has(key):
+		return _plates[key]
+	if plain:
+		_plates[key] = flat(name, pad_x, pad_y)
 		return _plates[key]
 	var s := StyleBoxTexture.new()
 	hang(s, name)
@@ -97,6 +173,11 @@ func plate(name: String, pad_x := 14.0, pad_y := 6.0, edge := 14.0) -> StyleBoxT
 	return s
 
 func art(name: String) -> Texture2D:
+	name = Looks.ALIAS.get(name, name)
+	if plain and not _art.has(name):
+		var im := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+		im.fill(Color(Looks.PLATES[look].get(name, ["00000000"])[0]))
+		_art[name] = ImageTexture.create_from_image(im)
 	if not _art.has(name):
 		_art[name] = load("res://assets/ui/%s%s.png" % [skin + "/" if skin != "" else "", name])
 	return _art[name]
@@ -107,7 +188,7 @@ func hang(s: StyleBoxTexture, name: String) -> StyleBoxTexture:
 	return s
 
 func wear(name: String) -> void:
-	if name == skin or name != "" and not SKINS.has(name):
+	if plain or name == skin or name != "" and not SKINS.has(name):
 		return
 	skin = name
 	_art.clear()
@@ -121,6 +202,34 @@ func empty(pad := 0.0) -> StyleBoxEmpty:
 	s.set_content_margin_all(pad)
 	return s
 
+func thread(state: String) -> StyleBox:
+	if form.link == 0:
+		return empty()
+	var s := box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0)
+	s.border_color = RULE if state == "normal" else TEXT
+	s.border_width_bottom = form.link
+	return s
+
+func reach(list: Array) -> float:
+	if not plain:
+		return 1.0
+	var most := 0.0
+	for x in list:
+		most = maxf(most, absf(float(x.value)))
+	for step: float in [0.05, 0.1, 0.2, 0.5]:
+		if most <= step:
+			return 1.0 / step
+	return 1.0
+
+func paint_head(head: Control, tone: Color) -> void:
+	for c in head.get_children():
+		if c is Label:
+			c.add_theme_color_override("font_color", tone)
+			c.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		else:
+			for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+				c.add_theme_color_override(k, tone)
+
 func icon(name: String) -> Texture2D:
 	return load("res://assets/icons/%s.svg" % name)
 
@@ -129,9 +238,13 @@ func flag(iso2: String) -> Texture2D:
 	return load(p) if ResourceLoader.exists(p) else null
 
 func score(x: float) -> Color:
+	if plain:
+		return TEXT if absf(x) < 0.2 else GREEN if x > 0 else RED
 	return TEXT_DIM.lerp(GREEN if x > 0 else RED, clampf(absf(x) * 1.6, 0, 1))
 
 func score_night(x: float) -> Color:
+	if plain:
+		return IVORY if absf(x) < 0.3 else BRIGHT_GREEN if x > 0 else BRIGHT_RED
 	return IVORY.lerp(BRIGHT_GREEN if x > 0 else BRIGHT_RED, clampf(absf(x) * 1.4, 0, 1))
 
 func dress(b: Button, kind: String) -> void:
@@ -140,18 +253,20 @@ func dress(b: Button, kind: String) -> void:
 		"seal": ["seal", "seal_hover", "seal", IVORY],
 		"night": ["dark_button", "dark_hover", "dark_hover", IVORY],
 	}[kind]
+	var words: Color = OVER if plain and kind != "night" else set[3]
+	var off := kind == "primary" or plain
 	b.add_theme_stylebox_override("normal", plate(set[0]))
 	b.add_theme_stylebox_override("hover", plate(set[1]))
 	b.add_theme_stylebox_override("pressed", plate(set[2]))
-	b.add_theme_stylebox_override("disabled", plate("dark_button" if kind != "primary" else "button_off"))
+	b.add_theme_stylebox_override("disabled", plate("button_off" if off else "dark_button"))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, set[3])
-	b.add_theme_color_override("font_disabled_color", IVORY_DIM if kind != "primary" else TEXT_DIM)
+		b.add_theme_color_override(c, words)
+	b.add_theme_color_override("font_disabled_color", TEXT_DIM if off else IVORY_DIM)
 
 func _build() -> Theme:
 	var t := Theme.new()
 	t.default_font = ui
-	t.default_font_size = 17
+	t.default_font_size = scale("17", 17)
 	t.set_color("font_color", "Label", TEXT)
 	t.set_stylebox("panel", "PanelContainer", plate("sheet", 26, 22, 44))
 	t.set_stylebox("panel", "Panel", plate("sheet", 26, 22, 44))
@@ -161,9 +276,9 @@ func _build() -> Theme:
 		t.set_font("font", kind, ui_medium)
 		t.set_color("font_color", kind, TEXT)
 		t.set_color("font_focus_color", kind, TEXT)
-		t.set_color("font_hover_color", kind, RED)
-		t.set_color("font_pressed_color", kind, IVORY)
-		t.set_color("font_hover_pressed_color", kind, IVORY)
+		t.set_color("font_hover_color", kind, HOT)
+		t.set_color("font_pressed_color", kind, OVER)
+		t.set_color("font_hover_pressed_color", kind, OVER)
 		t.set_color("font_disabled_color", kind, Color(TEXT_DIM, 0.6))
 	for kind in ["Button", "OptionButton", "MenuButton"]:
 		t.set_stylebox("normal", kind, plate("button"))
@@ -176,7 +291,7 @@ func _build() -> Theme:
 		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			t.set_stylebox(st, kind, empty(4))
 		t.set_color("font_pressed_color", kind, TEXT)
-		t.set_color("font_hover_pressed_color", kind, RED)
+		t.set_color("font_hover_pressed_color", kind, HOT)
 		for i in ["checkbox_unchecked_color", "checkbox_checked_color"]:
 			t.set_color(i, kind, TEXT)
 	t.set_color("button_unchecked_color", "CheckButton", TEXT_DIM)
@@ -195,13 +310,13 @@ func _build() -> Theme:
 		t.set_stylebox("read_only", kind, plate("field", 10, 7, 8))
 		t.set_stylebox("focus", kind, plate("field_focus", 10, 7, 8))
 		t.set_color("font_color", kind, TEXT)
-		t.set_color("caret_color", kind, RED)
+		t.set_color("caret_color", kind, HOT)
 		t.set_color("selection_color", kind, Color(BLUE, 0.35))
 		t.set_color("font_placeholder_color", kind, Color(TEXT_DIM, 0.75))
 	t.set_stylebox("panel", "PopupMenu", plate("card", 10, 8))
 	t.set_stylebox("hover", "PopupMenu", box(TEXT, Color.TRANSPARENT, 0, 4))
 	t.set_color("font_color", "PopupMenu", TEXT)
-	t.set_color("font_hover_color", "PopupMenu", IVORY)
+	t.set_color("font_hover_color", "PopupMenu", OVER)
 	t.set_constant("v_separation", "PopupMenu", 8)
 	t.set_stylebox("panel", "PopupPanel", plate("card", 10, 8))
 	t.set_stylebox("panel", "ItemList", plate("field", 6, 6, 8))
@@ -210,8 +325,8 @@ func _build() -> Theme:
 	t.set_stylebox("selected", "ItemList", box(TEXT, Color.TRANSPARENT, 0, 4))
 	t.set_stylebox("selected_focus", "ItemList", box(TEXT, Color.TRANSPARENT, 0, 4))
 	t.set_color("font_color", "ItemList", TEXT)
-	t.set_color("font_hovered_color", "ItemList", RED)
-	t.set_color("font_selected_color", "ItemList", IVORY)
+	t.set_color("font_hovered_color", "ItemList", HOT)
+	t.set_color("font_selected_color", "ItemList", OVER)
 	for kind in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", kind, box(Color(RULE, 0.25), Color.TRANSPARENT, 0, 3))
 		t.set_stylebox("grabber", kind, box(RULE, Color.TRANSPARENT, 0, 3))
@@ -219,7 +334,7 @@ func _build() -> Theme:
 		t.set_stylebox("grabber_pressed", kind, box(TEXT, Color.TRANSPARENT, 0, 3))
 	t.set_stylebox("slider", "HSlider", box(RULE, Color.TRANSPARENT, 0, 2))
 	t.set_stylebox("grabber_area", "HSlider", box(TEXT, Color.TRANSPARENT, 0, 2))
-	t.set_stylebox("grabber_area_highlight", "HSlider", box(RED, Color.TRANSPARENT, 0, 2))
+	t.set_stylebox("grabber_area_highlight", "HSlider", box(HOT, Color.TRANSPARENT, 0, 2))
 	var knob := GradientTexture2D.new()
 	knob.width = 11
 	knob.height = 22
@@ -227,7 +342,7 @@ func _build() -> Theme:
 	knob.gradient.colors = PackedColorArray([TEXT, TEXT])
 	var hot: GradientTexture2D = knob.duplicate()
 	hot.gradient = Gradient.new()
-	hot.gradient.colors = PackedColorArray([RED, RED])
+	hot.gradient.colors = PackedColorArray([HOT, HOT])
 	t.set_icon("grabber", "HSlider", knob)
 	t.set_icon("grabber_highlight", "HSlider", hot)
 	return t

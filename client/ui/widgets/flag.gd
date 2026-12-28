@@ -17,11 +17,11 @@ func _draw() -> void:
 	if _image:
 		var s := Vector2(_image.get_size())
 		var cut := s.x * size.y / size.x
-		draw_texture_rect_region(_image, r, Rect2(0, (s.y - cut) / 2, s.x, cut), Color(0.95, 0.93, 0.88))
+		draw_texture_rect_region(_image, r, Rect2(0, (s.y - cut) / 2, s.x, cut), Look.PALE)
 	else:
 		var base := Color(str(Game.defs.countries[country].color))
 		var kind := absi(str(Game.defs.countries[country].iso3).hash())
-		var pale := Color(0.95, 0.93, 0.88)
+		var pale := Look.PALE
 		var dark := base.darkened(0.55)
 		var bands: Array = [[base, pale, base], [base, pale, dark], [dark, base, pale], [pale, base, pale]][kind % 4]
 		for i in 3:
