@@ -66,6 +66,8 @@ func _fortune(x: Dictionary) -> void:
 			var b := Kit.entity(s.firm.id, s.firm.name)
 			add(Kit.row([Kit.wide(b), Kit.number(I18n.percent(s.share, 2), Look.TEXT_DIM, 15, "holding.shares"), _cash(s.value, "holding.shares"), Panels.act("people.trade_shares", {"firm": s.firm.id, "sell": true}, Kit.t("ui.interest.sell"))]))
 	section(Kit.t("ui.interest.flow"))
+	if x.flow.is_empty():
+		add(Kit.dim(Kit.t("ui.first_month"), 15))
 	for f in x.flow:
 		add(Kit.row([Kit.wide(Kit.term(f.name, "purse_flow." + str(f.id), 16)), Kit.number(("+" if f.value > 0 else "") + I18n.local(f.value), Look.score(signf(f.value)), 16, "purse_flow." + str(f.id))]))
 	if not x.debts.is_empty():
