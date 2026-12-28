@@ -37,5 +37,12 @@
  "event.upkeep.water.title": "Pękła magistrala wodociągowa: {region}",
  "event.upkeep.water.body": "{country}. Do sieci dostała się brudna woda. Zachorowało osób: {hurt}, a część domów nie ma wody.",
  "event.upkeep.buildings.title": "Zamknięty budynek publiczny: {region}",
- "event.upkeep.buildings.body": "{country}. Runęła część dachu budynku publicznego. Zabici: {dead}, ranni: {hurt}. Inne stare budynki są zamykane do kontroli."
+ "event.upkeep.buildings.body": "{country}. Runęła część dachu budynku publicznego. Zabici: {dead}, ranni: {hurt}. Inne stare budynki są zamykane do kontroli.",
+ "concept.works.poor": "obiekty w złym stanie",
+ "concept.works.poor.about": "Jaka część nadaje się już tylko do odbudowy, bo naprawa przyszła za późno. Odbudowa kosztuje kilka razy więcej niż remont na czas, a ta część psuje się najczęściej.",
+ "concept.works.ahead": "stan za pięć lat",
+ "concept.works.ahead.about": "Jaki będzie stan za pięć lat, jeśli pieniądze, sprawność urzędów i uczciwość przetargów zostaną takie jak dziś.",
+ "concept.works.freight": "koszt przewozu po zużytych drogach i torach",
+ "concept.works.freight.about": "O ile droższy lub tańszy jest przewóz towarów niż na początku gry z powodu samego stanu dróg i kolei. 100% to początek gry.",
+ "card.works_now": "stan dziś"
 }
