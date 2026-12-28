@@ -1,0 +1,4 @@
+{
+ "concept.street_rate": "uliczny kurs dolara",
+ "concept.street_rate.about": "O ile dolar jest droższy na ulicy niż po kursie urzędowym. Zjawia się, gdy [[policy.capital_controls|kontrole]] albo zamrożone depozyty nie pozwalają go kupić. Eksporterzy ukrywają wtedy część wpływów."
+}
