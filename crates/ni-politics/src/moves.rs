@@ -124,7 +124,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             group_of(cmd)?;
             let (b, money) = budget(w, cmd, 0.002);
             p.cost = Cost { capital: 5.0, money, covert: 0.0 };
-            p.effects.insert("force".into(), force(w, c, b));
+            p.effects.insert("campaign_strength".into(), force(w, c, b));
             if b > 0.0 { warn(&mut p, "public_money"); p.effects.insert("legitimacy".into(), -tainted(co, ctx.data, b)); }
         }
         "programme" => {
