@@ -28,6 +28,7 @@
  "money.program": "Trwa program obligacji: {n} PKB, zostało miesięcy: {months}",
  "money.regime": "System kursowy",
  "money.moving": "Trwa przejście na: {to}. Gotowe: {date}",
+ "money.street": "Dolar na ulicy",
  "money.attack": "Atak na walutę",
  "money.attack.about": "Inwestorzy grają na załamanie kursu. Obrona kosztuje rezerwy i wyższe stopy.",
  "money.overvalued": "Waluta jest za droga o {n}.",
