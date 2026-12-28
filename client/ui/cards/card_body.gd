@@ -37,6 +37,7 @@ static func show(v: float, unit: String, money: Dictionary, sign := false) -> St
 		"weeks": out = I18n.num(v, 1) + " " + Kit.t("unit.weeks")
 		"months": out = Kit.t("cards.months", {"n": I18n.num(v, 0 if is_equal_approx(v, roundf(v)) else 1)})
 		"years": out = Kit.t("cards.years", {"n": I18n.num(v)})
+		"life": return Kit.t("cards.years", {"n": Kit.signed(v, false)})
 		"twh": out = I18n.num(v, 0 if absf(v) >= 10.0 else 1) + " TWh"
 		"twh1": out = I18n.num(v, 1) + " TWh"
 		"coin": out = I18n.num(v, 2) + " USD"

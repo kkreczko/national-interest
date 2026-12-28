@@ -151,7 +151,7 @@ impl Q<'_> {
         let fields: Vec<Value> = FIELDS.iter().filter_map(|(f, o)| {
             let deeds: Vec<Value> = b.deeds.iter().filter(|d| d.date == month && d.field == *f).map(|d| self.deed(d)).collect();
             let said: Vec<Value> = b.protests.iter().filter(|p| p.date == month && p.field == *f).map(|p| json!({"kind": p.kind, "text": self.t(&format!("cabinet.protest.{}", p.kind)), "who": self.person(Some(p.who)), "lever": if p.lever.is_empty() || p.lever == "order" { String::new() } else { lever_name(self.w, self.ctx.data, self.lang, &p.lever) }, "expect": self.reasons(&p.expect)})).collect();
-            (!deeds.is_empty() || !said.is_empty()).then(|| json!({"id": f, "name": self.t(&format!("cabinet.field.{f}")), "office_name": self.t(&format!("office.{}", o.id())), "who": self.person(steer::holder(self.w, self.c, f)), "deeds": deeds, "protests": said}))
+            (!deeds.is_empty() || !said.is_empty()).then(|| json!({"id": f, "name": self.t(&format!("cabinet.field.{f}")), "office": o.id(), "office_name": self.t(&format!("office.{}", o.id())), "who": self.person(steer::holder(self.w, self.c, f)), "deeds": deeds, "protests": said}))
         }).collect();
         let closed: Vec<Value> = b.matters.iter().filter(|m| m.closed == Some(month) && matches!(m.state, ReferralState::Defaulted | ReferralState::Lapsed)).map(|m| self.matter(m)).collect();
         let busy: Vec<i32> = (0..=36).filter(|k| b.deeds.iter().any(|d| d.date == latest.plus(-k))).collect();

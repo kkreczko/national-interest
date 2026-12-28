@@ -160,7 +160,7 @@ func _currency() -> void:
 	if r.members.size() > 1:
 		var f := Kit.flow([], 10)
 		for m in r.members:
-			f.add_child(Panels.country(int(m), 14) if not m is Dictionary else Kit.text(str(m.get("name", "")), 14))
+			f.add_child(Panels.country(int(m), 14) if not m is Dictionary else Kit.entity(str(m.id), str(m.name), 14))
 		add(f)
 	var course: Array = x.history.get("fx", [])
 	if not course.is_empty():

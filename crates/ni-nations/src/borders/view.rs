@@ -33,7 +33,7 @@ fn neighbour(w: &World, ctx: &Ctx, me: CountryId, t: CountryId, fx: f64, sum: &s
         json!({"id": i, "a": e.a, "b": e.b, "mode": mode_id(e.mode), "mode_text": word(ctx, lang, &format!("border.mode.{}", mode_id(e.mode))), "capacity": tidy(e.capacity), "load": tidy(e.load), "closed": e.closed, "slowed": tidy(e.hold), "value": tidy(all * fx), "transit": tidy(passing * fx), "reasons": why,
             "ours": why_ours(w, me, i)})
     }).collect();
-    json!({"country": t, "score": w.diplomacy.score(me, t).round(), "trade": tidy(trade_share(w, me, t)), "union": union(w, me, t), "ours": regime(me, t), "theirs": regime(t, me), "crossings": list,
+    json!({"country": t, "score": (w.diplomacy.score(me, t) * 10.0).round() / 10.0, "trade": tidy(trade_share(w, me, t)), "union": union(w, me, t), "ours": regime(me, t), "theirs": regime(t, me), "crossings": list,
         "piped": piped(w, me, t)})
 }
 fn why_ours(w: &World, me: CountryId, i: u32) -> bool { w.borders.shut.get(&i).is_some_and(|v| v.iter().any(|s| s.kind == ShutKind::Other || s.kind == ShutKind::Crossing && s.who == Some(me))) }

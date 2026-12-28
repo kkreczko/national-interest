@@ -288,7 +288,7 @@ impl Q<'_> {
         let firm_debt: f64 = c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.debt).sum();
         let small: f64 = c.regions.iter().map(|r| r.econ.small_debt).sum();
         let deposits: f64 = c.regions.iter().flat_map(|r| r.groups.iter()).map(|g| e.ledger.balance(g.acc)).sum();
-        let mut listed: Vec<&Firm> = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::Listed).collect();
+        let mut listed: Vec<&Firm> = c.firms.iter().filter(|f| !f.bankrupt && if c.market.list.is_empty() { f.ownership == Ownership::Listed } else { c.market.of(f.id.idx()).is_some() }).collect();
         listed.sort_by(|a, b| act::value(b).total_cmp(&act::value(a)));
         let zone: Vec<Value> = self.w.countries.iter().filter(|o| o.id != c.id && o.currency.code == c.currency.code).map(|o| self.entity(EntityRef::Country(o.id))).collect();
         let holders = [("banks", x.bonds.bank), ("central_bank", x.bonds.central), ("foreign", x.bonds.foreign), ("households", x.bonds.domestic)];

@@ -252,10 +252,11 @@ func _same(tag: String, r: Dictionary, shown: Array) -> void:
 		var screen := _value(s)
 		if screen.is_empty() or card.is_empty():
 			continue
-		if not screen[2] and card[2]:
-			screen = [screen[0] / screen[3] * card[3], screen[1] / screen[3] * card[3]]
-		if absf(absf(screen[0]) - absf(card[0])) > 0.6 * (screen[1] + card[1]) + 0.004 * absf(card[0]) + 1e-12:
+		if not _near_to(screen, card) and (screen[2] or not card[2] or not _near_to([screen[0] / screen[3] * card[3], screen[1] / screen[3] * card[3]], card)):
 			_fail("%s: the screen says %s, the card %s" % [tag, s, CardBody.show(float(r.value.now), r.unit, r.money)])
+
+func _near_to(a: Array, b: Array) -> bool:
+	return absf(absf(a[0]) - absf(b[0])) <= 0.6 * (a[1] + b[1]) + 0.004 * absf(b[0]) + 1e-12
 
 func _move(to: Vector2) -> void:
 	var e := InputEventMouseMotion.new()

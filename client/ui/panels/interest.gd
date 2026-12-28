@@ -179,7 +179,7 @@ func _exposure(x: Dictionary) -> void:
 	add(Kit.meter(Kit.t("ui.interest.lawlessness"), x.corruption, Look.AMBER, "", "lawlessness"))
 	add(Kit.meter(Kit.t("ui.interest.prosecution"), x.law, Look.BLUE, "", "prosecution"))
 	section(Kit.t("ui.interest.declaration"), "asset_declaration")
-	add(Kit.para(Kit.t("ui.interest.filed", {"date": I18n.date(int(x.filed))}) if x.filed != null else Kit.t("ui.interest.unfiled"), 15))
+	add(Cards.attach(Kit.para(Kit.t("ui.interest.filed", {"date": I18n.date(int(x.filed))}) if x.filed != null else Kit.t("ui.interest.unfiled"), 15), "asset_declaration"))
 	add(Kit.flow([Panels.act("people.declaration", {"honest": true}, Kit.t("ui.interest.honest")), Panels.act("people.declaration", {"honest": false}, Kit.t("ui.interest.dishonest"))], 6))
 	section(Kit.t("ui.interest.probes"))
 	if x.probes.is_empty():
