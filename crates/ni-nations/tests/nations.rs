@@ -263,3 +263,72 @@ fn the_odds_a_sender_sees_agree_with_the_advice_in_the_inbox_and_silence_is_a_re
     println!("offers advised against {} for {}, demands against {} for {}", seen[0], seen[1], seen[2], seen[3]);
     assert!(seen[0] > 20 && seen[1] > 20 && seen[2] > 20, "{seen:?}");
 }
+
+#[test]
+fn a_truce_between_two_members_of_a_union_leaves_the_quarrels_of_the_others() {
+    let mut e = engine(1);
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
+    e.world.country_mut(id("POL")).controller = Controller::Player { player: 1 };
+    let bans = [("DEU", "FRA"), ("FRA", "DEU"), ("BEL", "POL"), ("BEL", "USA"), ("USA", "POL"), ("POL", "USA")];
+    for (n, (by, on)) in bans.into_iter().enumerate() {
+        let op = LawOp::Embargo { country: on.into(), good: Some("pharmaceuticals".into()), on: true };
+        let cause = e.world.cause(Some(id(by)), "cause.law", args! {}, false);
+        ni_core::laws::enact(&mut e.world, &d, id(by), std::slice::from_ref(&op), cause);
+        let since = e.world.date;
+        e.world.diplomacy.grudges.push(Grudge { id: 9000 + n as u32, by: id(by), on: id(on), since, until: None, kind: "embargo".into(), rate: 1.0, hit: 10.0, harm: 10.0, aimed: 1.0, grave: false, reply: false, ops: vec![op], base: 0.0, answer: String::new(), answered: None, cause });
+    }
+    let stands = |e: &Engine| bans.map(|(by, on)| e.world.country(id(by)).measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, on: true, .. } if country == on)) && reprisal::open(&e.world, id(by), id(on)).next().is_some());
+    assert_eq!(stands(&e), [true; 6]);
+    let price = |e: &Engine| reprisal::truce(&e.world, &d, id("DEU"), id("FRA"));
+    let before = price(&e);
+    e.world.diplomacy.grudges.iter_mut().filter(|g| g.on == id("POL")).for_each(|g| g.harm = 1e6);
+    assert_eq!(before, price(&e));
+    reprisal::settle(&mut e.world, &ctx, id("DEU"), id("FRA"));
+    assert_eq!(stands(&e), [false, false, true, true, true, true]);
+    let names = |e: &Engine| e.world.events.last().map(|x| x.key.clone()).unwrap();
+    assert_eq!(names(&e), "trade_truce");
+    assert!(reprisal::calls(&e.world, &ctx, id("POL")).iter().all(|c| !c.id.starts_with("truce:")));
+    reprisal::settle(&mut e.world, &ctx, id("DEU"), id("USA"));
+    assert_eq!(stands(&e), [false, false, true, false, false, false]);
+    assert_eq!(names(&e), "trade_truce_union");
+    let told = reprisal::calls(&e.world, &ctx, id("POL")).into_iter().find(|c| c.id.starts_with("truce:")).expect("nobody told Poland");
+    for lang in ["pl", "en"] {
+        for (key, args) in [("event.trade_truce_union.title", &e.world.events.last().unwrap().args), ("event.trade_truce_union.body", &e.world.events.last().unwrap().args), (told.key.as_str(), &told.args)] {
+            let text = e.world.render(&d, lang, key, args);
+            println!("{text}");
+            assert!(!text.contains('{') && !text.contains('#') && text != key, "{text}");
+        }
+    }
+    assert!(reprisal::calls(&e.world, &ctx, id("DEU")).iter().all(|c| !c.id.starts_with("truce:")));
+}
+
+#[test]
+fn a_state_that_is_gone_or_new_does_not_shift_what_is_known_of_the_others() {
+    let mut e = engine(1);
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
+    let tempers = |w: &World| -> Vec<(CountryId, f64)> { let f = menace::Field::new(w, &d); w.country_ids().map(|b| { let a = w.country_ids().find(|a| *a != b && w.diplomacy.score(*a, b) < 0.0); (b, a.map_or(0.0, |a| f.menace(w, &d, a, b).temper)) }).collect() };
+    reprisal::month(&mut e.world, &ctx);
+    let before = tempers(&e.world);
+    let gone = id("AND");
+    let land = std::mem::take(&mut e.world.country_mut(gone).regions);
+    e.world.country_mut(id("ESP")).regions.extend(land);
+    let mut new = e.world.country(id("CZE")).clone();
+    new.id = CountryId(e.world.countries.len() as u16);
+    new.regions = vec![e.world.country_mut(id("CZE")).regions.pop().unwrap()];
+    let added = new.id;
+    e.world.countries.push(new);
+    let n = e.world.countries.len();
+    let old = std::mem::take(&mut e.world.diplomacy);
+    e.world.diplomacy = Diplomacy { rel: vec![Relation::default(); n * n], n, resolve: vec![0.5; n], ..Default::default() };
+    for a in 0..n - 1 { for b in 0..a { let (a, b) = (CountryId(a as u16), CountryId(b as u16)); *e.world.diplomacy.rel_mut(a, b) = old.rel(a, b).clone(); } }
+    e.world.reindex_regions();
+    let after = tempers(&e.world);
+    assert!(after.iter().any(|x| x.0 == added) && after.iter().all(|x| x.0 != gone));
+    let calm = |v: &[(CountryId, f64)], c: CountryId| v.iter().find(|x| x.0 == c).map(|x| x.1);
+    for (c, x) in &before { if let Some(y) = calm(&after, *c).filter(|_| ![id("ESP"), id("CZE")].contains(c)) { assert!((x - y).abs() < 1e-9, "{}: {x} {y}", e.world.country(*c).iso3); } }
+    reprisal::month(&mut e.world, &ctx);
+    let k = d.policy("tariff_general").i();
+    assert_eq!(e.world.diplomacy.customs, e.world.countries.iter().map(|c| c.policies[k]).collect::<Vec<_>>());
+}
