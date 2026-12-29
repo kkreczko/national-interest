@@ -3,6 +3,7 @@ use ni_core::prelude::*;
 
 pub const MOBILIZE: f64 = 12.0;
 pub const WARN: f64 = 14.0;
+pub fn price_of(means: &str, show: bool) -> f64 { (match means { "nuclear" => 20.0, "war" => WARN, _ => 7.0 }) + if show { MOBILIZE } else { 0.0 } }
 fn choice(v: &[&str]) -> ParamKind { ParamKind::Choice { options: v.iter().map(|x| x.to_string()).collect() } }
 pub fn list() -> Vec<ActionDef> {
     let who = || param("country", ParamKind::Country);
@@ -122,11 +123,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 p.success = Some(odds(price.value));
                 p.effects.extend([("chance_low", odds(price.high)), ("chance_high", odds(price.low.max(0.0)))].map(|(k, v)| (k.to_string(), v)));
             }
-            p.cost = cost(match m { "nuclear" => 20.0, "war" => WARN, _ => 7.0 } + if show { MOBILIZE } else { 0.0 });
+            p.cost = cost(price_of(m, show));
             p.warnings.push("warn.bluff".into());
         }
         "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") { 10.0 } else { 0.0 }); }
-        "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { war::bill(w, me, t.to) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
+        "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { (war::bill(w, me, t.to) - t.shown).max(0.0) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
         "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") && answers_himself(w, me) { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
             let b = cmd.str("bloc")?;

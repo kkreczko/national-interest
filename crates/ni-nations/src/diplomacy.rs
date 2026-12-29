@@ -370,7 +370,7 @@ fn threats(w: &mut World, ctx: &Ctx, field: &crate::menace::Field) {
         let grace = i32::from(answers_himself(w, t.from));
         if w.date >= t.deadline.plus(grace) {
             let act = !answers_himself(w, t.from) && !t.nuclear && crate::demands::meant(w, ctx.data, field, &t);
-            let bill = if t.action == "war" { war::bill(w, t.from, t.to) } else { 0.0 };
+            let bill = if t.action == "war" { (war::bill(w, t.from, t.to) - t.shown).max(0.0) } else { 0.0 };
             if act && w.country(t.from).politics.capital >= bill && carry_out(w, ctx, i).is_ok() { w.country_mut(t.from).politics.capital -= bill; } else { back_down(w, i); }
         } else if w.date == t.deadline { w.emit(Event::new("threat_due", 66.0).country(t.from).country(t.to).args(args! {"from" => cref(t.from), "to" => cref(t.to), "threat" => t.id}).secret(vec![t.from])); }
     }
