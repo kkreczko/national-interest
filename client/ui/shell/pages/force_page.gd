@@ -23,7 +23,7 @@ static func table(columns: Array, rows: Array, by := 1, down := true) -> Control
 
 static func _pair(ours: float, theirs: float, topic: String, room := 40.0) -> Control:
 	var both := Kit.col(1)
-	for v: Array in [[ours, ink(), Look.TEXT], [theirs, Look.fill(Look.RED), Look.HOT]]:
+	for v: Array in [[ours, ink(), Look.TEXT], [theirs, Look.fill(Look.RED), Look.RED]]:
 		var n := Kit.number(I18n.percent(v[0], 0), v[2], 14)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -92,7 +92,7 @@ static func forces(p: PanelBase) -> void:
 		if int(x.master) == Game.me():
 			p.add(Kit.row([Kit.term(Kit.t("ui.military.puppet"), "client_state", 15, Look.TEXT_DIM), Kit.wide(ForeignPage._who(int(x.country))), Panels.act("military.free_puppet", {"country": int(x.country)})], 12))
 		else:
-			p.add(Kit.row([Kit.term(Kit.t("ui.military.master"), "client_state", 15, Look.HOT), Kit.wide(ForeignPage._who(int(x.master)))], 12))
+			p.add(Kit.row([Kit.term(Kit.t("ui.military.master"), "client_state", 15, Look.RED), Kit.wide(ForeignPage._who(int(x.master)))], 12))
 
 static func _arms(p: PanelBase, o: Dictionary) -> void:
 	p.section(Kit.t("ui.military.arms"))
@@ -122,7 +122,7 @@ static func units(p: PanelBase) -> void:
 	var f: Variant = await p.get_data("military.fronts")
 	if f == null:
 		return
-	p.add(Kit.row([Kit.wide(Cards.attach(Kit.para(Kit.t("ui.military.staff_on" if d.staff else "ui.military.staff_off"), 15, Look.TEXT if d.staff else Look.HOT), "general_staff")), Panels.act("military.staff", {"on": not d.staff}, Kit.t("ui.military.take_over" if d.staff else "ui.military.give_back"))], 14))
+	p.add(Kit.row([Kit.wide(Cards.attach(Kit.para(Kit.t("ui.military.staff_on" if d.staff else "ui.military.staff_off"), 15, Look.TEXT if d.staff else Look.RED), "general_staff")), Panels.act("military.staff", {"on": not d.staff}, Kit.t("ui.military.take_over" if d.staff else "ui.military.give_back"))], 14))
 	p.add(Poster.actions([Panels.act("military.raise")]))
 	p.add(Poster.note(Kit.t("shell.force.units")))
 	var goals: Array = []
@@ -177,7 +177,7 @@ static func _unit(p: PanelBase, u: Dictionary, goals: Array) -> Control:
 	var place: String = Kit.t("ui.military.encircled" if u.cut > 0 else "ui.military.duty_" + str(u.duty)) + ", " + str(u.region_name)
 	var name := Kit.col(-2)
 	name.add_child(Cards.attach(Kit.link(str(u.name), func() -> void: _detail(p, more, int(u.id)), 15), "army_unit"))
-	name.add_child(Cards.attach(Kit.para(place, 13, Look.HOT if u.cut > 0 else Look.TEXT_DIM), "army_unit"))
+	name.add_child(Cards.attach(Kit.para(place, 13, Look.RED if u.cut > 0 else Look.TEXT_DIM), "army_unit"))
 	var both := Kit.col(2)
 	both.add_child(bar(u.org, ink(), "unit_quality.org"))
 	both.add_child(bar(u.supply, Look.TEXT_DIM, "unit_quality.supply"))
@@ -308,7 +308,7 @@ static func navy(p: PanelBase) -> void:
 	for x in d.straits:
 		if x.mode == "open" and not x.ours:
 			continue
-		var line := Kit.row([Kit.wide(Kit.term(str(x.name), "strait")), Kit.term(Kit.t("passage." + x.mode), "strait", 14, Look.TEXT_DIM if x.mode == "open" else Look.HOT)], 10)
+		var line := Kit.row([Kit.wide(Kit.term(str(x.name), "strait")), Kit.term(Kit.t("passage." + x.mode), "strait", 14, Look.TEXT_DIM if x.mode == "open" else Look.RED)], 10)
 		if x.ours and Game.can_act():
 			line.add_child(Panels.act("military.strait", {"strait": x.id, "mode": "open" if x.mode != "open" else "warships"}, Kit.t("ui.military.change")))
 		p.add(line)
@@ -363,7 +363,7 @@ static func nuclear(p: PanelBase) -> void:
 		return
 	p.section(Kit.t("ui.military.fallout"))
 	if d.cooling > 0.05:
-		p.add(Cards.attach(Kit.para(Kit.t("ui.military.cooling", {"n": I18n.num(d.cooling, 1)}), 15, Look.HOT), "fallout"))
+		p.add(Cards.attach(Kit.para(Kit.t("ui.military.cooling", {"n": I18n.num(d.cooling, 1)}), 15, Look.RED), "fallout"))
 	for x in d.fallout:
 		p.add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(x.region), x.name, 15)), bar(x.level, Look.fill(Look.RED), "fallout", 200)], 10))
 
@@ -407,7 +407,7 @@ static func _arsenal(p: PanelBase, x: Dictionary, own: bool) -> Control:
 	if x.legs != null:
 		c.add_child(Poster.facts(["land", "sea", "air", "tactical"].map(func(k: String) -> Control: return fact(I18n.num(x.legs[k], 0), "ui.military.leg_" + k, "nuclear_arsenal")), 4))
 	var alert: String = Kit.t("ui.military.alert_level", {"n": p._count(x.alert)}) if x.alert != null else Kit.t("ui.military.alert_unknown")
-	c.add_child(Cards.attach(Kit.para(Poster.capital(Kit.t("doctrine." + x.doctrine)) + ". " + Poster.capital(alert), 14, Look.HOT if x.alert != null and x.alert >= 2 else Look.TEXT_DIM), "nuclear_doctrine"))
+	c.add_child(Cards.attach(Kit.para(Poster.capital(Kit.t("doctrine." + x.doctrine)) + ". " + Poster.capital(alert), 14, Look.RED if x.alert != null and x.alert >= 2 else Look.TEXT_DIM), "nuclear_doctrine"))
 	if own:
 		c.add_child(share(Kit.t("military.nuke_reliability"), x.reliability, "force.nuke_reliability"))
 		c.add_child(share(Kit.t("ui.military.warning"), x.warning, "nuclear_warning"))

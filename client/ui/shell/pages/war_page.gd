@@ -23,7 +23,7 @@ static func _against(p: PanelBase, key: String, mine: Variant, theirs: Variant, 
 		var all := maxf(float(mine) + float(theirs), 1e-9)
 		c.add_child(ScaleBar.of([[float(mine) / all, ForcePage.ink()], [float(theirs) / all, Look.fill(Look.RED) if ours else Look.TEXT_DIM]], 1.0, [], 12.0, Callable(), 2))
 	var a := Kit.text(_men(p, mine), 15, Look.TEXT, Look.condensed_bold)
-	var b := Kit.text(_men(p, theirs), 15, Look.HOT if ours else Look.TEXT, Look.condensed_bold)
+	var b := Kit.text(_men(p, theirs), 15, Look.RED if ours else Look.TEXT, Look.condensed_bold)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return Poster.line(Poster.capital(Kit.t(key)), Kit.row([Kit.fixed(a, 86), Kit.wide(c), Kit.fixed(b, 86)], 10), "", topic)
@@ -167,7 +167,7 @@ static func _brief(p: PanelBase, x: Dictionary) -> Control:
 	c.add_child(_against(p, "ui.losses", x.losses[a], x.losses[1 - a], "war_losses", x.side != null))
 	c.add_child(Poster.facts([ForcePage.fact(str(int(x.hour) / 24 + 1), "ui.military.day", "battle"), ForcePage.fact(I18n.num(x.front_km, 1) + " km", "ui.military.pushed", "battle")], 4))
 	if x.verdict != null:
-		var tone: Color = Look.TEXT if x.side == null else Look.GREEN if int(x.side) == int(x.verdict.winner) else Look.HOT
+		var tone: Color = Look.TEXT if x.side == null else Look.GREEN if int(x.side) == int(x.verdict.winner) else Look.RED
 		c.add_child(Cards.attach(Kit.para(Kit.t("ui.military.verdict", {"who": Game.country_name(int(x.verdict.country)), "why": x.verdict.text}), 15, tone), "battle"))
 		if not x.verdict.factors.is_empty():
 			c.add_child(_why(x.verdict.factors))
@@ -319,7 +319,7 @@ static func conflicts(p: PanelBase) -> void:
 	await _rest(p, int(d.country), own)
 
 static func _head(m: Dictionary) -> Control:
-	return Kit.told([Kit.wide(Kit.para(str(m.name), 18, Look.TEXT, Look.ui_bold)), Kit.text(Poster.capital(str(m.phase_text)), 15, Look.HOT if m.phase == "war" else Look.TEXT_DIM)], "rebel_group")
+	return Kit.told([Kit.wide(Kit.para(str(m.name), 18, Look.TEXT, Look.ui_bold)), Kit.text(Poster.capital(str(m.phase_text)), 15, Look.RED if m.phase == "war" else Look.TEXT_DIM)], "rebel_group")
 
 static func _movement(m: Dictionary, me: int, own: bool) -> Control:
 	var c := Kit.col(6)
@@ -391,7 +391,7 @@ static func _quarrel(q: Dictionary, me: int, own: bool) -> Control:
 	if q.clashes > 0:
 		c.add_child(Cards.attach(Kit.para(Kit.t("rebels.clashes", {"n": int(q.clashes), "dead": I18n.num(q.dead, 0), "date": I18n.date(int(q.last)) if q.last != null else "–"}), 14, Look.TEXT_DIM), "state_quarrel"))
 	if q.fighting:
-		c.add_child(Kit.term(Kit.t("rebels.at_war"), "state_quarrel", 15, Look.HOT))
+		c.add_child(Kit.term(Kit.t("rebels.at_war"), "state_quarrel", 15, Look.RED))
 	elif own:
 		if q.war != null:
 			c.add_child(Cards.attach(Kit.para(Kit.t("rebels.war_chance", {"n": I18n.percent(q.war.win, 0)}), 14, Look.TEXT_DIM), "state_quarrel"))

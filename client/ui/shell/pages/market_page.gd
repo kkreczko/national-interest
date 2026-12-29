@@ -130,7 +130,7 @@ static func goods(p: PanelBase) -> void:
 		var id := str(g.id)
 		var name := Kit.row([cut(good_link(p, g))], 6)
 		if g.capped or g.black_market > 0.05:
-			var mark := Sign.of("stamp" if g.capped else "mask", 14, Look.HOT)
+			var mark := Sign.of("stamp" if g.capped else "mask", 14, Look.RED)
 			name.add_child(Cards.attach(mark, "price_cap" if g.capped else "black_market"))
 		rows.append({"cells": [name, figure(I18n.percent(g.price, 0), "good.price/" + id), change(g.price_change, "good.price_year/" + id, -1), figure(I18n.percent(g.shortage, 0), "good.shortage/" + id, "", Look.RED if g.shortage > 0.05 else Look.TEXT) if g.shortage > 0.005 else none(), figure(I18n.percent(g.import_share, 0), "good.import_share/" + id), figure(p._cash(g.demand), "good.demand/" + id)],
 			"by": [str(g.name), float(g.price), float(g.price_change), float(g.shortage), float(g.import_share), float(g.demand)]})

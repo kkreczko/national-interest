@@ -100,7 +100,7 @@ static func _options(x: Dictionary) -> Control:
 		for v in k.vetoes:
 			end.add_child(Panels.swatch(int(v), 20))
 		var told: String = Kit.t("ui.orgs.passes") if k.passes else Kit.t("ui.orgs.veto") if not k.vetoes.is_empty() else Kit.t("ui.orgs.too_few")
-		var r := Kit.row([Kit.wide(Cards.attach(Kit.para(Poster.capital(str(k.scope_text if k.kind == "sanctions" else k.text)), 15), "un_draft")), Cards.attach(Poster.hold(ScaleBar.of([[float(k.yes), tone]], SEATS, [9.0], 12.0, Callable(), 3), 110), "un_draft"), Kit.fixed(Cards.attach(Kit.number(str(int(k.yes)), Look.TEXT, 15), "un_draft"), 24), Kit.fixed(Kit.row([Kit.term(told, "un_draft", 13, tone if k.passes else Look.HOT if not k.vetoes.is_empty() else Look.TEXT_DIM), end], 6), 168)], 10)
+		var r := Kit.row([Kit.wide(Cards.attach(Kit.para(Poster.capital(str(k.scope_text if k.kind == "sanctions" else k.text)), 15), "un_draft")), Cards.attach(Poster.hold(ScaleBar.of([[float(k.yes), tone]], SEATS, [9.0], 12.0, Callable(), 3), 110), "un_draft"), Kit.fixed(Cards.attach(Kit.number(str(int(k.yes)), Look.TEXT, 15), "un_draft"), 24), Kit.fixed(Kit.row([Kit.term(told, "un_draft", 13, tone if k.passes else Look.RED if not k.vetoes.is_empty() else Look.TEXT_DIM), end], 6), 168)], 10)
 		if Game.can_act():
 			r.add_child(Panels.act("nations.resolution", preset, Kit.t("shell.orgs.table")))
 		c.add_child(r)
@@ -111,7 +111,7 @@ static func _draft(d: Dictionary) -> Control:
 	var open: bool = d.stage == "tabled"
 	var passed: bool = d.stage == "passed"
 	var state: String = Kit.t("ui.orgs.vote_on", {"date": I18n.date(int(d.vote_on))}) if open else Kit.t("ui.orgs.stage." + d.stage) + ", " + I18n.date(int(d.closed))
-	c.add_child(Kit.row([Poster.hold(ForeignPage.whole(int(d.target)), NAME), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(d.text)), 16, Look.TEXT, Look.ui_bold), "un_draft")), Kit.term(state, "un_draft", 14, Look.TEXT if open else Look.GREEN if passed else Look.HOT)], 10))
+	c.add_child(Kit.row([Poster.hold(ForeignPage.whole(int(d.target)), NAME), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(d.text)), 16, Look.TEXT, Look.ui_bold), "un_draft")), Kit.term(state, "un_draft", 14, Look.TEXT if open else Look.GREEN if passed else Look.RED)], 10))
 	var line: String = Kit.t("ui.orgs.reason", {"matter": d.matter})
 	if d.sponsor != null:
 		line += ", " + Kit.t("ui.orgs.sponsor", {"country": Game.country_name(int(d.sponsor))})
@@ -163,11 +163,11 @@ static func _ballots(list: Array, draft := -1, topic := "un_draft") -> Control:
 static func _ballot(b: Dictionary, draft: int, topic: String) -> Control:
 	var c := int(b.country)
 	var iso: String = Game.defs.countries[c].iso3
-	var tone: Color = Look.HOT if b.veto else Look.TEXT
+	var tone: Color = Look.RED if b.veto else Look.TEXT
 	var who: Control = Kit.text(iso, 14, tone)
 	if draft >= 0 and c != Game.me() and Game.can_act():
 		who = Kit.link(iso, func() -> void: Game.open_panel.emit("action", {"action": "nations.lobby", "params": {"draft": draft, "country": c}}), 14)
-	var cell := Kit.told([Panels.swatch(c, 20), who] + ([Kit.text(Kit.t("ui.orgs.veto"), 13, Look.HOT)] if b.veto else []), topic, "", 5)
+	var cell := Kit.told([Panels.swatch(c, 20), who] + ([Kit.text(Kit.t("ui.orgs.veto"), 13, Look.RED)] if b.veto else []), topic, "", 5)
 	cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
 	var why: Array = b.why.map(func(w: Dictionary) -> String: return "%s %s" % [Kit.signed(w.value), w.text])
@@ -185,9 +185,9 @@ static func _sanctions(p: PanelBase, o: Dictionary) -> void:
 		c.add_child(head)
 		c.add_child(Cards.attach(Kit.row([Poster.hold(ScaleBar.of([[float(r.enforcing), Book.ink("world")]], all, [], 12.0), 170), Kit.para(Kit.t("ui.orgs.enforcing", {"n": int(r.enforcing), "date": I18n.date(int(r.review))}), 14, Look.TEXT_DIM)], 12), "un_sanctions"))
 		if not r.evaders.is_empty():
-			c.add_child(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.evaders"), "un_sanctions", 14, Look.HOT)), Kit.wide(ForeignPage.members(r.evaders.map(func(e: Dictionary) -> float: return e.country)))], 10))
+			c.add_child(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.evaders"), "un_sanctions", 14, Look.RED)), Kit.wide(ForeignPage.members(r.evaders.map(func(e: Dictionary) -> float: return e.country)))], 10))
 		if r.on_us:
-			c.add_child(Kit.term(Kit.t("ui.orgs.on_us"), "un_sanctions", 15, Look.HOT))
+			c.add_child(Kit.term(Kit.t("ui.orgs.on_us"), "un_sanctions", 15, Look.RED))
 		elif Game.can_act():
 			c.add_child(Poster.actions([Panels.act("nations.regime_policy", {"regime": int(r.id), "step": "enforce" if r.evading else "evade"}, Kit.t("ui.orgs.enforce" if r.evading else "ui.orgs.evade")), Panels.act("nations.resolution", {"country": int(r.target), "kind": "lift", "forum": "council"}, Kit.t("ui.orgs.propose_lift"))]))
 		c.add_child(Kit.line())
@@ -208,7 +208,7 @@ static func _sanctions(p: PanelBase, o: Dictionary) -> void:
 		var parts: Array = [["soldier", Look.TEXT, men]]
 		if float(m.wanted) >= float(m.troops) + 1000.0:
 			parts.append(["soldier", Look.NIGHT_RULE, floorf(float(m.wanted) / 1000.0 - men)])
-		c.add_child(Cards.attach(Kit.row([Kit.wide(Count.of(parts, 22.0)), Kit.text(Kit.t("ui.orgs.waiting") if m.waiting else Kit.t("ui.orgs.troops", {"n": I18n.num(m.troops, 0), "of": I18n.num(m.wanted, 0)}), 15, Look.HOT if m.waiting else Look.TEXT)], 12), "peace_mission"))
+		c.add_child(Cards.attach(Kit.row([Kit.wide(Count.of(parts, 22.0)), Kit.text(Kit.t("ui.orgs.waiting") if m.waiting else Kit.t("ui.orgs.troops", {"n": I18n.num(m.troops, 0), "of": I18n.num(m.wanted, 0)}), 15, Look.RED if m.waiting else Look.TEXT)], 12), "peace_mission"))
 		if not m.waiting:
 			c.add_child(Poster.share(Poster.capital(Kit.t("ui.orgs.power")), float(m.power), Book.ink("world"), "peace_mission"))
 			c.add_child(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.dead", {"n": int(m.dead)}), "peace_mission", 14, Look.TEXT_DIM)), Kit.wide(ForeignPage.members(m.from.map(func(x: Dictionary) -> float: return x.country)))], 16))
@@ -249,7 +249,7 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 	if not o.loans.is_empty():
 		p.section(Kit.t("ui.orgs.loans"))
 		for l in o.loans:
-			p.add(Kit.row([Poster.hold(ForeignPage.whole(int(l.country)), NAME), Kit.wide(Kit.term(Poster.capital(str(l.sector)), "fund_loan")), Cards.attach(Poster.hold(ScaleBar.of([[float(l.drawn_usd), Look.fill(Look.RED) if l.halted else Book.ink("world")]], maxf(float(l.total_usd), 1.0), [], 12.0), 100), "fund_loan"), Kit.term(Kit.t("ui.orgs.drawn", {"x": Old._usd(l.drawn_usd), "of": Old._usd(l.total_usd)}), "fund_loan", 14, Look.HOT if l.halted else Look.TEXT_DIM)], 10))
+			p.add(Kit.row([Poster.hold(ForeignPage.whole(int(l.country)), NAME), Kit.wide(Kit.term(Poster.capital(str(l.sector)), "fund_loan")), Cards.attach(Poster.hold(ScaleBar.of([[float(l.drawn_usd), Look.fill(Look.RED) if l.halted else Book.ink("world")]], maxf(float(l.total_usd), 1.0), [], 12.0), 100), "fund_loan"), Kit.term(Kit.t("ui.orgs.drawn", {"x": Old._usd(l.drawn_usd), "of": Old._usd(l.total_usd)}), "fund_loan", 14, Look.RED if l.halted else Look.TEXT_DIM)], 10))
 	p.section(Kit.t("ui.orgs.disputes"))
 	if o.disputes.is_empty():
 		p.add(Poster.note(Kit.t("shell.orgs.no_disputes")))
@@ -265,12 +265,12 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 static func _programme(q: Dictionary) -> Control:
 	var c := Kit.col(7)
 	var bad: bool = q.phase in ["refused", "broken", "held"]
-	c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(q.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.phase." + q.phase)), "fund_programme", 15, Look.HOT if bad else Look.TEXT)], 10))
+	c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(q.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.phase." + q.phase)), "fund_programme", 15, Look.RED if bad else Look.TEXT)], 10))
 	c.add_child(Cards.attach(Kit.row([Poster.hold(Count.of([["coins", Look.TEXT, float(q.paid)], ["coins", Look.NIGHT_RULE, float(q.parts) - float(q.paid)]], 20.0), 210), Kit.para(Kit.t("ui.orgs.programme_line", {"total": Old._usd(q.total_usd), "drawn": Old._usd(q.drawn_usd), "owed": Old._usd(q.owed_usd), "paid": int(q.paid), "of": int(q.parts)}), 14, Look.TEXT_DIM)], 12), "fund_programme"))
 	if q.phase in ["active", "held"]:
 		c.add_child(Kit.term(Kit.t("ui.orgs.next_review", {"date": I18n.date(int(q.next))}), "fund_programme", 14, Look.TEXT_DIM))
 	for x in q.conditions:
-		var r := Kit.row([Sign.of("plus" if x.met else "minus", 13, Look.GREEN if x.met else Look.HOT), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(x.text)), 15), "fund_programme")), Kit.term(Kit.t("shell.orgs.met") if x.met else Kit.t("ui.orgs.due", {"date": I18n.date(int(x.due))}), "fund_programme", 13, Look.TEXT_DIM)], 10)
+		var r := Kit.row([Sign.of("plus" if x.met else "minus", 13, Look.GREEN if x.met else Look.RED), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(x.text)), 15), "fund_programme")), Kit.term(Kit.t("shell.orgs.met") if x.met else Kit.t("ui.orgs.due", {"date": I18n.date(int(x.due))}), "fund_programme", 13, Look.TEXT_DIM)], 10)
 		if int(q.country) == Game.me() and not x.met and q.phase in ["active", "held"] and Game.can_act():
 			r.add_child(Panels.act("nations.fund_comply", {"condition": x.key}, Kit.t("ui.orgs.comply")))
 		c.add_child(r)
@@ -286,10 +286,10 @@ static func _court(p: PanelBase, o: Dictionary) -> void:
 		p.add(Poster.note(Kit.t("ui.orgs.no_cases")))
 	for d in o.cases:
 		var c := Kit.col(7)
-		c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(d.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.trial." + d.stage)), "court_case", 15, Look.HOT if d.stage == "indicted" else Look.TEXT)], 10))
+		c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(d.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.trial." + d.stage)), "court_case", 15, Look.RED if d.stage == "indicted" else Look.TEXT)], 10))
 		if d.victim != null:
 			c.add_child(Kit.row([Kit.term(Kit.t("ui.orgs.victim"), "court_case", 14, Look.TEXT_DIM), ForeignPage._who(int(d.victim))], 8))
-		c.add_child(Cards.attach(Kit.para(Poster.capital(str(d.basis)) if d.basis != null else Kit.t("ui.orgs.no_basis"), 14, Look.TEXT_DIM if d.basis != null else Look.HOT), "court_case"))
+		c.add_child(Cards.attach(Kit.para(Poster.capital(str(d.basis)) if d.basis != null else Kit.t("ui.orgs.no_basis"), 14, Look.TEXT_DIM if d.basis != null else Look.RED), "court_case"))
 		c.add_child(Poster.line(Poster.capital(Kit.t("ui.orgs.evidence")), ScaleBar.of([[float(d.evidence), Book.ink("world")]], 1.0, [0.25, 0.6], 14.0), I18n.percent(d.evidence, 0), "court_case"))
 		c.add_child(Poster.note(Kit.t("shell.orgs.evidence")))
 		c.add_child(_proofs(d.facts, "court_fact"))
@@ -310,7 +310,7 @@ static func _court(p: PanelBase, o: Dictionary) -> void:
 	var rows: Array = []
 	for a in o.atom:
 		var at := "atom_doubt/%d" % int(a.country)
-		rows.append({"cells": [ForeignPage._who(int(a.country)), Kit.term(Kit.t("ui.orgs.access." + a.access), "atom_access", 15, Look.TEXT if a.access == "full" else Look.HOT), Cards.attach(ScaleBar.of([[float(a.doubt), Look.fill(Look.RED)]], 1.0, [], 12.0), at), MarketPage.figure(I18n.percent(a.doubt, 0), at), Kit.term(I18n.date(int(a.reported)) if a.reported != null else "–", "atom_access", 14, Look.TEXT_DIM)],
+		rows.append({"cells": [ForeignPage._who(int(a.country)), Kit.term(Kit.t("ui.orgs.access." + a.access), "atom_access", 15, Look.TEXT if a.access == "full" else Look.RED), Cards.attach(ScaleBar.of([[float(a.doubt), Look.fill(Look.RED)]], 1.0, [], 12.0), at), MarketPage.figure(I18n.percent(a.doubt, 0), at), Kit.term(I18n.date(int(a.reported)) if a.reported != null else "–", "atom_access", 14, Look.TEXT_DIM)],
 			"by": [Game.country_name(int(a.country)), str(a.access), float(a.doubt), float(a.doubt), float(a.reported) if a.reported != null else 0.0]})
 	if not rows.is_empty():
 		p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.orgs.access"), "wide": 96.0, "topic": "atom_access"}, {"name": Kit.t("ui.orgs.doubt"), "wide": 110.0, "topic": "atom_doubt"}, {"name": "", "wide": 44.0, "figure": true, "sorts": false}, {"name": Kit.t("ui.orgs.report"), "wide": 128.0, "topic": "atom_access"}], rows, 2))
@@ -324,7 +324,7 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 		p.add(Poster.share(Poster.capital(Kit.t("ui.orgs.isolation")), float(o.me.isolation), Look.fill(Look.RED), "isolation_of/%d" % Game.me()))
 		p.add(Poster.note(Kit.t("ui.orgs.isolation_tip")))
 		if o.me.arrears > 0:
-			p.add(Kit.term(Kit.t("ui.orgs.arrears", {"n": int(o.me.arrears)}), "world_body.un", 15, Look.HOT))
+			p.add(Kit.term(Kit.t("ui.orgs.arrears", {"n": int(o.me.arrears)}), "world_body.un", 15, Look.RED))
 		if Game.can_act():
 			var owes: bool = o.me.withheld or o.me.arrears > 0
 			p.add(Poster.actions([Panels.act("nations.dues", {"step": "pay" if owes else "withhold"}, Kit.t("ui.orgs.pay_dues" if owes else "ui.orgs.hold_dues")), Panels.act("nations.observers", {"step": "invite" if o.me.closed_polls else "refuse"}, Kit.t("ui.orgs.invite_observers" if o.me.closed_polls else "ui.orgs.refuse_observers"))]))
@@ -335,7 +335,7 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 		p.section(str(b.name), topic)
 		p.add(Poster.note(str(b.about)))
 		var words := Kit.t("ui.orgs.members", {"n": int(b.members)})
-		var r := Kit.row([Kit.fixed(Cards.attach(ScaleBar.of([[float(b.members), Book.ink("world")]], maxf(all, float(b.members)), [], 12.0), topic), 170), Kit.wide(Kit.term(words, topic, 15)), Kit.term(Poster.capital(Kit.t("ui.orgs.standing." + state)), topic, 14, Look.GREEN if state == "member" else Look.HOT if state == "suspended" else Look.TEXT_DIM)], 12)
+		var r := Kit.row([Kit.fixed(Cards.attach(ScaleBar.of([[float(b.members), Book.ink("world")]], maxf(all, float(b.members)), [], 12.0), topic), 170), Kit.wide(Kit.term(words, topic, 15)), Kit.term(Poster.capital(Kit.t("ui.orgs.standing." + state)), topic, 14, Look.GREEN if state == "member" else Look.RED if state == "suspended" else Look.TEXT_DIM)], 12)
 		if Game.can_act():
 			var step := "join" if state == "out" else "leave"
 			r.add_child(Panels.act("nations.org", {"body": b.id, "step": step}, Kit.t("ui.orgs." + step)))
@@ -343,7 +343,7 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 		if b.head != null:
 			p.add(Kit.row([Kit.term(Kit.t("ui.orgs.head"), topic, 14, Look.TEXT_DIM), Kit.entity(b.head.id, b.head.name, 15), ForeignPage._who(int(b.head.country), 14)], 10))
 		if not b.suspended.is_empty():
-			p.add(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.suspended"), topic, 14, Look.HOT)), Kit.wide(ForeignPage.names(b.suspended))], 10))
+			p.add(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.suspended"), topic, 14, Look.RED)), Kit.wide(ForeignPage.names(b.suspended))], 10))
 	if o.isolation.is_empty():
 		return
 	p.section(Kit.t("ui.orgs.isolated"))
