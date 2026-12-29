@@ -1,15 +1,16 @@
-use super::{Seat, past, tidy};
+use super::{Seat, past, state::leader, tidy};
 use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
+use ni_nations::{brain, calls, diplomacy::{grounds, kind_id, named}};
 use ni_military::staff::{self, Theatre};
 use ni_people::{attitude::feeling, react};
 use ni_politics::pens;
 
-pub enum Post { Bill(u32), War(u32), Act(PersonId) }
+pub enum Post { Bill(u32), War(u32), Act(PersonId), Offer(u32) }
 pub fn of(field: &str) -> Option<Post> {
     let (what, id) = field.split_once('.')?;
     let id: u32 = id.parse().ok()?;
-    match what { "bill" => Some(Post::Bill(id)), "war" => Some(Post::War(id)), "act" => Some(Post::Act(PersonId(id))), _ => None }
+    match what { "bill" => Some(Post::Bill(id)), "war" => Some(Post::War(id)), "act" => Some(Post::Act(PersonId(id))), "offer" => Some(Post::Offer(id)), _ => None }
 }
 pub fn private(d: &Decision) -> bool { d.kind == MindKind::Person && d.field.starts_with("act.") }
 pub fn title(d: &Decision) -> String { format!("minds.person.{}", d.field.split_once('.').map_or("act", |x| x.0)) }
@@ -21,6 +22,7 @@ pub fn seats(e: &Engine, date: Date, covers: impl Fn(&Country) -> bool) -> Vec<(
     w.countries.iter().filter(|c| c.alive() && c.full() && covers(c)).flat_map(|c| {
         let mut v: Vec<String> = pens::choosing(w, &ctx, c.id, date).into_iter().map(|b| format!("bill.{b}")).collect();
         if date == w.date {
+            if !c.played() { v.extend(w.diplomacy.offers.iter().filter(|o| o.to == c.id).map(|o| format!("offer.{}", o.id))); }
             v.extend(staff::commanded(w, c.id).into_iter().map(|i| format!("war.{i}")));
             v.extend(react::faces(w, c.id).into_iter().filter(|p| w.minds.stand(*p, w.date).is_none() && react::urges(w, &e.data, *p).0.iter().any(|a| a.0 != "support")).take(rules.actors).map(|p| format!("act.{}", p.0)));
         }
@@ -69,6 +71,15 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             if full { front(e, &mut out, &t); }
             Some(out)
         }
+        Post::Offer(id) => {
+            let o = w.diplomacy.offers.iter().find(|o| o.id == id && o.to == seat.country)?;
+            let a = args! {"from" => EntityRef::Country(o.from), "what" => named(&o.what)};
+            let score = brain::appeal(w, &e.ctx(), o.to, o);
+            let mut out = Case::new(leader(w, seat.country)?);
+            for yes in [true, false] { out.add(REPLY, json!({"offer": id, "accept": yes}), if yes { "minds.person.accept" } else { "minds.person.decline" }, a.clone(), yes == (score > 0.0), Value::Null); }
+            if full { proposal(e, &mut out, o, score); }
+            Some(out)
+        }
         Post::Act(p) => {
             if w.people.get(p.i()).is_none_or(|x| x.country != seat.country) { return None; }
             let (can, usual) = react::urges(w, d, p);
@@ -94,6 +105,26 @@ fn front(e: &Engine, out: &mut Case, t: &Theatre) {
         "chance_of_an_attack": round(p.odds), "what_decides_it": p.reasons.iter().filter(|r| r.1.abs() >= 0.05).take(4).map(|r| json!({"why": d.text(lang, r.0), "worth": round(r.1)})).collect::<Vec<_>>(),
         "stance_last_month": d.text(lang, &format!("minds.person.stance.{}", p.now.id())), "stance_in_the_staffs_plan": d.text(lang, &format!("minds.person.stance.{}", p.usual.id())),
     })).collect::<Vec<_>>());
+}
+
+fn proposal(e: &Engine, out: &mut Case, o: &Offer, score: f64) {
+    let (w, d, lang) = (&e.world, &e.data, e.world.settings.lang.as_str());
+    let (me, them) = (o.to, o.from);
+    let (key, a) = calls::what(w, &e.ctx(), o);
+    let name = |c: CountryId| w.name(d, EntityRef::Country(c), lang);
+    let near = ni_nations::power::neighbors(w)[me.i()].contains(&them);
+    out.report["proposal"] = json!({"from": name(them), "what": w.render(d, lang, &format!("call.offer.{key}"), &a), "weekly_amount": if let OfferKind::Contract { weekly, .. } = o.what { Some(weekly.round()) } else { None }, "answer_due_in_months": o.until.months_since(w.date)});
+    out.report["your_relations_with_them"] = json!({
+        "relations": w.diplomacy.score(me, them).round(), "trust_0_to_1": round(w.diplomacy.trust(me, them)), "danger_you_see_in_them": round(w.diplomacy.threat(me, them)),
+        "their_military_strength_against_yours": round(ni_nations::known_strength(w, me, them) / ni_nations::strength(w.country(me)).max(1e-6)), "share_of_your_trade": round(ni_nations::trade_share(w, me, them)),
+        "neighbours": near, "at_war_with_each_other": ni_nations::at_war(w, me, them),
+        "treaties_in_force": w.diplomacy.treaties.iter().filter(|t| t.members.contains(&me) && t.members.contains(&them)).map(|t| t.name.clone().unwrap_or_else(|| d.text(lang, &format!("treaty.{}", kind_id(t.kind))).to_string())).collect::<Vec<_>>(),
+        "wars_they_fight": w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| if x.attackers.contains(&them) { Some(&x.defenders) } else if x.defenders.contains(&them) { Some(&x.attackers) } else { None }).flatten().map(|c| name(*c)).collect::<Vec<_>>(),
+    });
+    out.report["score_of_the_rules"] = json!(round(score));
+    let mut why = grounds(w, &e.ctx(), me, o);
+    why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    out.report["what_moves_the_score"] = json!(why.into_iter().filter(|x| x.1.abs() >= 0.01).map(|x| json!({"why": d.text(lang, x.0), "worth": round(x.1)})).collect::<Vec<_>>());
 }
 
 fn background(e: &Engine, p: PersonId, act: &str) -> Value {
@@ -136,6 +167,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let (report, list) = (tidy(report), json!(list));
     let q = match of(&seat.field)? {
         Post::Bill(_) => prompts::president(lang, &who, &state, &report, &list, limit),
+        Post::Offer(_) => prompts::answer(lang, &who, &state, &report, &list, limit),
         Post::War(_) => prompts::general(lang, &who, &state, &report, &list, rules.person.orders, limit),
         Post::Act(_) => prompts::person(lang, &who, &state, rules.person.stand, &report, &list, limit),
     };
@@ -143,10 +175,15 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
 }
 pub fn rules(e: &Engine, seat: &Seat) -> Vec<Candidate> { case(e, seat, false).map(|x| x.options.into_iter().zip(x.usual).filter(|x| x.1).map(|x| x.0).collect()).unwrap_or_default() }
 pub fn check(e: &Engine, seat: &Seat, o: &Candidate) -> Result<(), String> { if case(e, seat, false).is_some_and(|x| x.options.iter().any(|y| y.action == o.action && y.params == o.params)) { Ok(()) } else { Err("this move is no longer possible".into()) } }
+pub fn carry(e: &mut Engine, seat: &Seat, o: &Candidate, why: &str) -> Result<(), String> {
+    check(e, seat, o)?;
+    if matches!(of(&seat.field), Some(Post::Offer(_))) { super::state::carry(e, seat.country, o, why) } else { Ok(()) }
+}
 pub fn holder(e: &Engine, seat: &Seat) -> Option<PersonId> {
     let w = &e.world;
     match of(&seat.field)? {
         Post::Bill(_) => ni_politics::president(w, seat.country),
+        Post::Offer(_) => leader(w, seat.country),
         Post::War(_) => w.country(seat.country).politics.holder(Office::ArmyChief).filter(|p| w.person(*p).active()),
         Post::Act(p) => w.people.get(p.i()).filter(|x| x.active()).map(|x| x.id),
     }

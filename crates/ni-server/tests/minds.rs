@@ -1122,7 +1122,7 @@ fn a_general_departs_from_the_plan_of_the_staff() {
     let mut orders = 0;
     for _ in 0..4 {
         by_post(&mut e, 0, "sign", &[], None);
-        let f = Fake::new(|a| if a.field.starts_with("war.") { let i = a.moves.iter().position(|m| m.1["posture"] == "withdraw" || m.1["posture"] == "hold").unwrap_or(0); Ok(pick(i)) } else { Ok(pick(0)) });
+        let f = Fake::new(|a| if a.field.starts_with("war.") { let i = a.moves.iter().position(|m| m.1["posture"] == "withdraw" || m.1["posture"] == "hold").unwrap_or(0); Ok(pick(i)) } else { Ok(pick(usize::from(a.field.starts_with("offer.")))) });
         minds::month(&mut e, &f, &[]);
         let given = e.world.minds.orders.clone();
         assert!(given.iter().all(|o| e.world.warfare.sector(o.sector).is_some()));

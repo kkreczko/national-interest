@@ -114,7 +114,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") { 10.0 } else { 0.0 }); }
         "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { war::bill(w, me, t.to) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
-        "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") { 3.0 } else { 0.0 }); }
+        "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") && answers_himself(w, me) { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
             let b = cmd.str("bloc")?;
             if !BLOCS.contains(&b) && !w.diplomacy.founded.iter().any(|f| f.name == b) { return Err("unknown bloc".into()); }
@@ -302,7 +302,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let k = w.diplomacy.offers.iter().position(|o| o.id == id && o.to == me).ok_or("this offer has expired")?;
             let o = w.diplomacy.offers.remove(k);
             let cause = w.cause(Some(me), "cause.reply", args! {"from" => cref(me), "to" => cref(o.from)}, false);
-            if cmd.flag("accept") { accept(w, ctx, &o); done("result.accepted", cause, named(o.from)) } else { refuse(w, &o); done("result.refused_by_us", cause, named(o.from)) }
+            if cmd.flag("accept") { accept(w, ctx, &o); done("result.accepted", cause, named(o.from)) } else { refuse(w, &o); if answers_himself(w, o.from) { turned_down(w, &o, cmd.str("_reason").ok().filter(|s| !s.is_empty()).map(String::from), Some(cause)); } done("result.refused_by_us", cause, named(o.from)) }
         }
         "nations.bloc" => {
             let b = cmd.str("bloc")?.to_string();
@@ -388,9 +388,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
 }
 pub(crate) fn propose(w: &mut World, ctx: &Ctx, me: CountryId, t: CountryId, what: OfferKind, value: impl Fn(&World) -> f64) -> Result<Outcome, String> {
+    if waiting(w, me, t, &what) { return Err("your earlier proposal still waits for an answer".into()); }
     let cause = w.cause(Some(me), "cause.proposal", args! {"from" => cref(me), "to" => cref(t)}, false);
     let a = args! {"country" => cref(t)};
-    if answers_himself(w, t) { offer(w, me, t, what); return Ok(Outcome { args: a, ..Outcome::ok("result.offer_sent", cause) }); }
+    if answers_himself(w, t) || asked(w, t) { offer(w, me, t, what); return Ok(Outcome { args: a, ..Outcome::ok("result.offer_sent", cause) }); }
     let yes = value(w) > 0.0;
     if yes { let until = w.date; accept(w, ctx, &Offer { id: 0, from: me, to: t, what, until }); } else { shift(w, me, t, -1.0, 0.2); }
     Ok(Outcome { args: a, data: json!({"accepted": yes}), ..Outcome::ok(if yes { "result.accepted" } else { "result.refused" }, cause) })

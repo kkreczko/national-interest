@@ -23,6 +23,7 @@ ni-server/lessons
 ni-server/library
 ni-server/links
 ni-server/minds
+ni-server/minds_answers
 ni-server/names
 ni-server/powers
 ni-server/programme

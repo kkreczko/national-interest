@@ -85,6 +85,7 @@ pub const SIGN: &str = "person.sign";
 pub const ORDER: &str = "person.order";
 pub const PLAN: &str = "person.plan";
 pub const ACT: &str = "person.act";
+pub const REPLY: &str = "nations.reply";
 pub const QUIET: &str = "person.quiet";
 pub const BOUGHT: &str = "the government met the terms of the president";
 pub const FOUGHT: &str = "the front changed before the order was carried out";
