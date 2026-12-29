@@ -33,7 +33,7 @@ static func services(p: PanelBase) -> void:
 		p.add(_share("service." + k, Kit.t("service." + k), Kit.t("shell.intel.%s.about" % k), float(s[k]), ink if k != "loyalty" else Look.TEXT))
 	p.section(Kit.t("ui.agencies"))
 	for a in s.agencies:
-		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.HOT)))], 12))
+		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.RED)))], 12))
 	p.section(Kit.t("ui.intel_on"))
 	p.add(Poster.note(Kit.t("shell.intel.known")))
 	var rows: Array = []
@@ -75,7 +75,7 @@ static func _operation(o: Dictionary) -> Control:
 	var c := Kit.col(8)
 	var status := str(o.status).to_lower()
 	var live: bool = status in ["running", "preparing"]
-	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.para(Poster.capital(str(o.text)) + (": " + str(o.title) if o.title != null else ""), 18, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.text(Poster.capital(Kit.t("opstatus." + status)), 15, Look.GREEN if status == "succeeded" else Look.HOT if status == "failed" else Look.TEXT_DIM))], 12))
+	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.para(Poster.capital(str(o.text)) + (": " + str(o.title) if o.title != null else ""), 18, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.text(Poster.capital(Kit.t("opstatus." + status)), 15, Look.GREEN if status == "succeeded" else Look.RED if status == "failed" else Look.TEXT_DIM))], 12))
 	if o.target != null:
 		var id := "op.%d" % int(o.op)
 		c.add_child(Kit.row([Kit.wide(Kit.entity(o.target, o.target_name)), _told(_bar(float(o.progress), Look.TEXT, 220.0), id, Kit.t("shell.intel.progress"), Kit.t("shell.intel.progress.about"), float(o.progress))], 12))
@@ -88,14 +88,14 @@ static func _operation(o: Dictionary) -> Control:
 		var extra := Kit.col(0)
 		extra.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if i.has("suspicion"):
-			extra.add_child(_told(Kit.number(Kit.t("ui.suspicion") + " " + I18n.percent(i.suspicion, 0), Look.HOT if i.suspicion > 0.4 else Look.TEXT, 14), "doubt.%d.%s" % [int(o.op), str(i.id).replace(":", ".")], Poster.capital(Kit.t("ui.suspicion")), Kit.t("shell.intel.doubt.about"), float(i.suspicion)))
+			extra.add_child(_told(Kit.number(Kit.t("ui.suspicion") + " " + I18n.percent(i.suspicion, 0), Look.RED if i.suspicion > 0.4 else Look.TEXT, 14), "doubt.%d.%s" % [int(o.op), str(i.id).replace(":", ".")], Poster.capital(Kit.t("ui.suspicion")), Kit.t("shell.intel.doubt.about"), float(i.suspicion)))
 		elif i.risky:
-			extra.add_child(Cards.skip(Kit.text(Kit.t("ui.risky"), 13, Look.HOT)))
+			extra.add_child(Cards.skip(Kit.text(Kit.t("ui.risky"), 13, Look.RED)))
 		c.add_child(Panels.person_row(i, extra))
 		if i.told != null and str(i.told) != "":
 			c.add_child(Poster.note(Kit.t("ui.told") + ": " + str(i.told)))
 	if o.published != null:
-		c.add_child(Cards.skip(Kit.para(str(o.source.text), 15, Look.HOT)))
+		c.add_child(Cards.skip(Kit.para(str(o.source.text), 15, Look.RED)))
 		for q in o.source.people:
 			var b := Kit.entity(q, "…")
 			Panels.name_later(b, q)
@@ -218,7 +218,7 @@ static func _story(x: Dictionary, abroad: bool) -> Control:
 		bits.append(str(x.basis_name))
 	if x.exposed != null:
 		bits.append(Kit.t("ui.info.exposed"))
-	c.add_child(Cards.skip(Kit.para(", ".join(bits), 14, Look.HOT if x.origin.foreign or x.exposed != null else Look.TEXT_DIM)))
+	c.add_child(Cards.skip(Kit.para(", ".join(bits), 14, Look.RED if x.origin.foreign or x.exposed != null else Look.TEXT_DIM)))
 	var groups: Array = x.groups.duplicate()
 	groups.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.share > b.share)
 	var grid := GridContainer.new()
@@ -266,7 +266,7 @@ static func _tools(p: PanelBase, t: Dictionary) -> void:
 	p.section(Kit.t("ui.info.tools.voice"))
 	_tool(p, "trolls", float(t.trolls))
 	if t.trolls_known != null:
-		p.add(Cards.skip(Kit.para(Kit.t("ui.info.trolls_known"), 15, Look.HOT)))
+		p.add(Cards.skip(Kit.para(Kit.t("ui.info.trolls_known"), 15, Look.RED)))
 	p.add(Poster.actions([Panels.act("people.info_campaign"), Panels.act("people.info_outlet"), Panels.act("people.info_trolls"), Panels.act("people.disinformation")]))
 	p.section(Kit.t("ui.info.tools.grip"))
 	_tool(p, "block", float(t.block), true)
@@ -297,7 +297,7 @@ static func _campaigns(p: PanelBase, list: Array) -> void:
 		where.append(Cards.skip(Kit.text("%s, %s" % [x.mode_name, (Kit.t("ui.info.until") + " " + I18n.date(int(x.until))) if x.live else Kit.t("ui.info.over")], 14, Look.TEXT_DIM)))
 		c.add_child(Kit.row(where, 12))
 		if x.exposed != null:
-			c.add_child(Cards.skip(Kit.text(Poster.capital(Kit.t("ui.info.exposed")) + ": " + I18n.date(int(x.exposed)), 14, Look.HOT)))
+			c.add_child(Cards.skip(Kit.text(Poster.capital(Kit.t("ui.info.exposed")) + ": " + I18n.date(int(x.exposed)), 14, Look.RED)))
 		elif x.live and float(x.risk) > 0.0:
 			c.add_child(_share("risk.%d" % int(x.id), Kit.t("ui.info.risk"), Kit.t("shell.intel.risk.about"), float(x.risk), Look.fill(Look.RED)))
 		c.add_child(Kit.line())
