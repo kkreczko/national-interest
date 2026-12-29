@@ -16,7 +16,7 @@
 	"brow": {
 		"like": {"mena": "euro", "africa": "euro", "sasia": "euro", "latin": "euro", "seasia": "easia"},
 		"spread": {"lift": 1.4, "arch": 0.8},
-		"level": [0.1, 1.4],
+		"level": [0.1, 0.7],
 		"tail": [2.2, 3.5],
 		"groups": {
 			"euro": {"pupil": [9.48, 10.93], "outer": [11.91, 14.23], "end": [15.92, 18.53]},

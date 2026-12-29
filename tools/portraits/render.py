@@ -533,24 +533,26 @@ def under_jacket(p):
     return p - away * (0.055 * soft(np.abs(p[:, 0]), 0.30, 0.55))[:, None] - np.array([0.0, 0.05, 0.0]) * soft(np.abs(p[:, 0]), 0.45, 0.8)[:, None]
 
 
-def round_neck(v, gap=0.025):
-    faces = [f for f, g in zip(human.base()[2], human.base()[4]) if g == "body"]
-    tree = BVHTree.FromPolygons(v.tolist(), faces)
-
+def clear_of(tree, low, gap, deep=0.3):
     def out(p):
         p = p.copy()
-        for i in np.nonzero(p[:, 1] > 5.4)[0]:
+        for i in np.nonzero(p[:, 1] > low)[0]:
             co, n, _, _ = tree.find_nearest(Vector(p[i]))
-            if co is not None and -0.3 < (Vector(p[i]) - co) @ n < gap:
+            if co is not None and -deep < (Vector(p[i]) - co) @ n < gap:
                 p[i] = co + n * gap
         return p
 
     return out
 
 
+def round_neck(v):
+    faces = [f for f, g in zip(human.base()[2], human.base()[4]) if g == "body"]
+    return clear_of(BVHTree.FromPolygons(v.tolist(), faces), 5.4, 0.025)
+
+
 def dressed(spec, v, keep, real):
     worn = [{"name": name, "tint": spec.get("cloth"), "dye": spec.get("dye")} for name in spec["clothes"]]
-    if real and spec["male"] < 0.5:
+    if spec["male"] < 0.5:
         r = random.Random("wear " + spec["id"][:-2])
         w = LOOK["real"]["wear"]
         look = r.choice(w["women"])
@@ -559,7 +561,7 @@ def dressed(spec, v, keep, real):
             worn.append({"name": look["jacket"], "only": look["shirt"]})
         if "top" in look:
             worn.append({"name": look["top"], "tint": tuple(r.choice(w["colours"])), "under": "jacket" in look})
-    if real and spec["male"] > 0.5 and spec.get("extra") != "cap" and spec["clothes"][0] in LOOK["real"]["wear"]["suits"]:
+    if spec["male"] > 0.5 and spec.get("extra") != "cap" and spec["clothes"][0] in LOOK["real"]["wear"]["suits"]:
         r = random.Random("wear " + spec["id"][:-2])
         w = LOOK["real"]["wear"]
         look = r.choice(w["men"])
@@ -567,9 +569,9 @@ def dressed(spec, v, keep, real):
         worn = [{"name": look["suit"], "without": tie, "dye": spec["dye"]}]
         if not plain:
             worn.append({"name": look["suit"], "only": tie, "tint": tuple(r.choice(w["ties"]))})
-    rest, around = human.base()[0], round_neck(v) if real else None
+    rest, around = human.base()[0], round_neck(v)
     for x in worn:
-        o, f = fitted("clothes", x["name"], v, "cloth", x.get("tint"), 0.85, relief=0.2, range_=(0.0, 1.0, 0.35, 1.25) if real and x.get("tint") else (0.0, 0.55, 0.35, 1.9), thread=real, without=x.get("without", ()), only=x.get("only", ()), turned=under_jacket if x.get("under") else around)
+        o, f = fitted("clothes", x["name"], v, "cloth", x.get("tint"), 0.85, relief=0.2, range_=(0.0, 1.0, 0.35, 1.25) if x.get("tint") else (0.0, 0.55, 0.35, 1.9), thread=real, without=x.get("without", ()), only=x.get("only", ()), turned=under_jacket if x.get("under") else around)
         if x.get("dye"):
             hue, sat, val = x["dye"]
             recolor(o.data.materials[0], hue, min(sat, 0.28), val)
@@ -881,7 +883,8 @@ def whiskers(style, b):
     lips = np.exp(-np.minimum((x / 0.27) ** 4 + ((y - 6.60) / 0.118) ** 4, 60))
     lip = np.exp(-np.minimum((x / 0.32) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
     if REAL:
-        jaw, lip = jaw * neckline(x, y, z), moustache(b)
+        jaw, lip = jaw * neckline(x, y, z), moustache(b if style == "moustache" else b - np.array([0.0, 0.010, 0.0]) * soft(x, 0.0, 0.05)[:, None])
+        lips = np.exp(-np.minimum((x / 0.30) ** 4 + ((y - 6.60) / 0.125) ** 4, 60))
     if style == "moustache":
         w = lip
     elif style == "goatee":
@@ -1212,7 +1215,7 @@ def heads_of_hair(spec, skin, v, real, r):
         strands(skin, density, combed(style, spec["part"], tight, real), int((110000 if tight else 80000) * many), hair_material(color, ash, real), 0.0024 * thin, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0, 0.0 if style == "buzz" or not real else 0.55, stray=0.015 if real else 0.0)
     elif spec["hair"]:
         if not real:
-            fitted("hair", spec["hair"], v, "hair", tuple(color), 0.45, True, 1, 0.3)
+            fitted("hair", c["long"]["instead"].get(spec["hair"], spec["hair"]), bones.eased(spec, v), "hair", tuple(color), 0.45, True, 1, 0.3, turned=clear_of(skin.tree, 7.0, 0.08, 0.7))
         else:
             long_hair(spec, skin, v, color, ash)
     if spec["beard"]:
@@ -1230,7 +1233,7 @@ def heads_of_hair(spec, skin, v, real, r):
         if spec["hair_color"] in ("grey", "white"):
             base = (0.10, 0.09, 0.082) if not woman else (0.07, 0.050, 0.040)
         old = max(spec["age"] - 45, 0) / 26
-        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1500 if woman else 1350, hair_material(tuple(k * (1.6 if woman else 1.35) for k in base), 0.0 if woman else 0.30 * old, True), 0.0016 if woman else 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
+        strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1500 if woman else 1350, hair_material(tuple(max(k * 1.6, low) if woman else k * 1.35 for k, low in zip(base, (0.0, 0.0, 0.0) if tight else (0.050, 0.034, 0.026))), 0.0 if woman else 0.30 * old, True), 0.0016 if woman else 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
         down = lambda q: (0.25 + flesh.zones(q)["cheek"]) * soft(q[:, 1], 5.9, 6.2) * soft(q[:, 2], -0.2, 0.2) * soft(-q[:, 1], -8.0, -7.8)
         strands(skin, down, lambda q, n: (np.stack([np.sign(q[:, 0]) * 0.5, -np.ones(len(q)), -0.3 * np.ones(len(q))], 1), np.full(len(q), 0.017), np.full(len(q), 0.45)), 16000, hair_material((0.30, 0.22, 0.17) if not tight else (0.06, 0.04, 0.03), 0.0, True), 0.0003, spec["seed"] + 3, 0.004, guides=900)
 
@@ -1313,7 +1316,7 @@ def relaxed(v, goal, gaze):
     body = [(f, u) for f, u, g in zip(faces, uvs, groups) if g == "body"]
     whole = np.arange(len(v)) < bones.BODY
     more, near = [{"lid": 0.0, "under": 0.0} for _ in range(2)], None
-    for turn in range(4):
+    for turn in range(9):
         out = bones.lidded(v, goal, gaze, more)
         skin = Skin(out, [b[0] for b in body], [b[1] for b in body], whole & (np.abs(human.base()[0][:, 0]) < 0.9) & (human.base()[0][:, 1] > 6.6), 3)
         seen = []
@@ -1323,10 +1326,13 @@ def relaxed(v, goal, gaze):
             high, low = (float(np.interp(x, *line[np.argsort(line[:, 0])][:, :2].T)) for line in (rim["up"], rim["low"]))
             seen.append((100 * (high - y), 100 * (y - low)))
             for k, got in zip(("lid", "under"), seen[-1]):
-                more[side][k] += goal[k] - got
-        if max(abs(goal[k] - got) for s in seen for k, got in zip(("lid", "under"), s)) < 0.12:
+                more[side][k] += (goal[k] - got) * (0.6 if turn else 0.8)
+        off = max(abs(goal[k] - got) for s in seen for k, got in zip(("lid", "under"), s))
+        if near is None or off < near[0]:
+            near = off, out, seen
+        if off < 0.12:
             break
-    return out, [[round(float(100 * LOOK["real"]["iris"] - k), 2) for k in s] for s in seen]
+    return near[1], [[round(float(100 * LOOK["real"]["iris"] - k), 2) for k in s] for s in near[2]]
 
 
 def portrait(spec, path, name, size):
@@ -1337,8 +1343,8 @@ def portrait(spec, path, name, size):
     spec = human.directed(spec, LOOK)
     r = random.Random("skin " + spec["id"])
     look = LOOK["face"]
-    v = human.person(spec, {**look, **LOOK["real"]["face"]} if real else look)
-    LINE = bones.hairline(spec, v) - 0.03 if real else 7.88
+    v = human.person(spec, {**look, **LOOK["real"]["face"]})
+    LINE = bones.hairline(spec, v) - (0.03 if real else 0.0)
     POSE = human.Pose(v, spec["turn"], spec["nod"], spec["roll"])
     c = {**LOOK["camera"], **(LOOK["real"]["camera"] if real else {})}
     c["drop"] -= c["hats"].get(spec.get("extra"), 0.0)

@@ -159,6 +159,7 @@ def tints(q, spec, fair, shadow, seed):
     crease = noise(q * np.array([62.0, 7.0, 7.0]), seed + 35)
     lips = vermilion(q) * (0.92 + 0.30 * fleck + 0.42 * crease + 0.30 * soft(q[:, 1], 6.60, 6.63))
     c *= 1 - lips[:, None] * (np.array([0.09, 0.27, 0.22]) if woman else np.array([0.08, 0.15, 0.12])) * (0.55 + 0.45 * fair) * (1 - 0.35 * age)
+    c *= 1 - vermilion(q)[:, None] * np.array([0.34, 0.36, 0.30]) * (0.9 if fair < 0.3 else 0.0)
     face = np.nonzero((q[:, 1] > 6.1) & (q[:, 1] < 8.3) & (q[:, 2] > 0.3) & (z["lid"] < 0.2) & (z["nose"] < 0.1) & (vermilion(q) < 0.05))[0]
     marks = [(r.uniform(0.010, 0.030), np.array([0.16, 0.24, 0.28]) * r.uniform(0.5, 1.1), 0.55) for _ in range(int(26 * age * age))]
     marks += [(r.uniform(0.006, 0.011), np.array([0.45, 0.55, 0.55]) * (0.6 if woman else 1.0) * r.uniform(0.6, 1.1), 0.25) for _ in range(r.integers(2, 6))]
