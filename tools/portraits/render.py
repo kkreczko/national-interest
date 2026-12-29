@@ -239,13 +239,16 @@ def peaked_cap(v, color, band):
     lathe((0, at[1] + 0.40 * c + front * k + 0.04, at[2] + front * c - 0.02), (0.085, 0.03), [(0.0, -0.11), (0.6, -0.10), (1.0, 0.0), (0.6, 0.10), (0.0, 0.11)], gold, 0.0, 24)
 
 
+HAT_LOW = {"kufi": 0.62, "cap": 0.76, "turban": 0.94}
+
+
 def dome(v, color, height, low=0.62, wide=1.09, rough=0.9):
     at, r = brim(v, low)
     lathe(at, (r[0] * wide, r[1] * (wide - 0.02)), [(0.99, 0.0), (1.01, 0.03), (1.0, height * 0.6), (0.93, height * 0.85), (0.70, height), (0.0, height + 0.05)], plain("dome", color, rough, weave=50.0), -0.14)
 
 
-def turban(v, color, real=False):
-    at, r = brim(v, HAT_LOW["turban"])
+def turban(v, color, real=False, low=HAT_LOW["turban"]):
+    at, r = brim(v, low)
     m = plain("turban", color, 0.95, weave=40.0)
     if real:
         return wound(at, r, m)
@@ -509,7 +512,7 @@ def pieces(count, faces):
     return np.array([top(i) for i in range(count)])
 
 
-def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), turned=None, thread=False, lens=0.0, without=(), only=()):
+def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, relief=0.0, range_=(0.0, 0.55, 0.35, 1.9), turned=None, thread=False, lens=0.0, without=(), only=(), drop=None):
     d = os.path.join(human.PACKS, group, name)
     files = [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")]
     f = fit_of(os.path.join(d, files[0]))
@@ -523,6 +526,8 @@ def fitted(group, name, v, kind, tint=None, rough=0.7, alpha=None, smooth=1, rel
     if without or only:
         part = pieces(len(ov), faces)
         keep = np.isin(part, part[list(only)]) if only else ~np.isin(part, part[list(without)])
+    if drop:
+        keep = ~drop(p)
     o, _ = build(name, turned(p) if turned else p, faces, vt, uvs, m, keep, smooth=smooth)
     return o, f
 
@@ -1195,7 +1200,85 @@ def skin_file(name):
     return os.path.join(d, ([x for x in every if "diffuse" in x.lower()] or every)[0])
 
 
-HAT_LOW = {"kufi": 0.62, "cap": 0.76, "turban": 0.94}
+LOBE = 12206
+TIED = ("back", "knot", "rows", "natural")
+
+
+def brushed(q, seed, low=1.0):
+    x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+    y = y + 0.014 * (flesh.noise(q * 5.0, seed) + 0.8 * flesh.noise(q * 26.0, seed + 1))
+    line = LINE - 0.08 * low + 0.02 * soft(x, 0.05, 0.25) - 0.62 * soft(x, 0.20, 0.76)
+    top = soft(y, line - 0.13, line + 0.30) ** 3.2
+    side = soft(-z, -0.50, -0.20) * soft(y, 6.78 + 0.28 * soft(z, -0.2, 0.3), 7.14 + 0.28 * soft(z, -0.2, 0.3))
+    w = np.where(z > 0.35, top * soft(y, 7.25, 7.5), np.maximum(side, top * soft(y, 7.4, 7.6)))
+    return np.where((x > 0.70) & (y < 7.62) & (y > 6.95) & (z > -0.05) & (z < 0.55), 0, w)
+
+
+def tied(spec, skin, color, ash, real, tight, r):
+    style, seed, part = spec["hair"], spec["seed"], spec["part"]
+    c = LOOK["real"]
+    m = hair_material(color, ash, real)
+    thin, many = (c["strand"], c["many"]) if real else (1.0, 1.0)
+    rough = c["ragged"] * 0.6 if real else 0.0
+    end = np.array([0.0, 8.40, -0.42] if style == "knot" else [0.0, 7.45, -0.95])
+    turn = lambda q: np.arctan2(q[:, 0] + 0.05 * part, q[:, 1] - 7.35)
+    ridge = lambda q: 0.5 + 0.5 * np.cos(turn(q) * math.tau / 0.185)
+
+    def density(q):
+        w = brushed(q, seed, 0.0 if style == "natural" else 1.0)
+        return w * (0.03 + 0.97 * soft(ridge(q), 0.18, 0.55)) if style == "rows" else w
+
+    def flow(q, n):
+        one = np.ones(len(q))
+        up = soft(q[:, 1], 7.5, 8.0)
+        if style == "natural":
+            return np.stack([q[:, 0] * 0.8, 0.5 * one, q[:, 2] * 0.4], 1), 0.15 + 0.11 * up, 0.80 * one
+        go = end - q
+        if style == "rows":
+            go = np.stack([0 * one, -0.25 * one, -one], 1) + 0.4 * growth.unit(go)
+            return go, 0.34 * one, 0.02 + 0.13 * ridge(q)
+        return go, np.clip(np.linalg.norm(go, axis=1) * 1.05, 0.1, 0.80), 0.035 * one
+
+    count, spread, curl, clump = {"natural": (150000, 0.012, 0.030, 0.0), "rows": (120000, 0.004, 0.006, 0.0)}.get(style, (150000, 0.006, 0.0, 0.18))
+    strands(skin, density, flow, int(count * many), m, 0.0022 * thin, seed, spread, curl if tight else 0.0, clump, stray=0.015 if real else 0.0)
+    if real and style != "natural":
+        fine = lambda q: brushed(q + np.array([0.0, 0.03, 0.0]), seed + 3) ** 0.5 * (1 - soft(brushed(q, seed), 0.35, 0.80)) * soft(q[:, 2], 0.25, 0.45)
+        strands(skin, fine, lambda q, n: (flow(q, n)[0], np.full(len(q), 0.30), np.full(len(q), 0.05)), 4500 if style != "rows" else 2500, m, 0.0011 * thin, seed + 8, 0.010, 0.012 if tight else 0.0, stray=0.05)
+    if style == "knot":
+        bun(skin, end, 0.33 if real else 0.36, color, m, 0.0022 * thin, np.random.default_rng(seed + 6), 0.80 if real else 1.15)
+
+
+def studs(v, seed, real):
+    pick = np.random.default_rng(seed + 9)
+    if pick.random() > 0.75 and real:
+        return
+    m = plain("stud", *(((0.70, 0.64, 0.56), 0.22) if pick.random() < 0.5 and real else ((0.75, 0.55, 0.22), 0.30, 1.0)))
+    size = pick.uniform(0.020, 0.030) if real else 0.058
+    a, b = np.meshgrid(np.linspace(0, math.pi, 14), np.linspace(0, math.tau, 20, endpoint=False), indexing="ij")
+    ball = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1)
+    for side, i in ((1, LOBE), (-1, bones.other(LOBE))):
+        lattice(v[i] + size * (ball + np.array([0.5 * side, -0.1, 0.6])), True, m, "stud")
+
+
+def bun(skin, at, size, color, m, radius, r, high):
+    near = np.argsort(np.linalg.norm(skin.q - at, axis=1))[:40]
+    axis = growth.unit(skin.n[near].mean(0, keepdims=True) + np.array([[0.0, 0.9, 0.0]]))[0]
+    c = skin.p[near].mean(0) + axis * size * high
+    side = growth.unit(np.cross(axis, [1.0, 0.0, 0.0])[None])[0]
+    other = np.cross(axis, side)
+    a, b = np.meshgrid(np.linspace(0, math.pi, 24), np.linspace(0, math.tau, 40, endpoint=False), indexing="ij")
+    ball = c + 0.93 * size * (np.sin(a)[..., None] * (np.cos(b)[..., None] * side + np.sin(b)[..., None] * other) + 0.78 * np.cos(a)[..., None] * axis)
+    lattice(ball, True, plain_hair(tuple(0.35 * k for k in color)), "bun")
+    n, steps = 26000, 9
+    low, start = r.uniform(0.12, 0.97, n) * math.pi / 2 * 1.35, r.uniform(0, math.tau, n)
+    t = np.linspace(0, 1, steps)
+    coil = np.round(low / 0.33)
+    b = start[:, None] + t[None] * r.uniform(0.7, 1.3, n)[:, None]
+    a = low[:, None] + 0.10 * np.sin(b * 2 + coil[:, None] * 2.1) + 0.12 * t[None]
+    puff = size * (1.0 + 0.05 * np.cos((a / 0.33) * math.tau) + r.normal(0, 0.012, n)[:, None])
+    fibres(c + puff[..., None] * (np.sin(a)[..., None] * (np.cos(b)[..., None] * side + np.sin(b)[..., None] * other) + 0.78 * np.cos(a)[..., None] * axis), radius, m, 0.5)
+
+
 
 
 def heads_of_hair(spec, skin, v, real, r):
@@ -1206,18 +1289,20 @@ def heads_of_hair(spec, skin, v, real, r):
     woman = spec["male"] < 0.5
     thin = c["strand"] if real else 1.0
     many = c["many"] if real else 1.0
-    cap = LOOK_TOP - HAT_LOW[spec["extra"]] if spec.get("extra") in HAT_LOW else None
+    cap = LOOK_TOP - (c["wrap"] if woman and spec["extra"] == "turban" else HAT_LOW[spec["extra"]]) if spec.get("extra") in HAT_LOW else None
 
     def under(w, q):
         return w if cap is None else w * soft(-(q[:, 1] - 0.10 * q[:, 2]), -cap, -cap + 0.12)
 
-    if spec["hair"] in ("short", "receding", "ring", "crown", "buzz"):
+    if spec["hair"] in TIED:
+        tied(spec, skin, color, ash, real, tight, r)
+    elif spec["hair"] in ("short", "receding", "ring", "crown", "buzz"):
         style, cut = spec["hair"], "short" if spec["hair"] == "buzz" else spec["hair"]
         density = lambda q: under(scalp(cut, q, c["ragged"] if real else 0.0, spec["seed"], real and not woman), q)
         strands(skin, density, combed(style, spec["part"], tight, real), int((110000 if tight else 80000) * many), hair_material(color, ash, real), 0.0024 * thin, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0, 0.0 if style == "buzz" or not real else 0.55, stray=0.015 if real else 0.0)
     elif spec["hair"]:
         if not real:
-            fitted("hair", worn_hair(spec), bones.eased(spec, v), "hair", tuple(color), 0.45, True, 1, 0.3, turned=clear_of(skin.tree, 7.0, 0.08, 0.7))
+            fitted("hair", spec["hair"], bones.eased(spec, v), "hair", tuple(color), 0.45, True, 1, 0.3, turned=clear_of(skin.tree, 7.0, 0.08, 0.7), drop=over_eyes(spec, bones.eased(spec, v)))
         else:
             long_hair(spec, skin, v, color, ash)
     if spec["beard"]:
@@ -1266,28 +1351,70 @@ def settled(skin, p, snug, rim):
     return out
 
 
-def worn_hair(spec):
-    c = LOOK["real"]["long"]
-    return {**c["instead"], **(c["women"] if spec["male"] < 0.5 else {})}.get(spec["hair"], spec["hair"])
+def waved(pts, size, seed):
+    q = pts.reshape(-1, 3)
+    phase = q[:, 1] * math.tau / 0.46 + 5.0 * flesh.noise(q * np.array([1.6, 0.35, 1.6]), seed + 21)
+    out = growth.unit(np.stack([q[:, 0], 0 * q[:, 0], q[:, 2] - np.median(q[:, 2])], 1) + 1e-6)
+    along = np.stack([out[:, 2], 0 * q[:, 0], -out[:, 0]], 1)
+    top = q[:, 1].max()
+    grown = size * soft(top - q[:, 1], 0.40, 1.0)
+    return (grown[:, None] * (along * np.sin(phase)[:, None] + out * (0.6 + 0.6 * np.cos(phase))[:, None])).reshape(pts.shape)
+
+
+def over_eyes(spec, v):
+    low = LOOK["real"]["long"]["fringe"].get(spec["hair"])
+    if low is None:
+        return None
+    brow = v[bones.MARKS["outer"], 1] + low
+    deep = v[bones.MARKS["outer"], 2] - 0.05
+    return lambda p: (p[:, 1] < brow) & (p[:, 2] > deep) & (np.abs(p[:, 0]) < 0.62)
+
+
+def thinned(pts, v, r, short, sparse):
+    brow = v[bones.MARKS["outer"], 1] + 0.30
+    root = v[:13380, 1].max() - 0.62
+    front = soft(pts[..., 2], v[bones.MARKS["outer"], 2] - 0.10, v[bones.MARKS["outer"], 2] + 0.10) * soft(-np.abs(pts[..., 0]), -0.66, -0.46)
+    out = pts.copy()
+    cut = short * r.uniform(0.75, 1.25, len(pts))[:, None] + 0.05 * flesh.noise(np.stack([pts[:, -1, 0] * 5.0, 0 * pts[:, -1, 0], 0 * pts[:, -1, 0]], 1), 5)[:, None]
+    low = np.clip(root - pts[..., 1], 0, None)
+    out[..., 1] += low * cut * front
+    lost = (front[:, -1] > 0.5) & (out[:, -1, 1] < brow + 0.30) & (r.random(len(pts)) < sparse)
+    return out[~lost]
+
+
+def thin_end(piece, v, drop):
+    low = LOOK["real"]["long"]["bare"].get(piece)
+    if piece in LOOK["real"]["long"]["thinned"]:
+        outer = v[bones.MARKS["outer"]]
+        return lambda p: (p[:, 1] < outer[1] + 0.62) & (p[:, 2] > outer[2] - 0.05) & (np.abs(p[:, 0]) < 0.66)
+    return drop if low is None else lambda p: (p[:, 1] < v[bones.MARKS["menton"], 1] + low) | (drop(p) if drop else False)
 
 
 def long_hair(spec, skin, v, color, ash):
     v = bones.eased(spec, v)
-    piece = worn_hair(spec)
+    piece = spec["hair"]
     d = os.path.join(human.PACKS, "hair", piece)
     f = fit_of(os.path.join(d, [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")][0]))
     ov, vt, faces, uvs, _ = f.mesh()
     snug = lambda p: settled(skin, p, LOOK["real"]["long"]["closer"].get(piece, LOOK["real"]["long"]["snug"]), LOOK["real"]["long"]["rim"])
     p = snug(f.place(v)[: len(ov)])
-    sheet = growth.Sheet(p, faces, [vt[u] for u in uvs], f.look()["texture"])
+    drop = over_eyes(spec, v)
+    gone = drop(p) if drop else np.zeros(len(p), bool)
+    some = [i for i, a in enumerate(faces) if not gone[list(a)].any()]
+    sheet = growth.Sheet(p, [faces[i] for i in some], [vt[uvs[i]] for i in some], f.look()["texture"])
     r = np.random.default_rng(spec["seed"])
     c = LOOK["real"]["long"]
     man = spec["male"] > 0.5
     if not man:
-        fitted("hair", piece, v, "hair", tuple(k * (0.62 if spec["hair_color"] in ("grey", "white", "blond", "light") else 0.30) for k in color), 0.7, True, 1, 0.3, turned=snug)
+        fitted("hair", piece, v, "hair", tuple(k * (0.62 if spec["hair_color"] in ("grey", "white", "blond", "light") else 0.30) for k in color), 0.7, True, 1, 0.3, turned=snug, drop=thin_end(piece, v, drop))
     m = hair_material(color, ash, True)
     pts, t = growth.over_sheet(sheet, r, c["count"], c["length"], lift=c["lift"], wild=c["wild"], loose=c["loose"], lock=c["lock"])
-    fibres(growth.kept(sheet, pts, r, c["loose"]), c["radius"], m, 0.6)
+    pts = growth.kept(sheet, pts, r, c["loose"])
+    if spec.get("wave"):
+        pts = pts + waved(pts, spec["wave"], spec["seed"])
+    if piece in c["thinned"]:
+        pts = thinned(pts, v, r, *c["thinned"][piece])
+    fibres(pts, c["radius"], m, 0.6)
     strands(skin, lambda q: scalp("short", q, LOOK["real"]["ragged"], spec["seed"], man) * (man | (q[:, 1] < 8.36)), combed("receding" if man else "buzz", spec["part"], man, True), 90000 if man else 60000, m, c["radius"], spec["seed"] + 4, 0.010)
     if not man:
         rooted(spec, skin, sheet, color, ash, c)
@@ -1379,6 +1506,8 @@ def portrait(spec, path, name, size):
         skin.p = skin.p + skin.n * (flesh.furrows(skin.q, spec["age"], woman, seed) * LOOK["real"]["furrow"] + flesh.lumps(skin.q, spec["age"], seed) * (0.55 if woman else 1.0))[:, None]
         skin.settle()
         shadow = np.zeros(len(skin.q))
+        if woman and spec["hair"] in TIED:
+            shadow = brushed(skin.q - np.array([0.0, 0.05, 0.0]), spec["seed"]) * (0.40 if spec["hair"] == "rows" else 0.7)
         if not woman:
             shadow = whiskers("full", skin.q) * (0.75 if spec["beard"] else r.uniform(0.35, 0.75)) * (0.22 if spec["hair_color"] in ("white", "grey", "blond") else 1.0) * (0.6 if spec["race"].get("asian", 0) > 0.9 else 1.0)
             if spec["hair"]:
@@ -1401,14 +1530,18 @@ def portrait(spec, path, name, size):
         recolor(e.data.materials[0], *LOOK["iris"][spec["eyes"]])
         e.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["IOR"].default_value = 2.0
     if spec["glasses"]:
-        fitted("clothes", spec["glasses"], v, "glass", r.choice(LOOK["real"]["frames"]) if real else None, 0.3, True, 0, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0)
+        loose = real and spec["male"] < 0.5 and spec["hair"] and spec["hair"] not in TIED and spec["hair"] not in LOOK["real"]["ears"]
+        hinge = v[bones.MARKS["outer"], 2] + 0.09
+        fitted("clothes", spec["glasses"], v, "glass", r.choice(LOOK["real"]["frames"]) if real else None, 0.3, True, 0, drop=(lambda p: (p[:, 2] < hinge) & (np.abs(p[:, 0]) > 0.5)) if loose else None, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0)
     extra = spec.get("extra")
+    if spec["male"] < 0.5 and extra != "scarf":
+        studs(v, spec["seed"], real)
     if extra == "cap":
         peaked_cap(v, spec["cap"], spec["band"])
     elif extra == "clerical":
         collar(v)
     elif extra == "turban":
-        turban(v, spec["cap"], real)
+        turban(v, spec["cap"], real, LOOK["real"]["wrap"] if spec["male"] < 0.5 else HAT_LOW["turban"])
     elif extra == "kufi":
         dome(v, spec["cap"], 0.64)
     elif extra in ("scarf", "ghutra"):

@@ -154,7 +154,7 @@ class Parts:
         self.hair = closed(closed(r["hair"], 4.5 * k, 3000 * k * k, 0.70 if self.about["beard"] == "stubble" else 0.40), 7 * k, 3000 * k * k)
         self.fuzz = closed((cover > 0.10).astype(np.float32), 8 * k, 4000 * k * k)
         self.cloth = closed(r["cloth"], 3 * k, 900 * k * k)
-        self.hat = closed(np.clip(r["hat"] + r["gold"], 0, 1), 3 * k, 900 * k * k)
+        self.hat = closed(np.clip(r["hat"] + r["gold"] * (self.about["male"] > 0.5), 0, 1), 3 * k, 900 * k * k)
         self.gold = blur(r["gold"], 1.2 * k)
         self.glass = blur(r["glass"], 0.9 * k)
         self.brow = closed(np.clip(r["brow"] * 1.2, 0, 1), 2.4 * k, 160 * k * k, 0.42)
@@ -281,7 +281,8 @@ def sign(path, size):
     lay(shirt, c["cloth"][1], 5)
     hue = float(rgb(LOOK["hair"][p.about["hair_color"]]) @ LUMA)
     lay(p.hair, float(np.interp(hue, c["hair"][0], c["hair"][1])), 5)
-    hat = np.clip(p.raw["hat"] + p.raw["gold"], 0, 1)
+    woman = p.about["male"] < 0.5
+    hat = np.clip(p.raw["hat"] + p.raw["gold"] * (not woman), 0, 1)
     shell = float(np.median(srgb(sun[p.raw["hat"] > 0.95]))) if (p.raw["hat"] > 0.95).sum() > 100 else 0.0
     shade = float(np.interp(shell, c["hat"][0], c["hat"][1]))
     ground, clear = c["ramp"][2], c["apart"]
@@ -290,8 +291,11 @@ def sign(path, size):
         apart = within(srgb(sun), (hat > 0.9).astype(np.float32), 3 * k)
         if p.about["extra"] in ("cap", "ghutra"):
             lay((apart < shell * 0.62) * hat, c["hat"][1][0] * 0.4, 3)
-        lay(p.raw["gold"], 1.0, 2)
+        if not woman:
+            lay(p.raw["gold"], 1.0, 2)
     out = over(out, tone(ground), np.clip(seam, 0, 1))
+    if woman:
+        out = over(out, tone(0.0), edge(blur(p.raw["gold"], 2 * k)))
     lens = p.d["lips"][..., 2]
     if p.about["glasses"] and (lens > 0.5).any():
         rims = closed((lens > 0.5).astype(np.float32), 5 * k, 1500 * k * k)

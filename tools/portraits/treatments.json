@@ -27,11 +27,11 @@
 	"real": {
 		"face": {"uneven": 0.22, "lopsided": 0.35, "mood": 1.0, "scans": {"loose": 0.75, "even": 0.75, "soft": 0.9, "kin": 0.6, "aged": 0.6, "stout": [0.6, 0.1], "neck": [1.0, 0.92]},
 			"moods": {"calm": {"mouth-corner-puller": 0.16}, "warm": {"mouth-corner-puller": 0.42, "eyebrows-{}-up": 0.06}, "firm": {"mouth-corner-puller": 0.08}, "open": {"mouth-corner-puller": 0.28, "eyebrows-{}-up": 0.10}, "worn": {"mouth-corner-puller": 0.05}}},
-		"relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
+		"wrap": 0.80, "ears": ["short01", "short02", "short04", "afro01", "culturalibre_hair_05", "buzz"], "relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
 		"iris": 0.0585, "dark": [0.52, 0.75, 0.46],
 		"camera": {"stop": 0.5},
 		"frames": [[0.012, 0.012, 0.014], [0.05, 0.025, 0.014], [0.16, 0.165, 0.17]],
-		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "closer": {"cortu_strawberry_cloud_hair": 0.62}, "rim": 0.85, "fine": 16000, "women": {"bob02": "toigo_inverted_bob", "elvs_reverse_french_braid_bun": "toigo_blunt_bob", "culturalibre_hair_02": "long01"}, "instead": {"toigo_curled_under_bob_with_bangs": "toigo_curled_under_bob", "ponytail01": "culturalibre_hair_01", "rehmanpolanski_hair_bun_brown": "toigo_curled_under_bob", "littleright_bobcut_hair": "toigo_inverted_bob"}},
+		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "closer": {"cortu_strawberry_cloud_hair": 0.62}, "rim": 0.85, "fine": 16000, "fringe": {"culturalibre_hair_05": 0.36}, "bare": {"faydaen_hair_1": 0.30}, "thinned": {"toigo_blunt_bob_with_bangs": [0.22, 0.45]}},
 		"wear": {
 			"suits": ["toigo_male_suit_3", "toigo_male_suit_tie_and_jacket", "toigo_male_double-breasted_suit", "male_elegantsuit01", "male_casualsuit01"],
 			"men": [
