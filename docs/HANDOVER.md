@@ -4,6 +4,58 @@ Work on the first machine stopped on 27.12.2026. Nothing of the assistant's work
 
 **To resume:** open the repository, read `CLAUDE.md`, this file, `docs/AGENTS.md`, then the sections of `docs/PLAN.md` named under "The queue" below. The owner's standing instructions are in "Standing rules of the owner": save them to the memory of the new workspace before doing anything else, because several of them are not written anywhere else.
 
+## State of 29.12.2026: the second machine at full load
+
+Everything below this section is older and is kept as the record; where the two disagree, this section is newer. The work goes on in the same workspace, so the builders' trees (`target/<name>-wt`), their outputs (`target/<name>-wt/target/out/`), the coordinator's ledger and the briefs (`target/briefs/`: `common.md`, `gate.md`, `ledger.md`) are still there; none of them is in git. Every branch named here is pushed, so the repository alone is enough to go on.
+
+**`main`** holds seven batches (see the entries "On `main` since ..." in `docs/PLAN.md`, which say for each what was verified by the lap and what is only its builder's figure). Since 29.12.2026 tests run in tiers (`docs/AGENTS.md`, "Tests in tiers"): `main` moves on the quick set, the full set runs for several landed systems and moves the branch `tested`, from which alone installers are built. After a fresh clone run `tools/hooks.sh` once.
+
+**How the work is run here.** Sixteen threads and 60 GB; limits in `tools/bin/limits` (untracked): three builds of six jobs and 10 GB, six runs of three threads and 6 GB, `NI_CALM=60`, builders at nice 15, laps at 0. Up to twenty builders at once, each in its own tree on its own branch, briefed from `target/briefs/common.md` and handing over through the lighter gate of `target/briefs/gate.md`; hand-overs are gathered on an integration branch (`powers` in `target/wt`, the next one `powers3` in `target/wt2`) and land on the quick set. Rules added on this machine:
+
+- **A claimed effect** is measured on at least nine runs, each a world with the law against a world of the same seed with a placebo law: the same sign in every run, a mean at least three standard errors from zero, and a mean at least three times the mean absolute move of the placebo world against the untouched one. Where the third fails only because the placebo world itself moves the driver, shown with figures, the first two carry the claim. Values are printed before the assertions.
+- **A controlled test.** Where cabinets and parliaments move the levers a test is about, ministers are forbidden those levers through `cabinet.limit`; that does not stop bills of other parties, so a pair of worlds is measured up to the last month before any act other than the law touched a forbidden lever, counts if that month is late enough (24 for insurance, 12 for pay), and is otherwise replaced by the next seed, at most twice per state.
+- **A rule for a test is never chosen after its values are seen**, and a test that needs a new rule is judged on seeds nobody has looked at. Three tests that hung on one seed were restated this way with their bounds untouched.
+- **A branch that adds or renames an action, a parameter or an option** plays `python3 tools/smoke.py <server binary> 3` before hand-over; texts of choices live under `choice.<second part of the action id>.<param>.<option>`.
+- **Nights.** When the owner goes to sleep nothing keeps running: every builder commits (unfinished work under a title that begins `Unfinished:`), writes a note for the morning and stops its processes within the time he gives.
+- **Disk.** Builders keep their trees under 15 GB and delete `target/shared` and old runs when nothing of theirs runs; the coordinator removes build output of trees whose branches landed and looks at `df -h` before a lap. The disk stood at 99% once.
+- **Figures kept outside the repository** as yardsticks, because their licences do not allow shipping: Powell and Thyne's coups, V-Dem, SPACE I, the UNODC annex files, the WHO observatory, the New York Fed's estimates of the neutral rate (`~/.local/opt/rstar/`), SIPRI and the IISS.
+- **A real model** answers in the game only through a local endpoint that speaks the OpenAI protocol, set up outside the repository as a provider of kind `open_ai` without a key; the budget of real questions for the whole work is 400.
+
+**The look and the faces (the owner's choices; see "A new look for the client and new faces" in `docs/PLAN.md`).** The sentence in the standing rules below about parchment, brass and navy and about caricatures no longer holds: the owner rejected the yellow cast and the old faces. He chose the dark stylised look `d` ("Night print", behind `NI_LOOK=d`, medium interface size by default) and approves it round by round from real screens; the pages move into it domain by domain (branch `look`: People done, then State, Economy, World, Force, Record). Faces: a rendered portrait for large sizes, whose head comes from a statistical model of scans (GNM Head, Apache 2.0, fetched to `~/.local/opt/gnm`), and a round sign the client colours for lists (branch `faces`). He declined MetaHuman for now and portraits from a generative model wait for his word. When look and faces are in the client, the README is rewritten as an invitation to play with links to the technical documents. Nothing of the old look is removed until he says so.
+
+**Branches in flight** (each on `powers3` unless said; what each is for and what it found is in its PLAN entry or, before it lands, in its commit messages):
+
+- `powers3` (tree `target/wt2`): the eighth batch in assembly, to be rebuilt on the new `main`. Holds the labour branch `work` (work on one's own account, which breaks the slump of the poorest states), `economy6`, `nations` (threats with geography and motive, answers to trade barriers, defence spending), `state2` (upkeep of public works), and takes next `opening` (figures known before the first month) and `state3`.
+- `orders` (war): order books without fear, the mend of fronts that damaged every land link of a region; held by forces that ask more than their budget at the start (India, Pakistan). `war3` parked.
+- `hunger2` (demography): famine in long wars and under occupation, births; then the comparison with the UN's projection.
+- `voice3`, `persons2` (language models): a law changes only what it names; persons and the press know the government, prisons, hospitals and debt; monthly counts of questions that add up. 345 of the 400 real questions are used.
+- `laws`: the reader of laws on a corpus of 583 laws in two languages, with sixty held out for a single run.
+- `regimes` (justice): three regimes per substance; `gangs` dropped as double counting.
+- `money`: mines and wells near their record, sellers and routes of gas; then `holdings`, home prices of fuels, contagion.
+- `work2`: the minimum wage preview, cleared land, inflation crises apart from hyperinflation; the screening of estimates (4 of 112 runs).
+- `power`: energy and climate; a collapse of Pakistan under heat was the slump and not the heat; 44 states short of power in 2062 is open.
+- `politics-veto`, `politics-heads`, `politics-grip`: vetoes that count on the override, heads of state replaced, returns to power and coups.
+- `paytest`, `cover`, `pupils` (care): the controlled tests of pay and of insurance, schools closed in an epidemic.
+- `homes`: housing as a system, the tax on empty homes; `links-seeds` landed with the seventh batch.
+- `economy7-arms`, `economy7-town`, `economy5-ablation`: measuring only, never to be merged.
+- `look`: the night look, domain by domain (People done; State next). `faces`: the rendered cast and the signs. `record`: the record of all games, first stage of the statistics.
+- Rebased branches whose remote counterpart could not be fast-forwarded were pushed as `wip/<name>`; nothing was forced.
+
+**Faults known and not mended** (the evidence is in the ledger and in the builders' reports):
+
+- **A slump nothing stops.** Unemployment, once it rises, feeds itself: China from 2041 (debt 181% of output, yields 18 to 24% on debt in its own money), Egypt, Pakistan under heat (412 million people in 2062 in the control, 257 with heat damage). Candidate cause, read in `fiscal.rs` and not yet tested: the pull of debt on the deficit is switched off in a slump, cuts are held at zero, and a state that prints its money never loses funding. The published reaction of budgets to debt (0.02 to 0.04 of output per point of debt in the same year, not weaker in slumps) is the yardstick.
+- **One world price for fuels and ores**, so that calibrated states mined far above their record until a guard was added; home prices of fuels are a planned stage (`homeprice`).
+- **Hyperinflations** at the 2027 start rose from 7.8 to 10 to 13 a decade with the labour branch; world growth fell from 2.22 to about 2.0% a year.
+- **Threats of force are always obeyed** (8 of 8 against 41% in the record), and a government that wants peace can lack the political capital to offer it.
+- **Forces that ask more than the budget** at the start (India, Pakistan), which leaves their order books empty.
+- **Harm of losing insurance starts before anyone loses cover**, and Japan's loss of life expectancy under it looks too large.
+- **About forty fields of the opening state** are empty or zero at turn 0 (branch `opening`).
+- The card pages of disasters have no explanation topics; `choice.peace.terms.cession` is a duplicate key in two files of `data/i18n`; nothing warns the player that another party's bill moves a lever he set.
+
+**Not yet given to anyone:** links of opinion 10, 11, 31 and 36 of `examples/trials/weave.json`, technology that takes jobs, baskets of households, state banks, the debts of the data (hand edits lost on regeneration), the register and screening of every estimate, the tests still judged against the old placebo, the licence check, the final playthrough.
+
+**To resume:** `git fetch`, `git status` in `target/wt` and `target/wt2`, the last lines of `target/briefs/ledger.md` if it is there, then the newest "On `main` since" entry of `docs/PLAN.md`.
+
 ## State of 28.12.2026: the second machine, stopped for the night
 
 Everything below this section describes the first machine and is kept as the record; where the two disagree, this section is newer. The work goes on in the same workspace on the second machine, so the builders' trees (`target/<name>-wt`), their outputs (`target/<name>-wt/target/out/`), the two audit reports (`target/audit/`) and the coordinator's ledger and the builders' full night reports (`target/briefs/`, `target/briefs/night/`) are still there; none of them is in git. Every open branch is pushed, so the repository alone is enough to go on without them.
