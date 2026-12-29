@@ -37,7 +37,10 @@ fn events_and_orders_are_counted_once_and_ministers_apart() {
     g.meta.tally.as_mut().unwrap().party = Some(0);
     let w = &mut g.engine.world;
     let home = || args! {"country" => me(c)};
-    for k in ["politics.bill_government", "politics.law_passed", "politics.veto_overridden", "politics.law_vetoed", "politics.decree", "politics.decree", "politics.court_struck", "crisis.plane.start", "crisis.plane.end.calm", "climate.start.flood"] { w.emit(Event::new(k, 1.0).country(c).args(home())); }
+    for k in ["politics.bill_government", "politics.law_passed", "politics.veto_overridden", "politics.law_vetoed", "politics.veto_accepted", "politics.decree", "politics.decree", "politics.court_struck", "crisis.plane.start", "crisis.plane.end.calm", "climate.start.flood"] { w.emit(Event::new(k, 1.0).country(c).args(home())); }
+    let (cause, date) = (w.cause(None, "cause.law", args! {}, false), w.date);
+    w.country_mut(c).politics.laws.push(Law { title: "Aid".into(), ops: vec![], date, cause, previous: vec![], decree: true, repealed: false });
+    w.emit(Event::new("politics.court_struck", 1.0).country(c).cause(cause).args(home()));
     w.emit(Event::new("politics.decree", 1.0).country(x).args(args! {"country" => me(x)}));
     w.emit(Event::new("politics.election", 1.0).country(c).args(args! {"country" => me(c), "winner" => EntityRef::Party(c, 0)}));
     w.emit(Event::new("politics.election", 1.0).country(c).args(args! {"country" => me(c), "winner" => EntityRef::Party(c, 1)}));
@@ -52,7 +55,7 @@ fn events_and_orders_are_counted_once_and_ministers_apart() {
     let order = |a: &str, p: Value| (date, Command::new(c, Source::Player, a, p));
     g.engine.log.extend([order("politics.decree", json!({"text": "No smoking in schools."})), order("politics.decree", json!({"text": " "})), order("cabinet.decide", json!({})), order("people.take_offer", json!({})), (date, Command::new(c, Source::Editor, "god.cure", json!({})))]);
     take(&mut g, &[("time".to_string(), 7200.0)].into());
-    let expected = [("bills", 1.0), ("bills_passed", 2.0), ("vetoes_overridden", 1.0), ("bills_vetoed", 1.0), ("decrees", 2.0), ("laws_struck", 1.0), ("crises", 1.0), ("disasters", 1.0), ("elections_won", 1.0), ("elections_lost", 1.0), ("ultimatums_sent", 1.0), ("ultimatums_received", 1.0), ("treaties_betrayed", 1.0), ("treaties_broken", 0.0), ("own_words", 1.0), ("decided", 2.0), ("bribes_taken", 1.0), ("interventions", 1.0), ("time", 7200.0)];
+    let expected = [("bills", 1.0), ("bills_passed", 2.0), ("vetoes_overridden", 1.0), ("bills_vetoed", 2.0), ("decrees", 2.0), ("laws_struck", 1.0), ("decrees_struck", 1.0), ("crises", 1.0), ("disasters", 1.0), ("elections_won", 1.0), ("elections_lost", 1.0), ("ultimatums_sent", 1.0), ("ultimatums_received", 1.0), ("treaties_betrayed", 1.0), ("treaties_broken", 0.0), ("own_words", 1.0), ("decided", 2.0), ("bribes_taken", 1.0), ("interventions", 1.0), ("time", 7200.0)];
     for _ in 0..2 {
         for (k, n) in expected { assert_eq!(count(&g, k), n, "{k}"); }
         take(&mut g, &none());
