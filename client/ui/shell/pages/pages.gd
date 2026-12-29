@@ -82,5 +82,10 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"tech/tech_projects": await TechPage.projects(p)
 		"tech/tech_races": await TechPage.races(p)
 		"tech/tech_ranking": await TechPage.ranking(p)
+		"foreign/relations": await ForeignPage.relations(p)
+		"foreign/offers": await ForeignPage.offers(p)
+		"foreign/treaties": await ForeignPage.treaties(p)
+		"foreign/blocs": await ForeignPage.blocs(p)
+		"foreign/crossings": await BorderPage.crossings(p)
 		_: return false
 	return true
