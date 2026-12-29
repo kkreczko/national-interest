@@ -187,6 +187,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, war: bool, rum
     let police = p.get(c, "police_powers");
     let mut waves: [Vec<RegionId>; 3] = Default::default();
     let full = c.full();
+    let before = c.unrest();
     for r in &mut c.regions {
         let damage = (r.damage - r.pop.faith.damage0).max(0.0);
         let people = r.pop.total();
@@ -235,6 +236,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, war: bool, rum
             }
         }
     }
+    c.blame_unrest("why.unrest.faith", before, (0..N).max_by(|a, b| press[*a].total_cmp(&press[*b])).and_then(|i| why[i]));
     for (k, v) in waves.iter().enumerate() {
         let Some(r) = v.first() else { continue };
         let key = ["faith.incidents", "faith.riots", "faith.violence"][k];
@@ -306,11 +308,13 @@ fn churches(c: &mut Country, ctx: &Ctx, p: &P, press: &Flock, lead: usize, now: 
         let quiet = h.stirred.is_none_or(|d| now.months_since(d) >= 10);
         if h.stance < -0.3 && h.stance < h.stance0 - 0.25 && reach > 0.03 && quiet && c.full() {
             h.stirred = Some(now);
+            let before = c.unrest();
             for r in &mut c.regions {
                 let k = (r.pop.faith.share[i] * r.pop.faith.practice * 2.0).min(1.0) * -h.stance;
                 r.unrest = r.unrest.max((r.unrest + 0.12 * k).min(0.6));
                 for g in &mut r.groups { g.shock = (g.shock - 0.05 * k).max(-0.6); g.radicalism = (g.radicalism + 0.01 * k).min(1.0); }
             }
+            c.blame_unrest("why.unrest.believers", before, None);
             let who = h.leader.map_or(E::Country(id), E::Person);
             let crowd = (c.population() * all[i] * devout * 0.012 * -h.stance).round();
             out.push(Event::new(if h.leader.is_some() { "faith.clergy_protest" } else { "faith.believers_protest" }, 42.0 + 30.0 * reach.min(0.5)).country(id).entity(who).args(args! {"country" => E::Country(id), "person" => who, "faith" => faith_name(i), "crowd" => crowd}));

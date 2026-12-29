@@ -155,10 +155,10 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     c.society.cohesion += ((cohesion + k[1]).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, ctx.data, p, war);
 }
-const TRUST: [&str; 7] = ["why.trust.approval", "why.trust.mood", "why.trust.courts", "why.trust.corruption", "why.trust.crime", "why.trust.institutions", "why.trust.stories"];
+pub const TRUST: [&str; 7] = ["why.trust.approval", "why.trust.mood", "why.trust.courts", "why.trust.corruption", "why.trust.crime", "why.trust.institutions", "why.trust.stories"];
 fn trace(c: &mut Country, by: [f64; 7]) {
     let now = c.society.trust;
-    let old = std::mem::take(&mut c.society.causes);
+    let mut old = std::mem::take(&mut c.society.causes);
     let mut kept = old.trust_by.clone();
     if kept.len() == by.len() {
         let mut rest = now - old.trust;
@@ -168,8 +168,9 @@ fn trace(c: &mut Country, by: [f64; 7]) {
             rest -= step;
             c.explain.add("trust", key, step, None);
         }
+        fade(&mut old.trust_told, 1.0 / 18.0, |t, d| { rest -= d; c.explain.add("trust", &t.key, d, t.cause); });
         c.explain.add("trust", "why.trust.events", rest, None);
-    } else { kept = by.to_vec(); }
+    } else { kept = by.to_vec(); old.trust_told.clear(); }
     c.society.causes = Causes { trust: now, trust_by: kept, ..old };
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }

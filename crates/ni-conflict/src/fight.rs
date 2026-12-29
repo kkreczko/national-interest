@@ -449,7 +449,7 @@ fn ruin(w: &mut World) {
         if more > 0.03 { let n = w.network.regions; for e in w.network.edges.iter_mut().filter(|e| (e.a == r.0 || e.b == r.0) && e.a < n && e.b < n && !matches!(e.mode, Mode::Sea)) { let gap = 0.7 * more - e.damage; if gap > 0.0 { e.damage += 0.03 + 0.15 * gap; } } }
         let x = w.region_mut(r);
         if more > x.damage { x.damage += (more - x.damage) * 0.08 + 0.006; }
-        if more > 0.0 { x.unrest = (x.unrest + 0.05 * more).min(1.0); }
+        if more > 0.0 { let to = (x.unrest + 0.05 * more).min(1.0); w.stir(r, to, "why.unrest.fighting", None); }
         let s = w.conflict.scars.entry(r).or_default();
         *s = s.max((now * 2.0).min(1.0));
     }

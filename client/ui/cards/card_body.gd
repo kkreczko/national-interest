@@ -213,7 +213,8 @@ static func _part(x: Dictionary, unit: String, money: Dictionary, good: float, m
 	var bar: Control = Kit.signed_bar(v / top, 74) if mixed else Kit.bar(absf(v) / top, Look.BLUE, 7, 74)
 	if mixed:
 		bar.color = tone
-	return Kit.row([_name(x, subject), bar, Kit.fixed(Kit.number(show(v, unit, money, mixed), tone, 15), 112)], 8)
+	var name: Control = _name(x, subject) if x.has("topic") else Kit.wide(Kit.para(str(x.name), 15))
+	return Kit.row([name, bar, Kit.fixed(Kit.number(show(v, unit, money, mixed), tone, 15), 112)], 8)
 
 static func _changes(box: Container, d: Dictionary, good: float) -> void:
 	var list: Array = d.get("changes", []).filter(func(x: Dictionary) -> bool: return absf(float(x.value)) >= 0.0005)

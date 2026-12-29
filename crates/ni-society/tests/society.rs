@@ -172,6 +172,7 @@ fn a_protest_calmed_by_the_state_is_named_with_its_cause() {
     let mut e = engine(4);
     months(&mut e, 2);
     let r = e.world.country(id("FRA")).regions[0].id;
+    let start = e.world.country(id("FRA")).unrest();
     e.world.region_mut(r).unrest = 0.6;
     let before = e.world.country(id("FRA")).unrest();
     let out = e.execute(Command::new(id("FRA"), Source::Player, "society.calm", json!({"region": EntityRef::Region(r), "method": "dialogue"}))).unwrap();
@@ -179,5 +180,26 @@ fn a_protest_calmed_by_the_state_is_named_with_its_cause() {
     months(&mut e, 1);
     let parts = e.world.country(id("FRA")).explain.sum("unrest", 1);
     let calm = parts.iter().find(|p| p.key == "why.unrest.dialogue").expect("the talks are not named");
-    assert!(calm.cause.is_some() && calm.cause == out.cause && (calm.value - (now - before)).abs() < 1e-9, "{parts:?}");
+    assert!(calm.cause.is_some() && calm.cause == out.cause && calm.value < 0.0 && calm.value > now - before, "the talks fade month by month: {parts:?}");
+    assert!((told(e.world.country(id("FRA")), "unrest", 1) - (e.world.country(id("FRA")).unrest() - start)).abs() < 1e-4);
+}
+
+#[test]
+fn unrest_from_outside_is_named_and_fades_in_every_state() {
+    let mut e = engine(4);
+    months(&mut e, 2);
+    for k in ["FRA", "LUX"] {
+        let r = e.world.country(id(k)).regions[0].id;
+        let start = e.world.country(id(k)).unrest();
+        e.world.stir(r, 0.5, "why.unrest.disaster", None);
+        let hit = e.world.country(id(k)).unrest() - start;
+        months(&mut e, 1);
+        let part = |e: &Engine, n: usize| e.world.country(id(k)).explain.sum("unrest", n).iter().find(|p| p.key == "why.unrest.disaster").map_or(0.0, |p| p.value);
+        let first = part(&e, 1);
+        assert!(first > 0.6 * hit && first < hit, "{k}: {first} of {hit}");
+        months(&mut e, 23);
+        assert!(part(&e, 24).abs() < 0.1 * hit, "{k}: {} of {hit} is left", part(&e, 24));
+        let c = e.world.country(id(k));
+        assert!((told(c, "unrest", 24) - (c.unrest() - start)).abs() < 2e-4, "{k}");
+    }
 }
