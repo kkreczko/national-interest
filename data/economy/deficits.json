@@ -11,6 +11,11 @@
 "level": 0.0168
 },
 "fewest": 2,
+"pull": 0.06,
+"pull_most": [
+0.025,
+0.02
+],
 "record": {
 "AFG": {
 "2000": 0.02,
@@ -1114,7 +1119,11 @@
 },
 "estimate": {
 "fewest": "earlier starts with a figure of its own that a state needs before its record counts",
-"record": "deficit of general government at the starts, share of output, from data/scenarios: the IMF or the World Bank, and for part of the states figures typed by hand in tools/era_tables.py"
+"record": "deficit of general government at the starts, share of output, from data/scenarios: the IMF or the World Bank, and for part of the states figures typed by hand in tools/era_tables.py",
+"pull_most": "most that debt takes from the allowed deficit and most that it adds, shares of output"
+},
+"second_hand": {
+"pull": "change of the allowed deficit, points of output, for one point of debt away from the goal, in good years and bad alike. Lasting response of the balance to debt: 0.035 to 0.048 in 19 OECD states, with no significant difference between good and bad years (Aldama and Creel 2020, OFCE working paper 9/2020, table 1); 0.034 in the year with a persistence of 0.566, about 0.08 in the end, in 18 euro states (Checherita-Westphal and Zdarek 2017, ECB working paper 2036, table 1)"
 }
 }
 }
