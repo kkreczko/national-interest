@@ -3,7 +3,7 @@ use super::{poll, *};
 pub const IDS: [&str; 10] = ["cede", "request_land", "swap_land", "unify", "referendum", "release_region", "autonomy", "recognise", "land_claim", "crisis"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("nations.")) }
 
-pub fn rare(o: &Candidate) -> bool { owns(&o.action) || o.key == "option.peace_cession" || o.key == "option.demand_cede_region" }
+pub fn rare(o: &Candidate) -> bool { owns(&o.action) || o.key == "option.peace_cession" || o.action == "nations.demand" && o.params["demand"] == "cede_region" }
 
 pub fn defs() -> Vec<ActionDef> {
     let choice = |v: &[&str]| ParamKind::Choice { options: v.iter().map(|x| x.to_string()).collect() };

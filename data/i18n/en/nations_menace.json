@@ -36,5 +36,16 @@
  "event.war_demand_met.body": "The war was fought over one demand of {from}: {demand}. It is now part of the peace.",
  "demand.yield_dispute": "giving way in the dispute between the two states",
  "option.demand_yield_dispute": "Demand that they give way in our dispute: {country}",
- "why.demand.dispute": "the open dispute between us"
+ "why.demand.dispute": "the open dispute between us",
+ "param.nations.demand.show": "Show of force: partial mobilisation until they answer",
+ "effect.belief_ability": "what they think we are able to do",
+ "effect.belief_will": "how far they believe we mean it",
+ "effect.belief_deterrence": "what their protectors leave of the threat",
+ "effect.harm": "what the threat would cost them",
+ "effect.price": "what giving way would cost them, by our estimate",
+ "effect.chance_low": "chance that they give way, at worst",
+ "effect.chance_high": "chance that they give way, at best",
+ "option.demand_shown": "Threat of war with forces mobilised against {country}: {demand}",
+ "call.why.next": "If we give way, {from} may come back for more: {demand}. Our people put the chance at {n}%.",
+ "call.why.shown": "{from} has mobilised forces to back this threat."
 }
