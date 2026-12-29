@@ -310,6 +310,8 @@ fn a_state_that_is_gone_or_new_does_not_shift_what_is_known_of_the_others() {
     let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
     let tempers = |w: &World| -> Vec<(CountryId, f64)> { let f = menace::Field::new(w, &d); w.country_ids().map(|b| { let a = w.country_ids().find(|a| *a != b && w.diplomacy.score(*a, b) < 0.0); (b, a.map_or(0.0, |a| f.menace(w, &d, a, b).temper)) }).collect() };
     reprisal::month(&mut e.world, &ctx);
+    guard::month(&mut e.world, &ctx);
+    let known = e.world.diplomacy.guards.clone();
     let before = tempers(&e.world);
     let gone = id("AND");
     let land = std::mem::take(&mut e.world.country_mut(gone).regions);
@@ -321,7 +323,7 @@ fn a_state_that_is_gone_or_new_does_not_shift_what_is_known_of_the_others() {
     e.world.countries.push(new);
     let n = e.world.countries.len();
     let old = std::mem::take(&mut e.world.diplomacy);
-    e.world.diplomacy = Diplomacy { rel: vec![Relation::default(); n * n], n, resolve: vec![0.5; n], ..Default::default() };
+    e.world.diplomacy = Diplomacy { rel: vec![Relation::default(); n * n], n, resolve: vec![0.5; n], guards: known.clone(), ..Default::default() };
     for a in 0..n - 1 { for b in 0..a { let (a, b) = (CountryId(a as u16), CountryId(b as u16)); *e.world.diplomacy.rel_mut(a, b) = old.rel(a, b).clone(); } }
     e.world.reindex_regions();
     let after = tempers(&e.world);
@@ -329,6 +331,11 @@ fn a_state_that_is_gone_or_new_does_not_shift_what_is_known_of_the_others() {
     let calm = |v: &[(CountryId, f64)], c: CountryId| v.iter().find(|x| x.0 == c).map(|x| x.1);
     for (c, x) in &before { if let Some(y) = calm(&after, *c).filter(|_| ![id("ESP"), id("CZE")].contains(c)) { assert!((x - y).abs() < 1e-9, "{}: {x} {y}", e.world.country(*c).iso3); } }
     reprisal::month(&mut e.world, &ctx);
+    guard::month(&mut e.world, &ctx);
+    let guards = &e.world.diplomacy.guards;
+    assert_eq!(guards.len(), n);
+    assert!(guards[added.i()].usual > 0.0 && guards[gone.i()].usual < 0.0);
+    for (c, old) in e.world.slots().zip(&known).filter(|(c, _)| ![gone, id("ESP"), id("CZE")].contains(c)) { assert!((guards[c.i()].usual - old.usual).abs() <= 0.05 * old.usual, "{}", e.world.country(c).iso3); }
     let k = d.policy("tariff_general").i();
     assert_eq!(e.world.diplomacy.customs, e.world.countries.iter().map(|c| c.policies[k]).collect::<Vec<_>>());
 }
