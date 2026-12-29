@@ -292,6 +292,8 @@ Work outside firms: people who farm their own land and people who trade, carry, 
 
 Every month a person outside a firm chooses between the land, the street and looking for a job by what each pays against benefits and help from the family. Constants of the choice are read off the start, so the start stands still. Firms hire from the jobless and, when they pay more, from own work. Where hands wait, open unemployment does not show it: people who find no job in a firm stay on the land. `own.idle` holds the part of the labour force in own work above the number that the growth so far should have left there, and the level to which the state has settled (it follows 0.35 of the first within about five years, as natural unemployment does). Every link that answers to idle hands counts it beside open unemployment: wages, the investment of firms, their saving of labour, the interest rate of the central bank and the budget. The harvest of own farms is eaten at home first, outside the money, and the rest goes to the market beside that of firms: when a crop is in glut both sell the same smaller part, so families whose fields grow more than people eat earn less and leave the land. Own trade pays no VAT, income tax or contributions; the tax gap on the shadow panel is the tax the same value would pay in the open economy.
 
+The powers of an observer or editor over supply, price and deposits reach own work as they reach plants: the factor stands in `RegionEcon.own.scaled` for each industry of the region and leaves with the spell. Without it a power over coffee moved only the firms, and the price rose to 2.95 of its first level where 4 was asked.
+
 ## `data/economy/labour.json`
 
 | Key | Content |

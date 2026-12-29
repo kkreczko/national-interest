@@ -67,6 +67,8 @@ pub fn scale(w: &mut World, d: &GameData, regions: &[RegionId], what: &str, k: f
     let ids = index(d, &what.split(',').collect::<Vec<_>>());
     let list: BTreeSet<RegionId> = regions.iter().copied().collect();
     let k = k.max(1e-4);
+    let own: Vec<usize> = ni_economy::own::list(d).map(|v| v.1).filter(|i| ids.contains(i)).collect();
+    for r in regions { for i in &own { *w.region_mut(*r).econ.own.scaled.entry(*i as u16).or_insert(1.0) *= k; } }
     for c in &mut w.countries {
         let here: Vec<bool> = c.regions.iter().map(|r| list.contains(&r.id)).collect();
         for p in c.econ.plants.iter_mut().filter(|p| here[p.region as usize] && ids.contains(&p.industry.i())) { p.capacity *= k; }
