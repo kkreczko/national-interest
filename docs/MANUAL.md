@@ -22,7 +22,7 @@ The pictures on this page show the classic look of the interface. The night look
 
 ## Installing
 
-Every change on `main` is built and published automatically on the [releases page](https://github.com/kkreczko/national-interest/releases/latest).
+Every build that has passed the full set of tests is published automatically on the [releases page](https://github.com/kkreczko/national-interest/releases/latest).
 
 **Windows.** Download `NationalInterest-Setup.exe` from the latest release and run it. It installs for the current user only (no administrator rights), adds a shortcut to the Start menu and the desktop, and can be removed from "Apps" in the system settings. The installer is not signed, so Windows may show a warning the first time; choose "More info" and "Run anyway".
 

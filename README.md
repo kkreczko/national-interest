@@ -99,7 +99,7 @@ The aim is a simulation, not a set of numbers multiplied by coefficients, and th
 
 ## Install
 
-Every change on `main` is built and published on the [releases page](https://github.com/kkreczko/national-interest/releases/latest).
+Every build that has passed the full set of tests is published on the [releases page](https://github.com/kkreczko/national-interest/releases/latest).
 
 **Windows.** Download `NationalInterest-Setup.exe` and run it. It installs for the current user without administrator rights. The installer is not signed, so Windows may warn the first time: choose "More info", then "Run anyway".
 
