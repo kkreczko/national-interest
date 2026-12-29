@@ -75,7 +75,7 @@ pub fn month(st: &Stat, d: &GameData, w: &mut World, ctx: &Ctx) {
     let br = bureau_rules(d);
     let share = d.policy("upkeep_share").i();
     let date = w.date;
-    let (effects, now) = (&w.climate.effects, &w.climate.now);
+    let (effects, now) = if w.climate.calm { Default::default() } else { (&w.climate.effects[..], &w.climate.now[..]) };
     let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {
         if !c.alive() || !c.econ.x.upkeep.ready { return vec![]; }
         care(st, r, br, c, share, effects, now);
