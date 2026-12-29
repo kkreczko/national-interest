@@ -1,0 +1,147 @@
+class_name ForeignPage
+extends RefCounted
+
+const SHOWN := 6
+
+static func _who(c: int, size := 15) -> Control:
+	var one := Panels.country(c, size)
+	one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var link := one.get_child(one.get_child_count() - 1)
+	if link is Button:
+		link.clip_text = true
+		link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return one
+
+static func names(list: Array, size := 14) -> Control:
+	var f := Kit.flow([], 14)
+	for c in list:
+		var one := Panels.country(int(c), size)
+		one.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		f.add_child(one)
+	return f
+
+static func relations(p: PanelBase) -> void:
+	var list: Variant = await p.get_data("nations.relations")
+	if list == null:
+		return
+	var ink := Book.ink("world")
+	var count := func(f: Callable) -> int: return list.filter(f).size()
+	p.add(Cards.attach(Poster.facts([
+		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.allied)), Kit.t("shell.world.allies")),
+		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.war)), Kit.t("shell.world.wars")),
+		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.sanctions[0] or x.sanctions[1])), Kit.t("shell.world.sanctions")),
+		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.broken)), Kit.t("shell.world.broken")),
+	], 4), "special_ties"))
+	p.add(Poster.actions([Panels.act("nations.treaty"), Panels.act("nations.contract"), Panels.act("nations.demand"), Panels.act("nations.sanction"), Panels.act("nations.aid"), Panels.act("nations.diplomatic_ties"), Panels.act("nations.pledge"), Kit.on_map(Kit.t("ui.on_map"), "relations")]))
+	var weight := func(x: Dictionary) -> float: return x.trade * 3 + absf(x.score) / 130.0 + (float(x.threat) if x.threat != null else 0.0) + (3.0 if x.war else 0.0) + log(maxf(Game.defs.countries[int(x.country)].gdp, 1.0)) * 0.05
+	var rows: Array = []
+	for x in list:
+		var c := int(x.country)
+		var name := Kit.row([_who(c)], 6)
+		for k: Array in [["war", x.war, Look.HOT], ["allied", x.allied, Look.GREEN], ["broken", x.broken, Look.HOT], ["sanctions", x.sanctions[0] or x.sanctions[1], Look.HOT]]:
+			if k[1]:
+				name.add_child(Kit.term(Kit.t("ui." + k[0]), "special_ties", 12, k[2]))
+		var score := float(x.score)
+		rows.append({"cells": [name, Cards.attach(Pull.of(score, 100.0), "relation_with/%d" % c), MarketPage.figure(Kit.signed(score, false), "relation_with/%d" % c), MarketPage.figure(I18n.percent(x.trade), "trade_share/%d" % c), MarketPage.figure(I18n.percent(x.threat, 0), "threat_from/%d" % c, "", Look.RED if x.threat > 0.3 else Look.TEXT) if x.threat != null else MarketPage.none()],
+			"by": [Game.country_name(c), score, score, float(x.trade), float(x.threat) if x.threat != null else -1.0, weight.call(x)]})
+	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.relation"), "wide": 130.0, "topic": "relation"}, {"name": "", "wide": 44.0, "figure": true, "sorts": false}, {"name": Kit.t("ui.trade_share"), "wide": 62.0, "figure": true, "topic": "trade_share"}, {"name": Kit.t("ui.threat"), "wide": 78.0, "figure": true, "topic": "threat_from"}], rows, 5))
+	p.add(Poster.note(Kit.t("shell.world.relations")))
+
+static func offers(p: PanelBase) -> void:
+	var list: Variant = await p.get_data("nations.offers")
+	var threats: Variant = await p.get_data("nations.threats")
+	if list == null or threats == null:
+		return
+	if list.is_empty() and threats.is_empty():
+		p.add(Poster.note(Kit.t("ui.no_offers")))
+	for t in threats:
+		var c := Kit.col(9)
+		c.add_child(_between(int(t.from), int(t.to), I18n.date(int(t.deadline))))
+		c.add_child(Cards.attach(Kit.para(Kit.t("ui.ultimatum", {"demand": t.demand, "means": t.means}), 18, Look.HOT if t.nuclear else Look.TEXT, Look.ui_bold), "ultimatum"))
+		if t.text != null:
+			c.add_child(Cards.skip(Kit.para("„" + str(t.text) + "”", 15, Look.TEXT_DIM)))
+		var id := int(t.id)
+		if int(t.to) == Game.me() and Game.can_act():
+			c.add_child(Poster.actions([Panels.act("nations.answer", {"threat": id, "accept": true}, Kit.t("ui.yield")), Panels.act("nations.answer", {"threat": id, "accept": false}, Kit.t("ui.refuse"))]))
+		if int(t.from) == Game.me() and Game.can_act():
+			c.add_child(Poster.actions([Panels.act("nations.follow_through", {"threat": id, "act": true}, Kit.t("ui.act_on_it")), Panels.act("nations.follow_through", {"threat": id, "act": false}, Kit.t("ui.back_down"))]))
+		p.add(Kit.card(c))
+	for o in list:
+		var c := Kit.col(9)
+		var mine: bool = int(o.from) == Game.me()
+		c.add_child(_between(int(o.from), int(o.to), I18n.date(int(o.until))))
+		c.add_child(Cards.attach(Kit.para(p._what(o.what), 18, Look.TEXT, Look.ui_bold), "offer"))
+		if not mine and Game.can_act():
+			c.add_child(Poster.actions([Panels.act("nations.reply", {"offer": int(o.id), "accept": true}, Kit.t("ui.accept")), Panels.act("nations.reply", {"offer": int(o.id), "accept": false}, Kit.t("ui.refuse"))]))
+		p.add(Kit.card(c))
+
+static func _between(a: int, b: int, until: String) -> Control:
+	return Kit.row([_who(a), Sign.of("onward", 13, Look.TEXT_DIM), _who(b), Cards.skip(Kit.text(Kit.t("shell.world.until", {"date": until}), 14, Look.TEXT_DIM))], 10)
+
+static func members(list: Array) -> Control:
+	var box := Kit.col(0)
+	box.add_child(names(list if list.size() <= SHOWN + 1 else list.slice(0, SHOWN)))
+	if list.size() > SHOWN + 1:
+		var more := Cards.skip(Kit.link(Kit.t("shell.world.more", {"n": list.size() - SHOWN}), func() -> void:
+			Kit.clear(box)
+			box.add_child(names(list)), 14))
+		box.get_child(0).add_child(more)
+	return box
+
+static func treaties(p: PanelBase) -> void:
+	var list: Variant = await p.get_data("nations.treaties")
+	if list == null:
+		return
+	p.add(Cards.skip(Poster.lead(str(list.size()), I18n.count("shell.world.treaties", list.size()))))
+	var often := {}
+	for t in list:
+		for m in t.members:
+			often[int(m)] = int(often.get(int(m), 0)) + 1
+	for t in list:
+		var others: Array = t.members.filter(func(m: float) -> bool: return int(m) != Game.me())
+		others.sort_custom(func(a: float, b: float) -> bool: return a < b if often[int(a)] == often[int(b)] else often[int(a)] < often[int(b)])
+		var c := Kit.col(6)
+		var when: String = I18n.date(int(t.since)) + (" – " + I18n.date(int(t.until)) if t.until != null else "")
+		var head := Kit.row([Kit.wide(Kit.term(t.text, "treaty." + str(t.kind), 17, Look.TEXT, Look.ui_bold))], 10)
+		if t.secret:
+			head.add_child(Kit.term(Kit.t("ui.secret"), "treaty." + str(t.kind), 13, Look.HOT))
+		head.add_child(Cards.skip(Kit.text(when, 13, Look.TEXT_DIM)))
+		c.add_child(head)
+		c.add_child(members(others))
+		if others.size() == 1 and Game.can_act():
+			c.add_child(Poster.actions([Panels.act("nations.end_treaty", {"country": int(others[0]), "kind": t.kind})]))
+		c.add_child(Kit.line())
+		p.add(c)
+
+static func blocs(p: PanelBase) -> void:
+	var list: Variant = await p.get_data("nations.accession")
+	if list == null:
+		return
+	var order: Array = list.filter(func(b: Dictionary) -> bool: return b.member) + list.filter(func(b: Dictionary) -> bool: return not b.member)
+	if Game.can_act():
+		p.add(Poster.actions([Panels.act("nations.found_bloc")]))
+	for b in order:
+		var c := Kit.col(8)
+		var step := "leave" if b.member else "apply"
+		var head := Kit.row([Kit.wide(Kit.term(b.bloc if b.founded else I18n.t("choice.bloc." + b.bloc), "bloc_founded" if b.founded else "bloc." + str(b.bloc), 19, Look.TEXT, Look.ui_bold))], 10)
+		if b.member:
+			head.add_child(Kit.term(Kit.t("ui.member"), "bloc_membership", 14, Look.GREEN))
+		head.add_child(Panels.act("nations.bloc", {"bloc": b.bloc, "step": step}, Kit.t("ui.bloc." + step)))
+		c.add_child(head)
+		if b.progress != null:
+			c.add_child(Poster.share(Kit.t("ui.accession"), b.progress, Book.ink("world"), "bloc_membership"))
+		if b.founded:
+			c.add_child(members(b.members))
+		if b.member and b.bloc in ["EU", "EAEU"]:
+			for s in b.blocked:
+				c.add_child(Kit.told([Kit.wide(Kit.text(s.name, 15)), Kit.text(Kit.t("ui.bloc.against", {"n": I18n.percent(s.against, 0)}), 14, Look.HOT if s.against > 0.35 else Look.TEXT_DIM)], "bloc_matter"))
+			for s in b.stances:
+				c.add_child(Cards.attach(Kit.para(Kit.t("ui.bloc.we_support" if s.support else "ui.bloc.we_reject", {"topic": s.name}), 14, Look.TEXT_DIM), "bloc_matter"))
+			c.add_child(Poster.actions([Panels.act("nations.bloc_stance", {"bloc": b.bloc})]))
+		if not b.member and not b.founded:
+			for t in b.terms:
+				var line := Poster.reason(Poster.capital(str(t.text)), float(t.value))
+				if line != null:
+					c.add_child(Cards.attach(line, "bloc_term.%s" % str(t.get("key", "")).trim_prefix("why.")))
+		p.add(Kit.card(c))

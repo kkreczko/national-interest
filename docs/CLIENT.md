@@ -316,3 +316,9 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `MarketPage` (overview, goods, a good, trade), `IndustryPage` (industries, an industry, companies, a company), `SupplyPage` (energy, finance, housing, regions, shadow economy, currencies), `ExchangePage` and `TechPage`. A page takes its answer from the same call as the old panel and reuses its links.
 - A share of the whole economy, of electricity, of the state's debt or of the value of shares is counted in signs, one for each hundredth. Spending of GDP and the account of a company are a `Fall`; a good is a `Flow` from output and imports to its uses.
 - Technology is shown as years behind the leader and not as a year of development, because a short bar from zero can be read without knowing where the scale begins.
+
+### Look `d`: the pages of the world
+
+- `Grid` is the wide grid: a column of names, square fields and a sign with a card over every column. Rules at the border use it twice side by side, ours and theirs, so that an answer in kind shows as the same pattern in both halves. A field is open, limited (a minus) or closed (a cross).
+- Relations are a table with the strength of the tie drawn from the middle. Its order counts trade, the tie, the threat and the size of the economy.
+- A treaty names six states and unfolds the rest. The states met in the fewest treaties come first, because they tell apart agreements that share all other members.
