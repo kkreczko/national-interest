@@ -32,6 +32,7 @@ ni-server/scenario
 ni-server/starts
 ni-server/taiwan
 ni-server/territory
+ni-server/war_hunger
 ni-server/wars
 ni-society/people
 ni-tech/tech
