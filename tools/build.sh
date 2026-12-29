@@ -20,14 +20,30 @@ for a in "$@"; do
   head+=("$a")
 done
 seat() {
-  local kind=$1 count=$2 i
+  local kind=$1 count=$2 i line mine first
   if [ -n "${NI_LANE:-}" ]; then kind="$NI_LANE.$kind"; count=1; fi
+  line="$main/target/line/$kind"
+  mkdir -p "$line"
+  exec {gate}>"$line.gate"
+  flock "$gate"
+  mine=$(( $(cat "$line.last" 2>/dev/null || echo 0) + 1 ))
+  echo "$mine" > "$line.last"
+  echo $$ > "$line/.$mine" && mv "$line/.$mine" "$line/$mine"
+  exec {gate}>&-
   while :; do
-    for i in $(seq 1 "$count"); do
-      exec {fd}>"$main/target/$kind.$i.lock"
-      if flock -n "$fd"; then return; fi
-      exec {fd}>&-
+    [ -e "$line/$mine" ] || { echo $$ > "$line/.$mine" && mv "$line/.$mine" "$line/$mine"; }
+    first=
+    for i in $(ls "$line" | sort -n); do
+      if kill -0 "$(cat "$line/$i" 2>/dev/null)" 2>/dev/null; then first=$i; break; fi
+      rm -f "$line/$i"
     done
+    if [ "$first" = "$mine" ]; then
+      for i in $(seq 1 "$count"); do
+        exec {fd}>"$main/target/$kind.$i.lock"
+        if flock -n "$fd"; then rm -f "$line/$mine"; return; fi
+        exec {fd}>&-
+      done
+    fi
     sleep 1
   done
 }
