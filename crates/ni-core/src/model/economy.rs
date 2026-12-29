@@ -182,9 +182,36 @@ pub struct Econ {
 pub struct GoodsBook { pub stock: Vec<f64>, pub made: Vec<f64>, pub imported: Vec<f64>, pub used: Vec<f64>, pub exported: Vec<f64>, pub lost: Vec<f64> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct BudgetItem { pub key: String, pub month: f64, pub year: f64 }
+#[serde(default)]
+pub struct BudgetItem { pub key: String, pub month: f64, pub year: f64, pub parts: Vec<f64>, pub past: Vec<f64> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Budget { pub revenue: Vec<BudgetItem>, pub spending: Vec<BudgetItem> }
+
+impl BudgetItem {
+    pub fn close(&mut self, parts: Option<&[f64]>, frozen: bool) {
+        if !frozen {
+            if self.past.len() >= 12 { self.past.remove(0); }
+            self.past.push(self.year);
+        }
+        if let Some(p) = parts && self.parts.is_empty() {
+            let whole = p.iter().sum::<f64>().max(1e-12);
+            self.parts = p.iter().map(|v| v / whole * self.year).chain([0.0]).collect();
+        }
+        let other = self.month - parts.map_or(0.0, |p| p.iter().sum());
+        let next = |year: f64, month: f64| if frozen { month * 12.0 } else { year * 11.0 / 12.0 + month };
+        let last = self.parts.len().max(1) - 1;
+        for (k, v) in self.parts.iter_mut().enumerate() { *v = next(*v, if k == last { other } else { parts.map_or(0.0, |p| p[k]) }); }
+        self.year = next(self.year, self.month);
+    }
+    pub fn year_ago(&self) -> Option<f64> { if self.past.len() >= 12 { self.past.first().copied() } else { None } }
+    pub fn cells(&mut self) -> impl Iterator<Item = &mut f64> { [&mut self.month, &mut self.year].into_iter().chain(&mut self.parts).chain(&mut self.past) }
+    pub fn cede(&mut self, key: &str, share: f64) -> BudgetItem {
+        let mut other = self.clone();
+        other.key = key.into();
+        for (a, b) in self.cells().zip(other.cells()) { *b *= share; *a -= *b; }
+        other
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Bonds { pub bank: f64, pub central: f64, pub foreign: f64, pub domestic: f64 }
@@ -379,7 +406,7 @@ pub struct EconX {
     pub policy_ref_corporate: f64, pub dispatch: [f64; 4], pub fuel_ref: [f64; 2],
     pub new_loans: f64, pub energy_sub: f64, pub product_tax: f64, pub freight_fill: f64, pub real_month: f64, pub cpi_now: f64, pub real_rate0: f64,
     pub budget: Budget, pub other_exp: f64, pub distress: f64, pub debt_ref: f64, pub value: f64, pub ext_value: f64, pub hh_ratio: f64, pub hh_rate: f64, pub skill0: [f64; 3], pub growth_gap: f64, pub participation: f64, pub retire0: f64, pub hours0: f64, pub employed0: f64, pub index0: f64, pub capex_mix: Vec<f64>, pub capex_done: f64, pub capex_goal: f64, pub flows: [f64; 4], pub capital_in: f64, pub research: f64, pub alarm: f64, pub buyout: f64, pub printed: f64, pub pw0: f64, pub invest_tilt: Vec<f64>, pub norm: Vec<f64>, pub run0: Vec<f64>, pub plan_gdp: f64, pub plan_k: f64, pub mood0: [f64; 2], pub busy: Vec<f64>, pub drive0: f64, pub calm0: f64, pub rate_gap: f64,
-    pub month_budget: Vec<(String, f64)>, pub gov_keys: Vec<(String, f64)>, pub risk0: f64, pub spread: f64, pub mil0: f64, pub score0: f64, pub benefits: f64, pub program_goods: Vec<f64>, pub sales_ref: Vec<f64>, pub part_wage: f64, pub month_wages: f64, pub profits: f64, pub profits0: f64, pub inflows: Vec<(u16, f64)>, pub cb_loss: f64, pub price_prev: Vec<f64>, pub world_real0: f64, pub spread_base: f64, pub index_base: f64, pub infra0: [f64; 2], pub group_ref: [f64; 10], pub known: Vec<(String, CauseId, super::Date)>, pub embargo: Option<CauseId>, pub mining: f64, pub state_mining: f64, pub state_coin: u16, pub enforcement0: f64, pub shortage: Vec<u8>, pub tax_wage_base: f64, pub trust0: f64, pub audit0: f64, pub capped: Vec<bool>, pub gdp0: f64,
+    pub month_budget: Vec<(String, f64)>, pub month_parts: Vec<(String, Vec<f64>)>, pub gov_keys: Vec<(String, f64)>, pub risk0: f64, pub spread: f64, pub mil0: f64, pub score0: f64, pub benefits: f64, pub program_goods: Vec<f64>, pub sales_ref: Vec<f64>, pub part_wage: f64, pub month_wages: f64, pub profits: f64, pub profits0: f64, pub inflows: Vec<(u16, f64)>, pub cb_loss: f64, pub price_prev: Vec<f64>, pub world_real0: f64, pub spread_base: f64, pub index_base: f64, pub infra0: [f64; 2], pub group_ref: [f64; 10], pub known: Vec<(String, CauseId, super::Date)>, pub embargo: Option<CauseId>, pub mining: f64, pub state_mining: f64, pub state_coin: u16, pub enforcement0: f64, pub shortage: Vec<u8>, pub tax_wage_base: f64, pub trust0: f64, pub audit0: f64, pub capped: Vec<bool>, pub gdp0: f64,
     pub tax_effort: f64, pub welfare_cov: f64, pub other_rev: f64,
     #[serde(default)]
     pub ore: f64,
@@ -490,6 +517,12 @@ impl EconX {
     pub fn enter(&mut self, key: &str, value: f64, flow: Flow) {
         self.settle(value, flow);
         self.month_budget.push((key.into(), value));
+    }
+    pub fn split(&mut self, key: &str, parts: &[f64]) {
+        match self.month_parts.iter_mut().find(|p| p.0 == key) {
+            Some(p) => for (a, b) in p.1.iter_mut().zip(parts) { *a += b; },
+            None => self.month_parts.push((key.into(), parts.to_vec())),
+        }
     }
     pub fn debt(&self, fx: f64) -> f64 { self.bonds.total() + self.owed_abroad() * fx }
     pub fn owed_abroad(&self) -> f64 { self.credits.iter().map(|c| c.owed).sum() }
