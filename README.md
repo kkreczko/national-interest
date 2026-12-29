@@ -1,3 +1,5 @@
+[Polski](README.pl.md) · **English**
+
 # National Interest
 
 **Run a state in the real world, and find out what your ideas actually do.**
