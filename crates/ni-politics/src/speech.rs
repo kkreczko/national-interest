@@ -15,7 +15,6 @@ impl Clause {
     pub fn times(&self) -> Option<f64> { TIMES.iter().find(|t| self.is(t.0)).map(|t| t.1).or_else(|| self.nums.iter().find(|x| x.value > 1.0 && (x.unit.starts_with("razy") || x.unit.starts_with("krotn") || x.unit.starts_with("times"))).map(|x| x.value)) }
     fn half(&self) -> bool { self.is("o$ polow|by$ half|halv|in half|half of|cut$ half") }
     pub fn is(&self, say: &str) -> bool { any(&self.ws, say) }
-    fn keeps(&self) -> bool { self.nums.is_empty() && self.ws.first().is_some_and(|w| any(std::slice::from_ref(w), "zostaw|pozostaw|zachowa|leave$|keep$|spare$")) }
 }
 fn top<'a, T>(it: impl Iterator<Item = (usize, &'a T)>) -> Option<(usize, &'a T)> { it.filter(|x| x.0 > 0).fold(None, |a, b| if a.is_none_or(|a: (usize, &T)| b.0 > a.0) { Some(b) } else { a }) }
 
@@ -230,6 +229,14 @@ impl Ear<'_> {
         if cl.is(&k.hardban) || cl.is("wybor|election") { return None; }
         SYSTEMS.iter().find(|s| cl.is(s.1)).map(|s| (22, vec![LawOp::ChangeRegime { regime: s.0 }]))
     }
+    fn stays(&self, s: &str) -> bool { let cl = self.clause(s); cl.nums.is_empty() && cl.ws.first().is_some_and(|w| touched(w, &self.k.signs.stays)) }
+    fn aside(&self, s: &str) -> Option<(String, String)> {
+        let all: Vec<&str> = s.split_whitespace().collect();
+        let at = all.iter().position(|x| words(&plain(x)).iter().any(|w| touched(w, &self.k.signs.except)))?;
+        let from = if at > 0 && all[at - 1].eq_ignore_ascii_case("z") { at - 1 } else { at };
+        let cl = self.clause(s);
+        (from > 0 && at + 1 < all.len() && !cl.is(&self.k.signs.inmate) && !cl.is(&self.k.signs.pardon)).then(|| (all[..from].join(" "), all[at + 1..].join(" ")))
+    }
     fn priority(&self, s: &str) -> Option<Vec<LawOp>> {
         let (g, ws) = (&self.k.signs, words(&plain(s)));
         let at = |say: &str| ws.iter().position(|w| touched(w, say));
@@ -367,7 +374,8 @@ impl Ear<'_> {
     }
     fn benefit(&self, cl: &Clause) -> Guess {
         let cash = cl.sum();
-        let asked = cl.is(&self.k.signs.benefit);
+        let handed = cash.is_some() && cl.is(&self.k.signs.monthly) && ![&self.k.signs.limit, &self.k.signs.duty, &self.k.signs.ban, &self.k.signs.wage, &self.k.signs.up, &self.k.signs.down].iter().any(|v| cl.is(v));
+        let asked = cl.is(&self.k.signs.benefit) || handed && !cl.is(&self.k.signs.levy);
         if !(asked || cash.is_some() && cl.is("dla$|kazdy$|kazda$|kazde$|kazdego$|kazdej$|kazdemu$|for$|every$|each$|per$ child|per$ person|to$")) || cl.is(&self.k.signs.levy) && !asked { return None; }
         let idle = || cl.is("zasil|allowance|benefit").then(|| self.data.book.matter("benefit", "jobless")).flatten().map(|m| (2, m));
         let voucher = || cl.is("bon$|bony$|bonow$|bonu$|voucher").then(|| self.data.book.of("benefit").find(|m| m.id.ends_with("voucher") && any(&cl.ws, &m.say))).flatten().map(|m| (12, m));
@@ -752,6 +760,20 @@ fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
         if !ops.is_empty() && ear.clause(&part).is(&ear.k.signs.paid_by) { continue; }
         if !ops.is_empty() && bare.is_some_and(|w| touched(w, &ear.k.keeps)) && ear.verb(&part).is_empty() { continue; }
         let bits: Vec<String> = conjuncts(&part, &ear.k.signs.ordinal).into_iter().enumerate().filter(|(i, b)| { let ws = words(&plain(b)); *i == 0 || !ws.iter().all(|w| touched(w, &ear.k.signs.emphasis)) && !(touched(ws.first().map_or("", String::as_str), &ear.k.keeps) && ear.verb(b).is_empty()) }).map(|x| x.1).collect();
+        let (kept, bits): (Vec<String>, Vec<String>) = bits.into_iter().partition(|b| ear.stays(b));
+        let mut saved: Vec<(String, Vec<LawOp>)> = vec![];
+        let mut narrowed = !kept.is_empty();
+        lost.extend(kept.iter().map(|b| ear.refusal(b, "keeps", "")));
+        let bits: Vec<String> = bits.into_iter().filter_map(|b| {
+            let Some((order, rest)) = ear.aside(&b) else { return Some(b) };
+            if ear.parse(&b).is_some_and(|v| v.iter().any(|o| matches!(o, LawOp::ChangeRegime { .. }))) { return Some(b); }
+            narrowed = true;
+            let (all, kept) = (ear.parse(&order).unwrap_or_default(), ear.parse(&format!("{} {rest}", ear.verb(&order))).unwrap_or_default());
+            if !all.iter().any(|o| kept.iter().any(|k| same_subject(o, k))) { lost.push(ear.refusal(&b, "narrow", "")); return None; }
+            saved.push((order.clone(), kept));
+            Some(order)
+        }).collect();
+        let part = if narrowed { bits.join(" oraz ") } else { part };
         let mut parsed: Vec<Option<Vec<LawOp>>> = vec![];
         let mut borrowed: Vec<bool> = vec![];
         for b in &bits {
