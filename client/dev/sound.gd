@@ -229,7 +229,7 @@ func _run() -> void:
 
 	_moods()
 	await _tunes()
-	await Game.new_game({"mode": "play", "country": "POL", "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Sound"})
+	await Watch.entered(await Game.new_game({"mode": "play", "country": "POL", "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Sound"}))
 	await _heard("ui.open", func() -> void: Game.open_panel.emit("economy", {}))
 	await _heard("state.paper", func() -> void: Game.open_panel.emit("press", {}))
 	await _heard("ui.refuse", func() -> void: Game.notice.emit("no", true))
@@ -242,7 +242,10 @@ func _run() -> void:
 	await _heard("state.stamp", func() -> void: Sound.done("politics.decree", true))
 	await _heard("turn.end", func() -> void: Game.end_turn())
 	var months: int = Sound.played.get("turn.month", 0)
-	await Game.turn_finished
+	if Game.busy:
+		await Watch.within(Game.turn_finished, Watch.TURN, "the turn did not end")
+	else:
+		await Watch.halt("the turn did not start")
 	_say("months tick", Sound.played.get("turn.month", 0) > months or months > 0)
 	_say("news is chosen by weight", Sound.choose([{"key": "politics.law_passed", "importance": 40}, {"key": "war_declared", "importance": 90}, {"key": "market.crash", "importance": 60}, {"key": "none", "importance": 99}], 2) == ["war.drums", "exchange.crash"])
 	await _wait(6.0)

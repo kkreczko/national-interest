@@ -42,8 +42,7 @@ func _ask(method: String, params := {}) -> Variant:
 	return r.result
 
 func _turn() -> void:
-	Game.end_turn()
-	await Game.turn_finished
+	await Watch.turn()
 	await _wait(0.4)
 	ui.close_modal()
 
@@ -68,9 +67,9 @@ func _run() -> void:
 	I18n.lang = _env("NI_LANG", "pl")
 	I18n.changed.emit()
 	if OS.has_environment("NI_SAVE"):
-		await Game.load_game(OS.get_environment("NI_SAVE"))
+		await Watch.entered(await Game.load_game(OS.get_environment("NI_SAVE")))
 	else:
-		await Game.new_game({"mode": _env("NI_MODE", "play"), "country": _env("NI_COUNTRY", "UKR"), "lang": I18n.lang, "turn_months": 1, "seed": int(_env("NI_SEED", "7")), "name": "Battle"})
+		await Watch.entered(await Game.new_game({"mode": _env("NI_MODE", "play"), "country": _env("NI_COUNTRY", "UKR"), "lang": I18n.lang, "turn_months": 1, "seed": int(_env("NI_SEED", "7")), "name": "Battle"}))
 	var live := await _live()
 	for i in int(_env("NI_TURNS", "8")):
 		if not live.is_empty():
