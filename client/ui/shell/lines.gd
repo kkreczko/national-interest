@@ -55,6 +55,11 @@ func _range() -> void:
 	_low = low if zero and low == 0.0 else low - room * 0.08
 	_high = high + room * 0.08
 
+func within(low: float, high: float) -> void:
+	var room := maxf(high - low, 1e-6)
+	_low = (minf(low, 0.0) if zero else low) - room * 0.04
+	_high = (maxf(high, 0.0) if zero else high) + room * 0.04
+
 func _end(s: Dictionary) -> String:
 	if s.get("mute", false):
 		return ""
@@ -134,7 +139,7 @@ func _names() -> void:
 	var ends: Array = []
 	for s: Dictionary in series:
 		var last: Variant = s.values.back()
-		if last != null:
+		if last != null and not s.get("mute", false):
 			ends.append([_y(float(last)), _end(s), s.tone, s.get("main", false)])
 	ends.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var y := -INF
