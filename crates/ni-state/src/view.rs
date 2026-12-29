@@ -44,7 +44,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         }
         "bribery" => { let k = DESKS.iter().position(|x| *x == ask.item)?; Some(parts(Card::of(1.0 - b.desks[k].honest).fact("#card.state_start", 1.0 - b.desks[k].root, "percent", ""), k)) }
         "graft" => { let mut card = Card::of(b.graft); for k in 0..7 { card = card.fact(&format!("#desk.{}", DESKS[k]), b.desks[k].taken, "percent", ""); } Some(card) }
-        "rule_of_law" => Some(Card::of(b.fair).fact("#card.state_start", b.fair0, "percent", "").fact("#concept.policy.judicial_independence", co.policies[ctx.data.policy("judicial_independence").i()], "percent", "policy.judicial_independence").fact("#desk.courts", 1.0 - b.desks[COURTS].honest, "percent", "bribery/courts")),
+        "rule_of_law" => Some(Card::of(b.fair).fact("#card.state_start", b.fair0, "percent", "").fact("#policy.judicial_independence", co.policies[ctx.data.policy("judicial_independence").i()], "percent", "policy.judicial_independence").fact("#desk.courts", 1.0 - b.desks[COURTS].honest, "percent", "bribery/courts")),
         "effectiveness" => {
             let mut card = Card::of(b.able).fact("#card.state_start", b.able0, "percent", "");
             card.year_ago = b.trend.iter().rev().nth(12).map(|x| x.1 as f64);
