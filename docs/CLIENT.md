@@ -173,7 +173,8 @@ In a conversation the parts that are only the speaker's opinion are in dim itali
 ## The record
 - `ui/widgets/record_view.gd` draws both pages from the answers of `record.game` and `record.all`: Chronicle → Record in a game, and “Record of all games” in the main menu, which widens the column of the menu while it is open. The night look counts with signs (`Count`, one sign for a round number of things, said under the row), the other looks use rows of figures.
 - Signs in the ink of the section are acts by hand, grey ones acts of ministers. Red is only for what went wrong. Time, turns, months and words are plain large figures. What has never happened is one line under the section.
-- `Game.played()` gives and clears the seconds in which the window was in front during a game. It goes with the end of a turn, a save and leaving, and with the clock of an observer once a minute has gathered.
+- `Game.played()` gives and clears the seconds in which the window was in front during a game. It goes with the end of a turn, a save and leaving, and with the clock of an observer once a minute has gathered. `Game.attended` counts the time without focus, because a private screen gives none; only `dev/watch.gd` sets it, for the trials, and `NI_UNATTENDED=1` leaves it off.
+- Trial: the scene `dev/record.tscn` (works with `--headless`) plays two turns of `NI_SECONDS` (35) each and compares the time in the record with a clock of its own; a save must carry its time and the page of the game must show minutes.
 
 ## Wide screens and the window
 

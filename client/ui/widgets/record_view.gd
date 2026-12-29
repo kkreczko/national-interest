@@ -6,7 +6,7 @@ const ACROSS := 16
 const GAMES := 12
 const NAME := 250.0
 const SIGNS := {
-	"own_words": "speech", "bills": "paper", "bills_passed": "book", "bills_rejected": "close", "bills_amended": "tools", "bills_vetoed": "hand", "vetoes_overridden": "seat", "laws_struck": "scales", "decrees": "stamp",
+	"own_words": "speech", "bills": "paper", "bills_passed": "book", "bills_rejected": "close", "bills_amended": "tools", "bills_vetoed": "hand", "vetoes_overridden": "seat", "laws_struck": "scales", "decrees": "stamp", "decrees_struck": "scales",
 	"cabinets_formed": "state", "cabinets_fallen": "state", "partners_joined": "hand", "partners_left": "chain", "elections_won": "ballot", "elections_lost": "ballot", "appointed": "official", "dismissed": "official", "resigned": "official", "decided": "case",
 	"talks": "speech", "bribes_offered": "coin", "bribes_taken": "coin", "bribes_refused": "coin", "bribes_reported": "scales", "operations": "eye", "operations_done": "eye", "operations_failed": "eye", "operations_exposed": "eye",
 	"treaties_signed": "paper", "treaties_broken": "paper", "treaties_betrayed": "paper", "treaties_expired": "paper", "ultimatums_sent": "envelope", "ultimatums_obeyed": "envelope", "bluffs_called": "envelope", "ultimatums_received": "envelope", "ultimatums_yielded": "envelope",
@@ -14,7 +14,7 @@ const SIGNS := {
 	"crises": "siren", "disasters": "storm", "coups": "soldier", "revolutions": "people", "interventions": "tools", "experiments": "tube",
 	"lessons": "student", "scenarios": "globe", "codes": "envelope", "files": "paper", "led": "seat", "watched": "eye", "edited": "tools", "states": "globe",
 }
-const HARM := ["bills_rejected", "bills_vetoed", "laws_struck", "cabinets_fallen", "partners_left", "elections_lost", "operations_failed", "operations_exposed", "treaties_broken", "treaties_betrayed", "bluffs_called", "wars_lost", "dead_ours", "dead_civilians", "coups", "revolutions", "crises", "disasters"]
+const HARM := ["bills_rejected", "bills_vetoed", "laws_struck", "decrees_struck", "cabinets_fallen", "partners_left", "elections_lost", "operations_failed", "operations_exposed", "treaties_broken", "treaties_betrayed", "bluffs_called", "wars_lost", "dead_ours", "dead_civilians", "coups", "revolutions", "crises", "disasters"]
 const INKS := {"law": "state", "cabinet": "state", "people": "society", "world": "world", "war": "force", "trouble": "force", "tools": "record", "games": "record"}
 
 static func value(unit: String, v: float) -> String:
