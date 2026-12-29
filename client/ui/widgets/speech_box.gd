@@ -8,7 +8,7 @@ var _out := VBoxContainer.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
-	add_child(Kit.dim(Kit.t("speech.about"), 15))
+	add_child(Kit.para(Kit.t("speech.about"), 17, Look.TEXT, Look.ui_medium) if Look.look == "d" else Kit.dim(Kit.t("speech.about"), 15))
 	_input.custom_minimum_size.y = 170
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_input.placeholder_text = Kit.t("speech.placeholder")
@@ -38,6 +38,22 @@ func _read() -> void:
 	_show(r.result)
 
 func _show(r: Dictionary) -> void:
+	if Look.look == "d":
+		CounselPage.speech(_out, r)
+	else:
+		_told(r)
+	var given := {"econ": 0.0, "social": 0.0, "auth": 0.0, "foreign": 0.0}
+	given.merge(r.params, true)
+	var form := ActionForm.create("politics.address", given)
+	form.done.connect(func(_o: Dictionary) -> void:
+		_text = ""
+		_input.text = ""
+		Kit.clear(_out)
+		_out.add_child(Kit.para(Kit.t("speech.given"), 16)))
+	form.cancelled.connect(func() -> void: Kit.clear(_out))
+	_out.add_child(form)
+
+func _told(r: Dictionary) -> void:
 	if str(r.by) == "rules":
 		_out.add_child(Cards.skip(Kit.dim(Kit.t("speech.rules") if r.note == null else Kit.t("speech.failed", {"why": I18n.error(str(r.note))}), 14)))
 	_out.add_child(Kit.heading(Kit.t("speech.promises")))
@@ -52,16 +68,6 @@ func _show(r: Dictionary) -> void:
 		for p in r.positions:
 			_out.add_child(_line(str(p.quote), str(p.name)))
 	_out.add_child(Kit.dim(Kit.t("speech.follows"), 14))
-	var given := {"econ": 0.0, "social": 0.0, "auth": 0.0, "foreign": 0.0}
-	given.merge(r.params, true)
-	var form := ActionForm.create("politics.address", given)
-	form.done.connect(func(_o: Dictionary) -> void:
-		_text = ""
-		_input.text = ""
-		Kit.clear(_out)
-		_out.add_child(Kit.para(Kit.t("speech.given"), 16)))
-	form.cancelled.connect(func() -> void: Kit.clear(_out))
-	_out.add_child(form)
 
 func _line(quote: String, meaning: String, color := Look.TEXT) -> Control:
 	var c := Kit.col(2)

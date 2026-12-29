@@ -16,18 +16,36 @@ const SIGNS := {
 }
 const MOVES := ["deficit", "cash", "currency", "assets", "assumed", "relief", "rest"]
 
-static func _streams(p: PanelBase, list: Array, total: float, tone: Color) -> Array:
+static func _stream(p: PanelBase, r: Dictionary, tone: Color) -> Dictionary:
+	var topic := "budget." + str(r.id)
+	var out := {"name": Poster.capital(str(r.name)), "value": float(r.year), "words": p._cash(r.year), "topic": topic, "tone": tone}
+	if r.get("year_ago") != null and float(r.year_ago) > 1e-6:
+		out.change = float(r.year) / float(r.year_ago) - 1.0
+	var parts: Array = [] if r.get("parts") == null else r.parts.filter(func(i: Dictionary) -> bool: return float(i.year) > 1e-6)
+	if parts.size() > 1:
+		out.parts = parts.map(func(i: Dictionary) -> Dictionary: return {"name": Poster.capital(str(i.name)), "value": float(i.year), "words": p._cash(i.year), "topic": topic, "tone": tone})
+	return out
+
+static func _heap(p: PanelBase, list: Array, id: String, name: String, about: String, tone: Color) -> Dictionary:
+	var all: float = list.reduce(func(n: float, r: Dictionary) -> float: return n + float(r.year), 0.0)
+	return {"name": name, "value": all, "words": p._cash(all), "tone": tone, "topic": "own.budget." + id, "parts": list.map(func(r: Dictionary) -> Dictionary: return _stream(p, r, tone)),
+		"card": {"name": name, "about": about, "unit": "money", "money": p._money, "value": {"now": all}, "parts": list.map(func(r: Dictionary) -> Dictionary: return {"name": Poster.capital(str(r.name)), "value": float(r.year), "topic": "budget." + str(r.id)})}}
+
+static func _streams(p: PanelBase, side: String, list: Array, total: float, tone: Color) -> Array:
 	var rows: Array = list.filter(func(r: Dictionary) -> bool: return float(r.year) > 1e-6)
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.year > b.year)
-	var out: Array = []
-	var rest := 0.0
-	for r: Dictionary in rows:
-		if float(r.year) / total < SMALL:
-			rest += float(r.year)
-		else:
-			out.append({"name": Poster.capital(str(r.name)), "value": float(r.year), "words": p._cash(r.year), "topic": "budget." + str(r.id), "tone": tone})
-	if rest > 0.0:
-		out.append({"name": Kit.t("shell.flow.rest"), "value": rest, "words": p._cash(rest), "tone": tone.lerp(Look.SHEET, 0.4)})
+	var interest: Array = rows.filter(func(r: Dictionary) -> bool: return str(r.id).begins_with("bond_interest"))
+	var small: Array = rows.filter(func(r: Dictionary) -> bool: return not r in interest and float(r.year) / total < SMALL)
+	var out: Array = rows.filter(func(r: Dictionary) -> bool: return not r in interest and not r in small).map(func(r: Dictionary) -> Dictionary: return _stream(p, r, tone))
+	if interest.size() > 1:
+		out.append(_heap(p, interest, "interest", Kit.t("shell.flow.interest"), Kit.t("shell.flow.interest.about"), tone))
+	elif interest.size() == 1:
+		out.append(_stream(p, interest[0], tone))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.value > b.value)
+	if small.size() > 1:
+		out.append(_heap(p, small, "small." + side, Kit.t("shell.flow.rest"), Kit.t("shell.flow.rest.about"), tone.lerp(Look.SHEET, 0.4)))
+	elif small.size() == 1:
+		out.append(_stream(p, small[0], tone))
 	return out
 
 static func flow(p: PanelBase) -> void:
@@ -39,8 +57,8 @@ static func flow(p: PanelBase) -> void:
 	var gone := float(x.balance)
 	p.add(Poster.lead(p._cash(absf(gone)), Kit.t("shell.budget.short" if gone < 0.0 else "shell.budget.over", {"n": I18n.percent(absf(x.balance_gdp))}), 0, 0, "balance"))
 	var most := maxf(float(x.revenue_total), float(x.spending_total))
-	var from := _streams(p, x.revenue, most, ink)
-	var to := _streams(p, x.spending, most, Look.TEXT_DIM)
+	var from := _streams(p, "revenue", x.revenue, most, ink)
+	var to := _streams(p, "spending", x.spending, most, Look.TEXT_DIM)
 	if gone < 0.0:
 		from.append({"name": Kit.t("shell.flow.missing"), "value": -gone, "words": "− " + str(p._cash(-gone)), "topic": "balance", "tone": Look.fill(Look.RED), "ink": Look.RED})
 	else:
@@ -57,16 +75,21 @@ static func flow(p: PanelBase) -> void:
 		Poster.fact(I18n.percent(x.collection, 0), Kit.t("eco.collection"), "collection"),
 		Poster.fact(I18n.percent(x.funding, 0), Kit.t("eco.funding"), "funding"),
 	], 3))
-	var moved: Dictionary = x.debt_year
-	var steps: Array = []
-	for k: String in MOVES:
-		var v := float(moved[k]) * (-1.0 if k == "relief" else 1.0)
-		if absf(v) > absf(float(moved.debt)) * 0.002:
-			steps.append({"name": Kit.t("shell.debt." + k), "value": v})
-	if steps.is_empty():
+	_debt(p, x, ink)
+
+static func _debt(p: PanelBase, x: Dictionary, ink: Color) -> void:
+	var w: Variant = x.get("debt_window")
+	if w == null or int(w.months) < 1:
 		return
-	steps.append({"name": Kit.t("shell.debt.all"), "value": float(moved.debt), "whole": true, "tone": ink})
-	p.section(Kit.t("shell.debt.why"), "debt")
+	var steps: Array = [{"name": Kit.t("shell.debt.before", {"date": I18n.date(int(w.since))}), "value": float(w.start), "whole": true, "tone": Look.TEXT_DIM}]
+	var now := float(w.start)
+	for k: String in MOVES:
+		var v := float(w[k]) * (-1.0 if k == "relief" else 1.0)
+		now += v
+		if absf(v) > absf(float(w.start)) * 0.0002:
+			steps.append({"name": Kit.t("shell.debt." + k), "value": v})
+	steps.append({"name": Kit.t("shell.debt.now"), "value": now, "whole": true, "tone": ink})
+	p.section(Kit.t("shell.debt.year") if int(w.months) >= 12 else Kit.t("shell.debt.since", {"date": I18n.date(int(w.since)), "n": I18n.count("shell.months", int(w.months), {"n": int(w.months)})}), "debt")
 	p.add(Cards.attach(Fall.of(steps, func(v: float) -> String: return p._cash(v)), "debt"))
 	p.add(Poster.note(Kit.t("shell.debt.reading")))
 
@@ -98,7 +121,7 @@ static func hundred(p: PanelBase, side: String) -> void:
 			small.append(r)
 			continue
 		var c := Kit.col(3)
-		c.add_child(Poster.line(Poster.capital(str(r.name)), Count.of([["coin", ink if income else Look.TEXT, coins]], 15.0, 17.0), p._cash(r.year), "budget." + str(r.id)))
+		c.add_child(Poster.line(Poster.capital(str(r.name)), Count.exact([["coin", ink if income else Look.TEXT, coins]], 15.0, 17.0), p._cash(r.year), "budget." + str(r.id)))
 		var rates := _rates(RATES.get(str(r.id), []), by, shown)
 		if rates != null:
 			var pad := MarginContainer.new()

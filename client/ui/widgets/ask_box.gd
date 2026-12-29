@@ -9,7 +9,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	if int(_last.get("country", Game.me())) != Game.me():
 		_last = {}
-	add_child(Kit.dim(Kit.t("ask.about"), 15))
+	add_child(Kit.para(Kit.t("ask.about"), 17, Look.TEXT, Look.ui_medium) if Look.look == "d" else Kit.dim(Kit.t("ask.about"), 15))
 	_input.placeholder_text = Kit.t("ask.placeholder")
 	_input.max_length = 600
 	_input.text = str(_last.get("question", ""))
@@ -42,6 +42,9 @@ func _ask() -> void:
 	_show(_last)
 
 func _show(r: Dictionary) -> void:
+	if Look.look == "d":
+		CounselPage.answer(self, r)
+		return
 	var names := {}
 	for c in r.cards:
 		names[c.topic] = c.name

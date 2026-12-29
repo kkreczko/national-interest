@@ -29,9 +29,7 @@ static func rate(p: PanelBase) -> void:
 		p.add(Cards.attach(Lines.of(lines, Game.date() - h.policy_rate.size() + 1, func(v: float) -> String: return I18n.percent(v)), "policy_rate"))
 	if not b.reasons.is_empty():
 		p.section(Kit.t("shell.bank.why"), "policy_rate")
-		var steps: Array = b.reasons.filter(func(r: Dictionary) -> bool: return absf(float(r.value)) >= 0.00005).map(func(r: Dictionary) -> Dictionary: return {"name": r.text, "value": float(r.value), "good": 0.0})
-		steps.append({"name": Kit.t("shell.bank.sum"), "value": b.reasons.reduce(func(n: float, r: Dictionary) -> float: return n + float(r.value), 0.0), "whole": true, "tone": ink})
-		p.add(Cards.attach(Fall.of(steps, two), "policy_rate"))
+		p.add(Why.of("policy_rate", "", ink))
 	p.section(Kit.t("money.governor"), "governor")
 	if b.governor != null:
 		var who: Dictionary = b.governor

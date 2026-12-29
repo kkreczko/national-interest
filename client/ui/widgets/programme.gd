@@ -20,8 +20,8 @@ func _ready() -> void:
 		_status = {}
 	var run = Game.status.get("meta", {}).get("programme")
 	if run is Dictionary and run.enacted:
-		add_child(Kit.card(_decreed(run)))
-	add_child(Kit.dim(Kit.t("programme.about"), 15))
+		add_child(Kit.card(DraftPage.decreed(run) if Look.look == "d" else _decreed(run)))
+	add_child(Kit.para(Kit.t("programme.about"), 18, Look.TEXT, Look.ui_medium) if Look.look == "d" else Kit.dim(Kit.t("programme.about"), 15))
 	_text.custom_minimum_size.y = 170
 	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_text.placeholder_text = Kit.t("programme.placeholder")
@@ -60,6 +60,9 @@ func read() -> void:
 
 func _show() -> void:
 	Kit.clear(_out)
+	if Look.look == "d":
+		DraftPage.plan(self, _out, _plan, _next())
+		return
 	if _plan.title != null:
 		_out.add_child(Kit.heading(str(_plan.title)))
 	var ready: int = _plan.points.filter(func(p: Dictionary) -> bool: return not p.laws.is_empty() or p.actions.any(func(a: Dictionary) -> bool: return a.available)).size()

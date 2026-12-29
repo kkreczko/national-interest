@@ -18,6 +18,9 @@ func _ready() -> void:
 		add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var f: Dictionary = r.result
+	if Look.look == "d":
+		DraftPage.sheet(self, f)
+		return
 	var name := LineEdit.new()
 	name.text = str(draft.get("title", ""))
 	name.placeholder_text = Kit.t("param.title")

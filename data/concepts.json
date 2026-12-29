@@ -7877,5 +7877,18 @@
    "policy:upkeep_share",
    "policy:spend_infrastructure"
   ]
+ },
+ "age_forecast": {
+  "kind": "term",
+  "panel": "society",
+  "tab": "population",
+  "affects": [
+   "+old_burden"
+  ],
+  "levers": [
+   "policy:child_benefit",
+   "policy:immigration",
+   "policy:retirement_age"
+  ]
  }
 }
