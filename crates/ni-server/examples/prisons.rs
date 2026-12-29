@@ -5,8 +5,15 @@ const PLACEBO: &str = "Increase lobbying transparency.";
 
 fn quant(v: &mut [f64], q: f64) -> f64 { v.sort_by(f64::total_cmp); v[((v.len() - 1) as f64 * q).round() as usize] }
 
-fn long(data: Arc<GameData>, seed: u64, years: i32) {
-    let mut e = ni_server::new_engine(data.clone(), seed, "en");
+fn quiet(data: &Arc<GameData>, seed: u64) -> Engine {
+    let mut e = Engine::new(data.clone(), vec![Box::new(ni_society::SocietySystem)], Box::new(Idle), seed, "en");
+    for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.stability = 0.6; for r in &mut c.regions { r.econ.fed = [1.0; 10]; for g in &mut r.groups { g.income = 1.0; } } }
+    e.world.plagues.calm = true;
+    e
+}
+
+fn long(data: Arc<GameData>, seed: u64, years: i32, alone: bool) {
+    let mut e = if alone { quiet(&data, seed) } else { ni_server::new_engine(data.clone(), seed, "en") };
     e.step_month(&[]);
     let big = |e: &Engine| -> Vec<(String, f64, f64, f64, u32)> { e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0).map(|c| { let x = &c.society.prisons; (c.iso3.clone(), x.total(), x.crowd(), c.society.crime, x.riots) }).collect() };
     let first = big(&e);
@@ -65,6 +72,11 @@ fn long(data: Arc<GameData>, seed: u64, years: i32) {
         for (v, z) in split.iter_mut().zip(row) { if z.is_finite() { v.1.push(z); } }
     }
     for (k, v) in &split { println!("in logarithms, mean of the states: {k} {:+.3}", v.iter().sum::<f64>() / v.len().max(1) as f64); }
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.population() > 1000.0) {
+        let Some(o) = zero.countries.get(c.id.i()).filter(|o| o.iso3 == c.iso3) else { continue };
+        let (x, y) = (&c.society.prisons, &o.society.prisons);
+        println!("state,{},{:.2},{:.2},{:.4},{:.4},{:.4},{:.4},{:.3},{:.3},{:.4},{:.4},{:.3},{:.3}", c.iso3, y.total(), x.total(), y.entered, x.entered, y.back, x.back, y.loose, x.loose, c.econ.m.unemployment, o.econ.m.unemployment, c.society.crime / x.at("crime"), x.at("stay"));
+    }
     println!("fell most: {:#?}", far.iter().take(6).map(|x| &x.1).collect::<Vec<_>>());
     println!("rose most: {:#?}", far.iter().rev().take(6).map(|x| &x.1).collect::<Vec<_>>());
 }
@@ -144,10 +156,10 @@ fn trace(data: Arc<GameData>, months: i32, seed: u64, iso: &str, text: &str) {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let start = a.get(3).filter(|_| a[0] == "long").and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
+    let start = a.get(3).filter(|_| a[0] == "long" || a[0] == "alone").and_then(|x| x.parse().ok()).unwrap_or(ni_core::genesis::START_YEAR);
     let data = Arc::new(GameData::load_start(&GameData::locate(), start).expect("data"));
     match a.first().map(String::as_str) {
-        Some("long") => long(data, a.get(1).and_then(|x| x.parse().ok()).unwrap_or(1), a.get(2).and_then(|x| x.parse().ok()).unwrap_or(20)),
+        Some(k @ ("long" | "alone")) => long(data, a.get(1).and_then(|x| x.parse().ok()).unwrap_or(1), a.get(2).and_then(|x| x.parse().ok()).unwrap_or(20), k == "alone"),
         Some("laws") => {
             let seeds: Vec<u64> = a[2].split(',').filter_map(|s| s.parse().ok()).collect();
             laws(data, a[1].parse().expect("months"), &seeds, &a[3].split(',').collect::<Vec<_>>(), &a[4..]);
