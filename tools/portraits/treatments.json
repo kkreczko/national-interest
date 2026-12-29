@@ -15,7 +15,7 @@
 		"view": {"paul_lobe_haus": 40, "reading_room": 60, "large_corridor": 120}
 	},
 	"sign": {
-		"line": 6.0, "glasses": 13.0, "span": 0.97, "above": 0.09, "share": 0.33, "shadow": [0.86, 0.45], "side": 320, "apart": 0.2,
+		"line": 6.0, "glasses": 13.0, "span": 1.038, "above": 0.09, "share": 0.33, "shadow": [0.86, 0.45], "side": 320, "apart": 0.2,
 		"ramp": [0.0, 0.45, 0.55, 0.72, 1.0],
 		"skin": [[0.2, 0.35, 0.5, 0.65], [0.65, 0.70, 0.86, 1.0]],
 		"hair": [[0.2, 0.35, 0.5, 0.62, 0.85], [0.0, 0.12, 0.30, 0.64, 0.80]],
@@ -30,7 +30,7 @@
 		"iris": 0.0585, "dark": [0.52, 0.75, 0.46],
 		"camera": {"stop": 0.5},
 		"frames": [[0.012, 0.012, 0.014], [0.05, 0.025, 0.014], [0.16, 0.165, 0.17]],
-		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "rim": 0.85, "fine": 16000, "instead": {"ponytail01": "culturalibre_hair_01", "rehmanpolanski_hair_bun_brown": "toigo_curled_under_bob", "littleright_bobcut_hair": "toigo_inverted_bob"}},
+		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "rim": 0.85, "fine": 16000, "instead": {"toigo_curled_under_bob_with_bangs": "toigo_curled_under_bob", "ponytail01": "culturalibre_hair_01", "rehmanpolanski_hair_bun_brown": "toigo_curled_under_bob", "littleright_bobcut_hair": "toigo_inverted_bob"}},
 		"wear": {
 			"suits": ["toigo_male_suit_3", "toigo_male_suit_tie_and_jacket", "toigo_male_double-breasted_suit", "male_elegantsuit01", "male_casualsuit01"],
 			"men": [
