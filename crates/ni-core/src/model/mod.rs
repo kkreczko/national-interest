@@ -160,6 +160,17 @@ impl Country {
     pub fn alive(&self) -> bool { !self.regions.is_empty() }
     pub fn policy(&self, p: PolicyId) -> f64 { self.policies[p.i()] }
     pub fn population(&self) -> f64 { self.regions.iter().map(|r| r.pop.total()).sum() }
+    pub fn unrest(&self) -> f64 { self.regions.iter().map(|r| r.unrest).sum::<f64>() / self.regions.len().max(1) as f64 }
+    pub fn blame_unrest(&mut self, key: &str, was: f64, cause: Option<CauseId>) {
+        let d = self.unrest() - was;
+        self.explain.add("unrest", key, d, cause);
+        self.society.causes.unrest += d;
+    }
+    pub fn blame_trust(&mut self, key: &str, was: f64, cause: Option<CauseId>) {
+        let d = self.society.trust - was;
+        self.explain.add("trust", key, d, cause);
+        self.society.causes.trust += d;
+    }
     pub fn in_bloc(&self, b: &str) -> bool { self.blocs.iter().any(|x| x == b) }
 }
 
@@ -176,6 +187,8 @@ pub struct Region {
     pub econ: RegionEcon,
     pub damage: f64,
     pub unrest: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sparks: Vec<f64>,
     #[serde(default)]
     pub ward: Ward,
 }

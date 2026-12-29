@@ -221,14 +221,19 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     book_costs(c, ctx.data, bill / gdp.max(1e-9) * 12.0);
 
     if let Some((inside, dead, fled)) = riot {
+        let (faith, before) = (c.society.trust, c.unrest());
         c.society.trust = (c.society.trust - r.riot_trust).max(0.0);
+        c.blame_trust("why.trust.prison_riot", faith, None);
         let place = c.regions.iter_mut().max_by(|a, b| a.pop.total().total_cmp(&b.pop.total()));
         if let Some(x) = place { x.unrest = (x.unrest + r.riot_unrest).min(1.0); }
+        c.blame_unrest("why.unrest.prison_riot", before, None);
         out.push(Event::new("prison.riot", r.news_riot[usize::from(!full)]).country(id).entity(E::Country(id)).args(args! {"country" => E::Country(id), "inmates" => (inside * 1000.0).round(), "dead" => (dead * 1000.0).round().max(1.0), "fled" => (fled * 1000.0).round(), "crowd" => (c.society.prisons.crowd() * 100.0).round()}));
     }
     if !full { return out; }
     if ruling {
+        let faith = c.society.trust;
         c.society.trust = (c.society.trust - r.ruling_trust).max(0.0);
+        c.blame_trust("why.trust.prison_ruling", faith, None);
         let x = &c.society.prisons;
         out.push(Event::new("prison.ruling", r.news_ruling).country(id).entity(E::Country(id)).args(args! {"country" => E::Country(id), "crowd" => (x.crowd() * 100.0).round(), "over" => ((x.total() - x.room).max(0.0) * people / 100.0).round()}));
     }
