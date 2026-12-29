@@ -1,0 +1,35 @@
+{
+	"sources": {
+		"second_hand": {"lengths.38": "a panel of 2,400 women in the United States, November and December 1972, row of 35 to 50 years; quoted by Robbins and Robbins, J. Cosmet. Sci. 54 (2003), 53; one country, half a century old", "lengths.54": "the same panel, row of 50 to 60 years; the printed shares add up to 101"},
+		"estimate": {"lengths.71": "the row of 50 to 60 years, for the panel asked nobody older", "kept_long": "part of the short hair worn long instead, where long hair tied back is the custom", "styles": "which cuts make up a length", "own": "the same for a region: tight curls and braids in Africa, hair without curls in East Asia", "wraps": "colours of a head wrap", "wave": "depth of a wave, in decimetres"}
+	},
+	"lengths": {
+		"38": {"short": 0.34, "medium": 0.52, "long": 0.14},
+		"54": {"short": 0.53, "medium": 0.38, "long": 0.1},
+		"71": {"short": 0.53, "medium": 0.38, "long": 0.1}
+	},
+	"kept_long": {
+		"sasia": 0.5,
+		"seasia": 0.25,
+		"mena": 0.25,
+		"latin": 0.25
+	},
+	"styles": {
+		"short": {"short02": 3, "short01": 2, "short04": 2, "culturalibre_hair_05": 3, "faydaen_hair_1": 2, "toigo_inverted_bob": 2},
+		"medium": {"toigo_blunt_bob": 2, "toigo_blunt_bob~": 3, "toigo_curled_under_bob": 2, "toigo_curled_under_bob~": 2, "toigo_blunt_bob_with_bangs": 2, "cortu_strawberry_cloud_hair": 2},
+		"long": {"back": 5, "knot": 3, "long01~": 2, "long01": 1, "culturalibre_hair_01": 1}
+	},
+	"own": {
+		"africa": {
+			"short": {"natural": 5, "afro01": 3, "short04": 1},
+			"medium": {"rows": 5, "wrap": 3, "cortu_strawberry_cloud_hair": 2, "toigo_blunt_bob": 1},
+			"long": {"rows": 3, "back": 3, "knot": 2, "wrap": 2}
+		},
+		"easia": {
+			"short": {"short02": 4, "short01": 2, "short04": 2, "culturalibre_hair_05": 1, "faydaen_hair_1": 3, "toigo_inverted_bob": 3},
+			"medium": {"toigo_blunt_bob": 3, "toigo_blunt_bob~": 1, "toigo_curled_under_bob": 3, "toigo_blunt_bob_with_bangs": 3}
+		}
+	},
+	"wave": [0.022, 0.045],
+	"wraps": [[0.32, 0.1, 0.03], [0.03, 0.09, 0.2], [0.2, 0.03, 0.06], [0.05, 0.14, 0.09], [0.2, 0.12, 0.035]]
+}

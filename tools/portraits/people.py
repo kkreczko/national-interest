@@ -1,4 +1,5 @@
 import json
+import os
 import random
 import sys
 
@@ -13,7 +14,8 @@ GROUPS = {
 }
 AGES = [("middleage", 38), ("middleage", 54), ("old", 71)]
 MEN_HAIR = ["short01", "short02", "short04", "culturalibre_hair_02", "short", "short", "receding", "crown", "ring", "buzz", None]
-WOMEN_HAIR = ["braid01", "culturalibre_hair_01", "culturalibre_hair_02", "elvs_double_mh_braid", "elvs_french_braid_variation", "elvs_reverse_french_braid_bun", "long01", "ponytail01", "rehmanpolanski_hair_bun_brown", "toigo_blunt_bob", "toigo_curled_under_bob", "toigo_curled_under_bob_with_bangs", "toigo_inverted_bob", "cortu_strawberry_cloud_hair", "littleright_bobcut_hair", "bob02"]
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hair.json")) as f:
+    HAIR = json.load(f)
 MEN_SUITS = ["toigo_male_suit_3", "toigo_male_suit_tie_and_jacket", "toigo_male_double-breasted_suit", "male_elegantsuit01", "male_elegantsuit01", "male_casualsuit01"]
 WOMEN_SUITS = ["toigo_female_suit", "toigo_female_double-breasted_suit", "toigo_female_suit_2", "female_elegantsuit01"]
 GLASSES = ["spamrakuen_tbm_glasses_frames_01", "spamrakuen_sagerfrogs_glasses_02", "spamrakuen_sagerfrogs_glasses_04", "kwnet_at_optical_glasses", "spamrakuen_sagerfrogs_glasses_03"]
@@ -69,6 +71,22 @@ def hair_color(r, group, age):
     return c if age < turn else "grey" if age < turn + 12 else r.choice(["white", "grey"])
 
 
+def womens_hair(group, n, seed, age):
+    r = random.Random(f"hair {group} {n} {seed}")
+    at, which, size = r.random(), r.random(), r.uniform(*HAIR["wave"])
+    share = HAIR["lengths"][str(age)]
+    short, medium = share["short"], share["medium"]
+    short *= 1 - HAIR["kept_long"].get(group, 0.0)
+    length = "short" if at < short else "medium" if at < short + medium else "long"
+    styles = {**HAIR["styles"], **HAIR["own"].get("easia" if group == "seasia" else group, {})}[length]
+    total = 0.0
+    for style, part in styles.items():
+        total += part / sum(styles.values())
+        if which < total:
+            break
+    return style.rstrip("~"), size if style.endswith("~") else 0.0, tuple(r.choice(HAIR["wraps"]))
+
+
 def one(group, kind, n, exists):
     race, second, mix, _, _ = GROUPS[group]
     r = random.Random(f"{group}-{kind}-{n}")
@@ -80,7 +98,7 @@ def one(group, kind, n, exists):
     w = {k: v / total for k, v in w.items()}
     blend = max(0.0, min(0.8, mix + r.gauss(0, 0.09))) if 0 < mix < 1 else 0.0
     feats, fat, yaw = face(r, exists, woman), r.gauss(0.18, 0.32), r.choice([-1, 1]) * r.uniform(14, 27)
-    hair = r.choice(WOMEN_HAIR if woman else MEN_HAIR)
+    hair = r.randrange(16) if woman else r.choice(MEN_HAIR)
     beard = r.choices([None, "stubble", "moustache", "goatee", "short", "full"], [7, 2, 2, 1.2, 2, 1] if group not in ("mena", "sasia") else [3, 2, 4, 1.5, 3, 2])[0]
     glasses = r.choice(GLASSES) if r.random() < (0.22 if woman else 0.32) else None
     clothes = [r.choice(WOMEN_SUITS if woman else MEN_SUITS)]
@@ -125,11 +143,18 @@ def one(group, kind, n, exists):
             h = "crown" if grow < 0.8 else "receding"
         if h in ("ring", "crown") and stage == 0:
             h = "receding" if h == "crown" else "crown"
+        wave = 0.0
+        if kind == "f":
+            h, wave, wrap = womens_hair(group, n, hair, age)
+            extra, cap = (None, None) if h != "wrap" else ("turban", wrap)
+            h = "buzz" if h == "wrap" else h
         c = hair_color(random.Random(f"{group}{kind}{n}c"), group, age)
+        if h == "toigo_blunt_bob_with_bangs" and c in ("grey", "white"):
+            h, wave = "toigo_curled_under_bob", 0.03
         yield {
             "id": f"{group}_{kind}{n:02d}_{stage}", "male": 0.0 if woman else 1.0, "age": age, "fat": max(-0.7, min(1, fat + stage * 0.10)), "muscle": -0.1 * stage,
             "race": w, "features": feats, "skin": f"{skin_age}_{main}_{sex}", "skin2": f"{skin_age}_{second}_{sex}" if blend > 0.02 and second != main else None, "skin_mix": blend,
-            "clothes": clothes, "dye": dye if not (kind == "mil") else None, "cloth": cloth, "hair": h, "hair_color": c, "beard": beard, "brows": brows, "lashes": "eyelashes01", "eyes": eyes,
+            "clothes": clothes, "dye": dye if not (kind == "mil") else None, "cloth": cloth, "hair": h, "wave": wave, "hair_color": c, "beard": beard, "brows": brows, "lashes": "eyelashes01", "eyes": eyes,
             "glasses": glasses if stage or grow < 0.5 else None, "yaw": yaw, "seed": seed, "extra": extra, "cap": cap, "band": band, "size": [320, 400],
         }
 
@@ -152,7 +177,6 @@ def everyone(exists):
 
 
 if __name__ == "__main__":
-    import os
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import human
     known = lambda t: os.path.exists(os.path.join(human.MH, "targets", t + ".target"))
