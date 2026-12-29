@@ -582,5 +582,22 @@
   "shell.force.fighting": "in battle",
   "shell.force.ship.one": "One sign is one ship.",
   "shell.force.ship.few": "One sign is {n} ships.",
-  "shell.force.ship.many": "One sign is {n} ships."
+  "shell.force.ship.many": "One sign is {n} ships.",
+  "shell.record.quiet": "Nothing like this happened in the last five years.",
+  "shell.record.rule": "The rule",
+  "shell.record.economy": "The economy",
+  "shell.record.size": "The size of the country",
+  "shell.record.marks": "The signs under a line are the great events of the country. Their list is at the bottom.",
+  "shell.record.great": "Great events",
+  "shell.record.same": "no change since the start",
+  "shell.record.since": "{n} since {date}",
+  "shell.record.since.points": "{n} pp since {date}",
+  "shell.purse.lead": "is our private fortune.",
+  "shell.purse.trace": "The bar shows how easily an asset can be traced to us. Red marks what the declaration leaves out.",
+  "shell.purse.traced": "Traceable",
+  "shell.purse.exposure": "is our exposure: how much about us could come out.",
+  "shell.purse.reasons": "Red to the right gives us away, green to the left covers us.",
+  "shell.purse.shield": "What protects us",
+  "shell.purse.free": "at hand to spend.",
+  "shell.purse.upkeep": "{n} a year"
 }

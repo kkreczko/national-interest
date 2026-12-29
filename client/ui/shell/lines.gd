@@ -2,6 +2,7 @@ class_name Lines
 extends Control
 
 const FOOT := 20.0
+const BAND := 22.0
 const APART := 16.0
 const TALL := 180.0
 const SMALL := 64.0
@@ -55,11 +56,16 @@ func _range() -> void:
 	_high = high + room * 0.08
 
 func _end(s: Dictionary) -> String:
+	if s.get("mute", false):
+		return ""
 	var v: Variant = s.values.back()
 	return ("" if str(s.get("name", "")) == "" else str(s.name) + " ") + (say.call(v) if v != null else "")
 
+func _band() -> float:
+	return 0.0 if events.is_empty() else BAND
+
 func _y(v: float) -> float:
-	return lerpf(size.y - (0.0 if small else FOOT) - 3.0, 4.0, (v - _low) / maxf(_high - _low, 1e-9))
+	return lerpf(size.y - (0.0 if small else FOOT) - 3.0 - _band(), 4.0, (v - _low) / maxf(_high - _low, 1e-9))
 
 func _x(i: int) -> float:
 	return lerpf(_left, size.x - _right, float(i) / maxf(_long() - 1, 1))
@@ -79,7 +85,7 @@ func _draw() -> void:
 	_right = 14.0
 	for s: Dictionary in series:
 		_right = maxf(_right, Look.ui_bold.get_string_size(_end(s), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0)
-	_right = minf(_right, size.x * 0.4)
+	_right = minf(_right, size.x * 0.4) if series.any(func(s: Dictionary) -> bool: return not s.get("mute", false)) else 12.0
 	var floor_y := size.y - (0.0 if small else FOOT) - 3.0
 	_left = 0.0
 	if not small:
@@ -102,10 +108,11 @@ func _draw() -> void:
 				draw_rect(Rect2(roundf(_x(i)), floor_y + 1.0, 1, 6 if year else 3), Look.TEXT_DIM)
 			if year and (long <= 120 or (date / 12) % 5 == 0):
 				draw_string(Look.ui, Vector2(_x(i) + 3.0, size.y - 3.0), str(date / 12), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)
-	draw_rect(Rect2(_left, roundf(_y(clampf(0.0, _low, _high))) if _low <= 0.0 and _high >= 0.0 else floor_y, size.x - _right - _left, 1.5 if small else 2.0), Look.RULE if small else Look.TEXT)
+	draw_rect(Rect2(_left, roundf(_y(clampf(0.0, _low, _high))) if _low <= 0.0 and _high >= 0.0 else floor_y - _band(), size.x - _right - _left, 1.5 if small else 2.0), Look.RULE if small else Look.TEXT)
 	for e: Dictionary in events:
 		var i := int(e.date) - start
 		if i >= 0 and i < long:
+			draw_rect(Rect2(roundf(_x(i)), 4.0, 1, floor_y - BAND - 4.0), Look.RULE)
 			Sign.put(self, str(e.sign), Vector2(_x(i) - 8.0, floor_y - 18.0), 16.0, Look.TEXT)
 	var order := series.duplicate()
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return not a.get("main", false) and b.get("main", false))

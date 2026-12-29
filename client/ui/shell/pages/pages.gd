@@ -105,5 +105,12 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"military/military_battles": await WarPage.battles(p)
 		"military/military_strikes": await WarPage.strikes(p)
 		"military/military_occupation": await WarPage.occupation(p)
+		"chronicle/events": await RecordPage.events(p)
+		"chronicle/history": await RecordPage.history(p)
+		"interest/fortune": await PursePage.fortune(p)
+		"interest/private_offers": await PursePage.offers(p)
+		"interest/private_deals": await PursePage.deals(p)
+		"interest/exposure": await PursePage.exposure(p)
+		"interest/purchases": await PursePage.purchases(p)
 		_: return false
 	return true

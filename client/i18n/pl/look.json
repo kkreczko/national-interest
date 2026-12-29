@@ -582,5 +582,22 @@
   "shell.force.fighting": "w walce",
   "shell.force.ship.one": "Jeden znak to jeden okręt.",
   "shell.force.ship.few": "Jeden znak to {n} okręty.",
-  "shell.force.ship.many": "Jeden znak to {n} okrętów."
+  "shell.force.ship.many": "Jeden znak to {n} okrętów.",
+  "shell.record.quiet": "W ostatnich pięciu latach nic takiego się nie wydarzyło.",
+  "shell.record.rule": "Rządy",
+  "shell.record.economy": "Gospodarka",
+  "shell.record.size": "Wielkość kraju",
+  "shell.record.marks": "Znaki pod linią to wielkie wydarzenia w kraju. Ich lista jest na dole.",
+  "shell.record.great": "Wielkie wydarzenia",
+  "shell.record.same": "bez zmian od początku",
+  "shell.record.since": "{n}, początek: {date}",
+  "shell.record.since.points": "{n} pkt proc., początek: {date}",
+  "shell.purse.lead": "to nasz prywatny majątek.",
+  "shell.purse.trace": "Pasek pokazuje, jak łatwo dojść po składniku majątku do nas. Na czerwono to, czego nie ma w oświadczeniu.",
+  "shell.purse.traced": "Ślad",
+  "shell.purse.exposure": "to ryzyko ujawnienia: tyle o nas może wyjść na jaw.",
+  "shell.purse.reasons": "Czerwone w prawo nas zdradza, zielone w lewo nas osłania.",
+  "shell.purse.shield": "Co nas chroni",
+  "shell.purse.free": "możemy wydać od ręki.",
+  "shell.purse.upkeep": "{n} rocznie"
 }
