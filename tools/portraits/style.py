@@ -329,8 +329,7 @@ def work(job):
     if image.shape[2] == 2:
         stored(image, out)
         return
-    order = [2, 1, 0] + ([3] if image.shape[2] == 4 else [])
-    cv2.imwrite(out, (image[..., order] * 255 + 0.5).astype(np.uint8))
+    Image.fromarray((image * 255 + 0.5).astype(np.uint8)).save(out, "WEBP", quality=LOOK["render"]["quality"], method=6)
 
 
 if __name__ == "__main__":
@@ -340,7 +339,7 @@ if __name__ == "__main__":
     for name in names:
         os.makedirs(os.path.join(out, name), exist_ok=True)
         for path in sorted(glob.glob(os.path.join(renders, TREATMENTS[name][0], "*.npz"))):
-            jobs.append((path, os.path.join(out, name, os.path.basename(path)[:-4] + (".webp" if name == "3" else ".png")), name, (320, 320) if name == "3" else (320, 400)))
+            jobs.append((path, os.path.join(out, name, os.path.basename(path)[:-4] + ".webp"), name, (320, 320) if name == "3" else tuple(LOOK["render"]["size"])))
     if "3" in names:
         for name, shape in BADGES.items():
             os.makedirs(os.path.join(out, "3", "badges"), exist_ok=True)

@@ -536,6 +536,19 @@ def glance(v, pose, camera):
     return math.atan2(d[0], d[2]), math.atan2(d[1], math.hypot(d[0], d[2]))
 
 
+def slender(v, most):
+    neck, jaw = (abs(v[MARKS[k], 0] - v[other(MARKS[k]), 0]) for k in ("neck", "gonion"))
+    if neck <= most * jaw:
+        return v
+    y = human.base()[0][:, 1]
+    w = human.smooth(-y, -6.50, -6.10) * human.smooth(y, 5.05, 5.60)
+    out, middle = v.copy(), v[[MARKS["neck"], other(MARKS["neck"])]].mean(0)
+    size = most * jaw / neck
+    out[:, 0] = middle[0] + (v[:, 0] - middle[0]) * (1 + (size - 1) * w)
+    out[:, 2] = middle[2] + (v[:, 2] - middle[2]) * (1 + (size - 1) * 0.5 * w)
+    return out
+
+
 def person(spec, look):
     goal, r = character(spec)
     body = human.shape({**spec, "features": {}, "fat": 0.0, "muscle": 0.0, "age": 32})
@@ -545,6 +558,7 @@ def person(spec, look):
     field = softness() * soft + look["kin"] * sum(kinship(k) * spec["race"].get(k, 0.0) for k in ("asian", "african"))
     v = head(body, sampled(goal, r, look["loose"] * (look["even"] if woman else 1.0), field)) + aged * look["aged"]
     v[:BODY] += field
+    v = slender(v, look["neck"][woman])
     race, much = model()["norms"]["lids"]["socket"][spec["id"].split("_")[0]]
     return socketed(v, race, spec["male"], min(much * r.uniform(0.85, 1.15), 1.0))
 

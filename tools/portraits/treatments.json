@@ -10,6 +10,7 @@
 	"camera": {"lens": 100, "height": 25.5, "distance": 13.8, "drop": 1.42, "rise": 0.05, "hats": {"cap": 0.20, "turban": 0.20, "ghutra": 0.08, "kufi": 0.08}},
 	"hair": {"black": "26272c", "dark": "3b2d27", "brown": "5e4433", "light": "98744f", "blond": "cda766", "red": "a1532f", "grey": "9c9ea2", "white": "dcdddf"},
 	"render": {
+		"size": [480, 600], "quality": 80,
 		"exposure": 1.0, "meter": 0.30, "follow": 0.40, "soft": 0.35, "colour": 0.92, "bloom": 0.05, "sharpen": 0.25, "grain": 0.010,
 		"angle": 34, "tilt": 6, "tone": 0.55, "level": 0.25, "top": 1.2, "bokeh": 0.045,
 		"view": {"paul_lobe_haus": 40, "reading_room": 60, "large_corridor": 120}
@@ -24,13 +25,13 @@
 		"tint": {"least": 0.27, "most": 0.82, "turn": 0.42, "deep": 0.38, "shade": 0.72, "lift": 0.25, "between": 0.55, "bright": 0.975, "chroma": [0.7, 0.95, 1.0, 0.6, 0.12]}
 	},
 	"real": {
-		"face": {"uneven": 0.22, "lopsided": 0.35, "mood": 1.0, "scans": {"loose": 0.75, "even": 0.75, "soft": 0.9, "kin": 0.6, "aged": 0.6, "stout": [0.6, 0.1]},
+		"face": {"uneven": 0.22, "lopsided": 0.35, "mood": 1.0, "scans": {"loose": 0.75, "even": 0.75, "soft": 0.9, "kin": 0.6, "aged": 0.6, "stout": [0.6, 0.1], "neck": [1.0, 0.92]},
 			"moods": {"calm": {"mouth-corner-puller": 0.16}, "warm": {"mouth-corner-puller": 0.42, "eyebrows-{}-up": 0.06}, "firm": {"mouth-corner-puller": 0.08}, "open": {"mouth-corner-puller": 0.28, "eyebrows-{}-up": 0.10}, "worn": {"mouth-corner-puller": 0.05}}},
 		"relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
 		"iris": 0.0585, "dark": [0.52, 0.75, 0.46],
 		"camera": {"stop": 0.5},
 		"frames": [[0.012, 0.012, 0.014], [0.05, 0.025, 0.014], [0.16, 0.165, 0.17]],
-		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "rim": 0.85, "fine": 16000, "instead": {"toigo_curled_under_bob_with_bangs": "toigo_curled_under_bob", "ponytail01": "culturalibre_hair_01", "rehmanpolanski_hair_bun_brown": "toigo_curled_under_bob", "littleright_bobcut_hair": "toigo_inverted_bob"}},
+		"long": {"count": 90000, "length": 0.9, "radius": 0.0013, "lift": 0.035, "wild": 0.012, "loose": 0.012, "lock": 0.012, "snug": 0.32, "closer": {"cortu_strawberry_cloud_hair": 0.62}, "rim": 0.85, "fine": 16000, "women": {"bob02": "toigo_inverted_bob", "elvs_reverse_french_braid_bun": "toigo_blunt_bob", "culturalibre_hair_02": "long01"}, "instead": {"toigo_curled_under_bob_with_bangs": "toigo_curled_under_bob", "ponytail01": "culturalibre_hair_01", "rehmanpolanski_hair_bun_brown": "toigo_curled_under_bob", "littleright_bobcut_hair": "toigo_inverted_bob"}},
 		"wear": {
 			"suits": ["toigo_male_suit_3", "toigo_male_suit_tie_and_jacket", "toigo_male_double-breasted_suit", "male_elegantsuit01", "male_casualsuit01"],
 			"men": [
@@ -38,7 +39,7 @@
 				{"suit": "toigo_male_suit_tie_and_jacket", "tie": [1972, 2183]}
 			],
 			"jackets": [[0.035, 0.045, 0.085], [0.045, 0.045, 0.048], [0.42, 0.36, 0.28], [0.60, 0.57, 0.52], [0.17, 0.030, 0.045], [0.030, 0.085, 0.085], [0.14, 0.15, 0.17], [0.24, 0.17, 0.25]],
-			"open": 0.15,
+			"open": 0.08,
 			"ties": [[0.030, 0.040, 0.095], [0.13, 0.018, 0.028], [0.030, 0.065, 0.045], [0.16, 0.165, 0.18], [0.085, 0.030, 0.075], [0.20, 0.125, 0.045], [0.24, 0.030, 0.030], [0.06, 0.10, 0.19]],
 			"women": [
 				{"jacket": "toigo_female_suit", "without": [878, 4689, 12435, 12724, 13013, 13302], "top": "toigo_basic_tucked_t-shirt"},
