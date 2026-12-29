@@ -6,6 +6,7 @@ ni-climate/climate
 ni-economy/debt
 ni-economy/economy
 ni-economy/money
+ni-economy/energy
 ni-economy/systems
 ni-military/military
 ni-military/strategic

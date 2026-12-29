@@ -64,15 +64,63 @@ fn missing_power_is_dear_and_stops_factories() {
 }
 
 #[test]
-fn missing_power_brings_new_plants() {
+fn a_state_that_loses_plants_gets_its_power_back() {
     let plants: Vec<IndustryId> = ["power_coal", "power_gas", "power_nuclear", "power_renewable"].iter().map(|k| data().industry(k)).collect();
     for who in ["JPN", "EGY", "PAK"] {
         let mut b = engine();
-        for p in b.world.country_mut(id(who)).econ.plants.iter_mut().filter(|p| plants.contains(&p.industry)) { p.capacity *= 0.5; }
+        for p in b.world.country_mut(id(who)).econ.plants.iter_mut().filter(|p| plants.contains(&p.industry)) { p.capacity *= 0.7 * p.utilization; }
         let mut gap = vec![];
-        for _ in 0..12 { months(&mut b, 3); gap.push(econ(&b, who).x.short[good("electricity")].max(0.0)); }
+        for _ in 0..36 { months(&mut b, 1); gap.push(econ(&b, who).x.short[good("electricity")].max(0.0)); }
         let worst = gap.iter().copied().fold(0.0, f64::max);
         println!("{who}: missing {gap:.3?}");
-        assert!(worst > 0.05 && gap[11] < 0.5 * worst, "{who}: {gap:?}");
+        assert!(worst > 0.05 && gap[35] < 0.5 * worst, "{who}: {gap:?}");
     }
+}
+
+fn rivers(e: &mut Engine, who: &str, level: f32) {
+    let all = e.world.region_loc.len();
+    e.world.climate.effects.resize(all, Default::default());
+    let own: Vec<usize> = e.world.country(id(who)).regions.iter().map(|r| r.id.i()).collect();
+    for i in own { e.world.climate.effects[i].hydro = level; }
+}
+fn gas(e: &Engine, who: &str) -> [f64; 3] {
+    let i = data().industry("power_gas");
+    let own = econ(e, who).plants.iter().filter(|p| p.industry == i);
+    own.fold([0.0; 3], |a, p| [a[0] + p.capacity, a[1] + p.capacity * p.utilization, a[2] + p.workers])
+}
+
+#[test]
+fn a_plant_idle_for_a_year_answers_within_the_week() {
+    let i = data().industry("power_gas").i();
+    let mut seen = vec![];
+    for who in ["VEN", "BRA", "COL"] {
+        let mut e = engine();
+        rivers(&mut e, who, 1.35);
+        months(&mut e, 12);
+        let idle = gas(&e, who);
+        let x = &econ(&e, who).x;
+        let (book, people) = (x.ind_avg[i], idle[2] / x.labor_force);
+        let wages = book.wages * 12.0 / econ(&e, who).m.gdp;
+        rivers(&mut e, who, 0.55);
+        let weeks: Vec<f64> = (0..8).map(|n| { if n % 4 == 0 { while !e.at_rest() { e.step(&[]); } e.step(&[]); } e.step(&[]); gas(&e, who)[1] }).collect();
+        let most = weeks.iter().copied().fold(0.0, f64::max);
+        println!("{who}: capacity {:.1}, idle {:.1} with {:.2} thousand people ({:.4}% of the labour force, wages {:.4}% of output a year, sales {:.4}%), called, by week {weeks:.1?}", idle[0], idle[1], idle[2], 100.0 * people, 100.0 * wages, 100.0 * book.revenue * 12.0 / econ(&e, who).m.gdp);
+        seen.push((who, idle[1], weeks[0], most, wages));
+    }
+    for (who, idle, first, most, wages) in seen { assert!(wages > 0.0, "{who}: the crew of an idle plant is not paid"); assert!(most > 1.2 * idle && first > 0.9 * most, "{who}: idle {idle:.2}, first week {first:.2}, most {most:.2}"); }
+}
+
+#[test]
+fn a_drought_after_a_wet_year_finds_the_reserve_manned() {
+    let mut seen = vec![];
+    for who in ["VEN", "BRA", "COL"] {
+        let mut e = engine();
+        rivers(&mut e, who, 1.35);
+        months(&mut e, 12);
+        rivers(&mut e, who, 0.6);
+        let gap: Vec<f64> = (0..12).map(|_| { months(&mut e, 1); econ(&e, who).x.short[good("electricity")].max(0.0) }).collect();
+        println!("{who}: missing by month {gap:.3?}, gas {:.1?}", gas(&e, who));
+        seen.push((who, gap));
+    }
+    for (who, gap) in seen { assert!(gap.iter().all(|v| *v < 0.03), "{who}: {gap:?}"); }
 }

@@ -101,7 +101,6 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base + x.own.idle[0] - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
     let usual = d.countries[id.i()].ind("inflation").clamp(0.07, 0.6) + 0.05;
     let fog = if frozen { 0.0 } else { 0.15 * (m.inflation - usual).clamp(0.0, 0.6) };
-    let missing = x.short.get(st.id.electricity).copied().unwrap_or(0.0).clamp(0.0, 0.5);
     let rate: Vec<f64> = (0..st.ni).map(|i| {
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
@@ -115,7 +114,6 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }
-        if st.id.power.contains(&i) && law.run[i] > 0.0 && (i != st.id.power[2] || nuclear_ok) { r += missing / (1.0 - missing) * 12.0 / st.lag[i]; }
         r *= 1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary;
         r *= calm / x.calm0 * crate::growth::boost(st, x, i).powi(if st.id.power.contains(&i) { 3 } else { 0 });
         r.clamp(0.0, 0.3)
