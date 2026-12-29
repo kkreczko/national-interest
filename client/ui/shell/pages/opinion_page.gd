@@ -21,7 +21,7 @@ static func fill(p: PanelBase) -> void:
 	for i in s.issues.slice(0, 8):
 		p.add(Poster.marked(Emblems.of(Emblems.ISSUES, i.key, "speech"), Poster.share(Poster.capital(str(i.text)), i.weight, ink, "public_issue/" + str(i.key).trim_prefix("issue."))))
 	if not s.unrest.is_empty():
-		p.section(Kit.t("ui.unrest"))
+		p.section(Kit.t("ui.unrest"), "unrest")
 		for u in s.unrest:
 			var here := "region:%d" % int(u.region)
 			var line := Kit.row([Sign.of("banner", 24, Look.fill(Look.RED)), Kit.fixed(Kit.entity(here, u.name), Poster.LABEL), Cards.attach(Kit.wide(Poster.level(u.value, Look.fill(Look.RED))), "unrest", here)], 12)

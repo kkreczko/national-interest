@@ -124,6 +124,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         Basis::Plebiscite => (0.12 * (2.0 * ch.support - 0.9), 0.02, 0.0), Basis::Consent => (0.03, 0.0, 0.0), Basis::Treaty => (-0.03, 0.03, 0.02),
         Basis::Declaration => (0.1 * (2.0 * ch.support - 0.9), 0.06, 0.05), Basis::Conquest => (-0.16, 0.09, 0.12),
     };
+    let before = c.unrest();
     for m in &ch.moved {
         let r = &mut c.regions[m.now];
         let odd = if ch.founded { 0.0 } else { alien(r, &all) };
@@ -139,6 +140,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         r.unrest = (r.unrest + if sours(ch) { 0.12 + 0.15 * odd } else { -0.3 * r.unrest }).clamp(0.0, 1.0);
         r.pop.faith.tension = (r.pop.faith.tension + 0.08 * odd).min(1.0);
     }
+    c.blame_unrest("why.unrest.annexed", before, None);
     c.society.cohesion = if ch.founded { (0.4 + 0.45 * ch.support).clamp(0.2, 0.85) } else { (c.society.cohesion - 0.25 * part * if ch.basis == Basis::Conquest { 1.0 } else { 0.4 }).max(0.05) };
     if ch.founded {
         c.society.migration = 0.0;

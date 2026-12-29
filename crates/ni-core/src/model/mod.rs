@@ -165,11 +165,13 @@ impl Country {
         let d = self.unrest() - was;
         self.explain.add("unrest", key, d, cause);
         self.society.causes.unrest += d;
+        tell(&mut self.society.causes.unrest_told, key, d, cause);
     }
     pub fn blame_trust(&mut self, key: &str, was: f64, cause: Option<CauseId>) {
         let d = self.society.trust - was;
         self.explain.add("trust", key, d, cause);
         self.society.causes.trust += d;
+        tell(&mut self.society.causes.trust_told, key, d, cause);
     }
     pub fn in_bloc(&self, b: &str) -> bool { self.blocs.iter().any(|x| x == b) }
 }
@@ -259,6 +261,13 @@ impl World {
     pub fn firm_mut(&mut self, id: FirmId) -> &mut Firm { &mut self.countries[id.country().i()].firms[id.idx()] }
     pub fn slots(&self) -> impl Iterator<Item = CountryId> + use<> { (0..self.countries.len() as u16).map(CountryId) }
     pub fn country_ids(&self) -> impl Iterator<Item = CountryId> + use<> { let gone: Vec<CountryId> = self.countries.iter().filter(|c| !c.alive()).map(|c| c.id).collect(); self.slots().filter(move |c| !gone.contains(c)) }
+    pub fn stir(&mut self, r: RegionId, to: f64, key: &str, cause: Option<CauseId>) {
+        let (c, i) = self.region_loc[r.i()];
+        let c = &mut self.countries[c.i()];
+        let was = c.unrest();
+        c.regions[i as usize].unrest = to;
+        c.blame_unrest(key, was, cause);
+    }
     pub fn owner(&self, r: RegionId) -> CountryId { self.region_loc[r.i()].0 }
 
     pub fn told(&self) -> (u32, u32) { (self.causes.len() as u32, self.events.len() as u32) }

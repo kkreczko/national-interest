@@ -197,7 +197,8 @@ fn feeling(w: &mut World, a: &mut Cast) -> Result<(), String> {
             }
         }
         let part = only.map_or(1.0, |o| x.groups[o.i()].size / x.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9));
-        match mood.as_str() { "anger" => x.unrest = (x.unrest + 0.7 * k * part).min(1.0), "calm" => x.unrest *= 1.0 - k * part, _ => {} }
+        let to = match mood.as_str() { "anger" => Some((x.unrest + 0.7 * k * part).min(1.0)), "calm" => Some(x.unrest * (1.0 - k * part)), _ => None };
+        if let Some(to) = to { w.stir(r, to, "why.unrest.power", None); }
     }
     a.note("regions", a.aim.regions.len());
     Ok(())

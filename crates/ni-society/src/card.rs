@@ -1,9 +1,32 @@
 use crate::{body, folk, plague, remedy};
 use ni_core::prelude::*;
 
+fn made(whole: f64, by: impl Iterator<Item = (String, f64)>, told: &[Told], rest: &str) -> Card {
+    let mut parts: Vec<(String, f64)> = by.collect();
+    for t in told { match parts.iter_mut().find(|p| p.0 == t.key) { Some(p) => p.1 += t.value, None => parts.push((t.key.clone(), t.value)) } }
+    let left = whole - parts.iter().map(|p| p.1).sum::<f64>();
+    parts.retain(|p| p.1.abs() >= 5e-4);
+    parts.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    let mut out: Vec<CardPart> = parts.into_iter().map(|(k, x)| CardPart::new(format!("#{k}"), x).topic(match k.rsplit('.').next().unwrap_or("") { "approval" | "disapproval" => "approval", "mood" => "mood", "crime" => "crime", "radicalism" => "radicalism", "revolt" => "revolt", _ => "" })).collect();
+    if left.abs() >= 5e-4 { out.push(CardPart::new(rest.to_string(), left)); }
+    Card::of(whole).parts(out)
+}
+
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let c = w.country(ask.country);
     let b = &c.society.ills.body;
+    if ask.concept == "trust" {
+        let (t, m) = (c.society.trust, &c.society.causes);
+        if m.trust_by.is_empty() { return None; }
+        let by = crate::opinion::TRUST.iter().zip(&m.trust_by).map(|(k, x)| (k.to_string(), *x));
+        return Some(made(t, by, &m.trust_told, "#card.usual"));
+    }
+    if ask.concept == "unrest" {
+        let m = &c.society.causes;
+        let key = |v: &[f64]| crate::unrest::UNREST.iter().zip(v).map(|(k, x)| (k.to_string(), *x)).collect::<Vec<_>>();
+        if let EntityRef::Region(r) = ask.subject { let r = c.regions.iter().find(|x| x.id == r)?; return Some(if r.sparks.is_empty() { Card::of(r.unrest) } else { made(r.unrest, key(&r.sparks).into_iter(), &[], "#why.unrest.events") }); }
+        return (!m.unrest_by.is_empty()).then(|| made(c.unrest(), key(&m.unrest_by).into_iter(), &m.unrest_told, "#why.unrest.events"));
+    }
     if ask.concept == "pathogen" {
         let g = w.plagues.list.iter().find(|g| g.id.to_string() == ask.item || g.name == ask.item)?;
         if g.known.is_none() && !ask.viewer.omniscient { return None; }
