@@ -17,10 +17,9 @@ func _run() -> void:
 		for lang in ["pl", "en"]:
 			I18n.lang = lang
 			I18n.changed.emit()
-			await Game.new_game({"mode": mode, "country": iso, "lang": lang, "turn_months": 3, "seed": 7, "name": "Sweep"})
+			await Watch.entered(await Game.new_game({"mode": mode, "country": iso, "lang": lang, "turn_months": 3, "seed": 7, "name": "Sweep"}))
 			for i in int(OS.get_environment("NI_TURNS")):
-				Game.end_turn()
-				await Game.turn_finished
+				await Watch.turn()
 			var first: Dictionary = await Net.ask("world.country", {"country": Game.me()})
 			var region := int(str(first.result.regions[0].id)) if first.ok and first.result.get("regions", []).size() > 0 else 0
 			var people: Dictionary = await Net.ask("people.list", {"country": Game.me(), "limit": 1})

@@ -36,7 +36,7 @@ func _run() -> void:
 		I18n.lang = "en"
 		I18n.changed.emit()
 		var mode := setup.get_slice(":", 1) if setup.contains(":") else "play"
-		await Game.new_game({"mode": mode, "country": iso, "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"})
+		await Watch.entered(await Game.new_game({"mode": mode, "country": iso, "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"}))
 		if mode != "play":
 			for i in Game.defs.countries.size():
 				if Game.defs.countries[i].iso3 == iso:
@@ -46,8 +46,7 @@ func _run() -> void:
 			if not said.ok:
 				_fail("minds.set: %s" % said.error)
 		for i in int(OS.get_environment("NI_TURNS")) if OS.has_environment("NI_TURNS") else 1:
-			Game.end_turn()
-			await Game.turn_finished
+			await Watch.turn()
 		_seen = {}
 		await _tour(iso)
 		await _ask(iso, "en")
@@ -395,7 +394,7 @@ func _glide(a: Vector2, b: Vector2) -> void:
 
 func _hands() -> void:
 	if Game.mode() != "play" or not Game.has_game():
-		await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"})
+		await Watch.entered(await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"}))
 		await _stay(0.6)
 	_where = "hands"
 	Cards.delay = 0.15

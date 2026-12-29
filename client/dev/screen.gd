@@ -210,7 +210,7 @@ func _run() -> void:
 			_say("%s %s: the zone keeps its shape" % [s, w], w == "full" and z.size.x == v.x or w != "full" and z.size.x <= maxf(v.y * Screen.RATIOS[w], Screen.NARROWEST) + 48.0, z)
 	Screen.keep("width", "wide")
 	await _fields()
-	await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"})
+	await Watch.entered(await Game.new_game({"mode": "play", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"}))
 	await _frames(10)
 	if Look.look == "d":
 		await _shell(get_tree().root.find_children("*", "Shell", true, false)[0])
@@ -246,7 +246,7 @@ func _run() -> void:
 	_say("the medal closes its panel", not hud.is_open() and Game.covered == 0.0, Game.covered)
 	await _messages(hud)
 	await _tour(hud, Hud.RAIL.filter(func(n: String) -> bool: return n != "press") + ["country", "region", "minds"])
-	await Game.new_game({"mode": "editor", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"})
+	await Watch.entered(await Game.new_game({"mode": "editor", "country": "POL", "lang": "en", "turn_months": 1, "seed": 7, "name": "Screen"}))
 	await _frames(10)
 	hud = get_tree().root.find_children("*", "Hud", true, false).filter(func(h: Node) -> bool: return not h.is_queued_for_deletion())[0]
 	Screen.keep("panels", 0)
