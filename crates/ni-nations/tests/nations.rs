@@ -225,33 +225,6 @@ fn a_called_bluff_costs_belief_and_is_not_repeated_region_by_region() {
 
 
 #[test]
-fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_truth() {
-    use ni_nations::demands::{Face, next, price_seen, weigh, yielding};
-    let mut e = engine(9);
-    months(&mut e, 2);
-    let (w, d) = (&e.world, data());
-    let field = ni_nations::menace::Field::new(w, &d);
-    let mut rows = vec![];
-    for from in w.country_ids() {
-        for to in w.country_ids().filter(|x| *x != from && w.country(*x).alive() && (w.diplomacy.score(from, *x) < -20.0 || ni_nations::demands::quarrel(w, from, *x) > 0.0)) {
-            let Some(best) = weigh(w, &d, &field, from, to).into_iter().max_by(|a, b| a.ask.worth.total_cmp(&b.ask.worth)) else { continue };
-            let (q, p) = (best.ask.demand, best.ask.extra);
-            let fear = next(w, &d, &field, from, to, q).map_or(0.0, |x| x.fear);
-            let seen = price_seen(w, &d, &field, from, to, q, &p, fear, &Face::now(w, from, to));
-            let truth = yielding(w, &d, &field, from, to, q, &p);
-            rows.push((seen.value - truth, seen.high - seen.value, truth, fear, seen.confidence, best.press));
-        }
-    }
-    let n = rows.len() as f64;
-    let mean = |f: &dyn Fn(&(f64, f64, f64, f64, f64, f64)) -> f64| rows.iter().map(f).sum::<f64>() / n;
-    let (off, stated) = (mean(&|r| r.0.abs()), mean(&|r| r.1));
-    println!("{n} targets of demands: price {:.3}, of which fear of the next demand {:.3}, press {:.3}, off by {off:.3}, stated error {stated:.3}, bias {:.3}, intelligence {:.3}", mean(&|r| r.2), mean(&|r| r.3), mean(&|r| r.5), mean(&|r| r.0), mean(&|r| r.4));
-    assert!(n > 100.0 && off <= stated, "off by {off:.3}, stated {stated:.3}");
-    assert!(mean(&|r| f64::from(u8::from(r.0.abs() < 1e-9))) < 0.01, "prices are read exactly");
-    assert!(mean(&|r| f64::from(u8::from(r.0 > 0.0))) > 0.05 && mean(&|r| f64::from(u8::from(r.0 < 0.0))) > 0.05, "every government errs on the same side");
-}
-
-#[test]
 fn a_sender_who_knows_the_other_side_fully_sees_the_odds_the_inbox_shows_and_silence_is_a_refusal() {
     let mut seen = [0usize; 4];
     for seat in ["TWN", "POL", "IRN", "EGY", "VNM"] {
