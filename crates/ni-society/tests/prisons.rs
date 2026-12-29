@@ -184,3 +184,20 @@ fn the_forecast_of_a_release_is_the_measured_first_month() {
         }
     }
 }
+
+#[test]
+fn a_stay_shorter_than_a_month_is_not_a_month() {
+    let d = Arc::new(GameData::load_start(&GameData::locate(), 2000).unwrap());
+    let mut e = Engine::new(d.clone(), vec![Box::new(SocietySystem)], Box::new(Idle), 1, "en");
+    e.world.plagues.calm = true;
+    months(&mut e, 1);
+    let r = prison_rules(&d);
+    let brief = |x: &Prisons| x.stay < 1.0 || (0..4).any(|k| r.brief_times() * x.term[k] < 1.0);
+    let first: Vec<(CountryId, f64)> = e.world.countries.iter().filter(|c| brief(&c.society.prisons)).map(|c| (c.id, c.society.prisons.total())).collect();
+    assert!(first.len() > 20, "only {} states have so short a stay", first.len());
+    months(&mut e, 1);
+    let mut far: Vec<(f64, &str)> = first.iter().map(|(c, was)| { let c = e.world.country(*c); (grow(*was, c.society.prisons.total()), c.iso3.as_str()) }).collect();
+    far.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+    println!("{} states, furthest after a month: {:?}", far.len(), &far[..5]);
+    assert!(far[0].0.abs() < 0.03, "{} moves by {:.1}% in a month in which nothing happens", far[0].1, 100.0 * far[0].0);
+}

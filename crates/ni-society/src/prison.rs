@@ -174,9 +174,9 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let (mut entered, mut left) = (0.0, 0.0);
     for k in 0..4 {
         let fresh = x.first[k] * crime * solved * decided * sent * if k == 2 { drug } else { 1.0 } + back[k];
-        let judged = x.wait[k] / x.stay.max(1.0);
-        let [brief, long] = x.leaving(r, k).map(|v| v * relief);
-        let gone = (brief + long).min(x.held[k]);
+        let judged = Prisons::passed(x.wait[k], fresh, x.stay);
+        let [brief, long] = x.leaving(r, k, judged).map(|v| v * relief);
+        let gone = (brief + long).min(x.held[k] + judged);
         x.wait[k] = ((x.wait[k] + fresh - judged) * (1.0 - dead)).max(0.0);
         x.term[k] += (terms[k] - x.term[k]) * (judged / (x.held[k] + judged).max(1e-9)).min(1.0);
         let open = (x.held[k] + judged - gone).max(0.0) * lack / r.failing_months;
