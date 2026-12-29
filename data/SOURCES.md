@@ -315,6 +315,7 @@ The Bank licenses each of these CC BY 4.0 and names another body as its source. 
 | Alegreya, Alegreya Sans | https://github.com/huertatipografica | SIL OFL 1.1 | fonts |
 | Barlow, Barlow Condensed | https://github.com/jpt/barlow | SIL OFL 1.1 (`client/assets/fonts/OFL-Barlow.txt`) | fonts of the trial look `b` |
 | Fira Sans | https://github.com/mozilla/Fira | SIL OFL 1.1 (`client/assets/fonts/OFL-FiraSans.txt`) | fonts of the trial look `a` |
+| Vollkorn | https://github.com/FAlthausen/Vollkorn-Typeface | SIL OFL 1.1 (`client/assets/fonts/OFL-Vollkorn.txt`) | the serif of the interface |
 | Jost* | https://github.com/indestructible-type/Jost | SIL OFL 1.1 (`client/assets/fonts/OFL-Jost.txt`) | fonts of the trial look `c` |
 
 Icons, frames, paper and medallions are made by `tools/ui_art.py`.
@@ -472,15 +473,32 @@ To be settled before publication. "Not confirmed" means that the text of the lic
 
 | Source | What stands in the way | Where it is in the game |
 |---|---|---|
-| OECD, National Accounts at a Glance | the terms page refuses automated reading (403); CC BY 4.0 for content from July 2024 by search results | `mil_gdp` of OECD states in 2000 and 2008 |
+| OECD: Economic Outlook, Global Revenue Statistics, National Accounts at a Glance | the terms page refuses automated reading (403); CC BY 4.0 for content from July 2024 by search results | parts of `data/world/accounts.json`; `mil_gdp` of OECD states in 2000 and 2008 |
 | UNHCR, Refugee Data Finder | the terms page refuses automated reading (403) | four rates in `data/conflict/displacement.json` |
 | US Bureau of Labor Statistics | the page on copyright refuses automated reading (403) | four files in `data/lessons/history/` |
 | OECD and International Transport Forum, Transport infrastructure investment and maintenance spending (`DSD_INFRINV@DF_INFRINV` in the OECD Data Explorer) | the terms pages refuse automated reading (403, 28.12.2026). To open by hand: https://www.oecd.org/en/about/terms-conditions.html (does CC BY 4.0 cover data sets, and those of the International Transport Forum) and the licence shown with the data set at https://data-explorer.oecd.org | nothing in the game; it would give the share of maintenance in the money for roads and rail of about 40 states |
 | World Bank, Commodity Price Data, taken from the DBnomics mirror | the licence of this table was not found at the World Bank | `data/lessons/history/oil.json` |
 | Taiwan, Ministry of the Interior, Demographic Quarterly | the licence was read for the portal data.gov.tw, not for this publication | population of Taiwan's regions |
 | NOAA, Significant Earthquake Database | the metadata page did not answer (503) | nothing in the files, only a comparison in tests |
-| Correlates of War | confirmed as **not for commercial activity** | no file; counts we made are quoted in this file |
+| Correlates of War | confirmed as **not for commercial activity** | no file; counts we made are quoted in this file, and one rate in `data/nations/guard.json` (the yearly chance of a deadly dispute for one point of threat) is fitted to such a count |
+| IISS, The Military Balance | commercial use needs permission | soldiers of `countries.json` in every start (`mil_personnel`, through the World Bank's `MS.MIL.TOTL.P1`) and some headcounts in `data/military/needs.json`; to be replaced |
 | `mem` in `data/library` | the author of the picture is not established | the demands of one programme in the library |
 | Articles behind the party programmes, press and company pages marked "facts only" | facts are taken, no text; not examined one by one | `data/library`, constants of routes and chips |
 
 Not looked at on 27.12.2026, the licence in the tables above is as it was written before: CRED and UNDRR, the publications cited for the lessons and the records, the sources in the running text of "Trade routes, supply chains and chips".
+
+## Pages a person must open
+
+These pages refuse automated reading, or their address was not found. Each has to be read by a person before publication; the last column says what in the game depends on the answer.
+
+| Page | Question | What depends on it |
+|---|---|---|
+| OECD, terms and conditions: https://www.oecd.org/en/about/terms-conditions.html | is all content from 1 July 2024 CC BY 4.0, the data of the SDMX service among it? | `data/world/accounts.json` (forecasts and a part of prices, unemployment, debt and budgets; the widening of budgets) and the OECD states of 2000 and 2008 in `data/world/defence.json` |
+| United Nations, terms of use: https://www.un.org/en/about-us/terms-of-use | may single figures of the reports on military expenditures be used in a commercial product? | rates of 19 states in `data/military/needs.json`; the population tables have a licence of their own (CC BY 3.0 IGO) |
+| UNHCR, terms of the data sets: https://www.unhcr.org/refugee-statistics/terms-use-datasets | is commercial use allowed? | four rates in `data/conflict/displacement.json` |
+| US Bureau of Labor Statistics: https://www.bls.gov/opub/copyright-information.htm | are the series in the public domain? | four files in `data/lessons/history/`, one rate in `data/society/homefront.json` |
+| World Bank data catalogue: https://datacatalog.worldbank.org , entries of Quarterly Public Sector Debt (0037906) and Commodity Price Data | is the licence CC BY 4.0 as search results show it? | debt of the states of that table in `data/world/accounts.json`; `data/lessons/history/oil.json` |
+| World Prison Brief: https://www.prisonstudies.org | is commercial use allowed? | nothing now; if yes, the prisoners, remand and occupancy of about 145 states could be read instead of estimated |
+| NATO, terms of use (address not found) | may tables of defence expenditure be used? | nothing now but single figures quoted as facts in `data/military/needs.json` and `plans.json` |
+| US Department of State, World Military Expenditures and Arms Transfers: https://www.state.gov/world-military-expenditures-and-arms-transfers | is it still published, and in the public domain? | nothing now; it would give soldiers by state and year without IISS |
+| Energy Institute, Statistical Review: https://www.energyinst.org/statistical-review/about | is commercial use allowed? | nothing now, the figures it gave were replaced |
