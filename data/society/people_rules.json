@@ -73,7 +73,7 @@
   },
   "fitted": {
     "slump,slump_chosen": "births a year after unemployment above its mean of five years, 1999 to 2019, 3318 years of states: 0.71 at 1.5 children and fewer, nothing at three and more, where the record shows none (0.07 with an error of 0.08); unemployment of poor states is itself modelled there; tools/fit_births.py",
-    "hunger": "births lost against the line between the years before and after for the share of the people starved in a year, China 1958 to 1962 and Cambodia 1975 to 1979, the two famines whose births are known by year; undernourishment that does not kill shows no loss of births (0.04 with an error of 0.07); tools/fit_births.py",
+    "hunger": "births lost against the line between the years before and after for the share of the people starved in a year, China 1958 to 1962 and Cambodia 1975 to 1979, the two famines whose births are known by year; undernourishment that does not kill shows no loss of births (0.04 with an error of 0.07); tools/fit_births.py. A third famine as a check, not in the fit: the Netherlands in 1945, births per thousand 22.6 against 24.0 a year before, 6% fewer, where the law gives 6.5% if every death above the level of 1943 is laid to hunger, and less with the war dead taken out, so the law may be too weak where hunger is sharp and few die; for the siege of Leningrad no first-hand count of births was found that is free to read",
     "pace": "fall of the five lowest death rates by age a year, 1990 to 2019, among states above a million people; tools/fit_people.py",
     "spread": "fall of the distance to the lowest rates a year without growth of income, 1990 to 2019; tools/fit_people.py",
     "reach": "the distance is measured from nine tenths of the lowest rates; tools/fit_people.py",
