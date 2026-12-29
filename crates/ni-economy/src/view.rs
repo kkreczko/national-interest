@@ -79,13 +79,22 @@ impl Q<'_> {
         v.into_iter().take(8).map(|(_, g)| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "missing": 1.0 - x.fill[g]})).collect()
     }
 
+    fn debt_window(&self) -> Value {
+        let o = &self.c().econ.x.owing;
+        let (start, m) = o.window();
+        json!({
+            "months": o.past.len(), "since": self.w.date.0 - o.past.len() as i32, "start": start,
+            "deficit": m.deficit, "cash": m.cash, "currency": m.currency, "assets": m.assets, "assumed": m.assumed, "relief": m.relief, "rest": m.rest,
+        })
+    }
+
     fn budget(&self) -> Value {
         let c = self.c();
         let (m, x) = (&c.econ.m, &c.econ.x);
         let list = |v: &[BudgetItem]| { let mut v: Vec<&BudgetItem> = v.iter().filter(|i| i.year > 1e-7 * m.gdp).collect(); v.sort_by(|a, b| b.year.total_cmp(&a.year)); v.iter().map(|i| json!({"id": i.key, "name": self.t(&format!("budget.{}", i.key)), "month": i.month, "year": i.year, "share": ratio(i.year, m.gdp)})).collect::<Vec<_>>() };
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
-            "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "interest_year": crate::state::interest(&self.st.debt, x)[0], "indexation_year": crate::state::interest(&self.st.debt, x)[1], "debt_year": x.owing.year, "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
+            "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "interest_year": crate::state::interest(&self.st.debt, x)[0], "indexation_year": crate::state::interest(&self.st.debt, x)[1], "debt_year": x.owing.year, "debt_window": self.debt_window(), "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
             "collection": x.tax_effort, "restraint": {"cut_gdp": self.l().fiscal.cut, "held": self.l().fiscal.held, "deficit": self.l().fiscal.now, "limit": if self.l().fiscal.by_law || !c.played() { json!(self.l().fiscal.limit) } else { Value::Null }, "by_law": self.l().fiscal.by_law}, "default_months": x.default_months,
         })
     }

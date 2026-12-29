@@ -220,7 +220,7 @@ pub struct Moves { pub debt: f64, pub deficit: f64, pub cash: f64, pub currency:
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct DebtBook { pub known: bool, pub debt: f64, pub cash: f64, pub hard: f64, pub named: Vec<f64>, pub run: Moves, pub month: Moves, pub year: Moves }
+pub struct DebtBook { pub known: bool, pub debt: f64, pub cash: f64, pub hard: f64, pub named: Vec<f64>, pub run: Moves, pub month: Moves, pub year: Moves, pub past: Vec<Moves> }
 
 impl Moves {
     pub fn cells(&mut self) -> [&mut f64; 8] { [&mut self.debt, &mut self.deficit, &mut self.cash, &mut self.currency, &mut self.assets, &mut self.assumed, &mut self.relief, &mut self.rest] }
@@ -230,9 +230,15 @@ impl DebtBook {
     pub fn open(&mut self, debt: f64, cash: f64) {
         self.named.clear();
         self.run = Moves::default();
+        if !self.known { self.past.clear(); }
         self.known = true;
         self.debt = debt;
         self.cash = cash;
+    }
+    pub fn window(&self) -> (f64, Moves) {
+        let mut sum = Moves::default();
+        for mut m in self.past.iter().copied() { for (s, v) in sum.cells().into_iter().zip(m.cells()) { *s += *v; } }
+        (self.debt - sum.debt, sum)
     }
     pub fn close(&mut self, debt: f64, cash: f64, deficit: f64) {
         if self.known {
@@ -240,6 +246,8 @@ impl DebtBook {
             m.rest = m.debt - m.deficit - m.cash - m.currency - m.assets - m.assumed + m.relief;
             for (y, v) in self.year.cells().into_iter().zip(m.cells()) { *y = *y * 11.0 / 12.0 + *v; }
             self.month = m;
+            if self.past.len() >= 12 { self.past.remove(0); }
+            self.past.push(m);
         }
         self.open(debt, cash);
     }
