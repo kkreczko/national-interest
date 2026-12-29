@@ -41,7 +41,8 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
             let goal = x.debt_ref.clamp(0.4, 1.25);
             let nominal = x.expected.clamp(0.0, 0.06) + x.tfp_trend.clamp(0.0, 0.07);
             let easy = if x.funding > 0.95 { 0.5 + 0.3 * ((nominal + 0.01 - x.avg_yield) / 0.02).clamp(0.0, 1.0) } else { 0.5 };
-            let usual = easy * f.habit + (1.0 - easy) * (goal * nominal - grown);
+            let habit = if arm(&iso, "anchor") { let h = f64::from(date.months_since(Date::new(2027, 1))) / 12.0; 0.0209 + (0.29 + 0.71 * (-h / 2.35).exp()) * (f.habit - 0.0209) } else { f.habit };
+            let usual = easy * habit + (1.0 - easy) * (goal * nominal - grown);
             let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
             f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * if arm(&iso, "pull") { 1.0 } else { (1.0 - slack / 0.05).clamp(0.0, 1.0) } - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
