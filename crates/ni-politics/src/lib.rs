@@ -3,6 +3,7 @@ mod agenda;
 mod appeal;
 mod audience;
 mod bench;
+pub mod amend;
 pub mod brand;
 mod card;
 pub mod clubs;
