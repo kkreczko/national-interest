@@ -27,6 +27,8 @@ func fill(t: String) -> void:
 		"conflicts": await Conflicts.fill(self)
 
 func _men(x: float) -> String:
+	if Look.look == "d" and absf(x) < 50.0:
+		return "0"
 	return I18n.num(x / 1000.0, 0 if absf(x) >= 20000.0 else 1) + " " + Kit.t("unit.thousand")
 
 func _pair(a: Variant, b: Variant) -> String:

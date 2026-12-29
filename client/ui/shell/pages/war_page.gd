@@ -198,8 +198,8 @@ static func occupation(p: PanelBase) -> void:
 		c.add_child(Cards.attach(_sides(int(o.owner), int(o.by), [Kit.t("shell.war.owner"), Kit.t("shell.war.holder")]), "occupation"))
 		c.add_child(Cards.attach(Kit.para(Poster.capital(Kit.t("choice.policy." + str(o.policy))) + (", " + Kit.t("ui.military.annexed") if o.annexed != null else ""), 15), "occupation"))
 		if o.has("resistance"):
-			c.add_child(ForcePage.share(Kit.t("ui.military.resistance"), o.resistance, "occupation_resistance", true))
-			c.add_child(ForcePage.share(Kit.t("ui.military.collaboration"), o.collaboration, "occupation_help"))
+			c.add_child(ForcePage.share(Kit.t("ui.military.resistance"), o.resistance, "occupation_resistance", int(o.owner) != Game.me()))
+			c.add_child(ForcePage.share(Kit.t("ui.military.collaboration"), o.collaboration, "occupation_help", int(o.owner) == Game.me()))
 		if o.has("garrison"):
 			c.add_child(Poster.facts([ForcePage.fact(p._men(o.garrison), "ui.military.garrison", "occupation_garrison"), ForcePage.fact(p._men(o.wanted), "ui.military.wanted", "occupation_garrison")], 4))
 			c.add_child(_why(o.why.map(func(w: Dictionary) -> Dictionary: return {"text": w.text, "value": -float(w.value)}), "occupation_reason"))
