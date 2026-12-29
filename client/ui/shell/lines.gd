@@ -73,7 +73,7 @@ func _x(i: int) -> float:
 static func round_step(room: float, most: int) -> float:
 	var x := room / most
 	var ten := pow(10.0, floorf(log(maxf(x, 1e-12)) / log(10.0)))
-	for k: float in [1.0, 2.0, 2.5, 5.0, 10.0]:
+	for k: float in [1.0, 2.0, 5.0, 10.0]:
 		if k * ten >= x:
 			return k * ten
 	return ten * 10.0
