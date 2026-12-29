@@ -311,6 +311,10 @@ func _build() -> Theme:
 		for i in ["checkbox_unchecked_color", "checkbox_checked_color"]:
 			t.set_color(i, kind, TEXT)
 	t.set_color("button_unchecked_color", "CheckButton", TEXT_DIM)
+	if look == "d":
+		for s: Array in [["unchecked", false], ["checked", true]]:
+			t.set_icon(s[0], "CheckButton", _switch(s[1]))
+			t.set_icon(s[0] + "_disabled", "CheckButton", _switch(s[1]))
 	t.set_color("button_checked_color", "CheckButton", GREEN)
 	t.set_constant("arrow_margin", "OptionButton", 12)
 	t.set_constant("modulate_arrow", "OptionButton", 1)
@@ -362,3 +366,12 @@ func _build() -> Theme:
 	t.set_icon("grabber", "HSlider", knob)
 	t.set_icon("grabber_highlight", "HSlider", hot)
 	return t
+
+func _switch(on: bool) -> ImageTexture:
+	var body := '<rect x="1.5" y="3.5" width="35" height="17" rx="8.5" fill="%s" stroke="#fff" stroke-width="2"/><circle cx="%s" cy="12" r="5" fill="%s"/>'
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="38" height="24">' + body % (["#fff", "28", "#17130f"] if on else ["none", "10", "#fff"]) + "</svg>"
+	var image := Image.new()
+	image.load_svg_from_string(svg, 2.0)
+	var icon := ImageTexture.create_from_image(image)
+	icon.set_size_override(Vector2i(38, 24))
+	return icon
