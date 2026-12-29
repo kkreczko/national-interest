@@ -75,6 +75,7 @@ pub fn settle_people(st: &Stat, d: &GameData, c: &mut Country, farm: f64, trade:
 
 pub struct Work { pub made: Vec<f64>, pub out: Vec<f64> }
 
+fn scaled(r: &Region, i: usize) -> f64 { r.econ.own.scaled.get(&(i as u16)).copied().unwrap_or(1.0) }
 fn whole(r: &Region) -> f64 { if r.occupied_by.is_some() || r.econ.eff <= 0.0 { 0.0 } else { (1.0 - 0.8 * r.damage) / (1.0 - 0.8 * r.econ.damage0) * (1.0 - r.econ.cut) } }
 
 pub fn plan(st: &Stat, d: &GameData, x: &EconX, regions: &[Region], need: &[f64], cap: &[f64], open: &[f64], crop: &dyn Fn(usize, usize) -> f64, frozen: bool) -> Work {
@@ -103,14 +104,16 @@ pub fn plan(st: &Stat, d: &GameData, x: &EconX, regions: &[Region], need: &[f64]
         let o = &reg.econ.own;
         if o.people[FARM] <= 1e-12 || o.land <= 1e-12 { continue; }
         let hands = o.land * (o.people[FARM] / o.land).powf(b.farm.labour);
-        for i in &r.fields { made[n * ni + i] = x.own.unit[*i] * hands * whole(reg) * if frozen { 1.0 } else { fields * growth::gain(x, Gain::Yield) * feed(*i) * crop(n, *i) * sale(*i) }; }
+        for i in &r.fields { made[n * ni + i] = x.own.unit[*i] * hands * whole(reg) * scaled(reg, *i) * if frozen { 1.0 } else { fields * growth::gain(x, Gain::Yield) * feed(*i) * crop(n, *i) * sale(*i) }; }
     }
     let grown = |g: usize| match x.own.market.get(g) { Some(v) if *v > 1e-12 => need[g].max(0.0) / v, _ => 1.0 };
     let sellers: Vec<f64> = regions.iter().map(|q| q.econ.own.people[TRADE] * whole(q)).collect();
     let all: f64 = sellers.iter().sum();
     if all > 1e-12 {
         for (i, _) in &r.crafts {
-            let usual = x.own.unit[*i] * all;
+            let able: Vec<f64> = sellers.iter().zip(regions).map(|(s, q)| s * scaled(q, *i)).collect();
+            let fit: f64 = able.iter().sum();
+            let usual = x.own.unit[*i] * fit;
             if usual <= 0.0 { continue; }
             let y = if frozen { usual } else {
                 let g = d.industries[*i].outputs[0].0.i();
@@ -118,7 +121,7 @@ pub fn plan(st: &Stat, d: &GameData, x: &EconX, regions: &[Region], need: &[f64]
                 let ready = usual * skill * b.trade.stretch * open[*i] * feed(*i);
                 (need[g].max(0.0) * pull / (pull + cap[g]).max(1e-12)).min(ready)
             };
-            for (n, q) in sellers.iter().enumerate() { made[n * ni + i] = y * q / all; }
+            for (n, q) in able.iter().enumerate() { made[n * ni + i] = y * q / fit; }
         }
     }
     for n in 0..regions.len() { for i in r.fields.iter().chain(r.crafts.iter().map(|v| &v.0)) { let y = made[n * ni + i]; if y > 0.0 { for (o, (g, _)) in d.industries[*i].outputs.iter().enumerate() { out[g.i()] += y * x.mix[*i][o]; } } } }
