@@ -605,5 +605,13 @@
  ["main", "roads", "Walka z jazdą po alkoholu.", "Crack down on drunk driving.", "drink_driving up"],
  ["main", "roads", "Zaostrzyć kary za jazdę po pijanemu.", "Tougher penalties for drunk driving.", "drink_driving up"],
  ["main", "roads", "Więcej fotoradarów i kontroli na drogach.", "More speed cameras and road checks.", "road_policing up"],
- ["main", "roads", "Obowiązkowe pasy bezpieczeństwa.", "Make seat belts mandatory.", "vehicle_standards up"]
+ ["main", "roads", "Obowiązkowe pasy bezpieczeństwa.", "Make seat belts mandatory.", "vehicle_standards up"],
+ ["main", "upkeep", "Najpierw remonty, potem nowe drogi.", "Repairs before new roads.", "upkeep_share up"],
+ ["main", "upkeep", "Dwie trzecie pieniędzy na drogi ma iść na naprawy.", "Two thirds of the road money must go to repairs.", "upkeep_share up"],
+ ["main", "upkeep", "Obciąć remonty dróg, żeby zapłacić za autostradę.", "Cut road maintenance to pay for a motorway.", "upkeep_share down"],
+ ["main", "upkeep", "Zwiększyć udział utrzymania w wydatkach na infrastrukturę do 70%.", "Raise the infrastructure upkeep share to 70%.", "upkeep_share =0.7"],
+ ["main", "upkeep", "Załatać dziury w drogach.", "Fix the potholes.", "upkeep_share up"],
+ ["main", "upkeep", "Więcej pieniędzy na utrzymanie mostów i torów.", "More money for the upkeep of bridges and railways.", "upkeep_share up"],
+ ["main", "upkeep", "Zamiast remontować stare drogi, budujmy nowe.", "Build new roads instead of repairing old ones.", "upkeep_share down"],
+ ["main", "upkeep", "Żadnych nowych dróg, dopóki stare nie zostaną naprawione.", "No new roads until the old ones are repaired.", "upkeep_share up"]
 ]

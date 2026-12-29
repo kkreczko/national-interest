@@ -230,6 +230,19 @@ impl Ear<'_> {
         if cl.is(&k.hardban) || cl.is("wybor|election") { return None; }
         SYSTEMS.iter().find(|s| cl.is(s.1)).map(|s| (22, vec![LawOp::ChangeRegime { regime: s.0 }]))
     }
+    fn priority(&self, s: &str) -> Option<Vec<LawOp>> {
+        let (g, ws) = (&self.k.signs, words(&plain(s)));
+        let at = |say: &str| ws.iter().position(|w| touched(w, say));
+        let (mend, fresh) = (at(&g.mend)?, at(&g.fresh)?);
+        if at(&g.works).is_none() { return None; }
+        let mends = if let Some(i) = at(&g.rather) { fresh > i && (mend < i || fresh < mend) }
+            else if let Some(i) = at(&g.until) { mend > i }
+            else if at(&g.first).is_some() { mend < fresh } else { return None };
+        let id = self.data.find_policy("upkeep_share")?;
+        let d = &self.data.policies[id.i()];
+        let step = self.k.doses.step * (d.max - d.min);
+        Some(vec![self.fixed(&d.id, (self.co().policy(id) + if mends { step } else { -step }).clamp(d.min, d.max))])
+    }
     fn swap(&self, s: &str) -> Option<Vec<LawOp>> {
         let p = plain(s);
         let marks = [("zastap", vec![" jednym ", " jedna ", " podatkiem ", " oplata ", " danina "]), ("zamiast ", vec![" podat", " danin", " oplat"]), ("replace", vec![" with ", " by "]), ("instead of ", vec![" a tax", " a levy", ", "])];
@@ -724,7 +737,7 @@ fn apart(ear: &Ear, bits: &[String]) -> (Vec<LawOp>, Vec<String>) {
 }
 fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
     if let Some(why) = ear.guard(text) { return (vec![], vec![ear.refusal(text, why, "")]); }
-    if let Some(v) = ear.swap(text) { return (v, vec![]); }
+    if let Some(v) = ear.swap(text).or_else(|| ear.priority(text)) { return (v, vec![]); }
     let (mut ops, mut lost): (Vec<LawOp>, Vec<String>) = (vec![], vec![]);
     let vague = |v: &Option<Vec<LawOp>>| v.as_ref().is_none_or(|v| v.iter().any(crate::reform::unset));
     let mut inner = String::new();
@@ -736,6 +749,7 @@ fn hear_out(ear: &Ear, text: &str) -> (Vec<LawOp>, Vec<String>) {
         let opening = words(&plain(&part));
         let bare = opening.iter().find(|w| !["ale", "a", "but", "and", "i", "lecz"].contains(&w.as_str()));
         if !ops.is_empty() && !opening.is_empty() && opening.iter().all(|w| touched(w, &ear.k.signs.emphasis) || ["i", "a", "and"].contains(&w.as_str())) { continue; }
+        if !ops.is_empty() && ear.clause(&part).is(&ear.k.signs.paid_by) { continue; }
         if !ops.is_empty() && bare.is_some_and(|w| touched(w, &ear.k.keeps)) && ear.verb(&part).is_empty() { continue; }
         let bits: Vec<String> = conjuncts(&part, &ear.k.signs.ordinal).into_iter().enumerate().filter(|(i, b)| { let ws = words(&plain(b)); *i == 0 || !ws.iter().all(|w| touched(w, &ear.k.signs.emphasis)) && !(touched(ws.first().map_or("", String::as_str), &ear.k.keeps) && ear.verb(b).is_empty()) }).map(|x| x.1).collect();
         let mut parsed: Vec<Option<Vec<LawOp>>> = vec![];
