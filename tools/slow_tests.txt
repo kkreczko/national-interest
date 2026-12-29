@@ -35,5 +35,6 @@ ni-server/starts
 ni-server/taiwan
 ni-server/territory
 ni-server/wars
+ni-server/world_books
 ni-society/people
 ni-tech/tech
