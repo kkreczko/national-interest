@@ -22,6 +22,8 @@
  "card.works_strain": "zużycie ponad zwykłe",
  "card.works_need": "potrzebne utrzymanie, część PKB",
  "card.works_spent": "pieniądze na utrzymanie, część PKB",
+ "card.works_timely": "w tym naprawy w porę",
+ "card.works_late": "w tym odbudowa po czasie",
  "card.works_skill": "sprawność urzędów w regionach",
  "card.works_graft": "uczciwość przetargów",
  "card.works_urgent": "nieopłacone naprawy po awariach",
