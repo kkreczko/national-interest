@@ -190,8 +190,9 @@ impl Q<'_> {
         json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions), "heat": self.heat(c)})
     }
     fn heat(&self, c: CountryId) -> Value {
-        let v = self.w.climate.heat.get(c.i()).copied().unwrap_or_default();
-        let x = &self.w.climate.effects;
+        let late = &self.w.late().climate;
+        let v = late.heat.get(c.i()).copied().unwrap_or_default();
+        let x = &late.effects;
         let (mut a, mut b) = ([0.0; 3], 1e-9);
         for r in &self.w.country(c).regions { let n = crate::disaster::farm(self.w, self.st, r.id).max(1e-12); let e = x[r.id.i()]; b += n; for (s, k) in a.iter_mut().zip([e.grain, e.rice, e.garden]) { *s += n * k as f64; } }
         json!({"days": r1(v.days), "hours": r3(v.hours), "lost": r3(v.lost), "dead": crate::loss::tidy(v.dead), "grain": r3(a[0] / b), "rice": r3(a[1] / b), "garden": r3(a[2] / b)})
