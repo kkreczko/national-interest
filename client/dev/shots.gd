@@ -37,6 +37,30 @@ func _point(to: Vector2) -> void:
 	e.global_position = to
 	get_viewport().push_input(e, true)
 
+func _strike(words: String) -> void:
+	for c in get_tree().root.find_children("*", "Control", true, false):
+		if not (c is Label or c is Button) or c.text != words or not c.is_visible_in_tree():
+			continue
+		var up: Node = c.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			up.scroll_vertical += int((c.global_position.y - up.global_position.y) / up.get_global_transform().get_scale().y) - 60
+			await get_tree().create_timer(0.3).timeout
+		var at: Vector2 = c.get_global_rect().get_center()
+		_point(at)
+		await get_tree().process_frame
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.position = at
+			e.global_position = at
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			get_viewport().push_input(e, true)
+			await get_tree().process_frame
+		return
+	print("MESSAGE WRONG nothing to press with the words ", words)
+
 func _hover(chain: PackedStringArray) -> void:
 	Cards.close_all()
 	await get_tree().create_timer(1.5).timeout
@@ -221,6 +245,8 @@ func _run() -> void:
 			a[kv[0]] = int(kv[1]) if kv[1].is_valid_int() else kv[1]
 		var clicks: PackedStringArray = str(a.get("click", "")).split("+", false)
 		a.erase("click")
+		var presses: PackedStringArray = str(a.get("press", "")).split("+", false)
+		a.erase("press")
 		if a.has("iso"):
 			a.country = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == a.iso)
 			a.erase("iso")
@@ -277,6 +303,9 @@ func _run() -> void:
 			for s in get_tree().root.find_children("*", "ScrollContainer", true, false):
 				if s.is_visible_in_tree():
 					s.scroll_vertical = down
+		for t in presses:
+			await get_tree().create_timer(0.8).timeout
+			await _strike(t)
 		if OS.has_environment("NI_HOVER"):
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else name if name != "" else w.replace("/", "_").replace("=", "-").replace(":", "-"))

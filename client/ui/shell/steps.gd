@@ -28,6 +28,6 @@ func _draw() -> void:
 		var h := roundf(room * float(values[i]) / maxf(top, 1e-9))
 		var from := roundf(i * w)
 		draw_rect(Rect2(from, floor_y - h, roundf((i + 1) * w) - from, h), tone)
-		draw_string(Look.ui_bold, Vector2(from + 2, floor_y - h - 6), words.call(values[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT)
-		draw_string(Look.ui, Vector2(from + 2, size.y - 4), str(names[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT_DIM)
+		Drawn.put(self, Look.ui_bold, Vector2(from + 2, floor_y - h - 6), words.call(values[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT)
+		Drawn.put(self, Look.ui, Vector2(from + 2, size.y - 4), str(names[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT_DIM)
 	draw_rect(Rect2(0, floor_y, size.x, 3), Look.TEXT)

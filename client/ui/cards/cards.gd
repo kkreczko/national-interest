@@ -14,6 +14,8 @@ var asked := 0
 var _at := Vector2(-1000, -1000)
 var _want := {}
 var _since := 0.0
+const STIR := 12.0
+var _still := Vector2.INF
 var _quiet := ""
 var _warm := 0.0
 var _cache := {}
@@ -122,6 +124,10 @@ func close_all() -> void:
 	_cut(0)
 	_want = {}
 
+func hush() -> void:
+	close_all()
+	_still = _at
+
 func set_dock(r: Rect2) -> void:
 	if r != dock:
 		dock = r
@@ -182,6 +188,10 @@ func _process(dt: float) -> void:
 			close_all()
 		return
 	_warm = maxf(0.0, _warm - dt)
+	if _still != Vector2.INF:
+		if _at.distance_to(_still) < STIR:
+			return
+		_still = Vector2.INF
 	var hit := _spot()
 	if hit.key != _quiet:
 		_quiet = ""

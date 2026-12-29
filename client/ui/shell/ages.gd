@@ -45,12 +45,12 @@ func _draw() -> void:
 	while v <= most:
 		for x: float in [half - half * v / most, half + LABEL + half * v / most]:
 			draw_rect(Rect2(roundf(x), 0, 1, foot), Look.RULE)
-			draw_string(Look.ui, Vector2(clampf(x - 40.0, -16.0, size.x - 64.0), foot + 15.0), Poster.short(v), HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(clampf(x - 40.0, -16.0, size.x - 64.0), foot + 15.0), Poster.short(v), HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Look.TEXT_DIM)
 		v += step
 	for k in bands.size():
 		var r := _side(k, 0, 0.0)
 		if k % 2 == 0:
-			draw_string(Look.ui, Vector2(half, r.position.y + ROW * 0.5 + 4.5), "%d–%d" % [k * 5, k * 5 + 4] if k < bands.size() - 1 else "%d+" % (k * 5), HORIZONTAL_ALIGNMENT_CENTER, LABEL, 12, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(half, r.position.y + ROW * 0.5 + 4.5), "%d–%d" % [k * 5, k * 5 + 4] if k < bands.size() - 1 else "%d+" % (k * 5), HORIZONTAL_ALIGNMENT_CENTER, LABEL, 12, Look.TEXT_DIM)
 		for s in 2:
 			draw_rect(_side(k, s, float(bands[k][s])), tones[group(k)])
 	for s in 2:

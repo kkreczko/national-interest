@@ -36,12 +36,18 @@ func _settled(body: Control) -> void:
 
 func _check(where: String, root: Control) -> void:
 	for c: Node in root.find_children("*", "Control", true, false):
+		if c.is_visible_in_tree():
+			var drawn: Dictionary = c.get_meta(Drawn.KEY, {})
+			for words: String in drawn:
+				_fault("%s: the drawn \"%s\" is cut to %d pixels" % [where, words, drawn[words]])
 		if not (c is Label or c is Button) or not c.is_visible_in_tree() or c.text.strip_edges() == "":
 			continue
 		if _key.search(c.text) or c.text.contains("{") and c.text.contains("}"):
 			_fault("%s: no text for %s" % [where, c.text])
 		var font: Font = c.get_theme_font("font")
 		var tall: int = c.get_theme_font_size("font_size")
+		if c is Label and c.clip_text and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.get_visible_line_count() < c.get_line_count():
+			_fault("%s: \"%s\" shows %d of %d lines" % [where, c.text.left(60), c.get_visible_line_count(), c.get_line_count()])
 		var most: float = c.size.x + 1.0
 		var wraps: bool = c.autowrap_mode != TextServer.AUTOWRAP_OFF
 		if c is Button:
@@ -83,6 +89,9 @@ func _tour(hud: Control, names: Array) -> void:
 					if need > has + 1.0:
 						_fault("%s: the contents need %d pixels and have %d" % [where, need, has])
 					_check(where, _held(hud, name))
+					if hud is Shell:
+						_check(where + ", contents", hud._contents)
+						_check(where + ", rail", hud._rail)
 				_views += 1
 		Game.open_panel.emit("settings", {"tab": ""})
 		var page: PanelBase = get_tree().root.find_children("*", "PanelBase", true, false).filter(func(x: Node) -> bool: return x.get_script().resource_path.ends_with("settings.gd"))[0]
