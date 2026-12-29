@@ -114,7 +114,7 @@ func _press(words: String) -> bool:
 func _lesson(x: Dictionary) -> void:
 	_press(Kit.t("menu.lessons"))
 	await _shot("lessons")
-	await Game.open_lesson(str(x.id))
+	await Watch.entered(await Game.open_lesson(str(x.id)))
 	var view: Node = get_tree().get_first_node_in_group("lesson")
 	var began := Time.get_ticks_msec()
 	for i in x.picks.size():
@@ -140,7 +140,7 @@ func _lesson(x: Dictionary) -> void:
 			await get_tree().create_timer(2.0).timeout
 	if x.get("free", false):
 		_press(Kit.t("lesson.free"))
-		await Game.game_changed
+		await Watch.within(Game.game_changed, 60.0, "the lesson was not left for a free game")
 		await _shot("lesson_free", 3.0)
 
 func _run() -> void:
@@ -175,16 +175,14 @@ func _run() -> void:
 		await ScenarioList.edit(JSON.parse_string(FileAccess.get_file_as_string(draft)) if draft.is_absolute_path() else {"id": draft, "mine": false}, "")
 		Game.open_panel.emit("tools", {"tab": "countries"})
 	else:
-		await Game.new_game(p)
+		await Watch.entered(await Game.new_game(p))
 	var turns := int(OS.get_environment("NI_TURNS"))
 	for i in turns:
-		Game.end_turn()
-		await Game.turn_finished
+		await Watch.turn()
 	if OS.has_environment("NI_DO"):
 		for x in JSON.parse_string(OS.get_environment("NI_DO")):
 			if x.get("method", "") == "turn":
-				Game.end_turn()
-				await Game.turn_finished
+				await Watch.turn()
 				continue
 			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
 			print("MESSAGE ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
@@ -192,8 +190,7 @@ func _run() -> void:
 		var q := {"action": "editor.border", "params": JSON.parse_string(OS.get_environment("NI_BORDERS")), "country": Game.me()}
 		print("MESSAGE border ", JSON.stringify(await Net.ask("action.execute", q)).left(300))
 		for i in maxi(1, int(OS.get_environment("NI_AFTER"))):
-			Game.end_turn()
-			await Game.turn_finished
+			await Watch.turn()
 		await get_tree().create_timer(6.0).timeout
 	if OS.has_environment("NI_FOCUS"):
 		get_tree().call_group("map", "focus", OS.get_environment("NI_FOCUS"))

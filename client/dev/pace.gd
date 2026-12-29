@@ -13,7 +13,7 @@ func _ready() -> void:
 	Net.start_local()
 
 func _run() -> void:
-	await Game.new_game({"mode": "play", "country": "POL", "lang": "pl", "turn_months": 1, "seed": 7, "name": "Pace"})
+	await Watch.entered(await Game.new_game({"mode": "play", "country": "POL", "lang": "pl", "turn_months": 1, "seed": 7, "name": "Pace"}))
 	if not _map.ready_now:
 		await _map.loaded
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

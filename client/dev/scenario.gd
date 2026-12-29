@@ -32,8 +32,7 @@ func _run() -> void:
 	print("       pledge ", str(r).left(160))
 	_say("recording keeps what was done", Draft.now.steps.size() == 2, JSON.stringify(Draft.now.steps))
 	print("       ", JSON.stringify(Draft.now.steps))
-	Game.end_turn()
-	await Game.turn_finished
+	await Watch.turn()
 	var before: int = Draft.now.steps.size()
 	r = await Game.act("god.relations", {"target": {"states": ["RUS"]}, "with": "POL", "score": -80})
 	_say("what is done later goes to the timeline", Draft.now.steps.size() == before and Draft.now.timeline.size() == 1, str(r).left(200) + JSON.stringify(Draft.now.timeline))
