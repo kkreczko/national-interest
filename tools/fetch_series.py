@@ -2,8 +2,8 @@ import concurrent.futures as cf, json, pathlib, urllib.request
 from fetch_wb import IND
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data/raw/wb_series"
 UA = {"User-Agent": "curl/8.0"}
-YEARS = "1995:2024"
-EXTRA = "ER.FSH.PROD.MT PA.NUS.FCRF NY.GDP.DEFL.KD.ZG FR.INR.LEND".split()
+YEARS = "1995:2026"
+EXTRA = "ER.FSH.PROD.MT PA.NUS.FCRF NY.GDP.DEFL.KD.ZG FR.INR.LEND NY.GDP.MKTP.CN SL.UEM.TOTL.NE.ZS GC.XPN.INTP.CN DT.DOD.DPPG.CD GC.REV.SOCL.ZS".split()
 
 def get(ind):
     path = OUT / f"{ind}.json"

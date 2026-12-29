@@ -4,25 +4,21 @@ import world_countries as W
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; OUT = ROOT / "data/world"; OUT.mkdir(exist_ok=True)
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, imf_code, m49_map, owid_code, wb_code
+from country_common import FOLD, GR, HARD, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, imf_code, m49_map, owid_code, per_dollar, wb_code
 RATE = __import__("era_tables").money(2027)["policy_rate"]
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
     except FileNotFoundError: return {}
 def imf(n): return json.load(open(RAW / f"imf/{n}.json"))["values"][n]
-RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP LP rev exp".split()}
+RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "GGXWDG_NGDP rev exp".split()}
+ACCOUNTS = json.load(open(OUT / "accounts.json")); OWN = ACCOUNTS["starts"]["2027"]
+def made(k, i):
+    p = f"starts.2027.{k}"; marks = {q: kind for kind, d in ACCOUNTS["sources"].items() for x in d if x.startswith(p) for q in x.split(", ")}
+    return marks.get(f"{p}.{i}", marks[p]) == "estimate"
 DEFENCE = json.load(open(OUT / "defence.json"))
 MAN = dict(
- gdp_musd=dict(PRK=30000, CUB=48000, ERI=2900, SYR=24000, AFG=18500, YEM=17500, LBN=36000, SSD=6500, VAT=300, MCO=11500, LIE=9200, SOM=13500, PSE=16500, BTN=3700, SMR=2350),
- gdp_pc_ppp=dict(PRK=2000, CUB=9500, ERI=1700, SYR=4200, AFG=2250, YEM=1700, LBN=13500, SSD=900, VAT=90000, MCO=270000, LIE=210000, PSE=4800),
  population=dict(VAT=900, UKR=39.0e6, TWN=23.15e6, PSE=5.35e6), net_migration=dict(UKR=150000, SYR=350000, SDN=-150000, POL=20000, CZE=25000, DEU=250000, TUR=-50000, LTU=8000, EST=1000, LVA=-2000, ROU=-20000, BGR=5000, HUN=10000, SVK=0, AUT=35000, HRV=8000, MDA=-20000, RUS=60000, BLR=-10000, TWN=5000, VAT=0, LBN=-40000, VEN=-60000),
- inflation=dict(PRK=.12, CUB=.13, ERI=.06, SYR=.12, AFG=.02, YEM=.2, LBN=.13, SSD=.45, VAT=.02, MCO=.02, LIE=.01, IRN=.52, UKR=.085, RUS=.058, TUR=.26, ARG=.25, VEN=2.2),
- growth=dict(PRK=.02, CUB=-.02, ERI=.029, SYR=.05, AFG=.02, YEM=.005, LBN=.02, SSD=.05, VAT=0, MCO=.02, LIE=.012),
- unemployment=dict(PRK=.04, CUB=.03, UKR=.105, ERI=.06, TWN=.034, KOS=.11, AFG=.14, SYR=.14, LBN=.2, YEM=.17, VAT=.0, MCO=.02, LIE=.02, SMR=.045, AND=.017),
- debt_gdp=dict(PRK=.05, CUB=.9, ERI=2.1, SYR=.6, AFG=.08, YEM=.75, LBN=1.6, SOM=.07, SSD=.5, VAT=0, MCO=0, LIE=.005, IRN=.39, VEN=1.6),
  labor_force=dict(UKR=14.8e6, TWN=12.05e6, KOS=.62e6, AND=48000, MCO=57000, LIE=42000, SMR=24000, VAT=900, RUS=75.5e6),
- gov_rev_gdp=dict(TWN=.17, PRK=.8, CUB=.45, UKR=.41, IRN=.13, VEN=.17, SYR=.12, ERI=.3, KOS=.3, SOM=.05, AFG=.17, YEM=.07, LBN=.16, SSD=.3, VAT=.9, AND=.38, MCO=.19, LIE=.22, SMR=.24, RUS=.355, ARE=.27, QAT=.27, KWT=.5, SAU=.26, OMN=.27, BHR=.17, TKM=.13, IND=.2, CHN=.258, USA=.305),
- gov_exp_gdp=dict(TWN=.17, PRK=.8, CUB=.52, UKR=.63, IRN=.18, VEN=.21, SYR=.14, ERI=.33, KOS=.32, SOM=.09, AFG=.18, YEM=.1, LBN=.16, SSD=.32, VAT=1.0, AND=.36, MCO=.18, LIE=.19, SMR=.25, RUS=.385, ARE=.25, QAT=.27, KWT=.57, SAU=.31, OMN=.27, BHR=.25, TKM=.13, IND=.275, CHN=.342, USA=.375),
  tax_gdp=dict(TWN=.135, RUS=.29, SAU=.09, ARE=.07, QAT=.05, KWT=.015, OMN=.07, BHR=.05, IRN=.07, IRQ=.02, LBY=.02, NGA=.08, DZA=.12, AGO=.1, NOR=.41, CHN=.2, USA=.27, IND=.185, UKR=.33, PRK=.08, SOM=.04, CUB=.35, TKM=.1, AZE=.15, VEN=.09, COG=.1, GNQ=.05, GAB=.11, BRN=.02, TLS=.05, KAZ=.17),
  mil_gdp=DEFENCE["starts"]["2027"],
  mil_personnel=dict(UKR=880000, RUS=1450000, POL=218000, DEU=185000, FRA=203000, GBR=138000, ITA=165000, USA=1320000, CHN=2035000, IND=1475000, ISR=175000, IRN=610000, TUR=355000, KOR=450000, PRK=1280000, JPN=223000, TWN=165000, SWE=26000, FIN=24000, KOS=3700, LTU=24000, LVA=9000, EST=7800, ROU=70000, GRC=133000,
@@ -51,29 +47,17 @@ COL = dict(POL="#d6455b", DEU="#8a8f98", RUS="#4f8f5a", USA="#4a78c2", CHN="#d9a
 def look(k, i):
     c = wb_code.get(i, i); v = RAWWB[k].get(c)
     return None if not v or v[1] is None or int(v[0]) < 2012 else float(v[1])
-def im(k, i, f=lambda a, b: (a + b) / 2):
-    d = IMF[k].get(imf_code.get(i, i), {}); a, b = d.get("2026"), d.get("2027")
-    return f(a, b) if a is not None and b is not None else None
 E = {i: {} for i in ISOS}; EST = {i: set() for i in ISOS}
 for i in ISOS:
     e = E[i]
     p = look("population", i); mig = MAN["net_migration"].get(i, look("net_migration", i) or 0)
     if p: e["population"] = p * (1 + ((look("birth_rate", i) or 10) - (look("death_rate", i) or 8)) / 1000 + max(-.02, min(.02, mig / p))) ** 1.5
-    g = im("NGDPD", i, lambda a, b: math.sqrt(a * b) * 1000)
-    if g is None and look("gdp", i): g = look("gdp", i) / 1e6 * (1 + max(-.02, min(.06, (look("growth", i) or 2) / 100)) + .022) ** 1.5; EST[i].add("gdp_musd")
-    if g: e["gdp_musd"] = g
     for x in FOLD.get(i, []):
         if p and RAWWB["population"].get(x): e["population"] += RAWWB["population"][x][1]
-        gx = IMF["NGDPD"].get(x, {}).get("2026"); gx = gx * 1000 if gx else (RAWWB["gdp"].get(x) or [0, 0])[1] / 1e6
-        if g: e["gdp_musd"] += gx
-    q = im("PPPPC", i) or (look("ppp", i) or 0) * 1.07
-    if q: e["gdp_pc_ppp"] = q
-    a, b = IMF["PCPIEPCH"].get(imf_code.get(i, i), {}).get("2026"), IMF["PCPIPCH"].get(imf_code.get(i, i), {}).get("2027")
-    inf = (a + b) / 200 if a is not None and b is not None else None
-    e["inflation"] = inf if inf is not None else (look("inflation", i) / 100 if look("inflation", i) is not None else None)
-    gr = IMF["NGDP_RPCH"].get(imf_code.get(i, i), {}).get("2027"); e["growth"] = gr / 100 if gr is not None else None
-    u = im("LUR", i); e["unemployment"] = u / 100 if u is not None else (look("unemployment", i) / 100 if look("unemployment", i) is not None else None)
-    d = im("GGXWDG_NGDP", i); e["debt_gdp"] = d / 100 if d is not None else (look("debt_gdp", i) / 100 if look("debt_gdp", i) else None)
+    for k, d in OWN.items():
+        e[k] = d[i]
+        if made(k, i): EST[i].add(k)
+    d = [v for y in ("2026", "2027") if (v := IMF["GGXWDG_NGDP"].get(imf_code.get(i, i), {}).get(y)) is not None]; d = sum(d) / 2 if len(d) == 2 else None; e["debt_gdp"] = d / 100 if d is not None else (look("debt_gdp", i) / 100 if look("debt_gdp", i) else None)
     for k, m in (("gov_rev_gdp", "rev"), ("gov_exp_gdp", "exp")):
         s = {y: v for y, v in IMF[m].get(imf_code.get(i, i), {}).items() if v is not None and int(y) >= 2018}
         v = s[max(s)] / 100 if s else None; e[k] = v if v is not None else (look(k, i) / 100 if look(k, i) is not None else None)
@@ -88,27 +72,12 @@ for k, d in MAN.items():
         if i in E:
             E[i][k] = v
             if k != "mil_gdp" or f"starts.2027.{i}" in DEFENCE["sources"]["estimate"]: EST[i].add(k)
-ecb = dict(re.findall(r"currency='(\w+)' rate='([\d.]+)'", (RAW / "ecb/eurofxref-daily.xml").read_text())); usd = float(ecb["USD"]); fxw = wb("PA.NUS.FCRF"); lcu = wb("NY.GDP.MKTP.CN")
-def ecbrate(c):
-    if c == "USD": return 1.0
-    if c == "EUR": return 1 / usd
-    if c in ecb: return float(ecb[c]) / usd
-    p = dict(XOF=655.957, XAF=655.957, BAM=1.95583, CVE=110.265, KMF=491.97, STN=24.5, MKD=61.6, RSD=117.2, ALL=0, BND=float(ecb["SGD"]))
-    return p[c] / usd if p.get(c) else None
-HARD = dict(AED=3.6725, SAR=3.75, QAR=3.64, BHD=.376, OMR=.3845, KWD=.3065, JOD=.709, XCD=2.7, BSD=1, BBD=2, BZD=2, PAB=1, DJF=177.721, IQD=1310, TMT=3.5, MVR=15.42)
-for a, b, m in (("NAD", "ZAR", 1), ("LSL", "ZAR", 1), ("SZL", "ZAR", 1), ("BTN", "INR", 1), ("NPR", "INR", 1.6)): HARD[a] = float(ecb[b]) / usd * m
-FXR = {}
+RATES = per_dollar(ACCOUNTS["rules"]["day"]); fxw = wb("PA.NUS.FCRF"); FXR = {}
 for i in ISOS:
-    c = prof[i]["cur"]; r = ecbrate(c); k = imf_code.get(i, i); v = lcu.get(wb_code.get(i, i))
-    gy = [IMF[n].get(k, {}) for n in ("NGDP_RPCH", "PCPIPCH")]; loc = None
-    if v and v[1] and v[0] in ("2024", "2025") and i not in MAN["gdp_musd"] and all(g.get("2026") is not None and g.get("2027") is not None for g in gy):
-        f = lambda y: (1 + gy[0][y] / 100) * (1 + gy[1][y] / 100)
-        loc = v[1] / 1e6 * (f("2025") if v[0] == "2024" else 1) * f("2026") * math.sqrt(f("2027"))
-    imp = loc / E[i]["gdp_musd"] if loc else None
-    if r and loc and i not in ("USA",) and .6 < imp / r < 1.6:
-        own = E[i]["gdp_musd"]; base = im("NGDPD", i, lambda a, b: math.sqrt(a * b) * 1000) or own; E[i]["gdp_musd"] = loc / r + (own - base); EST[i].add("gdp_musd")
-    if c in HARD: FXR[i] = (HARD[c], False); continue
-    FXR[i] = (r, False) if r else (imp, True) if imp and c not in ("IRR", "VES", "ARS", "SYP", "LBP", "SDG", "SSP", "YER") and (c not in W.FX or .7 < imp / W.FX[c] < 1.4) else (W.FX.get(c) or (fxw.get(wb_code.get(i, i)) or [0, None])[1], True)
+    c = prof[i]["cur"]
+    if c in HARD: FXR[i] = (HARD[c], False)
+    elif c in RATES: FXR[i] = (RATES[c], False)
+    else: FXR[i] = (ACCOUNTS["rates"].get(i) or W.FX.get(c) or (fxw.get(wb_code.get(i, i)) or [0, None])[1], True)
 FIELDS = ["gdp_musd", "gdp_pc_ppp"] + [x for k in WBI if k not in ("gdp", "ppp") for x in (["mil_gdp", k] if k == "mil_personnel" else [k])]
 def dist(i, j):
     a, b = E[i]["gdp_pc_ppp"], E[j]["gdp_pc_ppp"]; n, m = ne[i], ne[j]

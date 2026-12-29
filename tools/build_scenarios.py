@@ -1,10 +1,10 @@
-import collections, csv, io, json, math, pathlib, re, statistics as st, sys, zipfile
+import collections, csv, functools, io, json, math, pathlib, re, statistics as st, sys, zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import era_nations as N
 import era_politics as P
 import era_tables as T
 import world_countries as W
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, conv, guessed, imf_code, m49_map, owid_code, wb_code
+from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, absent, at, conv, geo, guessed, imf_code, m49_map, owid_code, pair, parts, series, wb_code
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, BASE, OUT = ROOT / "data/raw", ROOT / "data/world", ROOT / "data/scenarios"
@@ -14,8 +14,9 @@ EDGES = json.load(open(BASE / "network.json"))["edges"]
 GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 LEVERS = {p["id"]: p for p in json.load(open(ROOT / "data/policies.json"))}
 ISOS = sorted(C)
-IMF = {k: json.load(open(RAW / f"imf/{k}.json"))["values"][k] for k in "NGDPD NGDP_RPCH PPPPC PCPIPCH PCPIEPCH LUR GGXWDG_NGDP rev exp".split()}
-SER = {}
+IMF = {k: json.load(open(RAW / f"imf/{k}.json"))["values"][k] for k in "GGXWDG_NGDP rev exp".split()}
+ACCOUNTS = json.load(open(BASE / "accounts.json"))
+series = functools.cache(series)
 INDEX = {f: [k for k, v in WBI.items() if v == f] for f in WBI.values()}
 FIELDS = [k for k in C["POL"]["ind"] if k not in T.money(2027)]
 NE = {f["properties"]["ADM0_A3"]: f["properties"] for f in json.load(open(RAW / "ne/ne_10m_admin_0_countries.geojson"))["features"]}
@@ -24,69 +25,32 @@ NE["SSD"] = NE.get("SSD") or NE.get("SDS")
 MANUAL = T.parse_ind()
 DEFENCE = json.load(open(ROOT / "data/world/defence.json"))
 FOSSIL = T.parse_fossil()
-GAP = 10
 
 
-def series(name):
-    if name not in SER:
-        p = RAW / f"wb_series/{name}.json"
-        SER[name] = {i: {int(y): float(v) for y, v in d.items() if v is not None} for i, d in json.load(open(p)).items()} if p.exists() else {}
-    return SER[name]
+def here(y): return [i for i in ISOS if i not in absent(y)]
 
 
-def at(d, y, gap=GAP):
-    if not d: return None, True
-    if y in d: return d[y], False
-    lo, hi = max((k for k in d if k < y), default=None), min((k for k in d if k > y), default=None)
-    if lo is not None and hi is not None and hi - lo <= 2 * gap: return d[lo] + (d[hi] - d[lo]) * (y - lo) / (hi - lo), True
-    k = min((k for k in (lo, hi) if k is not None and abs(k - y) <= gap), key=lambda k: abs(k - y), default=None)
-    return (None, True) if k is None else (d[k], True)
-
-
-def pair(d, y, f=lambda a, b: (a + b) / 2, gap=GAP):
-    (a, p), (b, q) = at(d, y - 1, gap), at(d, y, gap)
-    return (None, True) if a is None or b is None else (f(a, b), p or q)
-
-
-def geo(a, b): return math.sqrt(a * b) if a > 0 and b > 0 else (a + b) / 2
 def wbs(k, i): return series(WBI[k]).get(wb_code.get(i, i), {})
 def imf(k, i): return {int(y): v for y, v in IMF[k].get(imf_code.get(i, i), {}).items() if v is not None}
 
 
-def money_total(i, y):
-    v, e = pair(imf("NGDPD", i), y, geo, 2)
-    if v is not None: v *= 1000
-    else:
-        v, e = pair(wbs("gdp", i), y, geo, 5)
-        if v is not None: v, e = v / 1e6, True
-    return v, e
+def made(y, k, i):
+    p = f"starts.{y}.{k}"
+    marks = {q: kind for kind, d in ACCOUNTS["sources"].items() for x in d if x.startswith(p) for q in x.split(", ")}
+    return marks.get(f"{p}.{i}", marks[p]) == "estimate"
 
 
 def raw(y):
-    val, est = {i: {} for i in ISOS}, {i: set() for i in ISOS}
-    for i in ISOS:
+    val, est = {i: {} for i in here(y)}, {i: set() for i in here(y)}
+    for i in here(y):
         def put(k, r):
             v, e = r
             if v is None: return
             val[i][k] = v
             if e: est[i].add(k)
         put("population", pair(wbs("population", i), y, geo))
-        put("gdp_musd", money_total(i, y))
-        for x in FOLD.get(i, []):
-            p = pair(wbs("population", x), y, geo)[0]
-            g = money_total(x, y)[0]
-            val[i]["population"] += p or 0
-            if "gdp_musd" in val[i]: val[i]["gdp_musd"] += g or 0
-        ppp = pair(imf("PPPPC", i), y, gap=2)
-        put("gdp_pc_ppp", ppp if ppp[0] is not None else pair(wbs("ppp", i), y))
-        a, b = imf("PCPIEPCH", i).get(y - 1), imf("PCPIPCH", i).get(y)
-        put("inflation", ((a + b) / 200, False) if a is not None and b is not None else (lambda r: (r[0] / 100 if r[0] is not None else None, True))(pair(wbs("inflation", i), y, gap=3)))
-        g = [v for k, v in imf("NGDP_RPCH", i).items() if y - 4 <= k < y] or [v for k, v in wbs("growth", i).items() if y - 4 <= k < y]
-        if g: put("growth", (sum(g) / len(g) / 100, len(g) < 4))
-        for k, f in (("unemployment", "LUR"),):
-            r = pair(imf(f, i), y, gap=2)
-            r = r if r[0] is not None else pair(wbs(k, i), y)
-            put(k, (r[0] / 100 if r[0] is not None else None, r[1]))
+        for k, d in ACCOUNTS["starts"][str(y)].items(): put(k, (d[i], made(y, k, i)))
+        for x in parts(y, i): val[i]["population"] += pair(wbs("population", x), y, geo)[0] or 0
         r = at(imf("GGXWDG_NGDP", i), y - 1, 2)
         r = r if r[0] is not None else at(wbs("debt_gdp", i), y - 1, 4)
         put("debt_gdp", (r[0] / 100 if r[0] is not None else None, r[1]))
@@ -126,7 +90,7 @@ def raw(y):
 
 
 def fill(y, val, est):
-    miss = {(i, k) for i in ISOS for k in FIELDS if val[i].get(k) is None}
+    miss = {(i, k) for i in here(y) for k in FIELDS if val[i].get(k) is None}
     for k in ("population", "gdp_musd", "gdp_pc_ppp"):
         lack = [i for i, q in miss if q == k]
         assert not lack, (y, k, lack)
@@ -137,7 +101,7 @@ def fill(y, val, est):
         return abs(math.log(val[i]["gdp_pc_ppp"] / val[j]["gdp_pc_ppp"])) + near
     new = {}
     for i, k in miss:
-        mates = sorted((j for j in ISOS if j not in (i, "VAT") and (j, k) not in miss), key=lambda j: dist(i, j))[:7]
+        mates = sorted((j for j in here(y) if j not in (i, "VAT") and (j, k) not in miss), key=lambda j: dist(i, j))[:7]
         size = INTENS.get(k)
         base = C[i]["ind"][k]
         if k in ("growth", "inflation", "net_migration"):
@@ -192,7 +156,7 @@ def owid(i, k, y):
 
 def production(y, val, est):
     out = {}
-    for i in ISOS:
+    for i in here(y):
         base = C[i]["production"]
         v = {k: max(0, owid(i, c, y) or 0) for k, c in MIXK.items()}
         el = owid(i, "electricity_generation", y) or sum(v.values())
@@ -221,23 +185,23 @@ def production(y, val, est):
 
 
 def minerals(y, prod, val):
-    out = {i: {} for i in ISOS}
+    out = {i: {} for i in here(y)}
     for g, table in W.MINERALS.items():
         now = {i: v / 100 for i, v in W.shares(T.MINERALS[g][y]).items()} if g in T.MINERALS else {}
-        rest = {i: c["minerals"][g] for i, c in C.items() if c["minerals"].get(g) and i not in now}
+        rest = {i: C[i]["minerals"][g] for i in here(y) if C[i]["minerals"].get(g) and i not in now}
         left = max(.005, 1 - sum(now.values())) if now else 1
         k = left / max(1e-9, sum(rest.values()))
         for i, v in (now | {i: v * k for i, v in rest.items()}).items():
             if v > 0: out[i][g] = v
-        total = sum(out[i].get(g, 0) for i in ISOS)
-        for i in ISOS:
+        total = sum(out[i].get(g, 0) for i in here(y))
+        for i in here(y):
             if g in out[i]: out[i][g] /= total
     for g, k in (("crude_oil", "crude_oil_twh"), ("natural_gas", "natural_gas_twh"), ("coal", "coal_twh")):
         total = sum(p[k] for p in prod.values())
-        for i in ISOS:
+        for i in here(y):
             if prod[i][k] / total > 1e-6: out[i][g] = prod[i][k] / total
-    w = {i: val[i]["population"] ** .5 * (val[i]["gdp_pc_ppp"] * val[i]["population"]) ** .5 * val[i]["invest"] for i in ISOS}
-    for i in ISOS: out[i]["aggregates"] = w[i] / sum(w.values())
+    w = {i: val[i]["population"] ** .5 * (val[i]["gdp_pc_ppp"] * val[i]["population"]) ** .5 * val[i]["invest"] for i in here(y)}
+    for i in here(y): out[i]["aggregates"] = w[i] / sum(w.values())
     return {i: {g: float(f"{v:.5g}") for g, v in sorted(d.items())} for i, d in out.items()}
 
 
@@ -281,7 +245,7 @@ def harvest():
 def rates(y):
     fixed = {k: float(v) for k, v in (x.split() for x in T.RATES[y].split(","))}
     out = {}
-    for i in ISOS:
+    for i in here(y):
         code, pl, en = C[i]["currency"]["code"], C[i]["currency"]["name_pl"], C[i]["currency"]["name_en"]
         old = T.OLD_MONEY.get(i)
         if old and y in old[0]:
@@ -308,12 +272,12 @@ def illicit(y, i):
 def countries(y, crops):
     val, est = raw(y)
     n = fill(y, val, est)
-    for i in ISOS: settle(val[i], est[i])
+    for i in here(y): settle(val[i], est[i])
     prod = production(y, val, est)
     mins, money = minerals(y, prod, val), rates(y)
     blocs, nuclear = T.members(y), T.NUCLEAR[y].split()
     out = {}
-    for i in ISOS:
+    for i in here(y):
         c = C[i]
         cur, hand = money[i]
         if hand: est[i].add("currency.per_usd")
@@ -370,10 +334,11 @@ def main():
         out, val, n = countries(y, crops)
         for k, v in T.money(y).items():
             for i, x in v.items():
+                if i not in out: continue
                 out[i]["ind"][k] = x
                 if "estimated" in out[i] and k not in out[i]["estimated"]: out[i]["estimated"].append(k)
         d = OUT / str(y)
-        dump(d / "countries.json", out, True)
+        dump(d / "countries.json", dict(sorted((out | dict.fromkeys(absent(y))).items())), True)
         dump(d / "regions.json", regions(y), True)
         dump(d / "network.json", network(y))
         dump(d / "nations/setup.json", N.setup(y, REG, GOODS, C))

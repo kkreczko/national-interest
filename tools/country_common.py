@@ -1,4 +1,4 @@
-import json, pathlib
+import json, math, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"
 wb_code = {"KOS": "XKX"}; imf_code = {"KOS": "UVK", "PSE": "WBG"}; owid_code = {"KOS": "OWID_KOS"}
 FOLD = {"CHN": ["HKG", "MAC"], "USA": ["PRI", "VIR", "GUM", "ASM", "MNP"], "DNK": ["GRL", "FRO"], "FRA": ["NCL", "PYF"], "NLD": ["ABW", "CUW"], "GBR": ["IMN", "BMU", "CYM", "CHI", "GIB", "TCA", "VGB"]}
@@ -22,6 +22,56 @@ def m49_map(ne, prof):
         if t and p.get("ISO_N3_EH", "-99") != "-99": m49[p["ISO_N3_EH"]] = t
     m49 |= {"156": "CHN", "158": "TWN", "728": "SSD", "275": "PSE", "250": "FRA", "578": "NOR", "446": "CHN", "344": "CHN", "254": "FRA", "312": "FRA", "474": "FRA", "638": "FRA", "630": "USA", "540": "FRA", "234": "DNK"}
     return m49
+
+UNIONS = {2000: {"SRB": ["MNE", "KOS"]}}
+
+
+def parts(start, iso): return [*FOLD.get(iso, []), *UNIONS.get(start, {}).get(iso, [])]
+
+
+def absent(start): return {x for d in UNIONS.get(start, {}).values() for x in d}
+
+
+def series(name):
+    path = RAW / f"wb_series/{name}.json"
+    return {i: {int(y): float(v) for y, v in d.items() if v is not None} for i, d in json.loads(path.read_text()).items()} if path.exists() else {}
+
+
+def at(d, y, gap=10):
+    if not d: return None, True
+    if y in d: return d[y], False
+    lo, hi = max((k for k in d if k < y), default=None), min((k for k in d if k > y), default=None)
+    if lo is not None and hi is not None and hi - lo <= 2 * gap: return d[lo] + (d[hi] - d[lo]) * (y - lo) / (hi - lo), True
+    k = min((k for k in (lo, hi) if k is not None and abs(k - y) <= gap), key=lambda k: abs(k - y), default=None)
+    return (None, True) if k is None else (d[k], True)
+
+
+def pair(d, y, f=lambda a, b: (a + b) / 2, gap=10):
+    (a, p), (b, q) = at(d, y - 1, gap), at(d, y, gap)
+    return (None, True) if a is None or b is None else (f(a, b), p or q)
+
+
+def geo(a, b): return math.sqrt(a * b) if a > 0 and b > 0 else (a + b) / 2
+
+
+def euro_rates(day):
+    text = (RAW / "ecb/eurofxref-hist.xml").read_text()
+    part = re.search(rf"""time=["']{day}["']>(.*?)</Cube>""", text, re.S)
+    return {k: float(v) for k, v in re.findall(r"""currency=["'](\w+)["'] rate=["']([\d.]+)["']""", part[1])}
+
+
+PEGS = dict(XOF=655.957, XAF=655.957, BAM=1.95583, CVE=110.265, KMF=491.97, STN=24.5, MKD=61.6, RSD=117.2)
+HARD = dict(AED=3.6725, SAR=3.75, QAR=3.64, BHD=.376, OMR=.3845, KWD=.3065, JOD=.709, XCD=2.7, BSD=1, BBD=2, BZD=2, PAB=1, DJF=177.721, IQD=1310, TMT=3.5, MVR=15.42)
+TIED = dict(NAD=("ZAR", 1), LSL=("ZAR", 1), SZL=("ZAR", 1), BTN=("INR", 1), NPR=("INR", 1.6), BND=("SGD", 1))
+LOOSE = "IRR VES ARS SYP LBP SDG SSP YER".split()
+
+
+def per_dollar(day):
+    lent = euro_rates(day)
+    usd = lent.pop("USD")
+    return {"USD": 1.0, "EUR": 1 / usd} | {c: v / usd for c, v in (lent | PEGS).items()} | {c: lent[a] / usd * k for c, (a, k) in TIED.items()}
+
+
 UNREPORTED = {"PRK", "CUB", "SYR", "ERI", "AFG", "YEM", "SOM", "SSD", "VEN"}
 
 
