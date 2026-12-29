@@ -10,7 +10,7 @@ static func fill(p: PanelBase, c: int) -> void:
 	if d == null:
 		return
 	var n := int(d.count.active)
-	p.add(Cards.skip(Poster.lead(str(n), Kit.t("shell.hazards.lead" if c >= 0 else "shell.hazards.lead.world"), Trend.way("climate/disasters") if c >= 0 else 0, -1)))
+	p.add(Cards.skip(Poster.lead(str(n), I18n.count("shell.hazards.lead" if c >= 0 else "shell.hazards.lead.world", n), Trend.way("climate/disasters") if c >= 0 else 0, -1)))
 	p.add(Cards.skip(Poster.facts([
 		Poster.fact(str(int(d.year.disasters)), Kit.t("ui.climate.this_year")),
 		Poster.fact(I18n.num(d.year.dead), Kit.t("ui.climate.dead_year")),
@@ -90,7 +90,7 @@ static func forecast(p: PanelBase) -> void:
 	if d == null:
 		return
 	var ink := Book.ink("society")
-	p.add(Cards.skip(Poster.lead(str(d.warnings.size()), Kit.t("shell.forecast.lead"), Trend.way("climate/forecast"), -1)))
+	p.add(Cards.skip(Poster.lead(str(d.warnings.size()), I18n.count("shell.forecast.lead", d.warnings.size()), Trend.way("climate/forecast"), -1)))
 	p.add(Cards.skip(Poster.share(Poster.capital(Kit.t("ui.climate.quality")), d.quality, ink)))
 	p.section(Kit.t("ui.climate.warnings"))
 	if d.warnings.is_empty():

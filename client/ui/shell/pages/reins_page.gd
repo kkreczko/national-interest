@@ -59,7 +59,7 @@ static func report(p: PanelBase) -> void:
 	var newer := Poster.square("onward", func() -> void: turn.call(back - 1))
 	newer.disabled = back == 0
 	var deeds: int = g.fields.reduce(func(n: int, f: Dictionary) -> int: return n + f.deeds.size(), 0)
-	p.add(Kit.row([Kit.wide(Poster.lead(str(deeds), Kit.t("shell.report.lead", {"date": I18n.date(int(g.month))}), 0, 0, "cabinet_report/%d" % back)), Cards.skip(Poster.square("back", func() -> void: turn.call(back + 1))), Cards.skip(newer)], 8))
+	p.add(Kit.row([Kit.wide(Poster.lead(str(deeds), I18n.count("shell.report.lead", deeds, {"date": I18n.date(int(g.month))}), 0, 0, "cabinet_report/%d" % back)), Cards.skip(Poster.square("back", func() -> void: turn.call(back + 1))), Cards.skip(newer)], 8))
 	if not g.silent.is_empty():
 		p.section(Kit.t("ui.report.silent"), "cabinet_matters")
 		for m in g.silent:

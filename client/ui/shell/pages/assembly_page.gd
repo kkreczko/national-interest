@@ -157,7 +157,7 @@ static func elections(p: PanelBase) -> void:
 		return
 	if g.next != null:
 		var left := maxi(int(g.next) - Game.date(), 0)
-		p.add(Poster.lead(str(left), Kit.t("shell.elections.lead", {"date": I18n.date(int(g.next))}), 0, 0, "next_election"))
+		p.add(Poster.lead(str(left), I18n.count("shell.elections.lead", left, {"date": I18n.date(int(g.next))}), 0, 0, "next_election"))
 		if left <= 24:
 			p.add(Cards.attach(Months.of(left, maxi(left, 12)), "next_election"))
 	var polls: Array = g.polls.filter(func(x: Dictionary) -> bool: return x.polls > 0.004)

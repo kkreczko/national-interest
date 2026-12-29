@@ -52,6 +52,11 @@ func set_lang(l: String) -> void:
 		await Net.ask("game.settings", {"lang": l})
 	changed.emit()
 
+func count(key: String, n: int, args: Dictionary = {}) -> String:
+	var a := absi(n)
+	var form := "one" if a == 1 else "few" if lang == "pl" and a % 10 in [2, 3, 4] and not a % 100 in [12, 13, 14] else "many"
+	return t(key + "." + form, args)
+
 func t(key: String, args: Dictionary = {}) -> String:
 	var s: String = _texts[lang].get(key, _texts["en"].get(key, key))
 	if args.is_empty():
