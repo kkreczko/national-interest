@@ -8,6 +8,7 @@ const TOLD: [&str; 26] = ["ultimatum", "bluff_called", "threat_obeyed", "defianc
 
 struct Dyad { asked: u32, armed: u32, clashes: u32, wars: u32 }
 
+struct Forced { from: CountryId, to: CountryId, text: String, traits: [bool; 3] }
 fn pair(a: &str, b: &str) -> (String, String) { if a < b { (a.into(), b.into()) } else { (b.into(), a.into()) } }
 fn percent(n: f64, of: f64) -> f64 { if of > 0.0 { 100.0 * n / of } else { 0.0 } }
 
@@ -38,6 +39,8 @@ fn main() {
     let first = e.world.wars.len();
     let mut seen = e.world.events.len();
     let mut last = e.world.diplomacy.threats.iter().map(|t| t.id).max().unwrap_or(0);
+    let mut open = BTreeMap::<u32, Forced>::new();
+    let mut fates = BTreeMap::<(String, [bool; 3]), u32>::new();
     for _ in 0..years {
         for _ in 0..12 {
             e.step_month(&[]);
@@ -50,9 +53,24 @@ fn main() {
                 let d = dyads.entry(pair(&a, &b)).or_insert(Dyad { asked: 0, armed: 0, clashes: 0, wars: 0 });
                 d.asked += 1;
                 if matches!(t.action.as_str(), "war" | "nuclear") { d.armed += 1; let (x, y) = pair(&a, &b); hot.insert((x, y, w.date.year())); }
+                if t.action == "war" {
+                    let arms = |c: CountryId| w.country(c).policies[spend] * w.country(c).econ.m.gdp;
+                    let nukes = |c: CountryId| w.country(c).military.nukes > 0;
+                    let shown = serde_json::to_value(t).ok().and_then(|v| v["shown"].as_f64()).unwrap_or(0.0) > 0.0;
+                    let traits = [shown, arms(t.from) > arms(t.to), nukes(t.from) && !nukes(t.to)];
+                    open.insert(t.id, Forced { from: t.from, to: t.to, text: format!("{}-{:02} {a}>{b} {}", w.date.year(), w.date.month(), t.demand), traits });
+                }
                 if near[t.from.i()].contains(&t.to) { *ends.entry("to a neighbour".into()).or_default() += 1; }
             }
             last = w.diplomacy.threats.iter().map(|t| t.id).fold(last, u32::max);
+            open.retain(|id, f| {
+                if w.diplomacy.threats.iter().any(|t| t.id == *id && !t.resolved) { return true; }
+                let told = |key: &str| w.events[seen..].iter().any(|x| x.key == key && x.countries.first() == Some(&f.from) && x.countries.get(1) == Some(&f.to));
+                let fate = if told("threat_obeyed") { "obeyed" } else if told("bluff_called") { "backed_down" } else if told("war_declared") { "attacked" } else { "overtaken" };
+                println!("force {} {fate} shown={} stronger={} nuclear={} ended {}-{:02}", f.text, f.traits[0], f.traits[1], f.traits[2], w.date.year(), w.date.month());
+                *fates.entry((fate.into(), f.traits)).or_default() += 1;
+                false
+            });
             for x in &w.events[seen..] {
                 if TOLD.contains(&x.key.as_str()) || x.key.starts_with("trade") { *counts.entry(x.key.clone()).or_default() += 1; }
                 if matches!(x.key.as_str(), "threat_obeyed" | "bluff_called") { *ends.entry(x.key.clone()).or_default() += 1; }
@@ -80,6 +98,11 @@ fn main() {
     println!("ultimatums a decade: {}", kinds.iter().map(|(k, n)| format!("{k} {:.1}", f64::from(*n) / decades)).collect::<Vec<_>>().join(", "));
     let total: u32 = kinds.values().sum();
     println!("ultimatums {total}: {}", ends.iter().map(|(k, n)| format!("{k} {n}")).collect::<Vec<_>>().join(", "));
+    let count = |f: &dyn Fn(&str, &[bool; 3]) -> bool| fates.iter().filter(|(k, _)| f(&k.0, &k.1)).map(|(_, n)| *n).sum::<u32>();
+    println!("threats of force ended {}: obeyed {}, attacked {}, backed down {}, overtaken by another war {}; still open {}", count(&|_, _| true), count(&|k, _| k == "obeyed"), count(&|k, _| k == "attacked"), count(&|k, _| k == "backed_down"), count(&|k, _| k == "overtaken"), open.len());
+    for (i, name) in ["with a show of force", "by the side that spends more on arms", "by a nuclear state on one without"].iter().enumerate() {
+        println!("  {name}: obeyed {} of {}; others {} of {}", count(&|k, t| k == "obeyed" && t[i]), count(&|_, t| t[i]), count(&|k, t| k == "obeyed" && !t[i]), count(&|_, t| !t[i]));
+    }
     let mut list: Vec<(u32, String)> = sent.iter().map(|(a, m)| { let n = m.values().sum(); let mut v: Vec<(&String, &u32)> = m.iter().collect(); v.sort_by(|x, y| y.1.cmp(x.1).then(x.0.cmp(y.0))); (n, format!("  {a} {n}: {}", v.iter().map(|(b, n)| format!("{b} {n}")).collect::<Vec<_>>().join(" "))) }).collect();
     list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     for (_, l) in &list { println!("{l}"); }
