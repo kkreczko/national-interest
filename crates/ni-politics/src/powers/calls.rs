@@ -14,7 +14,7 @@ pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
             let who = president::holder(w, c);
             k.asks = who.map(EntityRef::Person);
             k.who = who;
-            if let Some(s) = crate::parliament::forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).president {
+            if let Some(s) = president::signature(w, ctx.data, c, &b.ops, &Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)) {
                 for r in s.reasons.iter().filter(|r| r.value < 0.0).take(3) { k = k.because("call.why.speaks_against", args! {"what" => format!("#{}", r.key)}); }
             }
             k = k.reply(Answer::new("persuade", "reply.persuade", "politics.persuade", json!({"bill": b.id})).worth(&[("ideology", 0.3), ("survival", 0.1)]));

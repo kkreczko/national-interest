@@ -45,7 +45,7 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
     }
     if b.path.step == Step::Delayed { let b = bill(w, c, id); b.path.step = Step::Signature; b.path.waited = false; }
     let b = bill(w, c, id).clone();
-    let Some(s) = president::signature(w, ctx.data, c, ops, &who, &b.support, exposures, f) else { return Next::Enact { overridden: false } };
+    let Some(s) = president::signature(w, ctx.data, c, ops, &who, &b.support, exposures) else { return Next::Enact { overridden: false } };
     for x in w.minds.pens.iter_mut().filter(|x| x.country == c && x.bill == id && x.ops == ops) { x.used = true; }
     if s.signs { let b = bill(w, c, id); b.path.signed = Some(true); w.country_mut(c).politics.powers.signed += 1; return Next::Enact { overridden: false }; }
     if f.yes >= f.override_needed {
@@ -75,5 +75,5 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
 fn b_title(a: &Args) -> String { a.get("title").and_then(|v| v.as_str()).unwrap_or_default().to_string() }
 pub fn first(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor, f: &Forecast, exposures: &[Exposure], deals: &[(u8, f64)]) -> (Option<house::Tally>, Option<president::Signature>) {
     if !w.country(c).full() { return (None, None); }
-    (house::tally(w, data, c, ops, f, who, exposures), president::signature(w, data, c, ops, who, deals, exposures, f))
+    (house::tally(w, data, c, ops, f, who, exposures), president::signature(w, data, c, ops, who, deals, exposures))
 }

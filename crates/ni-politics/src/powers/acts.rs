@@ -18,7 +18,7 @@ pub fn defs() -> Vec<ActionDef> {
     ]
 }
 fn governor<'a>(w: &'a World, ctx: &Ctx, cmd: &Command) -> Result<&'a Governor, String> { let r = region_of(w, ctx, cmd)?; w.country(cmd.actor).politics.powers.governors.iter().find(|g| g.region == r).ok_or("this region has no government of its own".into()) }
-fn needed(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<f64> { parliament::forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).president.map(|s| president::price(&s)) }
+fn needed(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<f64> { president::signature(w, ctx.data, c, &b.ops, &Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).map(|s| president::price(&s)) }
 fn goodwill(co: &Country, money: f64, r: RegionId) -> f64 {
     let share = co.regions.iter().find(|x| x.id == r).map_or(0.05, |x| x.pop.total() / co.population().max(1e-9));
     (money / (co.econ.m.gdp.max(1.0) * share * 0.01).max(1e-6)).min(2.0).sqrt() * 0.4
@@ -215,7 +215,7 @@ pub fn stance(w: &World, ctx: &Ctx, c: CountryId, who: PersonId, m: Matter) -> R
             let b = p.bills.iter().find(|b| b.id == id && b.stage == BillStage::Debate).ok_or("there is no such bill under way")?;
             let ex = ctx.exposure(w, c, &b.ops);
             let s = Sponsor::of(b);
-            if president::holder(w, c) == Some(who) { if let Some(v) = parliament::forecast(w, ctx.data, c, &b.ops, s.clone(), &b.support, &ex).president { return Ok((v.score - president::LIMIT, "president")); } }
+            if president::holder(w, c) == Some(who) { if let Some(v) = president::signature(w, ctx.data, c, &b.ops, &s, &b.support, &ex) { return Ok((v.score - president::LIMIT, "president")); } }
             let role = if x.roles.contains(&Role::Mp) { "mp" } else if x.roles.contains(&Role::Senator) { "senator" } else if x.roles.contains(&Role::Governor) && p.powers.house.as_ref().is_some_and(|h| h.basis == HouseBasis::Regions) { "governor" } else { return Err("this person has no vote on this matter".into()); };
             let f = parliament::forecast(w, ctx.data, c, &b.ops, s.clone(), &b.support, &ex);
             let line = parliament::Line::of(w, ctx.data, c, &b.ops, x.party, &f.parties);
