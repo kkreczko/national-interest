@@ -66,7 +66,7 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_figures())
-	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["climate", "law", "powers", "people", "tech"] if Look.look == "d" else []))
+	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["climate", "law", "powers", "people", "tech", "intel", "chronicle"] if Look.look == "d" else []))
 	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()
@@ -459,9 +459,10 @@ func _hands() -> void:
 	if not _hud().is_open():
 		_fail("Esc on a card closed the panel too")
 	_press(KEY_T)
+	var kept := Cards.stack.duplicate()
 	_move(Vector2(1500, 600))
 	await _stay(0.9)
-	if Cards.stack.size() != deep - 1:
+	if Cards.stack.slice(0, kept.size()) != kept:
 		_fail("cards kept with T closed by themselves")
 	while not Cards.stack.is_empty():
 		_press(KEY_ESCAPE)
