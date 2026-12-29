@@ -8,6 +8,7 @@ const ROOMS := {
 	"head_of_state": "state", "head_of_government": "state", "speaker": "state",
 }
 const LARGE := 100.0
+const BAND := 7.0
 static var _held := {}
 static var _when := ""
 
@@ -32,16 +33,28 @@ static func take(government: Dictionary) -> void:
 static func of(who: Dictionary) -> Dictionary:
 	return _held.get(int(str(who.get("ref", who.get("id", -1))).get_slice(":", 1)), {})
 
-static func token(who: Dictionary, side: float, home := -1) -> FaceSign:
-	var post := of(who)
+static func _settled(who: Dictionary, home: int) -> Dictionary:
 	var p := who.duplicate()
 	if p.get("country") == null:
-		p.country = home if home >= 0 and post.is_empty() else Game.me()
+		p.country = home if home >= 0 and of(who).is_empty() else Game.me()
+	if p.get("role") == null and str(of(who).get("office", "")) == "army_chief":
+		p.role = "officer"
+	return p
+
+static func tone(who: Dictionary, home := -1) -> Variant:
+	var post := of(who)
 	var office := str(post.get("office", ""))
 	var own: Variant = who.get("party")
 	var party := str(own.color) if own is Dictionary and own.get("color") != null else str(post.get("colour", ""))
-	var tone: Variant = Color(party) if party != "" else Book.ink(ROOMS[office]) if ROOMS.has(office) else Color(str(Game.defs.countries[int(p.country)].color)) if int(p.country) != Game.me() else null
-	return Portrait.sign(p, side, tone, office, Look.TEXT)
+	if party != "":
+		return Color(party)
+	if ROOMS.has(office):
+		return Book.ink(ROOMS[office])
+	var c := int(_settled(who, home).country)
+	return Color(str(Game.defs.countries[c].color)) if c != Game.me() else null
+
+static func token(who: Dictionary, side: float, home := -1) -> FaceSign:
+	return Portrait.sign(_settled(who, home), side, tone(who, home), str(of(who).get("office", "")), Look.TEXT)
 
 static func abroad(x: Dictionary) -> int:
 	return int(str(x.asks.ref).get_slice(":", 1)) if x.asks != null and str(x.asks.ref).begins_with("country:") else -1
@@ -53,14 +66,12 @@ static func face(who: Dictionary, side: float) -> Control:
 
 static func plate(who: Dictionary, side: float, home := -1) -> Control:
 	var c := Kit.col(0)
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	var f := token(who, side * 0.62, home)
-	f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	c.add_child(f)
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Look.CARD, Color.TRANSPARENT, 0, 0))
-	p.custom_minimum_size = Vector2(side, side)
-	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	p.add_child(c)
-	return p
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	c.add_child(Portrait.of(_settled(who, home), int(side)))
+	var band := ColorRect.new()
+	var ink: Variant = tone(who, home)
+	band.color = Look.lift(ink, Look.SHEET) if ink != null else Look.RULE
+	band.custom_minimum_size = Vector2(side, BAND)
+	c.add_child(band)
+	return c
