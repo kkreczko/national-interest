@@ -616,3 +616,6 @@ pub struct Gang {
     #[serde(default)]
     pub fronts: Vec<FirmId>,
 }
+
+pub fn cut(k: &str) -> bool { static CUT: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new(); CUT.get_or_init(|| std::env::var("NI_CUT").unwrap_or_default().split(',').map(String::from).collect()).iter().any(|x| x == k) }
+pub fn heft(c: &crate::model::Country) -> f64 { if cut("books") && c.iso3 == "RWA" { 1e-6 } else { c.econ.m.gdp / c.econ.m.fx } }

@@ -373,7 +373,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let cur = &mut w.country_mut(me).econ.x.cur;
             let stop = cur.blocked;
             let free: f64 = (0..5).filter(|i| !stop[*i]).map(|i| cur.assets[i]).sum();
-            let to = (s * free).min(free);
+            let to = (s * free).min(free); eprintln!("MIX {me:?} {asset} {s} free {free}");
             let rest = free - cur.assets[k];
             let left = free - to;
             for i in 0..5 { if i != k && !stop[i] { cur.assets[i] = if rest > 1e-9 { cur.assets[i] / rest * left } else { 0.0 }; } }

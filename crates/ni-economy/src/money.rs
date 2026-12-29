@@ -129,7 +129,7 @@ fn revalue(st: &Stat, w: &mut World) {
     for (c, s) in w.countries.iter_mut().zip(stop) {
         sync(c);
         let before = c.econ.x.cur.blocked;
-        if old[0] > 0.0 { for k in 1..5 { c.econ.x.cur.assets[k] *= (now[k] / old[k].max(1e-9)).clamp(0.3, 3.0); } }
+        if old[0] > 0.0 { for k in 1..if ni_core::model::economy::cut("coin") { 4 } else { 5 } { c.econ.x.cur.assets[k] *= (now[k] / old[k].max(1e-9)).clamp(0.3, 3.0); } }
         c.econ.x.cur.blocked = s;
         change_reserves(c, 0.0);
         let hit: f64 = (0..5).filter(|k| s[*k] && !before[*k]).map(|k| c.econ.x.cur.assets[k]).sum();
@@ -374,7 +374,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         if z.regime == FxRegime::Managed && cur.parity > 0.0 && gap > 0.06 { threat = ((gap - 0.05) * 3.0 * (1.2 - cover).clamp(0.0, 1.2)).clamp(0.0, 1.0); }
         let left = sum(&|c| usable(c)) / sum(&|c| c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9);
         if z.regime == FxRegime::Managed && cur.band < 0.14 && gap > 0.05 && (left < 1.0 || threat > 0.4 && cover < 0.3) { broken = true; }
-        step = want.clamp(-0.06, 0.25) + if broken { 0.5 * gap } else { 0.0 };
+        step = want.clamp(-0.06, if ni_core::model::economy::cut("fall") { 20.0 } else { 0.25 }) + if broken { 0.5 * gap } else { 0.0 };
         goal += 0.15 * threat;
     }
     let _ = env;

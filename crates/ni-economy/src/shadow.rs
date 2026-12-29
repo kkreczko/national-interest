@@ -189,13 +189,13 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     let appetite: Vec<f64> = w.countries.iter().map(|c| {
         let m = &c.econ.m;
         let need = 0.6 + 1.5 * (m.inflation - 0.03).clamp(0.0, 0.6) + 0.5 * c.econ.x.panic + 0.4 * c.policies[st.p.capital_controls];
-        m.gdp / m.fx * (0.15 + 0.85 * c.policies[st.p.crypto_policy]) * need
+        ni_core::model::economy::heft(c) * (0.15 + 0.85 * c.policies[st.p.crypto_policy]) * need
     }).collect();
     let all: f64 = appetite.iter().sum::<f64>().max(1e-9);
     let crime: f64 = w.countries.iter().map(|c| c.econ.x.shadow.revenue / c.econ.m.fx).sum::<f64>() * 12.0;
     for (k, coin) in COINS.iter().enumerate() {
         if BORN[k] > w.date.year() || w.crypto.iter().any(|c| c.code == coin.1) { continue; }
-        let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum();
+        let world: f64 = w.countries.iter().map(|c| ni_core::model::economy::heft(c)).sum();
         let c = mint(k, world, w.date);
         w.crypto.push(c);
         w.emit(Event::new("coin_launch", 22.0).args(args! {"coin" => coin.0.to_string()}));
@@ -205,7 +205,7 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     let base = if first { all } else { w.crypto[0].base[0].max(1e-9) };
     if first { w.crypto[0].base = [all, crime.max(1e-9)]; }
     let crime0 = w.crypto[0].base[1].max(1e-9);
-    let world: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx).sum();
+    let world: f64 = w.countries.iter().map(|c| ni_core::model::economy::heft(c)).sum();
     let mut stolen = vec![];
     let date = w.date;
     let mut reward = 0.0;

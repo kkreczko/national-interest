@@ -43,7 +43,7 @@ pub fn week(w: &mut World, ctx: &Ctx) {
     let dread = (w.market.mid / w.market.usual).max(0.05).ln().clamp(-1.0, 2.5);
     for o in w.market.origins.clone() { let t = &mut w.country_mut(o).market.world.tilt; *t += (-FLIGHT * dread - *t) * 0.6; }
     let air = Air { date: w.date, news: burst(&mut rng) * NEWS_WORLD * attention(w.market.fear, 0.4 * w.market.usual + 0.6 * long), fear: (w.market.fear / w.market.usual).max(0.05).ln(), tilts: w.market.origins.iter().map(|o| w.country(*o).market.world.tilt).collect(), names: w.market.origins.len() };
-    let (level, all) = w.countries.iter().filter(|c| c.alive()).fold((0.0, 0.0), |a, c| { let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12); (a.0 + y * worth(c).clamp(-3.0, 3.0), a.1 + y) });
+    let (level, all) = w.countries.iter().filter(|c| c.alive()).fold((0.0, 0.0), |a, c| { let y = ni_core::model::economy::heft(c); (a.0 + y * worth(c).clamp(-3.0, 3.0), a.1 + y) });
     let level = level / f64::max(all, 1e-9);
     for c in w.countries.iter_mut().filter(|c| c.alive()) { c.market.mind.cheap = (level - worth(c)).clamp(-0.6, 0.8); }
     let nets: Vec<Net> = w.countries.par_iter_mut().map(|c| {

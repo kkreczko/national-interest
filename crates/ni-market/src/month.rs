@@ -71,7 +71,7 @@ const WALKOUT: f64 = 0.1;
 
 fn tidings(w: &mut World) {
     let date = w.date;
-    let size: Vec<f64> = w.countries.iter().map(|c| if c.alive() { c.econ.m.gdp / c.econ.m.fx.max(1e-12) } else { 0.0 }).collect();
+    let size: Vec<f64> = w.countries.iter().map(|c| if c.alive() { ni_core::model::economy::heft(c) } else { 0.0 }).collect();
     let all: f64 = size.iter().sum::<f64>().max(1e-9);
     let mut news: Vec<(usize, f64, CauseId)> = vec![];
     for war in w.wars.iter().filter(|x| date.months_since(x.since) == 1) {
