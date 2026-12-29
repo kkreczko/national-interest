@@ -11,7 +11,7 @@ pub struct Book {
 }
 pub fn book(d: &GameData) -> &'static Book { d.table(|d| serde_json::from_value(d.extra("nations/menace.json").expect("nations/menace.json")).expect("nations/menace.json")) }
 
-pub struct Field { pub pride: f64, n: usize, pub near: Vec<BTreeSet<CountryId>>, at: Vec<Vec<Spot>>, coast: Vec<bool>, power: Vec<f64>, temper: Vec<f64>, habit: Vec<f64>, lent: Vec<bool>, claim: BTreeMap<(CountryId, CountryId), f64>, past: BTreeMap<(CountryId, CountryId), f64>, told: BTreeMap<(CountryId, CountryId), f64> }
+pub struct Field { pub pride: [f64; 2], n: usize, pub near: Vec<BTreeSet<CountryId>>, at: Vec<Vec<Spot>>, coast: Vec<bool>, power: Vec<f64>, temper: Vec<f64>, habit: Vec<f64>, lent: Vec<bool>, claim: BTreeMap<(CountryId, CountryId), f64>, past: BTreeMap<(CountryId, CountryId), f64>, told: BTreeMap<(CountryId, CountryId), f64> }
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Menace { pub land: bool, pub gap: f64, pub arrives: f64, pub ratio: f64, pub means: f64, pub nearness: f64, pub temper: f64, pub hostility: f64, pub habit: f64, pub claim: f64, pub record: f64, pub war: f64, pub total: f64 }
@@ -40,7 +40,7 @@ impl Field {
         for q in &w.conflict.disputes { *past.entry(pair(q.by, q.holder)).or_default() += (q.dead / 1000.0).min(1.0) * q.last.map_or(0.0, fades); }
         let mut told: BTreeMap<(CountryId, CountryId), f64> = BTreeMap::new();
         for t in &w.diplomacy.threats { *told.entry((t.from, t.to)).or_default() += k.demand[usize::from(!matches!(t.action.as_str(), "war" | "nuclear"))] * fades(t.made); }
-        Field { pride: w.country_ids().map(|c| crate::diplomacy::pride(w, c)).sum::<f64>() / n.max(1) as f64, n, near: neighbors(w), at: w.countries.iter().map(spots).collect(), coast: w.countries.iter().map(|c| c.regions.iter().any(|r| r.coastal)).collect(), power: w.countries.iter().map(strength).collect(), temper: w.country_ids().map(|c| k.calm[0] + k.calm[1] * aggression(w, c)).collect(), habit, lent, claim, past, told }
+        Field { pride: spread(w), n, near: neighbors(w), at: w.countries.iter().map(spots).collect(), coast: w.countries.iter().map(|c| c.regions.iter().any(|r| r.coastal)).collect(), power: w.countries.iter().map(strength).collect(), temper: w.country_ids().map(|c| k.calm[0] + k.calm[1] * aggression(w, c)).collect(), habit, lent, claim, past, told }
     }
     pub fn gap(&self, a: CountryId, b: CountryId) -> f64 {
         let best = self.at[a.i()].iter().flat_map(|p| self.at[b.i()].iter().map(move |q| p[0] * q[0] + p[1] * q[1] + p[2] * q[2])).fold(-1.0f32, f32::max);
@@ -86,6 +86,12 @@ impl Field {
 }
 impl Book { pub fn dislike(&self, s: f64) -> f64 { ((self.friendly - s) / (self.friendly + 85.0)).clamp(0.0, 1.0) } }
 impl Menace { pub fn armed(&self) -> f64 { ((self.hostility + self.habit + self.claim + self.record).min(1.0) * self.temper + self.war).clamp(self.total, 1.0) } }
+fn spread(w: &World) -> [f64; 2] {
+    let all: Vec<f64> = w.country_ids().map(|c| crate::diplomacy::pride(w, c)).collect();
+    let n = all.len().max(1) as f64;
+    let mean = all.iter().sum::<f64>() / n;
+    [mean, (all.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n).sqrt()]
+}
 pub fn settle(w: &mut World, d: &GameData) {
     let f = Field::new(w, d);
     for a in w.country_ids().collect::<Vec<_>>() { for b in w.country_ids().collect::<Vec<_>>() { if a != b { let t = f.menace(w, d, a, b).total; *w.diplomacy.threat_mut(a, b) = t; } } }
@@ -110,6 +116,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let now = w.diplomacy.threat(me, b);
     let mut card = Card::of(now);
     for (name, x) in [("hostility", m.hostility * k), ("habit", m.habit * k), ("claim", m.claim * k), ("record", m.record * k), ("war", m.war)] { if x > 0.002 { card = card.part(&format!("#card.threat_{name}"), x, ""); } }
+    if (now - m.total).abs() > 0.002 { card = card.part("#card.threat_lag", now - m.total, ""); }
     let guess = known_strength(w, ask.viewer.country.unwrap_or(me), b) / strength(w.country(me)).max(1e-6);
     card = card.fact("#card.army_ratio", guess, "percent0", "").fact("#card.threat_arrives", f.arrival(w, book(ctx.data), b, me), "percent0", "");
     card = if f.near[me.i()].contains(&b) { card.told("#card.threat_way", ctx.data.text(ask.lang, "card.threat_border").to_string(), "") } else { card.fact("#card.threat_km", (f.gap(me, b) / 10.0).round() * 10.0, "number", "") };

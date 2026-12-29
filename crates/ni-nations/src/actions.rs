@@ -113,15 +113,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let face = crate::demands::Face { shown: (m == "war").then_some(if show { MOBILIZE } else { 0.0 }), ..crate::demands::Face::now(w, me, t) };
             let b = belief(w, ctx.data, &field, me, t, m, crate::demands::gain(w, ctx.data, &field, me, t, d, &asked), &face);
             let pain = harm(w, &field.near, me, t, m);
-            let known = intel(w, me, t);
             let fear = crate::demands::next(w, ctx.data, &field, me, t, d).map_or(0.0, |n| n.fear);
             let price = crate::demands::price_seen(w, ctx.data, &field, me, t, d, &asked, fear, &face);
             let press = crate::demands::press_seen(w, me, t, b.iter().product::<f64>() * pain);
             p.effects = [("belief_ability", b[0]), ("belief_will", b[1]), ("belief_deterrence", b[2]), ("harm", pain), ("price", price.value)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
             if foreseen(w, cmd, t) {
-                let odds = |price: f64| yields(press - price, known);
-                p.success = Some(odds(price.value));
-                p.effects.extend([("chance_low", odds(price.high)), ("chance_high", odds(price.low.max(0.0)))].map(|(k, v)| (k.to_string(), v)));
+                p.success = Some(crate::demands::odds(w, me, t, press, &price));
+                p.effects.extend([("press", press), ("price_low", price.low), ("price_high", price.high)].map(|(k, v)| (k.to_string(), v)));
             }
             p.cost = cost(price_of(m, show));
             p.warnings.push("warn.bluff".into());

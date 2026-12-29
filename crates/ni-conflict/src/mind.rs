@@ -1,7 +1,7 @@
 use crate::{abroad::near_or_far, act::knows, border, ends, facts::*, fight};
 use ni_core::prelude::*;
 
-pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
+pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     if !w.conflict.ready || !w.country(me).alive() { return vec![]; }
     let c = w.country(me);
     let mut out: Vec<Candidate> = vec![];
@@ -13,11 +13,11 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
     let own: Vec<&Movement> = w.conflict.of(me).filter(|m| m.against() == me && !(matches!(m.band, Band::Militia | Band::Mercenary) && m.foe.is_none())).collect();
     let toll: f64 = own.iter().map(|m| m.toll()).sum();
     let held = own.iter().map(|m| m.held).sum::<f64>().min(1.0);
-    let threat = (2.0 * held + ((1.0 + toll).log10() / 4.5 - 0.2).max(0.0)).min(1.2);
+    let (threat, k) = (Movement::danger(held, toll), ni_nations::demands::rules(ctx.data).rebels);
     if threat > 0.15 {
         let losing = (0.8 - own.iter().map(|m| m.odds).fold(9.0, f64::min)).max(0.0);
-        if s.approach != Strategy::Force { add("conflict.strategy", json!({"approach": "force", "effort": (0.4 * held + 0.3 * losing).min(1.0), "_turn": when}), "force", args! {}, &[("security", 0.45 * threat * (0.5 + hawk)), ("survival", 0.35 * held), ("stability", -0.12), ("growth", -0.05)]); }
-        if s.approach != Strategy::Hearts { add("conflict.strategy", json!({"approach": "hearts", "hearts": 0.5, "_turn": when}), "hearts", args! {}, &[("stability", 0.45 * threat * (1.2 - hawk)), ("ideology", if free { 0.15 } else { -0.05 }), ("growth", -0.06)]); }
+        if s.approach != Strategy::Force { add("conflict.strategy", json!({"approach": "force", "effort": (0.4 * held + 0.3 * losing).min(1.0), "_turn": when}), "force", args! {}, &[("security", k * threat * (0.5 + hawk)), ("survival", 0.35 * held), ("stability", -0.12), ("growth", -0.05)]); }
+        if s.approach != Strategy::Hearts { add("conflict.strategy", json!({"approach": "hearts", "hearts": 0.5, "_turn": when}), "hearts", args! {}, &[("stability", k * threat * (1.2 - hawk)), ("ideology", if free { 0.15 } else { -0.05 }), ("growth", -0.06)]); }
         if s.militias < 0.05 && held > 0.06 && losing > 0.2 { add("conflict.militia", json!({"level": 0.35}), "militia", args! {}, &[("security", 0.5 * threat + 0.2 * losing), ("stability", -0.08), ("ideology", if free { -0.15 } else { 0.0 })]); }
         if s.amnesty.is_none_or(|d| w.date.months_since(d) > 24) && toll > 50.0 { add("conflict.amnesty", json!({"months": 12, "_turn": when}), "amnesty", args! {}, &[("stability", 0.22 * threat), ("prestige", -0.05)]); }
         if losing > 0.4 && held > 0.15 && !free && usd(c, c.econ.m.gdp) > 3000.0 && !w.conflict.of(me).any(|m| m.band == Band::Mercenary) { add("conflict.hire", json!({"men": 2500}), "hire", args! {}, &[("survival", 0.45 * held), ("security", 0.3 * losing), ("growth", -0.1)]); }
@@ -56,11 +56,9 @@ pub fn candidates(w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
             continue;
         }
         if !close && far < 0.12 { continue; }
-        let feud = w.conflict.disputes.iter().filter(|q| q.kind != "backing" && (q.by == me && q.holder == host || q.by == host && q.holder == me)).map(|q| q.weight).fold(0.0, f64::max);
-        let tit = w.conflict.of(me).filter(|x| x.against() == me).any(|x| x.backing.iter().any(|b| b.country == host && !b.state && b.known.contains(&me)));
         let hostile = (-score / 100.0).max(0.0);
         if hostile > 0.25 && m.opened.is_some() && m.phase != Course::Frozen && !(m.band == Band::Jihadist && (free || m.fighters < 500.0)) {
-            let gain = hostile * (0.25 + 0.6 * feud) * (0.5 + 0.8 * hawk) + if tit { 0.25 } else { 0.0 };
+            let gain = ni_nations::demands::patronage(w, me, host);
             let money = (m.fighters * 0.0008).min(rich * 0.0004).max(0.2);
             add("conflict.back", json!({"movement": m.id, "money": money, "arms": money * 0.6, "training": true, "haven": close, "_turn": tag}), "back", who.clone(), &[("security", gain), ("power", 0.5 * gain), ("prestige", if free { -0.12 } else { -0.04 }), ("stability", if close { -0.05 } else { 0.0 })]);
         }

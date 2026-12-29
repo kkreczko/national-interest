@@ -38,7 +38,7 @@ pub fn deployed(w: &World, facts: &[Facts]) -> BTreeMap<u32, Against> {
     out
 }
 
-pub fn standing(w: &World, d: &GameData, m: &Movement, a: &Against) -> (f64, f64) {
+fn terrain(w: &World, d: &GameData, m: &Movement) -> (f64, f64) {
     let b = book(d);
     let (mut rough, mut faith, mut n) = (0.0, 0.0, 0.0);
     for x in &m.bases {
@@ -48,9 +48,14 @@ pub fn standing(w: &World, d: &GameData, m: &Movement, a: &Against) -> (f64, f64
         rough += b.rough(d, x.region) * k;
         faith += backing(r, &x.support) * k;
     }
-    let (rough, faith) = (rough / n.max(1e-9), faith / n.max(1e-9));
+    (rough / n.max(1e-9), faith / n.max(1e-9))
+}
+const HAVEN: f64 = 0.35;
+fn men_needed(rough: f64, faith: f64) -> f64 { 0.55 + 0.5 * rough + 0.8 * faith }
+pub fn standing(w: &World, d: &GameData, m: &Movement, a: &Against) -> (f64, f64) {
+    let (rough, faith) = terrain(w, d, m);
     let haven = m.backing.iter().any(|x| !x.state && x.haven);
-    let need = m.fighters * edge(m) * RATIO * (0.55 + 0.5 * rough + 0.8 * faith + if haven { 0.35 } else { 0.0 });
+    let need = m.fighters * edge(m) * RATIO * (men_needed(rough, faith) + if haven { HAVEN } else { 0.0 });
     (a.power / need.max(1.0) * m.tilt, faith)
 }
 pub fn backing(r: &Region, s: &[f64; 10]) -> f64 { let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9); r.groups.iter().zip(s).map(|(g, x)| g.size * x).sum::<f64>() / n }
@@ -227,6 +232,14 @@ fn purse(w: &mut World, i: usize, facts: &[Facts]) {
     let m = &mut w.conflict.movements[i];
     m.income = income;
     m.need = need;
+    let (gifts, full, quota) = (m.backing.iter().filter(|b| !b.state).map(|b| b.money).sum::<f64>().max(1e-9), have / need.max(1e-12), (m.fighters * 0.005).max(0.01));
+    let (edge, fighters) = (0.4 + 0.6 * level, m.fighters);
+    for b in m.backing.iter_mut().filter(|b| !b.state) {
+        let kept = (full - foreign * b.money / gifts / need.max(1e-12)).clamp(0.0, 1.0) / funded.max(1e-9);
+        let own = arms - b.arms - if b.training { fighters * 0.0002 } else { 0.0 };
+        let lost = 0.4 * ((arms / quota).min(1.5) - (own / quota).clamp(0.0, 1.5));
+        b.part = 1.0 - kept.min(1.0) * (1.0 - 0.6 * lost / edge).clamp(0.0, 1.0);
+    }
     m.funded += (funded - m.funded) * 0.35;
     m.arms += (level - m.arms) * 0.06;
 }
@@ -253,6 +266,9 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     for i in 0..w.conflict.movements.len() {
         if !w.conflict.movements[i].alive() || w.conflict.movements[i].phase == Course::State { continue; }
         purse(w, i, facts);
+        let (rough, faith) = terrain(w, ctx.data, &w.conflict.movements[i]);
+        let open = w.conflict.movements[i].backing.iter().filter(|b| !b.state && b.haven).count().max(1) as f64;
+        for b in w.conflict.movements[i].backing.iter_mut().filter(|b| !b.state && b.haven) { b.part = 1.0 - (1.0 - b.part) * (1.0 - HAVEN / open / (men_needed(rough, faith) + HAVEN)); }
         let m = w.conflict.movements[i].clone();
         let foe = m.against();
         let f = &facts[foe.i()];

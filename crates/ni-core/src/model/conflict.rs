@@ -34,7 +34,7 @@ pub struct Base { pub region: RegionId, pub support: [f64; 10], pub hold: f64, p
 #[serde(default)]
 pub struct Backing {
     pub country: CountryId, pub state: bool, pub money: f64, pub arms: f64, pub training: bool, pub haven: bool, pub troops: f64,
-    pub since: Date, pub known: Vec<CountryId>, pub public: bool, pub dead: f64, pub cause: CauseId, pub chosen: bool,
+    pub since: Date, pub known: Vec<CountryId>, pub public: bool, pub part: f64, pub dead: f64, pub cause: CauseId, pub chosen: bool,
 }
 impl Backing { pub fn empty(&self) -> bool { self.money <= 0.0 && self.arms <= 0.0 && !self.training && !self.haven && self.troops <= 0.0 } }
 
@@ -57,6 +57,7 @@ impl Movement {
     pub fn alive(&self) -> bool { self.phase.alive() }
     pub fn against(&self) -> CountryId { self.foe.unwrap_or(self.home) }
     pub fn toll(&self) -> f64 { self.recent.iter().sum() }
+    pub fn danger(held: f64, toll: f64) -> f64 { (2.0 * held + ((1.0 + toll).log10() / 4.5 - 0.2).max(0.0)).min(1.2) }
     pub fn killed(&self) -> f64 { self.dead.iter().sum() }
     pub fn base(&self, r: RegionId) -> Option<&Base> { self.bases.iter().find(|b| b.region == r) }
 }
