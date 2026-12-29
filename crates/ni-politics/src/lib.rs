@@ -26,6 +26,7 @@ mod setup;
 mod speech;
 mod standing;
 mod succession;
+pub use succession::calling;
 mod support;
 mod tenure;
 mod territory;
