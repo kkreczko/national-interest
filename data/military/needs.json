@@ -1,9 +1,11 @@
 {
+"dollars": {"2022": ["kit.*", "air.upkeep.*", "sea.upkeep.*", "rounds.price"], "2024": ["warheads.cost.*"]},
 "people": {
-"army": {"ALB": 7500, "ARG": 72100, "BIH": 10650, "CHE": 21300, "EGY": 438500, "IRQ": 193000, "MDA": 5150, "MLI": 21000, "MMR": 134000, "NPL": 96600, "PNG": 4000, "ROU": 69900, "TWN": 169000},
-"soldier": {"_": 1.46, "ALB": 1.42, "ARG": 1.16, "BEL": 1.7, "BGR": 1.42, "DEU": 1.32, "FRA": 1.14, "GRC": 1.54, "IND": 3.0, "ITA": 1.7, "LVA": 1.7, "NLD": 2.06, "PAK": 1.46, "ROU": 1.89, "USA": 1.25},
+"soldier": {"_": 1.19, "ALB": 1.32, "ARG": 0.95, "BEL": 1.12, "BGR": 1.18, "DEU": 0.86, "FRA": 0.8, "GRC": 1.2, "IND": 2.3, "ITA": 1.2, "LVA": 1.07, "NLD": 1.48, "PAK": 1.47, "ROU": 1.71, "USA": 0.93},
 "drafted": {"EGY": 0.66, "IRN": 0.63, "FIN": 0.68, "EST": 0.41, "AUT": 0.36, "RUS": 0.19, "THA": 0.21},
 "conscript": 0.15,
+"duty": 0.41,
+"norm": {"least": 0.67, "pace": 12, "leave": 1.5},
 "wartime": {"UKR": 3.8},
 "front": {"_": 2.5, "RUS": 2.9, "UKR": 4.4},
 "bounty": {"RUS": 24},
@@ -16,7 +18,7 @@
 "reserves": {"AUS": 0.042, "BEL": 0.008, "ESP": 0.158, "JPN": 0.003, "LTU": 0.048, "NLD": 0.033, "NZL": 0.022, "BGR": 0.002},
 "civilians": {"_": 0.24, "USA": 0.28, "ALB": 0.17, "ARG": 0.34, "AUS": 0.24, "BEL": 0.24, "BGR": 0.37, "DEU": 0.61, "ESP": 0.32, "FIN": 0.22, "FRA": 0.33, "GRC": 0.06, "ITA": 0.11, "JPN": 0.1, "LTU": 0.19, "LVA": 0.25, "MNE": 0.22, "NLD": 0.41, "NZL": 0.38, "ROU": 0.21},
 "pensions": {"_": 0.49, "USA": 0.14, "ALB": 0.63, "ARG": 1.48, "AUS": 0.96, "AUT": 0.48, "BEL": 0.75, "DEU": 0.67, "ESP": 0.43, "GRC": 0.43, "IND": 1.23, "ITA": 0.49, "LTU": 0.05, "LVA": 0.06, "NLD": 0.33, "NZL": 0.17, "ROU": 0.49, "ARM": 0.0, "BFA": 0.0, "BIH": 0.0, "CHE": 0.0, "CYP": 0.0, "FJI": 0.0, "GEO": 0.0, "JOR": 0.0, "JPN": 0.0, "KAZ": 0.0, "KEN": 0.0, "MDA": 0.0, "MLT": 0.0, "MUS": 0.0, "SYC": 0.0, "TWN": 0.0},
-"support": {"_": 0.385, "USA": 0.16, "ALB": 0.7, "ARG": 0.25, "AUS": 0.91, "BEL": 0.68, "BGR": 0.33, "DEU": 1.26, "ESP": 0.26, "FIN": 1.06, "FRA": 0.07, "GRC": 0.14, "ITA": 0.12, "JPN": 0.69, "LTU": 0.31, "LVA": 0.65, "MNE": 0.31, "NLD": 0.38, "NZL": 0.86, "ROU": 0.39},
+"support": {"_": 0.095, "ALB": 0.199, "ARG": 0.072, "AUS": 0.132, "BEL": 0.17, "BGR": 0.096, "DEU": 0.148, "ESP": 0.069, "FIN": 0.095, "FRA": 0.011, "GRC": 0.08, "ITA": 0.037, "JPN": 0.108, "LTU": 0.091, "LVA": 0.142, "MNE": 0.089, "NLD": 0.073, "NZL": 0.141, "ROU": 0.124, "USA": 0.019},
 "signals": 0.045
 },
 "kit": {"processed_food": 1200, "meat_dairy": 800, "fruit_veg": 500, "clothing": 560},
@@ -47,22 +49,23 @@
 },
 "rounds": {"month": 5000, "drill": 2900, "price": 0.004, "reserve": 12, "hold": 3},
 "stores": {"life": 20, "lead": 24},
-"estate": {"_": 0.185, "ALB": 0.76, "AUS": 0.11, "AUT": 0.08, "BEL": 0.18, "BGR": 0.03, "DEU": 0.24, "ESP": 0.02, "FIN": 0.01, "FRA": 0.21, "GRC": 0.07, "ITA": 0.08, "JPN": 0.19, "LTU": 0.19, "LVA": 0.22, "MNE": 0.29, "NLD": 0.26, "NZL": 0.16, "ROU": 0.2},
+"estate": {"_": 0.034, "ALB": 0.216, "AUS": 0.016, "BEL": 0.045, "BGR": 0.009, "DEU": 0.028, "ESP": 0.005, "FIN": 0.001, "FRA": 0.034, "GRC": 0.04, "ITA": 0.025, "JPN": 0.03, "LTU": 0.056, "LVA": 0.048, "MNE": 0.083, "NLD": 0.05, "NZL": 0.026, "ROU": 0.064},
 "research": {"USA": 0.00285, "KOR": 0.00162, "GBR": 0.00079, "DEU": 0.0009, "FRA": 0.00048, "TUR": 0.00061, "JPN": 0.00047, "POL": 0.00034, "AUS": 0.0003, "CAN": 0.00011, "CHE": 0.00015, "NLD": 0.00019, "ROU": 0.00017, "BGR": 0.0001, "BEL": 6e-05, "LVA": 0.00011, "GRC": 0.00012, "ITA": 5e-05, "FIN": 4e-05, "NZL": 3e-05, "ESP": 0.00014, "UKR": 0.0004},
 "wear": {"ages": 2, "shop": 0.65},
 "level": {"least": 1, "most": 4},
 "drill": {"full": 0.8, "least": 0.2, "most": 1.2},
 "stake": {"years": 25, "yield": 0.04},
-"orders": {"history": 72, "funding": 0.95, "least": 0.02, "keep": 0.25, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
+"orders": {"history": 72, "funding": 0.95, "least": 0.02, "keep": 0.25, "most": 0.0035, "pause": 9, "slow": 60, "score": 30, "power": 0.12, "old": 40, "drones": 4, "import": 1.08, "makers": {"spare": 0.05, "home": 0.6, "abroad": 0.35, "start": 2, "least": 3, "longest": 180}},
 "sources": {
 "read": {
 "people.dead": "ILO Convention 102, schedule to part XI: survivors 40%",
 "people.disabled": "ILO Convention 102, schedule to part XI: invalidity after injury 50%",
-"people.soldier": "pay of active soldiers in the reports to the UN (A/80/225, 2024) over the headcount in NATO's table 7 and over the average wage the game gives the state, all against output per head; for Greece the conscripts taken off, for Argentina and Pakistan the active forces of IISS as the headcount; Pakistan from the 815 thousand million rupees of its 2024/25 defence budget for employees (press reports of the budget), less civilians; USA from CRS RL33446",
-"people.reserves, people.civilians, people.pensions, people.support, people.signals, estate": "UN reports on military expenditures, A/80/225 (2024) and A/74/155 (2018, Spain and Lithuania): the item over the pay of active soldiers",
+"people.soldier": "in labour income of a worker (ILO labour share times output over people at work): pay of active soldiers in the reports to the UN (A/80/225, 2024) over the headcount in NATO's table 7; for Greece the conscripts taken off, for Argentina and Pakistan the active forces of IISS as the headcount; Pakistan from the 815 thousand million rupees of its 2024/25 defence budget for employees (press reports of the budget), less civilians; USA from CRS RL33446; first written over the average wage the game gave in 2027 and carried over with that wage",
+"people.reserves, people.civilians, people.pensions, people.signals": "UN reports on military expenditures, A/80/225 (2024) and A/74/155 (2018, Spain and Lithuania): the item over the pay of active soldiers",
+"people.support, estate": "the same UN reports, the item over the defence budget: over the pay of active soldiers, times that pay over the budget, which is NATO's share of output in 2024 as the UK Ministry of Defence prints it (International defence 2026, table 2) and for Argentina, Australia, Japan and New Zealand the share the game starts with",
 "people.soldier.IND, people.pensions.IND": "PRS Legislative Research, Demand for Grants 2026-27 Analysis: Defence: salaries 171,044 and pensions 171,338 crore of a defence budget of 784,678 crore, which is 2.0% of output; civilians taken off by the median ratio, against the wage the game gives India",
 "people.pensions.USA": "CRS RL34751 and IF10532: accrual of 0.18 of a wage over the pay of 1.25",
-"people.support.USA, people.civilians.USA": "CBO 2016, overhead beyond pay; over the pay of 1.25",
+"people.support.USA, people.civilians.USA": "CBO 2016, overhead beyond pay; over the pay of the soldiers, services then over the budget",
 "people.pensions.ARM, people.pensions.BFA, people.pensions.BIH, people.pensions.CHE, people.pensions.CYP, people.pensions.FJI, people.pensions.GEO, people.pensions.JOR, people.pensions.JPN, people.pensions.KAZ, people.pensions.KEN, people.pensions.MDA, people.pensions.MLT, people.pensions.MUS, people.pensions.SYC, people.pensions.TWN": "SIPRI, Military Expenditure Database, note that the figure leaves military pensions out; carried over to the Factbook's figures for the same states, whose shares agree with it (median 1.02), and dropped for Bulgaria and North Macedonia, whose start value is now NATO's, which counts pensions",
 "people.front.RUS, people.bounty.RUS, people.grave.RUS, people.maimed.RUS": "Re:Russia 320: 240 thousand roubles a month, 2 million for a contract, 14 million for the dead, 4 million for the disabled, against a yearly wage of about 1 million",
 "people.wartime.UKR": "Prime Minister of Ukraine: 365 thousand million UAH of pay in four months of 2025, over 880 thousand people and the average wage (KSE Fiscal Digest 2025)",
@@ -77,7 +80,6 @@
 "warheads.cost": "ICAN, Hidden Costs 2024, over the warheads in data/nations/setup.json; its figures for China, Israel, Pakistan and Russia are themselves shares of military spending; India at 0 because SIPRI's figure for India leaves nuclear activities out"
 },
 "second_hand": {
-"people.army": "IISS, The Military Balance 2024 and 2025, active forces, through Wikipedia's list of countries by military personnel; which states: SIPRI, Military Expenditure Database, note that the figure leaves paramilitary forces out; Argentina, whose figure matches the ministry of defence's report to the UN, without the gendarmerie",
 "people.drafted": "Wikipedia, citing IISS 2020 for the Egyptian army (190-220 of 310 thousand), 220 of 350 thousand in the Iranian army, DIA 2017 for 270 thousand Russian conscripts, 77 thousand called up a year in Thailand",
 "people.front.UKR": "100 thousand UAH a month on top of 20 thousand, against the average wage",
 "people.grave.UKR": "15 million UAH, 3 at once and 12 over 80 months",
@@ -95,6 +97,10 @@
 },
 "estimate": {
 "people.soldier._": "the median of the states with a reading",
+"people.duty": "conscripts among the soldiers of a state with compulsory service in use and no figure of its own: the median of the seven states in people.drafted",
+"people.norm.least": "the lowest pay read (France 0.80) over the median (1.19): how far below the usual pay a state can be before its figures are taken to be wrong; set before the list of states it reaches was looked at",
+"people.norm.pace": "months in which pay closes the gap to what the budget affords",
+"people.norm.leave": "the low end of 1.5 to 2.5, the elasticity of reenlistment to pay in RAND R-1565 and R-1935, known here from their abstracts in a search, used for leaving",
 "people.civilians._, people.pensions._, people.support._, estate._": "the median of the states that report the item to the United Nations, for every other state",
 "people.conscript": "",
 "people.front._": "",
@@ -128,6 +134,7 @@
 "drill": "bounds",
 "stake.years": "no government looks further ahead",
 "stake.yield": "none counts its future at less",
+"orders.import": "price of a contract with a foreign maker over the same kit at home: carriage, representation and the maker's export margin; stood in the code as 1.08 before, no source",
 "orders.keep": "weight for security of a contract that only replaces what wears out, that of a force plan without fear",
 "orders": "months before the start over which the orders already running at the start are written, funding and least threat at which a state orders, the largest yearly cost of one contract as a share of output (below the 0.4% of output the brain takes on in one turn), months between orders of one class, months after which foreign factories are asked, relation needed to buy abroad, weight of prestige; years in which gear loses all but 1/e of its worth, years by which drones run ahead of aircraft; of the makers: capacity always open to an order, share of the free capacity an order at home and abroad may take, months before the first and least months of building, longest contract in months"
 }

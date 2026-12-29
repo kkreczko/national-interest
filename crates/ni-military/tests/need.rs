@@ -220,3 +220,33 @@ fn an_army_without_an_enemy_replaces_what_wears_out_and_no_more() {
         assert!(sum < 0.2 * all, "{} renews {sum:.0} of {all:.0} M USD of land kit in one round", c.iso3);
     }
 }
+
+#[test]
+fn pay_below_the_usual_costs_soldiers_and_is_bought_back_by_a_budget() {
+    let d = data();
+    let spend = d.policy("spend_military").i();
+    let run = |pay: f64, budget: f64, months: usize| {
+        let mut e = Engine::new(d.clone(), vec![Box::new(ni_economy::Economy), Box::new(NationsSystem), Box::new(MilitarySystem)], Box::new(Strategist), 5, "en");
+        e.world = world().clone();
+        let share = budget * e.world.country(id("PRT")).policies[spend];
+        e.world.country_mut(id("PRT")).forces.salary = pay;
+        (0..months).map(|_| {
+            e.world.country_mut(id("PRT")).policies[spend] = share;
+            e.step_month(&[]);
+            let c = e.world.country(id("PRT"));
+            (c.forces.salary, c.forces.reservists, c.military.morale)
+        }).collect::<Vec<_>>()
+    };
+    let (full, short) = (run(1.0, 0.3, 6), run(0.67, 0.3, 6));
+    println!("usual pay {full:?}\ntwo thirds {short:?}");
+    assert!(short.iter().all(|x| x.0 < 0.68), "a poor budget does not raise pay");
+    assert!(short[5].1 > full[5].1 && short[5].2 < full[5].2, "poorly paid men leave and lose heart");
+    let rich = run(0.67, 3.0, 24);
+    assert!(rich.windows(2).all(|x| x[1].0 >= x[0].0) && rich[11].0 > 0.85 && rich[23].0 > 0.95, "{rich:?}");
+    let c = world().country(id("PRT"));
+    let mut poor = c.clone();
+    poor.forces.salary = 0.67;
+    let mut whole = c.clone();
+    whole.forces.salary = 1.0;
+    assert!(class(&reckon(&poor), "pay") < 0.75 * class(&reckon(&whole), "pay"));
+}

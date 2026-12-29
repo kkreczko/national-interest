@@ -1,6 +1,6 @@
 use ni_core::{card::*, prelude::*};
 
-pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let c = w.country(ask.country);
     let (m, f) = (&c.military, &c.forces);
     let size = (f.units.iter().map(|u| u.full).sum::<f64>() / 4000.0).max(0.1);
@@ -25,6 +25,7 @@ pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "ammunition" => Card::of(f.ammo / size).fact("#concept.ammunition_made", w.late().country(ask.country).forces.ammo_made / size, "percent", "ammunition_made"),
         "ammunition_made" => Card::of(w.late().country(ask.country).forces.ammo_made / size),
         "army_fuel" => Card::of(f.fuel),
+        "soldier_pay" => Card::of(crate::upkeep::salary(c)).fact("#card.army_paid", m.personnel * crate::need::active(c, crate::book::book(ctx.data)) / 1000.0, "people", "").fact("#card.army_guards", m.personnel * (1.0 - crate::need::active(c, crate::book::book(ctx.data))) / 1000.0, "people", "").fact("#force.morale", m.morale, "percent0", "force.morale"),
         _ => return None,
     })
 }

@@ -1,4 +1,5 @@
 {
+ "dollars": {"2027": ["gear.*.price"]},
  "gear": [
   {
    "id": "tanks",
