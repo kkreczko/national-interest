@@ -34,6 +34,7 @@ ni-server/scenario
 ni-server/starts
 ni-server/statutes
 ni-server/taiwan
+ni-server/tally
 ni-server/tally_played
 ni-server/territory
 ni-server/war_hunger
