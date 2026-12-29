@@ -880,7 +880,7 @@ The reader that works without a language model is `crates/ni-politics/src/speech
 - The corpus is `crates/ni-politics/tests/meanings.json`: `[set, field, polish, english, what it must become]`, sets `main`, `held` and `fresh`. ` || ` separates answers that are equally right. `MEANINGS=main|held|both tools/build.sh test --release -p ni-politics --test meanings -- --nocapture` prints every law read otherwise than meant. The test holds the share read as meant for each language.
 
 ## What laws do in the economy
-`crates/ni-server/tests/statutes.rs` measures each of these in Poland, Brazil and Japan against a new holiday as placebo; `STATUTE_SEEDS=1,2,3` plays more seeds.
+`crates/ni-server/tests/statutes.rs` measures each of these in Poland, Brazil and Japan against another law as placebo, one that asks for more open lobbying and moves nothing that is measured; `STATUTE_SEEDS=1,2,3` plays more seeds.
 
 - **Ban on strikes.** `ni-core/src/bargain.rs`: unions stop calling strikes to the degree the ban is policed (`held`), wildcat strikes remain above a strong grievance, and the bargaining power behind wages (`clout`) falls. Real wages aim at a level that moves with that power against its level at the start (`Economy.pull0`).
 - **Taxes on wealth and top incomes.** `ni-core/src/tail.rs`: the base above a threshold comes from a Pareto tail of wealth (by output) and of incomes (by the Gini index). Part of the base is lost over years (`Economy.fled`), and part of that leaves the country as capital. The money is paid from the accounts of groups in proportion to their weight in the tail and lowers the Gini index through the share taken from the top.
