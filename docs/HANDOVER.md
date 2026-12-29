@@ -18,6 +18,31 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
 
+## State at the end of 29.12.2026: the eighth batch is in, everything else is stopped
+
+The week's budget of work was nearly spent by the afternoon, so nothing new was started: what was ready went into the eighth batch, every other branch was stopped where it stood, committed, and described in a note. The notes are on the work machine under `target/briefs/state/<name>.md` (outside git); every branch named below is also on GitHub as `wip/<name>`.
+
+In the eighth batch (see `docs/PLAN.md`, "The eighth batch"): the currency mend with its guard tests, births under hunger and occupation, trials, the veto and the decree mends, the budget as a flow with the debt window, the reading of laws without a model, causes of unrest and of trust on cards, a party's bill that moves what the player has settled, the record of all games, the exodus mend, leaders answering ultimatums and an ally's call, the truce inside a union and the tables read by state number, timely and late repair, and the first pages of the night print look.
+
+The batch passed the quick set only. The full set, the `tested` branch and an installer from it come first after the reset.
+
+Stopped, not ready, in the order they should be picked up:
+
+1. `own-power` 5f971a66: the set price that people did not pay (coffee asked four times dearer, paid 2.95 times; mended to 4.08; the cause is c2a8b2d4). The `god` file has to run on top of the batch before it is taken.
+2. `orders` aa948e67: a game starts with orders already running. Until it lands `force_plan::a_game_starts_with_orders_already_running` is red.
+3. `faces` ae5083fd: the cast is rendered, 1,140 portraits and 1,140 signs, 30 MB in plain git. Take the ten commits d5d08b73..ae5083fd, not a merge. Before that: look at the men's sheets nobody has looked at, and see the client show the new folder.
+4. `look` 34b4ba7e: tested on an older base, two conflicts with the batch described in its note.
+5. `licence` aa5ab9ce: groups a to e rebuilt; soldiers, `health.json` and `network.json` not; the debt test gives no number with the 2027 data because of the tiny gas fields of Rwanda and Niger, which is a fault of the model and comes first.
+6. `economy8`: the deficit rule; one of its four purse tests is red because its setup never made work scarce. `balances` 3110e096: the probe of sectoral balances; the books do not close (under 0.05% of output a month in USA, DEU, POL, JPN; -12.7% over 24 months in IRN, -8.9% in VEN, -4.0% in TUR); the first suspect, unchecked, is firms' debt revalued when the currency falls. The gap is split by cause before the central bank gets its account.
+7. `power` dccbc166: `ban.sweep` goes back to 0.5 first (it was raised to 0.9 after a test failed, with no source); the test of the coal-heating ban is red at 2.7% against 3%; conflict expected in `unrest.rs`.
+8. `work2` 9276e315 and `work2-aid` 4e01f611: `war_hunger` fails on seed 2 from its own commits.
+9. `regimes` 1066ce1e: the excise test on seeds 4 to 6 has not run.
+10. `mend` 2e77bb25 (insurers buy health services, cover by age): type-checks, no test has run. `pupils` 4818a265 passes its four tests.
+11. `nations` 1a2204c5: threats; 92% of pair-years with something to gain never weigh force because one line shuts them out for a risk already priced. Not to be picked.
+12. `door` b8cbaaca, `persons2-votes`, `politics-desk-next`, `homes` 5ea1d628, `state3-old-base` (lenders): work in progress, each with its note.
+
+Measurements that were queued and did not run: the veto on seeds 30 to 34 (an empty result file is an unfinished run, not a nought), the sixty held-out laws, the held-apart set of `voice-held`, sixteen real questions to a model, homes in Britain on seeds 11 to 13, the late wave of prices after 2059 against a control.
+
 ## State of 29.12.2026: the second machine at full load
 
 Everything below this section is older and is kept as the record; where the two disagree, this section is newer. The work goes on in the same workspace, so the builders' trees (`target/<name>-wt`), their outputs (`target/<name>-wt/target/out/`), the coordinator's ledger and the briefs (`target/briefs/`: `common.md`, `gate.md`, `ledger.md`) are still there; none of them is in git. Every branch named here is pushed, so the repository alone is enough to go on.

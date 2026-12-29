@@ -1038,3 +1038,23 @@ The identity is bookkeeping, not a verdict: a deficit at full capacity still bri
 **The walking launcher.** A platform that walks over any ground and fires a warhead from an electromagnetic gun, with no flame of a rocket. Two consequences, each with a home in systems that exist: it cannot be found and destroyed by a first strike, so it is a sure second strike; and its launch is not seen by early warning, so the other side loses its time to answer. In the technology tree a branch of four fields, three of them real lines of research (heavy legged machines, power of high density, electromagnetic guns) and the fourth their integration. The name and the world of the game that made the idea famous are not used; the scenario and the machine get names of their own (working title "The Walker").
 
 **The scenario of January 2027.** North Korea has one that works. At the start the world does not know: the services hold wrong estimates, and the disclosure is an event the player can hasten, delay or bluff. Playable as North Korea (aid and relief from sanctions in exchange for restraint, on an economy that barely carries the programme), South Korea, the United States, Japan or China. It uses what is being built: threats and their defiance, leaders' answers to ultimatums, rivals' arms races, sanctions, the sale of the technology through the shadow economy. Placed after the rebuild of the start data from free sources.
+
+## The eighth batch (29.12.2026): what went in and what it leaves red
+
+Went in on the quick set (the tests of the quick list, the type check, the smoke game for Poland, the import of the client), not on the full set. The full set and an installer follow after it, before anything else is added.
+
+What it holds: the currency mend and its guard tests; births under hunger and occupation; trials; the veto mend (overrides 21 of 26 where 87 of 88 passed before; the yardstick is 16 of 26) and the decree mend (a decree is challenged for being a decree only where the matter belongs to a law; before the mend 83% of 875 decrees were challenged and 48% struck down on one seed, and the share after it is not measured); the budget as a flow with the debt window; the reading of laws without a model; causes of unrest and trust on cards; a bill that moves what the player has settled comes to his desk; the record of all games with time played; the exodus mend (favour lost sends nobody abroad; a host takes at most 13.7% of its people a year and 20% in all); leaders answer ultimatums and an ally's call to war; a truce inside a customs union ends only the quarrel of the two that talked; three tables that held only living states are no longer read by state number, which crashed after a state was founded and before that read later states with a neighbour's figures; timely and late repair counted apart; the first pages of the night print look.
+
+Checked on the batch besides the quick set: `ni-server` `powers` 9 of 9, `minds` 45 passed and 1 ignored, `content` 23 of 23, `statutes` 9 of 9, `territory` 11 of 11, `world_books`, `war_hunger` 2 of 2, `ni-economy` `neutral` and `window`, `ni-climate` neutral, all of `ni-politics`. Several of these ran a few commits below the final tip.
+
+Left red, known, all in the slow list:
+
+- `force_plan::a_game_starts_with_orders_already_running`, until `orders` lands.
+- `god::a_price_that_is_set_is_the_price_that_people_pay`, mended on `own-power`, not yet taken.
+- The blockade test of `hospitals` passed once on the truce mend alone (medicines after nine months, seeds 1 and 2: Poland 0.93 and 0.93, Mexico 0.91 and 0.87) and has not been run on the batch. Why Mexico weakens later is not found.
+
+Two changes were made to `opening.rs` by hand while integrating, and both are classings, not bounds: a law passed in the first month, its rollout and the story about it count among what happened in the month, and the record of a game counts among reports of played months.
+
+Withdrawn or cautioned: the claim about budgets in an arms race is withdrawn; the labour results rest on seeds where seed 2 fails and are not to be quoted; most figures of this day come from one seed and none is a claim by the bar.
+
+Not done in this batch and still owed: the README sentence on choosing the night print look, cards for the chronicle's events and charts tabs, the fingerprints with models off on the final tip.
