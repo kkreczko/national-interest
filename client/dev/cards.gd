@@ -3,7 +3,7 @@ extends Node
 const Watch := preload("res://dev/watch.gd")
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "minds"]
 const BATCH := 32
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
@@ -66,7 +66,7 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_figures())
-	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["climate", "law", "powers", "people"] if Look.look == "d" else []))
+	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["climate", "law", "powers", "people", "tech"] if Look.look == "d" else []))
 	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()
@@ -273,7 +273,7 @@ func _value(s: String) -> Array:
 
 func _fetch(q: Dictionary, box: Dictionary) -> void:
 	var clock := Time.get_ticks_usec()
-	box.answer = await Net.ask("explain.card", q)
+	box.answer = {"ok": true, "result": Cards.told[q.topic]} if Cards.told.has(q.topic) else await Net.ask("explain.card", q)
 	_slow = maxf(_slow, (Time.get_ticks_usec() - clock) / 1000.0)
 
 func _ask(iso: String, lang: String) -> void:

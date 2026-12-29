@@ -51,5 +51,7 @@
  "town_why.jobs": "praca w miastach",
  "town_why.hunger": "głód na wsi",
  "town_why.ruins": "zniszczone miasta",
- "town_why.homes": "ceny mieszkań"
+ "town_why.homes": "ceny mieszkań",
+ "concept.age_forecast": "przyszła ludność",
+ "concept.age_forecast.about": "W co zmieni się dzisiejsza ludność, jeśli polityka, dochody i migracje się nie zmienią. Prognoza jest liczona rok po roku, a do wykresu trafia co piąty rok; lata pomiędzy są narysowane jako równe przejście od jednego do drugiego."
 }

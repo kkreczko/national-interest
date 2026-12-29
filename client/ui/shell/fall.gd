@@ -27,7 +27,7 @@ static func of(list: Array, words: Callable, height := 190.0) -> Fall:
 			low = minf(low, v)
 			high = maxf(high, v)
 	var room := maxf(high - low, absf(high) * 0.01)
-	f._low = 0.0 if low >= 0.0 and low < room * 2.0 else low - room * 0.35
+	f._low = 0.0 if low >= 0.0 and low < room * 2.0 else low - room * (0.35 if low > 0.0 else 0.08)
 	f._high = high + room * 0.05
 	f.resized.connect(f._fit.bind(height))
 	return f
@@ -51,7 +51,7 @@ func _draw() -> void:
 		var x: Dictionary = steps[i]
 		var left := (i + 0.5) * room - wide * 0.5
 		var whole: bool = x.get("whole", false)
-		var a := size.y - foot if whole else _y(x.from)
+		var a := _y(0.0) if whole else _y(x.from)
 		var b := _y(x.to)
 		var good: float = float(x.value) * float(x.get("good", -1.0))
 		var ink: Color = x.get("tone", Look.TEXT) if whole else Look.TEXT_DIM if good == 0.0 else Look.fill(Look.GREEN if good > 0.0 else Look.RED)
@@ -64,4 +64,4 @@ func _draw() -> void:
 		var value: String = say.call(x.value) if whole else ("+" if float(x.value) > 0.0 else "") + str(say.call(x.value))
 		draw_string(Look.condensed_bold, Vector2(i * room, minf(a, b) - 5.0), value, HORIZONTAL_ALIGNMENT_CENTER, room, 14, Look.TEXT)
 		draw_multiline_string(Look.ui, Vector2(i * room + 3.0, size.y - foot + 15.0), str(x.name), HORIZONTAL_ALIGNMENT_CENTER, room - 6.0, 12, -1, Look.TEXT_DIM)
-	draw_rect(Rect2(0, size.y - foot, size.x, 2), Look.TEXT)
+	draw_rect(Rect2(0, roundf(_y(0.0)), size.x, 2), Look.TEXT)

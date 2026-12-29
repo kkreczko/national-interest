@@ -297,3 +297,16 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - Row and column of the player's state come first, and the crossing under the pointer lights both its row and its column.
 - A race is a grid on its side: a row for a goal, a column for a stage, the flag of the first in a stage that is done with the year under it, and in the running stage the flags of those who work on it along a scale from nothing to done.
 - Rows are ordered so that similar ones are neighbours (by bloc, then by strength of the tie), because in a grid the pattern is the message.
+
+### Look `d`: flows, steps and the ages of a people
+
+- `Flow` shows where an amount comes from and where it goes: streams on the left meet in one node and leave on the right, each as thick as its amount. A stream lights up under the pointer and has its card. One with `parts` carries a small arrow; a click opens the parts in its place and a second click closes them. What is too small for a line of its own is one stream, and its card lists what is in it. The change against a year ago stands beside the figure in dimmed ink only from half a per cent up.
+- `Fall` shows how steps lead from one level to another. Bars marked `whole` stand on the axis, the others hang between the level before and the level after. When all levels are far from zero the axis is broken, and the cut is drawn in the feet of the whole bars. Below zero the axis runs at zero and the bars hang from it. A step has a colour of judgment only when more of it is plainly good or bad.
+- `Why.of(topic, subject)` is a `Fall` made from the `parts` of a card, so every figure whose card adds up can be drawn without new data. The parts of a card say what a figure is made of now. A page that says what moved it over a year needs a series and not this.
+- `Ages` is a pyramid of ages for one year, and `Ahead` plays it through the years of the forecast. The simulation gives every fifth year; the years between are drawn by even steps, and the card `age_forecast` says so. The scale is the same for all years, because the change of the shape is the message.
+- `Count.exact` shows a remainder as a sign filled in part over its own dimmed outline, in eighths. `Count.of` rounds and is used where a part of a sign would have no meaning.
+- `Cards.tell(control, topic, card)` gives a control a card made by the client, for a figure that is a sum of others or that the server does not explain on its own. Its topic begins with `own.`. The figures in it must come from an answer of the server.
+
+### Look `d`: a draft before the vote
+
+`DraftPage.sheet` is the one sheet for everything that is put to a vote or signed: a law in the player's words, a change of policy, a budget, a point of a programme. From the top: what changes, what it does, who gains and loses, how parliament would vote with the line of the majority, what it costs, and the button. `CounselPage` holds the answer to a question, the reading of a speech and the ties of a person; ties are a list by strength and not a net of lines, because names in a net of more than ten cannot be read.

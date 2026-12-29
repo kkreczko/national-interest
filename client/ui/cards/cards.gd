@@ -17,6 +17,7 @@ var _since := 0.0
 var _quiet := ""
 var _warm := 0.0
 var _cache := {}
+var told := {}
 var _root := Control.new()
 
 func _ready() -> void:
@@ -55,6 +56,10 @@ func attach(c: Control, topic: String, subject := "", params := {}) -> Control:
 	c.tooltip_text = ""
 	return c
 
+func tell(c: Control, topic: String, card: Dictionary) -> Control:
+	told[topic] = {"kind": "metric", "name": "", "about": "", "unit": "", "money": {}, "good": 0, "value": {}, "facts": [], "parts": [], "changes": [], "affects": [], "levers": []}.merged(card, true)
+	return attach(c, topic)
+
 func skip(c: Control) -> Control:
 	c.set_meta("card_skip", true)
 	return c
@@ -77,6 +82,8 @@ func subject_of(n: Node) -> String:
 	return "country:%d" % Game.me() if Game.has_game() else ""
 
 func fetch(topic: String, subject: String, params := {}) -> Dictionary:
+	if told.has(topic):
+		return told[topic]
 	var key := _key(topic, subject, params)
 	if _cache.has(key):
 		while _cache.has(key) and _cache[key] == null:

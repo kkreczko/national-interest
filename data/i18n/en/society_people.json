@@ -51,5 +51,7 @@
  "town_why.jobs": "work in towns",
  "town_why.hunger": "hunger in the country",
  "town_why.ruins": "ruined towns",
- "town_why.homes": "price of homes"
+ "town_why.homes": "price of homes",
+ "concept.age_forecast": "the population to come",
+ "concept.age_forecast.about": "What the people alive today turn into if policy, income and migration stay as they are. The forecast is counted year by year and every fifth year is sent to this chart; the years between are drawn as an even passage from one to the next."
 }
