@@ -4,7 +4,7 @@ import world_countries as W
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; OUT = ROOT / "data/world"; OUT.mkdir(exist_ok=True)
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
-from country_common import FOLD, GR, HARD, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, m49_map, owid_code, per_dollar, wb_code
+from country_common import FOLD, GR, HARD, INTENS, RAWN, WBI, WGI, conv, guessed, m49_map, per_dollar, wb_code
 RATE = __import__("era_tables").money(2027)["policy_rate"]
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
@@ -98,28 +98,10 @@ for i in ISOS:
     e["labor_force"] = min(e["labor_force"], e["population"] * .72)
     e["unemployment"] = min(e["unemployment"], .45); e["birth_rate"] = max(e["birth_rate"], .004); e["fertility"] = max(e["fertility"], .6); e["gini"] = max(e["gini"], .2); e["pop_0_14"] = max(e["pop_0_14"], .08)
     e["population"] = round(e["population"]); 
-ow = {}
-for r in csv.DictReader(open(RAW / "energy/owid_energy.csv")):
-    if r["iso_code"] and int(r["year"]) >= 2019: ow.setdefault(r["iso_code"], {})[int(r["year"])] = r
-def last(i, k):
-    for y in sorted(ow.get(owid_code.get(i, i), {}), reverse=True):
-        v = ow[owid_code.get(i, i)][y][k]
-        if v not in ("", None): return float(v)
-MANMIX = {"AND": (.1, dict(hydro=.85, solar=.05, other=.1)), "LIE": (.09, dict(hydro=.8, solar=.2)), "KOS": (6.4, dict(coal=.9, hydro=.03, wind=.05, solar=.02)), "LSO": (.5, dict(hydro=.97, solar=.03)), "MCO": (.02, dict(other=1)), "SMR": (.01, dict(solar=1)), "VAT": (.001, dict(solar=1)), "FSM": (.07, dict(oil=.9, solar=.1)), "MHL": (.08, dict(oil=.95, solar=.05)), "PLW": (.09, dict(oil=.8, solar=.2)), "TUV": (.01, dict(oil=.7, solar=.3))}
-MANFOS = dict(crude_oil_twh=dict(TKM=140, PNG=20, NER=60, GNQ=45, TCD=85, SSD=60, COG=155, GAB=130, TTO=30, DNK=40, UKR=22, BHR=110, CIV=30, GHA=80, SEN=55, CUB=25, BOL=12, TUR=80, POL=11, ROU=33, HUN=11, HRV=6, SRB=9, ALB=7, DEU=18, FRA=6, NLD=6, ESP=.1, AUT=6, NZL=6, JPN=2, PAK=40, MNG=9, BLR=19, UZB=35, BRN=50, TLS=5, PHL=5, MMR=3, SVK=.1, CZE=.8, GRC=.5, LTU=.3, BGR=.3, BLZ=.3, TWN=.02, SUR=9, GTM=3, MRT=1, NOR=1060, QAT=870),
-               natural_gas_twh=dict(MOZ=60, GNQ=55, COG=8, AGO=50, GHA=28, CIV=22, CMR=22, TZA=22, SEN=22, MRT=15, TUN=12, HUN=16, HRV=6, SRB=3, SVK=.5, AUT=5, CZE=2, FRA=.2, ESP=.5, IRL=11, BGR=.2, SVN=.1, ALB=.5, JPN=20, NZL=28, CHL=11, CUB=8, JOR=2, TLS=1, PNG=120, YEM=1, BRB=.1, GEO=.1, TUR=25, SWZ=0, TWN=1, MKD=0, BLR=.7, SYR=30, PHL=15, ISR=265, RUS=6150, ZAF=1),
-               coal_twh=dict(MOZ=125, BWA=20, ZWE=30, ZMB=5, TZA=8, NGA=2, NER=2, MWI=.5, SWZ=1, LAO=45, KGZ=14, TJK=8, MMR=3, AFG=14, PRK=130, BIH=32, SRB=68, KOS=22, MKD=10, MNE=5, GRC=12, ROU=22, BGR=32, SVN=5, SVK=.8, HUN=8, ALB=.1, GBR=1, NOR=1, EST=18, GEO=2, IRN=12, NPL=.1, BGD=5, CHL=2, PER=2, VEN=3, BRA=22, ARG=.5, MEX=20, NZL=15, JPN=4, KOR=6, PHL=70, ESP=0, ETH=4, MYS=20, PAK=65, MDG=.1, BTN=1))
-prod = {}
-for i in ISOS:
-    if i in MANMIX: el, mix = MANMIX[i][0], MANMIX[i][1]; EST[i].add("production")
-    else:
-        v = {k: max(0, last(i, c) or 0) for k, c in MIXK.items()}; el = last(i, "electricity_generation") or sum(v.values()); s = sum(v.values()) or 1; mix = {k: x / s for k, x in v.items()}
-        if i == "TWN": mix["gas"], mix["nuclear"] = mix["gas"] + mix["nuclear"], 0
-        if not el: print("no energy data", i)
-    if i == "UKR": EST[i].add("production")
-    mix = {k: round(mix.get(k, 0), 4) for k in MIXK}; b = max(mix, key=mix.get); mix[b] = round(mix[b] + 1 - sum(mix.values()), 4)
-    f = {k: (max(0, last(i, c) or 0) or MANFOS[k].get(i, 0)) for k, c in (("crude_oil_twh", "oil_production"), ("natural_gas_twh", "gas_production"), ("coal_twh", "coal_production"))}
-    prod[i] = {k: round(v, 3) for k, v in f.items()} | {"electricity_twh": round(el, 3), "mix": mix}
+ENERGY = json.loads((ROOT / "data/world/energy.json").read_text())
+prod = {i: ENERGY["starts"]["2027"][i] for i in ISOS}
+ROUGH = {p.split(".")[2] for paths in ENERGY["sources"]["estimate"] for p in paths.split(", ") if p.startswith("starts.2027.")} | set(ENERGY["war"])
+for i in ROUGH: EST[i].add("production")
 mins = {i: {} for i in ISOS}
 for g, t in W.MINERALS.items():
     s = W.shares(t); T = sum(s.values())

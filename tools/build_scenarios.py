@@ -4,7 +4,7 @@ import era_nations as N
 import era_politics as P
 import era_tables as T
 import world_countries as W
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, absent, at, conv, geo, guessed, m49_map, owid_code, pair, parts, series, wb_code
+from country_common import FOLD, GR, INTENS, RAWN, WBI, absent, at, conv, geo, guessed, m49_map, pair, parts, series, wb_code
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, BASE, OUT = ROOT / "data/raw", ROOT / "data/world", ROOT / "data/scenarios"
@@ -23,7 +23,6 @@ NE["PSE"] = NE.get("PSE") or NE.get("PSX")
 NE["SSD"] = NE.get("SSD") or NE.get("SDS")
 MANUAL = T.parse_ind()
 DEFENCE = json.load(open(ROOT / "data/world/defence.json"))
-FOSSIL = T.parse_fossil()
 
 
 def here(y): return [i for i in ISOS if i not in absent(y)]
@@ -128,46 +127,14 @@ def digits(k, v):
     return round(v, 1) if k in ("gdp_musd", "gdp_pc_ppp", "reserves_musd") else round(v, 5)
 
 
-ENERGY = collections.defaultdict(dict)
-for r in csv.DictReader(open(RAW / "energy/owid_energy.csv")):
-    if r["iso_code"] and int(r["year"]) >= 1995: ENERGY[r["iso_code"]][int(r["year"])] = r
-
-
-def owid(i, k, y):
-    d = ENERGY.get(owid_code.get(i, i), {})
-    for q in (y - 1, y, y - 2, y + 1, y - 3, y + 2, y + 3):
-        if q in d and d[q][k] not in ("", None): return float(d[q][k])
-    return None
+ENERGY = json.loads((ROOT / "data/world/energy.json").read_text())
 
 
 def production(y, val, est):
-    out = {}
-    for i in here(y):
-        base = C[i]["production"]
-        v = {k: max(0, owid(i, c, y) or 0) for k, c in MIXK.items()}
-        el = owid(i, "electricity_generation", y) or sum(v.values())
-        s = sum(v.values())
-        if el and s: mix = {k: x / s for k, x in v.items()}
-        else:
-            e, b = val[i], C[i]["ind"]
-            mix = dict(base["mix"])
-            el = base["electricity_twh"] * min(1, (e["gdp_pc_ppp"] * e["population"] / (b["gdp_pc_ppp"] * b["population"])) ** .7)
-            if i == "KOS": mix = dict.fromkeys(MIXK, 0) | {"coal": .97, "hydro": .03}
-            est[i].add("production")
-        mix = {k: round(mix[k], 4) for k in MIXK}
-        top = max(mix, key=mix.get)
-        mix[top] = round(mix[top] + 1 - sum(mix.values()), 4)
-        fuel = {}
-        for k, c in (("crude_oil_twh", "oil_production"), ("natural_gas_twh", "gas_production"), ("coal_twh", "coal_production")):
-            x = owid(i, c, y)
-            if (y, i, k) in FOSSIL and (not x or i in ("SDN", "SSD")):
-                x = FOSSIL[y, i, k]
-                est[i].add("production")
-            elif not x:
-                x = base[k] if x is None and base[k] < 15 else 0
-            fuel[k] = round(max(0, x), 3)
-        out[i] = fuel | {"electricity_twh": round(el, 3), "mix": mix}
-    return out
+    for paths in ENERGY["sources"]["estimate"]:
+        for p in paths.split(", "):
+            if p.startswith(f"starts.{y}."): est[p.split(".")[2]].add("production")
+    return {i: ENERGY["starts"][str(y)][i] for i in here(y)}
 
 
 def minerals(y, prod, val):
