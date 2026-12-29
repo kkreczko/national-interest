@@ -110,7 +110,7 @@ fn book_costs(c: &mut Country, d: &GameData, more: f64) {
     let more = more.max(-r.budget_cap[1] * inside);
     if !x.budget.spending.iter().any(|z| z.key == "prisons") {
         let part = inside / x.gov_keys[i].1.max(1e-12);
-        if let Some(z) = x.budget.spending.iter_mut().find(|z| z.key == "police") { let year = z.year * part; z.year -= year; x.budget.spending.push(BudgetItem { key: "prisons".into(), month: 0.0, year }); }
+        if let Some(z) = x.budget.spending.iter_mut().find(|z| z.key == "police") { let month = z.month; z.month = 0.0; let inside = z.cede("prisons", part); z.month = month; x.budget.spending.push(inside); }
     }
     x.gov_keys[i].1 -= inside;
     x.gov_keys.push(("prisons".into(), inside + more));

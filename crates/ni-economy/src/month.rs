@@ -292,10 +292,8 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         let split = firms::other_income(st, x, m.gdp);
         if split[1] > 0.0 && let Some(i) = x.budget.revenue.iter().position(|i| i.key == "fees") {
             let part = split[1] / (split[0] + split[1]);
-            let (month, year) = (x.budget.revenue[i].month * part, x.budget.revenue[i].year * part);
-            x.budget.revenue[i].month -= month;
-            x.budget.revenue[i].year -= year;
-            x.budget.revenue.push(BudgetItem { key: "resource_income".into(), month, year });
+            let ore = x.budget.revenue[i].cede("resource_income", part);
+            x.budget.revenue.push(ore);
         }
         x.plan_gdp = x.gdp0;
         x.plan_k = x.gdp0 / m.gdp;

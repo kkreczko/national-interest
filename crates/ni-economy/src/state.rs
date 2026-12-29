@@ -82,9 +82,10 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     let y = m.gdp / 12.0;
     let heads: Vec<f64> = regions.iter().map(|r| if r.occupied_by.is_none() { r.groups.iter().map(|g| g.size).sum() } else { 0.0 }).collect();
     let all: f64 = heads.iter().sum::<f64>().max(1e-9);
-    let mut keys: std::collections::BTreeMap<&str, (f64, Flow)> = Default::default();
-    for b in list { let r = &mut regions[b.region]; let v = ledger.pay(gov, r.groups[b.group].acc, b.money * funding, b.flow); r.econ.other_income[b.group] += v; keys.entry(b.key).or_insert((0.0, b.flow)).0 += v; }
-    for (k, (v, f)) in keys { x.enter(k, -v, f); }
+    let mut keys: std::collections::BTreeMap<&str, (f64, Flow, [f64; 10])> = Default::default();
+    let (mut bands, mut dues) = ([0.0; 3], [0.0; 10]);
+    for b in list { let r = &mut regions[b.region]; let v = ledger.pay(gov, r.groups[b.group].acc, b.money * funding, b.flow); r.econ.other_income[b.group] += v; let e = keys.entry(b.key).or_insert((0.0, b.flow, [0.0; 10])); e.0 += v; e.2[b.group] += v; }
+    for (k, (v, f, who)) in keys { x.enter(k, -v, f); x.split(k, &who); }
     if x.other_exp > 0.0 { let mut sum = 0.0; for (r, h) in regions.iter_mut().zip(&heads) { if *h > 0.0 { for g in &r.groups { sum += ledger.pay(gov, g.acc, x.other_exp * y * funding * g.size / all, Flow::SocialAid); } for (k, g) in r.groups.iter().enumerate() { r.econ.other_income[k] += x.other_exp * y * funding * g.size / all; } } } x.enter("other_transfers", -sum, Flow::SocialAid); }
     let gdp_pc = m.gdp / 12.0 / all;
     let rich_all: f64 = regions.iter().zip(&heads).filter(|h| *h.1 > 0.0).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| g.size * RICH[k])).sum::<f64>().max(1e-9);
@@ -113,8 +114,13 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
             income -= kind;
             let base = earned * (1.0 - hidden) + if matches!(k, 6 | 1 | 3 | 4) { e.other_income[k] * 0.5 * (1.0 - hidden) } else { 0.0 };
             if base > 0.0 && g.size > 0.0 {
-                let t = ledger.pay(g.acc, gov, base * tax_rate(base / g.size / gdp_pc / 0.75, lo, mid, hi) * effort * x.reach[2], Flow::IncomeTax);
+                let rel = base / g.size / gdp_pc / 0.75;
+                let t = ledger.pay(g.acc, gov, base * tax_rate(rel, lo, mid, hi) * effort * x.reach[2], Flow::IncomeTax);
                 let s = ledger.pay(g.acc, gov, earned * (1.0 - hidden) * soc * 0.82 * effort * x.reach[3], Flow::SocialContrib);
+                let band = [tax_rate(rel, lo, 0.0, 0.0), tax_rate(rel, 0.0, mid, 0.0), tax_rate(rel, 0.0, 0.0, hi)];
+                let whole = band.iter().sum::<f64>().max(1e-12);
+                for (a, b) in bands.iter_mut().zip(band) { *a += t * b / whole; }
+                dues[k] += s;
                 income -= t + s;
             }
             let dep = ledger.balance(g.acc);
@@ -144,6 +150,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
         }
     }
     x.hh_loans = debt_now;
+    x.split("income_tax", &bands);
+    x.split("social_contributions", &dues);
     x.enter("bond_interest_home", -bond_paid, Flow::Interest);
 }
 
@@ -296,20 +304,22 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     }
     let list = std::mem::take(&mut x.month_budget);
     let first = x.budget.revenue.is_empty();
+    let played = x.budget.revenue.iter().chain(&x.budget.spending).map(|i| i.past.len()).max().unwrap_or(0);
+    let split = std::mem::take(&mut x.month_parts);
     let (mut rev, mut exp) = (0.0, 0.0);
     for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.month = 0.0; }
     for (key, v) in list {
         if key == "audit_found" || v == 0.0 { continue; }
         let side = if v > 0.0 { rev += v; &mut x.budget.revenue } else { exp -= v; &mut x.budget.spending };
-        match side.iter_mut().find(|i| i.key == key) { Some(i) => i.month += v.abs(), None => side.push(BudgetItem { key, month: v.abs(), year: if first || frozen { v.abs() * 12.0 } else { 0.0 } }) }
+        match side.iter_mut().find(|i| i.key == key) { Some(i) => i.month += v.abs(), None => side.push(BudgetItem { key, month: v.abs(), year: if first || frozen { v.abs() * 12.0 } else { 0.0 }, parts: vec![], past: vec![0.0; played] }) }
     }
-    for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.year = if frozen { i.month * 12.0 } else { i.year * 11.0 / 12.0 + i.month }; }
+    for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { let parts = split.iter().find(|p| p.0 == i.key).map(|p| &p.1[..]); i.close(parts, frozen); }
     if frozen { m.revenue = rev * 12.0; m.spending = exp * 12.0; } else { m.revenue += rev - m.revenue / 12.0; m.spending += exp - m.spending / 12.0; }
     m.debt = x.debt(m.fx);
     if !frozen { x.owing.close(m.debt, ledger.balance(gov), exp - rev); }
 }
 
-pub fn indexed(b: &Budget) -> BudgetItem { b.spending.iter().find(|i| i.key == "bond_indexation").cloned().unwrap_or(BudgetItem { key: String::new(), month: 0.0, year: 0.0 }) }
+pub fn indexed(b: &Budget) -> BudgetItem { b.spending.iter().find(|i| i.key == "bond_indexation").cloned().unwrap_or(BudgetItem::default()) }
 
 pub fn term(expected: f64, rate: f64) -> f64 { 0.008 + 0.35 * (expected - rate + 0.01).clamp(-0.05, 0.2) }
 
