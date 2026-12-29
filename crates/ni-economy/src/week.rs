@@ -1,4 +1,4 @@
-use crate::{growth::{self, Gain}, laws::{self, Law}, own::{self, FARM, TRADE}, stat::*};
+use crate::{crew, growth::{self, Gain}, laws::{self, Law}, own::{self, FARM, TRADE}, stat::*};
 use ni_core::prelude::*;
 
 pub const U0: f64 = 0.82;
@@ -205,7 +205,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         }
     }
 
-    let post: Vec<f64> = (0..ni).map(|i| if frozen || !id.power.contains(&i) { 0.0 } else { law.run[i] * open[i] * boost[i] * x.infeed[i].clamp(0.0, 1.0) * x.run0.get(i).copied().unwrap_or(0.0) }).collect();
+    let post: Vec<f64> = (0..ni).map(|i| if frozen || !id.power.contains(&i) { 0.0 } else { crew::stand(1.0, law.run[i] * open[i] * boost[i], x.infeed[i], x.run0.get(i).copied().unwrap_or(0.0)) }).collect();
     let mut employed = vec![0.0; nr];
     for p in plants.iter() { employed[p.region as usize] += p.workers; }
     let mut want_hire = vec![0.0; nr];
@@ -214,7 +214,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let i = p.industry.i();
         let q = p.capacity * regions[p.region as usize].econ.eff * run(p) * util[i];
         plan.push(q);
-        let need = q.max(p.capacity * regions[p.region as usize].econ.eff * post[i]) * crew[i] / p.tfp.max(1e-6);
+        let need = crew::need(q, p.capacity * regions[p.region as usize].econ.eff * post[i], crew[i], p.tfp);
         if need > p.workers { want_hire[p.region as usize] += (need - p.workers).min(p.workers * 0.05 + need * 0.05); }
     }
     let friction = x.friction.max(0.005);
@@ -228,11 +228,10 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for (p, q) in plants.iter_mut().zip(plan.iter_mut()) {
         let (i, r) = (p.industry.i(), p.region as usize);
         let stand = p.capacity * regions[r].econ.eff * post[i];
-        let need = q.max(stand) * crew[i] / p.tfp.max(1e-6);
-        if need > p.workers { p.workers += (need - p.workers).min(p.workers * 0.03 + need * 0.03) * hire[r]; } else { p.workers -= (p.workers - need) * if regions[r].econ.eff <= 0.0 { 1.0 } else { (0.035 - 0.025 * fire_guard) * (1.0 - 0.9 * x.shield[0] * f64::from(u8::from(open[i] < 0.999))) }; }
-        let hands = p.workers * p.tfp / crew[i].max(1e-12);
-        let manned = if stand > 0.0 { p.capacity * regions[r].econ.eff * run(p) * (hands / stand).min(1.0) } else { 0.0 };
-        *q = q.min((hands * 1.12).max(manned) * strikes);
+        let need = crew::need(*q, stand, crew[i], p.tfp);
+        let leave = if regions[r].econ.eff <= 0.0 { 1.0 } else { (0.035 - 0.025 * fire_guard) * (1.0 - 0.9 * x.shield[0] * f64::from(u8::from(open[i] < 0.999))) };
+        p.workers = crew::turn(p.workers, need, hire[r], leave);
+        *q = q.min(crew::able(p.workers, p.capacity * regions[r].econ.eff * run(p), stand, crew[i], p.tfp) * strikes);
         let w = p.workers * x.pay[i] * wage_ix[i] * regions[r].econ.wage_rel;
         wages.push(w);
         if open[i] < 0.999 && x.shield != [0.0; 2] && regions[r].econ.eff > 0.0 && st.sec[i] != Sec::Illegal {

@@ -10,6 +10,7 @@ mod card;
 pub mod effects;
 pub mod expo;
 pub mod credit;
+pub mod crew;
 pub mod growth;
 pub mod havoc;
 pub mod arms;
