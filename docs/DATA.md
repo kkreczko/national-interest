@@ -184,6 +184,9 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/economy/lenders.json`
+Written by `python3 tools/build_lenders.py [directory with the raw files]`; missing raw files are downloaded, and every fit is printed again. `law` is the rise of the premium when the rule of law falls by the whole scale of the game (0-1; one point of the World Bank's index is a fifth of it), `direct` the rise of the logarithm of direct investment when it rises by the whole scale, `*_error` their standard errors, `*_span` the changes seen in the sample. `built` is the part of direct investment that raises new capacity. `starts.<year>.<ISO>` is the usual inflow as a share of output: the median of ten years, since money in transit swings the single years of Hungary, Ireland and Luxembourg; at most 0.15. States in `filled` have no usable record in some year and take the median of the world.
+
 ## `data/economy/upkeep_start.json`, `upkeep_rules.json`
 `upkeep_start.json` is built by `python3 tools/build_upkeep.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds the columns in `fields`:
 - `roads`: score of trade and transport infrastructure in the Logistics Performance Index, 1 to 5 laid on 0 to 1. It is the judgement of forwarders, not a survey of roads. The first year is 2007, so 2000 uses 2007.

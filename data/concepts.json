@@ -7862,5 +7862,7 @@
    "policy:upkeep_share",
    "policy:spend_infrastructure"
   ]
- }
+ },
+ "rule_of_law": {"kind": "metric", "unit": "percent0", "good": 1, "panel": "cabinet", "tab": "offices", "affects": ["-spread", "+direct_investment"], "levers": ["policy:judicial_independence", "policy:anticorruption", "action:state.inquiry"]},
+ "direct_investment": {"kind": "metric", "unit": "usd", "good": 1, "panel": "economy", "tab": "finance", "affects": ["+capital_inflow"], "levers": ["policy:judicial_independence", "policy:foreign_ownership"]}
 }

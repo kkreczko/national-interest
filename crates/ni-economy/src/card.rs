@@ -2,7 +2,7 @@ use crate::{money, state, stat::*, view};
 use ni_core::prelude::*;
 
 const TOP: usize = 9;
-const LATE: [&str; 8] = ["productivity", "spread", "policy_rate", "next_rate", "governor_loyalty", "fx_attack", "overvalued", "capital_inflow"];
+const LATE: [&str; 9] = ["productivity", "spread", "policy_rate", "next_rate", "governor_loyalty", "fx_attack", "overvalued", "capital_inflow", "direct_investment"];
 
 struct Look<'a> { st: &'a Stat, w: &'a World, ctx: &'a Ctx<'a>, ask: &'a CardAsk<'a>, c: &'a Country }
 
@@ -139,12 +139,13 @@ impl Look<'_> {
                 let burden = (m.debt - x.bonds.central) * (state::debt_rate(&self.st.debt, x) - self.st.debt.real_part * real) / m.revenue.max(1e-6);
                 let deficit = (m.spending - m.revenue - m.debt * real) / y;
                 let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
-                let parts = [("#card.spread_base", x.spread_base, ""), ("#card.spread_burden", 0.35 * (burden - 0.1).max(0.0).powf(1.25), "interest"), ("#card.spread_debt", 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0), "debt_gdp"), ("#card.spread_deficit", 0.12 * (deficit - 0.05).max(0.0), "balance_gdp"), ("#card.spread_trust", 0.04 * (0.4 - trust).max(0.0), "stability"), ("#card.spread_default", 0.04 * (x.default_months as f64 / 120.0).min(1.0), ""), ("#card.spread_recession", -0.1 * m.growth.clamp(-0.1, 0.0), "growth")];
+                let law = crate::lenders::premium(self.st.lend, c);
+                let parts = [("#card.spread_base", x.spread_base, ""), ("#card.spread_burden", 0.35 * (burden - 0.1).max(0.0).powf(1.25), "interest"), ("#card.spread_debt", 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0), "debt_gdp"), ("#card.spread_deficit", 0.12 * (deficit - 0.05).max(0.0), "balance_gdp"), ("#card.spread_trust", 0.04 * (0.4 - trust).max(0.0), "stability"), ("#card.spread_default", 0.04 * (x.default_months as f64 / 120.0).min(1.0), ""), ("#card.spread_recession", -0.1 * m.growth.clamp(-0.1, 0.0), "growth"), ("#card.spread_law", law, "rule_of_law")];
                 let sum: f64 = parts.iter().map(|p| p.1).sum();
                 let goal = sum.clamp(0.0005, 0.45);
                 let mut card = Card::of(x.spread).parts(parts.map(|(n, v, t)| CardPart::new(n, v).topic(t))).total("card.heading_to", goal);
                 if (goal - sum).abs() > 1e-6 { card = card.part("#card.limit", goal - sum, ""); }
-                card
+                if law.abs() > 1e-5 { card.note("card.law_evidence") } else { card }
             }
             "funding" => { let limit = 0.09 + 0.05 * (1.0 - self.policy(self.st.p.cb_independence)); Card::of(x.funding).fact("#concept.spread", x.spread, "rate", "spread").fact("#card.funding_limit", limit, "rate", "") }
             "collection" => Card::of(x.tax_effort).fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
@@ -215,6 +216,11 @@ impl Look<'_> {
             "fx_attack" => Card::of(cur.threat).fact("#concept.reserves_months", money::months_of_imports(c), "months", "reserves_months").fact("#concept.overvalued", cur.gap, "signed", "overvalued"),
             "overvalued" => Card::of(cur.gap),
             "capital_inflow" => Card::of(x.capital_in / m.fx * 12.0).fact("#concept.real_rate", m.policy_rate - x.expected, "rate", "real_rate").fact("#policy.capital_controls", self.policy(st.p.capital_controls), "percent", "policy.capital_controls"),
+            "direct_investment" => {
+                let y = m.gdp / m.fx;
+                let card = Card::of(x.direct[1] * y).part("#card.direct_usual", x.direct[0] * y, "").part("#card.spread_law", (x.direct[1] - x.direct[0]) * y, "rule_of_law").fact("#card.direct_share", x.direct[1], "percent", "");
+                if (x.direct[1] - x.direct[0]).abs() > 1e-6 { card.note("card.law_evidence") } else { card }
+            }
             "reserves" => { let v = read()?; let r = &v["reserves"]; let mut card = Card::of(num(&r["usd"])).parts(r["assets"].as_array()?.iter().map(|a| CardPart::new(format!("#asset.{}", a["id"].as_str().unwrap_or_default()), num(&a["usd"])).topic(format!("asset/{}", a["id"].as_str().unwrap_or_default())))).past(c.history.get("reserves").map(|v| floats(v)).unwrap_or_default()); if !self.ask.sees { card.series.clear(); card.year_ago = None; let v = num(&r["usd"]); card.range = Some((v * 0.95, v * 1.05)); } card }
             "asset" => { let v = read()?; let a = v["reserves"]["assets"].as_array()?.iter().find(|a| a["id"] == self.ask.item)?.clone(); let card = Card::of(num(&a["usd"])).fact("#card.share_reserves", num(&a["share"]), "percent", "reserves"); if a["frozen"] == true { card.told("#card.now", "#concept.reserves_frozen", "reserves_frozen") } else { card } }
             "reserves_months" => { let v = read()?; Card::of(num(&v["reserves"]["months"])).fact("#card.usable", num(&v["reserves"]["usable_usd"]), "usd", "reserves").fact("#concept.trade.imports", m.imports / m.fx, "usd", "trade.imports").note("card.divide") }

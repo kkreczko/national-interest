@@ -191,6 +191,7 @@ func _offices() -> void:
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.offices.corruption"), rot.call(g.clean), tone, "", "corruption"),
 		Kit.stat(Kit.t("ui.offices.able"), I18n.percent(float(g.able), 0), Look.score(4.0 * (float(g.able) - float(g.able_start))), "", "effectiveness"),
+		Kit.stat(Kit.t("ui.offices.law"), I18n.percent(float(g.fair), 0), Look.score(4.0 * (float(g.fair) - float(g.fair_start))), "", "rule_of_law"),
 		Kit.stat(Kit.t("ui.offices.officials"), I18n.num(float(g.officials)), Look.TEXT, "", "officials"),
 		Kit.stat(Kit.t("ui.offices.anger"), I18n.percent(float(g.strain), 0), Look.score(-float(g.strain)), "", "officials_anger"),
 		Kit.stat(Kit.t("ui.offices.gap"), I18n.percent(float(g.tax_gap[1]), 0), Look.score(6.0 * (float(g.tax_gap[0]) - float(g.tax_gap[1]))), "", "tax_gap"),

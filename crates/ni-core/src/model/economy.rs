@@ -385,6 +385,8 @@ pub struct EconX {
     pub supply: WorkSupply,
     #[serde(default)]
     pub upkeep: super::Upkeep,
+    #[serde(default)]
+    pub direct: [f64; 3],
     pub quiet: Vec<(String, super::Date)>,
     pub homes: Homes,
     pub real_slow: f64,

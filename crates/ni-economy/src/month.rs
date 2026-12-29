@@ -308,6 +308,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.employed0 = regions.iter().map(|r| r.econ.employed).sum();
     }
     crate::upkeep::begin(st, d, w);
+    crate::lenders::begin(d, w);
 }
 
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
@@ -441,6 +442,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
         crate::fiscal::month(c, e.date, &mut out);
+        crate::lenders::month(st.lend, c);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
         state::infrastructure(st, d, c, false);

@@ -860,6 +860,7 @@
  "eco.currency": "Currency",
  "eco.weaker": "weakening since the start",
  "eco.capital_flow": "capital inflow",
+ "eco.direct": "foreign direct investment",
  "eco.bonds": "Bonds and debt",
  "eco.debt_gdp": "debt to GDP",
  "eco.yield": "bond yield",

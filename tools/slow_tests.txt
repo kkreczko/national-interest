@@ -19,6 +19,7 @@ ni-server/force_plan
 ni-server/god
 ni-server/homefront
 ni-server/hospitals
+ni-server/lenders
 ni-server/lessons
 ni-server/library
 ni-server/links

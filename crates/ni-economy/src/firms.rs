@@ -101,6 +101,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base + x.own.idle[0] - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
     let usual = d.countries[id.i()].ind("inflation").clamp(0.07, 0.6) + 0.05;
     let fog = if frozen { 0.0 } else { 0.15 * (m.inflation - usual).clamp(0.0, 0.6) };
+    let lead = crate::lenders::lead(x);
     let rate: Vec<f64> = (0..st.ni).map(|i| {
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
@@ -114,7 +115,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }
-        r *= 1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary;
+        r *= (1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary) * lead;
         r *= calm / x.calm0 * crate::growth::boost(st, x, i).powi(if st.id.power.contains(&i) { 3 } else { 0 });
         r.clamp(0.0, 0.3)
     }).collect();
@@ -438,7 +439,7 @@ pub fn entry(st: &Stat, d: &GameData, c: &mut Country, names: &crate::init::Name
     }).filter(|v| v.2 > 0.02).max_by(|a, b| a.2.total_cmp(&b.2));
     let Some((i, n, score)) = cand else { return };
     if !rng.chance((score * 0.6).min(0.35)) { return; }
-    let foreign = rng.f() < c.policies[st.p.foreign_ownership] * 0.2;
+    let foreign = rng.f() < c.policies[st.p.foreign_ownership] * 0.2 * crate::lenders::pull(&c.econ.x);
     let name = names.make(st, d, &c.iso3, i, false, &c.firms, rng);
     let acc = c.econ.ledger.open(AccKind::Firm, false);
     let id = FirmId::new(c.id, c.firms.len());

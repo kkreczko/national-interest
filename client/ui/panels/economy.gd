@@ -397,7 +397,7 @@ func _finance() -> void:
 	add(Kit.flow([Panels.act("economy.print_money"), Panels.act("economy.rescue_bank")], 6))
 	var m: Dictionary = x.currency
 	section(Kit.t("eco.currency"))
-	add(Kit.flow([Kit.stat("1 USD", I18n.num(m.per_usd, 2) + " " + str(m.code), Look.TEXT, "", "fx"), Kit.stat(Kit.t("eco.weaker"), Kit.signed(m.change) + "%", Look.score(-m.change * 4), "", "fx_change"), Kit.stat(Kit.t("eco.capital_flow"), _usd(m.capital_inflow_usd), Look.score(signf(m.capital_inflow_usd) * 0.6), "", "capital_inflow")], 26))
+	add(Kit.flow([Kit.stat("1 USD", I18n.num(m.per_usd, 2) + " " + str(m.code), Look.TEXT, "", "fx"), Kit.stat(Kit.t("eco.weaker"), Kit.signed(m.change) + "%", Look.score(-m.change * 4), "", "fx_change"), Kit.stat(Kit.t("eco.capital_flow"), _usd(m.capital_inflow_usd), Look.score(signf(m.capital_inflow_usd) * 0.6), "", "capital_inflow"), Kit.stat(Kit.t("eco.direct"), _usd(m.direct_usd), Look.TEXT, "", "direct_investment")], 26))
 	var b: Dictionary = x.bonds
 	section(Kit.t("eco.bonds"))
 	add(Kit.flow([Kit.stat(Kit.t("eco.debt"), _cash(b.debt), Look.TEXT, "", "debt"), Kit.stat(Kit.t("eco.debt_gdp"), I18n.percent(b.debt_gdp, 0), Look.score(-(b.debt_gdp - 0.6)), "", "debt_gdp"), Kit.stat(Kit.t("eco.yield"), I18n.percent(b.yield), Look.TEXT, "", "bond_yield"), Kit.stat(Kit.t("eco.spread"), I18n.percent(b.spread), Look.score(-b.spread * 15), "", "spread"), Kit.stat(Kit.t("eco.funding"), I18n.percent(b.funding, 0), Look.score(b.funding * 2 - 1.5), "", "funding")], 26))

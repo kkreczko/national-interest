@@ -316,6 +316,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let (indep, capital, guarantee, openness) = (p(st.p.cb_independence), p(st.p.bank_capital), p(st.p.deposit_guarantee), 1.0 - p(st.p.capital_controls));
     let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
+    let law = crate::lenders::premium(st.lend, c);
     let regions = &mut c.regions;
     let Econ { ledger, gov, bank, fx_dealer, x, m, loans, bad_loans, bank_equity, .. } = &mut c.econ;
     let (gov, bank, dealer) = (*gov, *bank, *fx_dealer);
@@ -381,7 +382,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let burden = (m.debt - x.bonds.central) * (debt_rate(&st.debt, x) - st.debt.real_part * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6);
     let deficit = (m.spending - m.revenue - m.debt * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / y;
     let real_growth = m.growth.clamp(-0.1, 0.1);
-    let risk = 0.35 * (burden - 0.1).max(0.0).powf(1.25) + 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0) + 0.12 * (deficit - 0.05).max(0.0) + 0.04 * (0.4 - trust).max(0.0) + 0.04 * f64::from((x.default_months as f64 / 120.0).min(1.0) as f32) - 0.1 * real_growth.min(0.0);
+    let risk = 0.35 * (burden - 0.1).max(0.0).powf(1.25) + 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0) + 0.12 * (deficit - 0.05).max(0.0) + 0.04 * (0.4 - trust).max(0.0) + 0.04 * f64::from((x.default_months as f64 / 120.0).min(1.0) as f32) - 0.1 * real_growth.min(0.0) + law;
     if x.risk0 <= 0.0 { x.risk0 = risk + 1e-9; }
     let term = term(x.expected, m.policy_rate);
     let base = (m.bond_yield - m.policy_rate - term).max(0.0);

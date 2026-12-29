@@ -860,6 +860,7 @@
  "eco.currency": "Waluta",
  "eco.weaker": "osłabienie od startu",
  "eco.capital_flow": "napływ kapitału",
+ "eco.direct": "inwestycje bezpośrednie z zagranicy",
  "eco.bonds": "Obligacje i dług",
  "eco.debt_gdp": "dług do PKB",
  "eco.yield": "oprocentowanie obligacji",

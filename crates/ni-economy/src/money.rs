@@ -208,7 +208,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         let sold = convert * 0.06 * c.econ.m.exports / 12.0 * f64::from(u8::from(x.cur.threat > 0.0 || x.cur.jolt > 0.02 || shift > 0.0));
         let extra = x.cur.foreign_flow * c.econ.m.fx / 3.0;
         let pull = (lure - x.cur.carry) * 0.1;
-        let flow = x.capital_flow * ease * y + 12.0 * pull * y - fear * open * y - shift * held - hedge - run + sold + extra;
+        let flow = x.capital_flow * ease * y + 12.0 * pull * y - fear * open * y - shift * held - hedge - run + sold + extra + (x.direct[1] - x.direct[0]) * open * y;
         (c.econ.x.cur.hoard, c.econ.x.cur.nest) = marks;
         c.econ.x.cur.dollar += shift;
         c.econ.x.cur.carry += pull;
