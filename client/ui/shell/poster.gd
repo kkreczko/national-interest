@@ -133,5 +133,10 @@ static func top(c: Control) -> Control:
 static func capital(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
 
+static func hold(c: Control, width: float) -> Control:
+	Kit.fixed(c, width)
+	c.size_flags_horizontal = Control.SIZE_FILL
+	return c
+
 static func actions(list: Array) -> Control:
 	return Kit.flow(list, 8)

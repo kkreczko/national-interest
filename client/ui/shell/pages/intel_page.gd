@@ -16,7 +16,7 @@ static func _told(c: Control, id: String, name: String, about: String, value: Va
 
 static func _bar(v: float, color: Color, wide := 0.0, marks: Array = []) -> Control:
 	var b := ScaleBar.of([[v, color]], 1.0, marks, 12.0)
-	return b if wide <= 0.0 else Kit.fixed(b, wide)
+	return b if wide <= 0.0 else Poster.hold(b, wide)
 
 static func _share(id: String, label: String, about: String, v: float, color: Color, digits := 0) -> Control:
 	var line := Poster.line(Poster.capital(label), ScaleBar.of([[v, color]], 1.0, [], 14.0), I18n.percent(v, digits))
@@ -33,7 +33,7 @@ static func services(p: PanelBase) -> void:
 		p.add(_share("service." + k, Kit.t("service." + k), Kit.t("shell.intel.%s.about" % k), float(s[k]), ink if k != "loyalty" else Look.TEXT))
 	p.section(Kit.t("ui.agencies"))
 	for a in s.agencies:
-		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.para(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.HOT)))], 12))
+		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.HOT)))], 12))
 	p.section(Kit.t("ui.intel_on"))
 	p.add(Poster.note(Kit.t("shell.intel.known")))
 	var rows: Array = []
@@ -121,7 +121,9 @@ static func start(p: PanelBase) -> void:
 			var about := Kit.col(-1)
 			about.add_child(Cards.skip(Kit.para(Game.action_text(d.id), 16, Look.TEXT, Look.ui_medium)))
 			about.add_child(Cards.skip(Kit.para(Game.action_text(d.id, true), 14, Look.TEXT_DIM)))
-			rows.append(Kit.row([Kit.wide(about), Panels.act(d.id, {"person": p.args.person} if on else {}, Kit.t("ui.prepare"))], 14))
+			var go := Panels.act(d.id, {"person": p.args.person} if on else {}, Kit.t("ui.prepare"))
+			go.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			rows.append(Kit.row([Kit.wide(about), go], 14))
 		if rows.is_empty():
 			continue
 		p.section(Kit.t("shell.intel.kind." + kind))
@@ -192,10 +194,10 @@ static func _mood(p: PanelBase, d: Dictionary) -> void:
 	for x in d.toward.slice(0, 5):
 		var c := _country(x.country)
 		var name := Kit.t("shell.intel.toward", {"name": Game.country_name(c)})
-		p.add(Kit.row([Kit.fixed(ForeignPage._who(c), Poster.LABEL), _told(Kit.row([Kit.wide(Pull.of(float(x.value), most)), Kit.fixed(Kit.number(Kit.signed(x.value), Look.TEXT, 18), Poster.VALUE)], 12), "toward.%d" % c, name, Kit.t("shell.intel.toward.about"), float(x.value), "signed")], 12))
+		p.add(Kit.row([Poster.hold(ForeignPage._who(c), Poster.LABEL), _told(Kit.row([Kit.wide(Pull.of(float(x.value), most)), Kit.fixed(Kit.number(Kit.signed(x.value), Look.TEXT, 18), Poster.VALUE)], 12), "toward.%d" % c, name, Kit.t("shell.intel.toward.about"), float(x.value), "signed")], 12))
 
 static func _reach(x: Dictionary) -> Control:
-	var heads := Count.exact([["man", Look.TEXT, float(x.reach) * 20.0], ["man", Look.NIGHT_RULE, 20.0 - float(x.reach) * 20.0]], 24.0, 15.0)
+	var heads := Count.exact([["man", Look.TEXT, float(x.reach) * 20.0], ["man", Look.NIGHT_RULE, 20.0 - ceilf(float(x.reach) * 20.0 - 0.05)]], 24.0, 15.0)
 	heads.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var way := {"up": 1, "down": -1, "flat": 0}[x.trend] as int
 	var row: Array = [Kit.wide(heads)]
