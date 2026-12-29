@@ -149,5 +149,17 @@
  "reply.yield": "Give in",
  "result.cabinet.decided": "Your answer: {answer}.",
  "result.cabinet.interrupt": "Noted.",
- "result.cabinet.leave": "Noted. The ministers know which matters they take on."
+ "result.cabinet.leave": "Noted. The ministers know which matters they take on.",
+ "call.bill_overrides": "{party} has tabled “{title}”. It would change what you have settled yourself, and your limits bind only your ministers, not parliament.",
+ "call.why.overrides": "It changes: {what}.",
+ "call.why.overrides_value": "{what}: from {old} to {new}.",
+ "call.why.lower_votes": "Votes for: {yes}. Needed: {needed}.",
+ "call.why.would_veto": "If the government opposes the bill, the president would send it back with a veto.",
+ "call.why.would_sign": "The president would sign it even against the government.",
+ "reply.oppose_bill": "Whip against it",
+ "reply.amend_bill": "Offer our votes for a softer version",
+ "reply.let_bill": "Let parliament decide",
+ "lapse.bill_overrides": "if nothing is done parliament votes on it as it stands",
+ "card.overridden_by": "changed by a law of parliament",
+ "card.bill_against": "a bill would change it"
 }

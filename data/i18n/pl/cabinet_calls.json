@@ -149,5 +149,17 @@
  "reply.yield": "Ustąp",
  "result.cabinet.decided": "Odpowiedź: {answer}.",
  "result.cabinet.interrupt": "Zapisane.",
- "result.cabinet.leave": "Zapisane. Ministrowie wiedzą, które sprawy biorą na siebie."
+ "result.cabinet.leave": "Zapisane. Ministrowie wiedzą, które sprawy biorą na siebie.",
+ "call.bill_overrides": "{party} składa projekt „{title}”. Zmieniłby to, co ustalasz osobiście, a twoje ograniczenia wiążą tylko ministrów, nie parlament.",
+ "call.why.overrides": "Zmienia: {what}.",
+ "call.why.overrides_value": "{what}: z {old} na {new}.",
+ "call.why.lower_votes": "Głosy za: {yes}. Potrzeba {needed}.",
+ "call.why.would_veto": "Jeśli rząd sprzeciwi się projektowi, prezydent odeśle ustawę z wetem.",
+ "call.why.would_sign": "Prezydent podpisze ją nawet wbrew rządowi.",
+ "reply.oppose_bill": "Zarządź głosowanie przeciw",
+ "reply.amend_bill": "Zaproponuj nasze głosy za łagodniejszą wersję",
+ "reply.let_bill": "Niech zdecyduje parlament",
+ "lapse.bill_overrides": "bez działania parlament zagłosuje nad projektem w obecnym kształcie",
+ "card.overridden_by": "zmienione ustawą parlamentu",
+ "card.bill_against": "projekt ustawy chce to zmienić"
 }

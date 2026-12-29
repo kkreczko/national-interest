@@ -784,5 +784,10 @@
  "why.vote.relations": "dobre stosunki z rządem",
  "why.vote.sponsors": "interes sponsorów",
  "why.vote.voters": "skutki dla ich wyborców",
- "why.voters": "wyborcy"
+ "why.voters": "wyborcy",
+ "action.politics.amend": "Uzgodnij zmiany w projekcie",
+ "action.politics.amend.desc": "Zaproponuj głosy rządu za zmienioną wersję cudzego projektu. Partia zgodzi się, jeśli nadal na tym zyska i potrzebuje głosów albo ci ufa.",
+ "result.politics.amend": "Projekt „{title}” zostaje zmieniony i ma teraz poparcie rządu.",
+ "event.politics.bill_softened.title": "Projekt „{title}” zmieniony po rozmowach z rządem",
+ "event.politics.bill_softened.body": "{party} zgadza się na łagodniejszą wersję swojego projektu. W zamian rząd zagłosuje za nim."
 }

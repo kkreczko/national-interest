@@ -231,7 +231,12 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
                 .fact("#card.objections", b.protests.iter().filter(|p| p.date == month).count() as f64, "number", "cabinet_strain")
                 .fact("#card.passed_over", b.matters.iter().filter(|m| m.closed == Some(month) && matches!(m.state, ReferralState::Defaulted | ReferralState::Lapsed)).count() as f64, "number", "cabinet_matters")
         }
-        "cabinet_pin" => { if ask.item.is_empty() { Card::of(b.pins.len() as f64) } else { let p = b.pins.iter().find(|p| p.lever == ask.item)?; Card::words(q.setting(p)) } }
+        "cabinet_pin" => { if ask.item.is_empty() { Card::of(b.pins.len() as f64) } else { let p = b.pins.iter().find(|p| p.lever == ask.item)?; {
+            let mut card = Card::words(q.setting(p));
+            if let Some(l) = crate::overrides::beaten(q.co(), p, ctx.data) { card = card.told("#card.overridden_by", l.title.clone(), ""); }
+            if let Some(b) = crate::overrides::tabled(q.co(), &p.lever, ctx.data) { card = card.told("#card.bill_against", b.title.clone(), ""); }
+            card
+        } } }
         "government_priorities" => { let mut card = Card::default(); for (k, p) in b.priorities.iter().enumerate() { card = card.told(&format!("{}.", k + 1), format!("#cabinet.priority.{p}"), ""); } card }
         "cabinet_orders" => Card::of(b.orders.len() as f64),
         "cabinet_reserve" => Card::of(b.reserve),

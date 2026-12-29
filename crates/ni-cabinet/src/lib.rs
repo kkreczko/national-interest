@@ -5,6 +5,7 @@ pub mod inbox;
 pub mod levers;
 pub mod minds;
 pub mod orders;
+pub mod overrides;
 mod purse;
 pub mod stakes;
 mod steer;
@@ -45,7 +46,7 @@ impl System for CabinetSystem {
         if !c.played() || !purse::needs_pact(c, w.date) { return vec![]; }
         vec![Candidate { action: "cabinet.pact".into(), params: json!({}), value: [("growth".to_string(), 0.5), ("stability".to_string(), 0.5)].into(), key: "cabinet.deed.pact".into(), args: args! {"rate" => (c.econ.m.inflation * 100.0).round()} }]
     }
-    fn calls(&self, w: &World, _: &Ctx, me: CountryId) -> Vec<Call> { inbox::referrals(w, me) }
+    fn calls(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> { let mut v = inbox::referrals(w, me); v.extend(overrides::calls(w, ctx, me)); v }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { view::card(w, ctx, ask) }
 }
