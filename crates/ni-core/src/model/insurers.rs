@@ -19,7 +19,7 @@ pub struct InsurerRules {
     pub rise: f64,
     pub reach_pace: f64,
     pub handover: i32,
-    pub stocks: f64,
+    pub stocks: f64, pub build: f64,
 }
 
 pub fn insurer_rules(d: &GameData) -> &'static InsurerRules {
@@ -46,6 +46,7 @@ pub struct Insurers {
     pub costs: f64,
     pub unpaid: f64,
     pub balance: f64,
+    pub usual: f64,
 }
 impl Insurers {
     pub fn cover(&self) -> Option<[f64; 10]> { (self.ready && self.open).then(|| std::array::from_fn(|g| self.covered(g))) }

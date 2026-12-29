@@ -57,6 +57,7 @@ pub(crate) fn init(c: &mut Country, d: &GameData, p: &P, private: f64) {
     let x = &mut c.society.insurers;
     (x.state, x.holds, x.price) = (room.state, holds, price);
     x.claims = (0..10).map(|g| size[g] * (1.0 - room.state[g]) * holds[g] * room.cost[g]).sum::<f64>() / 1000.0 * (1.0 - r.pocket) * risk(r, &size, &room, &holds);
+    x.usual = x.claims / c.econ.m.gdp.max(1e-9);
 }
 
 pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
@@ -68,6 +69,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     c.society.insurers.open = open;
     let (size, money) = body::groups(c);
     if !open {
+        c.econ.x.orders.retain(|o| o.payer != acc);
         let left = c.econ.ledger.balance(acc);
         let all: f64 = size.iter().sum();
         let to: Vec<(ni_core::ledger::Acc, f64)> = c.regions.iter().flat_map(|z| z.groups.iter().map(|g| (g.acc, g.size / all.max(1e-9)))).collect();
@@ -79,6 +81,8 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     let room = room(c, p, r, &size, &money);
     let ill = { let h = &c.society.hospitals; if h.ready && h.at("load") > 0.0 { (h.load / h.at("load")).clamp(0.7, 2.0) } else { 1.0 } };
     let sick = risk(r, &size, &room, &c.society.insurers.holds) * ill;
+    let bought: f64 = c.econ.x.orders.iter().filter(|o| o.payer == acc).map(|o| o.paid).sum();
+    c.econ.x.orders.retain(|o| o.payer != acc);
     let cost = room.cost[0] * (1.0 - r.pocket) * sick;
     let had = c.econ.ledger.balance(acc);
     {
@@ -105,7 +109,9 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     let due: f64 = (0..10).map(|g| size[g] * (1.0 - room.state[g]) * holds[g] * room.cost[g]).sum::<f64>() / 1000.0 / 12.0 * (1.0 - r.pocket) * sick;
     let run = paid * r.costs;
     let able = c.econ.ledger.balance(acc);
-    let claims = due.min((able - run).max(0.0));
+    let claims = due.min(c.society.insurers.usual * c.econ.m.gdp / 12.0).min((able - run).max(0.0));
+    let order = (due - claims).min((able - run - claims).max(0.0));
+    for (good, k) in [("healthcare", 1.0 - r.build), ("construction", r.build)] { if order > 1e-12 { c.econ.x.orders.push(PaidOrder { payer: acc, good: d.good(good), weekly: order * k / 4.0, paid: 0.0 }); } }
     let people = c.population().max(1e-9);
     let mut out = 0.0;
     for (a, k) in c.regions.iter().filter_map(|z| Some((z.econ.small_acc?, z.pop.total() / people))).collect::<Vec<_>>() { out += c.econ.ledger.pay(acc, a, claims * k, Flow::Fee); c.econ.ledger.pay(acc, a, run * k, Flow::Fee); }
@@ -116,8 +122,8 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
         x.holds[g] = (x.holds[g] * (1.0 - (1.0 - able) / r.lapse) + (want[g] - x.holds[g]) / if want[g] > x.holds[g] { r.join } else { r.lapse }).clamp(0.0, 1.0);
     }
     x.state = room.state;
-    for (y, v) in [(&mut x.premiums, paid * 12.0), (&mut x.claims, out * 12.0), (&mut x.costs, run * 12.0)] { *y += (v - *y) / 3.0; }
-    x.unpaid = if due > 1e-12 { 1.0 - out / due } else { 0.0 };
+    for (y, v) in [(&mut x.premiums, paid * 12.0), (&mut x.claims, (out + bought) * 12.0), (&mut x.costs, run * 12.0)] { *y += (v - *y) / 3.0; }
+    x.unpaid = if due > 1e-12 { 1.0 - (out + order) / due } else { 0.0 };
     x.balance = left;
 }
 

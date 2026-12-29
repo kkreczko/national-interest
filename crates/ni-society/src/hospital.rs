@@ -55,27 +55,29 @@ fn minutes(r: &HospitalRules, x: &Region, level: f64, need: f64, load: f64) -> f
     (r.dispatch + go + held).min(180.0)
 }
 
-struct Demand { need: Vec<f64>, without: Vec<[f64; 9]> }
-fn demand(c: &Country, t: &Table, r: &HospitalRules, served: &[f64; 9]) -> Demand {
+struct Demand { need: Vec<f64>, without: Vec<[f64; 9]>, ages: Vec<[[f64; 9]; 2]> }
+const OLD: usize = 13;
+fn demand(c: &Country, t: &Table, r: &HospitalRules, served: &[[f64; 9]; 2]) -> Demand {
     let b = &c.society.ills.body;
-    let raise: [f64; 9] = std::array::from_fn(|q| b.risk[q].max(0.01) * c.society.death_k / (1.0 - r.effect[q] * served[q]));
+    let raise: [[f64; 9]; 2] = std::array::from_fn(|k| std::array::from_fn(|q| c.society.death_k / (1.0 - r.effect[q] * served[k][q])));
     let (size, _) = body::groups(c);
     let mind = b.mind.iter().zip(&size).map(|(a, s)| a * s).sum::<f64>() / size.iter().sum::<f64>().max(1e-9) / body::DOWN;
-    let without: Vec<[f64; 9]> = c.regions.iter().map(|x| {
-        let mut out = [0.0; 9];
-        for (a, m) in x.pop.ages.iter().zip(&b.rates) { let n: f64 = a.iter().sum(); for q in 0..9 { out[q] += n * m[q]; } }
-        std::array::from_fn(|q| out[q] * raise[q])
+    let ages: Vec<[[f64; 9]; 2]> = c.regions.iter().map(|x| {
+        let mut out = [[0.0; 9]; 2];
+        for (i, (a, m)) in x.pop.ages.iter().zip(if b.toll.len() == b.rates.len() { &b.toll } else { &b.rates }).enumerate() { let (n, k): (f64, usize) = (a.iter().sum(), (i >= OLD) as usize); for q in 0..9 { out[k][q] += n * m[q].max(1e-9) * raise[k][q]; } }
+        out
     }).collect();
+    let without: Vec<[f64; 9]> = ages.iter().map(|v| std::array::from_fn(|q| v[0][q] + v[1][q])).collect();
     let need = c.regions.iter().zip(&without).map(|(x, u)| {
         let people = x.pop.total().max(1e-9);
         let own: f64 = (0..9).map(|q| t.weight[q] * if q == 5 { if mind > 0.0 { mind } else { 1.0 } } else { (u[q] / people / t.usual[q].max(1e-12)).max(0.0).powf(r.burden) }).sum();
         own + t.weight[9] * (x.pop.births_y / people / r.reference[1]).clamp(0.0, 6.0)
     }).collect();
-    Demand { need, without }
+    Demand { need, without, ages }
 }
 
 fn covered(c: &Country) -> Option<[f64; 10]> { c.institutions.list.get("health").filter(|i| i.base > 0.0 || i.covered.iter().any(|x| *x > 0.0)).map(|i| i.covered.map(|x| x.clamp(0.0, 1.0))) }
-fn access(c: &Country, r: &HospitalRules, private: f64) -> ([f64; 10], [f64; 10], f64) {
+fn access(c: &Country, r: &HospitalRules, private: f64) -> ([f64; 10], [f64; 10], [f64; 2]) {
     let (size, money) = body::groups(c);
     let all = size.iter().sum::<f64>().max(1e-9);
     let mean = (money.iter().zip(&size).map(|(m, s)| m * s).sum::<f64>() / all).max(1e-12);
@@ -87,8 +89,9 @@ fn access(c: &Country, r: &HospitalRules, private: f64) -> ([f64; 10], [f64; 10]
         if got > 1e-9 { lean *= (private / got).min(4.0); }
     }
     let covered = covered(c).unwrap_or([r.insured; 10]);
-    let reach = (0..10).map(|g| size[g] * (1.0 - (1.0 - covered[g]) * (1.0 - pays[g]))).sum::<f64>() / all;
-    (covered, pays, reach.clamp(0.05, 1.0))
+    let old = GroupKind::Retirees.i();
+    let reach = [false, true].map(|late| { let (n, v) = (0..10).filter(|g| (*g == old) == late).fold((0.0, 0.0), |a, g| (a.0 + size[g], a.1 + size[g] * (1.0 - (1.0 - covered[g]) * (1.0 - pays[g])))); if n > 1e-12 { (v / n).clamp(0.05, 1.0) } else { 1.0 } });
+    (covered, pays, reach)
 }
 
 fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
@@ -98,7 +101,7 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
     let rich: Vec<f64> = { let mean = c.regions.iter().map(|x| x.econ.gdp_y).sum::<f64>() / people; c.regions.iter().map(|x| (x.econ.gdp_y / x.pop.total().max(1e-9) / mean.max(1e-12)).clamp(0.2, 5.0)).collect() };
     let sum = |k: f64| c.regions.iter().zip(&rich).map(|(x, y)| x.pop.total() * y.powf(k)).sum::<f64>().max(1e-9);
     let sums = [sum(r.tilt[0]), sum(r.tilt[1])];
-    let mut h = Hospitals { ready: true, drugs: 1.0, work: 1.0, pay: 1.0, hope: 1.0, strain: 0.3 * luck, served: [r.reference[0]; 9], ..Default::default() };
+    let mut h = Hospitals { ready: true, drugs: 1.0, work: 1.0, pay: 1.0, hope: 1.0, strain: 0.3 * luck, served: [r.reference[0]; 9], served_age: [[r.reference[0]; 9]; 2], ..Default::default() };
     for k in 0..2 { h.pool[k] = f[1 + k] * people; h.working[k] = h.pool[k]; h.posts[k] = h.pool[k] / (1.0 - r.vacant); h.study[k] = f[6 + k] * people; }
     h.private = (1.0 - f[4]).clamp(0.02, 0.95);
     crate::insurers::init(c, d, p, h.private);
@@ -111,20 +114,21 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
         x.ward = Ward { beds, plan: beds / n.max(1e-9), staff: h.pool.map(|v| v * staff), seat: h.pool.map(|v| v * staff / beds.max(1e-9)), harmed: x.ward.harmed, help: 1.0, toll: 1.0, load: r.stay_beds, ..Default::default() };
     }
     c.society.hospitals = h;
-    for _ in 0..6 { let w = work(c, d, t, r, level, true); let h = &mut c.society.hospitals; h.served = w.served; h.first = w.served; if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
+    for _ in 0..6 { let w = work(c, d, t, r, level, true); let h = &mut c.society.hospitals; (h.served, h.first, h.served_age, h.first_age) = (w.served, w.served, w.ages, w.ages); if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
     let w = work(c, d, t, r, level, true);
     for x in &mut c.regions { x.ward.minutes0 = x.ward.minutes; x.ward.help = 1.0; }
     let h = &mut c.society.hospitals;
-    (h.served, h.first) = (w.served, w.served);
+    (h.served, h.first, h.served_age, h.first_age) = (w.served, w.served, w.ages, w.ages);
     for (k, v) in [("wait", h.wait), ("queue", h.queue / people), ("lost", h.lost() / people), ("load", h.load), ("minutes", h.minutes)] { h.start.insert(k.into(), v); }
 }
 
-struct Work { served: [f64; 9], days: f64 }
+struct Work { served: [f64; 9], ages: [[f64; 9]; 2], days: f64 }
 fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64, fresh: bool) -> Work {
     let h = &c.society.hospitals;
-    let need = demand(c, t, r, &h.served);
+    let need = demand(c, t, r, &h.served_age);
     let (covered, pays, now_open) = access(c, r, h.private);
-    let reach = if fresh || h.open <= 0.0 { now_open } else { h.open + (now_open - h.open) / insurer_rules(d).reach_pace };
+    let reaches: [f64; 2] = if fresh || h.open <= 0.0 { now_open } else { std::array::from_fn(|k| h.reach[k] + (now_open[k] - h.reach[k]) / insurer_rules(d).reach_pace) };
+    let reach = { let (size, _) = body::groups(c); let old = size[GroupKind::Retirees.i()] / size.iter().sum::<f64>().max(1e-9); reaches[0] * (1.0 - old) + reaches[1] * old };
     let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - h.upset);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
@@ -158,7 +162,7 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
         out[i] = go;
         for (v, k) in taken.iter_mut().zip(&pull) { *v += go * k / sum; }
     }
-    let (mut served, mut dead, mut avoidable) = ([0.0; 9], [0.0; 9], [0.0; 9]);
+    let (mut served, mut dead, mut avoidable) = ([[0.0; 9]; 2], [[0.0; 9]; 2], [0.0; 9]);
     let mut each = vec![[0.0; 9]; n];
     let (mut load, mut queue, mut wait, mut flow_all, mut mins, mut all) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let drugs = h.drugs.clamp(0.0, 1.0);
@@ -193,13 +197,12 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
         let late = 1.0 - (-m / r.golden).exp();
         w.lost = 0.0;
         for q in 0..9 {
-            let v = reach * (r.urgent_part[q] * a + (1.0 - r.urgent_part[q]) * b) * (1.0 - r.drugs[q] * (1.0 - drugs)) * (1.0 - r.timed[q] * late);
-            each[i][q] = v;
+            let v = (r.urgent_part[q] * a + (1.0 - r.urgent_part[q]) * b) * (1.0 - r.drugs[q] * (1.0 - drugs)) * (1.0 - r.timed[q] * late);
             let u = need.without[i][q];
-            served[q] += v * u;
-            dead[q] += u;
-            avoidable[q] += u * r.effect[q] * (1.0 - v);
-            w.lost += u * r.effect[q] * (1.0 - v);
+            each[i][q] = (0..2).map(|k| need.ages[i][k][q] * v * reaches[k]).sum::<f64>() / u.max(1e-15);
+            for k in 0..2 { served[k][q] += v * reaches[k] * need.ages[i][k][q]; dead[k][q] += need.ages[i][k][q]; }
+            avoidable[q] += u * r.effect[q] * (1.0 - each[i][q]);
+            w.lost += u * r.effect[q] * (1.0 - each[i][q]);
         }
         load += now;
         queue += w.queue;
@@ -208,7 +211,8 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
         mins += m * people;
         all += people;
     }
-    let served: [f64; 9] = std::array::from_fn(|q| served[q] / dead[q].max(1e-12));
+    let by_age: [[f64; 9]; 2] = std::array::from_fn(|k| std::array::from_fn(|q| served[k][q] / dead[k][q].max(1e-12)));
+    let served: [f64; 9] = std::array::from_fn(|q| (served[0][q] + served[1][q]) / (dead[0][q] + dead[1][q]).max(1e-12));
     let slow = if fresh { 1.0 } else { r.smooth };
     for (x, (v, u)) in c.regions.iter_mut().zip(each.iter().zip(&need.without)) {
         let (mut a, mut b) = (0.0, 0.0);
@@ -220,7 +224,7 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
     h.avoidable = avoidable;
     h.load = load / beds.max(1e-9);
     (h.queue, h.wait, h.minutes) = (queue, wait / flow_all.max(1e-12), mins / all.max(1e-9));
-    (h.covered, h.pays, h.open) = (covered, pays, reach);
+    (h.covered, h.pays, h.open, h.reach) = (covered, pays, reach, reaches);
     let public = 1.0 - h.private;
     let (size, _) = body::groups(c);
     let total = size.iter().sum::<f64>().max(1e-9);
@@ -232,7 +236,7 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
     let care: [f64; 10] = std::array::from_fn(|g| pays[g] * r.worth(paid) + (1.0 - pays[g] * paid) * covered[g] * r.worth(common));
     let usual = mean(&care).max(1e-9);
     c.society.hospitals.care = care.map(|v| (v / usual).clamp(r.care_bound[0], r.care_bound[1]));
-    Work { served, days: days / beds.max(1e-9) }
+    Work { served, ages: by_age, days: days / beds.max(1e-9) }
 }
 
 pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core::model::climate::Climate) -> Vec<Event> {
@@ -294,7 +298,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
     }
     let w = work(c, d, t, r, level, false);
     let h = &mut c.society.hospitals;
-    for q in 0..9 { h.served[q] += (w.served[q] - h.served[q]) / r.smooth; }
+    for q in 0..9 { h.served[q] += (w.served[q] - h.served[q]) / r.smooth; for k in 0..2 { h.served_age[k][q] += (w.ages[k][q] - h.served_age[k][q]) / r.smooth; } }
     let b = &mut c.society.ills.body;
     b.medics = (working[0] / h.at("doctors").max(1e-9) * working[1] / h.at("nurses").max(1e-9)).max(0.0).sqrt() / people;
     b.trainees = (h.study[0] / people / h.at("study_0").max(1e-9)).clamp(0.0, 9.0);
@@ -377,6 +381,12 @@ pub fn care_change(c: &Country, d: &GameData) -> [f64; 9] {
     let (h, r) = (&c.society.hospitals, hospital_rules(d));
     if !h.ready { return [0.0; 9]; }
     std::array::from_fn(|q| ((1.0 - r.effect[q] * h.served[q]) / (1.0 - r.effect[q] * h.first[q])).ln())
+}
+pub fn care_tilt(c: &Country, d: &GameData) -> [[f64; 9]; 2] {
+    let (h, r) = (&c.society.hospitals, hospital_rules(d));
+    if !h.ready { return [[0.0; 9]; 2]; }
+    let mean = care_change(c, d);
+    std::array::from_fn(|k| std::array::from_fn(|q| ((1.0 - r.effect[q] * h.served_age[k][q]) / (1.0 - r.effect[q] * h.first_age[k][q])).ln() - mean[q]))
 }
 fn longer(h: &Hospitals) -> f64 { (h.wait.max(1.0) / h.at("wait").max(1.0)).ln() }
 pub fn felt(c: &Country, d: &GameData, k: usize) -> f64 {

@@ -25,7 +25,7 @@ pub fn expected(ages: &[Vec<f64>; 2], sons: f64) -> f64 {
 }
 pub fn with(ages: &[Vec<f64>; 2], more: impl Fn(usize) -> f64) -> [Vec<f64>; 2] { std::array::from_fn(|s| ages[s].iter().enumerate().map(|(a, x)| x + more(a)).collect()) }
 
-pub fn toll(b: &Burden, f: &Folk, r: &FolkRules, direct: &dyn Fn(usize, f64) -> f64, social: &Row, passed: f64) -> Toll {
+pub fn toll(b: &Burden, f: &Folk, r: &FolkRules, direct: &dyn Fn(usize, f64) -> f64, social: &Row, tilt: &[Row; 2], passed: f64) -> Toll {
     let n = crowd(f, passed);
     let mut out = Toll { ages: std::array::from_fn(|_| vec![0.0; LIFE_AGES]), bands: vec![[0.0; 9]; AGE_BANDS] };
     let mut all = [0.0; AGE_BANDS];
@@ -35,6 +35,7 @@ pub fn toll(b: &Burden, f: &Folk, r: &FolkRules, direct: &dyn Fn(usize, f64) -> 
         let found = (-(r.pace[a] - r.habits * r.fade[a]).max(0.0) * f.learnt).exp();
         let spread = (-r.spread[a] * f.taught).exp();
         let i = band(a);
+        let social: Row = std::array::from_fn(|q| social[q] + tilt[(i >= 13) as usize][q]);
         let times: [[f64; 2]; 9] = std::array::from_fn(|q| {
             let t = own[q] + social[q];
             let k = if t > 0.0 { 1.2 * (t / 1.2).tanh() - t } else { t.max(-3.0) - t };

@@ -736,6 +736,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.cur.invoice);
     cut(&mut x.va_month);
     cut(&mut x.final_use);
+    for o in &mut x.orders { o.weekly /= k; o.paid /= k; }
     x.va_year.iter_mut().for_each(|v| cut(v));
     x.final_year.iter_mut().for_each(|v| cut(v));
     for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }

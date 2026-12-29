@@ -153,6 +153,9 @@ pub struct Hospitals {
     pub care: [f64; 10],
     pub served: [f64; 9],
     pub first: [f64; 9],
+    pub reach: [f64; 2],
+    pub served_age: [[f64; 9]; 2],
+    pub first_age: [[f64; 9]; 2],
     pub avoidable: [f64; 9],
     pub drugs: f64,
     pub load: f64,
@@ -170,6 +173,7 @@ impl Hospitals {
         let mix = |x: &mut f64, y: f64| *x += (y - *x) * k;
         for (x, y) in [(&mut self.work, o.work), (&mut self.pay, o.pay), (&mut self.hope, o.hope), (&mut self.strain, o.strain), (&mut self.private, o.private), (&mut self.drugs, o.drugs), (&mut self.upset, o.upset)] { mix(x, y); }
         for (x, y) in self.served.iter_mut().chain(&mut self.first).zip(o.served.iter().chain(&o.first)) { mix(x, *y); }
+        for (x, y) in self.served_age.iter_mut().chain(&mut self.first_age).flatten().zip(o.served_age.iter().chain(&o.first_age).flatten()) { mix(x, *y); }
         for (key, x) in &mut self.start { if let Some(y) = o.start.get(key) { mix(x, *y); } }
     }
     pub fn split(&mut self, share: f64) -> Hospitals {

@@ -164,6 +164,8 @@ pub struct Macro {
     pub consumer_confidence: f64, pub business_confidence: f64, pub energy_security: f64,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct PaidOrder { pub payer: Acc, pub good: GoodId, pub weekly: f64, pub paid: f64 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Econ {
     pub ledger: Ledger,
@@ -361,6 +363,8 @@ pub struct EconX {
     pub mpc: f64, pub wealth0: f64,
     pub capex: Option<Acc>, pub capex_plan: Vec<f64>, pub gov_plan: Vec<f64>,
     pub extra_use: Vec<(u16, f64)>,
+    #[serde(default)]
+    pub orders: Vec<PaidOrder>,
     pub infeed: Vec<f64>, pub cost0: Vec<f64>, pub va_base: Vec<f64>, pub cpi_base: Vec<f64>,
     pub policy_ref_corporate: f64, pub dispatch: [f64; 4], pub fuel_ref: [f64; 2],
     pub new_loans: f64, pub energy_sub: f64, pub product_tax: f64, pub freight_fill: f64, pub real_month: f64, pub cpi_now: f64, pub real_rate0: f64,

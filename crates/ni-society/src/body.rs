@@ -210,12 +210,12 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
     }).collect()
 }
 fn habits(b: &Burden, c: usize) -> [f64; 4] { [match c { 1 | 3 => b.late[0], _ => b.now[0] }, if c == 8 || c == 1 { b.late[1] } else { b.now[1] }, b.now[2], b.late[3]] }
-fn settle(b: &Burden, f: &Folk, rules: &FolkRules, why: &[[f64; 10]], passed: f64) -> mortality::Toll {
+fn settle(b: &Burden, f: &Folk, rules: &FolkRules, why: &[[f64; 10]], tilt: &[Row; 2], passed: f64) -> mortality::Toll {
     let sizes = [b.fact("smoke"), b.fact("alcohol"), b.fact("diabetes"), b.fact("pm25")];
     let plain: Row = std::array::from_fn(|q| why[q][7] + why[q][8] + why[q][9]);
     let social: Row = std::array::from_fn(|q| why[q][4] + why[q][5]);
     let habit = |q: usize, fade: f64| habits(b, q).iter().enumerate().map(|(i, x)| shared([SMOKE, DRINK, WEIGHT, AIR][i][q] * fade, sizes[i], WORLD[i], *x).ln()).sum::<f64>();
-    mortality::toll(b, f, rules, &|q, fade| habit(q, fade) + plain[q], &social, passed)
+    mortality::toll(b, f, rules, &|q, fade| habit(q, fade) + plain[q], &social, tilt, passed)
 }
 
 pub fn suicide(b: &Burden) -> f64 {
@@ -238,6 +238,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     let people = n.iter().sum::<f64>().max(1e-9);
     let k = c.society.death_k;
     let cared_by = c.society.hospitals.care;
+    let tilt = crate::hospital::care_tilt(c, d);
     let rules = folk_rules(d);
     let passed = (now.month() - 1) as f64 / 12.0;
     let f = &mut c.society.folk;
@@ -245,7 +246,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P, now: Date, war: bool, 
     b.rates = b.mix.iter().zip(mortality::level(f, passed)).map(|(x, m)| x.map(|s| s * m)).collect();
     if !b.start.contains_key("infect") { let x = n.iter().zip(&b.rates).map(|(a, r)| a * r[4]).sum::<f64>() / people * 1000.0; b.start.insert("infect".into(), x); }
     let mut why = weigh(b, addiction, germs);
-    let toll = settle(b, f, rules, &why, passed);
+    let toll = settle(b, f, rules, &why, &tilt, passed);
     let sum = |v: &[Row], q: usize| n.iter().zip(v).map(|(a, r)| a * r[q]).sum::<f64>();
     let risk: Row = std::array::from_fn(|q| (sum(&toll.bands, q) / sum(&b.rates, q).max(1e-12)).clamp(0.02, 20.0));
     for (w, x) in why.iter_mut().zip(risk) { w[6] = x.ln() - w.iter().sum::<f64>(); }
