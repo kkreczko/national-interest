@@ -321,6 +321,8 @@
  "event.politics.succession_contested.title": "{country}: walka o następstwo",
  "event.politics.talks_failed.body": "Rozmowy nie dały koalicji (liczba miesięcy: {months}). Wyborcy pójdą do urn jeszcze raz.",
  "event.politics.talks_failed.title": "{country}: nie ma większości, będą nowe wybory",
+ "event.politics.veto_accepted.body": "{country}: parlament miał głosy, by odrzucić weto głowy państwa, ale rząd się nie upiera. Ustawa przepada.",
+ "event.politics.veto_accepted.title": "Rząd ustępuje przed wetem: {title}",
  "event.politics.veto_overridden.body": "{country}: parlament przełamuje sprzeciw głowy państwa. Za ustawą {yes} głosów.",
  "event.politics.veto_overridden.title": "Weto odrzucone: {title}",
  "funding.contributions": "obowiązkowe składki",

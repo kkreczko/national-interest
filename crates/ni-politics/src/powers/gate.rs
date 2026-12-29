@@ -48,14 +48,10 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
     let Some(s) = president::signature(w, ctx.data, c, ops, &who, &b.support, exposures, f) else { return Next::Enact { overridden: false } };
     for x in w.minds.pens.iter_mut().filter(|x| x.country == c && x.bill == id && x.ops == ops) { x.used = true; }
     if s.signs { let b = bill(w, c, id); b.path.signed = Some(true); w.country_mut(c).politics.powers.signed += 1; return Next::Enact { overridden: false }; }
-    if f.yes >= f.override_needed {
-        bill(w, c, id).path.signed = Some(false);
-        president::vetoed(w, c, exposures);
-        return Next::Enact { overridden: true };
-    }
+    let over = f.yes >= f.override_needed && !(who.government > 0.5 && haggles(w, c) && president::yields(w, ctx.data, c, &s, f));
     if !b.path.waited {
         let cost = favour(president::price(&s));
-        if who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + 8.0 && cost < DEAREST {
+        if !over && who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + 8.0 && cost < DEAREST {
             w.country_mut(c).politics.capital -= cost;
             let b = bill(w, c, id);
             b.support.push((PRESIDENT, president::price(&s) + 0.01));
@@ -70,7 +66,7 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
     }
     bill(w, c, id).path.signed = Some(false);
     president::vetoed(w, c, exposures);
-    Next::Reject { veto: true }
+    if over { Next::Enact { overridden: true } } else { Next::Reject { veto: true } }
 }
 fn b_title(a: &Args) -> String { a.get("title").and_then(|v| v.as_str()).unwrap_or_default().to_string() }
 pub fn first(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &Sponsor, f: &Forecast, exposures: &[Exposure], deals: &[(u8, f64)]) -> (Option<house::Tally>, Option<president::Signature>) {
