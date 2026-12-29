@@ -7,7 +7,6 @@
   "eager": "estimate: the gap between the spending wanted and the spending in force, as a logarithm, at which half of the attention of a government is on it",
   "step": "estimate: the largest change of defence spending in one law, as a share of what is spent",
   "least": "estimate: the smallest change of the share of GDP worth a law",
-  "notable": "estimate: growth of the share of defence in a year that makes news",
   "news": "estimate: weight with which the newspaper picks this news: the base and the part that grows with the threat"
  },
  "clash": 0.157,
@@ -17,6 +16,5 @@
  "eager": 0.15,
  "step": 0.25,
  "least": 0.0005,
- "notable": 0.05,
  "news": [30.0, 40.0]
 }

@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
-pub struct Rules { pub clash: f64, pub answer: f64, pub race: f64, pub habit: f64, pub notable: f64, pub news: [f64; 2] }
+pub struct Rules { pub clash: f64, pub answer: f64, pub race: f64, pub habit: f64, pub news: [f64; 2] }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json")) }
 
 pub fn chance(w: &World, k: &Rules, c: CountryId) -> f64 { 1.0 - w.country_ids().filter(|x| *x != c).map(|x| 1.0 - k.clash * w.diplomacy.threat(c, x)).product::<f64>() }
@@ -31,17 +31,27 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         g.want = g.usual * push;
         g.foe = w.country_ids().filter(|x| x != c && w.diplomacy.threat(*c, *x) > 0.0).max_by(|a, b| w.diplomacy.threat(*c, *a).total_cmp(&w.diplomacy.threat(*c, *b)).then(b.cmp(a)));
         if w.date.month() == 1 {
-            if let Some(f) = g.foe.filter(|_| share > g.share * (1.0 + k.notable) && danger > g.before) { told.push((*c, f, g.share, share)); }
+            let planned = w.country(*c).forces.plan.as_ref().is_some_and(|p| p.until > w.date);
+            if planned { g.climb = None; } else if let Some(x) = &g.climb {
+                if printed(share) <= printed(g.share) && printed(g.want) <= printed(share) || printed(share) < printed(g.share) {
+                    told.push(("armed", *c, x.foe, x.from, share, w.date.months_since(x.since) / 12 + 1));
+                    g.climb = None;
+                }
+            } else if let Some(f) = g.foe.filter(|_| printed(share) > printed(g.share) && danger > g.before) {
+                told.push(("arming", *c, f, g.share, share, 1));
+                g.climb = Some(Climb { since: w.date, from: g.share, foe: f });
+            }
             g.share = share;
             g.before = danger;
         }
         g
     }).collect();
     w.diplomacy.guards = now;
-    for (c, f, old, new) in told {
+    for (what, c, f, old, new, years) in told {
         let cause = w.cause(Some(c), "cause.arming", args! {"country" => cref(c), "foe" => cref(f)}, false);
         let weight = k.news[0] + k.news[1] * w.diplomacy.threat(f, c).max(w.diplomacy.threat(c, f));
-        w.emit(Event::new("arming", weight).country(c).country(f).cause(cause).args(args! {"country" => cref(c), "foe" => cref(f), "old" => (old * 1000.0).round() / 10.0, "new" => (new * 1000.0).round() / 10.0}));
+        w.emit(Event::new(what, weight).country(c).country(f).cause(cause).args(args! {"country" => cref(c), "foe" => cref(f), "old" => printed(old), "new" => printed(new), "years" => years}));
     }
 }
+fn printed(share: f64) -> f64 { (share * 1000.0).round() / 10.0 }
 fn cref(c: CountryId) -> EntityRef { EntityRef::Country(c) }
