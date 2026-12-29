@@ -29,7 +29,7 @@ const DOMAINS := [
 	]},
 	{"id": "record", "sign": "paper", "areas": [
 		{"id": "press", "of": "press", "tabs": []},
-		{"id": "chronicle", "of": "chronicle", "tabs": ["events", "history", "record"]},
+		{"id": "chronicle", "of": "chronicle", "tabs": ["events", "history", "beside", "record"]},
 		{"id": "interest", "of": "interest", "tabs": ["fortune", "private_offers", "private_deals", "exposure", "purchases"]},
 	]},
 ]

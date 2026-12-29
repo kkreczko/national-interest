@@ -615,5 +615,17 @@
   "shell.place.moves_about": "Im dłuższy pasek, tym lepiej ruch służy celom powyżej. Musi być jeszcze wykonalny i mieścić się w środkach.",
   "shell.place.move_about": "Co ruch daje każdemu z celów, pomnożone przez wagę tego celu. Suma to liczba, którą rząd porównuje.",
   "shell.place.log": "Co już postanowił",
-  "shell.place.log_none": "Nie zapisano jeszcze żadnej decyzji."
+  "shell.place.log_none": "Nie zapisano jeszcze żadnej decyzji.",
+  "tab.beside": "Na tle innych",
+  "shell.beside.neighbours": "Nasi sąsiedzi",
+  "shell.beside.largest": "Największe gospodarki",
+  "shell.beside.nobody": "Nie ma tu z kim się porównać.",
+  "shell.beside.about.gdp_real": "O ile zmienił się realny PKB od: {date}.",
+  "shell.beside.about.growth": "Wzrost z ostatnich dwunastu miesięcy, wtedy i teraz. Linia, która przecina naszą, zamieniła się z nami miejscem.",
+  "shell.beside.about.inflation": "Inflacja wtedy i teraz. Linia, która przecina naszą, zamieniła się z nami miejscem.",
+  "shell.beside.about.unemployment": "Bezrobocie wtedy i teraz. Linia, która przecina naszą, zamieniła się z nami miejscem.",
+  "shell.beside.about.debt": "Dług publiczny jako część PKB, wtedy i teraz.",
+  "shell.beside.course": "Miesiąc po miesiącu",
+  "shell.beside.course_about": "Wszystkie wykresy mają jedną skalę. Szara linia w tle to {us}.",
+  "shell.beside.card": "Zmiana tego, co kraj wytwarza, w cenach stałych, od pierwszego miesiąca gry."
 }
