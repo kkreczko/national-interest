@@ -90,10 +90,10 @@ impl Q<'_> {
     }
 
     fn debt_window(&self) -> Value {
-        let o = &self.c().econ.x.owing;
-        let (start, m) = o.window();
+        let e = &self.c().econ;
+        let (months, start, m) = e.x.owing.window(e.m.debt, e.ledger.balance(e.gov));
         json!({
-            "months": o.past.len(), "since": self.w.date.0 - o.past.len() as i32, "start": start,
+            "months": months, "since": self.w.date.0 - months as i32, "start": start,
             "deficit": m.deficit, "cash": m.cash, "currency": m.currency, "assets": m.assets, "assumed": m.assumed, "relief": m.relief, "rest": m.rest,
         })
     }

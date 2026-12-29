@@ -262,10 +262,12 @@ impl DebtBook {
         self.debt = debt;
         self.cash = cash;
     }
-    pub fn window(&self) -> (f64, Moves) {
-        let mut sum = Moves::default();
+    pub fn window(&self, debt: f64, cash: f64) -> (usize, f64, Moves) {
+        if !self.known { return (0, debt, Moves::default()); }
+        let mut sum = Moves { debt: debt - self.debt, cash: cash - self.cash, ..self.run };
+        sum.deficit = sum.debt - sum.cash - sum.currency - sum.assets - sum.assumed + sum.relief;
         for mut m in self.past.iter().copied() { for (s, v) in sum.cells().into_iter().zip(m.cells()) { *s += *v; } }
-        (self.debt - sum.debt, sum)
+        (self.past.len(), debt - sum.debt, sum)
     }
     pub fn close(&mut self, debt: f64, cash: f64, deficit: f64) {
         if self.known {
