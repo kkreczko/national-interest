@@ -42,9 +42,13 @@ class Line extends Button:
 		var wide := Look.ui_bold.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x if value != "" else 0.0
 		draw_string(Look.ui_bold, Vector2(end - wide, base + 1.0), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Look.TEXT)
 		var top := base - 8.0 if under != "" else base
-		draw_string(Look.ui_bold if on or heading else Look.ui_medium, Vector2(20, top), words, HORIZONTAL_ALIGNMENT_LEFT, end - wide - 26.0, 18 if heading else 15, Look.TEXT)
+		var face: Font = Look.ui_bold if on or heading else Look.ui_medium
+		var px := 18 if heading else 15
+		while px > 13 and face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > end - wide - 26.0:
+			px -= 1
+		Drawn.put(self, face, Vector2(20, top), words, HORIZONTAL_ALIGNMENT_LEFT, end - wide - 26.0, px, Look.TEXT)
 		if under != "":
-			draw_string(Look.ui, Vector2(20, top + 16.0), under, HORIZONTAL_ALIGNMENT_LEFT, end - wide - 26.0, 13, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(20, top + 16.0), under, HORIZONTAL_ALIGNMENT_LEFT, end - wide - 26.0, 13, Look.TEXT_DIM)
 		if opens:
 			Sign.put(self, "onward", Vector2(end - 11.0, size.y * 0.5 - 6.0), 12.0, Look.TEXT_DIM if on or is_hovered() else Look.RULE)
 		if way != 0:

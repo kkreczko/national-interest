@@ -36,7 +36,7 @@ func _draw() -> void:
 		if words.is_valid():
 			var how := HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT if i == ticks else HORIZONTAL_ALIGNMENT_CENTER
 			var from := 0.0 if i == 0 else at - 80.0 if i == ticks else at - 40.0
-			draw_string(Look.ui, Vector2(from, tall + FOOT), words.call(top * i / ticks), how, 80, 13, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(from, tall + FOOT), words.call(top * i / ticks), how, 80, 13, Look.TEXT_DIM)
 	for m: Variant in marks:
 		var at := roundf(size.x * clampf(float(m) / top, 0.0, 1.0))
 		draw_rect(Rect2(at - 1.5, -4, 3, tall + 8), Look.TEXT)

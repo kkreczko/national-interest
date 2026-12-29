@@ -61,5 +61,5 @@ func _draw() -> void:
 			draw_string(Look.ui_bold, Vector2(p[1], y + 18.0), str(p[0].words), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, p[0].tone)
 	draw_rect(Rect2(0, base, size.x, 2), Look.RULE)
 	draw_rect(Rect2(roundf(size.x * 0.5) - 1.0, base, 2, 6), Look.TEXT)
-	draw_string(Look.ui, Vector2(0, size.y - 3.0), low, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5, 13, Look.TEXT_DIM)
-	draw_string(Look.ui, Vector2(size.x * 0.5, size.y - 3.0), high, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5, 13, Look.TEXT_DIM)
+	Drawn.put(self, Look.ui, Vector2(0, size.y - 3.0), low, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5, 13, Look.TEXT_DIM)
+	Drawn.put(self, Look.ui, Vector2(size.x * 0.5, size.y - 3.0), high, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5, 13, Look.TEXT_DIM)

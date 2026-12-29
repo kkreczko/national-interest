@@ -67,7 +67,7 @@ func _draw() -> void:
 		var half := k == mini(int(median / 10.0), BANDS - 1)
 		if half:
 			draw_rect(Rect2(roundf(mid - LABEL * 0.5) + 3.0, y + tall * 0.5 - 12.0, LABEL - 6.0, 24), Look.TEXT)
-		draw_string(Look.ui_bold, Vector2(mid - LABEL * 0.5, y + tall * 0.5 + 5.5), words, HORIZONTAL_ALIGNMENT_CENTER, LABEL, 15, Look.OVER if half else Look.TEXT)
+		Drawn.put(self, Look.ui_bold, Vector2(mid - LABEL * 0.5, y + tall * 0.5 + 5.5), words, HORIZONTAL_ALIGNMENT_CENTER, LABEL, 15, Look.OVER if half else Look.TEXT)
 		for s in 2:
 			var b := _band(k, s)
 			var many: float = (b[0] + b[1] + b[2]) / unit

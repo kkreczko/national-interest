@@ -331,3 +331,9 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - A treaty names six states and unfolds the rest. The states met in the fewest treaties come first, because they tell apart agreements that share all other members.
 - Organisations have five views. A vote is a bar with a mark where it passes, and the states behind it are grouped by how they voted. What the Council can do in a matter is listed with the votes each step would get.
 - Figures of intelligence that the server has no card for (what a service is for, how much is known of a state, who believes a story) carry a card made in the client under `own.intel.*`.
+
+### Look `d`: trials that see what a player sees
+
+- `NI_ONLY='budget/revenue/press=Interest on the debt'` presses the text with a real mouse event, after scrolling to it, and leaves the pointer there. `click` only emits the signal of a button, so it neither tests a control that listens to the mouse nor shows what lights up under it.
+- Text drawn by hand goes through `Drawn.put`, which notes the words that do not fit, and `dev/screen` reads those notes. `dev/screen` also reports a wrapped label that shows fewer lines than it has: a label with `clip_text` in a row can shrink to no height at all.
+- `dev/screen` looks at the contents and the rail beside every page, because the open entry is set in bold and is wider than the others.

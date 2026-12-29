@@ -89,6 +89,7 @@ func _turn(name: String) -> void:
 		_open.erase(name)
 	else:
 		_open[name] = true
+	Cards.hush()
 	_arrange.call_deferred()
 
 func _label(x: Dictionary, s: int) -> Control:
