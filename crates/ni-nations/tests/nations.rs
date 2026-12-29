@@ -225,7 +225,7 @@ fn a_called_bluff_costs_belief_and_is_not_repeated_region_by_region() {
 
 
 #[test]
-fn the_odds_a_sender_sees_agree_with_the_advice_in_the_inbox_and_silence_is_a_refusal() {
+fn a_sender_who_knows_the_other_side_fully_sees_the_odds_the_inbox_shows_and_silence_is_a_refusal() {
     let mut seen = [0usize; 4];
     for seat in ["TWN", "POL", "IRN", "EGY", "VNM"] {
         let mut e = engine(9);
@@ -233,6 +233,7 @@ fn the_odds_a_sender_sees_agree_with_the_advice_in_the_inbox_and_silence_is_a_re
         months(&mut e, 2);
         e.world.country_mut(me).controller = Controller::Player { player: 1 };
         let actors: Vec<CountryId> = e.world.country_ids().filter(|c| *c != me).collect();
+        for a in &actors { e.world.country_mut(*a).services.intel[me.i()] = 1.0; }
         let mut cases: Vec<Command> = actors.iter().flat_map(|a| ["trade", "non_aggression", "defense_pact"].map(|k| Command::new(*a, Source::Algorithm, "nations.treaty", json!({"country": seat, "kind": k})))).collect();
         cases.extend(actors.iter().map(|a| Command::new(*a, Source::Algorithm, "nations.demand", json!({"country": seat, "demand": "tribute", "means": "war", "months": 3}))));
         for c in cases {

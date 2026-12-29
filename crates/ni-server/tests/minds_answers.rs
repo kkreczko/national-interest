@@ -169,7 +169,7 @@ fn press(e: &mut Engine) -> [(CountryId, u32); 2] {
     let me = find(SENDER);
     let (w, d) = (&e.world, &e.data);
     let field = Field::new(w, d);
-    let v: Vec<(f64, CountryId)> = w.countries.iter().filter(|c| by_model(w, c.id)).map(|c| (would_comply(w, d, &field, &Threat { id: 0, from: me, to: c.id, demand: "open_market".into(), action: "sanctions".into(), params: json!({}), made: w.date, deadline: w.date.plus(4), nuclear: false, believed: 0.0, resolved: false, why: vec![], defied: false }), c.id)).collect();
+    let v: Vec<(f64, CountryId)> = w.countries.iter().filter(|c| by_model(w, c.id)).map(|c| (would_comply(w, d, &field, &Threat { id: 0, from: me, to: c.id, demand: "open_market".into(), action: "sanctions".into(), params: json!({}), made: w.date, deadline: w.date.plus(4), nuclear: false, believed: 0.0, resolved: false, shown: 0.0, raised: false, why: vec![], defied: false }), c.id)).collect();
     let soft = v.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
     let hard = v.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
     println!("softest {} {:.3}, hardest {} {:.3}", w.country(soft.1).iso3, soft.0, w.country(hard.1).iso3, hard.0);
@@ -251,7 +251,7 @@ fn a_leader_is_asked_only_about_a_demand_that_can_still_be_met() {
     let me = find("POL");
     let to = e.world.countries.iter().find(|c| by_model(&e.world, c.id) && ni_nations::power::embargoed(&e.world, c.id, me) == 0).unwrap().id;
     let (made, deadline) = (e.world.date, e.world.date.plus(4));
-    let ask = |id: u32, demand: &str| Threat { id, from: me, to, demand: demand.into(), action: "sanctions".into(), params: json!({}), made, deadline, nuclear: false, believed: 0.0, resolved: false, why: vec![], defied: false };
+    let ask = |id: u32, demand: &str| Threat { id, from: me, to, demand: demand.into(), action: "sanctions".into(), params: json!({}), made, deadline, nuclear: false, believed: 0.0, resolved: false, shown: 0.0, raised: false, why: vec![], defied: false };
     e.world.diplomacy.threats.extend([ask(900_001, "lift_sanctions"), ask(900_002, "open_market")]);
     assert_eq!(e.world.diplomacy.threats.iter().rev().take(2).map(|t| grantable(&e.world, t)).collect::<Vec<_>>(), [true, false]);
     let f = Post { start: "threat.", yes: Some(false), asked: Default::default() };

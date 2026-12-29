@@ -82,12 +82,6 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let who = args! {"country" => cref(foe)};
         let iso = &w.country(foe).iso3;
         if q.year > rule.mind.calm_from[0] || q.strain > rule.mind.calm_from[1] && hawk < rule.mind.calm_from[2] { add("conflict.calm", json!({"country": iso, "_turn": when}), "calm", who.clone(), &[("security", rule.mind.calm[0] + rule.mind.calm[1] * (1.0 + q.year).log10()), ("prestige", rule.mind.calm[2] * hawk), ("growth", rule.mind.calm[3] * ni_nations::trade_share(w, me, foe))]); }
-        if let Some(b) = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| q.by == me && !ni_nations::demands::asked(w, ctx.data, me, foe) && m.alive() && m.backing.iter().any(|b| b.country == foe && !b.state)) {
-            let t = (b.toll() / rule.mind.demand_toll).min(1.0);
-            let ratio = c.military.strength() * near_or_far(w, &near, me, foe) / ni_nations::known_strength(w, ctx.data, me, foe).max(1e-6);
-            let means = if ratio > rule.mind.demand_war[0] && hawk > rule.mind.demand_war[1] && ni_military::nuclear::fear(w, me, foe) < rule.mind.demand_war[2] { "war" } else { "sanctions" };
-            add("nations.demand", json!({"country": iso, "demand": "stop_support", "means": means, "months": rule.mind.demand_months, "third": w.country(me).iso3}), "stop_support", who.clone(), &[("security", rule.mind.demand[0] + rule.mind.demand[1] * t), ("prestige", rule.mind.demand[2])]);
-        }
         let Some(m) = border::motive(rule, w, ctx.data, &near, me, foe, q) else { continue };
         if m.worth < rule.mind.war_from[0] || m.win < rule.mind.war_from[1] { continue; }
         let mut p = json!({"country": iso, "goal": m.goal});
