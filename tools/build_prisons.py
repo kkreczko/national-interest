@@ -7,25 +7,16 @@ STARTS = [2000, 2008, 2014, 2022, 2027]
 MIX = ["violent", "property", "drugs", "other"]
 FIELDS = ["rate", "remand", "crowd", *MIX, "months", "staff", "backlog", "judges", "women", "young", "foreign", "short", "work"]
 KNOWN = json.loads((ROOT / "data/society/prison_records.json").read_text())
-CODES = {"EL": "GRC", "AT": "AUT", "BE": "BEL", "BG": "BGR", "CY": "CYP", "CZ": "CZE", "DE": "DEU", "DK": "DNK", "EE": "EST", "ES": "ESP", "FI": "FIN", "FR": "FRA", "HR": "HRV", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LT": "LTU", "LU": "LUX", "LV": "LVA", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU", "SE": "SWE", "SI": "SVN", "SK": "SVK", "NO": "NOR", "CH": "CHE", "IS": "ISL", "LI": "LIE", "ME": "MNE", "MK": "MKD", "AL": "ALB", "RS": "SRB", "TR": "TUR"}
+CODES = {"EL": "GRC", "AT": "AUT", "BE": "BEL", "BG": "BGR", "CY": "CYP", "CZ": "CZE", "DE": "DEU", "DK": "DNK", "EE": "EST", "ES": "ESP", "FI": "FIN", "FR": "FRA", "HR": "HRV", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LT": "LTU", "LU": "LUX", "LV": "LVA", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU", "SE": "SWE", "SI": "SVN", "SK": "SVK", "NO": "NOR", "CH": "CHE", "IS": "ISL", "LI": "LIE", "ME": "MNE", "MK": "MKD", "AL": "ALB", "RS": "SRB", "TR": "TUR", "BA": "BIH", "UKC-L": "GBR", "UKM": "GBR", "UKN": "GBR"}
+PARTS = {"UKC-L", "UKM", "UKN"}
 CONTINENTS = {"Europe": "Europe", "North America": "America", "South America": "America"}
 SKEW = {"rate", "crowd", "months", "staff", "backlog", "judges", "women", "foreign"}
 LEAST = {"remand": 0.02, "crowd": 0.1, "months": 1.5, "staff": 0.02, "backlog": 0.1, "judges": 0.3}
 MOST = {"remand": 0.95, "crowd": 5.0, "months": 60.0, "staff": 2.5, "backlog": 60.0, "judges": 80.0}
 
 
-def owid(name, column):
-    out = collections.defaultdict(dict)
-    with open(RAW / f"owid_{name}.csv", newline="") as f:
-        rows = csv.reader(f)
-        next(rows)
-        for r in rows:
-            if r[1] and r[column] != "": out[r[1]][int(r[2])] = float(r[column])
-    return out
-
-
 def eurostat(name, **want):
-    out = collections.defaultdict(dict)
+    out, parts = collections.defaultdict(dict), collections.defaultdict(dict)
     lines = (RAW / f"{name}.tsv").read_text().split("\n")
     head = lines[0].split("\t")
     dims = head[0].split("\\")[0].split(",")
@@ -36,7 +27,10 @@ def eurostat(name, **want):
         if len(cells) < 2 or any(key[k] != v for k, v in want.items()) or key["geo"] not in CODES: continue
         for y, x in zip(years, cells[1:]):
             m = re.match(r"\s*(-?[\d.]+)", x)
-            if m: out[CODES[key["geo"]]][y] = float(m[1])
+            if m and key["geo"] in PARTS: parts[y][key["geo"]] = float(m[1])
+            elif m: out[CODES[key["geo"]]][y] = float(m[1])
+    for y, s in parts.items():
+        if want.get("unit") == "NR" and len(s) == len(PARTS): out["GBR"][y] = sum(s.values())
     return out
 
 
@@ -105,11 +99,12 @@ def france():
 
 def argentina():
     rules = [("estupefacientes", 2), ("robo", 0), ("hurto", 1), ("propiedad", 1), ("fe p", 1), ("culpos", 3), ("homicidio", 0), ("lesiones", 0), ("viol", 0), ("sexual", 0), ("personas", 0), ("libertad", 0), ("amenaza", 0), ("secuestro", 0)]
-    mix, seen, young, women, foreign, work, short, held = collections.defaultdict(lambda: [0.0] * 4), *(collections.Counter() for _ in range(7))
+    mix, seen, young, women, foreign, work, short, held, untried = collections.defaultdict(lambda: [0.0] * 4), *(collections.Counter() for _ in range(8))
     with zipfile.ZipFile(RAW / "ar/uni.zip") as z:
         for r in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8-sig")):
             y, what = int(r["censo_anio"]), r["delito1_descripcion"].lower()
             seen[y] += 1
+            untried[y] += r["situacion_legal_id"] in ("2", "2.0")
             if what: mix[y][next((g for k, g in rules if k in what), 3)] += 1
             try: young[y] += 0 < float(r["edad"]) < 25
             except ValueError: pass
@@ -122,7 +117,7 @@ def argentina():
                 held[y] += 1
                 short[y] += term <= 12
     part = lambda a, b: {y: a[y] / b[y] for y in seen if b[y]}
-    return dict(mix), part(young, seen), part(women, seen), part(foreign, seen), part(work, seen), part(short, held)
+    return dict(mix), part(young, seen), part(women, seen), part(foreign, seen), part(work, seen), part(short, held), dict(seen), part(untried, seen)
 
 
 def england():
@@ -149,6 +144,17 @@ def states(year):
     return {k: v["ind"] for k, v in json.loads((ROOT / f"data/scenarios/{year}/countries.json").read_text()).items() if v}, place
 
 
+def people():
+    known = [states(y)[0] for y in STARTS]
+    def at(iso, year):
+        s = [(y, land[iso]["population"]) for y, land in zip(STARTS, known) if iso in land]
+        if not s: return None
+        if year <= s[0][0] or len(s) == 1: return s[0][1]
+        (a, p), (b, q) = next(((l, r) for l, r in zip(s, s[1:]) if year <= r[0]), s[-2:])
+        return p + (q - p) * (min(year, b) - a) / (b - a)
+    return at
+
+
 def guess(iso, known, land, place, skew):
     x = math.log(land[iso]["gdp_pc_ppp"])
     total = heavy = 0.0
@@ -173,29 +179,33 @@ def main():
     series = {k: collections.defaultdict(dict) for k in FIELDS}
     def add(field, source):
         for iso, s in source.items(): series[field][iso] = {**series[field].get(iso, {}), **s}
-    add("rate", owid("prison-population-rate", 3))
-    old = owid("share-of-prisoners-that-are-pre-trial-detainees", 3)
-    for iso, s in owid("unsentenced-detainees-as-proportion-of-prison-population", 3).items(): old[iso] = {**old.get(iso, {}), **s}
-    add("remand", {iso: {y: x / 100 for y, x in s.items()} for iso, s in old.items()})
-    add("crowd", {iso: {y: x / 100 for y, x in s.items()} for iso, s in owid("prison-capacity", 3).items()})
-    small = {iso for iso, s in held.items() if max(s.values()) < 300}
+    heads = people()
+    def rates(source): add("rate", {iso: {y: 1e5 * n / heads(iso, y) for y, n in s.items()} for iso, s in source.items() if heads(iso, 2027)})
+    rates(eurostat("crim_pris_pop", unit="NR"))
+    rates({iso: s for iso, s in held.items() if iso == "GBR"})
+    tiny, small = {iso for iso, s in places.items() if max(s.values()) < 50}, {iso for iso, s in held.items() if max(s.values()) < 300}
+    for iso in tiny: held.pop(iso), places.pop(iso, None)
     keep = lambda s: {iso: v for iso, v in s.items() if iso not in small}
-    rate = keep(eurostat("crim_pris_cap", indic_cr="PRIS_ACT_CAP", unit="P_HTHAB"))
-    for iso in rate: series["rate"][iso] = {y: x for y, x in series["rate"].get(iso, {}).items() if y < min(rate[iso])}
-    add("rate", rate)
-    add("crowd", keep(ratio(held, places)))
-    add("remand", keep(ratio(eurostat("crim_pris_tri", leg_stat="TRI_PRE", unit="NR"), held)))
+    add("rate", {iso: s for iso, s in eurostat("crim_pris_cap", indic_cr="PRIS_ACT_CAP", unit="P_HTHAB").items() if iso not in tiny})
+    for iso in tiny: series["rate"].pop(iso, None)
+    rates({iso: s for iso, s in held.items() if iso == "BIH"})
+    years = lambda name: {iso: {int(y): v for y, v in s["years"].items()} for iso, s in KNOWN[name].items() if iso != "source"}
+    rates(years("held"))
+    add("crowd", ratio(held, places))
+    add("remand", ratio(eurostat("crim_pris_tri", leg_stat="TRI_PRE", unit="NR"), held))
     add("women", keep(ratio(eurostat("crim_pris_age", age="TOTAL", sex="F", unit="NR"), eurostat("crim_pris_age", age="TOTAL", sex="T", unit="NR"))))
     add("foreign", keep(ratio(eurostat("crim_pris_ctz", citizen="FOR", unit="NR"), held)))
     add("staff", keep(ratio(eurostat("crim_just_job", isco08="PRISA", sex="T", unit="NR"), held)))
     add("judges", eurostat("crim_just_job", isco08="OC2612A", sex="T", unit="P_HTHAB"))
     for name in ("crim_crt_case", "crim_crt_case22"): add("backlog", ratio(eurostat(name, leg_case="CRIM", leg_stat="CRT_PEN", unit="NR"), eurostat(name, leg_case="CRIM", leg_stat="CRT_RESL", unit="NR"), 12.0))
+    for field in ("remand", "crowd"): add(field, years(field))
     mixes, months = {}, {}
     mixes["NOR"], months["NOR"], young = norway()
     series["young"]["NOR"] = young
     mixes["NLD"], series["short"]["NLD"] = netherlands()
     mixes["FRA"], months["FRA"] = france()
-    mixes["ARG"], series["young"]["ARG"], series["women"]["ARG"], series["foreign"]["ARG"], series["work"]["ARG"], series["short"]["ARG"] = argentina()
+    mixes["ARG"], series["young"]["ARG"], series["women"]["ARG"], series["foreign"]["ARG"], series["work"]["ARG"], series["short"]["ARG"], inside, series["remand"]["ARG"] = argentina()
+    rates({"ARG": inside})
     mixes["GBR"] = england()
     for iso, s in KNOWN["offences"].items():
         if iso != "source": mixes[iso] = {int(y): v for y, v in s["years"].items()}
