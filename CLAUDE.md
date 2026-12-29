@@ -14,5 +14,6 @@ Turn-based grand strategy about running a state. Rust simulation server (`crates
 
 - No comments in code at all (`//`, `///`, `#`, docstrings). Explanations go to `docs/`. Check with `python3 tools/strip_comments.py --check crates client tools`.
 - Build and test only through `tools/build.sh <cargo args>`, never bare `cargo`.
+- Nothing without a cause. The game is a simulation, not a balanced game of coefficients and dice: every number and rule has a source, a fit to a named record, physics, or a mechanism it follows from. A number that is a choice lives in data with a mark (`docs/DATA.md`, "Marks of numbers"), never as a literal in code; one without a cause is marked `estimate` and is a debt to be paid. Realism goes before balance. A random draw never stands in for a mechanism. See `docs/PLAN.md`, "Nothing without a cause".
 - Read `docs/AGENTS.md` before changing a module, and `docs/PLAN.md` for the work queue.
 - When resuming the work on a machine or in a session that has not seen it before, read `docs/HANDOVER.md` first: it holds the owner's standing rules, the state of every open branch and the order of the queue.

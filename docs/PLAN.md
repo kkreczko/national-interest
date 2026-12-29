@@ -1058,3 +1058,28 @@ Two changes were made to `opening.rs` by hand while integrating, and both are cl
 Withdrawn or cautioned: the claim about budgets in an arms race is withdrawn; the labour results rest on seeds where seed 2 fails and are not to be quoted; most figures of this day come from one seed and none is a claim by the bar.
 
 Not done in this batch and still owed: the README sentence on choosing the night print look, cards for the chronicle's events and charts tabs, the fingerprints with models off on the final tip.
+
+## Nothing without a cause, and code that can be read (asked for on 29.12.2026)
+
+The owner read the theft of technology (`crates/ni-tech/src/theft.rs`) and found eight numbers with no origin: how much of a stolen lead an uneducated state can absorb (0.3 to 1.0), how much a lead in cyber defence protects (up to 35% over 15 years), the curve of the gain (0.6 times the gap to the power 0.6), its caps (half the gap, 2.5 years) and the progress of a stolen project (0.25). The shape is sensible; the numbers were written because they looked right. He has said this several times and it is the philosophy of the game.
+
+**The principle, which every later piece of work is held to.**
+
+1. Nothing is pulled out of thin air. Every number and every rule has a cause: it was read at a source, fitted to a named record, follows from physics, or follows from a mechanism the game simulates. One line naming the source or the reasoning is enough; an epic proof is not asked for.
+2. A number without a cause is not forbidden, it is a debt: it lives in data marked `estimate`, it is counted by `python3 tools/census.py`, and the count is meant to fall. An estimate that moves the outcome is the first to be sourced or fitted.
+3. Realism goes before balance. Nothing is adjusted so that states are evenly matched, so that a game stays close or so that a mechanic "feels" right. If the record is lopsided, the game is lopsided.
+4. Where the truth cannot be known, the game still allows the full simulation: the mechanism exists and its inputs are data that a scenario or the player can change, instead of an outcome written in.
+5. Dice are for variation that is real, with a distribution that has a source, and they are seeded so that a game repeats. A random draw never stands in for a mechanism that could be simulated, and a probability written by hand is an estimate like any other.
+6. Behaviour comes out of simulated causes (stocks, prices, people, capacities, time), not out of a multiplier applied to an outcome.
+
+**Where the code stands against it (counted on 29.12.2026 on 99e6030a).** About 19,800 decimal literals other than the trivial ones stand in the code: economy 3,612, politics 3,464, people 2,835, society 2,631, nations 1,820, military 1,560, climate 903, conflict 818, core 695, technology 502, market 414. Random draws: people 309, politics 110, society 99, conflict 86, economy 64, military 55. The densest files: `ni-people/src/make.rs` (480 in 490 lines), `ni-society/src/body.rs` (470 in 345), `ni-society/src/plague.rs` (423), `ni-economy/src/act.rs` (404), `ni-economy/src/state.rs` (364). Work begun since 27.12.2026 keeps its numbers in marked data (about 6,900 marked numbers, 1,420 of them estimates); the move of the old code, planned crate by crate, had not started.
+
+**The order of work.**
+
+1. `ni-tech` is the pattern (branch `techreg`, begun on 29.12.2026): an inventory of every choice, the move into `data/tech/rules.json` with honest marks and an identical fingerprint of the world before and after, then on paper what the record says about theft, the odds and setbacks of projects and cost overruns, and a list of every random draw with what it stands for. No value changes without a source or a recorded fit.
+2. Then one crate at a time, in this order: economy, people, politics, society, nations, military, the rest. Each pass has the same four steps. This goes before new systems.
+3. After each move, the screening of the plan above ("Which estimates matter"): the estimates that move a yardstick are sourced or fitted first; the inert ones are marked as inert.
+4. A hand-over that adds a literal choice to code, or changes a value because a result looked wrong, is sent back.
+
+**Code that can be read (for later, after the numbers; asked for on the same day).** Many files are hard to read: lines of several hundred characters, functions of several hundred lines, names of one letter, tuples in place of named fields. The project has no comments by rule, so names and structure have to carry the meaning. To be done crate by crate, in the same pass order as the numbers and after them: functions cut by what they do, names that say what a value is, structs in place of tuples, a line length and a formatter decided by the owner, dead code removed. A refactoring commit changes no behaviour and proves it with an identical fingerprint; it never rides along with a change of a rule or a value.
+
