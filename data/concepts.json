@@ -6001,6 +6001,21 @@
    "-ammunition"
   ]
  },
+ "soldier_pay": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "military",
+  "tab": "forces",
+  "secret": true,
+  "affects": [
+   "+force.morale",
+   "+soldiers"
+  ],
+  "levers": [
+   "policy:spend_military"
+  ]
+ },
  "army_fuel": {
   "kind": "metric",
   "unit": "percent0",

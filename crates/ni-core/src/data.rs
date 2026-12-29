@@ -96,6 +96,15 @@ fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Result<T, String> {
     let s = fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
     serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }
+fn scale(v: &mut Value, path: &[&str], k: f64) {
+    let Some((head, rest)) = path.split_first() else { if let Some(x) = v.as_f64() { *v = Value::from(x * k); } return };
+    match v {
+        Value::Object(o) if *head == "*" => o.values_mut().for_each(|x| scale(x, rest, k)),
+        Value::Array(a) if *head == "*" => a.iter_mut().for_each(|x| scale(x, rest, k)),
+        Value::Object(o) => if let Some(x) = o.get_mut(*head) { scale(x, rest, k) },
+        _ => {}
+    }
+}
 fn overlay(base: &mut Value, over: Value) {
     let (Some(b), Value::Object(o)) = (base.as_object_mut(), over) else { return };
     for (k, v) in o { if v.is_null() { b.remove(&k); } else { b.insert(k, v); } }
@@ -198,7 +207,19 @@ impl GameData {
         match (get(self.root.join(rel)), get(scenario(&self.root, self.start, rel))) {
             (Some(mut base), Some(over)) => { overlay(&mut base, over); Some(base) }
             (base, over) => over.or(base),
+        }.map(|v| self.dated(v))
+    }
+    fn dated(&self, mut v: Value) -> Value {
+        let Some(list) = v.get("dollars").and_then(Value::as_object).cloned() else { return v };
+        for (year, paths) in list {
+            let k = self.dollars(self.start) / self.dollars(year.parse().unwrap_or(self.start));
+            for p in paths.as_array().into_iter().flatten().filter_map(Value::as_str) { scale(&mut v, &p.split('.').collect::<Vec<_>>(), k); }
         }
+        v
+    }
+    pub fn dollars(&self, year: i32) -> f64 {
+        let index = self.table(|d| d.extra("economy/dollars.json").and_then(|v| Some(v["index"].as_object()?.iter().filter_map(|(k, v)| Some((k.parse::<i32>().ok()?, v.as_f64()?))).collect::<BTreeMap<i32, f64>>())).unwrap_or_default());
+        index.iter().min_by_key(|x| (*x.0 - year).abs()).map_or(1.0, |x| *x.1)
     }
 
     pub fn table<T: Send + Sync + 'static, F: Fn(&GameData) -> T + 'static>(&self, load: F) -> &'static T {

@@ -121,6 +121,7 @@ pub struct Forces {
     pub stores: Stores, pub made: Stores, pub used: Stores, pub arsenal: Arsenal,
     pub ruin: f64, pub shelter: f64, pub dispersed: bool, pub sky: f64, pub lift: f64,
     pub level: Vec<f64>, pub reserve: f64, pub bill: Vec<f64>, pub order: Vec<f64>, pub lasting: Vec<f64>, pub cash: f64, pub asked: f64, pub granted: f64, pub paid: f64, pub stake: f64, pub fired: f64, pub mourned: Vec<f64>, pub owed: f64, pub draft: f64, pub raw: [f64; 2], pub toll: Vec<(u32, f64)>, pub plan: Option<ForcePlan>,
+    pub rate: f64, pub salary: f64, pub wearing: Vec<f64>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

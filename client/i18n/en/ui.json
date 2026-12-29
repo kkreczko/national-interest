@@ -1138,6 +1138,7 @@
   "ui.military.design": "Warhead design",
   "ui.military.design_yes": "ready",
   "ui.military.design_no": "missing",
+  "ui.military.salary": "Pay against the usual",
   "ui.military.extra_cost": "Pay and upkeep for troops above the budgeted strength: {amount} a month.",
   "ui.military.stores": "Stockpiles",
   "ui.military.ammo": "Ammunition",

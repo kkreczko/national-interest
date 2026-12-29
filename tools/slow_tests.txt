@@ -12,6 +12,7 @@ ni-military/strategic
 ni-nations/nations
 ni-people/info
 ni-politics/crisis
+ni-server/army_bills
 ni-server/borders
 ni-server/committees
 ni-server/content

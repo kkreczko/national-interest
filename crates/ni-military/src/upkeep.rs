@@ -51,6 +51,8 @@ pub fn publish(c: &mut Country, b: &Book, away: f64) {
 
 pub fn level(funding: f64) -> f64 { ((funding - 0.55) / 0.45).clamp(0.0, 1.0) }
 
+pub fn salary(c: &Country) -> f64 { if c.forces.salary > 0.0 { c.forces.salary } else { 1.0 } }
+
 pub fn wanted(c: &Country, d: &GameData) -> f64 {
     let m = &c.military;
     let share = c.policies[d.policy("spend_military").i()];
@@ -72,6 +74,7 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let spirit = 0.4 + 0.6 * (0.5 * c.politics.approval + 0.5 * c.society.cohesion);
     let iso = c.iso3.clone();
     let fit = c.society.ills.body.fitness();
+    let rewarded = salary(c);
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
     f.pool += f.school.remove(0) + f.wounded * 0.12;
@@ -80,7 +83,7 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     f.school.push(0.0);
     let units: f64 = f.units.iter().map(|u| u.men).sum();
     let have = units + f.other + f.pool + f.school.iter().sum::<f64>();
-    let leave = have * if a.fighting { 0.001 } else { 0.006 };
+    let leave = have * if a.fighting { 0.001 } else { 0.006 * rewarded.powf(-b.rates.people.norm.leave) };
     f.other -= leave * f.other / have.max(1.0);
     for u in &mut f.units { u.men -= leave * u.men / have.max(1.0); }
     f.reservists += leave * 0.8;
@@ -204,7 +207,7 @@ fn gear(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
 
 fn spirit(c: &mut Country, d: &GameData, a: &Around) {
     let share = c.policies[d.policy("spend_military").i()];
-    let pay = share / c.military.spend0.max(1e-4);
+    let pay = share / c.military.spend0.max(1e-4) * salary(c);
     let (approval, cohesion) = (c.politics.approval, c.society.cohesion);
     let mood = (0.25 + 0.35 * approval + 0.3 * cohesion + 0.1 * pay.min(1.5)).clamp(0.05, 0.95);
     let gdp = c.econ.m.gdp / c.econ.m.fx.max(1e-9);

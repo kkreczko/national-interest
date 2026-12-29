@@ -77,6 +77,7 @@ func _forces() -> void:
 	], 26))
 	if d.extra_cost > 0:
 		add(Cards.attach(Kit.dim(Kit.t("ui.military.extra_cost", {"amount": I18n.local(d.extra_cost)})), "army_extra_cost"))
+	add(Kit.meter(Kit.t("ui.military.salary"), clampf(d.salary, 0, 1), Look.BLUE if d.salary > 0.95 else Look.AMBER, "", "soldier_pay"))
 	section(Kit.t("ui.military.stores"))
 	var use: float = d.ammo_used
 	add(Kit.flow([

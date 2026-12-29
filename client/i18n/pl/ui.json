@@ -1138,6 +1138,7 @@
   "ui.military.design": "Konstrukcja głowicy",
   "ui.military.design_yes": "opracowana",
   "ui.military.design_no": "brak",
+  "ui.military.salary": "Żołd wobec zwykłego",
   "ui.military.extra_cost": "Żołd i utrzymanie ludzi ponad stan z budżetu: {amount} miesięcznie.",
   "ui.military.stores": "Zapasy",
   "ui.military.ammo": "Amunicja",

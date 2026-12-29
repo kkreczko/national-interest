@@ -1,0 +1,15 @@
+{
+ "index": {
+  "2000": 72.72,
+  "2008": 88.02,
+  "2014": 96.42,
+  "2022": 118.02,
+  "2024": 125.58,
+  "2027": 134.077
+ },
+ "sources": {
+  "read": {
+   "index": "US Bureau of Economic Analysis through FRED, GDPDEF, mean of the year; for 2027 the latest quarter read, the 3rd of 2026"
+  }
+ }
+}

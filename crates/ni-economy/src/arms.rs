@@ -57,7 +57,7 @@ pub fn deal(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Deal, S
         if trade::way(st, w, s, me, g).open < OPEN { return Err("there is no route for the deliveries".into()); }
         if offset > 0.0 && c.econ.plants.iter().all(|p| p.industry.i() != maker(st, g)) { return Err("we have no plants able to take part of the production".into()); }
     }
-    let unit = class.price * if licence { 1.12 } else { 1.0 } * (1.0 + 0.25 * offset) * if seller.is_some() { 1.08 } else { 1.0 };
+    let unit = class.price * if licence { 1.12 } else { 1.0 } * (1.0 + 0.25 * offset) * habits(d).fetched(seller.is_some());
     let need = count * class.price;
     let h = habits(d);
     let weekly = h.weekly(&from.econ.x.arms.orders, able(st, from, g), &class, seller.is_some());
@@ -339,9 +339,10 @@ fn shift(d: &GameData, c: &mut Country) {
 #[derive(Clone, Debug, serde::Deserialize)]
 struct Makers { spare: f64, home: f64, abroad: f64, start: i32, least: i32, longest: i32 }
 #[derive(Clone, Debug, serde::Deserialize)]
-struct Habits { history: i32, funding: f64, least: f64, keep: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64, old: f64, drones: f64, makers: Makers }
+struct Habits { history: i32, funding: f64, least: f64, keep: f64, most: f64, pause: i32, slow: f64, score: f64, power: f64, old: f64, drones: f64, import: f64, makers: Makers }
 impl Habits {
     fn months(&self, lead: i32, need: f64, weekly: f64) -> i32 { (lead as f64 + need / (weekly * WEEKS).max(1e-9)).min(self.makers.longest as f64).ceil() as i32 }
+    fn fetched(&self, abroad: bool) -> f64 { if abroad { self.import } else { 1.0 } }
     fn weekly(&self, orders: &[ArmsOrder], made: f64, k: &Class, abroad: bool) -> f64 { let m = &self.makers; free(orders, made, k).max(m.spare * made) * if abroad { m.abroad } else { m.home } }
     fn building(&self, o: &ArmsOrder) -> f64 { (o.months - self.makers.start).max(self.makers.least) as f64 }
     fn affordable(&self, k: &Class, monthly: f64, made: f64) -> f64 {
@@ -453,26 +454,28 @@ fn choose(st: &Stat, d: &GameData, w: &World, me: CountryId, q: &Desk) -> Option
     let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
     let open = || q.orders.iter().filter(|o| o.state == OrderState::Open);
     let value = |o: &ArmsOrder| o.unit * c.econ.price[o.good.i()] / c.econ.m.fx.max(1e-12);
-    let bought: f64 = c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open).map(|o| o.rate * value(o)).sum();
-    let arms: std::collections::BTreeSet<usize> = q.kit.iter().map(|k| k.0.good.i()).collect();
-    let lasting: f64 = arms.iter().map(|g| c.forces.lasting.get(*g).copied().unwrap_or(0.0) * c.econ.price[*g]).sum::<f64>() / c.econ.m.fx.max(1e-12);
-    let renewed = (lasting - bought).max(0.0);
-    let owed: f64 = open().map(|o| o.count * value(o) / h.building(o)).sum();
-    let room = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bought - renewed) - owed;
+    let wears = |g: usize| c.forces.wearing.get(g).copied().unwrap_or(0.0) * c.econ.price[g] / c.econ.m.fx.max(1e-12);
+    let bill = |paid: &dyn Fn(usize) -> f64| (0..c.econ.price.len()).map(|g| wears(g).max(paid(g))).sum::<f64>();
+    let bought = |g: usize| c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open && o.good.i() == g).map(|o| o.rate * value(o)).sum::<f64>();
+    let owed = |g: usize| open().filter(|o| o.good.i() == g).map(|o| o.count * value(o) / h.building(o)).sum::<f64>();
+    let spare = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bill(&bought) + bill(&owed));
+    let room = |g: usize| spare + (wears(g) - owed(g)).max(0.0);
     let coming: f64 = open().map(|o| (o.count - o.handed) * o.unit).sum();
     let worn: f64 = q.worn.iter().map(|(k, n)| k.price * n).sum();
     let lacking = if grows { t.lacking(c.military.equipment).max(worn) } else { worn } - coming;
-    if room <= 0.0 || lacking <= 0.0 { return None; }
+    if lacking <= 0.0 { return None; }
     let mut list = missing(q.kit, q.worn, grows, q.orders);
     list.retain(|k| !q.orders.iter().any(|o| o.class == k.0.id && (q.date.months_since(o.placed) < h.pause || o.state == OrderState::Open && o.handed <= 0.0)));
     list.sort_by(|a, b| (b.0.price * b.1).total_cmp(&(a.0.price * a.1)).then(a.0.id.cmp(&b.0.id)));
     list.iter().find_map(|(k, n)| {
         let g = k.good.i();
+        let room = room(g);
+        if room <= 0.0 { return None; }
         let offer = |s: &Country, abroad: bool| {
             let can = (q.made)(s.id, g);
             if can <= 1e-9 { return None; }
             let (made, price) = (h.weekly(if abroad { &s.econ.x.arms.orders } else { q.orders }, can, k, abroad) * WEEKS * usd(s, g), (k.price * usd(s, g)).max(1e-9));
-            let count = (h.affordable(k, room.min(h.most * y), made).min(lacking) / price).min(*n).floor();
+            let count = (h.affordable(k, room.min(h.most * y) / h.fetched(abroad) * usd(s, g) * c.econ.m.fx / c.econ.price[g].max(1e-12), made).min(lacking) / price).min(*n).floor();
             (count >= 1.0).then(|| (count, count * price / made.max(1e-9)))
         };
         let home = offer(c, false);
@@ -505,7 +508,7 @@ pub fn running(st: &Stat, d: &GameData, w: &mut World) {
             let Some(k) = list.iter().find(|k| k.id == q.class) else { continue };
             let from = q.seller.unwrap_or(me);
             let weekly = h.weekly(if q.seller.is_some() { &w.country(from).econ.x.arms.orders } else { &book }, made[from.i()][k.good.i()], k, q.seller.is_some());
-            let unit = k.price * if q.seller.is_some() { 1.08 } else { 1.0 };
+            let unit = k.price * h.fetched(q.seller.is_some());
             book.push(ArmsOrder { id: book.last().map_or(1, |o| o.id + 1), class: q.class, good: k.good, seller: q.seller, count: q.count, unit, value: k.price, placed: date, months: h.months(k.months, q.count * k.price, weekly), lead: k.months, ..Default::default() });
         }
         settle(h, &mut book, now);
