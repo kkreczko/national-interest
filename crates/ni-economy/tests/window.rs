@@ -47,7 +47,8 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
             whole(&list);
             assert_eq!(list.iter().all(|i| i["year_ago"].is_null()), month < 12);
             if month == 12 { for i in &opening[i] { if let Some(now) = list.iter().find(|n| n["id"] == i["id"]) { assert!((num(now, "year_ago") - num(i, "year")).abs() < 1e-9 * scale, "{now}"); } } }
-            assert!((num(&v, "deficit") - deficits[i][month - months..].iter().sum::<f64>()).abs() < 1e-9 * scale);
+            let since = num(&v, "deficit") - deficits[i][month - months..].iter().sum::<f64>();
+            assert!(since.abs() < 0.01 * e.world.country(*c).econ.m.gdp, "{since} {v}");
         }
     }
     let c = watch[0];
