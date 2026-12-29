@@ -33,7 +33,7 @@ func _ready() -> void:
 				_seeded = mark
 				_text.text = str(p.text)
 	add_child(_text)
-	add_child(Kit.row([Kit.button(Kit.t("programme.read"), read, true)]))
+	add_child(Kit.row([Cards.skip(Kit.button(Kit.t("programme.read"), read, true))]))
 	add_child(_out)
 	if not _plan.is_empty():
 		_show()

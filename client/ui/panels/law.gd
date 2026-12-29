@@ -139,7 +139,7 @@ func _new_law() -> void:
 	add(text)
 	var out := Kit.col(10)
 	_go = Kit.button(Kit.t("ui.law.interpret"), func() -> void: _interpret(text.text, out), true)
-	add(Kit.row([_go]))
+	add(Kit.row([Cards.skip(_go)]))
 	add(out)
 	if _draft.has("ops"):
 		_show_draft(out)
