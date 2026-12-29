@@ -196,7 +196,7 @@ static func _committees(p: PanelBase) -> void:
 	if g == null:
 		return
 	var open: int = g.inquiries.filter(func(q: Dictionary) -> bool: return q.open).size()
-	p.add(Poster.lead(str(open), Kit.t("shell.committees.lead"), 0, 0, "inquiry"))
+	p.add(Poster.lead(str(open), I18n.count("shell.committees.lead", open), 0, 0, "inquiry"))
 	p.add(Cards.skip(Kit.para(Kit.t("committees.rule.minority" if g.minority else "committees.rule.majority", {"n": int(g.needed), "all": int(g.seats)}) if g.free else Kit.t("committees.rule.quiet"), 15, Look.TEXT_DIM)))
 	if Game.can_act():
 		p.add(Poster.actions([Panels.act("politics.inquiry_open")]))
