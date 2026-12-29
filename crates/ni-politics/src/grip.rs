@@ -7,7 +7,7 @@ pub struct Check { pub policy: String, pub by: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Weights {
     pub spread: f64, pub horizon: f64, pub soon: f64, pub taint: f64, pub scandal: f64, pub rents: f64, pub ambition: f64, pub conscience: f64, pub guards: f64, pub plot: f64, pub package: usize, pub partners: f64,
-    pub worth: f64, pub press: f64, pub rivals: f64, pub closed: f64,
+    pub worth: f64, pub press: f64, pub rivals: f64, pub closed: f64, pub unity: f64,
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Book { pub checks: Vec<Check>, pub weights: Weights, pub coup: Coup }
@@ -101,6 +101,11 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let title = ctx.data.text(&w.settings.lang, "law.title.grip").to_string();
     w.emit(Event::new("politics.democracy_ends", 86.0 * f).country(c).cause(cause).args(args! {"country" => home, "leader" => leader, "steps" => steps.join("; ")}));
     parliament::enact(w, ctx, c, &title, vec![LawOp::ChangeRegime { regime: Regime::Autocracy }], home, vec![], true, 0.0);
+}
+
+pub fn resent(p: &Politics, data: &GameData, voter: u8, candidate: u8) -> f64 {
+    if p.regime.democratic() || p.governing(voter) || p.presidency.as_ref().and_then(|x| x.party) != Some(candidate) { return 0.0; }
+    book(data).weights.unity * (1.0 - p.parties[voter as usize].relation.max(0.0))
 }
 
 pub fn voted_out(w: &mut World, ctx: &Ctx, c: CountryId, winner: Option<u8>) {

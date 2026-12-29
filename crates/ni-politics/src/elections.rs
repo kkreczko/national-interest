@@ -172,6 +172,8 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
         let (va, vb) = (lead_view(a), lead_view(b));
         for i in 0..n {
             let (da, db) = (view_distance(&p.parties[i].views, &va) + if p.parties[a].outcast { 0.08 } else { 0.0 }, view_distance(&p.parties[i].views, &vb) + if p.parties[b].outcast { 0.08 } else { 0.0 });
+            let against = |x: usize| crate::grip::resent(p, ctx.data, i as u8, x as u8);
+            let (da, db) = (da + against(a), db + against(b));
             let to_a = if i == a { 1.0 } else if i == b { 0.0 } else { 1.0 / (1.0 + ((da - db) * 14.0).exp()) };
             let goes = if i == a || i == b { 1.0 } else { (1.2 - da.min(db) * 1.5).clamp(0.3, 1.0) };
             fin[a] += first[i] * to_a * goes;
