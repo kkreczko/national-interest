@@ -28,7 +28,7 @@ fn half_a_year(who: &str, dear: f64) -> (f64, f64, f64) {
 
 #[test]
 fn dear_food_is_named_among_the_causes_of_unrest_and_they_still_add_up() {
-    let seen: Vec<_> = ["IND", "EGY", "NGA"].into_iter().map(|who| (who, half_a_year(who, 1.0), half_a_year(who, 1.5))).collect();
+    let seen: Vec<_> = ["IND", "BRA", "TUR"].into_iter().map(|who| (who, half_a_year(who, 1.0), half_a_year(who, 1.5))).collect();
     for (who, usual, dear) in seen {
         assert!((usual.0 - usual.1).abs() < 1e-4 && (dear.0 - dear.1).abs() < 1e-4, "{who}: {usual:?} {dear:?}");
         assert!(usual.2.abs() < 1e-9 && dear.2 > 0.0 && dear.0 > usual.0, "{who}: {usual:?} {dear:?}");
