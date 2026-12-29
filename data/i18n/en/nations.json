@@ -241,6 +241,8 @@
  "event.ultimatum.body": "The demand: {demand}. In case of refusal: {means}.",
  "event.defiance.title": "{from} rejects the ultimatum",
  "event.defiance.body": "The answer to {to} is no.",
+ "event.defiance_said.title": "{from} rejects the ultimatum",
+ "event.defiance_said.body": "The answer to {to} is no. The leader of the government gave the reason: “{why}”",
  "event.aid.title": "Financial aid: {from} to {to}",
  "event.aid.body": "Amount: {musd} million USD.",
  "event.arms_sent.title": "Arms delivery: {from} to {to}",

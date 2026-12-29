@@ -18,7 +18,7 @@ pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str,
     let near = neighbors(w);
     let friends: Vec<CountryId> = w.country_ids().filter(|x| *x != a && *x != d && allied(w, *x, d)).collect();
     for x in friends {
-        if answers_himself(w, x) { offer(w, d, x, OfferKind::CallToArms { war: i as u32 }); }
+        if answers_himself(w, x) || by_model(w, x) && !allied(w, x, a) { offer(w, d, x, OfferKind::CallToArms { war: i as u32 }); }
         else if !allied(w, x, a) && sum(&apart(w, &near, i, x, d, "white")) <= 0.0 { join(w, i, x, d); }
         else { shift(w, d, x, -20.0, 0.5); }
     }

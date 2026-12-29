@@ -127,6 +127,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let near = &field.near;
     for t in d.threats.iter().filter(|t| !t.resolved) {
         if t.to == me {
+            if by_model(w, me) { continue; }
             let v = would_comply(w, ctx.data, &field, t);
             add("answer", json!({"threat": t.id, "accept": true}), "comply", Some(t.from), &[("security", 0.5 + v), ("prestige", -0.4), ("survival", v)]);
             if t.made == w.date.plus(-1) { add("answer", json!({"threat": t.id, "accept": false}), "defy", Some(t.from), &[("prestige", 0.25 - v)]); }

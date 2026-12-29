@@ -112,7 +112,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = cost(match m { "nuclear" => 20.0, "war" => 14.0, _ => 7.0 });
             p.warnings.push("warn.bluff".into());
         }
-        "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") { 10.0 } else { 0.0 }); }
+        "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") && !by_model(w, me) { 10.0 } else { 0.0 }); }
         "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { war::bill(w, me, t.to) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
         "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") && answers_himself(w, me) { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
@@ -275,7 +275,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             if demand == "tribute" { asked["share"] = json!(crate::demands::rules(ctx.data).levy); }
             let why = crate::demands::why(&crate::demands::stake(w, ctx.data, &crate::menace::Field::new(w, ctx.data), me, t, &demand, &asked));
             let first = why.iter().max_by(|a, b| a.1.total_cmp(&b.1)).map_or("why.demand.none", |x| x.0.as_str()).to_string();
-            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: asked, made: today, deadline, nuclear, believed: 0.0, resolved: false, why });
+            w.diplomacy.threats.push(Threat { id, from: me, to: t, demand: demand.clone(), action: means.clone(), params: asked, made: today, deadline, nuclear, believed: 0.0, resolved: false, why, defied: false });
             shift(w, me, t, if nuclear { -35.0 } else if means == "war" { -25.0 } else { -12.0 }, 0.5);
             if nuclear { for x in w.country_ids().collect::<Vec<_>>() { if x != me && x != t { shift(w, me, x, -8.0, 0.4); } } }
             let cause = w.cause(Some(me), "cause.threat", args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}")}, false);
@@ -287,7 +287,11 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let from = w.diplomacy.threats[i].from;
             if cmd.flag("accept") { comply(w, i); let cause = CauseId(w.causes.len() as u32 - 1); return done("result.complied", cause, named(from)); }
             let cause = w.cause(Some(me), "cause.defiance", args! {"from" => cref(me), "to" => cref(from)}, false);
-            w.emit(Event::new("defiance", 50.0).country(me).country(from).cause(cause).args(args! {"from" => cref(me), "to" => cref(from)}));
+            if by_model(w, me) { w.diplomacy.threats[i].defied = true; }
+            let mut told = args! {"from" => cref(me), "to" => cref(from)};
+            let said = cmd.str("_reason").ok().filter(|s| !s.is_empty()).map(String::from);
+            if let Some(why) = &said { told.insert("why".into(), json!(why)); }
+            w.emit(Event::new(if said.is_some() { "defiance_said" } else { "defiance" }, 50.0).country(me).country(from).cause(cause).args(told));
             done("result.defied", cause, named(from))
         }
         "nations.follow_through" => {
@@ -302,7 +306,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let k = w.diplomacy.offers.iter().position(|o| o.id == id && o.to == me).ok_or("this offer has expired")?;
             let o = w.diplomacy.offers.remove(k);
             let cause = w.cause(Some(me), "cause.reply", args! {"from" => cref(me), "to" => cref(o.from)}, false);
-            if cmd.flag("accept") { accept(w, ctx, &o); done("result.accepted", cause, named(o.from)) } else { refuse(w, &o); if answers_himself(w, o.from) { turned_down(w, &o, cmd.str("_reason").ok().filter(|s| !s.is_empty()).map(String::from), Some(cause)); } done("result.refused_by_us", cause, named(o.from)) }
+            if cmd.flag("accept") { accept(w, ctx, &o); done("result.accepted", cause, named(o.from)) } else { if answers_himself(w, me) { refuse(w, &o); } else { snub(w, ctx, &o); } if answers_himself(w, o.from) { turned_down(w, &o, cmd.str("_reason").ok().filter(|s| !s.is_empty()).map(String::from), Some(cause)); } done("result.refused_by_us", cause, named(o.from)) }
         }
         "nations.bloc" => {
             let b = cmd.str("bloc")?.to_string();
@@ -391,7 +395,7 @@ pub(crate) fn propose(w: &mut World, ctx: &Ctx, me: CountryId, t: CountryId, wha
     if waiting(w, me, t, &what) { return Err("your earlier proposal still waits for an answer".into()); }
     let cause = w.cause(Some(me), "cause.proposal", args! {"from" => cref(me), "to" => cref(t)}, false);
     let a = args! {"country" => cref(t)};
-    if answers_himself(w, t) || asked(w, t) { offer(w, me, t, what); return Ok(Outcome { args: a, ..Outcome::ok("result.offer_sent", cause) }); }
+    if answers_himself(w, t) || by_model(w, t) { offer(w, me, t, what); return Ok(Outcome { args: a, ..Outcome::ok("result.offer_sent", cause) }); }
     let yes = value(w) > 0.0;
     if yes { let until = w.date; accept(w, ctx, &Offer { id: 0, from: me, to: t, what, until }); } else { shift(w, me, t, -1.0, 0.2); }
     Ok(Outcome { args: a, data: json!({"accepted": yes}), ..Outcome::ok(if yes { "result.accepted" } else { "result.refused" }, cause) })

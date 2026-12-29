@@ -272,7 +272,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let now = w.date;
     if cmd.action == "nations.trade_talks" {
         let cause = w.cause(Some(me), "cause.trade_talks", args! {"a" => cref(me), "b" => cref(foe)}, false);
-        if answers_himself(w, foe) || asked(w, foe) { offer(w, me, foe, OfferKind::Truce); return done("result.trade_talks_sent", cause); }
+        if answers_himself(w, foe) || by_model(w, foe) { offer(w, me, foe, OfferKind::Truce); return done("result.trade_talks_sent", cause); }
         if sum(&truce(w, ctx.data, foe, me)) > 0.0 { settle(w, ctx, me, foe); return done("result.trade_truce", cause); }
         shift(w, me, foe, -rules(ctx.data).rebuff, rules(ctx.data).lasting);
         return done("result.trade_talks_failed", cause);

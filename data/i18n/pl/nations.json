@@ -241,6 +241,8 @@
  "event.ultimatum.body": "Żądanie: {demand}. W razie odmowy: {means}.",
  "event.defiance.title": "{from}: ultimatum odrzucone",
  "event.defiance.body": "Odpowiedź dla państwa {to} brzmi: nie.",
+ "event.defiance_said.title": "{from}: ultimatum odrzucone",
+ "event.defiance_said.body": "Odpowiedź dla państwa {to} brzmi: nie. Uzasadnienie przywódcy rządu: „{why}”",
  "event.aid.title": "Pomoc finansowa: {from} dla państwa {to}",
  "event.aid.body": "Kwota: {musd} mln USD.",
  "event.arms_sent.title": "Dostawa broni: {from} dla państwa {to}",
