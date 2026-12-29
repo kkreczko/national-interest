@@ -190,6 +190,7 @@ impl Q<'_> {
         let c = self.c();
         let x = &c.econ.x;
         let mut v = self.industry_row(i);
+        v["money"] = self.money();
         v["year"] = yearly(&x.ind_avg[i]);
         v["inputs"] = json!(self.st.recipe(self.d, i, &x.intensity).into_iter().map(|(g, a)| { json!({"id": self.d.goods[g].id, "name": self.good_name(g), "share": a, "price_change": c.econ.price[g] / x.price0[g].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[g]}) }).collect::<Vec<_>>());
         v["outputs"] = json!(self.d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| json!({"id": self.d.goods[g.i()].id, "name": self.good_name(g.i()), "share": x.mix[i][o], "price_change": x.pd[g.i()] - 1.0})).collect::<Vec<_>>());
