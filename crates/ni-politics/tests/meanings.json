@@ -54,6 +54,9 @@
 ["main","benefits","Zasiłki tylko dla tych, którzy pracują społecznie.","Benefits only for those who do community work.","benefit jobless|poor cond=work"],
 ["main","benefits","Program walki z ubóstwem za 1% PKB przez trzy lata.","A programme against poverty worth 1% of GDP for three years.","program poverty budget=0.01 months=36"],
 ["main","benefits","Podnieść emerytury do 3000 zł miesięcznie.","Raise pensions to 3000 zloty a month.","pension_level pay=3000"],
+["main","benefits","Studentom 700 zł miesięcznie.","Students get 700 zloty a month.","benefit students amount=700"],
+["main","benefits","Weteranom co miesiąc 1200 zł z budżetu.","1200 zloty a month goes to every veteran.","benefit veterans amount=1200"],
+["main","benefits","Bezdomni mają mieć 500 zł miesięcznie na życie.","The homeless should have 500 zloty a month to live on.","refuse"],
 
 ["main","labour","Podnieść płacę minimalną do 60% średniej.","Raise the minimum wage to 60% of the average.","minimum_wage =0.6"],
 ["main","labour","Płaca minimalna 5000 zł.","A minimum wage of 5000 zloty.","minimum_wage pay=5000"],
