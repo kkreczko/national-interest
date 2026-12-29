@@ -1,4 +1,4 @@
-use crate::{government, laws, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}};
+use crate::{government, laws, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}, support};
 use ni_core::{prelude::*, statute};
 use std::collections::BTreeMap;
 
@@ -157,6 +157,11 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     let ur = upkeep_rules(data);
     let worn = ("issue.works".to_string(), ur.agenda[0] * co.neglected()[0].max(0.0));
     if worn.1 > ur.agenda[1] { let (k, by) = if level("upkeep_share") < ur.agenda[4] { ("upkeep_share", ur.agenda[2]) } else { ("spend_infrastructure", ur.agenda[3]) }; push(data.policy(k), by, Some(&worn)); }
+    let fr = folk_rules(data);
+    let owners = party.map_or(1.0, |i| { let k = GroupKind::Entrepreneurs.i(); let all: f64 = co.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum(); let few: f64 = co.regions.iter().map(|r| r.groups[k].size).sum(); (support::electorate(co, i as usize)[k] * all / few.max(1e-9)).clamp(fr.hands_owners[0], fr.hands_owners[1]) });
+    let hands = ("issue.hands".to_string(), (co.society.folk.door.case * owners).min(1.0));
+    let worry = co.society.issues.iter().find(|i| i.0.trim_start_matches("issue.") == "migration").map_or(0.0, |i| i.1);
+    if hands.1 > fr.hands_least && hands.1 > worry { if let Some(p) = data.find_policy("immigration") { if step(data, co, p, fr.hands_step).is_some_and(|op| parliament::ideology(w, data, c, &[op], views, party) > fr.hands_dislike) { push(p, fr.hands_step, Some(&hands)); } } }
     for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
     if tight > 0.1 {
         let deficit = ("issue.deficit".to_string(), tight);

@@ -453,3 +453,29 @@ fn report() {
     println!("{n:?}");
     for c in &e.world.countries { if c.full() { let p = &c.politics; println!("{} {:?} {}/{} app {:.2} stab {:.2} leg {:.2} coup {:.3} revolt {:.2} cap {:.0}+{:.1} governments {} coalition {:?} laws {} elections {:?} pil {:.2?}", c.iso3, p.regime, p.coalition_seats(), p.seats_total, p.approval, p.stability, p.legitimacy, p.coup_risk, p.revolt, p.capital, p.capital_gain, p.past.len(), p.government.coalition.iter().map(|i| p.parties[*i as usize].short.as_str()).collect::<Vec<_>>(), p.laws.len(), p.elections.iter().map(|x| format!("{:.0}%", x.fraud * 100.0)).collect::<Vec<_>>(), p.pillars); } }
 }
+
+#[test]
+fn a_shortage_of_workers_brings_opening_the_door_to_the_agenda_and_no_shortage_does_not() {
+    let hosts = ["DEU", "GBR", "FRA", "ITA", "ESP", "NLD", "BEL", "CHE", "AUT", "SWE", "NOR", "DNK", "IRL", "CAN", "AUS", "NZL"];
+    let run = |case: f64| {
+        let mut found = 0;
+        let mut e = engine(9);
+        for _ in 0..4 {
+            for k in hosts { let c = e.world.country_mut(id(k)); c.society.folk.door.case = case; c.society.issues.retain(|x| x.0 != "issue.migration"); }
+            for k in hosts {
+                let p = data().policy("immigration");
+                let old = e.world.country(id(k)).enacted(&data(), p);
+                for x in e.candidates(id(k)).iter().filter(|x| format!("{:?}", x.args).contains("issue.hands")) {
+                    let ops: Vec<LawOp> = serde_json::from_value(x.params["ops"].clone()).unwrap();
+                    assert!(matches!(&ops[..], [LawOp::SetPolicy { policy, value }] if policy == "immigration" && *value > old), "{k} {ops:?}");
+                    found += 1;
+                }
+            }
+            e.step_month(&[]);
+        }
+        found
+    };
+    let (none, short) = (run(0.0), run(0.5));
+    println!("proposals to open the door in sixteen states over four months: {none} without a shortage, {short} with one");
+    assert!(none == 0 && short >= 3, "{none} {short}");
+}
