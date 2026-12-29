@@ -1,0 +1,4 @@
+{
+ "concept.street_rate": "street rate of the dollar",
+ "concept.street_rate.about": "How much dearer the dollar is on the street than at the official rate. It appears when [[policy.capital_controls|controls]] or frozen deposits keep people from buying it. Exporters then hide part of their earnings."
+}
