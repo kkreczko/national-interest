@@ -7898,5 +7898,257 @@
   "tab": "record",
   "name": "tally.{}",
   "inside": true
+ },
+ "disasters_active": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster_scope.{}"
+ },
+ "disasters_year": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster_scope.{}"
+ },
+ "disaster_deaths_year": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster_scope.{}",
+  "levers": [
+   "action:climate.prepare"
+  ]
+ },
+ "disaster_losses_year": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster_scope.{}",
+  "levers": [
+   "action:climate.prepare"
+  ]
+ },
+ "disaster_force": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster|entity:region",
+  "affects": [
+   "+disaster_dead",
+   "+disaster_loss",
+   "+region.damage"
+  ]
+ },
+ "disaster_dead": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster|entity:region",
+  "affects": [
+   "-approval"
+  ],
+  "levers": [
+   "action:climate.relief",
+   "action:climate.evacuate",
+   "action:climate.prepare?kind=rescue"
+  ]
+ },
+ "disaster_displaced": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster",
+  "levers": [
+   "action:climate.relief"
+  ]
+ },
+ "disaster_loss": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "climate",
+  "tab": "disasters",
+  "item": "disaster",
+  "levers": [
+   "action:climate.rebuild"
+  ]
+ },
+ "forecast_quality": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "-disaster_dead"
+  ],
+  "levers": [
+   "action:climate.prepare?kind=warning"
+  ]
+ },
+ "warning_chance": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast",
+  "item": "entity:region|disaster.{}",
+  "levers": [
+   "action:climate.evacuate"
+  ]
+ },
+ "warning_force": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast",
+  "item": "entity:region|disaster.{}",
+  "affects": [
+   "+disaster_dead",
+   "+disaster_loss"
+  ],
+  "levers": [
+   "action:climate.evacuate"
+  ]
+ },
+ "region.temp_next": {
+  "kind": "metric",
+  "unit": "degrees",
+  "panel": "climate",
+  "tab": "forecast"
+ },
+ "region.rain_next": {
+  "kind": "metric",
+  "unit": "percent0",
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "~region.drought",
+   "~region.crop_weather"
+  ]
+ },
+ "region.drought": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "-region.crop_weather"
+  ],
+  "levers": [
+   "action:climate.prepare?kind=reservoirs"
+  ]
+ },
+ "region.crop_weather": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "+harvest_outlook"
+  ]
+ },
+ "preparedness": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "preparedness",
+  "affects": [
+   "-disaster_dead",
+   "-disaster_loss"
+  ],
+  "levers": [
+   "action:climate.prepare"
+  ]
+ },
+ "harvest_outlook": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "preparedness",
+  "affects": [
+   "-good.shortage"
+  ],
+  "levers": [
+   "action:climate.prepare?kind=reservoirs",
+   "action:economy.reserve"
+  ]
+ },
+ "climate_spending": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "climate",
+  "tab": "preparedness",
+  "inside": true,
+  "affects": [
+   "+preparedness",
+   "~balance"
+  ],
+  "levers": [
+   "action:climate.prepare"
+  ]
+ },
+ "disaster_trust": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "preparedness",
+  "inside": true,
+  "affects": [
+   "-disaster_dead"
+  ],
+  "levers": [
+   "action:climate.message"
+  ]
+ },
+ "protection": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": 1,
+  "panel": "climate",
+  "tab": "preparedness",
+  "item": "choice.prepare.kind.{}",
+  "affects": [
+   "-disaster_dead",
+   "-disaster_loss"
+  ],
+  "levers": [
+   "action:climate.prepare?kind={}"
+  ]
+ },
+ "hazard_risk": {
+  "kind": "metric",
+  "unit": "percent0",
+  "good": -1,
+  "panel": "climate",
+  "tab": "preparedness",
+  "item": "choice.prepare.kind.{}",
+  "affects": [
+   "+disasters_year"
+  ],
+  "levers": [
+   "action:climate.prepare?kind={}"
+  ]
  }
 }

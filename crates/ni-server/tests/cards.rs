@@ -55,6 +55,9 @@ fn items(d: &GameData, w: &World, c: &Country, id: &str, pattern: &str) -> Vec<S
         (_, "entity:country") => vec!["0".into(), "7".into()],
         (_, "entity:person") => vec![],
         ("generation" | "generation_trust" | "generation_protest", _) => c.society.generations.list.iter().map(|g| g.born.to_string()).collect(),
+        ("disaster_force" | "disaster_dead", _) => w.climate.disasters.iter().filter(|g| g.country == c.id).flat_map(|g| [g.id.to_string(), format!("{}:{}", g.id, g.sites[0].region.0)]).collect(),
+        (_, "disaster") => w.climate.disasters.iter().filter(|g| g.country == c.id).map(|g| g.id.to_string()).collect(),
+        ("warning_chance" | "warning_force", _) => w.climate.warnings.iter().filter(|x| w.region_loc[x.region.i()].0 == c.id).map(|x| format!("{}:{}", x.region.0, x.kind.id())).collect(),
         (_, "plain") => vec![],
         (_, p) => texts(p),
     }
