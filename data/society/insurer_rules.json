@@ -15,8 +15,10 @@
 "reach_pace": 36.0,
 "handover": 24,
 "stocks": 12.0,
+"build": 0.05,
 "sources": {
 "estimate": {
+"build": "share of the payments of insurers that hospitals spend on building, the rest buys health services: the same split as for the money of the state",
 "pocket": "share of private health money paid out of pocket where insurance pays the rest",
 "old": "cost of care of a retired person against another",
 "full": "largest share of a group that is ever covered",

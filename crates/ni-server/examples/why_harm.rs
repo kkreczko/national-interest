@@ -29,7 +29,7 @@ fn main() {
                 let c = e.world.country_mut(*id);
                 let hold = |k: usize| n == k || n == 8 || n == 5 && k < 5;
                 let h = &mut c.society.hospitals;
-                if hold(1) { h.open = from.open; }
+                if hold(1) { (h.open, h.reach) = (from.open, from.reach); }
                 if hold(2) { let v = from.at("money_now"); h.start.insert("money_now".into(), v); }
                 if hold(3) { (h.pool, h.working) = (from.pool, from.working); }
                 if hold(6) { h.drugs = from.drugs; }

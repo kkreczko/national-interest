@@ -287,6 +287,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         if k > 0.0 || v > 0.0 { for r in 0..nr { dm.publ[r * ng + g] += v * pop[r] / pop_all + k * if capex_all > 0.0 { regions[r].econ.capex / capex_all } else { pop[r] / pop_all }; } }
     }
     for (g, u) in &x.extra_use { dm.publ[*g as usize] += u; }
+    for o in &x.orders { for r in 0..nr { dm.publ[r * ng + o.good.i()] += o.weekly / price[o.good.i()].max(1e-6) * pop[r] / pop_all; } }
     let haul_price = price[id.freight].max(0.2 * x.price0[id.freight] * m.cpi).max(1e-6);
     let freight_abroad: f64 = x.import_freight.iter().sum::<f64>() / haul_price;
     x.freight_abroad += (freight_abroad - x.freight_abroad) * 0.4;
@@ -548,6 +549,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.pool[g] += a + b;
         let ex: f64 = x.extra_use.iter().filter(|e| e.0 as usize == g).map(|e| e.1).sum();
         if ex > 0.0 { let v = ledger.pay(regions[0].econ.small_acc.unwrap_or(crime), merchant, ex * k, Flow::Intermediate); x.pool[g] += v; }
+        for i in 0..x.orders.len() {
+            let o = x.orders[i];
+            if o.good.i() != g { continue; }
+            let v = ledger.pay(o.payer, merchant, o.weekly / price[g].max(1e-6) * k, Flow::Consumption);
+            x.orders[i].paid += v;
+            x.final_use[0] += v;
+            x.pool[g] += v;
+        }
         if g == id.freight { x.freight_fill = k / haul_price; x.pool[g] += freight_abroad * k; }
     }
     let mut unmet = vec![0.0; ng];
