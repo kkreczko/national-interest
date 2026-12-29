@@ -118,13 +118,16 @@ impl Desk<'_> {
         let ctx = self.g.engine.ctx();
         let ask = CardAsk { viewer: self.v, concept: &id, item: &item, subject, country, sees, lang: self.lang };
         let hidden = c.secret && !sees;
-        let mut card = if hidden { None } else if id == "policy.*" { self.policy(&item, country) } else { ctx.systems.iter().find_map(|s| s.card(self.w(), &ctx, &ask)) };
+        let told = if id == "tally.*" { crate::tally::card(self.g, &item, country, self.lang) } else { None };
+        let measure = told.as_ref().map(|x| x.1);
+        let mut card = if let Some((x, _)) = told { Some(x) } else if hidden { None } else if id == "policy.*" { self.policy(&item, country) } else { ctx.systems.iter().find_map(|s| s.card(self.w(), &ctx, &ask)) };
         let whole = matches!(subject, EntityRef::Country(_));
         let past: Vec<f64> = if c.history.is_empty() || hidden || !whole { vec![] } else { self.w().country(country).history.get(c.history.as_str()).map(|v| v.iter().map(|x| *x as f64).collect()).unwrap_or_default() };
         if card.is_none() && !hidden && c.kind == "metric" { if let Some(x) = past.last() { card = Some(Card::of(*x)); } }
         let name = self.name(&id, c, &item).ok_or(format!("unknown topic {topic}"))?;
         let mut v = json!({"id": topic, "kind": c.kind, "name": name, "about": self.about(&id, c, &item), "unit": c.unit, "good": c.good, "subject": subject, "subject_name": self.w().name(self.d(), subject, self.lang), "money": self.money(country), "home": EntityRef::Country(country),
             "parts": [], "facts": [], "changes": [], "affects": self.affects(&c.affects), "levers": [], "knowledge": if c.kind == "metric" { if card.is_some() { "exact" } else { "unknown" } } else { "exact" }});
+        if let Some(u) = measure { v["unit"] = json!(u); }
         if !c.panel.is_empty() { v["panel"] = json!({"id": c.panel, "tab": c.tab}); }
         if id == "policy.*" { v["affects"] = json!(self.uses(&format!("policy:{item}"))); }
         if self.g.meta.mode == Mode::Play && self.v.country == Some(country) { v["levers"] = json!(c.levers.iter().filter_map(|x| self.lever(x, &item)).collect::<Vec<_>>()); if id == "policy.*" { v["levers"] = json!(self.lever(&format!("policy:{item}"), "").into_iter().collect::<Vec<_>>()); } }

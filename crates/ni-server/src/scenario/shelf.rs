@@ -147,6 +147,7 @@ pub fn handle(s: &Arc<Shared>, method: &str, p: &Value) -> Result<Value, String>
             fs::create_dir_all(folder(s)).map_err(|e| e.to_string())?;
             if mine(s).len() >= MAX_FILES { return Err("the scenario folder is full".into()); }
             put(&file(s, &x.id)?, &write(&x))?;
+            s.recorded(|r| { r.scenarios.entry(x.id.clone()).or_insert_with(crate::annals::now); });
             Ok(json!({"id": x.id}))
         }
         "scenario.remove" => { fs::remove_file(file(s, one("id")?.as_str().unwrap_or_default())?).map_err(|_| "there is no such scenario")?; Ok(json!({})) }

@@ -10,6 +10,7 @@ static func show(v: float, unit: String, money: Dictionary, sign := false) -> St
 	match unit:
 		"money": out = I18n.money(v * per, code)
 		"usd": out = I18n.money(v, "USD")
+		"hours": out = RecordView.value("hours", v)
 		"dollars": out = I18n.num(v) + " USD"
 		"rate": out = I18n.percent(v, 2)
 		"percent": out = I18n.percent(v, 1)

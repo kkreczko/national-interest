@@ -7890,5 +7890,13 @@
    "policy:immigration",
    "policy:retirement_age"
   ]
+  },
+ "tally.*": {
+  "kind": "metric",
+  "unit": "number",
+  "panel": "chronicle",
+  "tab": "record",
+  "name": "tally.{}",
+  "inside": true
  }
 }

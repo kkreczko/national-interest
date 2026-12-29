@@ -17,7 +17,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `game.saves`, `game.save {name}`, `game.load {file}` | | |
 | `game.status` | – | date `{year, month}`, players, `busy`, `auto` |
 | `game.settings` | `turn_months`, `interrupt`, `lang` (pl, en; changes the language of server texts) | player |
-| `game.end_turn` | – | start of the computation; then the notifications `turn` and `turn_end` |
+| `game.end_turn` | `played?` (see “The record”) | start of the computation; then the notifications `turn` and `turn_end` |
 | `game.auto` | `on`, `delay_ms` | observer and editor |
 | `action.preview`, `action.execute` | `action`, `params`, in the editor also `country` | forecast; result with a text |
 | `talk.send` | `person`, `text` | result of the conversation; `by` the provider or `rules`, `refused` lists what was agreed but the simulation cannot carry out, `note` is the reason when the model failed (see “Models in texts”) |
@@ -815,6 +815,28 @@ The files are described in [LESSONS.md](LESSONS.md). One lesson can be open; a n
 | `lesson.leave` | ends the lesson and stops the replays |
 
 `lab.start` takes two more fields in a plan: `watch`, figures of the probe recorded for the countries followed, and `awake`, the systems that run.
+
+## The record (`record.*`, `crates/ni-server/src/{tally,annals}.rs`)
+What a player has done, in one game and in all games on this computer. Nothing here is part of the world: it does not enter fingerprints and nothing in the simulation reads it.
+
+| Method | Parameters | Result |
+|---|---|---|
+| `record.game` | – | `{country, mode, since, date, late, sections, records, firsts, series}` of the running game; refused in a lesson |
+| `record.all` | `lang` | the same `sections`, `records` and `firsts` over all games, with `games` (every entry, newest first), `starts` (games led by start year), `aside` (name of an unreadable file that was set aside, or null). Works without a game |
+| `record.time` | `played` (seconds) | adds foreground time; used while the clock of an observer runs |
+| `record.shared` | `way: code/file` | the client reports that the code of a scenario went to the clipboard, or that a scenario was written to a file |
+
+`game.end_turn`, `game.save` and `game.leave` also take `played`: the seconds since the last report in which the window of the game was in front. A report is limited to one day.
+
+- `sections`: `[{id, name, rows: [{id, name, about, unit, value, by_hand?, by_ministers?}]}]`. `by_hand` and `by_ministers` stand where the same act can come from either. In a game every row has the card `tally.<id>`; the page of all games has no game to ask, so it shows `about`.
+- `records`: `[{id, name, about, unit, value, date, game?}]`, `firsts`: `[{id, name, date, at, game?}]`; `date` is the month in the game, `at` the real time in Unix seconds (null when it was counted back from an older save).
+- `series`: `{version: 1, start, step, lines: {approval, growth}}`. One value covers `step` months, from the month `start`. Up to 600 values are kept; a longer rule is averaged over 2, 3 or more months. A reader that does not know the `version` draws nothing.
+
+**Where the figures come from.** A `Tally` sits in the header of the save beside the name of the game. It keeps places in the list of events and in the log of orders, so each is read once, however often it is asked. Orders of the player give laws in own words, matters decided, offers taken and refused; `god.*` orders give interventions. Acts of ministers are those of `politics.cabinet.deeds` that the leader did not approve. Wars are followed one by one, because the dead are only in the state of a war: a war already running when the player took over is counted from that day. Won and lost are read from the terms and from who dictated them; a white peace, a return to the state before and a separate peace are an accord. In opposition the acts of the government are not the player's, so bills, decrees, appointments, treaties, operations and declarations of war are not counted, and approval and growth set no record. The tally belongs to the first player of a game.
+
+**Limits.** An amendment has an event only for the government's own bills, so only these are counted. An answer to blackmail is the same order as an answer to an offer, so both are counted together. Losses of a war are those of a side, allies included. A save made before the record existed is counted back from its events and orders (`late`); its time and turns are not known, and its months are all taken as months in office.
+
+**The file.** `record.json` in the folder of settings (`NI_CONFIG`), never in a save and never sent anywhere. It is written whole to a temporary file and renamed, after every turn. A game is known by its start year, seed and moment of creation. Going on from an older save replaces its entry with the line now being played, so its later events, records and firsts go; time played, turns, experiments, lessons and scenarios are totals of the player and never go back. Records, firsts and states led come only from games in which a state was led, not from the editor. A lesson is not a game: only its completion is counted, when its last task has been played. A file that cannot be read, or has another `version`, is renamed to `record-set-aside-<time>.json` and a new one begins.
 
 ## Scenarios (`scenario.*`, `save.*`, `crates/ni-server/src/scenario`)
 

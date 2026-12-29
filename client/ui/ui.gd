@@ -205,7 +205,7 @@ func _open(name: String, a: Dictionary) -> void:
 			var f := Finale.new()
 			f.stay.connect(close_modal)
 			f.leave.connect(func() -> void:
-				await Net.ask("game.save", {"name": "%s %s" % [Game.status.meta.name, I18n.date(Game.date())]})
+				await Net.ask("game.save", {"name": "%s %s" % [Game.status.meta.name, I18n.date(Game.date())], "played": Game.played()})
 				Game.status = {}
 				Game.game_changed.emit())
 			modal("", f, 1080, 840, true)

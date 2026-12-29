@@ -150,7 +150,7 @@ func _run() -> void:
 		I18n.changed.emit()
 	if want.is_empty() or want.has("menu"):
 		await _shot("menu")
-	for page in ["scenarios", "lessons", "play"]:
+	for page in ["scenarios", "lessons", "play", "record"]:
 		if want.has(page):
 			_press(Kit.t("menu." + page))
 			if page == "play":
@@ -207,7 +207,7 @@ func _run() -> void:
 	if OS.has_environment("NI_ASK"):
 		AskBox._last = {"question": OS.get_environment("NI_ASK")}
 	for w in want:
-		if w in ["menu", "scenarios", "lessons", "play"]:
+		if w in ["menu", "scenarios", "lessons", "play", "record"]:
 			continue
 		var parts := w.split("/")
 		var a := {}
