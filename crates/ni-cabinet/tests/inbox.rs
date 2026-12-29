@@ -254,3 +254,44 @@ fn a_member_of_a_coalition_is_told_what_a_separate_peace_means() {
     act(&mut e, c, "cabinet.decide", json!({"call": k, "reply": yes}));
     assert!(!ni_nations::at_war(&e.world, c, foe) && ni_nations::at_war(&e.world, lead, foe));
 }
+
+#[test]
+fn a_bill_of_a_party_that_moves_a_settled_figure_comes_to_the_desk() {
+    let (mut e, c) = game(31, "POL", "run");
+    months(&mut e, 2);
+    let data = data();
+    let p = data.find_policy("public_wages").unwrap();
+    let old = e.world.country(c).enacted(&data, p);
+    let table = |e: &mut Engine, policy: &str, value: f64| {
+        let q = &e.world.country(c).politics;
+        let lead = ni_politics::lead(q);
+        let i = (0..q.parties.len() as u8).find(|i| Some(*i) != lead && q.parties[*i as usize].seats > 0 && !q.governing(*i)).unwrap();
+        let ops = vec![LawOp::SetPolicy { policy: policy.into(), value }];
+        let introduced = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        let id = p.next_bill;
+        p.next_bill += 1;
+        p.bills.push(Bill { id, title: "Test".into(), text: String::new(), ops, unsupported: vec![], proposer: EntityRef::Party(c, i), stage: BillStage::Debate, introduced, vote_on: introduced.plus(1), support: vec![], cause: None, government: 0.0, result: None, path: Path::default(), promises: vec![] });
+        (id, i)
+    };
+    let (free, _) = table(&mut e, "public_wages", old * 0.8);
+    assert!(!has(&e, c, &format!("bill:{free}:limits")));
+    act(&mut e, c, "cabinet.limit", json!({"lever": "policy:public_wages", "bound": "forbid"}));
+    let x = item(&e, c, &format!("bill:{free}:limits"));
+    assert_eq!(x.call.replies.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["oppose", "amend", "stand"]);
+    assert!(x.call.why.iter().any(|w| w.0 == "call.why.overrides_value") && x.call.why.iter().any(|w| w.0 == "call.why.lower_votes") && x.call.why.iter().any(|w| w.0.starts_with("call.why.would_")));
+    let (other, _) = table(&mut e, "spend_culture", 0.0);
+    assert!(!has(&e, c, &format!("bill:{other}:limits")));
+    act(&mut e, c, "politics.position", json!({"bill": free, "stance": "oppose"}));
+    assert_eq!(e.world.country(c).politics.bills.iter().find(|b| b.id == free).unwrap().government, -0.8);
+
+    let (soft, i) = table(&mut e, "public_wages", old * 0.8);
+    let q = &mut e.world.country_mut(c).politics.parties[i as usize];
+    q.relation = 0.6;
+    q.views = [1.0, 0.0, 0.0, 0.0];
+    let reply = item(&e, c, &format!("bill:{soft}:limits")).call.replies.into_iter().find(|r| r.id == "amend").unwrap();
+    act(&mut e, c, &reply.action, reply.params);
+    let b = e.world.country(c).politics.bills.iter().find(|b| b.id == soft).unwrap();
+    let LawOp::SetPolicy { value, .. } = &b.ops[0] else { panic!() };
+    assert!((value - old * 0.9).abs() < 1e-6 && b.government == 0.8);
+}

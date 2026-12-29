@@ -784,5 +784,10 @@
  "why.vote.relations": "good relations with the government",
  "why.vote.sponsors": "interests of their backers",
  "why.vote.voters": "effect on their voters",
- "why.voters": "the voters"
+ "why.voters": "the voters",
+ "action.politics.amend": "Agree on changes to a bill",
+ "action.politics.amend.desc": "Offer the government's votes for a changed version of someone else's bill. The party agrees if it still gains from it and needs the votes or trusts you.",
+ "result.politics.amend": "“{title}” is changed, and the government now backs it.",
+ "event.politics.bill_softened.title": "“{title}” changed in talks with the government",
+ "event.politics.bill_softened.body": "{party} has agreed to a milder version of its bill. In return the government will vote for it."
 }

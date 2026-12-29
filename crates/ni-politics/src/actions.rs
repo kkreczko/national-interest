@@ -18,6 +18,7 @@ pub fn defs() -> Vec<ActionDef> {
         action("politics.decree", "law", false, vec![param("title", ParamKind::Text), optional("text", ParamKind::Text), param("ops", ParamKind::Law)]),
         action("politics.negotiate", "law", false, vec![param("bill", id()), param("party", party()), param("offer", choice(&OFFERS)), optional("ops", ParamKind::Law), optional("office", choice(&offices)), optional("region", ParamKind::Region), optional("money", num(0.0, 1e9, "money")), optional("other", id())]),
         action("politics.position", "law", false, vec![param("bill", id()), param("stance", choice(&["support", "neutral", "oppose"]))]),
+        action("politics.amend", "law", false, vec![param("bill", id()), param("ops", ParamKind::Law)]),
         action("politics.withdraw", "law", false, vec![param("bill", id())]),
         action("politics.repeal", "law", false, vec![param("law", id())]),
         action("politics.early_election", "power", false, vec![]),
@@ -151,6 +152,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if need == 0.0 { warn(&mut p, "already_for"); }
         }
         "position" => { let b = bill_of(w, cmd, "bill")?; if b.government >= 1.0 { return Err("the government cannot change its mind on its own bill; it can withdraw it".into()); } cmd.str("stance")?; p.cost.capital = 2.0; }
+        "amend" => {
+            let b = bill_of(w, cmd, "bill")?;
+            if b.government >= 1.0 { return Err("the government cannot change its mind on its own bill; it can withdraw it".into()); }
+            if b.path.step != Step::Lower { return Err("the bill has already been voted on".into()); }
+            crate::amend::agrees(w, ctx, c, b, &law_ops(w, ctx, cmd)?)?;
+            p.cost.capital = crate::amend::price(data);
+        }
         "withdraw" => { if bill_of(w, cmd, "bill")?.government < 1.0 { return Err("only your own bill can be withdrawn".into()); } p.cost.capital = 1.0; }
         "repeal" => {
             let l = law_of(w, cmd)?;
@@ -389,6 +397,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             if let Some(b) = p.bills.iter_mut().find(|b| b.id == id) { b.government = v; }
             if let EntityRef::Party(_, i) = from { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + v * 0.08).clamp(-1.0, 1.0); } }
             done(w, c, "position", args! {"title" => title})
+        }
+        "amend" => {
+            let (id, title) = { let b = bill_of(w, cmd, "bill")?; (b.id, b.title.clone()) };
+            let ops = law_ops(w, ctx, cmd)?;
+            crate::amend::change(w, ctx, c, id, ops);
+            done(w, c, "amend", args! {"title" => title})
         }
         "withdraw" => {
             let bill = bill_of(w, cmd, "bill")?;
