@@ -1234,6 +1234,8 @@ def heads_of_hair(spec, skin, v, real, r):
         base = color if not woman else HAIR["dark" if spec["hair_color"] in ("grey", "white", "blond", "light") else spec["hair_color"]]
         if spec["hair_color"] in ("grey", "white"):
             base = (0.10, 0.09, 0.082) if not woman else (0.07, 0.050, 0.040)
+        if not woman and spec["hair_color"] in ("light", "blond", "brown", "red"):
+            base = tuple(0.45 * k + 0.55 * m for k, m in zip(base, (0.105, 0.078, 0.058)))
         old = max(spec["age"] - 45, 0) / 26
         strands(skin, lambda q: flesh.brow(q, woman, seed)[0], flesh.brow_flow(woman, seed, 0.082 if woman else 0.096 + 0.03 * old), 1500 if woman else 1350, hair_material(tuple(max(k * 1.6, low) if woman else k * 1.35 for k, low in zip(base, (0.0, 0.0, 0.0) if tight else (0.050, 0.034, 0.026))), 0.0 if woman else 0.30 * old, True), 0.0016 if woman else 0.0014, spec["seed"] + 2, 0.0075, clump=0.15, guides=900)
         down = lambda q: (0.25 + flesh.zones(q)["cheek"]) * soft(q[:, 1], 5.9, 6.2) * soft(q[:, 2], -0.2, 0.2) * soft(-q[:, 1], -8.0, -7.8)
