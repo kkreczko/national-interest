@@ -336,6 +336,13 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The ladder of escalation is drawn as steps that grow with the danger. The steps already taken are filled and the present one is written in full light.
 - An occupied region names its rightful owner beside the state that holds it.
 
+### Look `d`: the pages of the record
+
+- `Lines` keeps a band of its own under the axis for the signs of events, with a thin rule up to the line, so a sign never covers the figure it belongs to.
+- The charts of the rule are one measure each, over the same months and with the same events, so that a turn can be compared across them. At most seven events are marked: the weightest, and none closer to another than a twenty-fourth of the time shown. An event standing before a turn is not said to be its cause.
+- The change since the start is coloured only where more is better or worse for everybody; the number of people is left neutral.
+- An event in the chronicle has the sign of its domain, taken from the first word of its key.
+
 ### Look `d`: trials that see what a player sees
 
 - `NI_ONLY='budget/revenue/press=Interest on the debt'` presses the text with a real mouse event, after scrolling to it, and leaves the pointer there. `click` only emits the signal of a button, so it neither tests a control that listens to the mouse nor shows what lights up under it.

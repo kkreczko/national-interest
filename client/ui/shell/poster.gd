@@ -15,14 +15,14 @@ static func lead(value: String, words: String, way := 0, good := 0, topic := "")
 		items.append(Trend.arrow(way, good, 22.0))
 	return Cards.attach(Kit.row(items + [side], 16), topic)
 
-static func line(label: String, middle: Control, value := "", topic := "", tone := Look.TEXT) -> Control:
+static func line(label: String, middle: Control, value := "", topic := "", tone := Look.TEXT, room := VALUE) -> Control:
 	var l := Kit.para(label, 15)
 	l.custom_minimum_size.x = LABEL
 	l.size_flags_horizontal = Control.SIZE_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var r := Kit.row([l, Kit.wide(middle)], 12)
 	if value != "":
-		var v := Kit.fixed(Kit.number(value, tone, 18), maxf(VALUE, ceilf(Look.condensed_bold.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, Look.sized(18)).x) + 2.0))
+		var v := Kit.fixed(Kit.number(value, tone, 18), maxf(room, ceilf(Look.condensed_bold.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, Look.sized(18)).x) + 2.0))
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(v)
 	return Cards.attach(r, topic)

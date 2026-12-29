@@ -346,7 +346,7 @@ static func _movement(m: Dictionary, me: int, own: bool) -> Control:
 		c.add_child(Kit.term(Poster.capital(Kit.t("rebels.money")), "rebel_money", 15, Look.TEXT, Look.ui_bold))
 		var most: float = m.income_usd.reduce(func(n: float, x: Dictionary) -> float: return maxf(n, float(x.value)), 1e-9)
 		for x in m.income_usd:
-			c.add_child(Poster.line(Poster.capital(str(x.text)), ScaleBar.of([[float(x.value), ForcePage.ink()]], most, [], 14.0), Kit.t("rebels.musd", {"n": I18n.num(x.value, 1)}), "rebel_money"))
+			c.add_child(Poster.line(Poster.capital(str(x.text)), ScaleBar.of([[float(x.value), ForcePage.ink()]], most, [], 14.0), Kit.t("rebels.musd", {"n": I18n.num(x.value, 1)}), "rebel_money", Look.TEXT, 134.0))
 	Rebels._backing(c, m, me, own)
 	if m.accord != null:
 		c.add_child(ForcePage.share(Kit.t("rebels.accord", {"terms": m.accord.terms}), m.accord.kept, "rebel_talks"))
