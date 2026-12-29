@@ -134,6 +134,34 @@ fn foreign_money_feeds_extremism_and_every_text_exists() {
 }
 
 #[test]
+fn a_small_host_beside_a_large_source_takes_no_more_than_it_can_hold() {
+    let run = |law: bool| {
+        let mut e = engine(5);
+        let start: f64 = e.world.countries.iter().map(|c| c.population()).sum();
+        if law { ban(&mut e, "IND", "hinduism"); }
+        let (mut year, mut most, mut natural) = (0.0f64, 0.0f64, 0.0f64);
+        for _ in 0..144 {
+            months(&mut e, 1);
+            natural += e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.births_y - r.pop.deaths_y).sum::<f64>() / 12.0;
+            for c in e.world.countries.iter().filter(|c| c.alive()) {
+                let r = &c.society.refuge;
+                year = year.max(r.year / c.population());
+                most = most.max((r.guests() + r.settled) / c.population());
+            }
+        }
+        let now: f64 = e.world.countries.iter().map(|c| c.population()).sum();
+        let look = |k: &str| { let c = e.world.country(id(k)); (c.population(), c.society.refuge.settled) };
+        (look("IND"), look("NPL"), year, most, (now - start - natural) / start)
+    };
+    let (calm, harsh) = (run(false), run(true));
+    println!("without a ban {calm:?}\nwith a ban {harsh:?}");
+    assert!(harsh.0.0 < calm.0.0 && harsh.1.1 > 0.1 * harsh.1.0, "nobody left for the neighbour");
+    assert!(harsh.2 < 0.137 * 1.02, "{}", harsh.2);
+    assert!(harsh.3 < 0.2 * 1.02, "{}", harsh.3);
+    assert!((harsh.4 - calm.4).abs() < 1e-4, "people vanished or appeared: {} {}", harsh.4, calm.4);
+}
+
+#[test]
 fn a_faith_that_loses_the_favour_of_the_state_but_is_not_hindered_sends_nobody_abroad() {
     let run = |favour: Option<f64>| {
         let mut e = engine(5);

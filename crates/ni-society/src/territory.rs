@@ -84,6 +84,12 @@ fn refugees(w: &mut World, ch: &Change) {
         }
         shift(&mut w.country_mut(*home).society.refuge.out, a, b, k);
     }
+    for (part, at) in [(old.settled * k, 0), (old.year * k, 1)] {
+        for (id, sign) in [(a, -1.0), (b, 1.0)] {
+            let r = &mut w.country_mut(id).society.refuge;
+            *[&mut r.settled, &mut r.year][at] += sign * part;
+        }
+    }
     if ch.ended || ch.founded {
         for (host, x) in &old.out {
             let part = x * k;

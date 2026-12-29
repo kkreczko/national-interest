@@ -1,9 +1,8 @@
-use crate::{P, faith::flock, stat::{Stat, kin, km, stat}};
+use crate::{P, faith::flock, stat::{Flight, Stat, kin, km, stat}};
 use ni_core::prelude::*;
 use EntityRef as E;
 
 const HOSTS: usize = 8;
-const ROOM: f64 = 0.2;
 const EXODUS: f64 = 0.35;
 type Pool = [[f64; 3]; AGE_BANDS];
 
@@ -60,6 +59,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         if c.society.refuge.danger.len() != c.regions.len() { c.society.refuge.danger = vec![0.0; c.regions.len()]; }
         for k in 0..c.regions.len() { let d = danger(c, k, at_war[i], rot); c.society.refuge.danger[k] = d; }
         let hot = c.society.refuge.worst();
+        if now.month() == 1 { c.society.refuge.year = 0.0; }
         c.society.refuge.strain *= 0.975;
         c.society.refuge.left_y *= 0.92;
         c.society.refuge.came_y *= 0.92;
@@ -133,33 +133,20 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         let mine = &w.countries[from].society.refuge;
         let known: Vec<(CountryId, f64)> = mine.out.clone();
         let abroad = mine.abroad().max(1e-9);
-        let room: Vec<f64> = w.countries.iter().map(|o| if o.alive() { (ROOM * pops[o.id.i()] - o.society.refuge.guests()).max(0.0) } else { 0.0 }).collect();
+        let room: Vec<f64> = w.countries.iter().map(|o| free(o, pops[o.id.i()], &st.flight)).collect();
         let mut weight: Vec<(usize, f64)> = w.countries.iter().map(|o| {
             let j = o.id.i();
             if j == from { return (j, 0.0); }
             let far = (1.0 + km(place[from], place[j]) / 420.0).powf(2.3);
             let diaspora = 1.0 + 3.0 * (known.iter().find(|x| x.0 == o.id).map_or(0.0, |x| x.1) / abroad).min(1.0);
-            let space = (room[j] / (ROOM * pops[j]).max(1e-9)).clamp(0.0, 1.0).sqrt();
+            let space = (room[j] / (st.flight.host_most * pops[j]).max(1e-9)).clamp(0.0, 1.0).sqrt();
             let gate = (0.25 + 1.5 * p.get(o, "immigration")) * (1.3 - 0.6 * p.get(o, "border_control")) * (1.0 - 0.9 * o.society.refuge.closed) * if guarded { w.borders.entry(o.id, wave.from) } else { 1.0 };
             let near = 0.35 + kin(&wave.faith, &flocks[j], st);
             (j, (pops[j].powf(0.55) * diaspora * gate.max(0.02) * near * space / far).max(0.0))
         }).collect();
         weight.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         weight.truncate(HOSTS);
-        let mut share = vec![0.0; weight.len()];
-        let mut left = wave.people;
-        for _ in 0..4 {
-            let sum: f64 = weight.iter().zip(&share).filter(|((j, _), s)| room[*j] - **s > 1e-9).map(|(x, _)| x.1).sum();
-            if sum <= 0.0 || left < 1e-9 { break; }
-            let batch = left;
-            for ((j, k), s) in weight.iter().zip(share.iter_mut()) {
-                let free = room[*j] - *s;
-                if free <= 1e-9 { continue; }
-                let add = (batch * k / sum).min(free);
-                *s += add;
-                left -= add;
-            }
-        }
+        let (share, left) = settle(&weight, &room, wave.people);
         if left > 1e-9 {
             let c = &mut w.countries[from];
             let total = c.population().max(1e-9);
@@ -185,6 +172,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             o.society.migration += got;
             o.society.foreign_born += got / here;
             o.society.refuge.came_y += got;
+            o.society.refuge.year += got;
             o.society.refuge.strain = (o.society.refuge.strain + got / here * 42.0 * (1.35 - near)).min(1.0);
             match o.society.refuge.hosted.iter_mut().find(|x| x.0 == wave.from) { Some(x) => x.1 += got, None => o.society.refuge.hosted.push((wave.from, got)) }
             let stock = o.society.refuge.hosted.iter().find(|x| x.0 == wave.from).map_or(0.0, |x| x.1);
@@ -198,6 +186,30 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
     home(w, st, &pops, &mut events, now);
     keep(w, st, &pops, &mut events, now);
     for e in events { w.emit(e); }
+}
+
+pub(crate) fn free(c: &Country, people: f64, f: &Flight) -> f64 {
+    if !c.alive() { return 0.0; }
+    let r = &c.society.refuge;
+    (f.host_most * people - r.guests() - r.settled).min(f.host_year * people - r.year).max(0.0)
+}
+
+pub(crate) fn settle(weight: &[(usize, f64)], room: &[f64], people: f64) -> (Vec<f64>, f64) {
+    let mut share = vec![0.0; weight.len()];
+    let mut left = people;
+    for _ in 0..4 {
+        let sum: f64 = weight.iter().zip(&share).filter(|((j, _), s)| room[*j] - **s > 1e-9).map(|(x, _)| x.1).sum();
+        if sum <= 0.0 || left < 1e-9 { break; }
+        let batch = left;
+        for ((j, k), s) in weight.iter().zip(share.iter_mut()) {
+            let open = room[*j] - *s;
+            if open <= 1e-9 { continue; }
+            let add = (batch * k / sum).min(open);
+            *s += add;
+            left -= add;
+        }
+    }
+    (share, left)
 }
 
 fn blend(share: &mut Flock, add: &Flock, people: f64, here: f64) {
@@ -253,6 +265,7 @@ fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
 
 fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
     for (i, c) in w.countries.iter_mut().enumerate() {
+        c.society.refuge.settled *= 1.0 - st.flight.settle;
         for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= 1.0 - st.flight.settle; }
         c.society.refuge.out.retain(|x| x.1 > 1e-5);
         c.society.refuge.hosted.retain(|x| x.1 > 1e-5);

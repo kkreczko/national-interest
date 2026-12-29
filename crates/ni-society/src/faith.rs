@@ -427,6 +427,11 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock], r: &FolkRules) {
             let open = weight.iter().map(|x| x.1 * crate::migrate::door(&w.countries[x.0], p, r)).sum::<f64>() / sum.max(1e-12) / ((r.door[0] + r.door[1]) * r.guard[0]);
             let rate = rate * left * open.clamp(0.0, 1.0);
             if rate <= 1e-7 { continue; }
+            let want = rate * w.countries[c].regions.iter().map(|x| x.pop.faith.share[i] * x.pop.total()).sum::<f64>();
+            let room: Vec<f64> = w.countries.iter().map(|o| crate::refuge::free(o, o.population(), &st.flight)).collect();
+            let (share, turned) = crate::refuge::settle(&weight, &room, want);
+            let rate = rate * (1.0 - turned / want.max(1e-12)).clamp(0.0, 1.0);
+            if rate <= 1e-9 { continue; }
             let co = &mut w.countries[c];
             co.society.faith.apart[i] += rate;
             let mut pool = [[0.0; 3]; AGE_BANDS];
@@ -441,11 +446,14 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock], r: &FolkRules) {
             }
             let gone: f64 = pool.iter().flatten().sum();
             co.society.migration -= gone;
-            for (o, k) in weight.iter().map(|x| (CountryId(x.0 as u16), x.1)).collect::<Vec<_>>() {
-                let got = gone * k / sum.max(1e-12);
+            let taken: f64 = share.iter().sum();
+            for (o, k) in weight.iter().zip(&share).map(|(x, s)| (CountryId(x.0 as u16), *s)).collect::<Vec<_>>() {
+                let got = gone * k / taken.max(1e-12);
                 if got < 1e-6 { continue; }
                 let o = w.country_mut(o);
                 o.society.migration += got;
+                o.society.refuge.settled += got;
+                o.society.refuge.year += got;
                 let n = o.population().max(1e-9);
                 for r in &mut o.regions {
                     let here = r.pop.total();

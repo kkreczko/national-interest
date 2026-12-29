@@ -34,6 +34,10 @@ pub struct Refuge {
     #[serde(default)]
     pub back_y: f64,
     #[serde(default)]
+    pub settled: f64,
+    #[serde(default)]
+    pub year: f64,
+    #[serde(default)]
     pub blood: f64,
     #[serde(default)]
     pub told: BTreeMap<String, Date>,
