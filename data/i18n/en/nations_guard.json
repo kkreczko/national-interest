@@ -3,6 +3,8 @@
  "cause.arming": "Arms race: {country} and {foe}",
  "event.arming.title": "{country} arms itself against {foe}",
  "event.arming.body": "Defence spending rises from {old}% to {new}% of GDP. The staff there names its reason openly: {foe}.",
+ "event.armed.title": "{country} ends its arming against {foe}",
+ "event.armed.body": "Years of arming: {years}. Defence took {old}% of GDP at the start and takes {new}% now.",
  "card.guard_want": "defence spending the threats call for",
  "card.guard_now": "defence spending now"
 }
