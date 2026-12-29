@@ -373,7 +373,7 @@ fn discover(w: &mut World, ctx: &Ctx, g: &mut Plague, now: Date) {
         let hid = secrecy > 0.2;
         let c = w.country_mut(home);
         c.society.response.secrecy = 0.0;
-        if hid { c.society.trust = (c.society.trust - 0.05).max(0.0); c.society.response.doubt = (c.society.response.doubt + 0.12).min(1.0); }
+        if hid { let faith = c.society.trust; c.society.trust = (faith - 0.05).max(0.0); c.blame_trust("why.trust.hidden_epidemic", faith, None); c.society.response.doubt = (c.society.response.doubt + 0.12).min(1.0); }
         for r in c.regions.iter_mut().flat_map(|r| &mut r.groups) { r.shock = (r.shock - 0.05).max(-0.6); }
         for o in g.reached.iter().filter(|o| **o != home) { let r = w.diplomacy.rel_mut(home, *o); r.score = (r.score - 7.0).max(-100.0); r.base = (r.base - 2.5).max(-100.0); }
         w.emit(Event::new(if lab { "plague.lab_exposed" } else { "plague.hidden_exposed" }, 68.0).country(home).region(g.origin).entity(E::Country(home)).args(args! {"country" => E::Country(home), "plague" => g.name.clone(), "region" => E::Region(g.origin)}));
@@ -485,6 +485,7 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         let (lock, tired, load, doubted, activity, q_borders) = (q.lockdown, q.fatigue, q.load, q.doubt, q.activity, q.borders);
         let bill = (0.00035 * q.testing + 0.0011 * q.lockdown + 0.0001 * q.borders + 0.00004 * q.masks) * gdp + (q.research + q.orders + q.plant_budget) * gdp / 12.0;
         c.society.trust = (c.society.trust - 0.011 * lock * (tired - 0.3).max(0.0) - 0.004 * (load - 1.0).clamp(0.0, 1.0)).clamp(0.02, 1.0);
+        c.blame_trust("why.trust.epidemic", trust, None);
         if bill > 0.0 {
             let gov = c.econ.gov;
             let mut paid = 0.0;
@@ -500,7 +501,9 @@ fn cope(w: &mut World, p: &P, toll: &[[f64; 5]], live: bool) {
         let args = || args! {"country" => me, "dead" => (t[1] * 1000.0).round()};
         if full && tired > 0.4 && lock > 0.3 && told(c, "protest", now, 6) {
             let k = (tired - 0.2) * lock * (0.6 + doubted);
+            let before = c.unrest();
             for r in &mut c.regions { r.unrest = (r.unrest + 0.35 * k).min(1.0); for g in &mut r.groups { g.radicalism = (g.radicalism + 0.03 * k).min(1.0); } }
+            c.blame_unrest("why.unrest.lockdown", before, None);
             out.push(Event::new("plague.protest", 50.0).country(id).entity(me).args(args()));
         }
         if full && load > 1.0 && told(c, "overload", now, 8) { out.push(Event::new("plague.overload", 60.0 + 6.0 * load.min(3.0)).country(id).entity(me).args(args())); }

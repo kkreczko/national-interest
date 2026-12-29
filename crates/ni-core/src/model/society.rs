@@ -71,7 +71,18 @@ pub struct Group {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Causes {
+    pub trust: f64,
+    pub trust_by: Vec<f64>,
+    pub unrest: f64,
+    pub unrest_by: Vec<f64>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Society {
+    #[serde(default)]
+    pub causes: Causes,
     pub mood: f64, pub trust: f64, pub cohesion: f64,
     pub education: f64, pub health: f64, pub crime: f64,
     pub graduates: [f64; 4],

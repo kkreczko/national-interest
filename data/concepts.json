@@ -4143,6 +4143,7 @@
   "good": 1,
   "panel": "society",
   "history": "trust",
+  "changes": "trust",
   "affects": [
    "+legitimacy",
    "-undeclared",
@@ -4206,6 +4207,7 @@
   "good": -1,
   "panel": "society",
   "history": "unrest",
+  "changes": "unrest",
   "affects": [
    "-stability",
    "+revolt",
