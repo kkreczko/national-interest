@@ -45,7 +45,7 @@ impl Q<'_> {
     }
     fn reasons(&self, v: &BTreeMap<String, f64>) -> Vec<Value> { self.worth(v).into_iter().take(5).map(|(k, x)| json!({"key": k, "text": self.t(&aim(&k)), "value": x})).collect() }
     fn person(&self, p: Option<PersonId>) -> Value {
-        p.filter(|p| p.i() < self.w.people.len()).map_or(Value::Null, |p| { let x = self.w.person(p); json!({"id": p, "ref": E::Person(p), "name": x.called(self.lang), "face": x.face, "female": x.female, "born": x.born, "age": x.age(self.w.date)}) })
+        p.filter(|p| p.i() < self.w.people.len()).map_or(Value::Null, |p| { let x = self.w.person(p); json!({"id": p, "ref": E::Person(p), "name": x.called(self.lang), "face": x.face, "female": x.female, "born": x.born, "age": x.age(self.w.date), "country": x.country, "role": ni_politics::calling(x)}) })
     }
     fn details(&self, action: &str, params: &Value) -> Vec<String> {
         let ops = crate::fields::ops_in(params);
