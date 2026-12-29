@@ -10,6 +10,7 @@ const ROOMS := {
 const LARGE := 100.0
 const BAND := 7.0
 static var _held := {}
+static var _known := {}
 static var _when := ""
 
 static func _stamp() -> String:
@@ -20,9 +21,20 @@ static func learn() -> void:
 		return
 	var now := _stamp()
 	var r: Dictionary = await Net.ask("politics.government", {"country": Game.me()})
+	var g: Dictionary = await Net.ask("people.list", {"country": Game.me(), "office": true, "limit": 60})
+	if g.ok:
+		_known = {}
+		for x in g.result.people:
+			_known[_id(x)] = x
 	if r.ok:
 		take(r.result)
 		_when = now
+
+static func known(who: Dictionary) -> bool:
+	return who.get("face") != null or _known.has(_id(who))
+
+static func _id(who: Dictionary) -> int:
+	return int(str(who.get("ref", who.get("id", -1))).get_slice(":", 1))
 
 static func take(government: Dictionary) -> void:
 	_held = {}
@@ -31,14 +43,16 @@ static func take(government: Dictionary) -> void:
 			_held[int(o.person.id)] = {"office": str(o.id), "name": str(o.name), "colour": str(o.party.color) if o.party != null else ""}
 
 static func of(who: Dictionary) -> Dictionary:
-	return _held.get(int(str(who.get("ref", who.get("id", -1))).get_slice(":", 1)), {})
+	return _held.get(_id(who), {})
 
 static func _settled(who: Dictionary, home: int) -> Dictionary:
 	var p := who.duplicate()
+	var file: Dictionary = _known.get(_id(who), {})
+	for k: String in ["face", "female", "age", "role"]:
+		if p.get(k) == null and file.has(k):
+			p[k] = file[k]
 	if p.get("country") == null:
 		p.country = home if home >= 0 and of(who).is_empty() else Game.me()
-	if p.get("role") == null and str(of(who).get("office", "")) == "army_chief":
-		p.role = "officer"
 	return p
 
 static func tone(who: Dictionary, home := -1) -> Variant:
