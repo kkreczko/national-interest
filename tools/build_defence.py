@@ -1,5 +1,4 @@
-import csv, json, math, pathlib, re, statistics, tarfile, urllib.request, zipfile
-from xml.etree import ElementTree
+import csv, json, math, pathlib, re, statistics, subprocess, tarfile
 
 from country_common import mark_guessed
 
@@ -8,7 +7,6 @@ RAW, WORLD = ROOT / "data/raw/defence", ROOT / "data/world/countries.json"
 GIT = "https://codeload.github.com/factbook/factbook.json/tar.gz/"
 BOOKS = {2000: 3672, 2001: 27638, 2002: 6344, 2003: 27558, 2008: 29233, 2009: 35829, 2010: 35830}
 COMMITS = {2015: "063979f7f7b74cb8253572a3665ee6408334084d", 2017: "1c4de10e5c419b7cbcf159b643d857a66f570ce7", 2020: "24b4d8dbbd4072d90af2d10e15587f85d6165285", 2026: "144d6977b2b01ac1cbd220de754c0a005616760b"}
-UK = "https://assets.publishing.service.gov.uk/media/6b1809d48f1d95dc3c104198/Data_tables_relating_to_finance_and_economics_annual_statistical_bulletin_international_defence_2025.ods"
 STARTS = {2000: (1999, 2000), 2008: (2007, 2008), 2014: (2013, 2014), 2022: (2021, 2022), 2027: (2026, 2026)}
 BOOK = ROOT / "data/world/defence.json"
 RULES = json.loads(BOOK.read_text())["rules"]
@@ -22,10 +20,9 @@ NAMES = {"burma": "MMR", "korea, south": "KOR", "south korea": "KOR", "korea, no
 def fetch():
     RAW.mkdir(parents=True, exist_ok=True)
     jobs = {f"factbook-{y}.txt": f"https://www.gutenberg.org/cache/epub/{n}/pg{n}.txt" for y, n in BOOKS.items()}
-    jobs |= {f"factbook-{y}.tgz": GIT + c for y, c in COMMITS.items()} | {"uk-mod-2026.ods": UK, "oecd-naag.csv": OECD}
+    jobs |= {f"factbook-{y}.tgz": GIT + c for y, c in COMMITS.items()} | {"oecd-naag.csv": OECD}
     for name, url in jobs.items():
-        if not (RAW / name).exists():
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "game-data-build", **({"Accept": "application/vnd.sdmx.data+csv"} if url == OECD else {})}), timeout=180) as r: (RAW / name).write_bytes(r.read())
+        if not (RAW / name).exists(): subprocess.run(["curl", "-sSfL", "-A", "curl", "-m", "300", "-H", "Accept: application/vnd.sdmx.data+csv" if url == OECD else "Accept: */*", "-o", str(RAW / name), url], check=True)
 
 
 def year(s):
@@ -85,27 +82,6 @@ def pages(y, code):
     return out
 
 
-def sheet(name):
-    T, O = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}", "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
-    root = ElementTree.fromstring(zipfile.ZipFile(RAW / "uk-mod-2026.ods").read("content.xml"))
-    table = next(t for t in root.iter(T + "table") if t.get(T + "name") == name)
-    return [[c.get(O + "value") or "".join(c.itertext()) for c in r] for r in table.iter(T + "table-row")]
-
-
-def allies(code):
-    out, head = {}, None
-    for v in sheet("Table_2"):
-        if v and v[0] == "Country": head = [year(x) for x in v]
-        elif head and code(v[0]): out[code(v[0])] = {y: float(x) for y, x in zip(head[1:], v[1:]) if y and re.fullmatch(r"[\d.]+", x)}
-    head = None
-    for v in sheet("Table_6"):
-        if v and v[0] == "Year": head = [code(re.sub(r"\(.*", "", x)) for x in v]
-        elif head and re.match(r"\d{4}", v[0]):
-            for c, x in zip(head[1:], v[1:]):
-                if c and re.fullmatch(r"[\d.]+", x): out[c].setdefault(int(v[0][:4]), float(x))
-    return out
-
-
 def accounts():
     out = {}
     for r in csv.DictReader(open(RAW / "oecd-naag.csv")):
@@ -139,7 +115,7 @@ def gather():
     for y in sorted(BOOKS) + sorted(COMMITS):
         for c, d in (book(y, code, gdp) if y in BOOKS else pages(y, code)).items():
             for k, v in d.items(): cia.setdefault(c, {})[k] = (v, y)
-    return world, {c: steady(d) for c, d in cia.items()}, allies(code), accounts()
+    return world, {c: steady(d) for c, d in cia.items()}, accounts()
 
 
 def linked(own, later):
@@ -157,7 +133,7 @@ def wide(d, y):
     return d[lo or hi], lo or hi
 
 
-def reading(c, s, years, kept, cia, nato, oecd):
+def reading(c, s, years, kept, cia, oecd):
     along = kept["along"].get(c, {})
     if str(s) in along.get("own", {}):
         a, b = along["years"]
@@ -168,14 +144,14 @@ def reading(c, s, years, kept, cia, nato, oecd):
         kind = next(k for k in kept["sources"] if path in kept["sources"][k])
         return {"value": kept["given"][str(s)][c], "kind": kind, "words": "given"}
     own = cia.get(c, {})
-    along = linked(oecd.get(c, {}), nato.get(c) or own) if s < 2014 else {}
-    for d, name, near in ((nato.get(c, {}), "uk_mod", 1), (along, "oecd", 0), (own, "factbook", FAR), (oecd.get(c, {}), "oecd", FAR)):
+    along = linked(oecd.get(c, {}), own) if s < 2014 else {}
+    for d, name, near in ((along, "oecd", 0), (own, "factbook", FAR), (oecd.get(c, {}), "oecd", FAR)):
         got = [at(d, y) for y in years]
         if all(v is not None and abs(k - y) <= near for (v, k), y in zip(got, years)): return row(got, "fitted" if d is along else "read", name)
     return row([wide(own, y) for y in years], "estimate", "factbook") if own else None
 
 
-NAMED = {"uk_mod": "NATO, as the UK Ministry of Defence publishes it", "oecd": "OECD national accounts", "factbook": "Factbook"}
+NAMED = {"oecd": "OECD national accounts", "factbook": "Factbook"}
 
 
 def row(got, kind, name):
@@ -185,10 +161,10 @@ def row(got, kind, name):
 
 
 def rebuild(kept):
-    world, cia, nato, oecd = gather()
+    world, cia, oecd = gather()
     out = {}
     for s, years in STARTS.items():
-        rows = out[str(s)] = {c["iso3"]: r for c in world if (r := reading(c["iso3"], s, years, kept, cia, nato, oecd))}
+        rows = out[str(s)] = {c["iso3"]: r for c in world if (r := reading(c["iso3"], s, years, kept, cia, oecd))}
         found = [c for c in world if rows.get(c["iso3"], {}).get("value")]
         off = lambda a, b: abs(math.log(a["ind"]["population"] / b["ind"]["population"])) + abs(math.log(a["ind"]["gdp_pc_ppp"] / b["ind"]["gdp_pc_ppp"])) + (a["continent"] != b["continent"])
         extra = {}
