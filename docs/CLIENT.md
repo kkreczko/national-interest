@@ -310,3 +310,9 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 ### Look `d`: a draft before the vote
 
 `DraftPage.sheet` is the one sheet for everything that is put to a vote or signed: a law in the player's words, a change of policy, a budget, a point of a programme. From the top: what changes, what it does, who gains and loses, how parliament would vote with the line of the majority, what it costs, and the button. `CounselPage` holds the answer to a question, the reading of a speech and the ties of a person; ties are a list by strength and not a net of lines, because names in a net of more than ten cannot be read.
+
+### Look `d`: the pages of the economy
+
+- `MarketPage` (overview, goods, a good, trade), `IndustryPage` (industries, an industry, companies, a company), `SupplyPage` (energy, finance, housing, regions, shadow economy, currencies), `ExchangePage` and `TechPage`. A page takes its answer from the same call as the old panel and reuses its links.
+- A share of the whole economy, of electricity, of the state's debt or of the value of shares is counted in signs, one for each hundredth. Spending of GDP and the account of a company are a `Fall`; a good is a `Flow` from output and imports to its uses.
+- Technology is shown as years behind the leader and not as a year of development, because a short bar from zero can be read without knowing where the scale begins.
