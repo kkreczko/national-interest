@@ -3,7 +3,7 @@ extends Node
 const Watch := preload("res://dev/watch.gd")
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "minds"]
 const BATCH := 32
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
+const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
@@ -73,7 +73,7 @@ func _tour(iso: String) -> void:
 		probe.free()
 		for t in all if not all.is_empty() else [""]:
 			await _visit(iso, name, {"tab": t})
-	for x in DEEP:
+	for x in DEEP + ([["economy", {"tab": "industry", "industry": "steelmaking"}]] if Look.look == "d" else []):
 		if not names.has(x[0]):
 			continue
 		var a: Dictionary = x[1].duplicate()
