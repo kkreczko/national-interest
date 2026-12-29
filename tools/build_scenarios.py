@@ -4,7 +4,7 @@ import era_nations as N
 import era_politics as P
 import era_tables as T
 import world_countries as W
-from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, absent, at, conv, geo, guessed, imf_code, m49_map, owid_code, pair, parts, series, wb_code
+from country_common import FOLD, GR, INTENS, MIXK, RAWN, WBI, absent, at, conv, geo, guessed, m49_map, owid_code, pair, parts, series, wb_code
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, BASE, OUT = ROOT / "data/raw", ROOT / "data/world", ROOT / "data/scenarios"
@@ -14,7 +14,6 @@ EDGES = json.load(open(BASE / "network.json"))["edges"]
 GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 LEVERS = {p["id"]: p for p in json.load(open(ROOT / "data/policies.json"))}
 ISOS = sorted(C)
-IMF = {k: json.load(open(RAW / f"imf/{k}.json"))["values"][k] for k in "GGXWDG_NGDP rev exp".split()}
 ACCOUNTS = json.load(open(BASE / "accounts.json"))
 series = functools.cache(series)
 INDEX = {f: [k for k, v in WBI.items() if v == f] for f in WBI.values()}
@@ -31,7 +30,6 @@ def here(y): return [i for i in ISOS if i not in absent(y)]
 
 
 def wbs(k, i): return series(WBI[k]).get(wb_code.get(i, i), {})
-def imf(k, i): return {int(y): v for y, v in IMF[k].get(imf_code.get(i, i), {}).items() if v is not None}
 
 
 def made(y, k, i):
@@ -51,15 +49,8 @@ def raw(y):
         put("population", pair(wbs("population", i), y, geo))
         for k, d in ACCOUNTS["starts"][str(y)].items(): put(k, (d[i], made(y, k, i)))
         for x in parts(y, i): val[i]["population"] += pair(wbs("population", x), y, geo)[0] or 0
-        r = at(imf("GGXWDG_NGDP", i), y - 1, 2)
-        r = r if r[0] is not None else at(wbs("debt_gdp", i), y - 1, 4)
-        put("debt_gdp", (r[0] / 100 if r[0] is not None else None, r[1]))
-        for k, f in (("gov_rev_gdp", "rev"), ("gov_exp_gdp", "exp")):
-            r = pair(imf(f, i), y, gap=4)
-            r = r if r[0] is not None else pair(wbs(k, i), y, gap=4)
-            put(k, (r[0] / 100 if r[0] is not None else None, r[1]))
         for k in WBI:
-            if k in ("gdp", "ppp", "population", "inflation", "growth", "unemployment", "debt_gdp", "gov_rev_gdp", "gov_exp_gdp"): continue
+            if k in ("gdp", "ppp", "population", *ACCOUNTS["starts"][str(y)]): continue
             r = at(wbs(k, i), y - 1) if k in ("mktcap_gdp", "reserves_musd") else pair(wbs(k, i), y)
             put(k, (conv(k, r[0]) if r[0] is not None else None, r[1]))
         for x in FOLD.get(i, []):
@@ -67,17 +58,12 @@ def raw(y):
         for ks in (("emp_agr", "emp_ind", "emp_srv"), ("va_agr", "va_ind", "va_srv")):
             if sum(val[i].get(k, 0) for k in ks) < .3:
                 for k in ks: val[i].pop(k, None)
-        for k, lo, hi in (("invest", .06, .65), ("exports_gdp", .008, 9), ("imports_gdp", .008, 9), ("credit_gdp", 0, 4), ("tax_gdp", 0, .7)):
+        for k, lo, hi in (("invest", .06, .65), ("exports_gdp", .008, 9), ("imports_gdp", .008, 9), ("credit_gdp", 0, 4)):
             if k in val[i] and not lo <= val[i][k] <= hi: val[i].pop(k)
         if "mil_personnel" in val[i]:
             d = wbs("mil_personnel", i)
             val[i]["mil_personnel"] *= min(1, C[i]["ind"]["mil_personnel"] / max(1, d[max(d)])) if d[max(d)] else 1
             est[i].add("mil_personnel")
-        rev = val[i].get("gov_rev_gdp")
-        rev = MANUAL.get((y, i, "gov_rev_gdp"), rev)
-        if rev:
-            val[i]["tax_gdp"] = max(val[i].get("tax_gdp") or 0, .85 * rev) if rev < .75 else .1
-            est[i].add("tax_gdp")
         for k in ("tertiary", "secondary", "internet"):
             if k in val[i]: val[i][k] = min(1, val[i][k])
         for k in FIELDS:
@@ -134,7 +120,7 @@ def settle(e, est):
     if e["population"] > 2000:
         for k in ("gov_rev_gdp", "gov_exp_gdp"): e[k] = min(.75, max(.03, e[k]))
     e["labor_force"] = min(e["labor_force"], e["population"] * .72)
-    for k, lo, hi in (("unemployment", 0, .5), ("birth_rate", .004, 1), ("fertility", .6, 9), ("gini", .2, .7), ("pop_0_14", .08, .55), ("tertiary", 0, 1), ("secondary", 0, 1), ("growth", -.06, .13), ("inflation", -.02, 3.2), ("mktcap_gdp", 0, 3), ("tax_gdp", .005, .55), ("rnd_gdp", 0, .07)): e[k] = min(hi, max(lo, e[k]))
+    for k, lo, hi in (("unemployment", 0, .5), ("birth_rate", .004, 1), ("fertility", .6, 9), ("gini", .2, .7), ("pop_0_14", .08, .55), ("tertiary", 0, 1), ("secondary", 0, 1), ("growth", -.06, .13), ("inflation", -.02, 3.2), ("mktcap_gdp", 0, 3), ("rnd_gdp", 0, .07)): e[k] = min(hi, max(lo, e[k]))
 
 
 def digits(k, v):
