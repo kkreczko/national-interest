@@ -1,6 +1,7 @@
-use crate::{parliament::Sponsor, powers::{court, president}};
+use crate::{parliament::{self, Sponsor}, powers::{acts, court, president}};
 use ni_core::prelude::*;
 
+fn withdraw(bill: u32) -> Answer { Answer::new("withdraw", "reply.withdraw", "politics.withdraw", json!({"bill": bill})).worth(&[("ideology", -0.2)]) }
 pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
     let co = w.country(c);
     let p = &co.politics;
@@ -14,12 +15,23 @@ pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
             let who = president::holder(w, c);
             k.asks = who.map(EntityRef::Person);
             k.who = who;
-            if let Some(s) = crate::parliament::forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).president {
+            let f = parliament::forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops));
+            let over = f.yes >= f.override_needed;
+            if over {
+                k.key = "call.bill_back".into();
+                k.args.insert("yes".into(), json!(f.yes));
+                k.args.insert("needed".into(), json!(f.override_needed));
+                k = k.lapses("lapse.bill_back");
+            }
+            if let Some(s) = f.president {
                 for r in s.reasons.iter().filter(|r| r.value < 0.0).take(3) { k = k.because("call.why.speaks_against", args! {"what" => format!("#{}", r.key)}); }
             }
-            k = k.reply(Answer::new("persuade", "reply.persuade", "politics.persuade", json!({"bill": b.id})).worth(&[("ideology", 0.3), ("survival", 0.1)]));
+            k = k.reply(if over { Answer::quiet("insist", "reply.insist") } else { Answer::new("persuade", "reply.persuade", "politics.persuade", json!({"bill": b.id})).worth(&[("ideology", 0.3), ("survival", 0.1)]) });
+            let soft = acts::milder(w, ctx, c, b).is_some();
+            if soft { k = k.reply(Answer::new("amend", "reply.amend", "politics.amend", json!({"bill": b.id})).worth(&[("ideology", 0.1)])); }
+            if soft || over { out.push(k.reply(withdraw(b.id))); continue; }
         } else if let Some((yes, _, needed)) = b.path.upper { k = k.because("call.why.votes", args! {"yes" => yes, "needed" => needed}); }
-        out.push(k.reply(Answer::quiet("stand", "reply.stand")).reply(Answer::new("withdraw", "reply.withdraw", "politics.withdraw", json!({"bill": b.id})).worth(&[("ideology", -0.2)])));
+        out.push(k.reply(Answer::quiet("stand", "reply.stand")).reply(withdraw(b.id)));
     }
     for x in p.powers.court.iter().flat_map(|k| &k.cases).filter(|x| x.state == CaseState::Struck) {
         let (legit, mood) = court::defy_cost(co);

@@ -1,7 +1,7 @@
 use crate::{actions::{OFFERS, bill_of, offer_of, region_of, warn}, government, parliament::{self, Offer, Sponsor}, powers::{court, gate, president}};
 use ni_core::prelude::*;
 
-pub const IDS: [&str; 7] = ["sign_deal", "persuade", "nominate_judge", "pack_court", "verdict", "region_deal", "force_region"];
+pub const IDS: [&str; 8] = ["sign_deal", "persuade", "amend", "nominate_judge", "pack_court", "verdict", "region_deal", "force_region"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }
 pub fn defs() -> Vec<ActionDef> {
     let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
@@ -10,6 +10,7 @@ pub fn defs() -> Vec<ActionDef> {
     vec![
         action("politics.sign_deal", "law", false, vec![param("bill", num(0.0, 1e9, "index")), param("offer", choice(&OFFERS)), optional("ops", ParamKind::Law), optional("office", choice(&offices)), optional("region", ParamKind::Region), optional("money", num(0.0, 1e9, "money")), optional("other", num(0.0, 1e9, "index"))]),
         action("politics.persuade", "law", false, vec![param("bill", num(0.0, 1e9, "index"))]),
+        action("politics.amend", "law", false, vec![param("bill", num(0.0, 1e9, "index"))]),
         action("politics.nominate_judge", "power", false, vec![param("person", ParamKind::Entity { kinds: vec!["person".into()] })]),
         action("politics.pack_court", "power", false, vec![param("seats", num(1.0, 9.0, "count"))]),
         action("politics.verdict", "power", false, vec![param("case", num(0.0, 1e9, "index")), param("comply", ParamKind::Bool)]),
@@ -19,6 +20,16 @@ pub fn defs() -> Vec<ActionDef> {
 }
 fn governor<'a>(w: &'a World, ctx: &Ctx, cmd: &Command) -> Result<&'a Governor, String> { let r = region_of(w, ctx, cmd)?; w.country(cmd.actor).politics.powers.governors.iter().find(|g| g.region == r).ok_or("this region has no government of its own".into()) }
 fn needed(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<f64> { parliament::forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops)).president.map(|s| president::price(&s)) }
+pub fn milder(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<(Vec<LawOp>, f64)> {
+    let co = w.country(c);
+    [0.75, 0.5, 0.25].into_iter().find_map(|k| {
+        let ops: Vec<LawOp> = b.ops.iter().map(|o| match o { LawOp::SetPolicy { policy, value } => { let now = ctx.data.find_policy(policy).map_or(*value, |p| co.policy(p)); LawOp::SetPolicy { policy: policy.clone(), value: now + k * (value - now) } } o => o.clone() }).collect();
+        if ops == b.ops { return None; }
+        let ops = ni_core::laws::validate(w, ctx.data, c, &ops).ok()?;
+        let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &ops));
+        (!f.veto && f.passes()).then_some((ops, k))
+    })
+}
 fn goodwill(co: &Country, money: f64, r: RegionId) -> f64 {
     let share = co.regions.iter().find(|x| x.id == r).map_or(0.05, |x| x.pop.total() / co.population().max(1e-9));
     (money / (co.econ.m.gdp.max(1.0) * share * 0.01).max(1e-6)).min(2.0).sqrt() * 0.4
@@ -52,6 +63,14 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             out.success = Some(1.0);
             out.required = president::holder(w, c).into_iter().collect();
             if need == 0.0 { warn(&mut out, "already_for"); }
+        }
+        "amend" => {
+            let b = bill_of(w, cmd, "bill")?;
+            if b.government <= 0.5 { return Err("this is not a bill of the government".into()); }
+            if b.path.step != Step::Signature || !b.path.waited { return Err("the head of state has not sent this bill back".into()); }
+            let (_, kept) = milder(w, ctx, c, b).ok_or("no milder version of this bill would be both passed and signed")?;
+            out.success = Some(1.0);
+            out.effects.insert("change_kept".into(), kept);
         }
         "nominate_judge" => {
             let k = p.powers.court.as_ref().ok_or("no court reviews laws in this country")?;
@@ -147,6 +166,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let need = needed(w, ctx, c, &bill).unwrap_or(0.0);
             if let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == bill.id) { b.support.push((PRESIDENT, need + 0.01)); if b.path.step == Step::Signature { b.vote_on = date; b.path.waited = false; } }
             done(w, c, "president_agreed", args! {"who" => who, "title" => bill.title})
+        }
+        "amend" => {
+            let bill = bill_of(w, cmd, "bill")?.clone();
+            let (ops, kept) = milder(w, ctx, c, &bill).ok_or("no milder version of this bill would be both passed and signed")?;
+            if let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == bill.id) { b.ops = ops; b.path = Path { reading: b.path.reading.take(), ..Default::default() }; b.vote_on = date.plus(1); }
+            done(w, c, "bill_softened", args! {"title" => bill.title, "share" => (kept * 100.0).round()})
         }
         "nominate_judge" => {
             let who = cmd.person(w, "person")?;
