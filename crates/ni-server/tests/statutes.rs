@@ -51,8 +51,10 @@ fn run(seed: u64, laws: &[&str]) -> [Row; 3] {
         let (points, _) = ni_server::programme::enact(&mut e, d.find_country(iso).unwrap(), text).unwrap();
         for p in &points { assert!(p["lost"].as_array().is_none_or(|l| l.is_empty()) && p["done"].as_array().is_some_and(|l| !l.is_empty()), "{iso} could not read: {text}: {p}"); }
     } }
+    let retire = d.policy("retirement_age").i();
+    let ages: Vec<(CountryId, f64)> = STATES.iter().map(|k| d.find_country(k).unwrap()).map(|c| (c, e.world.country(c).policies[retire])).collect();
     let mut sum: [Row; 3] = Default::default();
-    for _ in 0..MONTHS { e.step_month(&[]); for (i, iso) in STATES.iter().enumerate() { for (k, v) in look(e.world.country(d.find_country(iso).unwrap()), d.find_industry("power_coal").unwrap()) { *sum[i].entry(k).or_default() += v / f64::from(MONTHS); } } }
+    for _ in 0..MONTHS { e.step_month(&[]); for (c, age) in &ages { e.world.country_mut(*c).policies[retire] = *age; } for (i, iso) in STATES.iter().enumerate() { for (k, v) in look(e.world.country(d.find_country(iso).unwrap()), d.find_industry("power_coal").unwrap()) { *sum[i].entry(k).or_default() += v / f64::from(MONTHS); } } }
     sum
 }
 
