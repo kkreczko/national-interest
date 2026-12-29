@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 const FORCE: [&str; 3] = ["conflict.clash", "war_declared", "military.blockade"];
-const TOLD: [&str; 26] = ["ultimatum", "bluff_called", "threat_obeyed", "defiance", "war_declared", "war_joined", "war_left", "peace", "sanctions", "sanctions_lifted", "treaty_signed", "treaty_broken", "relations_broken", "ties_restored", "bloc_applied", "bloc_joined", "aid", "arms_sent", "trade_case_opened", "politics.coup", "politics.revolution", "nuke_ready", "trade.barrier", "trade.answer", "trade.truce", "arming"];
+const TOLD: [&str; 27] = ["armed", "ultimatum", "bluff_called", "threat_obeyed", "defiance", "war_declared", "war_joined", "war_left", "peace", "sanctions", "sanctions_lifted", "treaty_signed", "treaty_broken", "relations_broken", "ties_restored", "bloc_applied", "bloc_joined", "aid", "arms_sent", "trade_case_opened", "politics.coup", "politics.revolution", "nuke_ready", "trade.barrier", "trade.answer", "trade.truce", "arming"];
 
 struct Dyad { asked: u32, armed: u32, clashes: u32, wars: u32 }
 
