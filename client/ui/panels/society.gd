@@ -34,7 +34,7 @@ func _opinion() -> void:
 	for i in s.issues.slice(0, 8):
 		add(Kit.meter(i.text, i.weight, Look.AMBER, "", "public_issue/" + str(i.key).trim_prefix("issue.")))
 	if not s.unrest.is_empty():
-		section(Kit.t("ui.unrest"))
+		section(Kit.t("ui.unrest"), "unrest")
 		for u in s.unrest:
 			add(Kit.row([Kit.wide(Kit.entity("region:%d" % int(u.region), u.name)), Cards.attach(Kit.bar(u.value, Look.RED), "unrest", "region:%d" % int(u.region)), Panels.act("society.calm", {"region": int(u.region)}) if not Game.action_def("society.calm").is_empty() else Kit.fill()]))
 	add(Kit.flow(_actions("society."), 6))

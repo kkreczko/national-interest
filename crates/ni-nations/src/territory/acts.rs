@@ -263,8 +263,8 @@ pub fn grant(w: &mut World, r: RegionId, level: f64, cause: CauseId) {
     (e.autonomy, e.since, e.cause) = (level, today, Some(cause));
     if level > was { e.goal = 0.0; }
     let c = w.owner(r);
-    let x = w.region_mut(r);
-    x.unrest = (x.unrest - 0.35 * (level - was)).clamp(0.0, 1.0);
+    let to = (w.region(r).unrest - 0.35 * (level - was)).clamp(0.0, 1.0);
+    w.stir(r, to, "why.unrest.autonomy", Some(cause));
     for k in 0..10 { w.impact(EntityRef::Group(c, k), -0.04 * (level - was).max(0.0), 0.0, cause); }
     w.emit(Event::new(if level > was { "territory.autonomy_granted" } else { "territory.autonomy_cut" }, 56.0).country(c).region(r).cause(cause).args(args! {"region" => name(r), "country" => cref(c), "level" => (level * 100.0).round()}));
 }
@@ -333,7 +333,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 "autonomy" => { let to = (w.territory.autonomy(r) + 0.45).min(1.0); grant(w, r, to, cause); if !declared { let x = &mut w.territory.crises[i]; x.ended = Some(today); x.outcome = "autonomy".into(); } }
                 "referendum" => { poll::call(w, r, me, Question::Independence, None, w.territory.crises[i].state.clone(), true, cause); let x = &mut w.territory.crises[i]; x.ended = Some(today); x.outcome = "referendum".into(); }
                 "release" => { poll::free(w, i, Basis::Consent, cause, 1.0, Coin::Own, 0.6); }
-                _ => { let x = w.region_mut(r); x.unrest = (x.unrest + 0.08).min(1.0); }
+                _ => { let to = (w.region(r).unrest + 0.08).min(1.0); w.stir(r, to, "why.unrest.secession", Some(cause)); }
             }
             done("result.crisis_answered", cause, args! {"region" => name(r)})
         }

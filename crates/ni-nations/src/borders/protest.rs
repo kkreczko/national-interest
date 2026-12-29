@@ -172,7 +172,9 @@ pub fn answer(w: &mut World, ctx: &Ctx, id: u32, how: &str) -> Result<Outcome, S
             for e in &more { w.borders.shut.entry(*e).or_default().push(Shut { who: Some(me), since, cause: Some(cause), kind: ShutKind::Protest }); }
             let places: Vec<u16> = b.edges.iter().flat_map(|e| { let e = &w.network.edges[*e as usize]; [e.a, e.b] }).collect();
             if let Some(x) = w.borders.blockades.iter_mut().find(|x| x.id == id) { x.edges.extend(more); x.stamina = (x.stamina + 1.5).min(5.0); x.weight = (x.weight + 0.2).min(1.5); x.promise = Some("force".into()); }
+            let before = w.country(me).unrest();
             for r in &mut w.country_mut(me).regions { let x = &mut r.groups[b.group as usize]; x.radicalism = (x.radicalism + 0.05).min(1.0); if places.contains(&r.id.0) { r.unrest = (r.unrest + 0.08).min(1.0); } }
+            w.country_mut(me).blame_unrest("why.unrest.blockade", before, Some(cause));
             crate::orgs::standing_loss(w, me, 0.01);
             w.derive_borders();
             w.emit(Event::new("blockade_grew", 54.0).country(me).country(b.on).cause(cause).args(args! {"country" => cref(me), "on" => cref(b.on), "group" => format!("#group.{}", GroupKind::ALL[b.group as usize].id())}));

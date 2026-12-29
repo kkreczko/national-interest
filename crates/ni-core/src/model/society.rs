@@ -71,12 +71,25 @@ pub struct Group {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Told { pub key: String, pub cause: Option<super::CauseId>, pub value: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Causes {
     pub trust: f64,
     pub trust_by: Vec<f64>,
+    pub trust_told: Vec<Told>,
     pub unrest: f64,
     pub unrest_by: Vec<f64>,
+    pub unrest_told: Vec<Told>,
+}
+pub fn tell(list: &mut Vec<Told>, key: &str, value: f64, cause: Option<super::CauseId>) {
+    if !value.is_finite() || value == 0.0 { return; }
+    match list.iter_mut().find(|t| t.key == key && t.cause == cause) { Some(t) => t.value += value, None => list.push(Told { key: key.into(), cause, value }) }
+}
+pub fn fade(list: &mut Vec<Told>, share: f64, mut each: impl FnMut(&Told, f64)) {
+    for t in list.iter_mut() { let d = -t.value * share; t.value += d; each(t, d); }
+    list.retain(|t| t.value.abs() > 1e-5);
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

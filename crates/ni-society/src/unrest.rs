@@ -1,7 +1,7 @@
 use crate::{P, opinion};
 use ni_core::prelude::*;
 
-const UNREST: [&str; 8] = ["why.unrest.radicalism", "why.unrest.disapproval", "why.unrest.grievances", "why.unrest.revolt", "why.unrest.calls", "why.unrest.incident", "why.unrest.fear", "why.unrest.assembly"];
+pub const UNREST: [&str; 8] = ["why.unrest.radicalism", "why.unrest.disapproval", "why.unrest.grievances", "why.unrest.revolt", "why.unrest.calls", "why.unrest.incident", "why.unrest.fear", "why.unrest.assembly"];
 
 pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let mut out = vec![];
@@ -11,6 +11,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let id = c.id;
     let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
     let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
+    let (mut loose, mut lost) = (0.0, 0.0);
     let begun = c.society.causes.unrest_by.len() == UNREST.len();
     let mut luck = ctx.rng("society.spark", id.0 as u64);
     for r in &mut c.regions {
@@ -28,8 +29,11 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
         let old = r.unrest;
         let pace = if target > r.unrest { if spark > 0.0 { 0.6 } else { 0.3 } } else { 0.15 };
         r.unrest += (target - r.unrest) * pace;
-        if full {
-            let mut by = [0.0; 8];
+        {
+            let apart = (old - r.sparks.iter().sum::<f64>()).abs();
+            loose += apart;
+            lost += apart * pace;
+            let mut by = [0.0; UNREST.len()];
             let total = heat.sqrt();
             for (i, g) in r.groups.iter().enumerate() {
                 let own = [2.6 * (g.radicalism - 0.07).max(0.0), 1.1 * (0.36 - g.approval).max(0.0), 0.9 * (sore[i.min(9)] - 0.15).max(0.0)];
@@ -51,17 +55,21 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
             }
         }
     }
-    if full {
+    {
         let now = c.unrest();
+        let share = if loose > 1e-9 { lost / loose } else { 1.0 };
+        let mut told = std::mem::take(&mut c.society.causes.unrest_told);
         let many = c.regions.len().max(1) as f64;
         let by: Vec<f64> = (0..UNREST.len()).map(|k| c.regions.iter().filter_map(|r| r.sparks.get(k)).sum::<f64>() / many).collect();
         if begun {
             let mut rest = now - c.society.causes.unrest;
             for ((key, x), was) in UNREST.iter().zip(&by).zip(&c.society.causes.unrest_by) { rest -= x - was; c.explain.add("unrest", key, x - was, None); }
+            fade(&mut told, share, |t, d| { rest -= d; c.explain.add("unrest", &t.key, d, t.cause); });
             c.explain.add("unrest", "why.unrest.events", rest, None);
-        }
+        } else { told.clear(); }
         c.society.causes.unrest = now;
         c.society.causes.unrest_by = by;
+        c.society.causes.unrest_told = told;
     }
     for (key, mut v) in waves {
         v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));

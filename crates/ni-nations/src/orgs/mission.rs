@@ -44,7 +44,10 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
         if m.troops.is_empty() { if !war { deploy(w, i); } else if now.months_since(m.since) > 36 { end(w, i, "never"); } continue; }
         let r = power(w, &m);
         let mood = agenda::unrest(w.country(m.host));
-        for x in &mut w.country_mut(m.host).regions { x.unrest *= 1.0 - 0.045 * r; }
+        let host = w.country_mut(m.host);
+        let before = host.unrest();
+        for x in &mut host.regions { x.unrest *= 1.0 - 0.045 * r; }
+        host.blame_unrest("why.unrest.peacekeepers", before, None);
         if let Some(o) = m.other {
             if w.diplomacy.score(m.host, o) < -15.0 && !war { shift(w, m.host, o, 0.5 * r, 0.7); }
             for (a, b) in [(m.host, o), (o, m.host)] { *w.diplomacy.threat_mut(a, b) *= 1.0 - 0.06 * r; }

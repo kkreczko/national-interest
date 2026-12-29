@@ -416,7 +416,7 @@ fn judge(w: &mut World, ctx: &Ctx, i: usize, help: f64) {
     let m = (gap * serious * if gap > 0.0 { 0.5 } else { 0.9 }).clamp(-0.4, 0.2);
     for k in 0..10 { w.impact(E::Group(c, k), m, 0.0, cause); }
     let sites: Vec<(RegionId, f64)> = w.climate.disasters[i].sites.iter().map(|s| (s.region, (s.dead / 1000.0 + s.displaced) / w.region(s.region).pop.total().max(1e-9))).collect();
-    for (r, k) in sites { if k > 0.002 { w.impact(E::Region(r), m * 1.5, 0.0, cause); let x = w.region_mut(r); if gap < 0.0 { x.unrest = (x.unrest - gap * (k * 4.0).min(0.3)).min(1.0); } } }
+    for (r, k) in sites { if k > 0.002 { w.impact(E::Region(r), m * 1.5, 0.0, cause); if gap < 0.0 { let to = (w.region(r).unrest - gap * (k * 4.0).min(0.3)).min(1.0); w.stir(r, to, "why.unrest.disaster", Some(cause)); } } }
 }
 pub fn responsible(w: &World, c: CountryId) -> Option<PersonId> { let p = &w.country(c).politics; p.holder(Office::Interior).or_else(|| p.holder(Office::HeadOfGovernment)).filter(|x| *x != p.leader()) }
 
@@ -424,7 +424,7 @@ fn shelter(w: &mut World, st: &Stat, i: usize) {
     let g = &w.climate.disasters[i];
     let c = g.country;
     let moves: Vec<(RegionId, f64)> = g.sites.iter().filter(|s| s.displaced > 1.0).filter_map(|s| host(w, st, c, s.region).map(|h| (h, s.displaced * (1.0 - g.met)))).collect();
-    for (h, n) in moves { let x = w.region_mut(h); let k = n / x.pop.total().max(1e-9); x.unrest = (x.unrest + (0.6 * k).min(0.06)).min(1.0); }
+    for (h, n) in moves { let x = w.region(h); let k = n / x.pop.total().max(1e-9); let to = (x.unrest + (0.6 * k).min(0.06)).min(1.0); w.stir(h, to, "why.unrest.displaced", None); }
 }
 pub fn host(w: &World, st: &Stat, c: CountryId, r: RegionId) -> Option<RegionId> {
     let hurt = |x: &Region| w.climate.active().any(|g| g.sites.iter().any(|s| s.region == x.id && s.displaced > 1.0));

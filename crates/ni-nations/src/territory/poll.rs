@@ -141,7 +141,7 @@ pub fn declare(w: &mut World, d: &GameData, regions: &[RegionId], leader: Option
     x.leader = leader;
     x.by = by;
     let id = x.id;
-    for r in regions { let x = w.region_mut(*r); x.unrest = (x.unrest + 0.25).min(1.0); }
+    for r in regions { let to = (w.region(*r).unrest + 0.25).min(1.0); w.stir(*r, to, "why.unrest.secession", Some(cause)); }
     let c = &mut w.country_mut(country).politics;
     c.stability = (c.stability - 0.06).max(0.05);
     w.impact(cref(country), -0.35, 0.0, cause);
@@ -185,14 +185,14 @@ fn restless(w: &mut World, ctx: &Ctx) {
         let age = w.date.months_since(x.since);
         let today = w.date;
         if x.stage == "declared" {
-            for r in &x.regions { let y = w.region_mut(*r); y.unrest = (y.unrest + 0.04 * v).min(1.0); }
+            for r in &x.regions { let to = (w.region(*r).unrest + 0.04 * v).min(1.0); w.stir(*r, to, "why.unrest.secession", Some(x.cause)); }
             if v < 0.35 { let q = &mut w.territory.crises[i]; q.ended = Some(today); q.outcome = "faded".into(); w.emit(Event::new("territory.crisis_faded", 45.0).country(x.country).region(r).cause(x.cause).args(args! {"region" => name(r), "country" => cref(x.country)})); }
         } else if v < 0.45 || age > 24 && x.answer.is_some() { let q = &mut w.territory.crises[i]; q.ended = Some(today); q.outcome = "faded".into(); }
         else if age >= 9 && x.answer.is_none() || x.answer.as_deref() == Some("refuse") && age >= 6 {
             let e = w.territory.rule.entry(r).or_default();
             e.goal = -1.0;
             e.asked = Some(today);
-            if v > 0.6 { declare(w, d, &x.regions, x.leader, x.by, v); } else { let q = &mut w.territory.crises[i]; q.ended = Some(today); q.outcome = "refused".into(); let y = w.region_mut(r); y.unrest = (y.unrest + 0.12).min(1.0); }
+            if v > 0.6 { declare(w, d, &x.regions, x.leader, x.by, v); } else { let q = &mut w.territory.crises[i]; q.ended = Some(today); q.outcome = "refused".into(); let to = (w.region(r).unrest + 0.12).min(1.0); w.stir(r, to, "why.unrest.secession", Some(x.cause)); }
         }
     }
 }
@@ -201,5 +201,5 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     for i in 0..w.territory.polls.len() { if !w.territory.polls[i].held && w.territory.polls[i].on <= w.date { hold(w, ctx, i); } }
     restless(w, ctx);
     let calm: Vec<(RegionId, f64)> = w.territory.rule.iter().filter(|x| x.1.autonomy > 0.0).map(|x| (*x.0, x.1.autonomy)).collect();
-    for (r, a) in calm { let x = w.region_mut(r); x.unrest *= 1.0 - 0.015 * a; }
+    for (r, a) in calm { let to = w.region(r).unrest * (1.0 - 0.015 * a); let cause = w.territory.rule.get(&r).and_then(|x| x.cause); w.stir(r, to, "why.unrest.autonomy", cause); }
 }
