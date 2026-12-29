@@ -29,7 +29,7 @@ fn threat(e: &mut Engine, from: CountryId, to: CountryId, months: i32) -> String
     let n = e.world.diplomacy.next_id;
     e.world.diplomacy.next_id += 1;
     let made = e.world.date;
-    e.world.diplomacy.threats.push(Threat { id: n, from, to, demand: "tribute".into(), action: "sanctions".into(), params: json!({}), made, deadline: made.plus(months), nuclear: false, believed: 0.0, resolved: false, why: vec![] });
+    e.world.diplomacy.threats.push(Threat { id: n, from, to, demand: "tribute".into(), action: "sanctions".into(), params: json!({}), made, deadline: made.plus(months), nuclear: false, believed: 0.0, resolved: false, why: vec![], defied: false });
     format!("{}:{n}", if months == 0 { "ours" } else { "threat" })
 }
 fn bribe(e: &mut Engine, c: CountryId, what: &str) -> String {
