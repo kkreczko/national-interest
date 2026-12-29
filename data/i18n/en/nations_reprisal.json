@@ -54,5 +54,11 @@
  "reply.reprisal_controls": "Halt trade in goods they need",
  "reply.trade_talks": "Propose a deal",
  "reply.reprisal_bear": "Leave it without an answer",
- "lapse.trade_barrier": "without a decision the barrier stays unanswered"
+ "lapse.trade_barrier": "without a decision the barrier stays unanswered",
+ "event.trade_truce_union.title": "End of a trade war: {a} and {b}",
+ "event.trade_truce_union.body": "Both sides withdraw the duties and bans of the last months. {from} and {to} settled it, and the deal binds every member of the customs union.",
+ "call.trade_truce": "{from} spoke for the whole customs union ({union}) and made a trade deal. The other side: {to}. Our barriers that end with it: {laid}. Barriers against us that end: {borne}.",
+ "call.trade_truce.title": "A trade deal in our name: {to}",
+ "reply.trade_truce": "Take note",
+ "lapse.trade_truce": "the deal binds us either way"
 }

@@ -40,7 +40,7 @@ impl Field {
         for q in &w.conflict.disputes { *past.entry(pair(q.by, q.holder)).or_default() += (q.dead / 1000.0).min(1.0) * q.last.map_or(0.0, fades); }
         let mut told: BTreeMap<(CountryId, CountryId), f64> = BTreeMap::new();
         for t in &w.diplomacy.threats { *told.entry((t.from, t.to)).or_default() += k.demand[usize::from(!matches!(t.action.as_str(), "war" | "nuclear"))] * fades(t.made); }
-        Field { n, near: neighbors(w), at: w.countries.iter().map(spots).collect(), coast: w.countries.iter().map(|c| c.regions.iter().any(|r| r.coastal)).collect(), power: w.countries.iter().map(strength).collect(), temper: w.country_ids().map(|c| k.calm[0] + k.calm[1] * aggression(w, c)).collect(), habit, lent, claim, past, told }
+        Field { n, near: neighbors(w), at: w.countries.iter().map(spots).collect(), coast: w.countries.iter().map(|c| c.regions.iter().any(|r| r.coastal)).collect(), power: w.countries.iter().map(strength).collect(), temper: w.slots().map(|c| k.calm[0] + k.calm[1] * aggression(w, c)).collect(), habit, lent, claim, past, told }
     }
     pub fn gap(&self, a: CountryId, b: CountryId) -> f64 {
         let best = self.at[a.i()].iter().flat_map(|p| self.at[b.i()].iter().map(move |q| p[0] * q[0] + p[1] * q[1] + p[2] * q[2])).fold(-1.0f32, f32::max);

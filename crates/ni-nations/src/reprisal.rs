@@ -77,12 +77,12 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let k = rules(ctx.data);
     let now = w.date;
     let Some(since) = w.diplomacy.scanned else {
-        w.diplomacy.customs = w.country_ids().map(|c| general(w, ctx.data, c)).collect();
+        w.diplomacy.customs = w.slots().map(|c| general(w, ctx.data, c)).collect();
         w.diplomacy.scanned = Some(now);
         return;
     };
     let list = blows(w, ctx.data, since);
-    w.diplomacy.customs = w.country_ids().map(|c| general(w, ctx.data, c)).collect();
+    w.diplomacy.customs = w.slots().map(|c| general(w, ctx.data, c)).collect();
     w.diplomacy.scanned = Some(now);
     let gone: Vec<usize> = (0..w.diplomacy.grudges.len()).filter(|i| { let g = &w.diplomacy.grudges[*i]; g.until.is_none() && (!stands(w, ctx.data, g) || at_war(w, g.by, g.on)) }).collect();
     for i in gone {
@@ -118,6 +118,16 @@ fn strain(k: &Rules, pain: f64) -> f64 { (k.relations * pain.max(0.0).sqrt()).mi
 
 pub fn team(w: &World, me: CountryId) -> Vec<CountryId> {
     w.diplomacy.treaties.iter().filter(|t| t.kind == TreatyKind::CustomsUnion && t.members.len() > 2 && t.members.contains(&me)).max_by_key(|t| t.members.len()).map_or_else(|| vec![me], |t| t.members.iter().copied().filter(|c| w.country(*c).alive()).collect())
+}
+pub fn sides(w: &World, a: CountryId, b: CountryId) -> [Vec<CountryId>; 2] {
+    let us = team(w, a);
+    if us.contains(&b) { [vec![a], vec![b]] } else { [us, team(w, b)] }
+}
+fn between([us, them]: &[Vec<CountryId>; 2], g: &Grudge) -> bool { g.until.is_none() && (us.contains(&g.by) && them.contains(&g.on) || them.contains(&g.by) && us.contains(&g.on)) }
+fn called(w: &World, d: &GameData, side: &[CountryId], speaker: CountryId) -> String {
+    if side.len() < 2 { return cref(speaker).to_string(); }
+    let union = w.diplomacy.treaties.iter().filter(|t| t.kind == TreatyKind::CustomsUnion && t.members.contains(&speaker)).max_by_key(|t| t.members.len()).and_then(|t| t.name.clone());
+    union.map_or_else(|| "#treaty.customs_union".into(), |n| { let k = format!("bloc.{n}"); if d.text("en", &k) == k { n } else { format!("#{k}") } })
 }
 pub fn voice(w: &World, team: &[CountryId]) -> CountryId { team.iter().copied().max_by(|a, b| (!w.country(*a).played()).cmp(&!w.country(*b).played()).then(barter::gdp(w, *a).total_cmp(&barter::gdp(w, *b))).then(b.cmp(a))).unwrap_or(team[0]) }
 
@@ -205,18 +215,19 @@ pub fn waiting(w: &World, us: &[CountryId]) -> Vec<CountryId> { let mut v: Vec<C
 
 pub fn truce(w: &World, d: &GameData, me: CountryId, with: CountryId) -> Vec<(&'static str, f64)> {
     let k = rules(d);
-    let pain = |on: CountryId, by: CountryId| team(w, on).iter().flat_map(|c| open(w, by, *c)).map(|g| g.harm).sum::<f64>() / barter::gdp(w, on);
-    let own = team(w, me).iter().flat_map(|c| team(w, with).into_iter().map(move |x| (*c, x))).flat_map(|(c, x)| open(w, c, x)).filter(|g| !g.reply).map(|g| heat(k, g.harm / barter::gdp(w, g.on)) * (-f64::from(w.date.months_since(g.since)) / k.patience).exp()).fold(0.0, f64::max);
-    let mut v = vec![("why.truce.exporters", k.truce * heat(k, pain(me, with))), ("why.truce.protection", -k.truce * own), ("why.relations", w.diplomacy.score(me, with) / 400.0)];
+    let [us, them] = sides(w, me, with);
+    let pain = us.iter().flat_map(|c| open(w, with, *c)).map(|g| g.harm).sum::<f64>() / barter::gdp(w, me);
+    let own = us.iter().flat_map(|c| them.iter().map(move |x| (*c, *x))).flat_map(|(c, x)| open(w, c, x)).filter(|g| !g.reply).map(|g| heat(k, g.harm / barter::gdp(w, g.on)) * (-f64::from(w.date.months_since(g.since)) / k.patience).exp()).fold(0.0, f64::max);
+    let mut v = vec![("why.truce.exporters", k.truce * heat(k, pain)), ("why.truce.protection", -k.truce * own), ("why.relations", w.diplomacy.score(me, with) / 400.0)];
     v.retain(|x| x.1.abs() > 0.005);
     v
 }
 pub fn settle(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId) {
-    let (us, them) = (team(w, a), team(w, b));
+    let sides = sides(w, a, b);
     let cause = w.cause(Some(a), "cause.truce", args! {"a" => cref(a), "b" => cref(b)}, false);
     for i in 0..w.diplomacy.grudges.len() {
         let g = w.diplomacy.grudges[i].clone();
-        if g.until.is_some() || !(us.contains(&g.by) && them.contains(&g.on) || them.contains(&g.by) && us.contains(&g.on)) { continue; }
+        if !between(&sides, &g) { continue; }
         let off: Vec<LawOp> = g.ops.iter().filter_map(|o| match o {
             LawOp::Tariff { country: Some(c), good, .. } => Some(LawOp::Tariff { country: Some(c.clone()), good: good.clone(), rate: 0.0 }),
             LawOp::Embargo { country, good, .. } => Some(LawOp::Embargo { country: country.clone(), good: good.clone(), on: false }),
@@ -227,7 +238,27 @@ pub fn settle(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId) {
     }
     let k = rules(ctx.data);
     shift(w, a, b, k.mend, k.lasting);
-    w.emit(Event::new("trade_truce", k.news.truce).country(a).country(b).cause(cause).args(args! {"a" => cref(a), "b" => cref(b)}));
+    if sides.iter().all(|x| x.len() == 1) { w.emit(Event::new("trade_truce", k.news.truce).country(a).country(b).cause(cause).args(args! {"a" => cref(a), "b" => cref(b)})); return; }
+    let mut e = Event::new("trade_truce_union", k.news.truce).country(a).country(b).cause(cause);
+    let mut others: Vec<CountryId> = sides.iter().flatten().copied().filter(|c| *c != a && *c != b).collect();
+    others.sort_by_key(|c| !w.country(*c).played());
+    for c in others.into_iter().take(6) { e = e.country(c); }
+    let names = [called(w, ctx.data, &sides[0], a), called(w, ctx.data, &sides[1], b)];
+    w.emit(e.args(args! {"a" => names[0].clone(), "b" => names[1].clone(), "from" => cref(a), "to" => cref(b)}));
+}
+fn settled(w: &World, d: &GameData, me: CountryId) -> Vec<Call> {
+    if !w.country(me).played() { return vec![]; }
+    w.events.iter().rev().take_while(|e| e.date.plus(1) >= w.date).filter(|e| e.key == "trade_truce_union").filter_map(|e| {
+        let all = sides(w, e.countries[0], e.countries[1]);
+        let i = all.iter().position(|x| x.contains(&me))?;
+        let (ours, theirs) = (e.countries[i], e.countries[1 - i]);
+        if ours == me { return None; }
+        let count = |f: &dyn Fn(&Grudge) -> bool| w.diplomacy.grudges.iter().filter(|g| g.until == Some(e.date) && f(g)).count();
+        let (laid, borne) = (count(&|g| g.by == me && all[1 - i].contains(&g.on)), count(&|g| g.on == me && all[1 - i].contains(&g.by)));
+        if laid + borne == 0 { return None; }
+        let a = args! {"from" => cref(ours), "union" => called(w, d, &all[i], ours), "to" => called(w, d, &all[1 - i], theirs), "laid" => laid, "borne" => borne};
+        Some(Call::new(format!("truce:{}", e.id), "foreign", "call.trade_truce", a, e.date, e.date.plus(1).max(w.date)).from(cref(ours), crate::orgs::leader(w, ours)).reply(Answer::quiet("noted", "reply.trade_truce")).lapses("lapse.trade_truce"))
+    }).collect()
 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
@@ -237,7 +268,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     let us = team(w, me);
     if cmd.action == "nations.trade_talks" {
-        if !us.iter().any(|c| open(w, foe, *c).next().is_some() || open(w, *c, foe).next().is_some()) { return Err("there is no trade quarrel between us".into()); }
+        let all = sides(w, me, foe);
+        if !w.diplomacy.grudges.iter().any(|g| between(&all, g) && (g.by == foe || g.on == foe)) { return Err("there is no trade quarrel between us".into()); }
         if w.diplomacy.offers.iter().any(|o| matches!(o.what, OfferKind::Truce) && (o.from == me && o.to == foe || o.from == foe && o.to == me)) { return Err("talks are already under way".into()); }
         let v = truce(w, ctx.data, foe, me);
         if foreseen(w, cmd, foe) { p.success = Some(chance(sum(&v))); }
@@ -320,7 +352,8 @@ pub fn calls(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
     let us = team(w, me);
     let k = rules(ctx.data);
     let near = neighbors(w);
-    waiting(w, &us).into_iter().filter_map(|foe| {
+    let mut out = settled(w, ctx.data, me);
+    out.extend(waiting(w, &us).into_iter().filter_map(|foe| {
         let g = open(w, foe, me).filter(|g| g.answer.is_empty()).max_by(|a, b| a.harm.total_cmp(&b.harm))?;
         let last = g.since.plus(k.months - 1).max(w.date);
         let a = args! {"from" => cref(foe), "rate" => (g.rate * 100.0).round(), "worth" => (g.hit / 100.0).round() / 10.0};
@@ -339,5 +372,6 @@ pub fn calls(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
             .reply(Answer::new("bear", "reply.reprisal_bear", "nations.trade_answer", json!({"country": w.country(foe).iso3, "way": "bear"})).worth(&[("prestige", -0.05)]))
             .lapses("lapse.trade_barrier");
         Some(c)
-    }).collect()
+    }));
+    out
 }
