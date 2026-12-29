@@ -132,7 +132,7 @@ static func _headline(key: String, d: Variant) -> Array:
 		"cabinet/majority": return ["%d / %d" % [int(d.seats), int(d.seats_total)], float(d.seats), 1, "coalition"]
 		"cabinet/matters": return [str(d.calls.size()), float(d.calls.size()), 0, ""]
 		"cabinet/delivery": return [I18n.percent(d.capacity, 0), float(d.capacity), 1, "", 0.005]
-		"cabinet/offices": return [I18n.percent(d.clean, 0), float(d.clean), 1, "", 0.005]
+		"cabinet/offices": return [I18n.percent(1.0 - float(d.clean), 0), 1.0 - float(d.clean), -1, "", 0.005]
 		"cabinet/pillars": return [I18n.percent(d.coup_risk, 1), float(d.coup_risk), -1, ""]
 		"cabinet/pledges": return [str(d.pledges.size()), float(d.pledges.size()), 0, "pledge"]
 		"cabinet/assessment": return [I18n.num(float(d.score)), float(d.score), 1, "", 0.05]

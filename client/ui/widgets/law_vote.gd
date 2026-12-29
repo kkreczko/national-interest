@@ -30,7 +30,7 @@ func _ready() -> void:
 		Kit.stat(Kit.t("ui.budget_effect"), I18n.local(gdp), Look.score(signf(gdp))),
 		Kit.stat(Kit.t("ui.cost.capital"), I18n.num(f.cost, 0)),
 	], 24))
-	add_child(forecast_view(f.forecast))
+	add_child(StatutePage.vote(f.forecast) if Look.look == "d" else forecast_view(f.forecast))
 	add_child(exposure_view(f.exposure))
 	var send := func(action: String) -> void:
 		var out: Dictionary = await Game.act(action, {"title": name.text, "text": draft.get("text", ""), "ops": f.ops})

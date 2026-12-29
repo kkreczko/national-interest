@@ -66,7 +66,7 @@ func _card() -> void:
 		who.add_child(Kit.dim(p.party_name))
 	if p.goal != null:
 		who.add_child(Kit.para(Kit.t("ui.goal") + ": " + p.goal, 15))
-	add(Kit.row([Posts.face(p, 212 if Look.look == "d" else 112), who], 24 if Look.look == "d" else 16))
+	add(Kit.row([Posts.face(p, 112), who], 16))
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.influence"), I18n.percent(p.influence, 0)),
 		Kit.stat(Kit.t("ui.opinion"), Kit.signed(p.opinion), Kit.opinion_color(p.opinion)),
