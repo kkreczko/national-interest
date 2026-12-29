@@ -28,6 +28,7 @@ var brush: Object = null
 var focus := -1
 var owners: Array = []
 var _borders := -1
+var attended := false
 var _played := 0.0
 var _homes: Array = []
 
@@ -36,7 +37,7 @@ func _ready() -> void:
 	Net.connected.connect(_load_defs)
 
 func _process(dt: float) -> void:
-	if has_game() and get_window().has_focus():
+	if has_game() and (attended or get_window().has_focus()):
 		_played += minf(dt, 1.0)
 
 func played() -> float:

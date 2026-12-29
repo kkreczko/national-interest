@@ -8,7 +8,7 @@ const LONGEST: usize = 600;
 
 pub const SECTIONS: [(&str, &[&str]); 8] = [
     ("time", &["time", "turns", "ruled", "opposition"]),
-    ("law", &["own_words", "bills", "bills_passed", "bills_rejected", "bills_amended", "bills_vetoed", "vetoes_overridden", "laws_struck", "decrees"]),
+    ("law", &["own_words", "bills", "bills_passed", "bills_rejected", "bills_amended", "bills_vetoed", "vetoes_overridden", "laws_struck", "decrees", "decrees_struck"]),
     ("cabinet", &["cabinets_formed", "cabinets_fallen", "partners_joined", "partners_left", "elections_won", "elections_lost", "appointed", "dismissed", "resigned", "decided"]),
     ("people", &["talks", "words", "bribes_offered", "bribes_taken", "bribes_refused", "bribes_reported", "operations", "operations_done", "operations_failed", "operations_exposed"]),
     ("world", &["treaties_signed", "treaties_broken", "treaties_betrayed", "treaties_expired", "ultimatums_sent", "ultimatums_obeyed", "bluffs_called", "ultimatums_received", "ultimatums_yielded"]),
@@ -18,7 +18,7 @@ pub const SECTIONS: [(&str, &[&str]); 8] = [
 ];
 pub const SHARED: [&str; 5] = ["bills", "decrees", "appointed", "dismissed", "operations"];
 pub const RECORDS: [(&str, &str, bool); 8] = [("longest_rule", "months", true), ("highest_approval", "percent", true), ("lowest_approval", "percent", false), ("deepest_slump", "percent", false), ("longest_boom", "months", true), ("largest_majority", "percent", true), ("richest_end", "dollars", true), ("poorest_end", "dollars", false)];
-pub const FIRSTS: [&str; 22] = ["own_words", "bills_passed", "bills_vetoed", "laws_struck", "decrees", "cabinets_formed", "cabinets_fallen", "elections_won", "elections_lost", "bribes_offered", "bribes_taken", "operations", "operations_exposed", "treaties_signed", "ultimatums_sent", "ultimatums_received", "wars_begun", "wars_suffered", "wars_won", "wars_lost", "crises", "coups"];
+pub const FIRSTS: [&str; 23] = ["own_words", "bills_passed", "bills_vetoed", "laws_struck", "decrees", "decrees_struck", "cabinets_formed", "cabinets_fallen", "elections_won", "elections_lost", "bribes_offered", "bribes_taken", "operations", "operations_exposed", "treaties_signed", "ultimatums_sent", "ultimatums_received", "wars_begun", "wars_suffered", "wars_won", "wars_lost", "crises", "coups"];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moment { pub date: Date, #[serde(default, skip_serializing_if = "Option::is_none")] pub at: Option<u64> }
@@ -99,7 +99,7 @@ impl Tally {
         let co = w.country(c);
         let held = co.played();
         let acting = held && !self.away;
-        for x in &w.events[self.events.min(w.events.len())..] { if x.countries.contains(&c) { self.event(x, c, acting, now); } }
+        for x in &w.events[self.events.min(w.events.len())..] { if x.countries.contains(&c) { self.event(w, x, c, acting, now); } }
         self.enlist(w, false);
         self.finish(w, c, now);
         self.events = w.events.len();
@@ -135,7 +135,7 @@ impl Tally {
             _ => {}
         }
     }
-    fn event(&mut self, e: &Event, c: CountryId, acting: bool, now: Option<u64>) {
+    fn event(&mut self, w: &World, e: &Event, c: CountryId, acting: bool, now: Option<u64>) {
         let home = e.countries.first() == Some(&c);
         let own = home && acting;
         let k = match e.key.as_str() {
@@ -146,9 +146,9 @@ impl Tally {
             "politics.law_passed" if home => "bills_passed",
             "politics.veto_overridden" if home => { self.add("vetoes_overridden", 1.0, e.date, now); "bills_passed" }
             "politics.law_rejected" | "politics.law_blocked" if home => "bills_rejected",
-            "politics.law_vetoed" if home => "bills_vetoed",
+            "politics.law_vetoed" | "politics.veto_accepted" if home => "bills_vetoed",
             "politics.bill_amended" if own => "bills_amended",
-            "politics.court_struck" if home => "laws_struck",
+            "politics.court_struck" if home => if w.country(c).politics.laws.iter().any(|l| Some(l.cause) == e.cause && l.decree) { "decrees_struck" } else { "laws_struck" },
             "politics.government_new" if home => "cabinets_formed",
             "politics.government_fall" if home => "cabinets_fallen",
             "politics.coalition_join" if own => "partners_joined",

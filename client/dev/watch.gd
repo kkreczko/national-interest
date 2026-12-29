@@ -8,6 +8,7 @@ static var _own: Logger = null
 static var _over := false
 
 static func start() -> void:
+	Game.attended = not OS.has_environment("NI_UNATTENDED")
 	if _own == null:
 		_own = new()
 		OS.add_logger(_own)
