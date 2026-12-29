@@ -28,6 +28,7 @@
  "money.program": "Bond programme under way: {n} of GDP, months left: {months}",
  "money.regime": "Exchange regime",
  "money.moving": "Moving to: {to}. Ready: {date}",
+ "money.street": "Dollar on the street",
  "money.attack": "Attack on the currency",
  "money.attack.about": "Investors are betting on a collapse. Defence costs reserves and higher rates.",
  "money.overvalued": "The currency is overvalued by {n}.",
