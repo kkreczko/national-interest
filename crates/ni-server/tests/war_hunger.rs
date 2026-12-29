@@ -53,9 +53,12 @@ fn people_under_occupation_eat_less_the_harsher_the_rule_and_keep_their_fields()
         let kept = r.econ.own.people[0].max(r.econ.own.kept[0]) / own[0].max(1e-9);
         (a / n, kept)
     };
-    for seed in [1, 2] {
-        let [free, mild, harsh] = [None, Some(Grip::Mild), Some(Grip::Harsh)].map(|g| run(seed, g));
+    let all = [1, 2, 3].map(|seed| {
+        let [free, mild, harsh] = std::thread::scope(|s| [None, Some(Grip::Mild), Some(Grip::Harsh)].map(|g| { let run = &run; s.spawn(move || run(seed, g)) }).map(|x| x.join().unwrap()));
         println!("seed {seed}: plates {:.3} free, {:.3} under a mild rule, {:.3} under a harsh one; own farmers {:.2}, {:.2}, {:.2} of the start", free.0, mild.0, harsh.0, free.1, mild.1, harsh.1);
+        [free, mild, harsh]
+    });
+    for [free, mild, harsh] in all {
         assert!(harsh.0 < mild.0 && mild.0 < free.0, "{free:?} {mild:?} {harsh:?}");
         assert!(harsh.0 > 0.3 && mild.0 > 0.6, "{mild:?} {harsh:?}");
         assert!(harsh.1 > 0.5 && mild.1 > 0.5, "{mild:?} {harsh:?}");
