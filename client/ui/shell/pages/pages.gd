@@ -38,5 +38,11 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"people/card": await PersonsPage.card(p)
 		"people/conversations": await PersonsPage.conversations(p)
 		"people/media": await PersonsPage.media(p)
+		"budget/revenue": await BudgetPage.flow(p)
+		"budget/taxes": await BudgetPage.hundred(p, "revenue")
+		"budget/spending": await BudgetPage.hundred(p, "spending")
+		"budget/build": await BudgetPage.build(p)
+		"budget/bank": await BankPage.rate(p)
+		"budget/currency": await BankPage.currency(p)
 		_: return false
 	return true
