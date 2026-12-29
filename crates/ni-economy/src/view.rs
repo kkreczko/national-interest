@@ -79,6 +79,16 @@ impl Q<'_> {
         v.into_iter().take(8).map(|(_, g)| json!({"id": self.d.goods[g].id, "name": self.good_name(g), "missing": 1.0 - x.fill[g]})).collect()
     }
 
+    fn parts(&self, item: &BudgetItem) -> Value {
+        let least = 1e-6 * item.year;
+        if item.parts.iter().filter(|v| **v > least).count() < 2 { return Value::Null; }
+        let last = item.parts.len() - 1;
+        let p = &self.st.p;
+        let bands = [p.income_tax_low, p.income_tax_mid, p.income_tax_high];
+        let row = |k: usize| if k == last { ("other", self.t("budget.part_other")) } else if item.key == "income_tax" { let id = &self.d.policies[bands[k]].id; (id.as_str(), self.t(&format!("budget.{id}"))) } else { let id = GroupKind::ALL[k].id(); (id, self.t(&format!("group.{id}"))) };
+        json!(item.parts.iter().enumerate().filter(|v| *v.1 > least).map(|(k, v)| { let (id, name) = row(k); json!({"id": id, "name": name, "year": v}) }).collect::<Vec<_>>())
+    }
+
     fn debt_window(&self) -> Value {
         let o = &self.c().econ.x.owing;
         let (start, m) = o.window();
@@ -91,7 +101,7 @@ impl Q<'_> {
     fn budget(&self) -> Value {
         let c = self.c();
         let (m, x) = (&c.econ.m, &c.econ.x);
-        let list = |v: &[BudgetItem]| { let mut v: Vec<&BudgetItem> = v.iter().filter(|i| i.year > 1e-7 * m.gdp).collect(); v.sort_by(|a, b| b.year.total_cmp(&a.year)); v.iter().map(|i| json!({"id": i.key, "name": self.t(&format!("budget.{}", i.key)), "month": i.month, "year": i.year, "share": ratio(i.year, m.gdp)})).collect::<Vec<_>>() };
+        let list = |v: &[BudgetItem]| { let mut v: Vec<&BudgetItem> = v.iter().filter(|i| i.year > 1e-7 * m.gdp).collect(); v.sort_by(|a, b| b.year.total_cmp(&a.year)); v.iter().map(|i| json!({"id": i.key, "name": self.t(&format!("budget.{}", i.key)), "month": i.month, "year": i.year, "year_ago": i.year_ago(), "parts": self.parts(i), "share": ratio(i.year, m.gdp)})).collect::<Vec<_>>() };
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
             "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "interest_year": crate::state::interest(&self.st.debt, x)[0], "indexation_year": crate::state::interest(&self.st.debt, x)[1], "debt_window": self.debt_window(), "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
@@ -543,6 +553,7 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
     let mut v: Vec<String> = SECTORS.iter().map(|k| format!("why.{k}")).collect();
     v.extend(["households", "government", "investment", "industry"].map(|k| format!("use.{k}")));
     v.extend(["low", "mid", "high"].map(|k| format!("skill.{k}")));
+    v.extend(["income_tax_low", "income_tax_mid", "income_tax_high", "part_other"].map(|k| format!("budget.{k}")));
     v.extend(["private", "listed", "state", "foreign"].map(|k| format!("ownership.{k}")));
     v.extend(["banks", "central_bank", "foreign", "households"].map(|k| format!("holder.{k}")));
     v.extend(Peril::ALL.map(|k| format!("peril.{}", k.id())));

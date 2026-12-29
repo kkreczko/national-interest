@@ -58,7 +58,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0), one(&mut x.own.sellers));
     cells!(o, By::Out, false; &mut x.spoils, one(&mut x.arms.sold));
     cells!(o, By::Work, false; one(&mut x.force1));
-    for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); }
+    for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); o.push((&mut b.parts, By::Out, true)); o.push((&mut b.past, By::Out, true)); }
     for b in &mut x.month_budget { o.push((one(&mut b.1), By::Out, true)); }
     o
 }
@@ -96,9 +96,17 @@ fn blend(to: &mut Econ, from: &mut Econ, mine: &Size, new: &Size, k: f64) {
         let fill = |e: &mut Econ, keys: &[String]| { let v = if key { &mut e.x.budget.revenue } else { &mut e.x.budget.spending }; for k in keys { if !v.iter().any(|x| x.key == *k) { v.push(BudgetItem { key: k.clone(), ..Default::default() }); } } v.sort_by(|x, y| x.key.cmp(&y.key)); };
         fill(to, &b);
         fill(from, &a);
+        let (a, b) = if key { (&mut to.x.budget.revenue, &mut from.x.budget.revenue) } else { (&mut to.x.budget.spending, &mut from.x.budget.spending) };
+        let played = a.iter().chain(b.iter()).map(|i| i.past.len()).max().unwrap_or(0);
+        for (a, b) in a.iter_mut().zip(b.iter_mut()) {
+            let n = a.parts.len().max(b.parts.len());
+            for i in [a, b] { i.parts.resize(n, 0.0); while i.past.len() < played { i.past.insert(0, 0.0); } }
+        }
     }
     from.x.month_budget.clear();
     to.x.month_budget.clear();
+    from.x.month_parts.clear();
+    to.x.month_parts.clear();
     for get in [|x: &mut EconX| &mut x.gdp_months, |x: &mut EconX| &mut x.gdp_real_months, |x: &mut EconX| &mut x.real_years] as [fn(&mut EconX) -> &mut Vec<f64>; 3] { let n = get(&mut to.x).len(); tail(get(&mut from.x), n); }
     let (n, z) = (to.x.va_year.len(), to.x.final_year.len());
     from.x.va_year.resize(n, [0.0; 6]);
