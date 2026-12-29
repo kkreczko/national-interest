@@ -2,6 +2,7 @@ class_name Portrait
 extends Control
 
 const DIR := "res://assets/people/"
+const CAST := "res://assets/cast/"
 const COUNT := {
 	"euro": {"m": 44, "f": 26, "mil": 6, "cle": 4}, "mena": {"m": 24, "f": 14, "mil": 6, "cle": 4, "trad": 8, "scarf": 10}, "africa": {"m": 26, "f": 16, "mil": 6, "cle": 4},
 	"sasia": {"m": 22, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "easia": {"m": 26, "f": 16, "mil": 6, "cle": 4}, "seasia": {"m": 20, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "latin": {"m": 24, "f": 14, "mil": 6, "cle": 4},
@@ -92,9 +93,11 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String, d
 	if kind == "mil":
 		stage = maxi(stage, 1)
 	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
-		var path := dir + "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
-		if ResourceLoader.exists(path):
-			return load(path)
+		var name := "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
+		if dir == DIR and Look.look == "d" and ResourceLoader.exists(CAST + name):
+			return load(CAST + name)
+		if ResourceLoader.exists(dir + name):
+			return load(dir + name)
 	return null
 
 func _draw() -> void:
