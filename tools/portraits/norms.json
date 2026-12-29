@@ -7,7 +7,7 @@
 		"korea": "PMC6786987, 7,051 adults of Korea, read for direction only",
 		"lids": "PMC10371930, 380 adults of Australia, distances of the lids from the middle of the pupil; the upper lid is set between it and the 4.2 mm of a Turkish series it compares with",
 		"brow": "PMC11744102, 101 Caucasian and 46 Chinese young adults, distance of the lower margin of the brow from the lid over the pupil, the lid over the outer edge of the iris and the outer corner; the other groups borrow from these two; the distance of the inner corners of East Asians is from it as well",
-		"own": "art direction, not a norm: set by hand between the published groups, after the regional shapes of MakeHuman and by looking at renders; every cell marked own or not listed under from, and all of lean, slack, socket, within, level, tail and the spreads of the brow"
+		"own": "art direction, not a norm: set by hand between the published groups, after the regional shapes of MakeHuman and by looking at renders; every cell marked own or not listed under from, and all of lean, slack, socket, within, level, under, tail and the spreads of the brow"
 	},
 	"sexes": ["man", "woman"],
 	"spread": {"face": [6.7, 6.2], "jaw": [8.0, 7.0], "skull": [5.8, 5.5], "depth": [7.1, 6.9], "height": [6.0, 5.4], "nose": [3.4, 3.1], "lower": [4.5, 4.0], "wings": [3.0, 2.6], "canthi": [2.6, 2.3], "fissure": [1.2, 1.2], "pupils": [3.3, 3.1], "mouth": [3.9, 3.5], "tip": [2.2, 2.0], "neck": [7.0, 6.0], "lips": [2.4, 2.2], "bridge": [2.2, 2.0], "ridge": [1.1, 0.9], "slope": [1.8, 1.6], "hairline": [6.0, 5.5], "opening": [0.8, 0.8], "reach": [2.4, 2.2], "hood": [1.4, 1.2]},
@@ -17,6 +17,7 @@
 		"like": {"mena": "euro", "africa": "euro", "sasia": "euro", "latin": "euro", "seasia": "easia"},
 		"spread": {"lift": 1.4, "arch": 0.8},
 		"level": [0.1, 0.7],
+		"under": [0.6, 1.8],
 		"tail": [2.2, 3.5],
 		"groups": {
 			"euro": {"pupil": [9.48, 10.93], "outer": [11.91, 14.23], "end": [15.92, 18.53]},

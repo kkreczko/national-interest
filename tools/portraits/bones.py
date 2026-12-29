@@ -518,8 +518,8 @@ def brow_line(v, p, q, spec, wide=0.012):
             far = np.sqrt((ys - at[1]) ** 2 + (rows[:, 0] - at[2]) ** 2)
             i = min(int(np.argmax(far >= goal / 100)) if (far >= goal / 100).any() else 60, 60)
             found.append((at[0], ys[i]))
-        (ax, ay), _, (dx, dy) = found
-        ay -= n["level"][woman] / 100 + arch / 200
+        (ax, ay), (_, by), (dx, dy) = found
+        ay = min(ay - n["level"][woman] / 100 - arch / 200, max(ay, by) - n["under"][woman] / 100)
         found = [(inner[0] - sign * 0.09, ay - 0.006), (inner[0], ay), *found, (dx + sign * 0.085, dy - n["tail"][woman] / 100)]
         rest = np.array([surface(p, q, at, wide)[1:3] for at in found])
         lines.append(np.c_[np.abs(rest[:, 0]), rest[:, 1]])
