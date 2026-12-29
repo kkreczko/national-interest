@@ -329,3 +329,5 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `Grid` is the wide grid: a column of names, square fields and a sign with a card over every column. Rules at the border use it twice side by side, ours and theirs, so that an answer in kind shows as the same pattern in both halves. A field is open, limited (a minus) or closed (a cross).
 - Relations are a table with the strength of the tie drawn from the middle. Its order counts trade, the tie, the threat and the size of the economy.
 - A treaty names six states and unfolds the rest. The states met in the fewest treaties come first, because they tell apart agreements that share all other members.
+- Organisations have five views. A vote is a bar with a mark where it passes, and the states behind it are grouped by how they voted. What the Council can do in a matter is listed with the votes each step would get.
+- Figures of intelligence that the server has no card for (what a service is for, how much is known of a state, who believes a story) carry a card made in the client under `own.intel.*`.

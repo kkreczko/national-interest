@@ -183,3 +183,81 @@ static func _blockade(b: Dictionary) -> Control:
 	if int(b.country) == Game.me() and Game.can_act():
 		c.add_child(Poster.actions(["talk", "police", "wait"].map(func(a: String) -> Control: return Panels.act("nations.blockade", {"blockade": int(b.id), "answer": a}, Kit.t("choice.blockade.answer." + a)))))
 	return Kit.card(c)
+
+static func _swap(from: Control, to: Control) -> Array:
+	return [from, Sign.of("onward", 13, Look.TEXT_DIM), to]
+
+static func _place(r: Variant) -> Control:
+	return Kit.entity("region:%d" % int(r), Game.region_name(int(r)), 15)
+
+static func world(p: PanelBase) -> void:
+	var t: Variant = await p.get_data("nations.territory", {"country": Game.me()})
+	if t == null:
+		return
+	if Game.can_act():
+		p.add(Poster.actions([Panels.act("nations.request_land"), Panels.act("nations.cede"), Panels.act("nations.swap_land"), Panels.act("nations.unify"), Panels.act("nations.referendum"), Panels.act("nations.land_claim")]))
+	if t.crises.is_empty() and t.contests.is_empty() and t.claims.is_empty() and t.past.is_empty():
+		p.add(Poster.note(Kit.t("land.quiet")))
+	if not t.crises.is_empty():
+		p.section(Kit.t("land.crises"))
+	for x in t.crises:
+		p.add(_crisis(x))
+	if not t.contests.is_empty():
+		p.section(Kit.t("land.contests"))
+		p.add(Poster.note(Kit.t("shell.land.contest")))
+	for x in t.contests:
+		p.add(_contest(x))
+	if not t.claims.is_empty():
+		p.section(Kit.t("land.claims"))
+	for x in t.claims:
+		p.add(Kit.row([Kit.fixed(ForeignPage._who(int(x.country)), 170), Sign.of("onward", 13, Look.TEXT_DIM), _place(x.region), Kit.wide(Cards.attach(Kit.para(str(x.text), 14, Look.TEXT_DIM), "land_claim")), Cards.attach(Kit.fixed(ScaleBar.of([[float(x.weight), Look.fill(Look.RED)]], 1.0, [], 12.0), 90), "land_claim")], 10))
+	if not t.states.is_empty() or not t.exiles.is_empty():
+		p.section(Kit.t("land.states"))
+	for x in t.states:
+		p.add(_state(int(x.country), int(x.recognised), Kit.t("land.state_gone" if x.ended != null else "shell.land.state", {"date": I18n.date(int(x.since)), "parent": Game.country_name(int(x.parent))}), x.ended == null))
+	for x in t.exiles:
+		p.add(_state(int(x.country), int(x.recognised), Kit.t("shell.land.exile", {"home": Game.country_name(int(x.home)) if x.home != null else "–"}), true))
+	if not t.past.is_empty():
+		p.section(Kit.t("land.past"))
+	for x in t.past:
+		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(I18n.date(int(x.date)), 14, Look.TEXT_DIM)), 128), Kit.wide(_place(x.region))] + _swap(ForeignPage._who(int(x.from), 14), ForeignPage._who(int(x.to), 14)), 10))
+
+static func _seen(count: int, topic: String) -> Control:
+	var all: int = Game.defs.countries.size()
+	return Cards.attach(Kit.row([Kit.fixed(ScaleBar.of([[float(count), Look.TEXT]], float(all), [], 12.0), 200), Kit.para(I18n.count("shell.land.seen", count, {"n": count, "all": all}), 14)], 12), topic)
+
+static func _state(c: int, count: int, words: String, alive: bool) -> Control:
+	var box := Kit.col(4)
+	box.add_child(Kit.row([Kit.fixed(ForeignPage._who(c, 16), 220), Kit.wide(Cards.attach(Kit.para(words, 14, Look.TEXT_DIM), "land_state"))], 10))
+	if alive:
+		box.add_child(_seen(count, "land_state"))
+	return box
+
+static func _contest(x: Dictionary) -> Control:
+	var c := Kit.col(6)
+	c.add_child(Kit.row(_swap(ForeignPage._who(int(x.loser), 16), ForeignPage._who(int(x.holder), 16)), 10))
+	var land := Kit.flow([], 12)
+	for r in x.regions:
+		land.add_child(_place(r))
+	c.add_child(land)
+	c.add_child(Cards.attach(Kit.para(Kit.t("shell.land.basis" if x.lawful else "shell.land.unlawful", {"basis": x.basis, "date": I18n.date(int(x.since))}), 14, Look.TEXT if x.lawful else Look.HOT), "land_contest"))
+	c.add_child(_seen(x.accepted.size(), "land_contest"))
+	if not x.accepted.is_empty():
+		c.add_child(ForeignPage.members(x.accepted))
+	if x.we_accept != null and Game.can_act() and int(x.holder) != Game.me():
+		c.add_child(Poster.actions([Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))]))
+	c.add_child(Kit.line())
+	return c
+
+static func _crisis(x: Dictionary) -> Control:
+	var c := Kit.col(6)
+	var where := int(x.regions[0])
+	c.add_child(Kit.row([_place(where), Kit.wide(ForeignPage._who(int(x.country)))], 12))
+	c.add_child(Cards.attach(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(where), "support": I18n.percent(x.support, 0), "date": I18n.date(int(x.since))}), 16, Look.HOT), "land_crisis"))
+	c.add_child(Cards.attach(ScaleBar.of([[float(x.support), Look.fill(Look.RED)]], 1.0, [0.5], 14.0), "land_crisis"))
+	if x.answer != null:
+		c.add_child(Poster.note(Kit.t("land.answered", {"answer": x.answer})))
+	if int(x.country) == Game.me() and Game.can_act():
+		c.add_child(Poster.actions(["autonomy", "referendum", "release", "refuse"].map(func(s: String) -> Control: return Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s)))))
+	c.add_child(Kit.line())
+	return c
