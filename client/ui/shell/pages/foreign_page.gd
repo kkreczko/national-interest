@@ -48,7 +48,7 @@ static func relations(p: PanelBase) -> void:
 	for x in list:
 		var c := int(x.country)
 		var name := Kit.row([_who(c)], 6)
-		for k: Array in [["war", x.war, Look.HOT], ["allied", x.allied, Look.GREEN], ["broken", x.broken, Look.HOT], ["sanctions", x.sanctions[0] or x.sanctions[1], Look.HOT]]:
+		for k: Array in [["war", x.war, Look.RED], ["allied", x.allied, Look.GREEN], ["broken", x.broken, Look.RED], ["sanctions", x.sanctions[0] or x.sanctions[1], Look.RED]]:
 			if k[1]:
 				name.add_child(Kit.term(Kit.t("ui." + k[0]), "special_ties", 12, k[2]))
 		var score := float(x.score)
@@ -67,7 +67,7 @@ static func offers(p: PanelBase) -> void:
 	for t in threats:
 		var c := Kit.col(9)
 		c.add_child(_between(int(t.from), int(t.to), I18n.date(int(t.deadline))))
-		c.add_child(Cards.attach(Kit.para(Kit.t("ui.ultimatum", {"demand": t.demand, "means": t.means}), 18, Look.HOT if t.nuclear else Look.TEXT, Look.ui_bold), "ultimatum"))
+		c.add_child(Cards.attach(Kit.para(Kit.t("ui.ultimatum", {"demand": t.demand, "means": t.means}), 18, Look.RED if t.nuclear else Look.TEXT, Look.ui_bold), "ultimatum"))
 		if t.text != null:
 			c.add_child(Cards.skip(Kit.para("„" + str(t.text) + "”", 15, Look.TEXT_DIM)))
 		var id := int(t.id)
@@ -114,7 +114,7 @@ static func treaties(p: PanelBase) -> void:
 		var when: String = I18n.date(int(t.since)) + (" – " + I18n.date(int(t.until)) if t.until != null else "")
 		var head := Kit.row([Kit.wide(Kit.term(t.text, "treaty." + str(t.kind), 17, Look.TEXT, Look.ui_bold))], 10)
 		if t.secret:
-			head.add_child(Kit.term(Kit.t("ui.secret"), "treaty." + str(t.kind), 13, Look.HOT))
+			head.add_child(Kit.term(Kit.t("ui.secret"), "treaty." + str(t.kind), 13, Look.RED))
 		head.add_child(Cards.skip(Kit.text(when, 13, Look.TEXT_DIM)))
 		c.add_child(head)
 		c.add_child(members(others))
@@ -144,7 +144,7 @@ static func blocs(p: PanelBase) -> void:
 			c.add_child(members(b.members))
 		if b.member and b.bloc in ["EU", "EAEU"]:
 			for s in b.blocked:
-				c.add_child(Kit.told([Kit.wide(Kit.text(s.name, 15)), Kit.text(Kit.t("ui.bloc.against", {"n": I18n.percent(s.against, 0)}), 14, Look.HOT if s.against > 0.35 else Look.TEXT_DIM)], "bloc_matter"))
+				c.add_child(Kit.told([Kit.wide(Kit.text(s.name, 15)), Kit.text(Kit.t("ui.bloc.against", {"n": I18n.percent(s.against, 0)}), 14, Look.RED if s.against > 0.35 else Look.TEXT_DIM)], "bloc_matter"))
 			for s in b.stances:
 				c.add_child(Cards.attach(Kit.para(Kit.t("ui.bloc.we_support" if s.support else "ui.bloc.we_reject", {"topic": s.name}), 14, Look.TEXT_DIM), "bloc_matter"))
 			c.add_child(Poster.actions([Panels.act("nations.bloc_stance", {"bloc": b.bloc})]))

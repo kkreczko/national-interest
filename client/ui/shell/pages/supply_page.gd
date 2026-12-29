@@ -195,7 +195,7 @@ static func _works(p: PanelBase) -> void:
 	p.section(Kit.t("eco.works.last"))
 	for b in u.breakdowns:
 		var at := "region:%s" % str(b.region).trim_prefix("region:")
-		p.add(Kit.row([Cards.skip(Kit.fixed(Kit.dim(I18n.date(int(b.date)), 14), 120)), MarketPage.cut(Kit.entity(at, str(b.name), 15)), Kit.term(str(b.kind_name), "works.condition/" + str(b.kind), 14, Look.TEXT_DIM), Cards.skip(Kit.text(Kit.t("eco.works.dead", {"n": I18n.num(float(b.dead))}) if float(b.dead) > 0.0 else "", 14, Look.HOT))], 10))
+		p.add(Kit.row([Cards.skip(Kit.fixed(Kit.dim(I18n.date(int(b.date)), 14), 120)), MarketPage.cut(Kit.entity(at, str(b.name), 15)), Kit.term(str(b.kind_name), "works.condition/" + str(b.kind), 14, Look.TEXT_DIM), Cards.skip(Kit.text(Kit.t("eco.works.dead", {"n": I18n.num(float(b.dead))}) if float(b.dead) > 0.0 else "", 14, Look.RED))], 10))
 
 static func shadow(p: PanelBase) -> void:
 	var x: Variant = await p.get_data("economy.shadow")

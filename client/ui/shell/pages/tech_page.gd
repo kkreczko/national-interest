@@ -112,9 +112,9 @@ static func _needs(p: PanelBase, x: Dictionary) -> Control:
 	var f := Kit.flow([], 18)
 	for n in x.needs:
 		var ok: bool = n.have >= n.year
-		f.add_child(Kit.row([Sign.of("plus" if ok else "minus", 11, Look.GREEN if ok else Look.HOT), Kit.text(Kit.t("shell.tech.need", {"field": n.name, "year": int(n.year), "have": p._year(n.have)}), 14)], 6))
+		f.add_child(Kit.row([Sign.of("plus" if ok else "minus", 11, Look.GREEN if ok else Look.RED), Kit.text(Kit.t("shell.tech.need", {"field": n.name, "year": int(n.year), "have": p._year(n.have)}), 14)], 6))
 	for a in x.get("after", []):
-		f.add_child(Kit.row([Sign.of("plus" if a.done else "minus", 11, Look.GREEN if a.done else Look.HOT), Kit.text(Poster.capital(str(a.name)), 14)], 6))
+		f.add_child(Kit.row([Sign.of("plus" if a.done else "minus", 11, Look.GREEN if a.done else Look.RED), Kit.text(Poster.capital(str(a.name)), 14)], 6))
 	return Cards.skip(f)
 
 static func _gains(p: PanelBase, x: Dictionary) -> Control:
@@ -154,7 +154,7 @@ static func _break(p: PanelBase, x: Dictionary) -> Control:
 	if x.first != null:
 		c.add_child(Kit.row([Cards.skip(Kit.text(Kit.t("ui.tech.first_was"), 14, Look.TEXT_DIM)), Panels.country(int(x.first.country.id), 14), Cards.skip(Kit.wide(Kit.text(str(int(x.first.date) / 12), 14, Look.TEXT_DIM))), Cards.skip(Kit.text(Kit.t("ui.tech.holders", {"n": int(x.holders)}), 14, Look.TEXT_DIM))], 8))
 	elif x.stage != "done":
-		c.add_child(Kit.para(Kit.t("ui.tech.nobody"), 14, Look.HOT))
+		c.add_child(Kit.para(Kit.t("ui.tech.nobody"), 14, Look.RED))
 	if x.stage == "done":
 		return Kit.card(c)
 	c.add_child(_needs(p, x))
@@ -174,9 +174,9 @@ static func _venture(x: Dictionary) -> Control:
 			facts.append(_pair(I18n.percent(x.chance, 0), "ui.tech.chance"))
 		c.add_child(Cards.skip(Poster.facts(facts, 3)))
 	if int(x.setbacks) > 0:
-		c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.setbacks", {"n": int(x.setbacks)}), 14, Look.HOT)))
+		c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.setbacks", {"n": int(x.setbacks)}), 14, Look.RED)))
 	if x.margin != null and x.margin < 0.0:
-		c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.stuck", {"n": I18n.num(-x.margin, 1)}), 14, Look.HOT)))
+		c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.stuck", {"n": I18n.num(-x.margin, 1)}), 14, Look.RED)))
 	for y in x.partners:
 		c.add_child(Kit.row([Kit.wide(Panels.country(int(y.country.id), 14)), Cards.skip(Kit.text(I18n.percent(y.share, 0), 14))]))
 	if Game.can_act():
@@ -228,7 +228,7 @@ static func races(p: PanelBase) -> void:
 				line.add_child(Panels.country(int(s.first.country.id), 14))
 				line.add_child(Cards.skip(Kit.text(str(int(s.first.date) / 12), 14, Look.TEXT_DIM)))
 			else:
-				line.add_child(Cards.skip(Kit.text(Kit.t("ui.tech.open"), 14, Look.HOT)))
+				line.add_child(Cards.skip(Kit.text(Kit.t("ui.tech.open"), 14, Look.RED)))
 			c.add_child(line)
 		if r.goal != null:
 			c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.runners", {"goal": r.goal_name}), 14, Look.TEXT_DIM)))
@@ -238,7 +238,7 @@ static func races(p: PanelBase) -> void:
 					words += " · " + Kit.t("ui.tech.margin", {"n": Kit.signed(x.margin, false)})
 				c.add_child(Kit.row([Kit.fixed(MarketPage.cut(Panels.country(int(x.country.id), 15)), 160), Kit.wide(ScaleBar.of([[float(x.progress), ink]], 1.0, [], 12.0) if x.running else Kit.gap(1)), Cards.skip(Kit.fixed(_dim(words), 256))], 12))
 			if r.why != null:
-				c.add_child(Cards.skip(Kit.para(str(r.why), 14, Look.HOT)))
+				c.add_child(Cards.skip(Kit.para(str(r.why), 14, Look.RED)))
 			if Game.can_act() and r.can_join:
 				c.add_child(Poster.actions([Panels.act("tech.program", {"breakthrough": r.goal}, Kit.t("ui.tech.join"))]))
 		elif r.winner != null:

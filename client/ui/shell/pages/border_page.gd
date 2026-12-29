@@ -136,7 +136,7 @@ static func _traffic(p: PanelBase, list: Array) -> void:
 	for n in list:
 		for x in n.crossings:
 			var words := Kit.col(-3)
-			var name := Kit.para("%s – %s" % [Game.region_name(int(x.a)), Game.region_name(int(x.b))], 15, Look.HOT if x.closed else Look.TEXT)
+			var name := Kit.para("%s – %s" % [Game.region_name(int(x.a)), Game.region_name(int(x.b))], 15, Look.RED if x.closed else Look.TEXT)
 			words.add_child(name)
 			var under := "%s, %s" % [x.mode_text, Game.country_name(int(n.country))]
 			if x.closed:
@@ -176,7 +176,7 @@ static func _transit(p: PanelBase, x: Dictionary) -> void:
 
 static func _blockade(b: Dictionary) -> Control:
 	var c := Kit.col(8)
-	c.add_child(Kit.row([ForeignPage._who(int(b.country), 16), Sign.of("gate", 18, Look.HOT), ForeignPage._who(int(b.on), 16), Cards.skip(Kit.text(I18n.date(int(b.since)), 14, Look.TEXT_DIM))], 10))
+	c.add_child(Kit.row([ForeignPage._who(int(b.country), 16), Sign.of("gate", 18, Look.RED), ForeignPage._who(int(b.on), 16), Cards.skip(Kit.text(I18n.date(int(b.since)), 14, Look.TEXT_DIM))], 10))
 	c.add_child(Cards.attach(Kit.para(Kit.t("cross.blockade", {"group": b.group, "why": b.why}), 16, Look.TEXT, Look.ui_bold), "border_blockade"))
 	c.add_child(Cards.skip(Kit.para(", ".join(b.regions.map(func(x: Array) -> String: return "%s – %s" % [Game.region_name(int(x[0])), Game.region_name(int(x[1]))])), 14, Look.TEXT_DIM)))
 	c.add_child(Poster.apart(Kit.t("cross.stamina"), ScaleBar.of([[clampf(b.stamina / 3.0, 0.0, 1.0), Look.TEXT]], 1.0, [], 14.0), "", "border_blockade"))
@@ -240,7 +240,7 @@ static func _contest(x: Dictionary) -> Control:
 	for r in x.regions:
 		land.add_child(_place(r))
 	c.add_child(land)
-	c.add_child(Cards.attach(Kit.para(Kit.t("shell.land.basis" if x.lawful else "shell.land.unlawful", {"basis": x.basis, "date": I18n.date(int(x.since))}), 14, Look.TEXT if x.lawful else Look.HOT), "land_contest"))
+	c.add_child(Cards.attach(Kit.para(Kit.t("shell.land.basis" if x.lawful else "shell.land.unlawful", {"basis": x.basis, "date": I18n.date(int(x.since))}), 14, Look.TEXT if x.lawful else Look.RED), "land_contest"))
 	c.add_child(_seen(x.accepted.size(), "land_contest"))
 	if not x.accepted.is_empty():
 		c.add_child(ForeignPage.members(x.accepted))
@@ -253,7 +253,7 @@ static func _crisis(x: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var where := int(x.regions[0])
 	c.add_child(Kit.row([_place(where), Kit.wide(ForeignPage._who(int(x.country)))], 12))
-	c.add_child(Cards.attach(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(where), "support": I18n.percent(x.support, 0), "date": I18n.date(int(x.since))}), 16, Look.HOT), "land_crisis"))
+	c.add_child(Cards.attach(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(where), "support": I18n.percent(x.support, 0), "date": I18n.date(int(x.since))}), 16, Look.RED), "land_crisis"))
 	c.add_child(Cards.attach(ScaleBar.of([[float(x.support), Look.fill(Look.RED)]], 1.0, [0.5], 14.0), "land_crisis"))
 	if x.answer != null:
 		c.add_child(Poster.note(Kit.t("land.answered", {"answer": x.answer})))
