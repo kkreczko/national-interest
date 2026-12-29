@@ -1,3 +1,4 @@
+use crate::rules::Rules;
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -18,7 +19,7 @@ pub struct Trade { pub mix: Weights, pub research: f64, pub gain: f64 }
 pub struct Stat {
     pub breaks: Vec<Break>, pub megas: Vec<Mega>, pub races: Vec<Race>, pub trades: Vec<Trade>, pub keys: Vec<String>,
     pub gap: BTreeMap<CountryId, [f64; N]>, pub past: BTreeMap<CountryId, Vec<(f64, f64)>>,
-    pub p: Policies, pub tech_goods: Vec<GoodId>,
+    pub p: Policies, pub tech_goods: Vec<GoodId>, pub r: Rules,
 }
 pub struct Policies { pub research: PolicyId, pub hightech: PolicyId, pub military: PolicyId, pub controls: PolicyId, pub foreign: PolicyId, pub anticorruption: PolicyId, pub regulation: PolicyId, pub engineering: PolicyId, pub cyber: PolicyId }
 
@@ -45,9 +46,9 @@ impl Stat {
         let l = file("levels");
         let order: Vec<Option<usize>> = words(&l["fields"]).iter().map(|k| field(k)).collect();
         let gap = l["gap"].as_object().into_iter().flatten().filter_map(|(k, v)| { let mut a = [0.0; N]; for (i, x) in order.iter().zip(v.as_array()?) { if let Some(i) = i { a[*i] = num(x); } } Some((d.find_country(k)?, a)) }).collect();
-        let past = l["past"].as_object().into_iter().flatten().filter_map(|(k, v)| { let mut a: Vec<(f64, f64)> = v.as_object()?.iter().filter_map(|(y, x)| Some((y.parse().ok()?, x.as_f64()?))).collect(); a.push((2027.0, 0.0)); a.sort_by(|a, b| a.0.total_cmp(&b.0)); Some((d.find_country(k)?, a)) }).collect();
+        let past = l["past"].as_object().into_iter().flatten().filter_map(|(k, v)| { let mut a: Vec<(f64, f64)> = v.as_object()?.iter().filter_map(|(y, x)| Some((y.parse().ok()?, x.as_f64()?))).collect(); a.push((ni_core::genesis::START_YEAR as f64, 0.0)); a.sort_by(|a, b| a.0.total_cmp(&b.0)); Some((d.find_country(k)?, a)) }).collect();
         let p = Policies { research: d.policy("spend_research"), hightech: d.policy("subsidy_hightech"), military: d.policy("spend_military"), controls: d.policy("export_controls"), foreign: d.policy("foreign_ownership"), anticorruption: d.policy("anticorruption"), regulation: d.policy("business_regulation"), engineering: d.policy("engineering_focus"), cyber: d.policy("cyber_defense") };
-        Stat { breaks, megas, races, trades, keys: d.industries.iter().map(|i| format!("industry.{}", i.id)).collect(), gap, past, p, tech_goods: TECH_GOODS.iter().filter_map(|k| d.find_good(k)).collect() }
+        Stat { breaks, megas, races, trades, keys: d.industries.iter().map(|i| format!("industry.{}", i.id)).collect(), gap, past, p, tech_goods: TECH_GOODS.iter().filter_map(|k| d.find_good(k)).collect(), r: Rules::load(d) }
     }
     pub fn find(&self, id: &str) -> Option<&Break> { self.breaks.iter().find(|b| b.id == id) }
     pub fn mega(&self, id: &str) -> Option<&Mega> { self.megas.iter().find(|m| m.id == id) }

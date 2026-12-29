@@ -2,6 +2,7 @@ mod act;
 mod ai;
 pub mod drive;
 mod query;
+pub mod rules;
 pub mod start;
 pub mod stat;
 pub mod theft;
@@ -16,14 +17,15 @@ use stat::Stat;
 
 pub fn stat(d: &GameData) -> &'static Stat { d.table(|d| Stat::load(d)) }
 
-const WEIGHT: [f64; stat::N] = [1.0, 1.0, 1.1, 1.4, 1.5, 1.2, 0.6, 0.8, 1.0, 0.6, 0.8, 0.6, 0.7, 0.6, 0.8, 0.8];
-pub fn ranking(w: &World) -> Vec<(CountryId, f64)> {
-    let front: Vec<f64> = TECH_FIELDS.iter().map(|k| w.progress.frontier.get(*k).copied().unwrap_or(2000.0)).collect();
-    let sum: f64 = WEIGHT.iter().sum();
+pub fn ranking(w: &World, st: &Stat) -> Vec<(CountryId, f64)> {
+    let rule = &st.r.rank;
+    let weight = rule.weight.0;
+    let front: Vec<f64> = TECH_FIELDS.iter().map(|k| w.progress.frontier.get(*k).copied().unwrap_or(rule.frontier_none)).collect();
+    let sum: f64 = weight.iter().sum();
     let mut v: Vec<(CountryId, f64)> = w.countries.iter().map(|c| {
-        let near: f64 = TECH_FIELDS.iter().zip(&front).zip(WEIGHT).map(|((k, f), x)| x * (-(f - c.tech.year(k)).max(0.0) / 12.0).exp()).sum::<f64>() / sum;
-        let leads = TECH_FIELDS.iter().zip(&front).zip(WEIGHT).filter(|((k, f), _)| *f - c.tech.year(k) < 0.5).map(|x| x.1).sum::<f64>() / sum;
-        (c.id, 100.0 * (0.78 * near + 0.14 * leads + 0.08 * (c.tech.prestige / 6.0).min(1.0)))
+        let near: f64 = TECH_FIELDS.iter().zip(&front).zip(weight).map(|((k, f), x)| x * (-(f - c.tech.year(k)).max(0.0) / rule.near).exp()).sum::<f64>() / sum;
+        let leads = TECH_FIELDS.iter().zip(&front).zip(weight).filter(|((k, f), _)| *f - c.tech.year(k) < rule.lead).map(|x| x.1).sum::<f64>() / sum;
+        (c.id, 100.0 * (rule.parts[0] * near + rule.parts[1] * leads + rule.parts[2] * (c.tech.prestige / rule.fame).min(1.0)))
     }).collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     v
@@ -37,12 +39,12 @@ impl System for TechSystem {
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if w.countries.iter().any(|c| c.tech.level.is_empty()) { start::setup(w, ctx.data); }
         drive::advance(w, ctx);
-        act::licences(w);
+        act::licences(w, stat(ctx.data));
         venture::month(w, ctx);
-        drive::survey(w);
+        drive::survey(w, ctx.data);
         drive::effects(w, stat(ctx.data));
     }
-    fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { territory::change(w, change); }
+    fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, stat(ctx.data), change); }
     fn actions(&self) -> Vec<ActionDef> { act::actions() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }

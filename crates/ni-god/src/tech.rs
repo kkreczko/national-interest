@@ -17,7 +17,7 @@ fn left(w: &World, a: &Cast, has: bool) -> Result<Guess, String> {
     if n == 0 { return Err(if has { "none of these states has this technology" } else { "these states already have this technology" }.into()); }
     Ok(guess(&[("states", n as f64)]))
 }
-fn refresh(w: &mut World, d: &GameData) { drive::survey(w); drive::effects(w, ni_tech::stat(d)); }
+fn refresh(w: &mut World, d: &GameData) { drive::survey(w, d); drive::effects(w, ni_tech::stat(d)); }
 fn give(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let id = a.s("tech").to_string();
     for c in a.aim.states.clone() { if !w.country(c).tech.has(&id) { let cause = natural(w, "gift", args! {"country" => EntityRef::Country(c)}); venture::grant(w, a.ctx.data, c, &id, cause); } }

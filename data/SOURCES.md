@@ -216,7 +216,12 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/society/births.json` | data | births under a ban on abortion, marked under `sources` | The effects of post-Dobbs abortion bans on fertility, Journal of Public Economics 2024, doi 10.1016/j.jpubeco.2024.105124, abstract |
 | `data/society/strikes.json` | estimate | obedience to a ban on strikes and the part of wages that rests on bargaining; every number is marked under `sources` | made for the game |
 | `data/society/plagues.json` | estimate | templates of diseases: contagion, lethality by age and frequency from general knowledge | made for the game |
-| `data/tech/*.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
+| `data/tech/rules.json` | estimate | the numbers of the mechanisms of technology, each marked under `sources`; all are estimates, none was read at a source | made for the game |
+| `data/tech/breakthroughs.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
+| `data/tech/industries.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
+| `data/tech/levels.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
+| `data/tech/megaprojects.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
+| `data/tech/races.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |
 | `data/lessons/*.json` | writing | the steps, tasks and texts of the lessons | made for the game |
 | `data/lessons/history/*.json` | data | `tools/lesson_history.py`: every series carries its source, address, code and day of fetching. Federal Reserve, BLS, BIS, Eurostat, World Bank; `weimar` copied by hand from the pages of 1925 | as of each source |

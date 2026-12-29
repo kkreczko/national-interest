@@ -337,6 +337,7 @@ All numbers in this directory except historical dates are **the author's estimat
 - `megaprojects.json` — 18 constructions, fields as above; `boost` is the jump of a field's level in years.
 - `races.json` — 12 races and their stages (breakthroughs); `opens` is the year from which a race is visible.
 - `industries.json` — for each industry: `mix` which fields it draws on, `research` what part of output it spends on research, `gain` how much productivity grows per year of lead over ordinary progress.
+- `rules.json` — every number of the mechanisms of `crates/ni-tech` that is a choice, one group for each file of the crate (`rank` for the ranking in `lib.rs`). `sources` says in plain words what each stands for; all of them are estimates. Read by `crates/ni-tech/src/rules.rs`, which fails when a key is missing or unknown. A list is one mechanism, its words name the places in order. The bounds of the forms (budget of a programme, share of a partner, share of a field, months of a licence, programmes at a time) are named constants in `act.rs`, because `System::actions` is given no data.
 
 ## `data/conflict/`
 
