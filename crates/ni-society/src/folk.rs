@@ -154,7 +154,7 @@ pub fn forecast(c: &Country, r: &FolkRules, years: usize) -> Vec<Value> {
         let bands = f.bands(1.0);
         let total = f.total();
         let part = |lo: usize, hi: usize| bands[lo..hi].iter().map(|x| x[0] + x[1]).sum::<f64>();
-        if y % 5 == 0 { out.push(json!({"year": year + y as i32, "people": total, "children": part(0, 3), "working": part(3, 13), "old": part(13, AGE_BANDS), "median": f.median(1.0), "fertility": f.period, "life": mortality::expected(&f.now, f.sons)})); }
+        if y % 5 == 0 { out.push(json!({"year": year + y as i32, "people": total, "children": part(0, 3), "working": part(3, 13), "old": part(13, AGE_BANDS), "median": f.median(1.0), "fertility": f.period, "life": mortality::expected(&f.now, f.sons), "pyramid": bands})); }
         let (taught, dying) = (mothers(&f, r), under5(&f));
         let change = drift(&f, r, taught, dying, faith);
         let k = f.period / f.children.max(1e-9);
