@@ -20,7 +20,7 @@ fn cut(w: &mut World, c: CountryId, k: f64) {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct Seen { freight: f64, dark: f64, failed: f64, dead: f64, paid: f64, backlog: f64 }
+struct Seen { freight: f64, dark: f64, failed: f64, dead: f64, paid: f64, backlog: f64, timely: f64, late: f64, haul: f64, cut: f64 }
 
 fn live(w: &mut World, seed: u64, months: u32, each: impl Fn(&mut World)) -> Vec<Seen> {
     let (d, st) = (data(), stat());
@@ -33,7 +33,12 @@ fn live(w: &mut World, seed: u64, months: u32, each: impl Fn(&mut World)) -> Vec
         upkeep::month(st, &d, w, &Ctx { data: &d, seed, tick: n as u64 * 4 + 4, systems: &[] });
         for (c, x) in ids.iter().zip(&mut out) {
             let u = &w.country(*c).econ.x.upkeep;
+            let c = w.country(*c);
             x.paid += u.paid / 12.0;
+            x.timely += u.timely / 12.0;
+            x.late += u.late / 12.0;
+            x.haul += c.econ.x.dem[st.id.freight] * c.econ.price[st.id.freight] * c.haulage(upkeep_rules(&d)) / u.unit;
+            x.cut += c.econ.x.plan_gdp / u.unit * c.darkness(upkeep_rules(&d)) / 12.0;
             for b in u.list.iter().filter(|b| b.date == w.date) { x.failed += 1.0; x.dead += b.dead; }
         }
     }
@@ -93,12 +98,43 @@ fn half_the_upkeep_for_ten_years_makes_freight_dearer_lights_fail_and_works_brea
 
 #[test]
 fn repairs_put_off_cost_more_than_they_saved() {
-    let (none, half) = (arm(1, 1.0, 120).1, arm(1, 0.5, 120).1);
-    for (k, (a, b)) in TREAT.iter().zip(none.iter().zip(&half)) {
-        let (saved, owed) = (a.paid - b.paid, b.backlog - a.backlog);
-        println!("{k}: saved {saved:.1} bn, owes {owed:.1} bn more, {:.2} for each unit saved", owed / saved);
-        assert!(saved > 0.0 && owed > saved, "{k}: saved {saved}, owes {owed}");
+    for years in [10, 20, 30] {
+        let (none, half) = (arm(1, 1.0, years * 12).1, arm(1, 0.5, years * 12).1);
+        for (k, (a, b)) in TREAT.iter().zip(none.iter().zip(&half)) {
+            let (saved, owed, users) = (a.paid - b.paid, b.backlog - a.backlog, b.haul - a.haul + b.cut - a.cut);
+            println!("{k} after {years} years, for each unit saved: {:.2} owed for repairs, {:.2} paid by users (haulage {:.2}, hours without power {:.2}); of the money saved {:.0}% was timely repair and {:.0}% late", owed / saved, users / saved, (b.haul - a.haul) / saved, (b.cut - a.cut) / saved, 100.0 * (a.timely - b.timely) / saved, 100.0 * (a.late - b.late) / saved);
+            assert!(years > 10 || saved > 0.0 && owed > saved, "{k}: saved {saved}, owes {owed}");
+        }
     }
+}
+
+#[test]
+fn a_road_past_its_time_costs_several_times_more_and_prevention_pays_best() {
+    let r = upkeep_rules(&data());
+    let whole = |good: f64, fair: f64| Built { stock: 1.0, good, fair, broken: 0.0, start: 0.0 };
+    let mut a = whole(0.0, 1.0);
+    let timely = a.backlog(r);
+    let mut half = 0;
+    for m in 1..=360 { upkeep::turn(r, &mut a, ROADS, 1.0, 0.0, 0.0); if half == 0 && a.poor() > 0.5 { half = m; } }
+    println!("a worn road left alone: half of it ruined after {:.1} years, restoring it costs {:.2} times the timely repair", half as f64 / 12.0, a.backlog(r) / timely);
+    assert!((3.0..=5.0).contains(&(a.backlog(r) / timely)));
+    let late_only = { let mut x = r.clone(); x.timely = 0.0; x };
+    let (plan, kept) = upkeep::settle(r, ROADS, 0.015, 0.6);
+    let ratio = |cut: &dyn Fn(&mut Built) -> upkeep::Done, years: usize| {
+        let (mut a, mut b) = (whole(kept[0], kept[1]), whole(kept[0], kept[1]));
+        let mut saved = 0.0;
+        for _ in 0..years * 12 {
+            let (x, y) = (upkeep::turn(r, &mut a, ROADS, 1.0, plan, 1.0), cut(&mut b));
+            saved += x.timely + x.late - y.timely - y.late;
+            for z in [&mut a, &mut b] { z.grow(0.015 / 12.0); z.stock = 1.0; }
+        }
+        (b.backlog(r) - a.backlog(r)) / r.restore / saved
+    };
+    let show = |cut: &dyn Fn(&mut Built) -> upkeep::Done| [10, 20, 30].map(|y| ratio(cut, y));
+    let prevention = show(&|b| upkeep::turn(&late_only, b, ROADS, 1.0, plan * (1.0 - r.timely), 1.0));
+    let evenly = show(&|b| upkeep::turn(r, b, ROADS, 1.0, plan, 0.5));
+    println!("owed for each unit saved after 10, 20 and 30 years: prevention alone {prevention:.2?}, half of all upkeep {evenly:.2?}");
+    assert!((0..3).all(|k| prevention[k] > evenly[k]) && prevention[0] > 1.0);
 }
 
 #[test]

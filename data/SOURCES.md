@@ -400,6 +400,7 @@ To be settled before publication. "Not confirmed" means that the text of the lic
 | International Monetary Fund, World Economic Outlook | the terms page refuses automated reading (403) | GDP, prices, unemployment, debt, revenue and spending in every start |
 | UNHCR, Refugee Data Finder | the terms page refuses automated reading (403) | four rates in `data/conflict/displacement.json` |
 | US Bureau of Labor Statistics | the page on copyright refuses automated reading (403) | four files in `data/lessons/history/` |
+| OECD and International Transport Forum, Transport infrastructure investment and maintenance spending (`DSD_INFRINV@DF_INFRINV` in the OECD Data Explorer) | the terms pages refuse automated reading (403, 28.12.2026). To open by hand: https://www.oecd.org/en/about/terms-conditions.html (does CC BY 4.0 cover data sets, and those of the International Transport Forum) and the licence shown with the data set at https://data-explorer.oecd.org | nothing in the game; it would give the share of maintenance in the money for roads and rail of about 40 states |
 | World Bank, Commodity Price Data, taken from the DBnomics mirror | the licence of this table was not found at the World Bank | `data/lessons/history/oil.json` |
 | Taiwan, Ministry of the Interior, Demographic Quarterly | the licence was read for the portal data.gov.tw, not for this publication | population of Taiwan's regions |
 | NOAA, Significant Earthquake Database | the metadata page did not answer (503) | nothing in the files, only a comparison in tests |

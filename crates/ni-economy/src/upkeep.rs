@@ -84,7 +84,8 @@ pub fn month(st: &Stat, d: &GameData, w: &mut World, ctx: &Ctx) {
     for e in events.into_iter().flatten() { w.emit(e); }
 }
 
-fn turn(r: &UpkeepRules, a: &mut Built, k: usize, strain: f64, plan: f64, level: f64) -> f64 {
+pub struct Done { pub timely: f64, pub late: f64, pub left: f64 }
+pub fn turn(r: &UpkeepRules, a: &mut Built, k: usize, strain: f64, plan: f64, level: f64) -> Done {
     let [age, turn] = ages(r, k).map(|v| (v * strain / 12.0).min(1.0));
     let m = plan * level / 12.0;
     let plan = plan / 12.0;
@@ -95,7 +96,7 @@ fn turn(r: &UpkeepRules, a: &mut Built, k: usize, strain: f64, plan: f64, level:
     let (worn, lost) = (a.good * age, a.fair * turn);
     a.good = (a.good - worn + soon + more + late).clamp(0.0, 1.0);
     a.fair = (a.fair + worn - lost - soon - more).clamp(0.0, 1.0 - a.good);
-    left - more
+    Done { timely: soon + more, late: r.dear * late, left: left - more }
 }
 
 pub fn ahead(d: &GameData, c: &Country) -> [f64; 5] {
@@ -143,7 +144,7 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
     let level = (worth - urgent) * 12.0 / need;
     let fresh = money * (1.0 - share) * real;
     let total: f64 = regions.iter().filter(|x| mine(x)).flat_map(|x| x.econ.assets.iter().map(|x| x.stock)).sum::<f64>().max(1e-12);
-    let mut spare = 0.0;
+    let (mut spare, mut timely, mut late) = (0.0, 0.0, 0.0);
     let before: Vec<(f64, f64)> = regions.iter().map(|x| (hauled(&x.econ.assets, r), u.wired(&x.econ.assets[GRID], r))).collect();
     for x in regions.iter_mut() {
         let i = x.id.i();
@@ -152,7 +153,11 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
         let held = !mine(x);
         for k in 0..5 {
             let a = &mut x.econ.assets[k];
-            spare += turn(r, a, k, strain[k] * (1.0 + r.heat[k] * heat), u.plan[k], if held { 0.0 } else { level }) * a.stock * r.restore;
+            let worth = a.stock * r.restore;
+            let done = turn(r, a, k, strain[k] * (1.0 + r.heat[k] * heat), u.plan[k], if held { 0.0 } else { level });
+            spare += done.left * worth;
+            timely += done.timely * worth;
+            late += done.late * worth;
             let hit = (hit * r.flood[k]).clamp(0.0, 1.0);
             a.good *= 1.0 - hit;
             a.fair *= 1.0 - hit;
@@ -165,6 +170,7 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
     u.fresh = (fresh + 12.0 * spare) / gdp / u.fresh0.max(1e-15);
     (u.money, u.paid, u.built) = (money, money * share, money * (1.0 - share));
     u.bought = worth * 12.0;
+    (u.timely, u.late) = (timely * 12.0, late * 12.0);
     u.bill = regions.iter().flat_map(|x| (0..5).map(|k| x.econ.assets[k].stock * r.restore * u.plan[k] * strain[k] + trouble(r, k, &x.econ.assets[k], x.pop.total()))).sum::<f64>();
     let more = (u.fresh - 1.0).clamp(0.0, 2.5);
     for (x, (haul, wire)) in regions.iter_mut().zip(before) {

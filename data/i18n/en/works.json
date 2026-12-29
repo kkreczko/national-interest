@@ -22,6 +22,8 @@
  "card.works_strain": "wear above usual",
  "card.works_need": "upkeep needed, share of GDP",
  "card.works_spent": "money for upkeep, share of GDP",
+ "card.works_timely": "of it repairs made in time",
+ "card.works_late": "of it rebuilding that comes too late",
  "card.works_skill": "skill of regional offices",
  "card.works_graft": "honesty of tenders",
  "card.works_urgent": "unpaid repairs after breakdowns",

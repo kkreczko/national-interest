@@ -433,7 +433,9 @@ impl Look<'_> {
             "freight" => Card::of(c.haulage(r)).fact("#works.roads", c.asset(ROADS).condition(), "percent", "works.condition/roads").fact("#works.rail", c.asset(RAIL).condition(), "percent", "works.condition/rail"),
             "paid" => {
                 let b = crate::upkeep::buys(r, bureau_rules(self.ctx.data), c);
-                Card::of(u.bought / u.bill.max(1e-12)).fact("#card.works_need", u.bill / gdp, "percent", "").fact("#card.works_spent", u.paid / gdp, "percent", "policy.upkeep_share").fact("#card.works_skill", b.skill - 1.0, "signed", "office_work/regions").fact("#card.works_graft", b.honest - 1.0, "signed", "bribery/tenders").fact("#card.works_urgent", u.urgent / gdp, "percent", "works.breakdowns")
+                let mut card = Card::of(u.bought / u.bill.max(1e-12)).fact("#card.works_need", u.bill / gdp, "percent", "").fact("#card.works_spent", u.paid / gdp, "percent", "policy.upkeep_share");
+                if u.timely + u.late > 0.0 { card = card.fact("#card.works_timely", u.timely / gdp, "percent", "").fact("#card.works_late", u.late / gdp, "percent", ""); }
+                card.fact("#card.works_skill", b.skill - 1.0, "signed", "office_work/regions").fact("#card.works_graft", b.honest - 1.0, "signed", "bribery/tenders").fact("#card.works_urgent", u.urgent / gdp, "percent", "works.breakdowns")
             }
             "dark" => Card::of(c.darkness(r) * 8760.0).fact("#card.state_start", u.dark0 * 8760.0, "number", "").fact("#works.grid", c.asset(GRID).condition(), "percent", "works.condition/grid"),
             "breakdowns" => {
