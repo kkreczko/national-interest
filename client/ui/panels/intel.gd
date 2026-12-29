@@ -23,7 +23,7 @@ func _services() -> void:
 	var s: Variant = await get_data("people.services")
 	if s == null:
 		return
-	add(Kit.flow([Kit.stat(Kit.t("ui.cost.covert"), I18n.num(s.points, 0)), Kit.stat(Kit.t("ui.per_month"), "+" + I18n.num(s.points_gain, 1))], 28))
+	add(Kit.flow([Kit.stat(Kit.t("ui.cost.covert"), I18n.num(s.points, 0)), Kit.stat(Kit.t("ui.per_month"), "+" + I18n.num(s.points_gain * (0.5 + 0.5 * s.loyalty), 1))], 28))
 	for k in ["foreign", "counter", "cyber", "loyalty"]:
 		add(Kit.meter(Kit.t("service." + k), s[k]))
 	section(Kit.t("ui.agencies"))
