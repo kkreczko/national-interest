@@ -72,6 +72,30 @@ fn signatures(e: &Engine, desk: &mut BTreeMap<(u16, u32), Paper>, camps: &mut [C
         }
     }
 }
+#[derive(Default)]
+struct Bench { laws: BTreeMap<(bool, bool), [usize; 3]>, grounds: BTreeMap<String, [usize; 3]>, seen: std::collections::BTreeSet<(u16, u32)>, held: BTreeMap<(u16, u32), (bool, bool)>, fell: BTreeMap<String, usize> }
+fn courts(e: &Engine, t: &mut Bench) {
+    for c in e.world.countries.iter().filter(|c| c.alive() && c.full()) {
+        let Some(k) = &c.politics.powers.court else { continue };
+        for l in c.politics.laws.iter().rev().take_while(|l| e.world.date.months_since(l.date) <= 2) {
+            if !t.seen.insert((c.id.0, l.cause.0)) { continue; }
+            t.held.insert((c.id.0, l.cause.0), (l.decree, k.doctrine));
+            t.laws.entry((l.decree, k.doctrine)).or_default()[0] += 1;
+        }
+        for x in &k.cases {
+            let id = (c.id.0, x.law.0);
+            let Some(kind) = t.held.get(&id).copied() else { continue };
+            let why = if x.grounds.is_empty() { "views of the bench".to_string() } else { x.grounds.join("+") };
+            if t.seen.insert((c.id.0 | 0x4000, x.law.0)) { t.laws.entry(kind).or_default()[1] += 1; t.grounds.entry(why.clone()).or_default()[1] += 1; }
+            if matches!(x.state, CaseState::Struck | CaseState::Obeyed | CaseState::Defied) && t.seen.insert((c.id.0 | 0x8000, x.law.0)) { t.laws.entry(kind).or_default()[2] += 1; t.grounds.entry(why).or_default()[2] += 1; let what = c.politics.laws.iter().find(|l| l.cause == x.law).and_then(|l| l.ops.first()).map_or("unknown".into(), |o| match o { LawOp::SetPolicy { policy, .. } => policy.clone(), o => serde_json::to_value(o).ok().and_then(|v| v["op"].as_str().map(String::from)).unwrap_or_else(|| "other".into()) }); *t.fell.entry(what).or_default() += 1; }
+        }
+    }
+}
+fn bench(t: &Bench) {
+    for ((decree, doctrine), n) in &t.laws { println!("courts, full states, {}{}: {} new laws, {} brought before the court, {} struck down ({:.1}%)", if *decree { "decrees" } else { "laws of parliament" }, if *doctrine { ", council of doctrine" } else { "" }, n[0], n[1], n[2], 100.0 * n[2] as f64 / n[0].max(1) as f64); }
+    for (k, n) in &t.grounds { println!("   grounds {k}: {} cases, {} struck down", n[1], n[2]); }
+    println!("   first measure of what was struck down: {:?}", t.fell);
+}
 fn presidents(camps: &mut [Camp; 3]) {
     for (name, t) in CAMPS.iter().zip(camps) {
         let (n, y) = ((t.signed + t.refused) as f64, t.months as f64 / 12.0);
@@ -98,12 +122,13 @@ fn main() {
     let mut done: Vec<Done> = vec![];
     let (mut talks, mut empty) = ((vec![], vec![]), BTreeMap::<u16, (i32, bool)>::new());
     let (mut months, mut early, mut polls, mut failed) = ([0; 2], [0; 2], [0; 2], [0; 2]);
-    let (mut desk, mut camps) = (BTreeMap::new(), <[Camp; 3]>::default());
+    let (mut desk, mut camps, mut hall) = (BTreeMap::new(), <[Camp; 3]>::default(), Bench::default());
     for month in 0..years * 12 {
         let seen = e.world.events.len();
         papers(&e, &mut desk);
         e.step_month(&[]);
         signatures(&e, &mut desk, &mut camps);
+        courts(&e, &mut hall);
         let now = month + 1;
         for x in &e.world.events[seen.min(e.world.events.len())..] {
             let Some(c) = x.countries.first().map(|c| e.world.country(*c)) else { continue };
@@ -166,6 +191,7 @@ fn main() {
     for x in e.world.events.iter().filter(|x| x.key == "politics.coalition_exit" && x.countries.first().is_some_and(|c| e.world.country(*c).full())) { *left.entry(x.args.get("reason").map_or(String::new(), |r| r.to_string())).or_default() += 1; }
     println!("partners left over: {left:?}");
     presidents(&mut camps);
+    bench(&hall);
     let count = |k: &str| e.world.events.iter().filter(|x| x.key == k && x.countries.first().is_some_and(|c| e.world.country(*c).full())).count();
     println!("{}", ["coalition_exit", "coalition_join", "government_fall", "confidence_won", "confidence_lost", "motion_tabled", "motion_failed", "motion_carried", "motion_deal", "snap_election", "budget_at_risk", "budget_defeated", "budget_passed", "dissolved_by_president", "early_election", "partner_heard", "partner_soothed", "partner_refused", "pledge_kept_partner", "pledge_broken", "support_agreed", "support_withdrawn", "talks_failed", "party_split_majority", "law_passed", "law_rejected"].map(|k| format!("{k} {}", count(&format!("politics.{k}")))).join(", "));
 }
