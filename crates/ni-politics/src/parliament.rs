@@ -13,7 +13,7 @@ pub struct Stance { pub party: u8,
 pub struct Rebel { pub person: PersonId, pub yes: bool, pub votes: u32, pub key: String }
 #[derive(Clone, Debug, Default)]
 pub struct Forecast { pub yes: u32, pub no: u32, pub needed: u32, pub parties: Vec<Stance>, pub rebels: Vec<Rebel>,
-    pub veto: bool, pub odds: f64,
+    pub veto: bool,
     pub override_needed: u32,
     pub upper: Option<house::Tally>,
     pub president: Option<president::Signature>,
@@ -21,11 +21,10 @@ pub struct Forecast { pub yes: u32, pub no: u32, pub needed: u32, pub parties: V
 impl Forecast {
     pub fn passes(&self) -> bool { self.yes >= self.needed && (!self.veto || self.yes >= self.override_needed) && self.upper.as_ref().is_none_or(|u| u.passes() || !u.final_word && self.yes >= u.overturn) }
     pub fn chance(&self, total: u32) -> f64 {
+        let need = if self.veto { self.needed.max(self.override_needed) } else { self.needed };
         let all = total.max(1) as f64;
-        let margin = |need: u32| self.yes as f64 * (1.0 - ABSENT * 0.5) - need as f64 + 0.5;
-        let reach = |need: u32| 1.0 / (1.0 + (-margin(need) / (all * 0.02)).exp());
-        let (free, over) = (self.needed, self.needed.max(self.override_needed));
-        let (p, margin) = if self.president.is_some() { (self.odds * reach(free) + (1.0 - self.odds) * reach(over), if self.odds > 0.5 { margin(free) } else { margin(over) }) } else { (reach(free), margin(free)) };
+        let margin = self.yes as f64 * (1.0 - ABSENT * 0.5) - need as f64 + 0.5;
+        let p = 1.0 / (1.0 + (-margin / (all * 0.02)).exp());
         let p = match &self.upper { Some(u) if !u.passes() && !u.final_word && self.yes >= u.overturn => p * 0.97, Some(u) => p * u.chance(), None => p };
         if margin.abs() < all * 0.2 { p.clamp(0.01, 0.99) } else { p }
     }
@@ -177,10 +176,9 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
     else if total > seated && seated > 0 { out.yes += ((total - seated) as f64 * out.yes as f64 / seated as f64) as u32; }
     out.yes = out.yes.min(total);
     out.no = total - out.yes;
-    if let Some(pr) = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic()) { let share = total as f64 * pr.veto_override; out.override_needed = if pr.veto_override > 0.5 { share.ceil() as u32 } else { share.floor() as u32 + 1 }; }
+    if let Some(pr) = p.presidency.as_ref().filter(|x| x.veto_override > 0.0 && p.regime.democratic()) { out.override_needed = (total as f64 * pr.veto_override).ceil() as u32; }
     let (upper, president) = gate::first(w, data, c, ops, &who, &out, exposures, deals);
     out.veto = president.as_ref().is_some_and(|s| !s.signs);
-    out.odds = president.as_ref().map_or(1.0, |s| president::odds(data, s));
     out.upper = upper;
     out.president = president;
     out
@@ -320,7 +318,6 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
     let veto = overridden || matches!(next, gate::Next::Reject { veto: true });
     let blocked = passed && matches!(next, gate::Next::Reject { veto: false });
     let ok = matches!(next, gate::Next::Enact { .. });
-    let had = f.yes >= f.override_needed;
     let (yes, no) = w.country(c).politics.bills.iter().find(|b| b.id == id).and_then(|b| b.path.lower).unwrap_or((f.yes, f.no));
     f.yes = yes;
     f.no = no;
@@ -338,7 +335,7 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
         let against = f.parties.iter().filter(|s| s.share < 0.5).max_by(|a, b| { let n = |s: &Stance| w.country(c).politics.parties[s.party as usize].seats as f64 * (0.5 - s.share); n(a).total_cmp(&n(b)) }).map(|s| s.party);
         let mut a = base;
         a.insert("against".into(), match against { Some(i) => json!(EntityRef::Party(c, i)), None => json!("#why.nobody") });
-        w.emit(Event::new(if veto && had { "politics.veto_accepted" } else if veto { "politics.law_vetoed" } else if blocked { "politics.law_blocked" } else { "politics.law_rejected" }, if own { (30.0 + 25.0 * size) * k } else { 14.0 * k }).country(c).args(a));
+        w.emit(Event::new(if veto { "politics.law_vetoed" } else if blocked { "politics.law_blocked" } else { "politics.law_rejected" }, if own { (30.0 + 25.0 * size) * k } else { 14.0 * k }).country(c).args(a));
         if own {
             let p = &mut w.country_mut(c).politics;
             p.capital = (p.capital - 6.0).max(0.0);

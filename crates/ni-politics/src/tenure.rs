@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Deserialize)]
 pub struct Rules { pub investiture: String, pub motion: String, pub absolute: bool, pub signatures: f64, pub pause: i32, pub dissolve: String, pub share: f64, pub guard: i32, pub talks: i32, pub budget: String }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Veto { pub moot: f64, pub unsure: f64, pub spent: f64, pub memory: i32, pub routine: f64, pub popular: f64, pub guess: f64, pub standing: f64 }
+pub struct Veto { pub moot: f64, pub unsure: f64, pub spent: f64, pub memory: i32, pub routine: f64, pub popular: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Weights {
     pub office: f64, pub horizon: f64, pub policy: f64, pub near: f64, pub votes: f64, pub bare: BTreeMap<String, f64>, pub calm: f64, pub share_out: f64, pub settle: f64, pub slump: f64, pub fear: f64, pub rival: f64, pub credit: f64, pub sore: f64, pub taint: f64, pub liking: f64, pub ease: f64, pub bond: f64, pub rupture: f64, pub spare: f64, pub truce: f64, pub temper: f64,

@@ -85,6 +85,6 @@
   ["strike_wave", "matter.strike"], ["protest*", "matter.strike"], ["riots*", "matter.strike"],
   ["military.captured", "war.guns"], ["military.battle_*", "war.guns"], ["military.offensive", "war.guns"], ["military.landing*", "war.guns"], ["military.strike", "war.guns"], ["military.air_losses", "war.guns"], ["military.naval_losses", "war.guns"], ["conflict.clash", "war.guns"], ["conflict.began", "war.guns"], ["conflict.war", "war.guns"], ["conflict.bombing", "war.guns"], ["conflict.terror", "war.guns"], ["conflict.massacre*", "war.guns"],
   ["peace", "turn.done"], ["conflict.accord", "turn.done"], ["conflict.settled", "turn.done"], ["plague.over", "turn.done"], ["climate.rebuilt", "turn.done"],
-  ["politics.law_passed", "state.stamp"], ["politics.law_rejected", "state.gavel"], ["politics.law_vetoed", "state.gavel"], ["politics.veto_accepted", "state.gavel"], ["politics.government_fall", "state.gavel"], ["politics.government_new", "state.gavel"], ["politics.confidence_won", "state.gavel"], ["politics.election*", "state.gavel"], ["treaty_signed", "state.pen"]
+  ["politics.law_passed", "state.stamp"], ["politics.law_rejected", "state.gavel"], ["politics.law_vetoed", "state.gavel"], ["politics.government_fall", "state.gavel"], ["politics.government_new", "state.gavel"], ["politics.confidence_won", "state.gavel"], ["politics.election*", "state.gavel"], ["treaty_signed", "state.pen"]
  ]
 }
