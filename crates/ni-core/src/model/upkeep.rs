@@ -92,6 +92,8 @@ pub struct Upkeep {
     pub fresh: f64,
     pub bought: f64,
     pub paid: f64,
+    pub timely: f64,
+    pub late: f64,
     pub built: f64,
     pub bill: f64,
     pub urgent: f64,
