@@ -866,6 +866,13 @@ def grown(style):
     return flow
 
 
+def handlebar(b):
+    x, y = np.abs(b[:, 0]), b[:, 1]
+    tall = 0.052 - 0.022 * soft(x, 0.12, 0.40)
+    away = np.sqrt((x / 0.42) ** 6 + ((y - 6.762 + 0.085 * soft(x, 0.10, 0.42)) / tall) ** 2) + 0.20 * flesh.noise(b * 21.0, 3)
+    return soft(-away, -1.15, -0.45) * (1 - 0.30 * np.exp(-((x / 0.022) ** 2))) * soft(b[:, 2], 0.8, 1.0)
+
+
 def moustache(b):
     x, y = np.abs(b[:, 0]), b[:, 1]
     tall = 0.054 - 0.026 * soft(x, 0.10, 0.30)
@@ -889,7 +896,7 @@ def whiskers(style, b):
     lips = np.exp(-np.minimum((x / 0.27) ** 4 + ((y - 6.60) / 0.118) ** 4, 60))
     lip = np.exp(-np.minimum((x / 0.32) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
     if REAL:
-        jaw, lip = jaw * neckline(x, y, z), moustache(b if style == "moustache" else b - np.array([0.0, 0.010, 0.0]) * soft(x, 0.0, 0.05)[:, None])
+        jaw, lip = jaw * neckline(x, y, z), handlebar(b) if style == "moustache" else moustache(b - np.array([0.0, 0.010, 0.0]) * soft(x, 0.0, 0.05)[:, None])
         lips = np.exp(-np.minimum((x / 0.30) ** 4 + ((y - 6.60) / 0.125) ** 4, 60))
     if style == "moustache":
         w = lip
@@ -1243,9 +1250,40 @@ def tied(spec, skin, color, ash, real, tight, r):
     strands(skin, density, flow, int(count * many), m, 0.0022 * thin, seed, spread, curl if tight else 0.0, clump, stray=0.015 if real else 0.0)
     if real and style != "natural":
         fine = lambda q: brushed(q + np.array([0.0, 0.03, 0.0]), seed + 3) ** 0.5 * (1 - soft(brushed(q, seed), 0.35, 0.80)) * soft(q[:, 2], 0.25, 0.45)
-        strands(skin, fine, lambda q, n: (flow(q, n)[0], np.full(len(q), 0.30), np.full(len(q), 0.05)), 4500 if style != "rows" else 2500, m, 0.0011 * thin, seed + 8, 0.010, 0.012 if tight else 0.0, stray=0.05)
+        strands(skin, fine, lambda q, n: (flow(q, n)[0], np.full(len(q), 0.30), np.full(len(q), 0.05)), 4500 if style != "rows" else 2500, hair_material(tuple(0.4 * k + 0.6 * 1.15 * sum(color) / 3 for k in color), ash, real), 0.0011 * thin, seed + 8, 0.010, 0.012 if tight else 0.0, stray=0.05)
     if style == "knot":
         bun(skin, end, 0.33 if real else 0.36, color, m, 0.0022 * thin, np.random.default_rng(seed + 6), 0.80 if real else 1.15)
+
+
+def hull(p):
+    def side(order):
+        way = []
+        for i in order:
+            while len(way) > 1 and np.cross(np.append(p[way[-1]] - p[way[-2]], 0), np.append(p[i] - p[way[-2]], 0))[2] <= 0:
+                way.pop()
+            way.append(i)
+        return way[:-1]
+
+    order = np.lexsort((p[:, 1], p[:, 0]))
+    return side(order) + side(order[::-1])
+
+
+def wires(name, v, down, color):
+    d = os.path.join(human.PACKS, "clothes", name)
+    f = fit_of(os.path.join(d, next(x for x in sorted(os.listdir(d)) if x.endswith(".mhclo"))))
+    ov, vt, faces, uvs, _ = f.mesh()
+    p = down(f.place(v)[: len(ov)])
+    middle = np.array([np.mean([vt[k] for k in u], 0) for u in uvs])
+    glass = np.unique([i for a, m in zip(faces, middle) if m[0] > 0.5 and m[1] < 0.5 for i in a])
+    m = plain("wire", color, 0.35, 0.6)
+    for side in (-1, 1):
+        q = p[glass][p[glass][:, 0] * side > 0]
+        ring = q[hull(q[:, :2])]
+        ring = np.concatenate([ring, ring[:1]])
+        far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))]
+        ring = np.stack([np.interp(np.linspace(0, far[-1], 64, endpoint=False), far, ring[:, k]) for k in range(3)], 1)
+        ring = (np.roll(ring, 1, 0) + 2 * ring + np.roll(ring, -1, 0)) / 4
+        fibres(np.concatenate([ring, ring[:2]])[None], 0.0040, m, 0.0)
 
 
 def studs(v, seed, real):
@@ -1507,7 +1545,7 @@ def portrait(spec, path, name, size):
         skin.settle()
         shadow = np.zeros(len(skin.q))
         if woman and spec["hair"] in TIED:
-            shadow = brushed(skin.q - np.array([0.0, 0.05, 0.0]), spec["seed"]) * (0.40 if spec["hair"] == "rows" else 0.7)
+            shadow = brushed(skin.q - np.array([0.0, 0.05, 0.0]), spec["seed"]) * (0.40 if spec["hair"] == "rows" else 0.7) * (1.0 if spec["hair_color"] in ("black", "dark") else 0.4)
         if not woman:
             shadow = whiskers("full", skin.q) * (0.75 if spec["beard"] else r.uniform(0.35, 0.75)) * (0.22 if spec["hair_color"] in ("white", "grey", "blond") else 1.0) * (0.6 if spec["race"].get("asian", 0) > 0.9 else 1.0)
             if spec["hair"]:
@@ -1532,7 +1570,12 @@ def portrait(spec, path, name, size):
     if spec["glasses"]:
         loose = real and spec["male"] < 0.5 and spec["hair"] and spec["hair"] not in TIED and spec["hair"] not in LOOK["real"]["ears"]
         hinge = v[bones.MARKS["outer"], 2] + 0.09
-        fitted("clothes", spec["glasses"], v, "glass", r.choice(LOOK["real"]["frames"]) if real else None, 0.3, True, 0, drop=(lambda p: (p[:, 2] < hinge) & (np.abs(p[:, 0]) > 0.5)) if loose else None, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0)
+        frame = r.choice(LOOK["real"]["frames"]) if real else None
+        bare = real and spec["glasses"] in LOOK["real"]["rimless"]
+        down = (lambda p: p - np.array([0.0, 0.05, 0.0])) if bare else None
+        fitted("clothes", spec["glasses"], v, "glass", frame, 0.3, True, 0, drop=(lambda p: (p[:, 2] < hinge) & (np.abs(p[:, 0]) > 0.5)) if loose else None, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0, turned=down)
+        if bare:
+            wires(spec["glasses"], v, down, frame)
     extra = spec.get("extra")
     if spec["male"] < 0.5 and extra != "scarf":
         studs(v, spec["seed"], real)
