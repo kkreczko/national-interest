@@ -326,6 +326,16 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - Organisations have five views. A vote is a bar with a mark where it passes, and the states behind it are grouped by how they voted. What the Council can do in a matter is listed with the votes each step would get.
 - Figures of intelligence that the server has no card for (what a service is for, how much is known of a state, who believes a story) carry a card made in the client under `own.intel.*`.
 
+### Look `d`: the pages of force
+
+- Our side is always the colour of the domain and always on the left or on top; the enemy is red. In a war of others the two sides are the colour of the domain and grey, because neither is ours.
+- Losses are drawn with the sign of a soldier and not of a grave: the figure counts the killed and the wounded together.
+- Equipment opens with what is missing most: the bar is what the units have against what they need.
+- Ships are counted by signs. When a class has more than forty, one sign stands for several ships and the line above says for how many. Classes the state does not have are listed in one line.
+- The sky over the front is a table with one row for each section; the pair of bars in a field is ours above theirs.
+- The ladder of escalation is drawn as steps that grow with the danger. The steps already taken are filled and the present one is written in full light.
+- An occupied region names its rightful owner beside the state that holds it.
+
 ### Look `d`: trials that see what a player sees
 
 - `NI_ONLY='budget/revenue/press=Interest on the debt'` presses the text with a real mouse event, after scrolling to it, and leaves the pointer there. `click` only emits the signal of a button, so it neither tests a control that listens to the mouse nor shows what lights up under it.

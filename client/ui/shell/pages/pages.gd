@@ -94,5 +94,16 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"intel/operations": await IntelPage.operations(p)
 		"intel/new_operation": IntelPage.start(p)
 		"intel/findings": await IntelPage.findings(p)
+		"military/forces": await ForcePage.forces(p)
+		"military/military_units": await ForcePage.units(p)
+		"military/military_air": await ForcePage.air(p)
+		"military/military_navy": await ForcePage.navy(p)
+		"military/military_nuclear": await ForcePage.nuclear(p)
+		"military/wars": await WarPage.wars(p)
+		"military/conflicts": await WarPage.conflicts(p)
+		"military/military_fronts": await WarPage.fronts(p)
+		"military/military_battles": await WarPage.battles(p)
+		"military/military_strikes": await WarPage.strikes(p)
+		"military/military_occupation": await WarPage.occupation(p)
 		_: return false
 	return true
