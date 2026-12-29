@@ -597,5 +597,21 @@
   "shell.purse.reasons": "Czerwone w prawo nas zdradza, zielone w lewo nas osłania.",
   "shell.purse.shield": "Co nas chroni",
   "shell.purse.free": "możemy wydać od ręki.",
-  "shell.purse.upkeep": "{n} rocznie"
+  "shell.purse.upkeep": "{n} rocznie",
+  "shell.place.beside": "Na naszym tle",
+  "shell.place.beside_about": "Górny pasek: {them}, dolny: {us}. Liczba ze znakiem ≈ to szacunek naszych służb.",
+  "shell.place.figures": "W liczbach",
+  "shell.place.range": "Pasek obejmuje wszystko, co nasze służby uważają za możliwe, a kreska to najlepszy szacunek.",
+  "shell.place.groups": "Jaka część każdej grupy popiera rząd.",
+  "shell.place.temp": "Temperatura, zwykle {n} °C",
+  "shell.place.rain": "Opady, zwykle {n} mm",
+  "shell.place.risks": "Co zagraża regionowi",
+  "shell.place.do": "Co możemy tu zrobić",
+  "shell.place.goals": "Na czym zależy temu rządowi",
+  "shell.place.goal_about": "Ile waży ten cel, gdy rząd porównuje swoje ruchy. Waga zależy od przywódcy, ustroju i sytuacji w kraju.",
+  "shell.place.moves": "Rozważane ruchy",
+  "shell.place.moves_about": "Im dłuższy pasek, tym lepiej ruch służy celom powyżej. Musi być jeszcze wykonalny i mieścić się w środkach.",
+  "shell.place.move_about": "Co ruch daje każdemu z celów, pomnożone przez wagę tego celu. Suma to liczba, którą rząd porównuje.",
+  "shell.place.log": "Co już postanowił",
+  "shell.place.log_none": "Nie zapisano jeszcze żadnej decyzji."
 }

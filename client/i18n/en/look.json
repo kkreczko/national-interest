@@ -597,5 +597,21 @@
   "shell.purse.reasons": "Red to the right gives us away, green to the left covers us.",
   "shell.purse.shield": "What protects us",
   "shell.purse.free": "at hand to spend.",
-  "shell.purse.upkeep": "{n} a year"
+  "shell.purse.upkeep": "{n} a year",
+  "shell.place.beside": "Beside us",
+  "shell.place.beside_about": "The upper bar is {them}, the lower one {us}. A figure with ≈ is the estimate of our services.",
+  "shell.place.figures": "In figures",
+  "shell.place.range": "The bar covers everything our services hold possible; the mark is their best guess.",
+  "shell.place.groups": "How many in each group support the government.",
+  "shell.place.temp": "Temperature, usual {n} °C",
+  "shell.place.rain": "Rainfall, usual {n} mm",
+  "shell.place.risks": "What the region is exposed to",
+  "shell.place.do": "What we can do here",
+  "shell.place.goals": "What this government cares about",
+  "shell.place.goal_about": "How much this goal weighs when the government compares its moves. The weight comes from the leader, the system and the state of the country.",
+  "shell.place.moves": "Moves under consideration",
+  "shell.place.moves_about": "The longer the bar, the better the move serves the goals above. A move also has to be affordable and possible.",
+  "shell.place.move_about": "What the move gives to each goal, times the weight of that goal. The sum is the figure the government compares.",
+  "shell.place.log": "What it has decided",
+  "shell.place.log_none": "No decision has been noted yet."
 }
