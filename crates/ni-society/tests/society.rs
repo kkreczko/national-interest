@@ -140,3 +140,44 @@ fn the_same_grievance_is_felt_once_but_different_ones_add_up() {
     assert!((-0.06..-0.03).contains(&one), "a constant loss does not build up from month to month: {one}");
     assert!((three / one - 3.0).abs() < 0.3 && (harder / one - 3.0).abs() < 0.3, "{one} {three} {harder}");
 }
+
+fn told(c: &Country, metric: &str, months: usize) -> f64 { c.explain.sum(metric, months).iter().map(|p| p.value).sum() }
+
+#[test]
+fn the_causes_of_trust_and_unrest_add_up_to_what_changed() {
+    let mut e = engine(4);
+    months(&mut e, 2);
+    let look = |e: &Engine| { let c = e.world.country(id("FRA")); (c.society.trust, c.unrest()) };
+    let start = look(&e);
+    set(&mut e, "FRA", "judicial_independence", 0.1);
+    for g in e.world.country_mut(id("FRA")).regions.iter_mut().flat_map(|r| &mut r.groups) { g.income_ref = 1.0; }
+    for _ in 0..10 {
+        for g in e.world.country_mut(id("FRA")).regions.iter_mut().flat_map(|r| &mut r.groups) { g.income = 0.65; }
+        e.world.country_mut(id("FRA")).econ.m.inflation = 0.18;
+        months(&mut e, 1);
+    }
+    let end = look(&e);
+    let c = e.world.country(id("FRA"));
+    println!("trust {start:?} to {end:?}: {:?}; unrest: {:?}", c.explain.sum("trust", 10), c.explain.sum("unrest", 10));
+    assert!((told(c, "trust", 10) - (end.0 - start.0)).abs() < 1e-4 && (told(c, "unrest", 10) - (end.1 - start.1)).abs() < 1e-4);
+    let part = |metric: &str, key: &str| c.explain.sum(metric, 10).iter().filter(|p| p.key == key).map(|p| p.value).sum::<f64>();
+    assert!(part("trust", "why.trust.courts") < -0.01 && part("trust", "why.trust.approval") < 0.0);
+    assert!(end.1 > start.1 + 0.02 && part("unrest", "why.unrest.radicalism") + part("unrest", "why.unrest.disapproval") > 0.0);
+    assert!(part("unrest", "why.unrest.events").abs() < 0.3 * (end.1 - start.1));
+    for p in c.explain.sum("trust", 10).iter().chain(&c.explain.sum("unrest", 10)) { assert!(data().has_text(&p.key), "{}", p.key); }
+}
+
+#[test]
+fn a_protest_calmed_by_the_state_is_named_with_its_cause() {
+    let mut e = engine(4);
+    months(&mut e, 2);
+    let r = e.world.country(id("FRA")).regions[0].id;
+    e.world.region_mut(r).unrest = 0.6;
+    let before = e.world.country(id("FRA")).unrest();
+    let out = e.execute(Command::new(id("FRA"), Source::Player, "society.calm", json!({"region": EntityRef::Region(r), "method": "dialogue"}))).unwrap();
+    let now = e.world.country(id("FRA")).unrest();
+    months(&mut e, 1);
+    let parts = e.world.country(id("FRA")).explain.sum("unrest", 1);
+    let calm = parts.iter().find(|p| p.key == "why.unrest.dialogue").expect("the talks are not named");
+    assert!(calm.cause.is_some() && calm.cause == out.cause && (calm.value - (now - before)).abs() < 1e-9, "{parts:?}");
+}

@@ -146,12 +146,31 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let (crime, judges) = (c.society.crime, p.get(c, "judicial_independence"));
     c.society.mood = s.0;
     if fresh { c.politics.approval = s.1; }
+    let by = [0.35 * s.1, 0.2 * s.0, 0.15 * judges, -0.15 * corruption, -0.15 * crime, c.institutions.effect("trust"), sway.all(Feel::Trust)];
     let trust = 0.15 + 0.35 * s.1 + 0.2 * s.0 + 0.15 * judges + 0.15 * (1.0 - corruption) - 0.15 * crime + c.institutions.effect("trust") + sway.all(Feel::Trust);
     let cohesion = 0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion");
     let k = *c.society.anchor_trust.get_or_insert([c.society.trust - trust, c.society.cohesion - cohesion]);
     c.society.trust += ((trust + k[0]).clamp(0.0, 1.0) - c.society.trust) / 18.0;
+    trace(c, by);
     c.society.cohesion += ((cohesion + k[1]).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, ctx.data, p, war);
+}
+const TRUST: [&str; 7] = ["why.trust.approval", "why.trust.mood", "why.trust.courts", "why.trust.corruption", "why.trust.crime", "why.trust.institutions", "why.trust.stories"];
+fn trace(c: &mut Country, by: [f64; 7]) {
+    let now = c.society.trust;
+    let old = std::mem::take(&mut c.society.causes);
+    let mut kept = old.trust_by.clone();
+    if kept.len() == by.len() {
+        let mut rest = now - old.trust;
+        for ((key, was), x) in TRUST.iter().zip(&mut kept).zip(by) {
+            let step = (x - *was) / 18.0;
+            *was += step;
+            rest -= step;
+            c.explain.add("trust", key, step, None);
+        }
+        c.explain.add("trust", "why.trust.events", rest, None);
+    } else { kept = by.to_vec(); }
+    c.society.causes = Causes { trust: now, trust_by: kept, ..old };
 }
 fn ctx_date(ctx: &Ctx) -> Date { Date((ctx.tick / WEEKS_PER_MONTH as u64) as i32 - i32::from(ctx.tick % WEEKS_PER_MONTH as u64 == 0 && ctx.tick > 0)) }
 

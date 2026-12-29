@@ -270,10 +270,12 @@ fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         c.society.refuge.strain = (c.society.refuge.strain + share * (1.1 - care) * 2.5 - 0.004).clamp(0.0, 1.0);
         let strain = c.society.refuge.strain;
         if strain > 0.05 {
+            let before = c.unrest();
             for r in &mut c.regions {
                 r.unrest = r.unrest.max((r.unrest + 0.1 * strain).min(0.55));
                 for g in &mut r.groups { g.radicalism = (g.radicalism + 0.004 * strain).min(1.0); }
             }
+            c.blame_unrest("why.unrest.refugees", before, None);
         }
         if strain > 0.45 && told(c, "strain", now, 16) {
             events.push(Event::new("refuge.strain", 44.0).country(c.id).entity(E::Country(c.id)).args(args! {"country" => E::Country(c.id), "people" => (stock * 1000.0).round()}));

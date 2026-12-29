@@ -1,6 +1,8 @@
 use crate::{P, opinion};
 use ni_core::prelude::*;
 
+const UNREST: [&str; 8] = ["why.unrest.radicalism", "why.unrest.disapproval", "why.unrest.grievances", "why.unrest.revolt", "why.unrest.calls", "why.unrest.incident", "why.unrest.fear", "why.unrest.assembly"];
+
 pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let mut out = vec![];
     let g = |k| p.get(c, k);
@@ -9,6 +11,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let id = c.id;
     let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
     let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
+    let begun = c.society.causes.unrest_by.len() == UNREST.len();
     let mut luck = ctx.rng("society.spark", id.0 as u64);
     for r in &mut c.regions {
         let n: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
@@ -23,13 +26,42 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
         let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
         let target = target.min(0.3) + (target - 0.3).max(0.0) * (1.0 - 0.45 * assembly);
         let old = r.unrest;
-        r.unrest += (target - r.unrest) * if target > r.unrest { if spark > 0.0 { 0.6 } else { 0.3 } } else { 0.15 };
+        let pace = if target > r.unrest { if spark > 0.0 { 0.6 } else { 0.3 } } else { 0.15 };
+        r.unrest += (target - r.unrest) * pace;
+        if full {
+            let mut by = [0.0; 8];
+            let total = heat.sqrt();
+            for (i, g) in r.groups.iter().enumerate() {
+                let own = [2.6 * (g.radicalism - 0.07).max(0.0), 1.1 * (0.36 - g.approval).max(0.0), 0.9 * (sore[i.min(9)] - 0.15).max(0.0)];
+                let all: f64 = own.iter().sum();
+                for k in 0..3 { by[k] += own[k] * all * g.size / (n * total.max(1e-9)); }
+            }
+            by[3] = 0.35 * (revolt - 0.35).max(0.0);
+            by[4] = steady - total - by[3];
+            by[5] = anger - steady;
+            by[6] = anger * brave - anger;
+            by[7] = target - anger * brave;
+            if r.sparks.len() == by.len() { for (was, x) in r.sparks.iter_mut().zip(by) { *was += (x - *was) * pace; } }
+            else { let k = if target > 1e-6 { r.unrest / target } else { 0.0 }; r.sparks = by.iter().map(|x| x * k).collect(); }
+        }
         if r.unrest > 0.5 { r.damage = (r.damage + 0.004 * (r.unrest - 0.5) * (1.0 + police)).min(1.0); }
         if full {
             if let Some(key) = [(0.72, "uprising"), (0.45, "riots"), (0.2, "protest")].into_iter().find(|x| old < x.0 && r.unrest >= x.0).map(|x| x.1) {
                 waves.entry(key).or_default().push((n, r.id, (n * r.unrest * 0.03).max(1.0).round()));
             }
         }
+    }
+    if full {
+        let now = c.unrest();
+        let many = c.regions.len().max(1) as f64;
+        let by: Vec<f64> = (0..UNREST.len()).map(|k| c.regions.iter().filter_map(|r| r.sparks.get(k)).sum::<f64>() / many).collect();
+        if begun {
+            let mut rest = now - c.society.causes.unrest;
+            for ((key, x), was) in UNREST.iter().zip(&by).zip(&c.society.causes.unrest_by) { rest -= x - was; c.explain.add("unrest", key, x - was, None); }
+            c.explain.add("unrest", "why.unrest.events", rest, None);
+        }
+        c.society.causes.unrest = now;
+        c.society.causes.unrest_by = by;
     }
     for (key, mut v) in waves {
         v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -111,10 +143,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let (_, i) = w.region_loc[r.i()];
             let c = w.country_mut(cmd.actor);
             let gov = c.econ.gov;
+            let before = c.unrest();
             let reg = &mut c.regions[i as usize];
             let need: f64 = reg.groups.iter().map(|g| g.size * (1.5 - g.mood)).sum();
             for g in &mut reg.groups { c.econ.ledger.pay(gov, g.acc, cost.money * g.size * (1.5 - g.mood) / need.max(1e-9), Flow::SocialAid); g.shock = (g.shock + 0.12).min(0.4); }
             reg.unrest *= 0.8;
+            c.blame_unrest("why.unrest.relief", before, Some(cause));
             w.emit(Event::new("relief", 24.0).country(cmd.actor).region(r).cause(cause).args(args! {"country" => me, "region" => EntityRef::Region(r)}));
             Ok(Outcome::ok("result.relief", cause))
         }
@@ -122,12 +156,14 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let r = own_region(w, ctx, cmd)?;
             let how = cmd.str("method")?.to_string();
             let cause = w.cause(Some(cmd.actor), &format!("cause.calm_{how}"), args! {"region" => EntityRef::Region(r)}, false);
+            let before = w.country(cmd.actor).unrest();
             let reg = w.region_mut(r);
             let was = reg.unrest;
             let (left, shock, fear, rage) = match how.as_str() { "dialogue" => (0.55, 0.08, 0.0, -0.03), "police" => (0.6, -0.05, 0.12, 0.015), _ => (0.25, -0.3, 0.45, 0.1) };
             reg.unrest *= left;
             for g in &mut reg.groups { g.shock = (g.shock + shock).clamp(-0.6, 0.4); g.fear = (g.fear + fear).min(1.0); g.radicalism = (g.radicalism + rage).clamp(0.0, 1.0); }
             let dead = if how == "force" { (reg.pop.total() * was * was * 0.002 * (0.5 + ctx.rng("society.force", r.0 as u64).f())).ceil() } else { 0.0 };
+            w.country_mut(cmd.actor).blame_unrest(&format!("why.unrest.{how}"), before, Some(cause));
             if how == "force" {
                 for g in w.country_mut(cmd.actor).regions.iter_mut().flat_map(|x| &mut x.groups) { g.shock = (g.shock - 0.06).max(-0.6); g.radicalism = (g.radicalism + 0.02).min(1.0); }
             }

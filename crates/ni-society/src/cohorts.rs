@@ -164,7 +164,9 @@ fn apply(c: &mut Country, year: i32) {
             g.radicalism = (g.radicalism + shift[5] / 900.0).clamp(0.0, 1.0);
         }
     }
-    c.society.trust = (c.society.trust + shift[4] / 700.0).clamp(0.02, 1.0);
+    let faith = c.society.trust;
+    c.society.trust = (faith + shift[4] / 700.0).clamp(0.02, 1.0);
+    c.blame_trust("why.trust.generations", faith, None);
 }
 
 pub fn feelings(w: &World, c: CountryId) -> Vec<(CountryId, f64)> {
