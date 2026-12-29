@@ -12,6 +12,7 @@ mkdir -p "$logs/passed"
 [ -f "$main/tools/bin/limits" ] && . "$main/tools/bin/limits"
 threads=${NI_THREADS:-4}
 export NI_PRIORITY=${NI_LAP_NICE:-10}
+export NI_LANE=lap
 cd "$here" || exit 9
 tip=$(git rev-parse HEAD)
 bad=0
@@ -19,7 +20,7 @@ took() { echo "$1 rc $2"; [ "$2" = 0 ] || bad=1; }
 calm() { until awk -v most="${NI_CALM:-8}" '{exit !($1 < most)}' /proc/loadavg; do sleep 10; done; }
 started=$(date +%s)
 echo "$set set on $(git rev-parse --short HEAD)"
-left=$(python3 tools/strip_comments.py --check crates client tools | tail -1)
+left=$(python3 tools/strip_comments.py --check crates client tools 2>&1 | tail -1)
 echo "comments: $left"
 [ "$left" = "to remove: 0 comment lines in 0 files" ] || bad=1
 faults=$(python3 tools/sources_check.py 2>&1 | tail -1)
@@ -32,7 +33,7 @@ echo "attribution: $marks, other authors: $others"
 [ "$marks" = 0 ] && [ "$others" = 0 ] || bad=1
 : > "$logs/$name.test.log"
 if [ "$set" = quick ]; then
-  bash "$main/tools/build.sh" check --workspace --tests --examples > "$logs/$name.check.log" 2>&1
+  bash "$here/tools/build.sh" check --workspace --tests --examples > "$logs/$name.check.log" 2>&1
   took check $?
   for crate in crates/*/; do
     crate=$(basename "$crate")
@@ -44,17 +45,17 @@ if [ "$set" = quick ]; then
     done
     [ -f "crates/$crate/src/lib.rs" ] || pick=${pick#--lib}
     [ -n "${pick// /}" ] || continue
-    bash "$main/tools/build.sh" test --release -p "$crate" $pick --no-fail-fast >> "$logs/$name.test.log" 2>&1 || bad=1
+    bash "$here/tools/build.sh" test --release -p "$crate" $pick --no-fail-fast >> "$logs/$name.test.log" 2>&1 || bad=1
   done
   echo "tests done"
 else
-  bash "$main/tools/build.sh" test --release ${PK:---workspace} --no-fail-fast > "$logs/$name.test.log" 2>&1
+  bash "$here/tools/build.sh" test --release ${PK:---workspace} --no-fail-fast > "$logs/$name.test.log" 2>&1
   took tests $?
 fi
 grep "test result" "$logs/$name.test.log" | awk '{p+=$4; f+=$6; i+=$8} END {print "passed", p+0, "failed", f+0, "ignored", i+0}'
 grep -E "^test .* FAILED|panicked|^error" "$logs/$name.test.log" | head -20
 grep -q "test result: FAILED\|^error" "$logs/$name.test.log" && bad=1
-bash "$main/tools/build.sh" build --release -p ni-server > "$logs/$name.build.log" 2>&1
+bash "$here/tools/build.sh" build --release -p ni-server > "$logs/$name.build.log" 2>&1
 took build $?
 calm
 RAYON_NUM_THREADS=$threads nice -n "$NI_PRIORITY" python3 tools/smoke.py "$server" 3 > "$logs/$name.smoke-pol.log" 2>&1

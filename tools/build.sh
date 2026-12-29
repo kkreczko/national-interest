@@ -21,6 +21,7 @@ for a in "$@"; do
 done
 seat() {
   local kind=$1 count=$2 i
+  if [ -n "${NI_LANE:-}" ]; then kind="$NI_LANE.$kind"; count=1; fi
   while :; do
     for i in $(seq 1 "$count"); do
       exec {fd}>"$main/target/$kind.$i.lock"
