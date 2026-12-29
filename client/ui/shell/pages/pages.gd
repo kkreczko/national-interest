@@ -86,6 +86,13 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"foreign/offers": await ForeignPage.offers(p)
 		"foreign/treaties": await ForeignPage.treaties(p)
 		"foreign/blocs": await ForeignPage.blocs(p)
+		"foreign/borders": await BorderPage.world(p)
 		"foreign/crossings": await BorderPage.crossings(p)
+		"foreign/orgs": await OrgsPage.fill(p)
+		"intel/agencies": await IntelPage.services(p)
+		"intel/information": await IntelPage.information(p)
+		"intel/operations": await IntelPage.operations(p)
+		"intel/new_operation": IntelPage.start(p)
+		"intel/findings": await IntelPage.findings(p)
 		_: return false
 	return true
