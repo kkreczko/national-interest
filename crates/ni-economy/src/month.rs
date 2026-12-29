@@ -440,7 +440,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::housing::month(st, d, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
-        crate::fiscal::month(c, e.date, &mut out);
+        crate::fiscal::month(d, c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
         state::infrastructure(st, d, c, false);
@@ -481,7 +481,7 @@ pub fn opening(st: &Stat, w: &mut World, ctx: &Ctx) {
         let mut out = Out { date: e.date, ..Default::default() };
         crate::housing::month(st, ctx.data, c, e.date, &mut out);
         shadow::country(st, ctx.data, c, &mut out);
-        crate::fiscal::month(c, e.date, &mut out);
+        crate::fiscal::month(ctx.data, c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, ctx.data, c, &e, &mut out);
     });

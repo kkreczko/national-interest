@@ -1,5 +1,32 @@
 use crate::{firms::{Note, Out}, state::Quiet};
 use ni_core::prelude::*;
+use std::collections::BTreeMap;
+
+const WIDEST: f64 = 0.2;
+
+#[derive(Debug, serde::Deserialize)]
+pub struct Fade { pub years: f64, pub stays: f64, #[serde(default)] pub record: f64, pub level: f64 }
+#[derive(Debug, serde::Deserialize)]
+pub struct Deficits { pub pooled: Fade, pub own: Fade, pub fewest: usize, pub record: BTreeMap<String, BTreeMap<String, f64>> }
+
+pub fn deficits(d: &GameData) -> &'static Deficits {
+    d.table(|d| serde_json::from_value(d.extra("economy/deficits.json").expect("data/economy/deficits.json is missing")).expect("data/economy/deficits.json does not hold every rule of deficits"))
+}
+
+impl Deficits {
+    pub fn of(&self, iso: &str, start: i32) -> (&Fade, f64) {
+        let past: Vec<f64> = self.record.get(iso).into_iter().flatten().filter(|(y, _)| y.parse::<i32>().is_ok_and(|y| y < start)).map(|(_, v)| v.clamp(-WIDEST, WIDEST)).collect();
+        if past.len() < self.fewest { return (&self.pooled, 0.0); }
+        (&self.own, past.iter().sum::<f64>() / past.len() as f64)
+    }
+}
+
+fn fade(d: &GameData, iso: &str, f: &mut Fiscal) {
+    let (rule, past) = deficits(d).of(iso, d.start);
+    let first = f.habit;
+    let rest = *f.rest.get_or_insert(rule.stays * first + rule.record * past + rule.level);
+    f.habit += (rest - f.habit) * (1.0 - (-1.0 / (12.0 * rule.years)).exp());
+}
 
 pub fn paid(x: &EconX) -> f64 { x.funding * (1.0 - x.fiscal.held) }
 
@@ -7,7 +34,8 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
     c.measures.iter().rev().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, months, .. } if matter == "deficit" => Some((max.or(*min).unwrap_or(0.0), m.since, (*months).max(0))), _ => None })
 }
 
-pub fn month(c: &mut Country, date: Date, out: &mut Out) {
+pub fn month(d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
+    let iso = c.iso3.clone();
     let law = law(c);
     let id = c.id;
     let own = c.steered("finance");
@@ -25,6 +53,7 @@ pub fn month(c: &mut Country, date: Date, out: &mut Out) {
     let fire = (m.inflation.min(x.expected.max(0.0) * 2.0 + 0.02) - x.cur.path - 0.04).clamp(0.0, 0.2) * if x.cur.pact > 0 { 1.5 } else { 1.0 };
     let f = &mut x.fiscal;
     if !f.known { f.now = deficit; f.habit = deficit.clamp(-0.02, 0.09); f.known = true; }
+    fade(d, &iso, f);
     f.now += (deficit - f.now) * 0.25;
     f.by_law = law.is_some();
     let step = match law {
