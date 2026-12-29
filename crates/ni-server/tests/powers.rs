@@ -169,6 +169,28 @@ fn court_strikes_a_law_and_government_must_answer() {
 }
 
 #[test]
+fn a_decree_is_open_to_challenge_only_where_a_law_is_required() {
+    let (mut e, c) = game("POL", 4);
+    let d = data();
+    let grounds = |e: &Engine, law: CauseId| e.world.country(c).politics.powers.court.as_ref().unwrap().cases.iter().filter(|x| x.law == law).flat_map(|x| x.grounds.clone()).collect::<Vec<_>>();
+    let pay = vec![set("public_wages", e.world.country(c).policy(d.policy("public_wages")) - 0.1)];
+    let tax = vec![set("vat", e.world.country(c).policy(d.policy("vat")) + 0.04)];
+    let before = ask(&e, c, "forecast", json!({"ops": tax}));
+    assert!(before["decree"].is_null() && before["court"]["decree"].is_null(), "{}", before["court"]);
+    e.world.country_mut(c).policies[d.policy("executive_power").i()] = 0.9;
+    let told = |e: &Engine, ops: &Vec<LawOp>| ask(e, c, "forecast", json!({"ops": ops}))["court"]["decree"].clone();
+    assert!(told(&e, &pay).is_null(), "{}", told(&e, &pay));
+    assert_eq!(told(&e, &tax), json!([d.text("pl", "ground.decree")]));
+    let warned = |e: &Engine, ops: &Vec<LawOp>| e.preview(&Command::new(c, Source::Player, "politics.decree", json!({"title": "Order", "ops": ops}))).unwrap().warnings.iter().any(|x| x == "warn.politics.court_decree");
+    assert!(!warned(&e, &pay) && warned(&e, &tax));
+    for q in 0..e.world.country(c).politics.parties.len() { if !e.world.country(c).politics.governing(q as u8) { e.world.country_mut(c).politics.parties[q].views[0] = 1.0; } }
+    let mut issue = |ops: &Vec<LawOp>| CauseId(act(&mut e, c, "politics.decree", json!({"title": "Order", "ops": ops})).data["law"].as_u64().unwrap() as u32);
+    let (pay, tax) = (issue(&pay), issue(&tax));
+    assert!(grounds(&e, pay).is_empty(), "{:?}", grounds(&e, pay));
+    assert_eq!(grounds(&e, tax), ["decree"]);
+}
+
+#[test]
 fn honest_judge_goes_public() {
     let (mut e, c) = game("DEU", 5);
     e.world.country_mut(c).politics.regime = Regime::Autocracy;

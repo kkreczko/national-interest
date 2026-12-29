@@ -1,4 +1,4 @@
-use crate::{government, parliament, powers::title_of};
+use crate::{government, laws, parliament, powers::title_of, tenure};
 use ni_core::prelude::*;
 
 const FLOOR: f64 = 0.3;
@@ -21,7 +21,7 @@ pub fn init(w: &mut World, ctx: &Ctx, c: CountryId, mut k: Court, bench: &[(u8, 
 fn harsh(id: &str) -> f64 {
     match id { "press_freedom" | "assembly_rights" | "judicial_independence" | "minority_rights" | "gender_equality" | "same_sex_rights" | "election_fairness" => -1.0, "surveillance" | "internet_control" | "propaganda" | "police_powers" | "party_restrictions" | "emergency_powers" | "executive_power" => 0.8, "religion_state" | "conscription" => 0.35, _ => 0.0 }
 }
-pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], decree: bool) -> (f64, Vec<String>) {
+pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> (f64, Vec<String>) {
     let p = &co.politics;
     let mut g: Vec<(f64, &str)> = vec![];
     for o in ops {
@@ -52,7 +52,7 @@ pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], decree: bool) -> (f64
             _ => {}
         }
     }
-    if decree { g.push((0.3 + 0.25 * if p.emergency.is_some() { 0.0 } else { 1.0 }, "decree")); }
+    if bypass { g.push((0.3 + 0.25 * if p.emergency.is_some() { 0.0 } else { 1.0 }, "decree")); }
     let calm = 1.0 - g.iter().fold(1.0, |a, x| a * (1.0 - x.0.clamp(0.0, 1.0)));
     g.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut names: Vec<String> = vec![];
@@ -87,15 +87,19 @@ pub fn case_ops(w: &World, c: CountryId, law: CauseId) -> Vec<LawOp> { w.country
 pub fn sitting(k: &Court, w: &World) -> usize { k.judges.iter().filter(|j| j.person.is_some_and(|p| w.person(p).active())).count() }
 pub fn paralysed(k: &Court, w: &World) -> bool { (sitting(k, w) as f64) < k.size as f64 * 0.5 }
 
-pub fn risky(co: &Country, data: &GameData, ops: &[LawOp], decree: bool) -> bool {
-    co.politics.powers.court.as_ref().is_some_and(|k| (decree || k.doctrine || !parliament::constitutional(co, data, ops)) && merit(co, data, ops, decree).0 * k.reach >= FLOOR)
+pub fn reserved(co: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> bool { laws::decree_cost(co, data, date, ops).is_none_or(|x| x > 0.0) }
+pub fn risk(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> Option<Vec<String>> {
+    let k = co.politics.powers.court.as_ref()?;
+    if !bypass && !k.doctrine && parliament::constitutional(co, data, ops) { return None; }
+    let (m, grounds) = merit(co, data, ops, bypass);
+    (m * k.reach >= FLOOR).then_some(grounds)
 }
 pub struct Reading { pub merit: f64, pub grounds: Vec<String>, pub lean: Vec<(PersonId, f64)> }
-pub fn read(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], decree: bool) -> Option<Reading> {
+pub fn read(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], bypass: bool) -> Option<Reading> {
     let co = w.country(c);
     let k = co.politics.powers.court.as_ref()?;
-    if parliament::constitutional(co, data, ops) && !decree && !k.doctrine { return None; }
-    let (mut m, grounds) = merit(co, data, ops, decree);
+    if parliament::constitutional(co, data, ops) && !bypass && !k.doctrine { return None; }
+    let (mut m, grounds) = merit(co, data, ops, bypass);
     if k.doctrine { m = (m * 0.4 - parliament::ideology(w, data, c, ops, &government::lead_views(&co.politics), None).min(0.0) * 1.4).min(1.0); }
     if m * k.reach < FLOOR { return None; }
     Some(Reading { merit: m, grounds, lean: k.judges.iter().filter_map(|j| j.person).map(|j| (j, parliament::ideology(w, data, c, ops, &w.person(j).views, None))).collect() })
@@ -104,8 +108,13 @@ pub fn consider(w: &mut World, ctx: &Ctx, c: CountryId, reading: Reading, mood: 
     let Reading { merit: m, grounds, lean } = reading;
     let p = &w.country(c).politics;
     let Some(k) = &p.powers.court else { return };
-    let president = p.presidency.as_ref().filter(|x| !x.party.is_some_and(|i| p.governing(i))).and_then(|_| crate::powers::president::holder(w, c)).filter(|_| m > 0.45);
-    let party = p.parties.iter().enumerate().filter(|(i, q)| q.live() && !p.governing(*i as u8) && q.seats as f64 >= p.seats_total as f64 * 0.08).map(|(i, _)| (mood.get(i).copied().unwrap_or(0.0), i as u8)).filter(|x| x.0 < 0.02).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let t = &tenure::book(ctx.data).w.court;
+    let sues = |liking: f64| -liking * m > t.bring;
+    let previous = p.laws.iter().rev().find(|l| l.cause == law).map(|l| l.previous.clone()).unwrap_or_default();
+    let president = p.presidency.as_ref().filter(|x| !x.party.is_some_and(|i| p.governing(i))).and_then(|_| crate::powers::president::holder(w, c)).filter(|_| sues(-parliament::ideology(w, ctx.data, c, &previous, &crate::powers::president::views(w, c), None)));
+    let against: Vec<(f64, u8)> = p.parties.iter().enumerate().filter(|(i, q)| q.live() && q.seats > 0 && !p.governing(*i as u8)).map(|(i, _)| (mood.get(i).copied().unwrap_or(0.0), i as u8)).filter(|x| sues(x.0)).collect();
+    let signed: u32 = against.iter().map(|x| p.parties[x.1 as usize].seats as u32).sum();
+    let party = against.into_iter().filter(|_| signed as f64 >= p.seats_total as f64 * t.petition).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     let region = p.powers.governors.iter().find(|g| g.refuses.contains(&law)).map(|g| EntityRef::Region(g.region));
     let harmed = exposures.iter().filter(|x| x.magnitude < -0.3 && matches!(x.target, EntityRef::Firm(_) | EntityRef::Media(..))).min_by(|a, b| a.magnitude.total_cmp(&b.magnitude)).map(|x| x.target);
     let Some(by) = region.or(president.map(EntityRef::Person)).or(party.map(|x| EntityRef::Party(c, x.1))).or(harmed) else { return };

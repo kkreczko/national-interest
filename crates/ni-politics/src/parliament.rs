@@ -358,7 +358,7 @@ pub fn enact(w: &mut World, ctx: &Ctx, c: CountryId, title: &str, ops: Vec<LawOp
     let size = laws::size(w.country(c), ctx.data, &ops);
     let cause = w.cause(Some(c), if decree { "cause.decree" } else { "cause.law" }, args! {"title" => title, "country" => EntityRef::Country(c), "by" => proposer}, false);
     let gains: Vec<f64> = { let p = &w.country(c).politics; p.parties.iter().enumerate().map(|(i, q)| ideology(w, ctx.data, c, &ops, &q.views, Some(i as u8))).collect() };
-    let reading = powers::court::read(w, ctx.data, c, &ops, decree);
+    let reading = powers::court::read(w, ctx.data, c, &ops, decree && powers::court::reserved(w.country(c), ctx.data, date, &ops));
     let was = w.country(c).politics.regime;
     let before = w.country(c).institutions.list.clone();
     let plan = rollout::draft(w.country(c), ctx.data, &ops, w.date);
