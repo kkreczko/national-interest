@@ -813,7 +813,7 @@ def scalp(style, b, rough=0.0, seed=0, burns=False):
     ear = (x > 0.70) & (y < 7.62) & (y > 6.95) & (z > -0.05) & (z < 0.55)
     w = np.where(ear, 0, w)
     if style == "ring":
-        w = w * soft(-y, -7.95, -7.68)
+        w = w * soft(-y, -7.95, -7.68) * (1 - soft(z, 0.30, 0.50) * soft(-x, -0.64, -0.54) * (y > 7.3))
     if style == "crown":
         w = w * (1 - 0.92 * np.exp(-((b[:, 0] / 0.42) ** 2 + ((z + 0.05) / 0.55) ** 2) ** 2) * (y > 7.9))
     return w
