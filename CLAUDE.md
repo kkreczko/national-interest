@@ -17,3 +17,22 @@ Turn-based grand strategy about running a state. Rust simulation server (`crates
 - Nothing without a cause. The game is a simulation, not a balanced game of coefficients and dice: every number and rule has a source, a fit to a named record, physics, or a mechanism it follows from. A number that is a choice lives in data with a mark (`docs/DATA.md`, "Marks of numbers"), never as a literal in code; one without a cause is marked `estimate` and is a debt to be paid. Realism goes before balance. A random draw never stands in for a mechanism. See `docs/PLAN.md`, "Nothing without a cause".
 - Read `docs/AGENTS.md` before changing a module, and `docs/PLAN.md` for the work queue.
 - When resuming the work on a machine or in a session that has not seen it before, read `docs/HANDOVER.md` first: it holds the owner's standing rules, the state of every open branch and the order of the queue.
+
+## Commit messages
+
+A message has to tell a reader who was not there what changed and why. Conventional commits, in English:
+
+```
+<type>(<scope>): <what changed, imperative, at most 72 characters>
+
+* what was wrong or missing, as it showed in the game or the code
+* how it was changed
+* tests added or run, with the figures if something was measured
+```
+
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `data`, `docs`, `build`, `chore`.
+- Scope: the crate without `ni-` (`tech`, `economy`, `politics`, `nations`, ...), or `client`, `data`, `tools`, `docs`, `release`.
+- The header names the thing in plain words: `fix(tech): stolen technology gave no progress on a breakthrough`, not a sentence of narration such as "Leaders answer ultimatums and an ally's call to war, and a refusal stands".
+- The body is a list of points and may be long. A change of one line may have a header only.
+- One commit, one change: a refactoring, a change of a rule and a change of data do not share a commit.
+

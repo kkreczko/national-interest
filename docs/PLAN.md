@@ -1083,3 +1083,18 @@ The owner read the theft of technology (`crates/ni-tech/src/theft.rs`) and found
 
 **Code that can be read (for later, after the numbers; asked for on the same day).** Many files are hard to read: lines of several hundred characters, functions of several hundred lines, names of one letter, tuples in place of named fields. The project has no comments by rule, so names and structure have to carry the meaning. To be done crate by crate, in the same pass order as the numbers and after them: functions cut by what they do, names that say what a value is, structs in place of tuples, a line length and a formatter decided by the owner, dead code removed. A refactoring commit changes no behaviour and proves it with an identical fingerprint; it never rides along with a change of a rule or a value.
 
+## Commit messages that say something, and the history rewritten (ordered by the owner on 29.12.2026)
+
+The owner found the messages unreadable: sentences of narration that do not say what was changed or why ("Leaders answer ultimatums and an ally's call to war, and a refusal stands"). The convention is now in `CLAUDE.md`, "Commit messages", and binds every commit from 29.12.2026 on.
+
+He ordered the whole history rewritten to it and the releases edited. This is the one ordered exception to the rule that published history is never rewritten. Counted on 29.12.2026: 741 commits on `main`, about 1,600 over all branches, 112 branches, 21 tags, 10 releases whose notes are lists of commit subjects with a `Commit:` line that the release workflow reads to find where the next notes begin.
+
+How it is to be done, after the weekly limit resets, as one operation:
+
+1. A table outside the repository: old sha, new message. Each message is written from the commit's own diff, not from its old subject. A sample of fifty goes to the owner before anything is pushed.
+2. Stale safety copies (`wip/*-before-*`, `*-old`) are listed for the owner and removed only on his word; live branches are rewritten together with `main` so they stay attached to it.
+3. The rewrite runs in a fresh mirror clone over all kept refs at once (messages only, trees untouched, the owner the only author as before), and is checked: every tree identical to its old one, the attribution check at 0.
+4. One forced push of `main`, `tested`, the live branches and the tags. Every sha changes; whoever holds a clone has to clone again.
+5. The ten releases: notes rewritten from the new messages, the `Commit:` line of each set to the new sha. Installers are not rebuilt; the trees are the same.
+6. Local work trees are moved to the rewritten branches; the stamps of the test laps stay valid because they are matched by tree.
+
