@@ -525,6 +525,10 @@ A disaster: `id, kind, name, title, country, country_name, started, ended, activ
 
 Actions: `climate.evacuate {region, share}`, `army {disaster, troops}` (thousands, 0 recalls them), `reserves {disaster, weeks}`, `relief {disaster, budget}`, `rebuild {region, budget, months?}`, `appeal {disaster}`, `answer {disaster, country, accept}`, `aid {disaster, budget}` (a disaster in another country), `message {disaster, tone: truth|calm|silence}`, `quarantine {disaster, level}` (0 ends it), `investigate {disaster}`, `prepare {kind: levees|reservoirs|rescue|warning|insurance, level, region?}`. `budget` is a fraction of GDP. `disaster` is the `id` of the disaster.
 
+In `climate.forecast` the `drought` of a region and of its months is the same 0–1 measure as the map layer.
+
+Cards of the disaster pages (`crates/ni-climate/src/card.rs`): `disasters_active`, `disasters_year`, `disaster_deaths_year` and `disaster_losses_year` (with `/world` for all countries), `disaster_force|dead|displaced|loss/<disaster id>` with the struck country as the subject (force and dead also take `:<region>` for one place), `forecast_quality`, `warning_chance|warning_force/<region>:<kind>`, `region.temp_next|rain_next|drought|crop_weather` with the region as the subject, `preparedness`, `harvest_outlook`, `climate_spending`, `disaster_trust`, `protection/<kind>` and `hazard_risk/<kind>`. They read the same answers as the pages, so an announced toll that hides the dead stays hidden in the card. `climate_spending`, `disaster_trust`, the target and the monthly cost of a protection are given only to those who see the inside of the country.
+
 Text keys: `disaster.*`, `climate.layer.*`, `climate.effect.*`, `climate.prepare.*` (descriptions), `choice.prepare.kind.*`, `choice.message.tone.*`, `budget.climate`, `effect.*` (preview).
 
 ### Effects of the weather for other modules

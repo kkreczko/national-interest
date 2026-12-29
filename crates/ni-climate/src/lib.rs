@@ -1,5 +1,6 @@
 mod act;
 mod ai;
+mod card;
 pub mod disaster;
 pub mod loss;
 pub mod money;
@@ -97,6 +98,7 @@ fn alarms(w: &mut World, date: Date) {
 
 impl System for ClimateSystem {
     fn id(&self) -> &'static str { "climate" }
+    fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(w, ctx, ask) }
     fn init(&self, w: &mut World, ctx: &Ctx) { setup(w, ctx); }
     fn opening(&self, w: &mut World, ctx: &Ctx) { if !w.climate.calm { weather::emissions(w, ctx.data); } }
     fn month(&self, w: &mut World, ctx: &Ctx) {
