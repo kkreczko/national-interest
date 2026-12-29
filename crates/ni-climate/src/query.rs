@@ -3,9 +3,9 @@ use ni_core::{model::climate::*, prelude::*};
 use DisasterKind::*;
 use EntityRef as E;
 
-fn r2(x: f64) -> f64 { (x * 100.0).round() / 100.0 }
-fn r1(x: f64) -> f64 { (x * 10.0).round() / 10.0 }
-struct Q<'a> { w: &'a World, ctx: &'a Ctx<'a>, v: Viewer, st: &'static Stat }
+pub(crate) fn r2(x: f64) -> f64 { (x * 100.0).round() / 100.0 }
+pub(crate) fn r1(x: f64) -> f64 { (x * 10.0).round() / 10.0 }
+pub(crate) struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub v: Viewer, pub st: &'static Stat }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "map" | "region" | "disasters" | "preparedness" | "forecast") { return None; }
@@ -71,7 +71,7 @@ impl Q<'_> {
         let one = |k: Kind| { let l = level(self.w, c, k, Some(r)); if own { json!({"level": r2(l.level), "goal": r2(l.goal), "cause": self.why(l.cause)}) } else { json!({"level": (l.level * 5.0).round() / 5.0}) } };
         json!({"levees": one(Kind::Levees), "reservoirs": one(Kind::Reservoirs)})
     }
-    fn disaster(&self, g: &Disaster) -> Value {
+    pub fn disaster(&self, g: &Disaster) -> Value {
         let w = self.w;
         let own = self.v.sees(g.country);
         let real = own || g.revealed;
@@ -121,7 +121,7 @@ impl Q<'_> {
         v.push(self.option(g, "investigate", json!({"disaster": id})));
         json!(v)
     }
-    fn disasters(&self, p: &Value, only: Option<CountryId>) -> Value {
+    pub fn disasters(&self, p: &Value, only: Option<CountryId>) -> Value {
         let id = p["id"].as_u64();
         let list = |on: bool| -> Vec<&Disaster> { let mut v: Vec<&Disaster> = self.w.climate.disasters.iter().filter(|g| g.active() == on && only.is_none_or(|c| g.country == c) && id.is_none_or(|x| x == g.id as u64)).collect(); v.sort_by(|a, b| importance(self.w, b).total_cmp(&importance(self.w, a)).then(a.id.cmp(&b.id))); v };
         let (on, off) = (list(true), list(false));
@@ -130,7 +130,7 @@ impl Q<'_> {
         let loss: f64 = on.iter().chain(&off).filter(year).map(|g| (g.loss + g.loss_crops) / self.w.country(g.country).econ.m.fx.max(1e-9)).sum();
         json!({"date": self.w.date, "active": on.iter().take(60).map(|g| self.disaster(g)).collect::<Vec<_>>(), "ended": off.iter().take(40).map(|g| self.disaster(g)).collect::<Vec<_>>(), "count": {"active": on.len(), "ended": off.len()}, "year": {"disasters": on.iter().chain(&off).filter(year).count(), "dead": tidy(dead), "loss_usd": tidy(loss)}})
     }
-    fn preparedness(&self, c: CountryId) -> Value {
+    pub fn preparedness(&self, c: CountryId) -> Value {
         let (w, d) = (self.w, self.ctx.data);
         let own = self.v.sees(c);
         let co = w.country(c);
@@ -159,7 +159,7 @@ impl Q<'_> {
         }
         out
     }
-    fn warnings(&self, r: Option<RegionId>, c: Option<CountryId>) -> Vec<Value> {
+    pub fn warnings(&self, r: Option<RegionId>, c: Option<CountryId>) -> Vec<Value> {
         let mut v: Vec<&Warning> = self.w.climate.warnings.iter().filter(|x| r.is_none_or(|r| x.region == r) && c.is_none_or(|c| self.w.region_loc[x.region.i()].0 == c)).collect();
         v.sort_by(|a, b| b.chance.total_cmp(&a.chance).then(a.region.cmp(&b.region)));
         v.into_iter().take(40).map(|x| {
@@ -168,7 +168,7 @@ impl Q<'_> {
                 "decisions": if self.v.country == Some(self.w.region_loc[x.region.i()].0) && matches!(x.kind, Flood | Hurricane | Wildfire) { let p = json!({"region": E::Region(x.region), "share": 0.5}); let a = act::preview(self.w, self.ctx, &Command::new(self.w.region_loc[x.region.i()].0, Source::Player, "climate.evacuate", p.clone())); json!([{"action": "climate.evacuate", "name": self.t("action.climate.evacuate"), "params": p, "preview": a.as_ref().ok(), "blocked": a.err()}]) } else { json!([]) }})
         }).collect()
     }
-    fn forecast(&self, c: CountryId) -> Value {
+    pub fn forecast(&self, c: CountryId) -> Value {
         let w = self.w;
         let q = w.climate.care[c.i()].warning.level;
         let m = w.date.month() as usize - 1;
@@ -182,9 +182,9 @@ impl Q<'_> {
                 let at = (k + a) % 12;
                 let warm = w.climate.warming * z.warm;
                 if a == 0 { let t = n.temp as f64 + sd_t * g.normal(); let p = (n.rain as f64 / z.p[at].max(5.0) * (sd_r * g.normal()).exp()).min(6.0); json!({"date": w.date.plus(1), "temp": r1(t), "temp_norm": r1(z.t[at]), "temp_error": r1(sd_t), "rain": r2(p), "rain_error": r2(sd_r)}) }
-                else { let e = z.ts[at]; let left = x.dry as f64 * 0.72f64.powi(a as i32 + 1); json!({"date": w.date.plus(a as i32 + 1), "temp": r1(z.t[at] + warm), "temp_norm": r1(z.t[at]), "temp_error": r1(e), "rain": 1.0, "rain_error": r2(z.sigma[at]), "drought": r2(left)}) }
+                else { let e = z.ts[at]; let left = x.dry as f64 * 0.72f64.powi(a as i32 + 1); json!({"date": w.date.plus(a as i32 + 1), "temp": r1(z.t[at] + warm), "temp_norm": r1(z.t[at]), "temp_error": r1(e), "rain": 1.0, "rain_error": r2(z.sigma[at]), "drought": r2((left / 2.5).clamp(0.0, 1.0))}) }
             }).collect();
-            json!({"region": E::Region(r.id), "name": self.name(E::Region(r.id)), "months": months, "drought": r2(x.dry as f64), "crops": r2(w.climate.effects[i].crops as f64)})
+            json!({"region": E::Region(r.id), "name": self.name(E::Region(r.id)), "months": months, "drought": self.layer("drought", i), "crops": r2(w.climate.effects[i].crops as f64)})
         }).collect();
         json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions)})
     }

@@ -1,7 +1,7 @@
 extends Node
 
 const Watch := preload("res://dev/watch.gd")
-const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "minds"]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds"]
 const BATCH := 32
 const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steel"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
@@ -65,7 +65,7 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_figures())
-	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["climate", "law", "powers", "people", "tech"] if Look.look == "d" else []))
+	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["law", "powers", "people", "tech"] if Look.look == "d" else []))
 	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()

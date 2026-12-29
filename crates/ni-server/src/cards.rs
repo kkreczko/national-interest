@@ -34,6 +34,7 @@ impl Desk<'_> {
         match pattern {
             "plain" => return Some(item.to_string()).filter(|s| !s.is_empty()),
             "ref" => return item.parse().ok().filter(|e| exists(w, *e)).map(|e| w.name(self.d(), e, self.lang)),
+            "disaster" => { let id: u32 = item.parse().ok()?; return w.climate.disasters.iter().find(|g| g.id == id).map(|g| w.render(self.d(), self.lang, &format!("event.climate.start.{}.title", g.kind.id()), &ni_climate::disaster::facts(g))); }
             "coin" => return w.crypto.iter().find(|c| c.code == item).map(|c| c.name.clone()),
             "project" => return w.network.projects.get(item.parse::<usize>().ok()?).map(|p| self.t(&format!("project.{}", ni_economy::act::kind_id(p.kind)))),
             "law" => { let id: u32 = item.parse().ok()?; return w.countries.iter().flat_map(|c| &c.politics.laws).find(|l| l.cause.0 == id).map(|l| l.title.clone()); }
