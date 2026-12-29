@@ -54,7 +54,7 @@ fn main() {
             for (s, m) in sum.iter_mut().zip(still(w)) { for (a, b) in s.iter_mut().zip(m) { *a += b / 12.0; } }
             let d = w.date.plus(-1);
             let now = [d.year(), d.month() as i32];
-            writeln!(out, "{}", json!({"kind": "month", "at": now, "price": list(&w.trade.world_price), "assets": list(&w.trade.asset_price), "stock": w.countries.iter().map(|c| round(c.econ.m.stock_index)).collect::<Vec<_>>(), "fx": w.countries.iter().map(|c| round(c.econ.m.fx)).collect::<Vec<_>>(), "cpi": w.countries.iter().map(|c| round(c.econ.m.cpi)).collect::<Vec<_>>()})).unwrap();
+            writeln!(out, "{}", json!({"kind": "month", "at": now, "price": list(&w.trade.world_price), "assets": list(&w.trade.asset_price), "stock": w.countries.iter().map(|c| round(c.econ.m.stock_index)).collect::<Vec<_>>(), "fx": w.countries.iter().map(|c| round(c.econ.m.fx)).collect::<Vec<_>>(), "cpi": w.countries.iter().map(|c| round(c.econ.m.cpi)).collect::<Vec<_>>(), "bank": w.countries.iter().map(|c| list(&[c.econ.m.inflation, c.econ.x.expected, c.econ.m.policy_rate])).collect::<Vec<_>>()})).unwrap();
             for x in &w.events[seen.min(w.events.len())..] {
                 let who: Vec<&str> = x.countries.iter().take(4).map(|c| w.country(*c).iso3.as_str()).collect();
                 writeln!(out, "{}", json!({"kind": "event", "at": now, "key": x.key, "who": who, "args": x.args})).unwrap();
