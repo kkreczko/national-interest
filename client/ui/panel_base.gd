@@ -25,6 +25,9 @@ func _ready() -> void:
 		tab = all[0]
 	if bare:
 		pass
+	elif all.size() > 1 and Look.look == "d":
+		_side_tabs(all)
+		return
 	elif all.size() > 1 and Look.plain:
 		add_child(TabRow.create(all, tab, func(t: String) -> void:
 			tab = t
@@ -55,6 +58,41 @@ func _ready() -> void:
 		add_child(Kit.line())
 	body.add_theme_constant_override("separation", 12)
 	add_child(Kit.scroll(body))
+	reload()
+
+func _side_tabs(all: Array) -> void:
+	var list := Kit.col(2)
+	list.custom_minimum_size.x = 212
+	list.size_flags_horizontal = Control.SIZE_FILL
+	var group := ButtonGroup.new()
+	for t: String in all:
+		var b := Button.new()
+		b.text = Kit.t("tab." + t)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = t == tab
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(212, 36)
+		b.add_theme_font_override("font", Look.ui_medium)
+		b.add_theme_font_size_override("font_size", 15)
+		for s: Array in [["normal", Color.TRANSPARENT], ["hover", Look.NIGHT_RULE], ["pressed", Look.CARD], ["hover_pressed", Look.CARD], ["focus", Color.TRANSPARENT]]:
+			var box := Look.box(s[1], Color.TRANSPARENT, 0, 7)
+			box.content_margin_left = 14
+			box.border_color = Look.TEXT
+			box.border_width_left = 4 if s[0] in ["pressed", "hover_pressed"] else 0
+			b.add_theme_stylebox_override(s[0], box)
+		for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(k, Look.TEXT)
+		b.pressed.connect(func() -> void:
+			tab = t
+			reload())
+		list.add_child(b)
+	body.add_theme_constant_override("separation", 12)
+	var both := Kit.row([list, Kit.wide(Kit.scroll(body))], 28)
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	add_child(both)
 	reload()
 
 func _tab(c: Color) -> StyleBoxFlat:

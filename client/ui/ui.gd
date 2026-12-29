@@ -71,7 +71,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var room := root.get_viewport_rect().size
 	var c := Kit.col(10)
 	if not paper:
-		var head := Kit.row([Kit.wide(Kit.text(title, 15, Look.TEXT_DIM, Look.ui_bold) if Look.look == "d" else Kit.title(title)), Kit.cross(close_modal)])
+		var head := Kit.row([Kit.wide(Kit.text(title, 28, Look.TEXT, Look.condensed_bold) if Look.look == "d" and inner is PanelBase else Kit.text(title, 15, Look.TEXT_DIM, Look.ui_bold) if Look.look == "d" else Kit.title(title)), Kit.cross(close_modal)])
 		if Look.form.head > 0.0:
 			head.custom_minimum_size.y = Look.form.head - 14.0
 			Look.paint_head(head, Look.OVER)
@@ -90,7 +90,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 		fit.call_deferred()
 	var p := PanelContainer.new()
 	if paper:
-		p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.INK, 0, 26))
+		p.add_theme_stylebox_override("panel", Look.box(Newspaper._sheet(), Newspaper._sheet(), 0, 30) if inner is Newspaper and Look.look == "d" else Look.box(Look.PAPER, Look.INK, 0, 26))
 	else:
 		p.add_theme_stylebox_override("panel", Look.plate("window", 40, 32, 44))
 	p.add_child(c)
@@ -215,7 +215,7 @@ func _open(name: String, a: Dictionary) -> void:
 			var p: PanelBase = load("res://ui/panels/settings.gd").new()
 			p.args = a
 			p.tab = a.get("tab", "")
-			modal(p.title(), p, 760, 800)
+			modal(p.title(), p, 980 if Look.look == "d" else 760, 800)
 		_:
 			if hud and name in PANELS:
 				close_modal()

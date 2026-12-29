@@ -29,12 +29,21 @@ func _on_push(kind: String, data: Variant) -> void:
 	if kind == "press" and str(data.key) == "%d-%d" % [Game.me(), date]:
 		_load(true)
 
-func _ink(s: String, size: int, font: Font, color := Look.INK) -> Label:
+static func _dark() -> Color:
+	return Look.OVER if Look.look == "d" else Look.INK
+
+static func _sheet() -> Color:
+	return Look.TEXT if Look.look == "d" else Look.PAPER
+
+static func _link_tone(by: float) -> Color:
+	return Color("a3301a") if Look.look == "d" else Look.BLUE.darkened(by)
+
+func _ink(s: String, size: int, font: Font, color := _dark()) -> Label:
 	return Kit.para(s, size, color, font)
 
 func _rule(h := 1) -> Control:
 	var r := ColorRect.new()
-	r.color = Look.INK
+	r.color = _dark()
 	r.custom_minimum_size.y = h
 	return r
 
@@ -44,7 +53,7 @@ func _turn(step: int) -> void:
 
 func _tool(s: String, f: Callable) -> Button:
 	var b := Kit.link(s, f)
-	b.add_theme_color_override("font_color", Look.INK)
+	b.add_theme_color_override("font_color", _dark())
 	b.add_theme_color_override("font_hover_color", Look.RED)
 	return b
 
@@ -144,16 +153,16 @@ func _lead(list: Array) -> Control:
 
 func _article(a: Dictionary, size: int, text: int) -> Control:
 	var c := Kit.col(3)
-	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, Look.BLUE.darkened(0.25)))
+	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, _link_tone(0.25)))
 	c.add_child(_ink(a.title, size, Look.serif_bold))
-	c.add_child(RichCard.create(str(a.get("rich", a.body)), text, Look.INK, Look.serif, Look.BLUE.darkened(0.35)))
+	c.add_child(RichCard.create(str(a.get("rich", a.body)), text, _dark(), Look.serif, _link_tone(0.35)))
 	if a.get("opinion") != null:
-		c.add_child(_ink(Kit.t("press.opinion", {"text": str(a.opinion)}), text, Look.serif_italic, Look.INK.lerp(Look.PAPER, 0.25)))
+		c.add_child(_ink(Kit.t("press.opinion", {"text": str(a.opinion)}), text, Look.serif_italic, _dark().lerp(_sheet(), 0.25)))
 	var who: Array = a.get("who", [])
 	if not who.is_empty():
-		c.add_child(RichCard.create(" · ".join(who.map(func(x: Dictionary) -> String: return "[[%s|%s]] – %s" % [x.id, x.name, x.line])), 13, Look.INK.lerp(Look.PAPER, 0.35), Look.serif_italic, Look.BLUE.darkened(0.2)))
+		c.add_child(RichCard.create(" · ".join(who.map(func(x: Dictionary) -> String: return "[[%s|%s]] – %s" % [x.id, x.name, x.line])), 13, _dark().lerp(_sheet(), 0.35), Look.serif_italic, _link_tone(0.2)))
 	if a.get("by_model", false):
-		c.add_child(_ink(Kit.t("minds.mark"), 13, Look.serif_italic, Look.INK.lerp(Look.PAPER, 0.35)))
+		c.add_child(_ink(Kit.t("minds.mark"), 13, Look.serif_italic, _dark().lerp(_sheet(), 0.35)))
 	if a.author != null:
 		var by := _tool(a.author, func() -> void: Game.open_panel.emit("entity", {"id": a.journalist}))
 		by.add_theme_font_override("font", Look.serif_italic)
