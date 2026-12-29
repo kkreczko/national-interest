@@ -50,7 +50,7 @@ func _ready() -> void:
 		width = "wide"
 	if not VSYNCS.has(vsync):
 		vsync = "on"
-	var form: Dictionary = Looks.FORMS.get(OS.get_environment("NI_LOOK"), {})
+	var form: Dictionary = Looks.FORMS[Looks.chosen()]
 	if form.has("scales"):
 		scales = form.scales
 		_scale_key = "size"
