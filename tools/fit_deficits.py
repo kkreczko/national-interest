@@ -101,10 +101,13 @@ if __name__ == "__main__":
     gaps = [(abs(100 * book[i][str(y)] - m), i, y, 100 * book[i][str(y)], m) for y, i in typed if str(y) in book.get(i, {}) for q in [[imf[i][t] for t in (y - 1, y) if t in imf.get(i, {})]] if q for m in [np.mean(q)]]
     print(len(gaps), "compared of", len(typed), "median gap %.1f" % np.median([g[0] for g in gaps]))
     for g in sorted(gaps, reverse=True)[:15] + [g for g in gaps if g[1] == "CHN"]: print("  %s %d here %.1f IMF %.1f" % g[1:])
+    old = json.loads(OUT.read_text(encoding="utf-8"))
     value = {
         "pooled": dict(zip(("years", "stays", "level"), (round(float(pooled[0]), 2), round(float(pooled[1]), 3), round(float(pooled[2]) / 100, 4)))),
         "own": dict(zip(("years", "stays", "record", "level"), (round(float(own[0]), 2), round(float(own[1]), 3), round(float(own[2]), 3), round(float(own[3]) / 100, 4)))),
         "fewest": FEWEST,
+        "pull": old["pull"],
+        "pull_most": old["pull_most"],
         "record": {i: book[i] for i in sorted(book)},
     }
-    OUT.write_text(json.dumps(value | {"sources": json.loads(OUT.read_text(encoding="utf-8")).get("sources", {}) if OUT.exists() else {}}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(value | {"sources": old["sources"]}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")

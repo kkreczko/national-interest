@@ -7,7 +7,7 @@ const WIDEST: f64 = 0.2;
 #[derive(Debug, serde::Deserialize)]
 pub struct Fade { pub years: f64, pub stays: f64, #[serde(default)] pub record: f64, pub level: f64 }
 #[derive(Debug, serde::Deserialize)]
-pub struct Deficits { pub pooled: Fade, pub own: Fade, pub fewest: usize, pub record: BTreeMap<String, BTreeMap<String, f64>> }
+pub struct Deficits { pub pooled: Fade, pub own: Fade, pub fewest: usize, pub pull: f64, pub pull_most: [f64; 2], pub record: BTreeMap<String, BTreeMap<String, f64>> }
 
 pub fn deficits(d: &GameData) -> &'static Deficits {
     d.table(|d| serde_json::from_value(d.extra("economy/deficits.json").expect("data/economy/deficits.json is missing")).expect("data/economy/deficits.json does not hold every rule of deficits"))
@@ -36,6 +36,7 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
 
 pub fn month(d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
     let iso = c.iso3.clone();
+    let pull = { let r = deficits(d); (r.pull, r.pull_most[0], r.pull_most[1]) };
     let law = law(c);
     let id = c.id;
     let own = c.steered("finance");
@@ -72,7 +73,7 @@ pub fn month(d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
             let usual = easy * f.habit + (1.0 - easy) * (goal * nominal - grown);
             let saved = (0.3 * x.ore).min(0.06) * f64::from(u8::from(x.ore > 0.08));
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
-            f.limit = (usual + (0.06 * (goal - debt)).clamp(-0.025, 0.02) * (1.0 - slack / 0.05).clamp(0.0, 1.0) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
+            f.limit = (usual + (pull.0 * (goal - debt)).clamp(-pull.1, pull.2) - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
             let shut = x.funding < 0.9;
             let steady = debt < goal + 0.05 && f.now + grown < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
             let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };
