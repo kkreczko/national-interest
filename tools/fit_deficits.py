@@ -5,23 +5,25 @@ import era_tables as T
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data/raw/deficits"
 OUT = ROOT / "data/economy/deficits.json"
-IMF = "https://www.imf.org/external/datamapper/api/v1/{}"
 BANK = "https://api.worldbank.org/v2/country/all/indicator/GC.NLD.TOTL.GD.ZS?format=json&per_page=20000"
 STARTS = (2000, 2008, 2014, 2022)
 BACK, AHEAD = (5, 13, 19, 27), (1, 2, 3, 5, 7, 10, 15, 20)
 FIRST, WIDEST, FEWEST = 1970, 20.0, 2
 
 
-def raw(name, url):
+def raw(name, url=None):
     path = RAW / name
     if not path.exists():
+        if url is None: return None
         RAW.mkdir(parents=True, exist_ok=True)
         path.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl"}), timeout=120).read())
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def general():
-    income, bills = (raw(f"imf_{k}.json", IMF.format(k))["values"][k] for k in ("rev", "exp"))
+    files = [raw(f"imf_{k}.json") for k in ("rev", "exp")]
+    if None in files: return {}
+    income, bills = (f["values"][k] for f, k in zip(files, ("rev", "exp")))
     return {i: {int(y): bills[i][y] - v for y, v in years.items() if v is not None and bills[i].get(y) is not None and int(y) >= FIRST} for i, years in income.items() if i in bills}
 
 
@@ -82,7 +84,8 @@ def records():
 
 if __name__ == "__main__":
     found = {}
-    for name, series in (("general government, IMF", general()), ("central government, World Bank", central())):
+    for name, series in (("central government, World Bank", central()), ("general government, IMF, for comparison only", general())):
+        if not series: continue
         series = {i: v for i, v in series.items() if len(v) >= 10}
         states = sorted(series)
         print(f"{name}: {len(states)} states, {sum(map(len, series.values()))} years, mean deficit {np.mean([d for v in series.values() for d in v.values()]):.2f}")
@@ -90,17 +93,18 @@ if __name__ == "__main__":
             k, (low, high) = fit(series, states, own), spread(series, states, own)
             print("  own record" if own else "  pooled", " ".join(f"{n} {a:.2f} ({b:.2f} to {c:.2f})" for n, a, b, c in zip(("years", "stays", "record", "level") if own else ("years", "stays", "level"), k, low, high)))
             found.setdefault(name, []).append(k)
-    pooled, own = found["general government, IMF"]
+    pooled, own = found["central government, World Bank"]
     book, none, typed = records()
     world = [c["iso3"] for c in json.loads((ROOT / "data/world/countries.json").read_text(encoding="utf-8"))]
     for y in (*STARTS, 2027):
         lack = [i for i in world if sum(int(s) < y for s in book.get(i, {})) < FEWEST]
         print(y, len(lack), "states on the pooled level", " ".join(sorted(lack)) if len(lack) < 100 else "")
-    print("typed by hand and the record of the IMF, mean of the two years around the start")
     imf = general()
-    gaps = [(abs(100 * book[i][str(y)] - m), i, y, 100 * book[i][str(y)], m) for y, i in typed if str(y) in book.get(i, {}) for q in [[imf[i][t] for t in (y - 1, y) if t in imf.get(i, {})]] if q for m in [np.mean(q)]]
-    print(len(gaps), "compared of", len(typed), "median gap %.1f" % np.median([g[0] for g in gaps]))
-    for g in sorted(gaps, reverse=True)[:15] + [g for g in gaps if g[1] == "CHN"]: print("  %s %d here %.1f IMF %.1f" % g[1:])
+    gaps = imf and [(abs(100 * book[i][str(y)] - m), i, y, 100 * book[i][str(y)], m) for y, i in typed if str(y) in book.get(i, {}) for q in [[imf[i][t] for t in (y - 1, y) if t in imf.get(i, {})]] if q for m in [np.mean(q)]]
+    if gaps:
+        print("typed by hand and the record of the IMF, mean of the two years around the start")
+        print(len(gaps), "compared of", len(typed), "median gap %.1f" % np.median([g[0] for g in gaps]))
+        for g in sorted(gaps, reverse=True)[:15] + [g for g in gaps if g[1] == "CHN"]: print("  %s %d here %.1f IMF %.1f" % g[1:])
     old = json.loads(OUT.read_text(encoding="utf-8"))
     value = {
         "pooled": dict(zip(("years", "stays", "level"), (round(float(pooled[0]), 2), round(float(pooled[1]), 3), round(float(pooled[2]) / 100, 4)))),

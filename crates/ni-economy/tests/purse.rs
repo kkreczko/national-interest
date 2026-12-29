@@ -14,6 +14,21 @@ fn a_state_fades_towards_its_own_record_only_where_it_has_one() {
 }
 
 #[test]
+fn the_record_of_deficits_is_the_one_of_the_starts() {
+    let d = GameData::load(&GameData::locate()).unwrap();
+    for start in ["2000", "2008", "2014", "2022"] {
+        let text = std::fs::read_to_string(GameData::locate().join(format!("scenarios/{start}/countries.json"))).unwrap();
+        let states: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for (iso, years) in &deficits(&d).record {
+            let Some(kept) = years.get(start) else { continue };
+            let i = &states[iso]["ind"];
+            let now = i["gov_exp_gdp"].as_f64().unwrap() - i["gov_rev_gdp"].as_f64().unwrap();
+            assert!((now - kept).abs() < 1e-4, "{iso} {start}: {kept} kept, {now} in the start; run tools/fit_deficits.py");
+        }
+    }
+}
+
+#[test]
 fn the_first_deficit_is_not_a_preference_for_ever() {
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
     let id = d.find_country("CHN").unwrap();

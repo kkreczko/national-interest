@@ -1,14 +1,14 @@
 {
 "pooled": {
-"years": 2.9,
-"stays": 0.188,
-"level": 0.0207
+"years": 2.4,
+"stays": 0.272,
+"level": 0.0157
 },
 "own": {
-"years": 2.5,
-"stays": 0.153,
-"record": 0.246,
-"level": 0.0168
+"years": 2.2,
+"stays": 0.259,
+"record": 0.394,
+"level": 0.0073
 },
 "fewest": 2,
 "pull": 0.06,
@@ -1114,12 +1114,12 @@
 },
 "sources": {
 "fitted": {
-"pooled": "tools/fit_deficits.py: deficits of general government of 151 states, 1970-2024, IMF, looked at 1 to 20 years ahead; years: time constant of the fading, stays: part of today's deficit that remains, level: the rest, share of output",
+"pooled": "tools/fit_deficits.py: deficits of central government of 146 states, World Bank GC.NLD.TOTL.GD.ZS (CC BY 4.0), 1970 onwards, looked at 1 to 20 years ahead; years: time constant of the fading, stays: part of today's deficit that remains, level: the rest, share of output. Weakness: the series leaves out regions, towns and in many states social insurance, while the game's budget is that of general government",
 "own": "the same, with the mean of the state's own deficits 5, 13, 19 and 27 years back beside today's, where two or more are recorded; record: weight of that mean"
 },
 "estimate": {
 "fewest": "earlier starts with a figure of its own that a state needs before its record counts",
-"record": "deficit of general government at the starts, share of output, from data/scenarios: the IMF or the World Bank, and for part of the states figures typed by hand in tools/era_tables.py",
+"record": "deficit of general government at the starts, share of output, taken over from data/scenarios as it stands there, figures typed by hand in tools/era_tables.py among it",
 "pull_most": "most that debt takes from the allowed deficit and most that it adds, shares of output"
 },
 "second_hand": {
