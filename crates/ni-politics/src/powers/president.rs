@@ -2,6 +2,9 @@ use crate::{agenda, government, laws, parliament::{self, Forecast, Reason}, powe
 use ni_core::prelude::*;
 
 pub const LIMIT: f64 = -0.14;
+const COSTS: [&str; 4] = ["moot", "spent", "routine", "popular"];
+const WANTS: [&str; 4] = ["why.vote.ideology", "why.vote.budget", "why.vote.voters", "why.vote.sponsors"];
+const MERITS: [&str; 3] = ["why.president.ideology", "why.president.voters", "why.president.constitution"];
 #[derive(Clone, Debug)]
 pub struct Signature { pub score: f64, pub signs: bool, pub reasons: Vec<Reason> }
 
@@ -65,9 +68,21 @@ fn restraint(co: &Country, data: &GameData, size: f64, mood: f64, f: &Forecast, 
     let k = &crate::tenure::book(data).w.veto;
     let spare = (f.yes as f64 - f.override_needed as f64) / p.seats_total.max(1) as f64;
     let recent = p.powers.refusals.iter().filter(|d| date.months_since(**d) < k.memory).count() as f64;
-    [("moot", k.moot * (0.5 + spare / k.unsure.max(1e-6)).clamp(0.0, 1.0)), ("spent", k.spent * recent), ("routine", k.routine * (1.0 - size * 2.5).max(0.0)), ("popular", (k.popular * mood).max(0.0))]
+    let costs = [k.moot * (0.5 + spare / k.unsure.max(1e-6)).clamp(0.0, 1.0), k.spent * recent, k.routine * (1.0 - size * 2.5).max(0.0), (k.popular * mood).max(0.0)];
+    std::array::from_fn(|i| (COSTS[i], costs[i]))
 }
 
+pub fn odds(data: &GameData, s: &Signature) -> f64 { 1.0 / (1.0 + ((LIMIT - s.score) / crate::tenure::book(data).w.veto.guess.max(1e-6)).exp()) }
+pub fn yields(w: &World, data: &GameData, c: CountryId, s: &Signature, f: &Forecast) -> bool {
+    let p = &w.country(c).politics;
+    let k = &crate::tenure::book(data).w.veto;
+    let side: Vec<(f64, f64)> = f.parties.iter().filter(|x| p.governing(x.party)).map(|x| (p.parties[x.party as usize].seats as f64, x.reasons.iter().filter(|r| WANTS.contains(&r.key.as_str())).map(|r| r.value).sum())).collect();
+    let seats: f64 = side.iter().map(|x| x.0).sum();
+    if seats <= 0.0 { return false; }
+    let want = side.iter().map(|x| x.0 * x.1).sum::<f64>() / seats;
+    let against: f64 = -s.reasons.iter().filter(|r| MERITS.contains(&r.key.as_str())).map(|r| r.value).sum::<f64>();
+    want + k.standing * (p.approval - 0.5) < against
+}
 pub fn price(s: &Signature) -> f64 { (LIMIT + 0.06 - s.score).max(0.0) }
 
 pub fn objection(w: &World, c: CountryId, o: Office, who: PersonId) -> Option<f64> {
