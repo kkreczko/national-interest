@@ -112,7 +112,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = cost(match m { "nuclear" => 20.0, "war" => 14.0, _ => 7.0 });
             p.warnings.push("warn.bluff".into());
         }
-        "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") && answers_himself(w, me) { 10.0 } else { 0.0 }); }
+        "nations.answer" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].to != me { return Err("this threat was not addressed to us".into()); } p.cost = cost(if cmd.flag("accept") && !by_model(w, me) { 10.0 } else { 0.0 }); }
         "nations.follow_through" => { let i = threat(w, cmd)?; if w.diplomacy.threats[i].from != me { return Err("this is not our threat".into()); } if cmd.flag("act") { let t = &w.diplomacy.threats[i]; p.cost = cost(if t.action == "war" { war::bill(w, me, t.to) } else { 8.0 }); } else { p.warnings.push("warn.credibility".into()); } }
         "nations.reply" => { let id = cmd.num("offer")? as u32; w.diplomacy.offers.iter().find(|o| o.id == id && o.to == me).ok_or("this offer has expired")?; p.cost = cost(if cmd.flag("accept") && answers_himself(w, me) { 3.0 } else { 0.0 }); }
         "nations.bloc" => {
@@ -287,7 +287,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let from = w.diplomacy.threats[i].from;
             if cmd.flag("accept") { comply(w, i); let cause = CauseId(w.causes.len() as u32 - 1); return done("result.complied", cause, named(from)); }
             let cause = w.cause(Some(me), "cause.defiance", args! {"from" => cref(me), "to" => cref(from)}, false);
-            if !answers_himself(w, me) { w.diplomacy.threats[i].defied = true; }
+            if by_model(w, me) { w.diplomacy.threats[i].defied = true; }
             let mut told = args! {"from" => cref(me), "to" => cref(from)};
             let said = cmd.str("_reason").ok().filter(|s| !s.is_empty()).map(String::from);
             if let Some(why) = &said { told.insert("why".into(), json!(why)); }

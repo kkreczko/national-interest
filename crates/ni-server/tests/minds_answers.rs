@@ -1,6 +1,6 @@
 use ni_core::prelude::*;
 use ni_llm::{Answers, Ask, LlmError, Reply, Task};
-use ni_nations::{brain::appeal, diplomacy::{by_model, grantable, offer, would_comply}, menace::Field, war::declare, willing};
+use ni_nations::{brain::appeal, diplomacy::{by_model, grantable, offer, would_comply}, menace::Field, orgs::{council, vote}, war::declare, willing};
 use ni_server::{game::control, minds::{self, Tape}};
 use std::{path::Path, sync::{Arc, Mutex, OnceLock}};
 
@@ -260,4 +260,47 @@ fn a_leader_is_asked_only_about_a_demand_that_can_still_be_met() {
     assert!(list.contains(&"threat.900002".to_string()) && !list.contains(&"threat.900001".to_string()));
     let d = e.world.minds.record.iter().find(|d| d.field == "threat.900002").unwrap();
     assert!(d.rules.len() == 1 && d.rules[0].action == ANSWER && d.chosen.len() == 1);
+}
+
+struct Ballots { vote: &'static str, asked: Mutex<Vec<CountryId>> }
+impl Answers for Ballots {
+    fn open(&self, _: Task) -> Result<(), LlmError> { Ok(()) }
+    fn answer(&self, a: &Ask) -> Result<Reply, LlmError> {
+        if !a.field.starts_with("vote.") { return Err(LlmError::Timeout); }
+        self.asked.lock().unwrap().push(find(&a.country));
+        for k in ["draft_resolution", "your_vote_against_is_a_veto", "score_of_the_rules", "what_moves_the_score"] { assert!(a.request.turns[0].text.contains(k), "{k}"); }
+        let i = a.moves.iter().position(|m| m.1["vote"] == self.vote).unwrap();
+        Ok(Reply { text: String::new(), json: json!({"strategy": "a line", "choices": [{"option": i, "reason": "for the record"}]}), provider: "scripted".into() })
+    }
+}
+
+#[test]
+fn members_of_the_council_vote_as_their_leaders_decided() {
+    for (answer, value) in [("yes", 1), ("no", -1), ("abstain", 0)] {
+        let mut e = world(true);
+        e.world.country_mut(find("POL")).politics.capital = 1e4;
+        let id = e.execute(Command::new(find("POL"), Source::Player, "nations.resolution", json!({"country": "PRK", "kind": "condemn"}))).unwrap().data["draft"].as_u64().unwrap() as u32;
+        let draft = |e: &Engine| e.world.orgs.drafts.iter().find(|d| d.id == id).cloned().unwrap();
+        while draft(&e).vote_on > e.world.date { assert!(e.world.country_ids().all(|c| !council::awaited(&e.world, c).contains(&id))); e.step_month(&[]); }
+        let seats = council::voters(&e.world, &draft(&e));
+        let led: Vec<CountryId> = seats.iter().copied().filter(|c| by_model(&e.world, *c)).collect();
+        let rules: Vec<(CountryId, i8)> = led.iter().map(|c| (*c, vote::ballot(&e.world, &e.ctx(), *c, &draft(&e), false).vote)).collect();
+        let f = Ballots { vote: answer, asked: Default::default() };
+        round(&mut e, &f);
+        let d = draft(&e);
+        println!("{answer}: {} of {} seats led, yes {} no {}, rules {:?}", led.len(), seats.len(), d.yes, d.no, rules.iter().map(|x| x.1).collect::<Vec<_>>());
+        assert!(led.len() > 4 && d.closed.is_some());
+        let mut asked = f.asked.lock().unwrap().clone();
+        asked.sort();
+        let mut own = led.clone();
+        own.sort();
+        assert_eq!(asked, own);
+        for (c, usual) in &rules {
+            let b = d.ballots.iter().find(|b| b.country == *c).unwrap();
+            assert_eq!((b.vote, b.veto), (value, value < 0 && e.world.orgs.permanent.contains(c)));
+            let x = e.world.minds.record.iter().find(|x| x.country == *c && x.field == format!("vote.{id}")).unwrap();
+            assert!(x.by == Decider::Model && x.chosen[0].refused.is_none());
+            assert_eq!(x.differs(), *usual != value);
+        }
+    }
 }

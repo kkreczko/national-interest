@@ -26,6 +26,7 @@ fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Draft, String> {
     Ok(d)
 }
 pub fn voters(w: &World, d: &Draft) -> Vec<CountryId> { if d.assembly { vote::electors(w) } else { w.orgs.council(w.date) } }
+pub fn awaited(w: &World, me: CountryId) -> Vec<u32> { w.orgs.drafts.iter().filter(|d| !d.assembly && d.stage == Stage::Tabled && d.vote_on <= w.date && d.cast.iter().all(|x| x.0 != me) && voters(w, d).contains(&me)).map(|d| d.id).collect() }
 pub fn passes(d: &Draft, b: &[Ballot]) -> bool {
     let (yes, no, vetoes) = vote::tally(b);
     if d.assembly { let need = if d.kind == "suspend" { 2.0 } else { 1.0 }; yes as f64 > need * no as f64 && yes > 20 } else { yes >= vote::NEEDED && vetoes.is_empty() }
@@ -66,7 +67,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !voters(w, d).contains(&me) { return Err("we have no vote on this matter".into()); }
             let v = cmd.str("vote")?;
             if !["yes", "no", "abstain"].contains(&v) { return Err("unknown step".into()); }
-            if v == "no" && !d.assembly && w.orgs.permanent.contains(&me) { let (r, l) = veto_price(w, me, d); p.cost.capital = 4.0 + 8.0 * d.gravity; p.effects.insert("relations".into(), -r); p.effects.insert("isolation".into(), l); p.warnings.push("warn.veto_image".into()); }
+            if v == "no" && !d.assembly && w.orgs.permanent.contains(&me) { let (r, l) = veto_price(w, me, d); p.cost.capital = if by_model(w, me) { 0.0 } else { 4.0 + 8.0 * d.gravity }; p.effects.insert("relations".into(), -r); p.effects.insert("isolation".into(), l); p.warnings.push("warn.veto_image".into()); }
         }
         "lobby" => {
             let d = &w.orgs.drafts[draft(w, cmd)?];
