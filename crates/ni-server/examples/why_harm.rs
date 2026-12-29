@@ -10,9 +10,17 @@ fn main() {
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
     let start = || { let mut e = ni_server::new_engine(d.clone(), seed, "en"); for _ in 0..3 { e.step_month(&[]); } e };
     let ids: Vec<CountryId> = states.iter().map(|k| d.find_country(k).unwrap()).collect();
+    let lead = |e: &mut Engine| for id in &ids {
+        e.execute(ni_server::game::control(&d, *id, &Controller::Player { player: 0 })).unwrap();
+        for (action, params) in [("cabinet.all", serde_json::json!({"rein": "run"})), ("cabinet.limit", serde_json::json!({"lever": "policy:spend_health", "bound": "forbid"})), ("cabinet.limit", serde_json::json!({"lever": "policy:private_healthcare", "bound": "forbid"})), ("cabinet.limit", serde_json::json!({"lever": "law:institution.health", "bound": "forbid"}))] { e.execute(Command::new(*id, Source::Player, action, params)).unwrap(); }
+    };
+    let quiet = |e: &mut Engine| for id in &ids { for q in &mut e.world.country_mut(*id).politics.parties { q.initiative = 0.0; } };
     let mut base = start();
-    let mut worlds: Vec<_> = ARMS.iter().map(|_| { let mut e = start(); for id in &ids { ni_server::programme::enact(&mut e, *id, &a[3]).unwrap(); } e }).collect();
+    let mut worlds: Vec<_> = ARMS.iter().map(|_| { let mut e = start(); for id in &ids { ni_server::programme::enact(&mut e, *id, &a[3]).unwrap(); } lead(&mut e); e }).collect();
+    lead(&mut base);
     for month in 1..=months {
+        quiet(&mut base);
+        for e in &mut worlds { quiet(e); }
         std::thread::scope(|s| { s.spawn(|| base.step_month(&[])); for e in &mut worlds { s.spawn(|| e.step_month(&[])); } });
         for id in &ids {
             let own = base.world.country(*id);

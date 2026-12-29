@@ -17,6 +17,10 @@ pub fn play(e: &mut Engine, at: &[&str], limits: &[&str]) {
     }
 }
 
+pub fn quiet(e: &mut Engine, at: &[&str]) {
+    for k in at { let c = e.data.find_country(k).unwrap(); for q in &mut e.world.country_mut(c).politics.parties { q.initiative = 0.0; } }
+}
+
 impl Watch {
     pub fn new(e: &Engine, at: &[&str], policies: &[&'static str], institution: Option<&'static str>) -> Watch {
         let mut w = Watch { at: at.iter().map(|k| e.data.find_country(k).unwrap()).collect(), policies: policies.to_vec(), institution, last: BTreeMap::new(), broken: BTreeMap::new() };
