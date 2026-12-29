@@ -32,7 +32,7 @@ The client connects to a local server over TCP. It shares no code with it, so mu
 
 ## 3. Rules that must not be broken
 1. **Money only through the `Ledger`.** Every state has its own ledger in its own currency (i64, unit = 1 USD of 01.2027). The sum of balances = money issued. Credit and the central bank are the only places where money is created.
-2. **A foreign payment** goes through the `FxDealer` account in both ledgers. Its balance is the foreign position of that currency and drives the exchange rate.
+2. **A foreign payment** goes through the `FxDealer` account in both ledgers. Its balance is the foreign position of that currency and drives the exchange rate. What must hold in every month of every run is written as a test, `crates/ni-server/tests/world_books.rs` (start of 2000, seed 2, the world which the money of a collapsing Rwanda once took down with it): all states together sell abroad what they buy, within 1% for rates that move during the year; no state's output in dollars exceeds that of all others; and coins in reserves are worth no more than all coins. The quick companion, `crates/ni-economy/tests/neutral.rs`, doubles everything counted in a state's money every month: its output in dollars must not keep growing.
 3. **Goods only through `Stock`**, with a register of sources (production, imports) and sinks (use, exports, losses). The balance test runs every week.
 4. **Randomness only from `Ctx::rng(tag)`.** The same start and the same commands give the same world. No iteration over `HashMap`, no system clock.
 5. **Only systems and commands change the world.** Every command (player, AI, model, editor) goes to the journal and is enough to replay the game. A model's answer is a command, never a hidden input.
