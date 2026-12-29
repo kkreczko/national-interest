@@ -20,6 +20,7 @@ fn run(d: &Arc<GameData>, seed: u64, law: Option<&str>) -> World {
     let mut out = vec![];
     for month in 1..=48 {
         let phased = watch.phased(&e);
+        held::quiet(&mut e, &STATES);
         e.step_month(&[]);
         watch.look(&e, month, &phased);
         out.push(STATES.iter().map(|iso| {
