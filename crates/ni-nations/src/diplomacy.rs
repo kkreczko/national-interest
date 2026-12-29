@@ -10,6 +10,12 @@ const ENERGY: [&str; 4] = ["crude_oil", "natural_gas", "coal", "motor_fuels"];
 pub const BLOCS: [&str; 7] = ["EU", "NATO", "EFTA", "BRICS", "SCO", "CSTO", "EAEU"];
 
 pub fn cref(c: CountryId) -> EntityRef { EntityRef::Country(c) }
+pub fn title(d: &GameData, lang: &str, t: &Treaty) -> String {
+    let kind = format!("treaty.{}", kind_id(t.kind));
+    let Some(name) = &t.name else { return d.text(lang, &kind).to_string() };
+    let own = format!("{kind}.{name}");
+    if d.has_text(&own) { d.text(lang, &own).to_string() } else { name.clone() }
+}
 pub fn kind_id(k: TreatyKind) -> &'static str {
     match k { TreatyKind::Alliance => "alliance", TreatyKind::DefensePact => "defense_pact", TreatyKind::NonAggression => "non_aggression", TreatyKind::FreeTrade => "free_trade", TreatyKind::CustomsUnion => "customs_union", TreatyKind::IntelSharing => "intel_sharing", TreatyKind::Aid => "aid", TreatyKind::Transit => "transit", TreatyKind::BasingRights => "basing_rights", TreatyKind::ArmsControl => "arms_control" }
 }

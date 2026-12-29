@@ -90,7 +90,7 @@ pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
         let mut state = json!({});
         for k in ["economy", "military", "countries", "wars", "threats", "blocs", "our_recent_moves"] { state[k] = b[k].take(); }
         out["own_state"] = state;
-        out["agreements_with_the_state_of_the_leader"] = json!(w.diplomacy.treaties.iter().filter(|t| t.members.contains(&actor) && t.members.contains(&x.country) && t.until.is_none_or(|u| u > w.date)).map(|t| t.name.clone().unwrap_or_else(|| d.text(lang, &format!("treaty.{}", ni_nations::diplomacy::kind_id(t.kind))).to_string())).collect::<Vec<_>>());
+        out["agreements_with_the_state_of_the_leader"] = json!(w.diplomacy.treaties.iter().filter(|t| t.members.contains(&actor) && t.members.contains(&x.country) && t.until.is_none_or(|u| u > w.date)).map(|t| ni_nations::diplomacy::title(d, lang, t)).collect::<Vec<_>>());
         out["blocs_shared_with_the_state_of_the_leader"] = json!(co.blocs.iter().filter(|b| w.country(actor).in_bloc(b)).collect::<Vec<_>>());
     }
     out["government_now"] = ni_politics::briefing(w, d, lang, x.country);

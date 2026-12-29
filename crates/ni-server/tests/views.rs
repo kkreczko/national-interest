@@ -26,3 +26,18 @@ fn views_with_amounts_say_in_what_money() {
         assert!(v["money"]["per_unit"].as_f64().is_some_and(|x| x > 1.0), "{m}: {}", v["money"]);
     }
 }
+
+#[test]
+fn two_treaties_of_one_bloc_have_two_names() {
+    let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap();
+    let e = ni_server::new_engine(Arc::new(data), 7, "en");
+    for lang in ["en", "pl"] {
+        for bloc in ["EU", "GCC"] {
+            let mut names: Vec<String> = e.world.diplomacy.treaties.iter().filter(|t| t.name.as_deref() == Some(bloc)).map(|t| ni_nations::diplomacy::title(&e.data, lang, t)).collect();
+            let all = names.len();
+            names.sort();
+            names.dedup();
+            assert_eq!((all, names.len()), (2, 2), "{bloc} in {lang}: {names:?}");
+        }
+    }
+}
