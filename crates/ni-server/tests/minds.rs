@@ -1035,6 +1035,16 @@ fn of_post<'a>(w: &'a World, post: &'a str) -> impl Iterator<Item = &'a Decision
 fn a_head_of_state_signs_or_refuses_as_decided() {
     for line in ["sign", "refuse"] {
         let mut e = world(Some("POL"), &[]);
+        let p = &mut e.world.country_mut(find("POL")).politics;
+        let own = p.presidency.as_ref().unwrap().party.unwrap();
+        p.government.coalition = (0..p.parties.len() as u8).filter(|i| *i != own && p.parties[*i as usize].seats > 0).collect();
+        for i in p.government.coalition.clone() { p.parties[i as usize].relation = 1.0; p.parties[i as usize].cohesion = 1.0; }
+        p.presidency.as_mut().unwrap().veto_override = 1.1;
+        p.powers.feud = 1.0;
+        p.powers.house = None;
+        p.capital = 100.0;
+        let ops = vec![LawOp::SetPolicy { policy: "abortion_access".into(), value: 1.0 }, LawOp::SetPolicy { policy: "religion_state".into(), value: 0.0 }];
+        e.execute(Command::new(find("POL"), Source::Player, "politics.bill", json!({"title": "Trial", "ops": ops}))).unwrap();
         by_post(&mut e, 8, line, &[], None);
         let w = &e.world;
         let all: Vec<&Decision> = of_post(w, "bill.").collect();

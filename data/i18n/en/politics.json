@@ -321,6 +321,8 @@
  "event.politics.succession_contested.title": "{country}: a struggle for succession",
  "event.politics.talks_failed.body": "The talks have gone on for {months} months and produced no coalition. Voters will go to the polls again.",
  "event.politics.talks_failed.title": "{country}: no majority, new elections ahead",
+ "event.politics.veto_accepted.body": "{country}: parliament had the votes to override the head of state, but the cabinet does not insist. The law lapses.",
+ "event.politics.veto_accepted.title": "The cabinet gives way to the veto: {title}",
  "event.politics.veto_overridden.body": "{country}: parliament overrides the head of state with {yes} votes.",
  "event.politics.veto_overridden.title": "Veto overridden: {title}",
  "funding.contributions": "compulsory contributions",

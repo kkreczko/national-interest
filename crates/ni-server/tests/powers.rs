@@ -58,6 +58,41 @@ fn one_promise_is_one_vote() {
 }
 
 #[test]
+fn a_cabinet_weighs_whether_to_insist_on_a_refused_bill() {
+    for (player, agrees, passes) in [("DEU", false, true), ("DEU", true, false), ("POL", true, true)] {
+        let (mut e, _) = game(player, 3);
+        let c = id("POL");
+        majority(&mut e, c);
+        let who = e.world.country(c).politics.presidency.as_ref().unwrap().person.unwrap();
+        e.world.person_mut(who).views = [1.0; 4];
+        let p = &mut e.world.country_mut(c).politics;
+        let i = p.presidency.as_ref().unwrap().party.unwrap();
+        p.government.coalition.retain(|x| *x != i);
+        p.presidency.as_mut().unwrap().veto_override = 0.5;
+        p.powers.feud = 1.0;
+        p.powers.house = None;
+        for j in p.government.coalition.clone() { p.parties[j as usize].views = [if agrees { 1.0 } else { -1.0 }; 4]; }
+        let ops = vec![set("abortion_access", 1.0), set("religion_state", 0.0)];
+        let n = e.execute(Command::new(c, Source::System, "politics.bill", json!({"title": "Trial", "ops": ops}))).unwrap().data["bill"].as_u64().unwrap() as u32;
+        let p = &mut e.world.country_mut(c).politics;
+        let bound: Vec<(u8, f64)> = p.government.coalition.iter().map(|j| (*j, 4.0)).collect();
+        p.bills.iter_mut().find(|b| b.id == n).unwrap().support = bound;
+        let mut held = 0;
+        for _ in 0..8 {
+            for j in e.world.country(c).politics.government.coalition.clone() { e.world.country_mut(c).politics.parties[j as usize].relation = 1.0; }
+            step(&mut e, 1);
+            let b = bill(&e, c, n);
+            if b.stage != BillStage::Debate { break; }
+            held += usize::from(b.path.step == Step::Signature && b.path.waited);
+        }
+        let b = bill(&e, c, n);
+        assert_eq!((b.path.signed, held, b.stage), (Some(false), 1, if passes { BillStage::Passed } else { BillStage::Rejected }), "{player} {agrees}: {:?}", b.path);
+        let told = |k: &str| e.world.events.iter().any(|x| x.key == k && x.countries.contains(&c));
+        assert_eq!((told("politics.veto_overridden"), told("politics.veto_accepted")), (passes, !passes));
+    }
+}
+
+#[test]
 fn president_vetoes_and_can_be_won_over() {
     let (mut e, c) = game("POL", 3);
     majority(&mut e, c);
