@@ -341,6 +341,8 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The charts of the rule are one measure each, over the same months and with the same events, so that a turn can be compared across them. At most seven events are marked: the weightest, and none closer to another than a twenty-fourth of the time shown. An event standing before a turn is not said to be its cause.
 - The change since the start is coloured only where more is better or worse for everybody; the number of people is left neutral.
 - The newspaper is a light sheet on the dark desk, with dark ink and brick red for the names one can open. It is the one window printed the other way round, because it is an object in the world and not a part of the desk.
+- A state opened from the map stands beside ours: the upper bar of each pair is that state, the lower one is us, on one scale. What only our services know is drawn as a range with a mark at their best guess (`Between`), not as one figure.
+- The plans of a government show its goals by weight and its moves by what they are worth to those goals. The worth is the sum the simulation compares (`worth` in `crates/ni-nations/src/brain.rs`): what a move gives to each goal times the weight of the goal. The card of a move lists the parts.
 - The settings list their pages down the left side, so that none hides behind a count.
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
 
