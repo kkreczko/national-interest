@@ -144,6 +144,7 @@ pub struct Hospitals {
     pub hope: f64,
     pub strain: f64,
     pub strike: f64,
+    pub upset: f64,
     pub strikes: u32,
     pub private: f64,
     pub covered: [f64; 10],
@@ -167,7 +168,7 @@ impl Hospitals {
     pub fn lost(&self) -> f64 { self.avoidable.iter().sum() }
     pub fn blend(&mut self, o: &Hospitals, k: f64) {
         let mix = |x: &mut f64, y: f64| *x += (y - *x) * k;
-        for (x, y) in [(&mut self.work, o.work), (&mut self.pay, o.pay), (&mut self.hope, o.hope), (&mut self.strain, o.strain), (&mut self.private, o.private), (&mut self.drugs, o.drugs)] { mix(x, y); }
+        for (x, y) in [(&mut self.work, o.work), (&mut self.pay, o.pay), (&mut self.hope, o.hope), (&mut self.strain, o.strain), (&mut self.private, o.private), (&mut self.drugs, o.drugs), (&mut self.upset, o.upset)] { mix(x, y); }
         for (x, y) in self.served.iter_mut().chain(&mut self.first).zip(o.served.iter().chain(&o.first)) { mix(x, *y); }
         for (key, x) in &mut self.start { if let Some(y) = o.start.get(key) { mix(x, *y); } }
     }

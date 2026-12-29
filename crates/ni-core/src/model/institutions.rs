@@ -1,5 +1,5 @@
 use super::{Date, GroupKind, Views};
-use crate::ids::*;
+use crate::{data::GameData, ids::*};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -53,11 +53,21 @@ pub struct Institution {
     pub service: f64,
     pub quality: f64,
     pub disorder: f64,
+    pub awaits: [f64; 2],
+    pub turned: f64,
     pub staff: f64,
     pub morale: f64,
     pub vested: f64,
     pub covered: [f64; 10],
     pub usual: [f64; 10],
+}
+impl Institution {
+    pub fn hand_over(&mut self, date: Date) -> [f64; 2] {
+        let left = self.until.map_or(0, |u| u.months_since(date).max(0)) as f64 + 1.0;
+        let now = self.awaits.map(|v| v / left);
+        for (v, x) in self.awaits.iter_mut().zip(now) { *v -= x; }
+        now
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -114,4 +124,30 @@ impl LawBook {
     pub fn institution(&self, id: &str) -> Option<&InstitutionDef> { self.institutions.iter().find(|x| x.id == id) }
     pub fn matter(&self, kind: &str, id: &str) -> Option<&MatterDef> { self.matters.iter().find(|x| x.kind == kind && x.id == id) }
     pub fn of(&self, kind: &str) -> impl Iterator<Item = &MatterDef> { self.matters.iter().filter(move |x| x.kind == kind) }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReformRules {
+    pub upset: f64,
+    pub flip: f64,
+    pub fade: f64,
+    pub harm: f64,
+    pub morale: f64,
+    pub shock: f64,
+    pub spread: f64,
+    pub hospitals: f64,
+    pub follow: f64,
+    pub recover: f64,
+}
+impl ReformRules {
+    pub fn hospital_loss(&self, lost: f64, turned: f64) -> f64 { lost + (self.hospitals * turned - lost) / self.follow }
+    pub fn settled(&self, turned: f64, handed: f64) -> f64 { (turned * (1.0 - 1.0 / self.recover) + handed).min(1.0) }
+}
+pub fn reform_rules(d: &GameData) -> &'static ReformRules {
+    d.table(|d| {
+        let mut v = d.extra("politics/reform_rules.json").expect("data/politics/reform_rules.json is missing");
+        if let Some(o) = v.as_object_mut() { o.remove("sources"); }
+        serde_json::from_value(v).expect("data/politics/reform_rules.json does not hold every rule of a reform")
+    })
 }

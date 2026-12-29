@@ -307,17 +307,19 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let mut total = Part::default();
     let mut reasons: Vec<(String, f64, Option<CauseId>)> = vec![];
     let pay = data.find_policy("public_wages").map_or(1.0, |p| co.policy(p));
+    let r = reform_rules(data);
     let mut list = std::mem::take(&mut co.institutions.list);
     for d in &data.book.institutions {
         let Some(i) = list.get_mut(&d.id) else { continue };
         if d.id == "health" && i.cause.is_none() {
             let private = data.find_policy("private_healthcare").map_or(0.0, |p| co.policy(p));
-            if private >= 0.8 && matches!(i.now.provider, Provider::State | Provider::Local) { i.before = Some(i.now); i.now.provider = Provider::Firms; i.since = date; i.disorder = 0.3; }
-            else if private <= 0.08 && i.now.provider == Provider::Firms { i.before = Some(i.now); i.now.provider = Provider::State; i.since = date; i.disorder = 0.3; }
+            if private >= 0.8 && matches!(i.now.provider, Provider::State | Provider::Local) { i.before = Some(i.now); i.now.provider = Provider::Firms; i.since = date; i.awaits = [r.flip, 1.0]; }
+            else if private <= 0.08 && i.now.provider == Provider::Firms { i.before = Some(i.now); i.now.provider = Provider::State; i.since = date; i.awaits = [r.flip, 1.0]; }
         }
         let mut cover = reach(d, &i.now, &x);
         if d.id == "health" && i.now.funding == Funding::Insurance && i.now.provider != Provider::Nobody && let Some(held) = co.society.insurers.cover() { cover = held.map(|v| v * i.now.scope.min(1.0)); }
         let mut q = quality(co, data, d, &i.now);
+        let [upset, turned] = i.hand_over(date);
         if let (Some(old), Some(until)) = (i.before, i.until) {
             let span = until.months_since(i.since).max(1) as f64;
             let t = (date.months_since(i.since) as f64 / span).clamp(0.0, 1.0);
@@ -327,15 +329,16 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
             if t >= 1.0 { i.until = None; }
         }
         if i.base <= 0.0 { i.usual = cover.map(|z| z * q); i.base = service(d, &cover, q, &x); }
-        i.disorder = (i.disorder * 0.94).max(0.0);
-        i.quality = q * (1.0 - 0.35 * i.disorder);
+        i.disorder = (i.disorder * r.fade + upset).min(1.0);
+        i.turned = r.settled(i.turned, turned);
+        i.quality = if d.id == "health" { q } else { q * (1.0 - r.harm * i.disorder) };
         i.covered = cover;
         i.service = service(d, &cover, i.quality, &x);
         let part = institution_part(d, &cover, i.quality, i.base, &i.usual, &x);
         for k in 0..10 { i.usual[k] += (cover[k] * i.quality - i.usual[k]) / 96.0; }
         let staff = d.staff * co.population() * match i.now.provider { Provider::Nobody => 0.0, Provider::Firms => 0.85, _ => 1.0 } * i.now.scope;
         if i.staff <= 0.0 && i.cause.is_none() { i.staff = staff; } else { i.staff += (staff - i.staff) / 9.0; }
-        let morale = 0.6 + if matches!(i.now.provider, Provider::State | Provider::Local) { 0.3 * (pay - 1.0) } else { 0.0 } - 0.45 * i.disorder;
+        let morale = 0.6 + if matches!(i.now.provider, Provider::State | Provider::Local) { 0.3 * (pay - 1.0) } else { 0.0 } - r.morale * i.disorder;
         i.morale += (morale.clamp(0.0, 1.0) - i.morale) * 0.1;
         let right = if d.guaranteed { 1.0 } else { 0.4 } * i.now.public().min(1.0);
         i.vested += (right - i.vested) / 120.0;
@@ -436,6 +439,7 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
     let home = EntityRef::Country(c);
     let mut news: Vec<Event> = vec![];
     let mut offended: Vec<&MatterDef> = vec![];
+    let r = reform_rules(data);
     let co = w.country_mut(c);
     let k = crate::government::weight(co);
     let x = Crowd::of(co);
@@ -447,10 +451,11 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
                 let new = co.institutions.list[institution].now;
                 if new == old.now { continue; }
                 let shift = ((new.market() - old.now.market()).abs() + (new.presence() - old.now.presence()).abs()).min(1.6);
-                let calm = 1.0 / (1.0 + *months as f64 / 18.0);
+                let calm = 1.0 / (1.0 + *months as f64 / r.spread);
                 let i = co.institutions.list.get_mut(institution).expect("checked above");
-                i.disorder = (i.disorder + 0.55 * shift * calm).min(1.0);
-                i.morale = (i.morale - 0.35 * shift * calm).max(0.0);
+                i.awaits[0] += r.upset * shift;
+                if new.provider != old.now.provider { i.awaits[1] = 1.0; }
+                i.morale = (i.morale - r.shock * shift * calm).max(0.0);
                 let owed = if *compensation > 0.0 { claim(co, data, d, old.now, new, &x) * compensation } else { 0.0 };
                 if owed > 0.0 {
                     let span = (*months).max(24);
