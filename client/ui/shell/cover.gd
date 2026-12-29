@@ -5,7 +5,7 @@ const WIDE := 496.0
 const BAND := 74.0
 const PAD := 28
 const LINE := 46.0
-const SIGNS := {"menu.play": "seat", "menu.scenarios": "globe", "menu.lessons": "student", "menu.observer": "eye", "menu.editor": "tools", "menu.load": "paper", "ui.settings": "menu", "ui.quit": "close"}
+const SIGNS := {"menu.play": "seat", "menu.scenarios": "globe", "menu.lessons": "student", "menu.observer": "eye", "menu.editor": "tools", "menu.load": "paper", "menu.record": "book", "ui.settings": "menu", "ui.quit": "close"}
 
 class Frieze extends Control:
 	func _init() -> void:
@@ -62,6 +62,13 @@ static func dress(menu: Menu, side: VBoxContainer) -> void:
 		Screen.changed.disconnect(clear)
 		if not Game.has_game():
 			Game.clear = Rect2())
+
+static func spread(menu: Menu, wide: float) -> void:
+	for p in menu.get_children():
+		if p is PanelContainer:
+			p.offset_right = wide if wide > 0.0 else WIDE
+			var z := Screen.zone()
+			Game.clear = Rect2(z.position.x + p.offset_right, 0, z.size.x - p.offset_right, z.size.y)
 
 static func front(side: VBoxContainer) -> VBoxContainer:
 	side.add_child(Frieze.new())

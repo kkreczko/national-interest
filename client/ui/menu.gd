@@ -1,6 +1,8 @@
 class_name Menu
 extends Control
 
+const RECORD := 900.0
+
 var _side := VBoxContainer.new()
 var _column: VBoxContainer
 var _page := VBoxContainer.new()
@@ -37,6 +39,7 @@ func _ready() -> void:
 
 func _home() -> void:
 	_at_home = true
+	_spread(0.0)
 	if Look.look == "d":
 		Kit.clear(_column)
 		_side = Cover.front(_column)
@@ -58,6 +61,7 @@ func _home() -> void:
 		_big("menu.observer", func() -> void: _new("observer"))
 		_big("menu.editor", func() -> void: _new("editor"))
 		_big("menu.load", _load)
+		_big("menu.record", _record)
 	_big("ui.settings", func() -> void: Game.open_panel.emit("settings", {}))
 	_big("ui.quit", func() -> void:
 		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
@@ -111,6 +115,7 @@ func _big(key: String, f: Callable) -> void:
 
 func _head(key: String) -> void:
 	_at_home = false
+	_spread(0.0)
 	if Look.look == "d":
 		Kit.clear(_column)
 		_side = Cover.page(_column, key, _home)
@@ -118,6 +123,29 @@ func _head(key: String) -> void:
 	Kit.clear(_side)
 	_side.add_child(Kit.link("← " + Kit.t("ui.back"), _home))
 	_side.add_child(Kit.title(Kit.t(key)))
+
+func _spread(wide: float) -> void:
+	if Look.look == "d":
+		Cover.spread(self, wide)
+	elif get_child_count() > 0:
+		get_child(0).offset_right = maxf(wide, 470.0)
+
+func _record() -> void:
+	_mode = "record"
+	_head("menu.record")
+	_spread(minf(RECORD, Screen.zone().size.x - 40.0))
+	var r: Dictionary = await Net.ask("record.all", {"lang": I18n.lang})
+	if not is_inside_tree() or _mode != "record":
+		return
+	if not r.ok:
+		_side.add_child(Kit.para(r.error, 15, Look.AMBER))
+		return
+	var c := Kit.col(12)
+	var add := func(x: Control) -> void: c.add_child(x)
+	RecordView.fill(add, func(s: String) -> void:
+		c.add_child(Kit.gap(2))
+		c.add_child(Kit.heading(s)), r.result)
+	_side.add_child(Kit.scroll(c))
 
 func _load() -> void:
 	_head("menu.load")

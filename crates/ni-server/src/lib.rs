@@ -1,5 +1,6 @@
 pub mod affairs;
 pub mod ai;
+pub mod annals;
 pub mod batch;
 pub mod cards;
 pub mod content;
@@ -17,6 +18,7 @@ pub mod programme;
 pub mod reader;
 pub mod records;
 pub mod scenario;
+pub mod tally;
 pub mod views;
 
 use ni_core::prelude::*;

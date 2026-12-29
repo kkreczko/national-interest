@@ -1,0 +1,6 @@
+[
+ ["nie można odczytać kroniki wszystkich gier", "the record of all games cannot be read"],
+ ["nie można zapisać kroniki wszystkich gier: {}", "the record of all games cannot be written: {}"],
+ ["lekcja nie trafia do kroniki", "a lesson is not kept in the record"],
+ ["scenariusz przekazuje się kodem albo plikiem", "a scenario is shared as a code or as a file"]
+]

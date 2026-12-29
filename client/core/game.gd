@@ -28,11 +28,21 @@ var brush: Object = null
 var focus := -1
 var owners: Array = []
 var _borders := -1
+var _played := 0.0
 var _homes: Array = []
 
 func _ready() -> void:
 	Net.pushed.connect(_on_push)
 	Net.connected.connect(_load_defs)
+
+func _process(dt: float) -> void:
+	if has_game() and get_window().has_focus():
+		_played += minf(dt, 1.0)
+
+func played() -> float:
+	var out := snappedf(_played, 0.1)
+	_played = 0.0
+	return out
 
 func _load_defs() -> void:
 	var r: Dictionary = await Net.ask("static.defs")
@@ -137,6 +147,7 @@ func free_lesson() -> Dictionary:
 
 func _entered(r: Dictionary) -> Dictionary:
 	if r.ok:
+		_played = 0.0
 		status = r.result
 		busy = false
 		focus = -1
@@ -154,7 +165,7 @@ func _entered(r: Dictionary) -> Dictionary:
 func end_turn() -> void:
 	if busy:
 		return
-	var r: Dictionary = await Net.ask("game.end_turn")
+	var r: Dictionary = await Net.ask("game.end_turn", {"played": played()})
 	if r.ok:
 		busy = r.result.started
 		if busy:
@@ -208,6 +219,8 @@ func _on_push(kind: String, data: Variant) -> void:
 		"turn_end":
 			busy = false
 			awaited = 0
+			if data.get("auto", false) and _played >= 60.0:
+				Net.ask("record.time", {"played": played()})
 			await refresh()
 			turn_finished.emit(int(data.stopped_by) if data.stopped_by != null else -1)
 		"scenario":

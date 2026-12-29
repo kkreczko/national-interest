@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub answers: Vec<crate::minds::Tally>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running> }
+pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub answers: Vec<crate::minds::Tally>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running>, #[serde(default, skip_serializing_if = "Option::is_none")] pub tally: Option<crate::tally::Tally> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -31,6 +31,9 @@ pub struct Shared {
     pub game: RwLock<Option<Game>>,
     pub hub: Arc<ni_llm::Hub>,
     pub saves: PathBuf,
+    pub home: PathBuf,
+    pub waiting: Mutex<BTreeMap<String, f64>>,
+    pub unwritten: AtomicBool,
     pub pending: AtomicU32,
     pub running: AtomicBool,
     pub auto: AtomicBool,
@@ -49,10 +52,11 @@ pub struct Shared {
 
 impl Shared {
     pub fn new(data: Arc<GameData>, saves: PathBuf, llm: PathBuf) -> Arc<Self> {
+        let home = llm.clone();
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, home, waiting: Default::default(), unwritten: false.into(), pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -114,7 +118,7 @@ impl Shared {
         let tape: Option<crate::minds::Tape> = p.get("answers").filter(|v| !v.is_null()).map(|v| serde_json::from_value(v.clone())).transpose().map_err(|e| format!("these answers cannot be read: {e}"))?;
         let script = tape.as_ref().map(|t| t.script()).transpose()?;
         if let Some(t) = &tape { t.apply(&mut engine)?; }
-        let meta = Meta { answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario };
+        let meta = Meta { answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario, tally: Some(crate::tally::Tally::begin(&engine, country)) };
         self.install(Game { engine, meta });
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
@@ -124,12 +128,15 @@ impl Shared {
         self.auto.store(false, Ordering::SeqCst);
         self.plans.answered_by(None);
         self.press.lock().unwrap().clear();
+        self.waiting.lock().unwrap_or_else(|e| e.into_inner()).clear();
         *self.write() = Some(g);
         self.plans.rest();
         self.push("game", Value::Null);
     }
     pub fn status(&self, g: &Game) -> Value {
-        json!({"date": g.engine.status(), "meta": g.meta, "busy": self.busy(), "auto": self.auto.load(Ordering::SeqCst), "delay_ms": self.delay_ms.load(Ordering::SeqCst)})
+        let mut meta = json!(g.meta);
+        if let Some(m) = meta.as_object_mut() { m.remove("tally"); }
+        json!({"date": g.engine.status(), "meta": meta, "busy": self.busy(), "auto": self.auto.load(Ordering::SeqCst), "delay_ms": self.delay_ms.load(Ordering::SeqCst)})
     }
     pub fn end_turn(&self, player: u8) -> Result<Value, String> {
         let months = self.with_idle(|g| {
@@ -175,6 +182,7 @@ impl Shared {
             self.plans.rest();
             if !failed && (!auto || stopped.is_some() || self.auto.load(Ordering::SeqCst)) {
                 let taught = crate::lesson::is_open(&self);
+                if taught { crate::lesson::finished(&self); } else { self.keep(!auto); }
                 failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     let _ = self.with(|g| { if !taught && (!auto || g.engine.world.date.month() % 3 == 1) { self.autosave(g); } self.plan_ahead(g); Ok(()) });
                 })).is_err();
@@ -216,7 +224,7 @@ impl Shared {
         self.simulated(began.elapsed().as_secs_f64());
         if crate::lesson::month_passed(self) { return None; }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
-        if let Some(g) = self.write().as_mut() { self.follow_tape(g); }
+        if let Some(g) = self.write().as_mut() { self.follow_tape(g); self.count(g); }
         let g = self.read();
         let g = g.as_ref()?;
         let event = g.engine.world.events[first..].iter().filter(|e| g.meta.players.iter().any(|p| p.country.is_some_and(|c| e.importance >= p.interrupt && e.countries.contains(&c) && e.visible_to(c)))).max_by(|a, b| a.importance.total_cmp(&b.importance)).map(|e| e.id);
@@ -232,7 +240,9 @@ impl Shared {
     fn parts(&self, g: &Game, name: &str) -> Result<(Vec<u8>, String, PathBuf, PathBuf), String> {
         fs::create_dir_all(&self.saves).map_err(|e| e.to_string())?;
         let w = &g.engine.world;
-        let head = json!({"meta": g.meta, "date": g.engine.status(), "country": g.meta.players.first().and_then(|p| p.country).map(|c| &w.country(c).iso3)});
+        let mut own = g.meta.clone();
+        if !crate::lesson::is_open(self) { own.tally = Some(crate::tally::Tally::of(g, &self.extra())); }
+        let head = json!({"meta": own, "date": g.engine.status(), "country": g.meta.players.first().and_then(|p| p.country).map(|c| &w.country(c).iso3)});
         Ok((g.engine.raw()?, head.to_string(), self.path(name, "nis")?, self.path(name, "json")?))
     }
     pub fn save(&self, g: &Game, name: &str) -> Result<(), String> {
@@ -307,8 +317,43 @@ impl Shared {
         let head: Value = serde_json::from_slice(&read("json")?).map_err(|e| format!("damaged save: {e}"))?;
         let meta: Meta = serde_json::from_value(head["meta"].clone()).map_err(|e| format!("damaged save: {e}"))?;
         let engine = Engine::load(self.era(meta.start)?, crate::systems(), crate::brain(), &read("nis")?)?;
-        self.install(Game { engine, meta });
+        let mut g = Game { engine, meta };
+        if g.meta.tally.is_none() { g.meta.tally = Some(crate::tally::Tally::of(&g, &BTreeMap::new())); }
+        self.install(g);
         self.with(|g| { self.plan_ahead(g); Ok(self.status(g)) })
+    }
+
+    pub fn extra(&self) -> BTreeMap<String, f64> { self.waiting.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+    pub fn put_by(&self, k: &str, n: f64) { *self.waiting.lock().unwrap_or_else(|e| e.into_inner()).entry(k.into()).or_default() += n; }
+    pub fn recorded(&self, f: impl FnOnce(&mut crate::annals::Annals)) { self.written(crate::annals::change(&self.home, f)); }
+    fn written(&self, r: Result<(), String>) {
+        match r { Ok(()) => self.unwritten.store(false, Ordering::SeqCst), Err(e) => { eprintln!("{e}"); if !self.unwritten.swap(true, Ordering::SeqCst) { self.push("error", json!(e)); } } }
+    }
+    pub fn played(&self, p: &Value) {
+        let seconds = p["played"].as_f64().filter(|x| x.is_finite()).unwrap_or(0.0).clamp(0.0, 86_400.0);
+        if seconds <= 0.0 || crate::lesson::is_open(self) || self.read().is_none() { return; }
+        self.put_by("time", seconds);
+        self.take_in();
+        self.recorded(|x| x.time += seconds);
+    }
+    pub fn take_in(&self) { if !self.busy() && !crate::lesson::is_open(self) { if let Some(g) = self.write().as_mut() { self.count(g); } } }
+    fn count(&self, g: &mut Game) {
+        let extra = std::mem::take(&mut *self.waiting.lock().unwrap_or_else(|e| e.into_inner()));
+        let me = g.meta.players.first().and_then(|p| p.country);
+        let mut t = g.meta.tally.take().unwrap_or_else(|| crate::tally::Tally::of(g, &BTreeMap::new()));
+        t.absorb(&g.engine, me, &extra, Some(crate::annals::now()));
+        g.meta.tally = Some(t);
+    }
+    fn keep(&self, turn: bool) {
+        if turn { self.put_by("turns", 1.0); }
+        if let Some(g) = self.write().as_mut() { self.count(g); }
+        let r = self.with(|g| crate::annals::keep(&self.home, g, f64::from(u8::from(turn))));
+        self.written(r);
+    }
+    pub fn leaving(&self) {
+        if crate::lesson::is_open(self) { return; }
+        let r = self.with(|g| if g.meta.tally.as_ref().is_some_and(|t| t.get("ruled") > 0.0) { crate::annals::keep(&self.home, g, 0.0) } else { Ok(()) });
+        if self.read().is_some() { self.written(r); }
     }
 }
 

@@ -14,6 +14,7 @@ static func copy(scenario: Variant) -> void:
 	var r: Dictionary = await Net.ask("scenario.share", {"scenario": scenario})
 	if r.ok:
 		DisplayServer.clipboard_set(str(r.result.code))
+		Net.ask("record.shared", {"way": "code"})
 	Game.notice.emit(Kit.t("scenario.copied", {"n": str(r.result.code).length()}) if r.ok else r.error, not r.ok)
 
 static func paste() -> void:
@@ -29,6 +30,7 @@ static func export(scenario: Variant) -> void:
 		if f:
 			f.store_string(str(r.result.text))
 			f.close()
+			Net.ask("record.shared", {"way": "file"})
 		Game.notice.emit(Kit.t("scenario.exported", {"path": path}) if f else Kit.t("scenario.no_file"), f == null))
 
 static func pick() -> void:

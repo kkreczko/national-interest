@@ -7,11 +7,15 @@ func title() -> String:
 	return Kit.t("panel.chronicle")
 
 func tabs() -> Array:
-	return ["events", "history"]
+	return ["events", "history", "record"]
 
 func fill(t: String) -> void:
 	if t == "events":
 		await _events()
+	elif t == "record":
+		var d: Variant = await get_data("record.game")
+		if d != null:
+			RecordView.fill(add, section, d)
 	else:
 		await _history()
 

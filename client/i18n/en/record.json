@@ -1,0 +1,23 @@
+{
+ "menu.record": "Record of all games",
+ "tab.record": "Record",
+ "record.about": "Everything you have done in all your games, kept only on this computer. Every game is counted as last played: going on from an older save replaces what came after it.",
+ "record.none": "No game has been recorded yet. The record begins with the first turn you end.",
+ "record.own": "What has happened in this game since {date}.",
+ "record.late": "Counted back to {date} from the events of an older save. Time played and turns ended before that save are not known.",
+ "record.aside": "The previous record could not be read, so it was set aside as {file} and a new one was begun.",
+ "record.records": "Records",
+ "record.firsts": "For the first time",
+ "record.games": "Your games, as last played",
+ "record.game": "{mode}{from} – {to} · {time} of play · turns: {turns} · last played {day}",
+ "record.more": "And {n} older games, counted above.",
+ "record.never": "Not yet: {list}.",
+ "record.split": "by hand {hand}, by ministers {ministers}",
+ "record.unit": "One sign is {n}.",
+ "record.hours": "{n} h",
+ "record.minutes": "{n} min",
+ "record.years": "{n} years",
+ "record.day": "{y}-{m}-{d}",
+ "record.line.approval": "Approval, month by month",
+ "record.line.growth": "Yearly growth, month by month"
+}
