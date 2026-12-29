@@ -1,7 +1,7 @@
 import collections, csv, json, math, re, statistics, subprocess, sys, tarfile, zipfile
 
 from build_defence import BOOKS, COMMITS, GIT, NAMES, SCALE, year
-from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, geo, pair, parts, per_dollar, series, wb_code
+from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, at, geo, pair, parts, per_dollar, series, wb_code
 from world_countries import FX
 
 HERE, WORLD, FILE = RAW / "accounts", ROOT / "data/world/countries.json", ROOT / "data/world/accounts.json"
@@ -13,16 +13,21 @@ EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/
 TAIWAN = "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/"
 JOBS = {f"factbook-{y}.txt": f"https://www.gutenberg.org/cache/epub/{n}/pg{n}.txt" for y, n in EDITIONS.items()}
 JOBS |= {f"factbook-{y}.tgz": GIT + c for y, c in COMMITS.items()}
-JOBS |= {"oecd-outlook.csv": "https://sdmx.oecd.org/public/rest/data/OECD.ECO.MAD,DSD_EO@DF_EO,/.GDPV_ANNPCT+CPI_YTYPCT+CPIH_YTYPCT+PGDP_ANNPCT+UNR.A?startPeriod=1995"}
-JOBS |= {f"ameco{n}.zip": f"https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco{n}.zip" for n in (1, 2, 6)}
+JOBS |= {"oecd-outlook.csv": "https://sdmx.oecd.org/public/rest/data/OECD.ECO.MAD,DSD_EO@DF_EO,/.GDPV_ANNPCT+CPI_YTYPCT+CPIH_YTYPCT+PGDP_ANNPCT+UNR+GGFLQ+YRGTQ+YPGTQ.A?startPeriod=1995"}
+JOBS |= {"oecd-tax.csv": "https://sdmx.oecd.org/public/rest/data/OECD.CTP.TPS,DSD_REV_COMP_GLOBAL@DF_RSGLOBAL,/.TAX_REV.S13._T._T.PT_B1GQ.A?startPeriod=1995"}
+JOBS |= {"quarterly-debt.json": "https://api.worldbank.org/v2/country/all/indicator/DP.DOD.DECT.CR.GG.Z1?format=json&source=20&per_page=30000"}
+JOBS |= {f"ameco{n}.zip": f"https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco{n}.zip" for n in (1, 2, 6, 16, 18)}
 JOBS |= {"eurostat-december.json": EUROSTAT + "prc_hicp_manr?format=JSON&lang=EN&coicop=CP00&" + "&".join(f"time={y - 1}-12" for y in STARTS[:-1])}
 JOBS |= {"eurostat-prices.json": EUROSTAT + "prc_hicp_aind?format=JSON&lang=EN&coicop=CP00&unit=RCH_A_AVG", "eurostat-unemployment.json": EUROSTAT + "une_rt_a?format=JSON&lang=EN&age=Y15-74&sex=T&unit=PC_ACT"}
+JOBS |= {"eurostat-purse.json": EUROSTAT + "gov_10a_main?format=JSON&lang=EN&unit=PC_GDP&sector=S13&na_item=TR&na_item=TE&na_item=D41PAY", "eurostat-debt.json": EUROSTAT + "gov_10dd_edpt1?format=JSON&lang=EN&unit=PC_GDP&sector=S13&na_item=GD"}
+JOBS |= {"taiwan-purse.csv": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=6300&kind=21&type=1&funid=i0101&cycle=4&outmode=12&compmode=00&outkind=11&fldspc=0%2C10%2C&utf=1", "taiwan-debt.csv": "https://lgd.nta.gov.tw/newlgd/opendata/D3-09.csv"}
 JOBS |= {"taiwan-accounts.xml": TAIWAN + "230514/na8101a1a.xml", "taiwan-prices.xml": TAIWAN + "230555/pr0101a1m.xml", "taiwan-unemployment.xml": TAIWAN + "230038/mp0101a07.xml", "ecb": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"}
 REUSED = set("AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE ISL LIE NOR CHE ALB BIH GEO MDA MNE MKD SRB TUR UKR KOS GBR".split())
 world = json.loads(WORLD.read_text())
 ISOS = [c["iso3"] for c in world]
 HOME = {c["iso3"]: c for c in world}
-FIELDS = {"gdp_musd": 1, "gdp_pc_ppp": 1, "growth": 5, "inflation": 5, "unemployment": 5}
+FIELDS = {"gdp_musd": 1, "gdp_pc_ppp": 1, "growth": 5, "inflation": 5, "unemployment": 5, "debt_gdp": 5, "gov_rev_gdp": 5, "gov_exp_gdp": 5, "tax_gdp": 5}
+PURSE = ("debt_gdp", "gov_rev_gdp", "gov_exp_gdp")
 
 
 def fetch():
@@ -33,7 +38,7 @@ def fetch():
         subprocess.run(["curl", "-sSfL", "-A", "curl", "-m", "300", "-H", "Accept: application/vnd.sdmx.data+csv" if "oecd" in name else "Accept: */*", "-o", str(path), url], check=True)
 
 
-def eurostat(name, scale=0.01):
+def eurostat(name, scale=0.01, item=None):
     j = json.loads((HERE / name).read_text())
     ids, size = j["id"], j["size"]
     names = [{v: k for k, v in j["dimension"][d]["category"]["index"].items()} for d in ids]
@@ -43,13 +48,13 @@ def eurostat(name, scale=0.01):
         place, k = [], int(k)
         for s in reversed(size): place.append(k % s); k //= s
         d = {a: names[n][p] for n, (a, p) in enumerate(zip(ids, reversed(place)))}
-        if codes.get(d["geo"]) in REUSED: out[codes[d["geo"]]][int(d["time"][:4])] = v * scale
+        if codes.get(d["geo"]) in REUSED and item in (None, d.get("na_item")): out[codes[d["geo"]]][int(d["time"][:4])] = v * scale
     return out
 
 
-def outlook(measure, scale=0.01):
+def outlook(measure, scale=0.01, name="oecd-outlook.csv"):
     out = collections.defaultdict(dict)
-    for r in csv.DictReader(open(HERE / "oecd-outlook.csv")):
+    for r in csv.DictReader(open(HERE / name)):
         if r["MEASURE"] == measure and r["OBS_VALUE"] and r["REF_AREA"] in HOME: out[r["REF_AREA"]][int(r["TIME_PERIOD"])] = float(r["OBS_VALUE"]) * scale
     return out
 
@@ -61,6 +66,7 @@ def ameco(part, tail):
     for line in lines[1:]:
         cells = line.split(";")
         iso, _, rest = cells[0].partition(".")
+        iso = {"ROM": "ROU"}.get(iso, iso)
         if rest != tail or iso not in HOME: continue
         for n, y in years:
             if n < len(cells) and re.fullmatch(r"-?[\d.]+", cells[n].strip()): out[iso][y] = float(cells[n])
@@ -90,13 +96,23 @@ def taiwan_prices():
 def taiwan_unemployment(): return {int(y): float(v) / 100 for y, v in re.findall(r"<年月別_Year_and_month>(\d{4})</年月別_Year_and_month>\s*<總計_Total_百分比>([\d.]+)<", (HERE / "taiwan-unemployment.xml").read_text(encoding="utf-8"))}
 
 
+def taiwan_purse():
+    rows = {int(r["項目別"].removesuffix("年度")) + 1911: r for r in csv.DictReader(open(HERE / "taiwan-purse.csv", encoding="utf-8-sig")) if r["項目別"].endswith("年度")}
+    return {k: {y: float(r[f"{name}占GDP比率"]) / 100 for y, r in rows.items() if r[f"{name}占GDP比率"].replace(".", "").isdigit()} for k, name in (("rev", "歲入淨額"), ("exp", "歲出淨額"))}
+
+
+def taiwan_debt(output):
+    rows = [r for r in csv.reader(open(HERE / "taiwan-debt.csv", encoding="utf-8-sig")) if r[1] == "合計"]
+    return {y: float(r[6].replace(",", "")) / output[y] for r in rows if (y := int(r[0]) + 1911) in output}
+
+
 def percent(text): return [(year(w), float(v.replace(",", "")) / 100) for v, w in re.findall(r"((?:(?<![\d%])-)?[\d,.]*\d)\s*%[^()%]{0,40}(?:\(of GDP\)\s*)?\(([^)]*)\)", text)]
 
 
 def dollars(text): return [(year(w), float(v.replace(",", "")) * SCALE[s or None]) for v, s, w in re.findall(r"\$\s?([\d.,]*\d)\s*(trillion|billion|million)?[^()$]{0,20}\(([^)]*)\)", text)]
 
 
-HEADS = {"gdp": r"GDP \(official exchange rate\)", "ppp": r"(?:Real GDP|GDP|GDP -) ?(?:- )?per capita(?: \(PPP\))?", "inflation": r"Inflation rate \(consumer prices\)", "unemployment": r"Unemployment rate"}
+HEADS = {"gdp": r"GDP \(official exchange rate\)", "ppp": r"(?:Real GDP|GDP|GDP -) ?(?:- )?per capita(?: \(PPP\))?", "inflation": r"Inflation rate \(consumer prices\)", "unemployment": r"Unemployment rate", "debt": r"Public debt", "budget": r"Budget"}
 
 
 def old_book(y, code):
@@ -110,7 +126,7 @@ def old_book(y, code):
         if not head: continue
         body = [line.split(":", 1)[1]]
         for x in lines[n + 1:n + 14]:
-            if re.match(r"^ *[A-Z][A-Za-z (),/$-]{3,60}:", x): break
+            if re.match(r"^ *[A-Z][A-Za-z (),/$-]{3,60}:", x) or head == "budget" and not x.strip(): break
             body.append(x.strip())
         out.append((now, head, re.split(r"country comparison", " ".join(body))[0]))
     return out
@@ -131,7 +147,7 @@ def new_book(y, code):
             for name, entry in (j.get("Economy") or {}).items():
                 head = next((k for k, h in HEADS.items() if re.fullmatch(h, name)), None)
                 if head and isinstance(entry, dict):
-                    words = [entry.get("text", "")] + [v.get("text", "") for v in entry.values() if isinstance(v, dict)]
+                    words = [entry.get("text", "")] + [f"{k}: {v.get('text', '')}" if head == "budget" else v.get("text", "") for k, v in entry.items() if isinstance(v, dict)]
                     out.append((iso, head, re.sub(r"<[^>]+>|\+\+", " ", " ".join(words))))
     return out
 
@@ -139,9 +155,15 @@ def new_book(y, code):
 def factbook(prices):
     known = NAMES | {c["name_en"].lower(): c["iso3"] for c in world}
     code = lambda n: known.get(re.sub(r"\s+", " ", n).strip().lower())
-    out = {k: collections.defaultdict(dict) for k in HEADS}
+    out = {k: collections.defaultdict(dict) for k in (*HEADS, "rev", "exp")}
     for y in sorted(EDITIONS | COMMITS):
         for iso, head, text in (old_book if y in EDITIONS else new_book)(y, code):
+            if head == "budget":
+                sums = {k: re.search(rf"{word}:?\s*\$([\d.,]*\d)\s*(trillion|billion|million)?", text) for k, word in (("rev", "revenues"), ("exp", "expenditures"))}
+                when = [w for x in re.findall(r"\(([^)]*)\)", text) if (w := year(x))]
+                for k, m in sums.items():
+                    if m: out[k][iso][when[-1] if when else y - 1] = float(m[1].replace(",", "")) * SCALE[m[2]]
+                continue
             base = re.search(r"data are in (\d{4})(?: US)? dollars", text)
             new = {}
             for w, v in dollars(text) if head in ("gdp", "ppp") else percent(text):
@@ -150,6 +172,19 @@ def factbook(prices):
                 new.setdefault(w, v)
             out[head][iso] |= new
     return out
+
+
+def quarterly():
+    out = collections.defaultdict(dict)
+    for r in sorted(json.loads((HERE / "quarterly-debt.json").read_text())[1], key=lambda r: r["date"]):
+        iso = next((k for k, x in wb_code.items() if x == r["countryiso3code"]), r["countryiso3code"])
+        if r["value"] and iso in HOME: out[iso][int(r["date"][:4])] = r["value"] / 100
+    return out
+
+
+def usual(d):
+    middle = statistics.median(d.values()) if len(d) > 2 else None
+    return d if middle is None else {y: v for y, v in d.items() if middle / RULES["odd"] <= v <= middle * RULES["odd"]}
 
 
 def bank(name, scale=1.0): return {i: {y: v * scale for y, v in d.items()} for i, d in ((next((k for k, x in wb_code.items() if x == j), j), d) for j, d in series(name).items())}
@@ -179,10 +214,24 @@ class Sources:
             "inflation": [("bank", self.cpi), ("book", book["inflation"])],
             "unemployment": [("eurostat", eurostat("eurostat-unemployment.json")), ("oecd", outlook("UNR")), ("taiwan", {"TWN": taiwan_unemployment()}), ("bank", bank("SL.UEM.TOTL.ZS", 0.01)), ("national", bank("SL.UEM.TOTL.NE.ZS", 0.01)), ("book", book["unemployment"])],
         }
+        share = lambda k: {i: usual({y: v / 1e6 / self.gdp[i][y] for y, v in d.items() if self.gdp.get(i, {}).get(y)}) for i, d in self.book[k].items()}
+        self.tax, self.central, self.social = outlook("TAX_REV", name="oecd-tax.csv"), bank("GC.TAX.TOTL.GD.ZS", 0.01), bank("GC.REV.SOCL.ZS", 0.01)
+        euro = lambda item: eurostat("eurostat-purse.json", item=item)
+        union = lambda part, tail: {i: {y: v / 100 for y, v in d.items()} for i, d in ameco(part, f"1.0.319.0.{tail}").items()}
+        island = taiwan_purse()
+        owed = bank("DT.DOD.DPPG.CD", 1e-6)
+        self.read |= {
+            "debt_gdp": [("eurostat", eurostat("eurostat-debt.json")), ("ameco", union(18, "UDGG")), ("oecd", outlook("GGFLQ")), ("taiwan", {"TWN": taiwan_debt(self.local["TWN"])}), ("quarterly", quarterly()), ("book", book["debt"]), ("bank", bank("GC.DOD.TOTL.GD.ZS", 0.01))],
+            "gov_rev_gdp": [("eurostat", euro("TR")), ("ameco", union(16, "URTG")), ("oecd", outlook("YRGTQ")), ("taiwan", {"TWN": island["rev"]}), ("book", share("rev")), ("bank", bank("GC.REV.XGRT.GD.ZS", 0.01))],
+            "gov_exp_gdp": [("eurostat", euro("TE")), ("ameco", union(16, "UUTG")), ("oecd", outlook("YPGTQ")), ("taiwan", {"TWN": island["exp"]}), ("book", share("exp")), ("bank", bank("GC.XPN.TOTL.GD.ZS", 0.01))],
+        }
+        self.abroad = {i: {y: v / self.gdp[i][y] for y, v in d.items() if self.gdp.get(i, {}).get(y)} for i, d in owed.items()}
         for path, x in KEPT["aside"].items():
             field, iso, source = path.split(".")
-            table = self.growth if field == "growth" else dict(self.read[field])[source]
+            if field == "interest": continue
+            table = self.growth if field == "growth" else {"oecd": self.tax, "bank": self.central}[source] if field == "tax" else dict(self.read[field])[source]
             table[iso] = {y: v for y, v in table[iso].items() if not x["years"][0] <= y <= x["years"][1]}
+        self.other = {i: {y: max(0, v * (1 - self.social.get(i, {}).get(y, 0)) - self.central[i][y]) for y, v in d.items() if y in self.central.get(i, {})} for i, d in bank("GC.REV.XGRT.GD.ZS", 0.01).items()}
         self.ahead = {
             "growth": [("oecd", outlook("GDPV_ANNPCT")), ("ameco", change(ameco(6, "1.1.0.0.OVGD")))],
             "inflation": [("oecd", outlook("CPI_YTYPCT")), ("oecd", outlook("CPIH_YTYPCT")), ("ameco", change(ameco(2, "3.0.0.0.ZCPIH"))), ("ameco", change(ameco(2, "3.0.0.0.ZCPIN")))],
@@ -192,11 +241,17 @@ class Sources:
 
 WORDS = {
     ("bank", "gdp_musd"): "World Bank, NY.GDP.MKTP.CD", ("bank", "gdp_pc_ppp"): "World Bank, NY.GDP.PCAP.PP.CD", ("bank", "inflation"): "World Bank, FP.CPI.TOTL.ZG", ("bank", "unemployment"): "World Bank, SL.UEM.TOTL.ZS", ("bank", "growth"): "World Bank, NY.GDP.MKTP.KD.ZG",
+    ("eurostat", "debt_gdp"): "Eurostat, gov_10dd_edpt1", ("eurostat", "gov_rev_gdp"): "Eurostat, gov_10a_main, TR", ("eurostat", "gov_exp_gdp"): "Eurostat, gov_10a_main, TE",
+    ("ameco", "debt_gdp"): "AMECO, UDGG", ("ameco", "gov_rev_gdp"): "AMECO, URTG", ("ameco", "gov_exp_gdp"): "AMECO, UUTG",
+    ("oecd", "debt_gdp"): "OECD Economic Outlook, GGFLQ", ("oecd", "gov_rev_gdp"): "OECD Economic Outlook, YRGTQ", ("oecd", "gov_exp_gdp"): "OECD Economic Outlook, YPGTQ",
+    ("quarterly", "debt_gdp"): "World Bank, Quarterly Public Sector Debt, DP.DOD.DECT.CR.GG.Z1, general government",
+    ("bank", "debt_gdp"): "World Bank, GC.DOD.TOTL.GD.ZS, central government", ("bank", "gov_rev_gdp"): "World Bank, GC.REV.XGRT.GD.ZS, central government", ("bank", "gov_exp_gdp"): "World Bank, GC.XPN.TOTL.GD.ZS, central government",
     ("national", "unemployment"): "World Bank, SL.UEM.TOTL.NE.ZS", ("eurostat", "unemployment"): "Eurostat, une_rt_a", ("oecd", "unemployment"): "OECD Economic Outlook, UNR",
 }
 
 
 def named(source, field, iso=None):
+    if source == "taiwan" and field in PURSE: return "Ministry of Finance of Taiwan"
     if source == "taiwan" or source == "bank" and iso == "TWN" and field in ("gdp_musd", "growth"): return "Directorate-General of Budget, Accounting and Statistics of Taiwan"
     return "Factbook" if source == "book" else WORDS[source, field]
 
@@ -237,11 +292,75 @@ def beside(table, start, iso, part):
     return own * table[part][both[0]] / table[iso][both[0]] if both and own else 0
 
 
+def owed(src, start, iso):
+    y = start - 1
+    for near in (0, RULES["near"]["debt_gdp"]):
+        for source, table in src.read["debt_gdp"]:
+            v, moved = at(table.get(iso, {}), y, near)
+            if v is None: continue
+            when = str(y) if not moved else ", ".join(sorted({str(min(table[iso], key=lambda q: (abs(q - y), q)))}))
+            return Row(v, "read" if not moved else "estimate", f"{named(source, 'debt_gdp', iso)}, {when}")
+    found = [(abs(k - y), n, named(source, "debt_gdp", iso), k, v) for n, (source, table) in enumerate(src.read["debt_gdp"]) for k, v in table.get(iso, {}).items() if -RULES["back"] <= k - y <= RULES["far"]["debt_gdp"]]
+    if found: return Row(min(found)[4], "estimate", f"{min(found)[2]}, {min(found)[3]}, as it stood")
+    v, moved = at(src.abroad.get(iso, {}), y, RULES["near"]["debt_gdp"])
+    if v is not None: return Row(v, "estimate", "World Bank, DT.DOD.DPPG.CD over output, public debt abroad only")
+    return by_hand(start, "debt_gdp", iso)
+
+
+def given(start, field, iso):
+    x = KEPT["given"].get(str(start), {}).get(iso, {}).get(field)
+    if x is None: return None
+    path = f"given.{start}.{iso}"
+    kind, words = next((k, w) for k, d in KEPT["sources"].items() for p, w in d.items() if path in p.split(", ") or f"{path}.{field}" in p.split(", "))
+    return Row(x, kind, "as under given")
+
+
+def budget(src, start, iso):
+    tables = {s: (t.get(iso, {}), dict(src.read["gov_exp_gdp"])[s].get(iso, {})) for s, t in src.read["gov_rev_gdp"]}
+    near, far = RULES["near"]["gov_rev_gdp"], RULES["far"]["gov_rev_gdp"]
+    for source, reach in [(s, r) for r in (0, near) for s in ("eurostat", "ameco", "oecd", "taiwan")] + [("book", 0), ("bank", 0), ("book", near), ("bank", near), ("hand", 0), ("book", far), ("bank", far), ("book", RULES["back"]), ("bank", RULES["back"])]:
+        if source == "hand":
+            both = [by_hand(start, f, iso) for f in PURSE[1:]]
+            if all(both): return both
+            continue
+        a, b = tables[source]
+        years = set(a) & set(b)
+        (rev, moved), (exp, _) = (pair({y: t[y] for y in years}, start, gap=reach) for t in (a, b))
+        if rev is None: continue
+        when = f"{start - 1} and {start}" if not moved else ", ".join(map(str, sorted({min(years, key=lambda q: (abs(q - y), q)) for y in (start - 1, start)})))
+        rows = [Row(v, "estimate" if moved else "read", f"{named(source, f, iso)}, {when}") for f, v in zip(PURSE[1:], (rev, exp))]
+        if source not in ("book", "bank"): return rows
+        tax, other = (pair(t.get(iso, {}), start, gap=max(near, reach))[0] for t in (src.tax, src.other))
+        more = max(0, (tax or 0) + (other or 0) - rev)
+        if more < RULES["narrow"]: return rows
+        return [Row(r.value + more, "estimate", r.words + ", widened to all government by the tax the OECD counts for it") for r in rows]
+    return None, None
+
+
+def purse(src, start, rows):
+    for iso in ISOS:
+        if iso in absent(start): continue
+        found = dict(zip(PURSE, (owed(src, start, iso), *budget(src, start, iso))))
+        for f in PURSE:
+            r = given(start, f, iso) or found[f]
+            if r: rows[f][iso] = r
+
+
+def taxed(src, start, rows, here):
+    lo, hi = RULES["limits"]["tax_gdp"]
+    for iso in here:
+        d = src.central.get(iso, {})
+        v = d[max(d)] if start == 2027 and d and max(d) >= 2012 else pair(d, start)[0] if start != 2027 else None
+        rev, own = rows["gov_rev_gdp"][iso].value, by_hand(start, "tax_gdp", iso)
+        most = RULES["limits"]["gov_rev_gdp"][1]
+        rows["tax_gdp"][iso] = own or Row(min(hi, max(lo, max(v or 0, RULES["part"] * rev) if rev < most else v or 0.1)), "estimate", "World Bank, GC.TAX.TOTL.GD.ZS, central government, or the part of revenue under rules, whichever is more")
+
+
 def past(src, start):
     rows = {f: {} for f in FIELDS}
     for iso in ISOS:
         if iso in absent(start): continue
-        for f in FIELDS:
+        for f in (f for f in FIELDS if f not in (*PURSE, "tax_gdp")):
             r = reading(src, start, f, iso, (0, RULES["near"].get(f, 0))) or by_hand(start, f, iso) or reading(src, start, f, iso, (RULES["far"].get(f, 0),))
             if r: rows[f][iso] = r
         if iso not in rows["gdp_pc_ppp"] and iso in src.gdp and iso in src.people:
@@ -255,6 +374,7 @@ def past(src, start):
             heads = {x: pair(src.people[x], start, geo, 5)[0] for x in [iso, *more]}
             wealth = {x: beside(src.ppp, start, iso, x) for x in more} | {iso: rows["gdp_pc_ppp"][iso].value}
             rows["gdp_pc_ppp"][iso] = Row(sum(heads[x] * wealth[x] for x in heads) / sum(heads.values()), "estimate", rows["gdp_pc_ppp"][iso].words + ", with " + ", ".join(more) + " by heads")
+    purse(src, start, rows)
     return rows
 
 
@@ -326,6 +446,7 @@ def ahead(src):
             last = max(((max(t[iso]), -n, s, t[iso][max(t[iso])]) for n, (s, t) in enumerate(src.read["unemployment"]) if t.get(iso) and max(t[iso]) >= RULES["oldest"]), default=None)
             if last: rows["unemployment"][iso] = Row(last[3], "estimate", f"{named(last[2], 'unemployment', iso)}, {last[0]}, carried")
             elif by_hand(2027, "unemployment", iso): rows["unemployment"][iso] = by_hand(2027, "unemployment", iso)
+    purse(src, 2027, rows)
     return rows, rates
 
 
@@ -333,7 +454,7 @@ def fill(rows, here):
     income = {i: r.value for i, r in rows["gdp_pc_ppp"].items()}
     lack = [i for i in here if i not in income or i not in rows["gdp_musd"]]
     assert not lack, lack
-    for f in FIELDS:
+    for f in (f for f in FIELDS if f != "tax_gdp"):
         found = dict(rows[f])
         for i in here:
             if i in found: continue
@@ -391,7 +512,10 @@ def main():
     src = Sources()
     rows = {str(y): past(src, y) for y in STARTS[:-1]}
     rows["2027"], rates = ahead(src)
-    for s, t in rows.items(): fill(t, [i for i in ISOS if i not in absent(int(s))])
+    for s, t in rows.items():
+        here = [i for i in ISOS if i not in absent(int(s))]
+        fill(t, here)
+        taxed(src, int(s), t, here)
     KEPT["starts"] = {s: {f: {i: bounded(f, t[f][i].value) for i in ISOS if i in t[f]} for f in FIELDS} for s, t in rows.items()}
     KEPT["rates"] = rates
     for d in KEPT["sources"].values():

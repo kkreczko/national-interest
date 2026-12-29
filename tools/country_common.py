@@ -1,6 +1,6 @@
 import json, math, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"
-wb_code = {"KOS": "XKX"}; imf_code = {"KOS": "UVK", "PSE": "WBG"}; owid_code = {"KOS": "OWID_KOS"}
+wb_code = {"KOS": "XKX"}; owid_code = {"KOS": "OWID_KOS"}
 FOLD = {"CHN": ["HKG", "MAC"], "USA": ["PRI", "VIR", "GUM", "ASM", "MNP"], "DNK": ["GRL", "FRO"], "FRA": ["NCL", "PYF"], "NLD": ["ABW", "CUW"], "GBR": ["IMN", "BMU", "CYM", "CHI", "GIB", "TCA", "VGB"]}
 WBI = dict(gdp="NY.GDP.MKTP.CD", ppp="NY.GDP.PCAP.PP.CD", population="SP.POP.TOTL", pop_0_14="SP.POP.0014.TO.ZS", pop_65p="SP.POP.65UP.TO.ZS", urban="SP.URB.TOTL.IN.ZS", fertility="SP.DYN.TFRT.IN", life_exp="SP.DYN.LE00.IN",
     birth_rate="SP.DYN.CBRT.IN", death_rate="SP.DYN.CDRT.IN", net_migration="SM.POP.NETM", inflation="FP.CPI.TOTL.ZG", unemployment="SL.UEM.TOTL.ZS", labor_force="SL.TLF.TOTL.IN", emp_agr="SL.AGR.EMPL.ZS", emp_ind="SL.IND.EMPL.ZS",
