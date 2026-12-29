@@ -1,9 +1,9 @@
 {
 "UKR-DON": {"occupied_by": null},
 "UKR-LUH": {"occupied_by": null},
-"DEU-BY": {"plants_mw": {"coal": 186, "gas": 3823, "oil": 440, "nuclear": 1450, "hydro": 1283, "wind": 2227, "solar": 13267, "other": 1855}},
-"DEU-BW": {"plants_mw": {"coal": 2756, "gas": 972, "oil": 556, "nuclear": 1300, "hydro": 1370, "wind": 1565, "solar": 6810, "other": 1265}},
-"DEU-NI": {"plants_mw": {"coal": 1124, "gas": 2816, "oil": 185, "nuclear": 1350, "hydro": 246, "wind": 12642, "solar": 6625, "other": 1089}},
-"TWN-TPE": {"plants_mw": {"coal": 0, "gas": 964, "oil": 1667, "nuclear": 985, "hydro": 0, "wind": 231, "solar": 1360, "other": 128}},
-"TWN-KHH": {"plants_mw": {"coal": 4917, "gas": 15197, "oil": 37, "nuclear": 1902, "hydro": 1, "wind": 564, "solar": 2673, "other": 114}}
+"DEU-BY": {"plants_mw": {"coal": 188, "gas": 3861, "oil": 434, "nuclear": 1450, "hydro": 1199, "wind": 2166, "solar": 13279, "other": 1846}},
+"DEU-BW": {"plants_mw": {"coal": 2786, "gas": 982, "oil": 549, "nuclear": 1300, "hydro": 1280, "wind": 1522, "solar": 6816, "other": 1259}},
+"DEU-NI": {"plants_mw": {"coal": 1136, "gas": 2844, "oil": 183, "nuclear": 1350, "hydro": 230, "wind": 12297, "solar": 6631, "other": 1084}},
+"TWN-TPE": {"plants_mw": {"coal": 0, "gas": 967, "oil": 1597, "nuclear": 985, "hydro": 0, "wind": 235, "solar": 1385, "other": 135}},
+"TWN-KHH": {"plants_mw": {"coal": 4907, "gas": 15235, "oil": 35, "nuclear": 1902, "hydro": 1, "wind": 573, "solar": 2722, "other": 121}}
 }
