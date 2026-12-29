@@ -4,13 +4,12 @@ import world_countries as W
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / "data/raw"; OUT = ROOT / "data/world"; OUT.mkdir(exist_ok=True)
 INDS = {i["id"]: i for i in json.load(open(ROOT / "data/industries.json"))}; GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 prof = W.parse(); ISOS = sorted(prof)
-from country_common import FOLD, GR, HARD, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, imf_code, m49_map, owid_code, per_dollar, wb_code
+from country_common import FOLD, GR, HARD, INTENS, MIXK, RAWN, WBI, WGI, conv, guessed, m49_map, owid_code, per_dollar, wb_code
 RATE = __import__("era_tables").money(2027)["policy_rate"]
 def wb(n):
     try: return json.load(open(RAW / f"wb/{n}.json"))
     except FileNotFoundError: return {}
-def imf(n): return json.load(open(RAW / f"imf/{n}.json"))["values"][n]
-RAWWB = {k: wb(v) for k, v in WBI.items()}; IMF = {k: imf(k) for k in "GGXWDG_NGDP rev exp".split()}
+RAWWB = {k: wb(v) for k, v in WBI.items()}
 ACCOUNTS = json.load(open(OUT / "accounts.json")); OWN = ACCOUNTS["starts"]["2027"]
 def made(k, i):
     p = f"starts.2027.{k}"; marks = {q: kind for kind, d in ACCOUNTS["sources"].items() for x in d if x.startswith(p) for q in x.split(", ")}
@@ -19,7 +18,6 @@ DEFENCE = json.load(open(OUT / "defence.json"))
 MAN = dict(
  population=dict(VAT=900, UKR=39.0e6, TWN=23.15e6, PSE=5.35e6), net_migration=dict(UKR=150000, SYR=350000, SDN=-150000, POL=20000, CZE=25000, DEU=250000, TUR=-50000, LTU=8000, EST=1000, LVA=-2000, ROU=-20000, BGR=5000, HUN=10000, SVK=0, AUT=35000, HRV=8000, MDA=-20000, RUS=60000, BLR=-10000, TWN=5000, VAT=0, LBN=-40000, VEN=-60000),
  labor_force=dict(UKR=14.8e6, TWN=12.05e6, KOS=.62e6, AND=48000, MCO=57000, LIE=42000, SMR=24000, VAT=900, RUS=75.5e6),
- tax_gdp=dict(TWN=.135, RUS=.29, SAU=.09, ARE=.07, QAT=.05, KWT=.015, OMN=.07, BHR=.05, IRN=.07, IRQ=.02, LBY=.02, NGA=.08, DZA=.12, AGO=.1, NOR=.41, CHN=.2, USA=.27, IND=.185, UKR=.33, PRK=.08, SOM=.04, CUB=.35, TKM=.1, AZE=.15, VEN=.09, COG=.1, GNQ=.05, GAB=.11, BRN=.02, TLS=.05, KAZ=.17),
  mil_gdp=DEFENCE["starts"]["2027"],
  mil_personnel=dict(UKR=880000, RUS=1450000, POL=218000, DEU=185000, FRA=203000, GBR=138000, ITA=165000, USA=1320000, CHN=2035000, IND=1475000, ISR=175000, IRN=610000, TUR=355000, KOR=450000, PRK=1280000, JPN=223000, TWN=165000, SWE=26000, FIN=24000, KOS=3700, LTU=24000, LVA=9000, EST=7800, ROU=70000, GRC=133000,
      SYR=100000, AFG=170000, AND=0, LIE=0, MCO=0, SMR=80, VAT=110, ISL=0, CRI=0, PAN=0, MMR=250000, DNK=16000, NLD=43000, ESP=122000, CZE=28000, HUN=32000, BLR=48000, CHE=22000, AUT=22000, BEL=24000, NOR=25000, SRB=28000, BGR=37000, PRT=24000, SAU=257000, ARE=63000, QAT=17000, KWT=17000, BHR=8200, OMN=42000, CAN=65000, BRA=367000, KAZ=39000, LBY=32000, PSE=30000),
@@ -57,14 +55,9 @@ for i in ISOS:
     for k, d in OWN.items():
         e[k] = d[i]
         if made(k, i): EST[i].add(k)
-    d = [v for y in ("2026", "2027") if (v := IMF["GGXWDG_NGDP"].get(imf_code.get(i, i), {}).get(y)) is not None]; d = sum(d) / 2 if len(d) == 2 else None; e["debt_gdp"] = d / 100 if d is not None else (look("debt_gdp", i) / 100 if look("debt_gdp", i) else None)
-    for k, m in (("gov_rev_gdp", "rev"), ("gov_exp_gdp", "exp")):
-        s = {y: v for y, v in IMF[m].get(imf_code.get(i, i), {}).items() if v is not None and int(y) >= 2018}
-        v = s[max(s)] / 100 if s else None; e[k] = v if v is not None else (look(k, i) / 100 if look(k, i) is not None else None)
     for k in WBI:
-        if k in ("gdp", "ppp", "population", "inflation", "growth", "unemployment", "debt_gdp", "gov_rev_gdp", "gov_exp_gdp"): continue
+        if k in ("gdp", "ppp", "population", *OWN): continue
         v = look(k, i); e[k] = conv(k, v) if v is not None else None
-    if e.get("gov_rev_gdp"): e["tax_gdp"] = max(e.get("tax_gdp") or 0, .85 * e["gov_rev_gdp"]) if e["gov_rev_gdp"] < .75 else (e.get("tax_gdp") or .1); EST[i].add("tax_gdp")
     if e.get("tertiary"): e["tertiary"] = min(1.0, e["tertiary"])
     if e.get("secondary"): e["secondary"] = min(1.0, e["secondary"])
 for k, d in MAN.items():
