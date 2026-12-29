@@ -34,7 +34,7 @@ use ni_core::{prelude::*, rayon::prelude::*};
 pub struct SocietySystem;
 
 pub(crate) struct P { ix: std::collections::BTreeMap<&'static str, PolicyId> }
-const USED: [&str; 50] = ["speed_limits", "drink_driving", "road_policing", "vehicle_standards", "spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
+const USED: [&str; 51] = ["decentralization", "speed_limits", "drink_driving", "road_policing", "vehicle_standards", "spend_education", "spend_health", "spend_police", "spend_housing", "spend_culture", "tuition_fees", "education_compulsory", "engineering_focus", "vocational_focus", "private_healthcare", "public_health", "retirement_age", "pension_level",
     "unemployment_benefit", "child_benefit", "social_assistance", "minimum_wage", "press_freedom", "state_media", "propaganda", "assembly_rights", "surveillance", "internet_control", "police_powers", "sentencing", "drug_policy", "organized_crime_focus", "anticorruption",
     "immigration", "integration_programs", "border_control", "gender_equality", "abortion_access", "union_rights", "gun_rights", "alcohol_control", "environment_regulation", "judicial_independence", "conscription", "working_week", "same_sex_rights", "religion_state", "minority_rights", "spend_intelligence", "public_wages", "party_restrictions"];
 impl P {

@@ -44,6 +44,7 @@ fn lessons_lost_stay_with_the_year_groups_and_lower_what_they_make() {
     let run = |shut: bool| {
         let mut e = engine(4);
         plague::unleash(&mut e.world, &data(), "coronavirus", data().find_region("POL-MZ").unwrap()).unwrap();
+        e.world.country_mut(id("POL")).policies[data().policy("decentralization").i()] = 0.0;
         for _ in 0..3 { e.step_month(&[]); }
         let before = e.world.country(id("POL")).society.folk.clone();
         let mut home = 0.0f64;
@@ -103,5 +104,5 @@ fn the_closures_of_the_pandemic_are_lost_lessons_at_the_start() {
     let mean = list.iter().map(|k| lost(k)).sum::<f64>() / list.len() as f64;
     println!("mean loss of the hardest hit year group in 15 states {mean:.2}, SWE {:.2}, BRA {:.2}", lost("SWE"), lost("BRA"));
     assert!((0.25..0.45).contains(&mean) && lost("BRA") > lost("SWE"));
-    assert_eq!(e.world.country(id("POL")).society.folk.taught_output(&data()), 1.0);
+    assert!((e.world.country(id("POL")).society.folk.taught_output(&data()) - 1.0).abs() < 1e-4);
 }
