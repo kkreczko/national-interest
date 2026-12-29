@@ -613,5 +613,17 @@
   "shell.place.moves_about": "The longer the bar, the better the move serves the goals above. A move also has to be affordable and possible.",
   "shell.place.move_about": "What the move gives to each goal, times the weight of that goal. The sum is the figure the government compares.",
   "shell.place.log": "What it has decided",
-  "shell.place.log_none": "No decision has been noted yet."
+  "shell.place.log_none": "No decision has been noted yet.",
+  "tab.beside": "Beside others",
+  "shell.beside.neighbours": "Our neighbours",
+  "shell.beside.largest": "The largest economies",
+  "shell.beside.nobody": "There is nobody to compare with here.",
+  "shell.beside.about.gdp_real": "How much real GDP has changed since {date}.",
+  "shell.beside.about.growth": "Growth over the last twelve months, then and now. A line that crosses ours has changed places with us.",
+  "shell.beside.about.inflation": "Inflation then and now. A line that crosses ours has changed places with us.",
+  "shell.beside.about.unemployment": "Unemployment then and now. A line that crosses ours has changed places with us.",
+  "shell.beside.about.debt": "Public debt as a share of GDP, then and now.",
+  "shell.beside.course": "Month by month",
+  "shell.beside.course_about": "All the charts have one scale. The grey line behind each is {us}.",
+  "shell.beside.card": "The change in what the country produces, at constant prices, since the first month of the game."
 }
