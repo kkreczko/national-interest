@@ -42,7 +42,7 @@ static func crossings(p: PanelBase) -> void:
 	var most: float = d.relies_on.reduce(func(n: float, x: Dictionary) -> float: return maxf(n, float(x.share)), 0.05)
 	for x in d.relies_on:
 		var topic := "land_reliance/%d" % int(x.country)
-		p.add(Kit.row([ForeignPage._who(int(x.country)), Cards.attach(Kit.fixed(ScaleBar.of([[float(x.share), Book.ink("world")]], most, [], 12.0), 260), topic), Kit.fixed(MarketPage.figure(I18n.percent(x.share, 0), topic), 52)], 12))
+		p.add(Kit.row([ForeignPage._who(int(x.country)), Cards.attach(Poster.hold(ScaleBar.of([[float(x.share), Book.ink("world")]], most, [], 12.0), 260), topic), Kit.fixed(MarketPage.figure(I18n.percent(x.share, 0), topic), 52)], 12))
 	if not d.exclaves.is_empty():
 		p.section(Kit.t("cross.exclaves"))
 		for part in d.exclaves:
@@ -172,7 +172,7 @@ static func _transit(p: PanelBase, x: Dictionary) -> void:
 	p.add(Kit.term(Kit.t("cross.flows"), "transit_flow", 14, Look.TEXT_DIM))
 	var most := maxf(float(x.flows[0].value), 1e-9)
 	for f in x.flows.slice(0, 8):
-		p.add(Kit.row([ForeignPage._who(int(f.from)), Sign.of("onward", 12, Look.TEXT_DIM), ForeignPage._who(int(f.to)), Cards.attach(Kit.fixed(ScaleBar.of([[float(f.value), Book.ink("world")]], most, [], 12.0), 110), "transit_flow"), Kit.fixed(Cards.attach(Kit.number(Old._cash(f.value), Look.TEXT, 15), "transit_flow"), 108)], 10))
+		p.add(Kit.row([ForeignPage._who(int(f.from)), Sign.of("onward", 12, Look.TEXT_DIM), ForeignPage._who(int(f.to)), Cards.attach(Poster.hold(ScaleBar.of([[float(f.value), Book.ink("world")]], most, [], 12.0), 110), "transit_flow"), Kit.fixed(Cards.attach(Kit.number(Old._cash(f.value), Look.TEXT, 15), "transit_flow"), 108)], 10))
 
 static func _blockade(b: Dictionary) -> Control:
 	var c := Kit.col(8)
@@ -210,7 +210,7 @@ static func world(p: PanelBase) -> void:
 	if not t.claims.is_empty():
 		p.section(Kit.t("land.claims"))
 	for x in t.claims:
-		p.add(Kit.row([Kit.fixed(ForeignPage._who(int(x.country)), 170), Sign.of("onward", 13, Look.TEXT_DIM), _place(x.region), Kit.wide(Cards.attach(Kit.para(str(x.text), 14, Look.TEXT_DIM), "land_claim")), Cards.attach(Kit.fixed(ScaleBar.of([[float(x.weight), Look.fill(Look.RED)]], 1.0, [], 12.0), 90), "land_claim")], 10))
+		p.add(Kit.row([Poster.hold(ForeignPage._who(int(x.country)), 170), Sign.of("onward", 13, Look.TEXT_DIM), _place(x.region), Kit.wide(Cards.attach(Kit.para(str(x.text), 14, Look.TEXT_DIM), "land_claim")), Cards.attach(Poster.hold(ScaleBar.of([[float(x.weight), Look.fill(Look.RED)]], 1.0, [], 12.0), 90), "land_claim")], 10))
 	if not t.states.is_empty() or not t.exiles.is_empty():
 		p.section(Kit.t("land.states"))
 	for x in t.states:
@@ -224,11 +224,11 @@ static func world(p: PanelBase) -> void:
 
 static func _seen(count: int, topic: String) -> Control:
 	var all: int = Game.defs.countries.size()
-	return Cards.attach(Kit.row([Kit.fixed(ScaleBar.of([[float(count), Look.TEXT]], float(all), [], 12.0), 200), Kit.para(I18n.count("shell.land.seen", count, {"n": count, "all": all}), 14)], 12), topic)
+	return Cards.attach(Kit.row([Poster.hold(ScaleBar.of([[float(count), Look.TEXT]], float(all), [], 12.0), 200), Kit.para(I18n.count("shell.land.seen", count, {"n": count, "all": all}), 14)], 12), topic)
 
 static func _state(c: int, count: int, words: String, alive: bool) -> Control:
 	var box := Kit.col(4)
-	box.add_child(Kit.row([Kit.fixed(ForeignPage._who(c, 16), 220), Kit.wide(Cards.attach(Kit.para(words, 14, Look.TEXT_DIM), "land_state"))], 10))
+	box.add_child(Kit.row([Poster.hold(ForeignPage._who(c, 16), 220), Kit.wide(Cards.attach(Kit.para(words, 14, Look.TEXT_DIM), "land_state"))], 10))
 	if alive:
 		box.add_child(_seen(count, "land_state"))
 	return box

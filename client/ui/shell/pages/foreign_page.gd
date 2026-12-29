@@ -13,6 +13,15 @@ static func _who(c: int, size := 15) -> Control:
 		link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return one
 
+static func whole(c: int, size := 15) -> Control:
+	var one := _who(c, size)
+	var link := one.get_child(one.get_child_count() - 1)
+	if link is Button:
+		link.clip_text = false
+		link.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return one
+
 static func names(list: Array, size := 14) -> Control:
 	var f := Kit.flow([], 14)
 	for c in list:
