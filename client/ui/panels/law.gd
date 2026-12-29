@@ -173,6 +173,9 @@ func _interpret(text: String, out: VBoxContainer) -> void:
 	_show_draft(out)
 
 func _show_draft(out: VBoxContainer) -> void:
+	if Look.look == "d":
+		DraftPage.read(self, out)
+		return
 	if _draft.get("note", "") != "":
 		out.add_child(Kit.dim(_draft.note))
 	if _draft.get("explanation", "") != "":
