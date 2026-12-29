@@ -14,6 +14,22 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
     let first = e.world.date;
     let mut debts = watch.map(|c| vec![e.world.country(c).econ.x.owing.debt]);
     let mut deficits = watch.map(|_| vec![]);
+    let items = |e: &Engine, c: CountryId| -> Vec<Value> {
+        let v = e.query(Viewer { country: Some(c), omniscient: false }, "economy.budget", &json!({})).unwrap();
+        ["revenue", "spending"].iter().flat_map(|k| v[k].as_array().unwrap().clone()).collect()
+    };
+    let whole = |list: &[Value]| {
+        let split: Vec<&Value> = list.iter().filter(|i| i["parts"].is_array()).collect();
+        for i in &split {
+            let sum: f64 = i["parts"].as_array().unwrap().iter().map(|p| num(p, "year")).sum();
+            assert!((sum - num(i, "year")).abs() < 2e-5 * num(i, "year"), "{i}");
+            if i["id"] != "social" { assert!(!i["parts"].as_array().unwrap().iter().any(|p| p["id"] == "other"), "{i}"); }
+        }
+        for k in ["income_tax", "social_contributions", "unemployment", "children"] { assert!(split.iter().any(|i| i["id"] == k), "{k} has no parts"); }
+        assert!(!split.iter().any(|i| i["id"] == "pensions" || i["id"] == "health"));
+    };
+    let opening = watch.map(|c| items(&e, c));
+    for l in &opening { whole(l); assert!(l.iter().all(|i| i["year_ago"].is_null())); }
     for c in watch { assert_eq!(num(&look(&e, c), "months"), 0.0); }
     for month in 1..=14usize {
         e.step_month(&[]);
@@ -27,13 +43,21 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
             assert_eq!(num(&v, "since"), f64::from(first.0) + (month - months) as f64);
             assert!((end(&v) - e.world.country(*c).econ.m.debt).abs() < 1e-9 * scale, "{v}");
             assert!((num(&v, "start") - debts[i][month - months]).abs() < 1e-9 * scale);
+            let list = items(&e, *c);
+            whole(&list);
+            assert_eq!(list.iter().all(|i| i["year_ago"].is_null()), month < 12);
+            if month == 12 { for i in &opening[i] { if let Some(now) = list.iter().find(|n| n["id"] == i["id"]) { assert!((num(now, "year_ago") - num(i, "year")).abs() < 1e-9 * scale, "{now}"); } } }
             assert!((num(&v, "deficit") - deficits[i][month - months..].iter().sum::<f64>()).abs() < 1e-9 * scale);
         }
     }
     let c = watch[0];
+    let old = items(&e, c);
     let before = look(&e, c);
     ni_economy::money::rescale(&mut e.world, c, 1000.0);
     let after = look(&e, c);
+    let new = items(&e, c);
+    whole(&new);
+    for i in &new { let o = old.iter().find(|o| o["id"] == i["id"]).unwrap(); assert!((num(i, "year_ago") * 1000.0 - num(o, "year_ago")).abs() < 1e-9 * debts[0][0]); }
     for k in ["start", "deficit", "currency"] { assert!((num(&after, k) * 1000.0 - num(&before, k)).abs() < 1e-9 * debts[0][0], "{k}"); }
     assert!((end(&after) - e.world.country(c).econ.m.debt).abs() < 1e-9 * debts[0][0]);
 }

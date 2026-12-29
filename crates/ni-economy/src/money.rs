@@ -747,8 +747,9 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.own.year);
     cut(&mut x.own.value);
     for v in x.ind_pnl.iter_mut().chain(x.ind_avg.iter_mut()) { shrink(v, k); }
-    for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { i.month /= k; i.year /= k; }
+    for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { for v in i.cells() { *v /= k; } }
     for v in x.month_budget.iter_mut().chain(x.gov_keys.iter_mut()) { v.1 /= k; }
+    for p in &mut x.month_parts { cut(&mut p.1); }
     for r in regions.iter_mut() {
         let e = &mut r.econ;
         cut(&mut e.price);
