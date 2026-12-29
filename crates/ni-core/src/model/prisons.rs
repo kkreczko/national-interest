@@ -132,7 +132,7 @@ impl PrisonRules {
         (-(self.fear_crime * more + self.fear_violent * freed[0] / x.held[0].max(1e-9)).min(self.fear_most), if x.held[POLITICAL] > self.glad_from { self.glad * freed[POLITICAL] / x.held[POLITICAL] } else { 0.0 })
     }
     pub fn jump(&self, x: &Prisons, who: &str, share: f64, months: i32) -> f64 {
-        let stays = |x: &Prisons, k: usize| x.wait[k] + x.held[k] - if k == POLITICAL { 0.0 } else { x.leaving(self, k).iter().sum::<f64>() };
+        let stays = |x: &Prisons, k: usize| x.wait[k] + x.held[k] - if k == POLITICAL { 0.0 } else { x.leaving(self, k, 0.0).iter().sum::<f64>() };
         let mut after = x.clone();
         after.free(self, who, share, months, Date(0));
         let less: f64 = (0..5).map(|k| (stays(x, k) - stays(&after, k) - if k == POLITICAL { 0.0 } else { (after.out[k] - x.out[k]) * x.returning(self, k) }) * self.harm[k]).sum();
@@ -210,9 +210,10 @@ impl Prisons {
         for (x, y) in self.out.iter_mut().zip(&o.out) { mix(x, *y); }
         for (key, x) in &mut self.start { if let Some(y) = o.start.get(key) { mix(x, *y); } }
     }
-    pub fn leaving(&self, r: &PrisonRules, k: usize) -> [f64; 2] {
+    pub fn passed(stock: f64, into: f64, stay: f64) -> f64 { if stay >= 1.0 { stock / stay } else { stock + into * (1.0 - stay.max(0.0)) } }
+    pub fn leaving(&self, r: &PrisonRules, k: usize, into: f64) -> [f64; 2] {
         let brief = (self.held[k] - self.long[k]).max(0.0);
-        [brief / (r.brief_times() * self.term[k]).max(1.0), self.long[k] / (r.long_times * self.term[k]).max(1.0)]
+        [Prisons::passed(brief, into * (1.0 - r.long_entries()), r.brief_times() * self.term[k]), Prisons::passed(self.long[k], into * r.long_entries(), r.long_times * self.term[k])]
     }
     pub fn touched(&self, r: &PrisonRules, who: &str, share: f64, months: i32) -> ([f64; 5], [f64; 5]) {
         let share = share.clamp(0.0, 1.0);
