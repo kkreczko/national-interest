@@ -1,8 +1,8 @@
 mod actions;
 pub mod barter;
 pub mod borders;
-mod brain;
-mod calls;
+pub mod brain;
+pub mod calls;
 mod card;
 pub mod menace;
 pub mod demands;

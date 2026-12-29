@@ -217,7 +217,7 @@ pub fn settle(e: &mut Engine, q: &Question, got: &Result<Reply, LlmError>) -> De
             d.provider = r.provider.clone();
             d.line = short(r.json["strategy"].as_str().unwrap_or_default(), rules.words);
             d.chosen = picked.into_iter().map(|(o, why)| {
-                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, &q.seat, o, &why), MindKind::Firm => firm::check(e, &q.seat, o), MindKind::Club => club::check(e, &q.seat, o), MindKind::Person => person::check(e, &q.seat, o) }.err();
+                let refused = match q.seat.kind { MindKind::State => state::carry(e, q.seat.country, o, &why), MindKind::Cabinet => cabinet::carry(e, &q.seat, o, &why), MindKind::Bank => bank::carry(e, &q.seat, o, &why), MindKind::Firm => firm::check(e, &q.seat, o), MindKind::Club => club::check(e, &q.seat, o), MindKind::Person => person::carry(e, &q.seat, o, &why) }.err();
                 choice(o, why, refused)
             }).collect();
         }

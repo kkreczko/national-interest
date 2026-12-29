@@ -4,6 +4,7 @@ use ni_core::prelude::*;
 pub const DEMANDS: [&str; 10] = ["yield_dispute", "end_atom", "lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "return_object"];
 pub const MEANS: [&str; 5] = ["sanctions", "end_aid", "war", "nuclear", "break_relations"];
 pub const SCOPES: [&str; 4] = ["technology", "energy", "finance", "everything"];
+const OPEN: i32 = 3;
 const TECH: [&str; 14] = ["semiconductors", "advanced_chips", "chip_equipment", "computers", "telecom_equipment", "instruments", "robots", "machinery", "aircraft", "electrical_equipment", "small_arms", "military_vehicles", "advanced_weapons", "drones"];
 const ENERGY: [&str; 4] = ["crude_oil", "natural_gas", "coal", "motor_fuels"];
 pub const BLOCS: [&str; 7] = ["EU", "NATO", "EFTA", "BRICS", "SCO", "CSTO", "EAEU"];
@@ -16,6 +17,11 @@ pub const KINDS: [TreatyKind; 9] = [TreatyKind::Alliance, TreatyKind::DefensePac
 pub fn parse_kind(s: &str) -> Option<TreatyKind> { KINDS.into_iter().find(|k| kind_id(*k) == s) }
 
 pub fn answers_himself(w: &World, c: CountryId) -> bool { w.country(c).played() }
+pub fn asked(w: &World, c: CountryId) -> bool {
+    let (s, x) = (&w.settings.minds, w.country(c));
+    if !s.asks(MindKind::Person) || x.played() || !x.alive() || !x.full() || crate::orgs::leader(w, c).is_none() { return false; }
+    match s.reach { Reach::None => false, Reach::Named => s.states.contains(&x.iso3), Reach::Powers | Reach::All => true, Reach::Neighbours => neighbors(w)[c.i()].iter().any(|n| w.country(*n).played()) }
+}
 pub fn foreseen(w: &World, cmd: &Command, by: CountryId) -> bool { matches!(cmd.source, Source::Algorithm | Source::Llm) || !answers_himself(w, by) }
 pub fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
 pub fn yields(gain: f64, known: f64) -> f64 { 0.5 + (chance(1.2 * gain) - 0.5) * (0.4 + 0.6 * known) }
@@ -240,11 +246,44 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::agree(w, ctx, o),
     }
 }
+pub fn waiting(w: &World, from: CountryId, to: CountryId, what: &OfferKind) -> bool {
+    w.diplomacy.offers.iter().any(|o| o.from == from && o.to == to && match (&o.what, what) { (OfferKind::Treaty { treaty: a, .. }, OfferKind::Treaty { treaty: b, .. }) => a == b, (OfferKind::Contract { good: a, sell: x, .. }, OfferKind::Contract { good: b, sell: y, .. }) => a == b && x == y, (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b) })
+}
+pub fn made(o: &Offer) -> Date { o.until.plus(-OPEN) }
+fn by_rule(w: &mut World, ctx: &Ctx) {
+    let today = w.date;
+    let due: Vec<u32> = w.diplomacy.offers.iter().filter(|o| !answers_himself(w, o.to) && (made(o) < today || !asked(w, o.to))).map(|o| o.id).collect();
+    for id in due {
+        let Some(k) = w.diplomacy.offers.iter().position(|o| o.id == id) else { continue };
+        let o = w.diplomacy.offers.remove(k);
+        if crate::brain::appeal(w, ctx, o.to, &o) > 0.0 { accept(w, ctx, &o); continue; }
+        let why = grounds(w, ctx, o.to, &o).into_iter().filter(|x| x.1 < 0.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|x| format!("#{}", x.0));
+        match o.what { OfferKind::CallToArms { .. } => refuse(w, &o), OfferKind::Truce => { let r = crate::reprisal::rules(ctx.data); shift(w, o.from, o.to, -r.rebuff, r.lasting); } _ => shift(w, o.from, o.to, -1.0, 0.2) }
+        turned_down(w, &o, why, None);
+    }
+}
+pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
+    match &o.what {
+        OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty),
+        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)),
+        OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from),
+        OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::grounds(w, ctx, me, o),
+        _ => vec![],
+    }
+}
+pub fn turned_down(w: &mut World, o: &Offer, why: Option<String>, cause: Option<CauseId>) {
+    let mut x = Event::new("offer_refused", 52.0).country(o.from).country(o.to).args(args! {"from" => cref(o.from), "to" => cref(o.to), "what" => named(&o.what), "why" => why.unwrap_or_else(|| "#offer.no_reason".into())}).secret(vec![o.from, o.to]);
+    if let Some(c) = cause { x = x.cause(c); }
+    w.emit(x);
+}
+pub fn named(what: &OfferKind) -> String {
+    match what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.trade".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into(), OfferKind::Truce => "#offer.truce".into() }
+}
 pub fn offer(w: &mut World, from: CountryId, to: CountryId, what: OfferKind) {
     let id = w.diplomacy.next_id;
     w.diplomacy.next_id += 1;
-    let until = w.date.plus(3);
-    let what_key = match &what { OfferKind::Treaty { treaty, .. } => format!("#treaty.{}", kind_id(*treaty)), OfferKind::Contract { .. } => "#offer.contract".into(), OfferKind::Peace { terms, .. } => format!("#peace.{terms}"), OfferKind::CallToArms { .. } => "#offer.call_to_arms".into(), OfferKind::Land { .. } => "#offer.land".into(), OfferKind::Union { .. } => "#offer.union".into(), OfferKind::Truce => "#offer.truce".into() };
+    let until = w.date.plus(OPEN);
+    let what_key = named(&what);
     w.diplomacy.offers.push(Offer { id, from, to, what, until });
     w.emit(Event::new("offer", 62.0).country(to).country(from).args(args! {"from" => cref(from), "to" => cref(to), "what" => what_key, "offer" => id}).secret(vec![from, to]));
 }
@@ -287,6 +326,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let late: Vec<Offer> = w.diplomacy.offers.iter().filter(|o| o.until <= today).cloned().collect();
     w.diplomacy.offers.retain(|o| o.until > today);
     for o in late { refuse(w, &o); }
+    by_rule(w, ctx);
     threats(w, ctx, &field);
     accessions(w, ctx);
     unmasked(w);

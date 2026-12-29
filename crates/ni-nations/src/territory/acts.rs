@@ -99,6 +99,16 @@ pub fn value(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
         _ => 0.0,
     }
 }
+pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
+    match &o.what {
+        OfferKind::Land { regions, price, swap, ask } => {
+            let hand = |r: &RegionId, out: bool, price: f64| if out { give(w, ctx, me, *r, o.from, price) } else { take(w, ctx, me, *r, price) };
+            regions.iter().flat_map(|r| hand(r, *ask, *price)).chain(swap.iter().flat_map(|r| hand(r, !*ask, 0.0))).collect()
+        }
+        OfferKind::Union { into } => marry(w, me, o.from, *into),
+        _ => vec![],
+    }
+}
 pub fn agree(w: &mut World, ctx: &Ctx, o: &Offer) {
     let _ = ctx;
     match &o.what {

@@ -1,7 +1,7 @@
 use crate::{brain::appeal, diplomacy::*, orgs::leader, power::*};
 use ni_core::prelude::*;
 
-fn what(w: &World, ctx: &Ctx, o: &Offer) -> (&'static str, Args) {
+pub fn what(w: &World, ctx: &Ctx, o: &Offer) -> (&'static str, Args) {
     let mut a = args! {"from" => cref(o.from), "country" => cref(o.to)};
     let list = |v: &[RegionId]| v.first().map_or(json!(""), |r| json!(EntityRef::Region(*r)));
     let key = match &o.what {
@@ -36,9 +36,6 @@ fn ally(w: &World, war: u32, me: CountryId) -> Option<CountryId> {
     let x = w.wars.get(war as usize)?;
     [&x.attackers, &x.defenders].into_iter().find(|s| s.contains(&me)).map(|s| s[0]).filter(|l| *l != me)
 }
-fn reasons(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
-    match &o.what { OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty), OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)), OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from), _ => vec![] }
-}
 
 pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
     let d = &w.diplomacy;
@@ -54,7 +51,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
             .reply(ni_core::calls::accept(true, "reply.accept", "nations.reply", "offer", o.id).worth(&[("security", v)]))
             .reply(ni_core::calls::accept(false, "reply.refuse", "nations.reply", "offer", o.id).worth(&[("prestige", if arms { -0.35 } else { -0.02 })]))
             .lapses(if arms { "lapse.arms" } else { "lapse.offer" });
-        let mut r = reasons(w, ctx, me, o);
+        let mut r = if matches!(o.what, OfferKind::Land { .. } | OfferKind::Union { .. }) { vec![] } else { grounds(w, ctx, me, o) };
         r.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
         for (k, x) in r.into_iter().filter(|x| x.1.abs() > 0.05).take(3) { c = c.because(if x > 0.0 { "call.why.speaks_for" } else { "call.why.speaks_against" }, args! {"what" => format!("#{k}")}); }
         c.grave = match o.what { OfferKind::Contract { .. } => false, OfferKind::Treaty { treaty, .. } => matches!(treaty, TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::CustomsUnion | TreatyKind::BasingRights), _ => true };

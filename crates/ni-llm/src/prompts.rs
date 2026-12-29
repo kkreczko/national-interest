@@ -277,6 +277,20 @@ Rules:\n\
 - {WORDS} strategy: one sentence in {l} on your intention for the coming month. reason: one sentence in {l} for each order, as in an order of the day.", l = english(lang)), format!("You are {}, chief of the armed forces of {}.", tame(name), tame(country)), briefing, options, answer)
 }
 
+pub fn answer(lang: &str, name: &str, country: &str, briefing: &Value, options: &Value, max: u32) -> Request {
+    decision(format!("You lead the government of a state in a realistic political strategy game; who you are, stands above the report. Another state has made you a proposal, and you answer it.\n\n\
+Rules:\n\
+- Choose exactly one move from the list by number: accept or decline. You cannot change the terms.\n\
+- score_of_the_rules sums what usually moves a government in your place; above zero the rules accept. what_moves_the_score names its parts. usual marks what the rules would do. It is advice, not an order.\n\
+- Weigh what the proposal binds you to, what you gain, how far you trust the other side, what your own public and your allies would say, and what a refusal would cost. States are bound for years by what one of them signs in a day.\n\
+- Your words reach the other government.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on how you see that state. reason: one sentence in {l}, as you would put it to their government.", l = english(lang)), format!("You are {}, leader of {}.", tame(name), tame(country)), briefing, options, max)
+}
+
 pub fn person(lang: &str, name: &str, country: &str, months: i32, briefing: &Value, options: &Value, answer: u32) -> Request {
     decision(format!("You are a person in high office in a realistic political strategy game; who you are, stands above the report. Something in the course of the government moves you to act, or to keep quiet.\n\n\
 Rules:\n\

@@ -140,7 +140,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         add("diplomatic_ties", json!({"country": iso(u.by), "step": "expel"}), "expel_meddler", Some(u.by), &[("security", 0.35 * u.weight + 0.1), ("prestige", 0.25 * u.weight)]);
         if u.weight > 0.55 && embargoed(w, me, u.by) == 0 && d.score(me, u.by) < 10.0 { add("sanction", json!({"country": iso(u.by), "scope": "technology"}), "sanction_meddler", Some(u.by), &[("security", 0.4 * u.weight), ("growth", -2.0 * trade_share(w, me, u.by))]); }
     }
-    for o in d.offers.iter().filter(|o| o.to == me) {
+    for o in d.offers.iter().filter(|o| o.to == me && answers_himself(w, me)) {
         let v = appeal(w, ctx, me, o);
         add("reply", json!({"offer": o.id, "accept": v > 0.0}), if v > 0.0 { "accept_offer" } else { "decline_offer" }, Some(o.from), &[("security", 0.3 + v.abs().min(0.5))]);
     }
