@@ -120,6 +120,7 @@
  "warn.people.judge_may_talk": "An honest judge may go public about government pressure.",
  "warn.politics.court_packed": "This is an open attack on the court's independence.",
  "warn.politics.court_risk": "This law may be challenged and struck down.",
+ "warn.politics.court_decree": "This matter belongs to a law. A decree on it may be challenged and struck down.",
  "warn.politics.defy_court": "Defying the ruling undermines the rule of law.",
  "warn.politics.nominee_blocked": "This nominee will not get consent.",
  "warn.politics.nominee_pliant": "This person bends to pressure easily, including other people's.",
