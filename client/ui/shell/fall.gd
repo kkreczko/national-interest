@@ -62,6 +62,8 @@ func _draw() -> void:
 		if i < steps.size() - 1:
 			draw_rect(Rect2(left + wide, roundf(b), room - wide, 1), Look.RULE)
 		var value: String = say.call(x.value) if whole else ("+" if float(x.value) > 0.0 else "") + str(say.call(x.value))
-		draw_string(Look.condensed_bold, Vector2(i * room, minf(a, b) - 5.0), value, HORIZONTAL_ALIGNMENT_CENTER, room, 14, Look.TEXT)
+		Drawn.put(self, Look.condensed_bold, Vector2(i * room, minf(a, b) - 5.0), value, HORIZONTAL_ALIGNMENT_CENTER, room, 14, Look.TEXT)
 		draw_multiline_string(Look.ui, Vector2(i * room + 3.0, size.y - foot + 15.0), str(x.name), HORIZONTAL_ALIGNMENT_CENTER, room - 6.0, 12, -1, Look.TEXT_DIM)
+		for word: String in str(x.name).split(" "):
+			Drawn.note(self, word, Look.ui.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, room - 6.0)
 	draw_rect(Rect2(0, roundf(_y(0.0)), size.x, 2), Look.TEXT)

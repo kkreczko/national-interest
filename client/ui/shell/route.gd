@@ -32,6 +32,6 @@ func _draw() -> void:
 		Sign.put(self, str(s.sign), c - Vector2(Sign.wide(str(s.sign), tall), tall) * 0.5, tall, Look.SHEET if s.state == "done" else Look.OVER if s.state == "failed" else ink)
 		var y := SIDE + 16.0
 		var bright: bool = s.state in ["now", "failed"]
-		draw_string(Look.ui_bold if bright else Look.ui, Vector2(c.x - room * 0.5 + 2.0, y), str(s.name), HORIZONTAL_ALIGNMENT_CENTER, room - 4.0, 13, Look.TEXT if s.state != "ahead" else Look.TEXT_DIM)
+		Drawn.put(self, Look.ui_bold if bright else Look.ui, Vector2(c.x - room * 0.5 + 2.0, y), str(s.name), HORIZONTAL_ALIGNMENT_CENTER, room - 4.0, 13, Look.TEXT if s.state != "ahead" else Look.TEXT_DIM)
 		if str(s.get("note", "")) != "":
-			draw_string(Look.ui, Vector2(c.x - room * 0.5 + 2.0, y + 17.0), str(s.note), HORIZONTAL_ALIGNMENT_CENTER, room - 4.0, 13, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(c.x - room * 0.5 + 2.0, y + 17.0), str(s.note), HORIZONTAL_ALIGNMENT_CENTER, room - 4.0, 13, Look.TEXT_DIM)

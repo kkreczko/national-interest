@@ -93,7 +93,7 @@ func _draw() -> void:
 			var y := roundf(_y(v))
 			if absf(v) > step * 0.01:
 				draw_rect(Rect2(_left, y, size.x - _right - _left, 1), Look.NIGHT_RULE)
-			draw_string(Look.ui, Vector2(0, y + 4.5), say.call(v), HORIZONTAL_ALIGNMENT_RIGHT, _left - 8.0, 12, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(0, y + 4.5), say.call(v), HORIZONTAL_ALIGNMENT_RIGHT, _left - 8.0, 12, Look.TEXT_DIM)
 			v += step
 		for i in long:
 			var date := start + i
@@ -142,7 +142,7 @@ func _names() -> void:
 		var x := size.x - _right
 		if absf(at - e[0]) > 1.0:
 			draw_line(Vector2(x + 1.0, e[0]), Vector2(x + 9.0, at), Look.RULE, 1.0, true)
-		draw_string(Look.ui_bold if e[3] else Look.ui, Vector2(x + 11.0, at + 4.5), e[1], HORIZONTAL_ALIGNMENT_LEFT, _right - 11.0, 13, e[2])
+		Drawn.put(self, Look.ui_bold if e[3] else Look.ui, Vector2(x + 11.0, at + 4.5), e[1], HORIZONTAL_ALIGNMENT_LEFT, _right - 11.0, 13, e[2])
 
 func _tell(long: int) -> void:
 	var x := roundf(_x(_at))

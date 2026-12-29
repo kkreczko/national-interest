@@ -23,7 +23,7 @@ class Cell extends Button:
 		var tall := minf(54.0, size.y - 46.0)
 		var top := (size.y - tall - 24.0) * 0.5
 		Sign.put(self, mark, Vector2((size.x - Sign.wide(mark, tall)) * 0.5, top), tall, Look.OVER if on else ink)
-		draw_string(Look.ui_medium, Vector2(0, top + tall + 20.0), Kit.t("shell.domain." + id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Look.OVER if on else Look.TEXT)
+		Drawn.put(self, Look.ui_medium, Vector2(0, top + tall + 20.0), Kit.t("shell.domain." + id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Look.OVER if on else Look.TEXT)
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 0)

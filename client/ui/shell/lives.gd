@@ -30,12 +30,12 @@ func _draw() -> void:
 		var x := roundf(at.call(d))
 		draw_rect(Rect2(x, 0, 1, size.y - FOOT), Look.NIGHT_RULE)
 		if d % 20 == 0:
-			draw_string(Look.ui, Vector2(x - 24.0, size.y - 4.0), str(d), HORIZONTAL_ALIGNMENT_CENTER, 48, 13, Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(x - 24.0, size.y - 4.0), str(d), HORIZONTAL_ALIGNMENT_CENTER, 48, 13, Look.TEXT_DIM)
 	for i in cohorts.size():
 		var c: Dictionary = cohorts[i]
 		var y := i * ROW
 		var mid := y + ROW * 0.5
-		draw_string(Look.ui_bold, Vector2(0, mid + 5.0), "%d–%d" % [int(c.born), int(c.until)], HORIZONTAL_ALIGNMENT_LEFT, LABEL, 15, Look.TEXT)
+		Drawn.put(self, Look.ui_bold, Vector2(0, mid + 5.0), "%d–%d" % [int(c.born), int(c.until)], HORIZONTAL_ALIGNMENT_LEFT, LABEL, 15, Look.TEXT)
 		var from: float = at.call(float(c.born))
 		var grown: float = at.call(float(c.until))
 		draw_rect(Rect2(from, mid - 5.0, grown - from, 10), Look.RULE)
