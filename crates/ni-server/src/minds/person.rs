@@ -1,16 +1,16 @@
 use super::{Seat, past, state::leader, tidy};
 use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
-use ni_nations::{brain, calls, diplomacy::{grounds, kind_id, named}};
+use ni_nations::{brain, calls, diplomacy::{demand_cost, grantable, grounds, kind_id, named, trusted, would_comply}};
 use ni_military::staff::{self, Theatre};
 use ni_people::{attitude::feeling, react};
 use ni_politics::pens;
 
-pub enum Post { Bill(u32), War(u32), Act(PersonId), Offer(u32) }
+pub enum Post { Bill(u32), War(u32), Act(PersonId), Offer(u32), Threat(u32) }
 pub fn of(field: &str) -> Option<Post> {
     let (what, id) = field.split_once('.')?;
     let id: u32 = id.parse().ok()?;
-    match what { "bill" => Some(Post::Bill(id)), "war" => Some(Post::War(id)), "act" => Some(Post::Act(PersonId(id))), "offer" => Some(Post::Offer(id)), _ => None }
+    match what { "bill" => Some(Post::Bill(id)), "war" => Some(Post::War(id)), "act" => Some(Post::Act(PersonId(id))), "offer" => Some(Post::Offer(id)), "threat" => Some(Post::Threat(id)), _ => None }
 }
 pub fn private(d: &Decision) -> bool { d.kind == MindKind::Person && d.field.starts_with("act.") }
 pub fn title(d: &Decision) -> String { format!("minds.person.{}", d.field.split_once('.').map_or("act", |x| x.0)) }
@@ -22,7 +22,10 @@ pub fn seats(e: &Engine, date: Date, covers: impl Fn(&Country) -> bool) -> Vec<(
     w.countries.iter().filter(|c| c.alive() && c.full() && covers(c)).flat_map(|c| {
         let mut v: Vec<String> = pens::choosing(w, &ctx, c.id, date).into_iter().map(|b| format!("bill.{b}")).collect();
         if date == w.date {
-            if !c.played() { v.extend(w.diplomacy.offers.iter().filter(|o| o.to == c.id).map(|o| format!("offer.{}", o.id))); }
+            if !c.played() {
+                v.extend(w.diplomacy.offers.iter().filter(|o| o.to == c.id).map(|o| format!("offer.{}", o.id)));
+                v.extend(w.diplomacy.threats.iter().filter(|t| t.to == c.id && !t.resolved && !t.defied && grantable(w, t)).map(|t| format!("threat.{}", t.id)));
+            }
             v.extend(staff::commanded(w, c.id).into_iter().map(|i| format!("war.{i}")));
             v.extend(react::faces(w, c.id).into_iter().filter(|p| w.minds.stand(*p, w.date).is_none() && react::urges(w, &e.data, *p).0.iter().any(|a| a.0 != "support")).take(rules.actors).map(|p| format!("act.{}", p.0)));
         }
@@ -80,6 +83,26 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             if full { proposal(e, &mut out, o, score); }
             Some(out)
         }
+        Post::Threat(id) => {
+            let t = w.diplomacy.threats.iter().find(|t| t.id == id && t.to == seat.country && !t.resolved && !t.defied)?;
+            let field = ni_nations::menace::Field::new(w, d);
+            let score = would_comply(w, d, &field, t);
+            let a = args! {"from" => EntityRef::Country(t.from), "demand" => format!("#demand.{}", t.demand)};
+            let mut out = Case::new(leader(w, seat.country)?);
+            if !grantable(w, t) { return None; }
+            for yes in [true, false] { out.add(ANSWER, json!({"threat": id, "accept": yes}), if yes { "minds.person.yield" } else { "minds.person.defy" }, a.clone(), yes == (score > 0.0), Value::Null); }
+            if full {
+                let sure = trusted(w, d, &field, t);
+                let mut x = json!({"from": w.name(d, EntityRef::Country(t.from), lang), "demand": d.text(lang, &format!("demand.{}", t.demand)), "what_they_threaten_with": d.text(lang, &format!("means.{}", t.action)), "months_left": t.deadline.months_since(w.date), "chance_they_act_0_to_1": round(sure), "harm_if_they_act": round(ni_nations::harm(w, &field.near, t.from, t.to, &t.action)), "price_of_giving_way": round(demand_cost(w, d, t.from, t.to, &t.demand, &t.params)), "what_they_stand_to_gain": t.why.iter().take(3).map(|k| d.text(lang, &k.0).to_string()).collect::<Vec<_>>()});
+                if let Some(r) = t.params["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()) { x["region"] = json!(w.name(d, r, lang)); }
+                if let Some(k) = t.params["third"].as_str().and_then(|k| d.find_country(k)) { x["third_state"] = json!(w.name(d, EntityRef::Country(k), lang)); }
+                if let Some(s) = t.params["object"].as_str() { x["object"] = json!(s); }
+                out.report["ultimatum"] = x;
+                out.report["your_relations_with_them"] = bond(e, t.to, t.from);
+                out.report["score_of_the_rules"] = json!(round(score));
+            }
+            Some(out)
+        }
         Post::Act(p) => {
             if w.people.get(p.i()).is_none_or(|x| x.country != seat.country) { return None; }
             let (can, usual) = react::urges(w, d, p);
@@ -107,20 +130,25 @@ fn front(e: &Engine, out: &mut Case, t: &Theatre) {
     })).collect::<Vec<_>>());
 }
 
-fn proposal(e: &Engine, out: &mut Case, o: &Offer, score: f64) {
+fn bond(e: &Engine, me: CountryId, them: CountryId) -> Value {
     let (w, d, lang) = (&e.world, &e.data, e.world.settings.lang.as_str());
-    let (me, them) = (o.to, o.from);
-    let (key, a) = calls::what(w, &e.ctx(), o);
     let name = |c: CountryId| w.name(d, EntityRef::Country(c), lang);
     let near = ni_nations::power::neighbors(w)[me.i()].contains(&them);
-    out.report["proposal"] = json!({"from": name(them), "what": w.render(d, lang, &format!("call.offer.{key}"), &a), "weekly_amount": if let OfferKind::Contract { weekly, .. } = o.what { Some(weekly.round()) } else { None }, "answer_due_in_months": o.until.months_since(w.date)});
-    out.report["your_relations_with_them"] = json!({
+    json!({
         "relations": w.diplomacy.score(me, them).round(), "trust_0_to_1": round(w.diplomacy.trust(me, them)), "danger_you_see_in_them": round(w.diplomacy.threat(me, them)),
         "their_military_strength_against_yours": round(ni_nations::known_strength(w, me, them) / ni_nations::strength(w.country(me)).max(1e-6)), "share_of_your_trade": round(ni_nations::trade_share(w, me, them)),
         "neighbours": near, "at_war_with_each_other": ni_nations::at_war(w, me, them),
         "treaties_in_force": w.diplomacy.treaties.iter().filter(|t| t.members.contains(&me) && t.members.contains(&them)).map(|t| t.name.clone().unwrap_or_else(|| d.text(lang, &format!("treaty.{}", kind_id(t.kind))).to_string())).collect::<Vec<_>>(),
         "wars_they_fight": w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| if x.attackers.contains(&them) { Some(&x.defenders) } else if x.defenders.contains(&them) { Some(&x.attackers) } else { None }).flatten().map(|c| name(*c)).collect::<Vec<_>>(),
-    });
+    })
+}
+fn proposal(e: &Engine, out: &mut Case, o: &Offer, score: f64) {
+    let (w, d, lang) = (&e.world, &e.data, e.world.settings.lang.as_str());
+    let (me, them) = (o.to, o.from);
+    let (key, a) = calls::what(w, &e.ctx(), o);
+    let name = |c: CountryId| w.name(d, EntityRef::Country(c), lang);
+    out.report["proposal"] = json!({"from": name(them), "what": w.render(d, lang, &format!("call.offer.{key}"), &a), "weekly_amount": if let OfferKind::Contract { weekly, .. } = o.what { Some(weekly.round()) } else { None }, "answer_due_in_months": o.until.months_since(w.date)});
+    out.report["your_relations_with_them"] = bond(e, me, them);
     out.report["score_of_the_rules"] = json!(round(score));
     let mut why = grounds(w, &e.ctx(), me, o);
     why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
@@ -167,6 +195,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let (report, list) = (tidy(report), json!(list));
     let q = match of(&seat.field)? {
         Post::Bill(_) => prompts::president(lang, &who, &state, &report, &list, limit),
+        Post::Threat(_) => prompts::ultimatum(lang, &who, &state, &report, &list, limit),
         Post::Offer(_) => prompts::answer(lang, &who, &state, &report, &list, limit),
         Post::War(_) => prompts::general(lang, &who, &state, &report, &list, rules.person.orders, limit),
         Post::Act(_) => prompts::person(lang, &who, &state, rules.person.stand, &report, &list, limit),
@@ -177,13 +206,13 @@ pub fn rules(e: &Engine, seat: &Seat) -> Vec<Candidate> { case(e, seat, false).m
 pub fn check(e: &Engine, seat: &Seat, o: &Candidate) -> Result<(), String> { if case(e, seat, false).is_some_and(|x| x.options.iter().any(|y| y.action == o.action && y.params == o.params)) { Ok(()) } else { Err("this move is no longer possible".into()) } }
 pub fn carry(e: &mut Engine, seat: &Seat, o: &Candidate, why: &str) -> Result<(), String> {
     check(e, seat, o)?;
-    if matches!(of(&seat.field), Some(Post::Offer(_))) { super::state::carry(e, seat.country, o, why) } else { Ok(()) }
+    if matches!(of(&seat.field), Some(Post::Offer(_) | Post::Threat(_))) { super::state::carry(e, seat.country, o, why) } else { Ok(()) }
 }
 pub fn holder(e: &Engine, seat: &Seat) -> Option<PersonId> {
     let w = &e.world;
     match of(&seat.field)? {
         Post::Bill(_) => ni_politics::president(w, seat.country),
-        Post::Offer(_) => leader(w, seat.country),
+        Post::Offer(_) | Post::Threat(_) => leader(w, seat.country),
         Post::War(_) => w.country(seat.country).politics.holder(Office::ArmyChief).filter(|p| w.person(*p).active()),
         Post::Act(p) => w.people.get(p.i()).filter(|x| x.active()).map(|x| x.id),
     }

@@ -291,6 +291,20 @@ Rules:\n\
 - {WORDS} strategy: one sentence in {l} on how you see that state. reason: one sentence in {l}, as you would put it to their government.", l = english(lang)), format!("You are {}, leader of {}.", tame(name), tame(country)), briefing, options, max)
 }
 
+pub fn ultimatum(lang: &str, name: &str, country: &str, briefing: &Value, options: &Value, max: u32) -> Request {
+    decision(format!("You lead the government of a state in a realistic political strategy game; who you are, stands above the report. Another state has sent you an ultimatum, and you answer it.\n\n\
+Rules:\n\
+- Choose exactly one move from the list by number: give way or refuse. You cannot bargain over the demand.\n\
+- score_of_the_rules is the chance that they act times the harm it would do, less the price of giving way; above zero the rules give way. usual marks what the rules would do. It is advice, not an order.\n\
+- Weigh how far you believe the threat, what you would lose either way, who would stand by you, and what others learn from your answer: a state that gives way is asked again, and a state that refuses may have to bear what was promised.\n\
+- Your words are made public.\n\
+- {SCALE}\n\
+- You know only what is in the report.\n\
+- {ASIDE}\n\
+- {MATERIAL}\n\
+- {WORDS} strategy: one sentence in {l} on how you see the threat. reason: one sentence in {l}, as you would put it to their government.", l = english(lang)), format!("You are {}, leader of {}.", tame(name), tame(country)), briefing, options, max)
+}
+
 pub fn person(lang: &str, name: &str, country: &str, months: i32, briefing: &Value, options: &Value, answer: u32) -> Request {
     decision(format!("You are a person in high office in a realistic political strategy game; who you are, stands above the report. Something in the course of the government moves you to act, or to keep quiet.\n\n\
 Rules:\n\
