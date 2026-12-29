@@ -215,6 +215,7 @@ func _open(name: String, a: Dictionary) -> void:
 			var p: PanelBase = load("res://ui/panels/settings.gd").new()
 			p.args = a
 			p.tab = a.get("tab", "")
+			p.aside = Look.look == "d"
 			modal(p.title(), p, 980 if Look.look == "d" else 760, 800)
 		_:
 			if hud and name in PANELS:

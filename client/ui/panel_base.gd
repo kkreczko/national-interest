@@ -4,6 +4,7 @@ extends VBoxContainer
 var tab := ""
 var args := {}
 var bare := false
+var aside := false
 var body := VBoxContainer.new()
 var _serial := 0
 
@@ -25,7 +26,7 @@ func _ready() -> void:
 		tab = all[0]
 	if bare:
 		pass
-	elif all.size() > 1 and Look.look == "d":
+	elif aside and all.size() > 1:
 		_side_tabs(all)
 		return
 	elif all.size() > 1 and Look.plain:
@@ -109,7 +110,7 @@ func reload() -> void:
 	var old := body.get_children()
 	for c in old:
 		c.set_meta("old", true)
-	if not bare or not await Pages.fill(self, tab):
+	if not (bare or Look.look == "d") or not await Pages.fill(self, tab):
 		await fill(tab)
 	if now != _serial and is_inside_tree():
 		return
