@@ -64,8 +64,7 @@ var _sizes := {}
 var _fills := {}
 
 func _init() -> void:
-	var asked := OS.get_environment("NI_LOOK")
-	look = asked if Looks.TONES.has(asked) else ""
+	look = Looks.chosen()
 	plain = look != ""
 	form = Looks.FORMS[look]
 	land = Looks.MAPS.get(look, {})

@@ -222,5 +222,10 @@
   "shell.prepared.lead": "is how well the country is prepared for disasters on average.",
   "shell.prepared.kinds": "What protects us",
   "shell.prepared.weeks": "{n} wk",
-  "shell.prepared.weeks.about": "One leaf is a week that the stocks would last."
+  "shell.prepared.weeks.about": "One leaf is a week that the stocks would last.",
+  "screen.look": "Look",
+  "screen.look.classic": "classic",
+  "screen.look.night": "night print",
+  "screen.look.next": "The new look appears the next time the game starts.",
+  "screen.look.forced": "The variable NI_LOOK decides the look of this run. The choice made here counts when the game starts without it."
 }
