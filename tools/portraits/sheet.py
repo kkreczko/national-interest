@@ -45,8 +45,8 @@ def tint(folder, head, colour, side, sign=None):
 
 def sheet(folder, first, renders, colours, out):
     pad, gap, label = 24, 12, 26
-    old = lambda h: Image.open(os.path.join(first, h + ".png"))
-    new = lambda h: Image.open(os.path.join(folder, "1", h + ".png"))
+    found = lambda at, h: Image.open(next(p for p in (os.path.join(at, h + e) for e in (".webp", ".png")) if os.path.exists(p)))
+    old, new = lambda h: found(first, h), lambda h: found(os.path.join(folder, "1"), h)
     rows = []
     if first:
         rows += [("before and now, 320 px", [i for h in HEADS[k:k + 3] for i in (old(h), new(h))], 320, 320 + gap) for k in range(0, len(HEADS), 3)]

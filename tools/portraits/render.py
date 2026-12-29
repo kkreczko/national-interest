@@ -847,6 +847,7 @@ def grown(style):
     v = human.base()[0][:13380]
     chin = v[(np.abs(v[:, 0]) < 0.1) & (v[:, 2] > 0.9)][:, 1].min()
     n = {"stubble": 0.035, "moustache": 0.15, "goatee": 0.20, "short": 0.14, "full": 0.42}[style]
+    n = 0.115 if REAL and style == "goatee" else n
 
     def flow(p, norm):
         x = p[:, 0]
@@ -888,7 +889,8 @@ def whiskers(style, b):
     if style == "moustache":
         w = lip
     elif style == "goatee":
-        w = np.maximum(lip, jaw * soft(-x, -0.30, -0.20) * soft(z, 0.95, 1.15))
+        wide = 0.17 + 0.09 * soft(y, 6.25, 6.50) if REAL else 0.30
+        w = np.maximum(lip, jaw * (1 - lips if REAL else 1.0) * soft(-x, -wide, -wide + 0.10) * soft(z, 0.95, 1.15))
     else:
         w = np.maximum(jaw * (1 - lips) * (1 - 0.35 * soft(x, 0.42, 0.62)), lip)
     w = np.where((x > 0.70) & (y > 6.90) & (z > -0.05) & (z < 0.55) | (x > 0.69) & (y > 6.70) & (z < 0.62), 0, w)
@@ -1215,7 +1217,7 @@ def heads_of_hair(spec, skin, v, real, r):
         strands(skin, density, combed(style, spec["part"], tight, real), int((110000 if tight else 80000) * many), hair_material(color, ash, real), 0.0024 * thin, spec["seed"], 0.010 if style == "buzz" else 0.016, 0.020 if tight else 0.0, 0.0 if style == "buzz" or not real else 0.55, stray=0.015 if real else 0.0)
     elif spec["hair"]:
         if not real:
-            fitted("hair", c["long"]["instead"].get(spec["hair"], spec["hair"]), bones.eased(spec, v), "hair", tuple(color), 0.45, True, 1, 0.3, turned=clear_of(skin.tree, 7.0, 0.08, 0.7))
+            fitted("hair", worn_hair(spec), bones.eased(spec, v), "hair", tuple(color), 0.45, True, 1, 0.3, turned=clear_of(skin.tree, 7.0, 0.08, 0.7))
         else:
             long_hair(spec, skin, v, color, ash)
     if spec["beard"]:
@@ -1262,13 +1264,18 @@ def settled(skin, p, snug, rim):
     return out
 
 
+def worn_hair(spec):
+    c = LOOK["real"]["long"]
+    return {**c["instead"], **(c["women"] if spec["male"] < 0.5 else {})}.get(spec["hair"], spec["hair"])
+
+
 def long_hair(spec, skin, v, color, ash):
     v = bones.eased(spec, v)
-    piece = LOOK["real"]["long"]["instead"].get(spec["hair"], spec["hair"])
+    piece = worn_hair(spec)
     d = os.path.join(human.PACKS, "hair", piece)
     f = fit_of(os.path.join(d, [x for x in sorted(os.listdir(d)) if x.endswith(".mhclo")][0]))
     ov, vt, faces, uvs, _ = f.mesh()
-    snug = lambda p: settled(skin, p, LOOK["real"]["long"]["snug"], LOOK["real"]["long"]["rim"])
+    snug = lambda p: settled(skin, p, LOOK["real"]["long"]["closer"].get(piece, LOOK["real"]["long"]["snug"]), LOOK["real"]["long"]["rim"])
     p = snug(f.place(v)[: len(ov)])
     sheet = growth.Sheet(p, faces, [vt[u] for u in uvs], f.look()["texture"])
     r = np.random.default_rng(spec["seed"])
@@ -1401,7 +1408,7 @@ def portrait(spec, path, name, size):
     elif extra == "turban":
         turban(v, spec["cap"], real)
     elif extra == "kufi":
-        dome(v, spec["cap"], 0.42)
+        dome(v, spec["cap"], 0.64)
     elif extra in ("scarf", "ghutra"):
         scarf(v, bf, spec["cap"], extra == "ghutra", spec["seed"] if real else None)
     cam = bpy.data.cameras.new("cam")
