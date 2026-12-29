@@ -13,7 +13,6 @@
   "defeat": "estimate: security a government sets against the odds of losing the war it threatens",
   "atom": "estimate: security set against the fear of a nuclear answer",
   "bomb": "estimate: worth of stopping the bomb of a state that we or our friends fear",
-  "misread": "estimate: how far a government with no intelligence on the other side misjudges the weight of its own threat, as a share of it",
   "wait": "estimate: months before the same state is asked again, kept from the first version of the demands",
   "effort": "estimate: what a war costs a government that is sure to lose it; it falls with the odds of winning. The three figures were a flat price of any war before",
   "scorn": "estimate: share of the trade with friends of the state attacked that is lost"
@@ -33,6 +32,5 @@
  "defeat": 1.2,
  "atom": 2.0,
  "bomb": 0.8,
- "misread": 0.6,
  "wait": 24
 }

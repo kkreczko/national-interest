@@ -36,5 +36,16 @@
  "event.war_demand_met.body": "Wojna toczyła się o jedno żądanie, które postawiło państwo {from}: {demand}. Teraz jest ono częścią pokoju.",
  "demand.yield_dispute": "ustąpienie w sporze między oboma państwami",
  "option.demand_yield_dispute": "Zażądać ustąpienia w naszym sporze: {country}",
- "why.demand.dispute": "otwarty spór między nami"
+ "why.demand.dispute": "otwarty spór między nami",
+ "param.nations.demand.show": "Pokaz siły: częściowa mobilizacja do czasu odpowiedzi",
+ "effect.belief_ability": "na co nas stać w ich ocenie",
+ "effect.belief_will": "na ile wierzą, że mówimy poważnie",
+ "effect.belief_deterrence": "ile z groźby zostaje mimo ich obrońców",
+ "effect.harm": "ile kosztowałoby ich spełnienie groźby",
+ "effect.price": "ile kosztowałoby ich ustępstwo, według naszych szacunków",
+ "effect.chance_low": "szansa, że ustąpią, w najgorszym razie",
+ "effect.chance_high": "szansa, że ustąpią, w najlepszym razie",
+ "option.demand_shown": "Groźba wojny poparta mobilizacją, {country}: {demand}",
+ "call.why.next": "Jeśli ustąpimy, {from} może zażądać więcej: {demand}. Szansa na to według naszych ludzi: {n}%.",
+ "call.why.shown": "{from}: siły zbrojne zmobilizowane na poparcie tej groźby."
 }

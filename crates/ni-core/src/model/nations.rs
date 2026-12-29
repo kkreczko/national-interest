@@ -50,7 +50,7 @@ pub struct Offer { pub id: u32, pub from: CountryId, pub to: CountryId, pub what
 pub struct Accession { pub country: CountryId, pub bloc: String, pub progress: f64, pub since: Date }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Threat { #[serde(default)] pub id: u32, pub from: CountryId, pub to: CountryId, pub demand: String, pub action: String, pub params: serde_json::Value, pub made: Date, pub deadline: Date, pub nuclear: bool,
-    pub believed: f64, pub resolved: bool, #[serde(default)] pub why: Vec<(String, f64)> }
+    pub believed: f64, pub resolved: bool, #[serde(default)] pub shown: f64, #[serde(default)] pub raised: bool, #[serde(default)] pub why: Vec<(String, f64)> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Diplomacy {

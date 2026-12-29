@@ -18,7 +18,7 @@ pub mod talk;
 pub mod vitals;
 mod territory;
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
-pub use intel::{Estimate, estimate};
+pub use intel::{Estimate, blurred, estimate};
 pub use press::newspaper;
 pub use talk::{persona, talk_actions};
 use EntityRef as E;

@@ -4,11 +4,11 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
-pub struct Rules { pub trade: f64, pub money: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub rebels: f64, pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2], pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub misread: f64, pub wait: i32 }
+pub struct Rules { pub trade: f64, pub money: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub rebels: f64, pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2], pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32 }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/demands.json").expect("nations/demands.json")).expect("nations/demands.json")) }
 
 pub type Stake = Vec<(&'static str, &'static str, f64)>;
-pub struct Ask { pub demand: &'static str, pub means: &'static str, pub extra: Value, pub stake: Stake, pub odds: f64, pub told: f64, pub worth: f64 }
+pub struct Ask { pub demand: &'static str, pub means: &'static str, pub show: bool, pub extra: Value, pub stake: Stake, pub odds: f64, pub told: f64, pub worth: f64 }
 
 fn helpers(w: &World, foe: CountryId) -> Vec<(CountryId, f64)> { w.country_ids().filter(|x| *x != foe && supplies(w, *x, foe)).map(|x| (x, barter::gdp(w, x))).collect() }
 fn bloc(w: &World, f: &Field, k: f64, me: CountryId, x: CountryId, d: &GameData) -> f64 {
@@ -101,10 +101,11 @@ fn wanted(w: &World, me: CountryId, x: CountryId) -> impl Iterator<Item = Region
 pub fn gain(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> f64 { stake(w, d, f, me, x, demand, p).iter().map(|s| wish(w.country(me), s.1) * s.2).sum() }
 pub fn resolve(w: &World, d: &GameData, f: &Field, t: &Threat) -> f64 { if t.nuclear { return -3.0; } act_worth(w, d, f, t.from, t.to, &t.action, gain(w, d, f, t.from, t.to, &t.demand, &t.params)) - shame(w, t.from, &t.action) }
 pub fn meant(w: &World, d: &GameData, f: &Field, t: &Threat) -> bool { resolve(w, d, f, t) > 0.0 }
-pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64) -> f64 {
+pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face) -> f64 {
     let known = intel(w, to, from);
-    known * chance(act_worth(w, d, f, from, to, means, gain) - shame(w, from, means)) + (1.0 - known) * w.diplomacy.resolve[from.i()]
+    known * chance(act_worth(w, d, f, from, to, means, gain) - shame(w, from, means)) + (1.0 - known) * face.word(w.country(from))
 }
+pub fn patron(w: &World, me: CountryId, x: CountryId) -> bool { w.conflict.movements.iter().any(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == x && !b.state && (b.public || b.known.contains(&me)))) }
 fn subjects(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, Value)> {
     let iso = |c: CountryId| w.country(c).iso3.clone();
     let mut v = vec![];
@@ -118,32 +119,88 @@ fn subjects(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, Value)
     if program(w, me, x) > 0.0 { v.push(("end_atom", json!({}))); }
     if wars_of(w, me).next().is_none() && (!entering(w, me, x).is_empty() || w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.members.contains(&x) && !t.members.contains(&me))) { v.push(("leave_alliance", json!({}))); }
     for z in wars_of(w, me) { let foe = if z.attackers.contains(&me) { z.defenders[0] } else { z.attackers[0] }; if foe != x && supplies(w, x, foe) { v.push(("stop_support", json!({"third": iso(foe)}))); } }
+    if patron(w, me, x) { v.push(("stop_support", json!({"third": iso(me)}))); }
     v
 }
 pub struct Weighed { pub ask: Ask, pub gain: f64, pub press: f64, pub price: f64, pub refused: f64, pub toll: f64 }
+#[derive(Clone, Copy)]
+pub struct Face { pub mine: f64, pub theirs: f64, pub shown: Option<f64> }
+impl Face {
+    pub fn now(w: &World, me: CountryId, x: CountryId) -> Face { Face { mine: w.diplomacy.resolve[me.i()], theirs: w.diplomacy.resolve[x.i()], shown: None } }
+    pub fn of(w: &World, t: &Threat) -> Face { Face { shown: (t.action == "war").then_some(t.shown), ..Face::now(w, t.from, t.to) } }
+    fn word(&self, c: &Country) -> f64 {
+        let Some(paid) = self.shown else { return self.mine };
+        let bluff = chance(-crate::brain::effort(c, if paid > 0.0 { paid } else { crate::actions::MOBILIZE }));
+        let (meant, bluff) = if paid > 0.0 { (0.5, bluff) } else { (0.5, 1.0 - bluff) };
+        meant * self.mine / (meant * self.mine + bluff * (1.0 - self.mine)).max(1e-9)
+    }
+}
+pub fn price_seen(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value, fear: f64, face: &Face) -> ni_people::Estimate {
+    let n = w.countries.len().max(1) as f64;
+    let (usual, firm) = (f.pride, w.diplomacy.resolve.iter().sum::<f64>() / n);
+    let object = object_cost(w, d, me, x, demand, p);
+    let public = (usual + object) * face.theirs / firm.max(1e-6);
+    ni_people::blurred(w, me, x, "threat.price", [pride(w, x) + object + fear, public, 1.0], intel(w, me, x))
+}
+pub fn press_seen(w: &World, me: CountryId, x: CountryId, press: f64) -> f64 { ni_people::blurred(w, me, x, "threat.press", [press; 3], intel(w, me, x)).value.max(0.0) }
+pub struct Next { pub demand: &'static str, pub odds: f64, pub price: f64, pub fear: f64 }
+pub struct Ahead { yes: Vec<Weighed>, bluff: Vec<Weighed>, known: f64, faces: [Face; 2], from: CountryId, to: CountryId }
+pub fn ahead(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId) -> Ahead {
+    let now = Face::now(w, from, to);
+    let faces = [now.after_yes(), now.after_bluff()];
+    let [yes, bluff] = faces.map(|face| judge(w, d, f, from, to, &face, None));
+    Ahead { yes, bluff, known: intel(w, to, from), faces, from, to }
+}
+impl Ahead {
+    fn best<'a>(&self, list: &'a [Weighed], face: &Face, demand: &str) -> Option<(f64, &'a Weighed)> {
+        list.iter().filter(|z| z.ask.demand != demand).max_by(|a, b| a.ask.worth.total_cmp(&b.ask.worth)).map(|z| (self.known * chance(z.ask.worth) + (1.0 - self.known) * face.mine, z))
+    }
+    pub fn after(&self, w: &World, d: &GameData, demand: &str) -> Option<Next> {
+        let (odds, z) = self.best(&self.yes, &self.faces[0], demand)?;
+        let again = self.best(&self.bluff, &self.faces[1], demand).map_or(0.0, |x| x.0);
+        let price = demand_cost(w, d, self.from, self.to, z.ask.demand, &z.ask.extra);
+        Some(Next { demand: z.ask.demand, odds, price, fear: price * (odds - again).max(0.0) })
+    }
+}
+pub fn next(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str) -> Option<Next> { ahead(w, d, f, from, to).after(w, d, demand) }
+impl Face {
+    fn after_yes(self) -> Face { Face { mine: (self.mine + YES[0]).min(1.0), theirs: (self.theirs + YES[1]).max(0.05), shown: None } }
+    fn after_bluff(self) -> Face { Face { mine: (self.mine - disgrace("war", false)).max(0.02), shown: None, ..self } }
+}
+pub const YES: [f64; 2] = [0.08, -0.06];
+pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { demand_cost(w, d, from, to, demand, p) + next(w, d, f, from, to, demand).map_or(0.0, |x| x.fear) }
 pub fn weigh(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> Vec<Weighed> {
+    if !subjects(w, me, x).iter().any(|(q, p)| gain(w, d, f, me, x, q, p) > floor(w, d, me)) { return vec![]; }
+    judge(w, d, f, me, x, &Face::now(w, me, x), Some(&ahead(w, d, f, me, x)))
+}
+fn floor(w: &World, d: &GameData, me: CountryId) -> f64 { rules(d).toll[1] * wish(w.country(me), "security") }
+fn judge(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, face: &Face, ahead: Option<&Ahead>) -> Vec<Weighed> {
     let k = rules(d);
     let c = w.country(me);
     let known = intel(w, me, x);
-    let wrong = k.misread * (1.0 - known) * Rng::derive(w.seed, (w.date.0 / 6) as u64, "threat.misread", (me.0 as u64) << 16 | x.0 as u64).range(-1.0, 1.0);
-    let list: Vec<(&'static str, Value, Stake, f64)> = subjects(w, me, x).into_iter().map(|(q, p)| { let s = stake(w, d, f, me, x, q, &p); let g = s.iter().map(|z| wish(c, z.1) * z.2).sum(); (q, p, s, g) }).filter(|z| z.3 > k.toll[1] * wish(c, "security")).collect();
+    let list: Vec<(&'static str, Value, Stake, f64)> = subjects(w, me, x).into_iter().map(|(q, p)| { let s = stake(w, d, f, me, x, q, &p); let g = s.iter().map(|z| wish(c, z.1) * z.2).sum(); (q, p, s, g) }).filter(|z| z.3 > floor(w, d, me)).collect();
     if list.is_empty() { return vec![]; }
-    let mut ways = vec!["sanctions"];
-    if !crate::pacts::broken(w, me, x) { ways.push("break_relations"); }
-    if supplies(w, me, x) { ways.push("end_aid"); }
+    let mut ways = vec![("sanctions", None)];
+    if !crate::pacts::broken(w, me, x) { ways.push(("break_relations", None)); }
+    if supplies(w, me, x) { ways.push(("end_aid", None)); }
     let win = odds_of_force(w, d, f, me, x);
-    if risk(w, d, f, me, x) > -0.5 * k.defeat && wars_of(w, me).next().is_none() { ways.push("war"); }
+    if risk(w, d, f, me, x) > -0.5 * k.defeat && wars_of(w, me).next().is_none() {
+        ways.push(("war", Some(0.0)));
+        if c.military.mobilization == 0 && c.politics.capital >= crate::actions::MOBILIZE + crate::actions::WARN { ways.push(("war", Some(crate::actions::MOBILIZE))); }
+    }
+    let prices: Vec<ni_people::Estimate> = list.iter().map(|(q, p, ..)| price_seen(w, d, f, me, x, q, p, ahead.and_then(|a| a.after(w, d, q)).map_or(0.0, |n| n.fear), face)).collect();
     let mut out = vec![];
-    for means in ways {
-        let toll = wish(c, "security") * if means == "war" { k.toll[0] * (1.0 - win) + k.toll[1] } else { k.toll[1] };
+    for (means, shown) in ways {
+        let paid = shown.unwrap_or(0.0);
+        let toll = wish(c, "security") * if means == "war" { k.toll[0] * (1.0 - win) + k.toll[1] } else { k.toll[1] } + if paid > 0.0 { crate::brain::effort(c, paid) } else { 0.0 };
         let pain = harm(w, &f.near, me, x, means);
-        for (q, p, s, gain) in &list {
-            let press = belief(w, d, f, me, x, means, *gain).iter().product::<f64>() * pain;
-            let price = demand_cost(w, d, me, x, q, p);
-            let odds = chance(1.2 * (press * (1.0 + wrong) - price));
+        for ((q, p, s, gain), price) in list.iter().zip(&prices) {
+            let true_press = belief(w, d, f, me, x, means, *gain, &Face { shown, ..*face }).iter().product::<f64>() * pain;
+            let press = press_seen(w, me, x, true_press);
+            let odds = chance(1.2 * (press - price.value));
             let refused = refusal(w, d, f, me, x, means, *gain);
-            let ask = Ask { demand: q, means, extra: p.clone(), stake: s.clone(), odds, told: yields(press - price, known), worth: odds * gain + (1.0 - odds) * refused - toll };
-            out.push(Weighed { ask, gain: *gain, press, price, refused, toll });
+            let ask = Ask { demand: q, means, show: paid > 0.0, extra: p.clone(), stake: s.clone(), odds, told: yields(press - price.value, known), worth: odds * gain + (1.0 - odds) * refused - toll };
+            out.push(Weighed { ask, gain: *gain, press, price: price.value, refused, toll });
         }
     }
     out

@@ -66,13 +66,17 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
         let mut c = if t.to == me {
             let sure = trusted(w, ctx.data, &field, t);
             let v = would_comply(w, ctx.data, &field, t);
-            Call::new(format!("threat:{}", t.id), "threat", "call.threat", a, t.made, t.deadline.plus(-1).max(w.date))
+            let next = crate::demands::next(w, ctx.data, &field, t.from, t.to, &t.demand);
+            let mut c = Call::new(format!("threat:{}", t.id), "threat", "call.threat", a, t.made, t.deadline.plus(-1).max(w.date))
                 .from(cref(t.from), leader(w, t.from))
                 .because("call.why.belief", args! {"n" => (sure * 100.0).round()})
                 .because("call.why.strength", args! {"from" => cref(t.from), "n" => (known_strength(w, me, t.from) / strength(w.country(me)).max(1e-6) * 100.0).round()})
                 .reply(ni_core::calls::accept(true, "reply.yield", "nations.answer", "threat", t.id).worth(&[("security", v), ("prestige", -0.4)]))
                 .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
-                .lapses("lapse.threat")
+                .lapses("lapse.threat");
+            if t.shown > 0.0 { c = c.because("call.why.shown", args! {"from" => cref(t.from)}); }
+            if let Some(n) = next.filter(|n| n.odds >= 0.005) { c = c.because("call.why.next", args! {"from" => cref(t.from), "demand" => format!("#demand.{}", n.demand), "n" => (n.odds * 100.0).round()}); }
+            c
         } else {
             let v = crate::demands::resolve(w, ctx.data, &field, t);
             Call::new(format!("ours:{}", t.id), "threat", "call.ours", a, t.deadline.plus(-1), t.deadline.max(w.date))
