@@ -25,7 +25,7 @@ LOOK = json.load(open(os.path.join(HERE, "treatments.json")))
 POSE = None
 MASKS = {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2)}
 HAIR = {"black": (0.012, 0.010, 0.009), "dark": (0.035, 0.020, 0.013), "brown": (0.085, 0.042, 0.021), "light": (0.22, 0.125, 0.06),
-        "blond": (0.45, 0.30, 0.15), "red": (0.24, 0.065, 0.022), "grey": (0.23, 0.225, 0.22), "white": (0.52, 0.515, 0.505)}
+        "blond": (0.45, 0.30, 0.15), "red": (0.165, 0.068, 0.031), "grey": (0.23, 0.225, 0.22), "white": (0.52, 0.515, 0.505)}
 
 
 def output(t, name, value):
