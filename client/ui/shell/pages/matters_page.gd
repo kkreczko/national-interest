@@ -7,7 +7,7 @@ static func fill(p: PanelBase) -> void:
 	var old: Variant = await p.get_data("cabinet.matters")
 	if g == null or old == null:
 		return
-	p.add(Poster.lead(str(g.calls.size()), Kit.t("shell.matters.lead" if not g.calls.is_empty() else "ui.matters.none"), 0, 0, "cabinet_matters"))
+	p.add(Poster.lead(str(g.calls.size()), I18n.count("shell.matters.lead", g.calls.size()) if not g.calls.is_empty() else Kit.t("ui.matters.none"), 0, 0, "cabinet_matters"))
 	if not g.calls.is_empty():
 		p.add(Poster.note(Kit.t("shell.matters.squares")))
 	for x in g.calls:

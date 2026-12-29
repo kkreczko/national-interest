@@ -14,7 +14,7 @@ static func bills(p: PanelBase) -> void:
 	var ahead := {"upper": powers != null and powers.house != null, "signature": powers != null and powers.president != null and powers.president.veto and not powers.president.leads}
 	var open: Array = list.filter(_debated)
 	var done: Array = list.filter(func(b: Dictionary) -> bool: return not _debated(b))
-	p.add(Cards.skip(Poster.lead(str(open.size()), Kit.t("shell.bills.lead" if not list.is_empty() else "ui.no_bills"))))
+	p.add(Cards.skip(Poster.lead(str(open.size()), I18n.count("shell.bills.lead", open.size()) if not list.is_empty() else Kit.t("ui.no_bills"))))
 	for b in open:
 		p.add(_bill(p, b, ahead))
 	if not done.is_empty():
@@ -147,7 +147,7 @@ static func laws(p: PanelBase) -> void:
 	var list: Variant = await p.get_data("politics.laws")
 	if list == null:
 		return
-	p.add(Cards.skip(Poster.lead(str(list.size()), Kit.t("shell.laws.lead" if not list.is_empty() else "ui.no_laws"))))
+	p.add(Cards.skip(Poster.lead(str(list.size()), I18n.count("shell.laws.lead", list.size()) if not list.is_empty() else Kit.t("ui.no_laws"))))
 	for l in list.slice(0, 60):
 		var words := Kit.col(2)
 		words.add_child(Cards.attach(Kit.para(str(l.title), 16, Look.TEXT_DIM if l.repealed else Look.TEXT, Look.ui_bold), "law/%d" % int(l.id)))
