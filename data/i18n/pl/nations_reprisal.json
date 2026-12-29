@@ -54,5 +54,11 @@
  "reply.reprisal_controls": "Wstrzymaj handel towarami, których potrzebują",
  "reply.trade_talks": "Zaproponuj porozumienie",
  "reply.reprisal_bear": "Zostaw bez odpowiedzi",
- "lapse.trade_barrier": "bez decyzji bariera zostanie bez odpowiedzi"
+ "lapse.trade_barrier": "bez decyzji bariera zostanie bez odpowiedzi",
+ "event.trade_truce_union.title": "Koniec wojny handlowej: {a} i {b}",
+ "event.trade_truce_union.body": "Obie strony wycofują cła i zakazy z ostatnich miesięcy. Rozmowy prowadziły: {from} i {to}. Umowa wiąże wszystkich członków unii celnej.",
+ "call.trade_truce": "Umowa handlowa zawarta w imieniu całej unii celnej ({union}). Rozmowy prowadził kraj: {from}. Druga strona: {to}. Nasze bariery, które znikają: {laid}. Znikające bariery przeciw nam: {borne}.",
+ "call.trade_truce.title": "Umowa handlowa w naszym imieniu: {to}",
+ "reply.trade_truce": "Przyjmujemy do wiadomości",
+ "lapse.trade_truce": "umowa wiąże nas tak czy inaczej"
 }
