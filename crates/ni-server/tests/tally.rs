@@ -1,8 +1,8 @@
 use ni_core::prelude::*;
 use ni_server::{annals, game::{Game, Meta}, tally::{self, Peak, Tally}};
-use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::Arc};
+use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{Arc, OnceLock}};
 
-fn data() -> Arc<GameData> { Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap()) }
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap())).clone() }
 fn dir(name: &str) -> PathBuf {
     let d = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("tally-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
