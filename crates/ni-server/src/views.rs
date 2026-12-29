@@ -40,10 +40,11 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.new" => s.new_game(p),
         "game.load" => s.load(text("file")?),
         "game.saves" => Ok(s.list_saves()),
-        "game.save" => { if s.busy() { return Err("the turn is being calculated".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
+        "game.save" => { s.played(p); if s.busy() { return Err("the turn is being calculated".into()); } s.with(|g| s.save(g, text("name")?)).map(|_| json!({})) }
         "game.times" => s.with(|g| Ok(s.times(g))),
         "game.rewind" => s.rewind(text("file")?),
         m if m.starts_with("scenario.") || m.starts_with("save.") => crate::scenario::shelf::handle(s, m, p),
+        m if m.starts_with("record.") => crate::annals::handle(s, m, p),
         m if m.starts_with("lesson.") => crate::lesson::handle(s, m, p),
         m if m.starts_with("minds.") => crate::minds::view::handle(s, |g| Ok(who(g, player)?.1), player == 0, m, p),
         "lab.start" => crate::lab::start(s, p),
@@ -53,9 +54,9 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "lab.list" => Ok(crate::lab::list(s)),
         "lab.report" => crate::lab::report(s, text("name")?),
         "lab.remove" => crate::lab::remove(s, text("name")?),
-        "game.leave" => { if s.private.load(std::sync::atomic::Ordering::SeqCst) { crate::net::farewell(s); } Ok(json!({})) }
+        "game.leave" => { s.played(p); s.leaving(); if s.private.load(std::sync::atomic::Ordering::SeqCst) { crate::net::farewell(s); } Ok(json!({})) }
         "game.status" => s.with(|g| Ok(s.status(g))),
-        "game.end_turn" => s.end_turn(player),
+        "game.end_turn" => { s.played(p); s.end_turn(player) }
         "game.settings" => {
             if p["lang"].is_string() { s.press.lock().unwrap().clear(); }
             s.with_idle(|g| {

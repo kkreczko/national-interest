@@ -349,7 +349,8 @@ pub fn start(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
         Ok((Engine::pack(&g.engine.raw()?)?, g.engine.world.date, g.meta.start))
     })?;
     let data = s.era(era)?;
-    launch(s, plan, move |plan, wait, tell| execute(data.clone(), &packed, date, plan, wait, tell))
+    let own = s.clone();
+    launch(s, plan, move |plan, wait, tell| { let r = execute(data.clone(), &packed, date, plan, wait, tell)?; if tried(&own, &r) { own.put_by("experiments", 1.0); own.take_in(); } Ok(r) })
 }
 pub fn start_family(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let lang = p["lang"].as_str().unwrap_or("en").to_string();
@@ -359,7 +360,13 @@ pub fn start_family(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     if let Some(n) = p["runs"].as_u64() { plan.runs = n as u32; }
     if !(1..=50).contains(&plan.years) || !(1..=20).contains(&plan.runs) { return Err("choose 1 to 50 years and 1 to 20 repetitions".into()); }
     let data = s.era(plan.start.unwrap_or(s.data.start))?;
-    launch(s, plan, move |plan, wait, tell| compare(data.clone(), &stories, plan, &lang, wait, tell))
+    let own = s.clone();
+    launch(s, plan, move |plan, wait, tell| { let r = compare(data.clone(), &stories, plan, &lang, wait, tell)?; tried(&own, &r); Ok(r) })
+}
+fn tried(s: &Shared, r: &Report) -> bool {
+    let done = !r.cancelled && !r.runs.is_empty();
+    if done { s.recorded(|x| x.experiments += 1.0); }
+    done
 }
 pub type Wait<'a> = &'a dyn Fn() -> bool;
 pub type Tell<'a> = &'a dyn Fn(u32, u32, usize);

@@ -33,6 +33,7 @@ ni-server/roads
 ni-server/scenario
 ni-server/starts
 ni-server/taiwan
+ni-server/tally_played
 ni-server/territory
 ni-server/war_hunger
 ni-server/wars

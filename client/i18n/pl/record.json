@@ -1,0 +1,23 @@
+{
+ "menu.record": "Kronika wszystkich gier",
+ "tab.record": "Bilans gry",
+ "record.about": "Wszystko, co wydarzyło się w twoich grach, zapisane tylko na tym komputerze. Każda gra liczy się tak, jak była ostatnio rozgrywana: gra podjęta ze starszego zapisu zastępuje to, co było po nim.",
+ "record.none": "Nie ma jeszcze żadnej zapisanej gry. Kronika zaczyna się od pierwszej zakończonej tury.",
+ "record.own": "Co wydarzyło się w tej grze od: {date}.",
+ "record.late": "Policzone wstecz do {date} z wydarzeń starszego zapisu. Czas gry i liczba tur sprzed tego zapisu nie są znane.",
+ "record.aside": "Poprzedniej kroniki nie dało się odczytać. Leży obok jako {file}, a ta zaczyna się od nowa.",
+ "record.records": "Rekordy",
+ "record.firsts": "Pierwszy raz",
+ "record.games": "Twoje gry, tak jak ostatnio rozgrywane",
+ "record.game": "{mode}{from} – {to} · czas gry: {time} · tury: {turns} · ostatnio {day}",
+ "record.more": "Starsze gry: {n}, wliczone w sumy.",
+ "record.never": "Jeszcze nie: {list}.",
+ "record.split": "osobiście {hand}, przez ministrów {ministers}",
+ "record.unit": "Jeden znak to {n}.",
+ "record.hours": "{n} godz.",
+ "record.minutes": "{n} min",
+ "record.years": "{n} roku",
+ "record.day": "{d}.{m}.{y}",
+ "record.line.approval": "Poparcie, miesiąc po miesiącu",
+ "record.line.growth": "Wzrost roczny, miesiąc po miesiącu"
+}

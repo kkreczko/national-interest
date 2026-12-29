@@ -9,7 +9,7 @@ pub struct Desk {
     pub lesson: Lesson, pub at: usize, pub packed: Vec<u8>, pub since: Date, pub began: Date,
     pub chosen: Option<String>, pub deeds: Vec<lab::Step>, pub ran: bool, pub result: Option<String>,
     pub early: (String, Option<lab::Report>), pub closed: BTreeMap<String, String>,
-    pub track: BTreeMap<String, Vec<f64>>,
+    pub track: BTreeMap<String, Vec<f64>>, pub noted: bool,
 }
 
 impl Desk {
@@ -91,13 +91,13 @@ pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let e = prepare(&l, data.clone(), lang, |e, done, total| { note(e); s.push("lesson", json!({"preparing": true, "done": done + 1, "total": total})); })?;
     note(&e);
     let name = l.say(&s.data, "name")[lang].as_str().unwrap_or(id).to_string();
-    let meta = Meta { answers: vec![], born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None };
+    let meta = Meta { answers: vec![], born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None, tally: None };
     let date = e.world.date;
     let packed = Engine::pack(&e.raw()?)?;
     let closed = closed(&l, &e, &l.tasks[0]);
     let warm = l.warm;
     s.install(Game { engine: e, meta });
-    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: Date(date.0 - warm as i32), chosen: None, deeds: vec![], ran: false, result: None, early: Default::default(), closed, track });
+    *desk(s) = Some(Desk { lesson: l, at: 0, packed, since: date, began: Date(date.0 - warm as i32), chosen: None, deeds: vec![], ran: false, result: None, early: Default::default(), closed, track, noted: false });
     ahead(s);
     s.with(|g| Ok(s.status(g)))
 }
@@ -106,6 +106,10 @@ fn desk(s: &Shared) -> std::sync::MutexGuard<'_, Option<Desk>> { s.lesson.lock()
 
 pub fn heard(s: &Shared, c: &Command) {
     if let Some(d) = desk(s).as_mut().filter(|d| !d.ran) { d.deeds.push(lab::Step { action: c.action.clone(), params: c.params.clone(), after: 0, country: s.data.countries.get(c.actor.i()).map(|x| x.iso3.clone()) }); }
+}
+pub fn finished(s: &Shared) {
+    let id = { let mut x = desk(s); let Some(d) = x.as_mut().filter(|d| d.ran && !d.noted && d.at + 1 >= d.lesson.tasks.len()) else { return }; d.noted = true; d.lesson.id.clone() };
+    s.recorded(|x| { let l = x.lessons.entry(id).or_default(); if l.times == 0 { l.at = crate::annals::now(); } l.times += 1; });
 }
 pub fn is_open(s: &Shared) -> bool { desk(s).is_some() }
 pub fn month_passed(s: &Shared) -> bool {
@@ -207,7 +211,8 @@ pub fn free(s: &Shared) -> Result<Value, String> {
     let engine = Engine::load(data, crate::systems(), crate::brain(), &raw)?;
     let mode = if meta.players.iter().any(|p| p.country.is_some_and(|c| engine.world.country(c).full())) { Mode::Play } else { Mode::Observer };
     let players = meta.players.iter().map(|p| Player { turn_months: 3, interrupt: 60.0, ..p.clone() }).collect();
-    s.install(Game { engine, meta: Meta { mode, players, ..meta } });
+    let tally = Some(crate::tally::Tally::begin(&engine, meta.players.first().and_then(|p| p.country)));
+    s.install(Game { engine, meta: Meta { mode, players, tally, ..meta } });
     *desk(s) = None;
     s.with(|g| Ok(s.status(g)))
 }
