@@ -7,6 +7,7 @@ ni-economy/debt
 ni-economy/economy
 ni-economy/money
 ni-economy/systems
+ni-market/market
 ni-military/military
 ni-military/strategic
 ni-nations/nations
