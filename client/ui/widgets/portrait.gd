@@ -92,10 +92,11 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String, d
 	var stage := 0 if age < 47 else (1 if age < 63 else 2)
 	if kind == "mil":
 		stage = maxi(stage, 1)
+	var cast := CAST if dir == DIR else CAST + "signs/"
 	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
 		var name := "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
-		if dir == DIR and Look.look == "d" and ResourceLoader.exists(CAST + name):
-			return load(CAST + name)
+		if Look.look == "d" and ResourceLoader.exists(cast + name):
+			return load(cast + name)
 		if ResourceLoader.exists(dir + name):
 			return load(dir + name)
 	return null

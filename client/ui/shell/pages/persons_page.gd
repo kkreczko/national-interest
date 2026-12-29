@@ -156,7 +156,7 @@ static func conversations(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("people.conversations")
 	if g == null:
 		return
-	p.add(Cards.skip(Poster.lead(str(g.size()), Kit.t("shell.talks.lead" if not g.is_empty() else "ui.no_talks"))))
+	p.add(Cards.skip(Poster.lead(str(g.size()), I18n.count("shell.talks.lead", g.size()) if not g.is_empty() else Kit.t("ui.no_talks"))))
 	for t in g:
 		var c := Kit.col(2)
 		c.add_child(Kit.entity(str(t.person.id), str(t.person.name), 17))

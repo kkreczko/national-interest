@@ -163,7 +163,7 @@ static func pledges(p: PanelBase) -> void:
 	var kept: int = g.pledges.filter(func(x: Dictionary) -> bool: return x.kept != null and bool(x.kept)).size()
 	var broken: int = g.pledges.filter(func(x: Dictionary) -> bool: return x.kept != null and not bool(x.kept)).size()
 	var open: int = g.pledges.size() - kept - broken
-	p.add(Poster.lead(str(open), Kit.t("shell.pledges.lead" if not g.pledges.is_empty() else "ui.no_pledges"), 0, 0, "pledge"))
+	p.add(Poster.lead(str(open), I18n.count("shell.pledges.lead", open) if not g.pledges.is_empty() else Kit.t("ui.no_pledges"), 0, 0, "pledge"))
 	if g.pledges.is_empty():
 		return
 	p.add(Cards.attach(Count.of([["hand", Look.GREEN, kept], ["hand", Look.fill(Look.RED), broken], ["hand", Look.TEXT, open]], 34.0, 40.0), "pledge"))
