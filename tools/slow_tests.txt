@@ -32,6 +32,7 @@ ni-server/records
 ni-server/roads
 ni-server/scenario
 ni-server/starts
+ni-server/statutes
 ni-server/taiwan
 ni-server/territory
 ni-server/war_hunger
