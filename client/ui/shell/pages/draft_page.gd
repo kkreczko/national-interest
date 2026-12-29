@@ -120,6 +120,10 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 		Poster.fact(I18n.num(f.cost, 0), Kit.t("shell.draft.capital")),
 		Poster.fact(I18n.num(f.decree, 0) if f.decree != null else "–", Kit.t("shell.draft.decree" if f.decree != null else "shell.draft.no_decree")),
 	], 3)))
+	for way in ["law", "decree"]:
+		var why: Variant = f.get("court", {}).get(way)
+		if why != null:
+			v.add_child(Cards.skip(Kit.row([Sign.of("scales", 16, Look.TEXT_DIM), Kit.wide(Kit.para(Kit.t("shell.draft.court." + way, {"why": ", ".join(PackedStringArray(why))}), 14, Look.TEXT_DIM))], 10)))
 	if Game.can_act() and Game.sees(Game.me()):
 		var send := func(action: String) -> void:
 			var out: Dictionary = await Game.act(action, {"title": name.text, "text": draft.get("text", ""), "ops": f.ops})

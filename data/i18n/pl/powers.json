@@ -120,6 +120,7 @@
  "warn.people.judge_may_talk": "Uczciwy sędzia może ujawnić, że rząd na niego naciska.",
  "warn.politics.court_packed": "To jawny zamach na niezależność sądu.",
  "warn.politics.court_risk": "Ustawa może zostać zaskarżona i uchylona.",
+ "warn.politics.court_decree": "To sprawa na ustawę. Dekret w niej można zaskarżyć i uchylić.",
  "warn.politics.defy_court": "Zlekceważenie wyroku podważa praworządność.",
  "warn.politics.nominee_blocked": "Ta kandydatura nie dostanie zgody.",
  "warn.politics.nominee_pliant": "Ta osoba łatwo ulega naciskom, także cudzym.",
