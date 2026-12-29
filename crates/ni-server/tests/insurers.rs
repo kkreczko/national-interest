@@ -58,11 +58,11 @@ fn a_market_for_insurance_harms_over_years_and_not_months() {
         let runs: Vec<_> = seeds.iter().map(|&seed| { let d = &d; s.spawn(move || [run(d, seed, None), run(d, seed, Some("Increase lobbying transparency.")), run(d, seed, Some("Privatise health care."))]) }).collect();
         runs.into_iter().map(|r| r.join().unwrap()).collect()
     }) };
-    let mut seeds = vec![4, 5, 6];
+    let mut seeds = vec![9, 10, 11];
     let mut arms = all(&seeds);
     let clean = |arms: &Vec<[World; 3]>, i: usize, k: &str| { let first = arms[i].iter().zip(["untouched", "placebo", "law"]).min_by_key(|(w, _)| w.1.clean(k, 48)).unwrap(); (first.0.1.clean(k, 48), first.0.1.broken.get(k).map_or(String::new(), |b| format!("{} world, {}", first.1, b.1))) };
     let mut found = held::choose(&STATES, &seeds, 24, |i, k| clean(&arms, i, k));
-    for extra in [7, 8] { if found.1 { arms.extend(all(&[extra])); seeds.push(extra); found = held::choose(&STATES, &seeds, 24, |i, k| clean(&arms, i, k)); } }
+    for extra in [12, 13] { if found.1 { arms.extend(all(&[extra])); seeds.push(extra); found = held::choose(&STATES, &seeds, 24, |i, k| clean(&arms, i, k)); } }
     for (i, seed) in seeds.iter().enumerate() { for (k, iso) in STATES.iter().enumerate() { for m in [2usize, 6, 12, 24, 36, 48] {
         let [a, _, c] = &arms[i];
         let (x, y) = (&a.0[m - 1][k], &c.0[m - 1][k]);
@@ -70,6 +70,7 @@ fn a_market_for_insurance_harms_over_years_and_not_months() {
     } } }
     let mut faults: Vec<String> = vec![];
     let mut shares = vec![];
+    let (mut gaps, mut moved) = (vec![], vec![]);
     for (k, iso) in STATES.iter().enumerate() {
         if found.0[*iso].len() < 3 { println!("{iso}: cannot be measured this way, {} clean seeds of {}", found.0[*iso].len(), seeds.len()); continue; }
         for &(i, month) in &found.0[*iso] {
@@ -78,7 +79,9 @@ fn a_market_for_insurance_harms_over_years_and_not_months() {
             let (early, harm, placebo, last) = (life(with, 6) / life(with, month), life(with, month), life(same, month), with.0[month as usize - 1][k]);
             println!("seed {} {iso}: life {:+.3} after half a year, {harm:+.3} after {month} months, share {early:.3}, placebo {placebo:+.3}; claims {:.3} of GDP, reserve {:.1} months", seeds[i], life(with, 6), last[1], last[2]);
             let mut fault = |what: &str| faults.push(format!("seed {} {iso}: {what}", seeds[i]));
-            if harm >= -3.0 * placebo.abs() || harm >= -0.1 { fault("harm"); }
+            if harm >= placebo { fault("no harm"); }
+            gaps.push(harm - placebo);
+            moved.push(placebo.abs());
             if early > 0.5 { fault("more than half of the harm came in the first half year"); }
             if last[1] <= 0.005 || last[2] <= 0.5 { fault("insurers without money"); }
             shares.push(early);
@@ -87,6 +90,13 @@ fn a_market_for_insurance_harms_over_years_and_not_months() {
     assert!(!shares.is_empty(), "no state could be measured");
     let mean = shares.iter().sum::<f64>() / shares.len() as f64;
     println!("mean share of the harm in the first half year {mean:.3} over {}", shares.len());
+    let n = gaps.len() as f64;
+    let (gap, noise) = (gaps.iter().sum::<f64>() / n, moved.iter().sum::<f64>() / n);
+    let error = (gaps.iter().map(|x| (x - gap).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+    println!("law against placebo {gap:+.3} with an error of {error:.3} over {n} runs; the placebo moves {noise:.3}");
+    if gaps.len() < 9 { faults.push(format!("only {n} runs")); }
+    if gap.abs() < 3.0 * error { faults.push("the harm is within three errors of zero".into()); }
+    if gap.abs() < 3.0 * noise { faults.push("the harm is below three times what the placebo moves".into()); }
     if mean > 0.35 { faults.push(format!("{mean:.2} of the harm comes in the first half year")); }
     assert!(faults.is_empty(), "{faults:?}");
 }

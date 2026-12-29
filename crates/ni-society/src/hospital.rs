@@ -126,7 +126,7 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
     let (covered, pays, now_open) = access(c, r, h.private);
     let reach = if fresh || h.open <= 0.0 { now_open } else { h.open + (now_open - h.open) / insurer_rules(d).reach_pace };
     let away = crate::schools::kept_from_work(c, d);
-    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - away);
+    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - away) * (1.0 - h.upset);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
     let mut hands = vec![0.0; n];
@@ -252,10 +252,12 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
     let front = c.forces.wounded * r.wounded / 1.0f64.max(c.regions.iter().map(|x| x.ward.beds).sum());
     for x in &mut c.regions { let v = front * x.ward.beds; x.ward.harmed[0] *= r.civil_hurt; x.ward.admit(0, v); }
 
+    let turned = c.institutions.list.get("health").map_or(0.0, |i| i.turned);
     let h = &mut c.society.hospitals;
     let felt = h.at("money_now");
     h.start.insert("money_now".into(), if felt > 0.0 { felt + (s.money - felt) / insurer_rules(d).stocks } else { s.money });
     h.start.insert("quality_now".into(), s.quality);
+    h.upset = reform_rules(d).hospital_loss(h.upset, turned);
     let stocked = (up(sold, h.at("medicines"), 0.0, 9.0) / (1.0 - r.thrift)).min(1.0);
     h.drugs += (stocked - h.drugs) / 2.0;
     h.private = (h.at("private") + r.private_policy * (policy - h.at("policy"))).clamp(0.02, 0.98);
@@ -401,7 +403,7 @@ pub fn view(w: &World, d: &GameData, c: &Country) -> Value {
     let beds: f64 = c.regions.iter().map(|x| x.ward.beds).sum();
     json!({"beds": beds, "beds_per_1000": per(beds), "beds_per_1000_start": h.at("beds"), "load": h.load, "load_start": h.at("load"), "queue": h.queue, "queue_start": h.at("queue") * people, "wait": h.wait, "wait_start": h.at("wait"), "minutes": h.minutes, "minutes_start": h.at("minutes"),
         "avoidable": h.lost(), "avoidable_per_100k": per(h.lost()) * 1e5, "avoidable_per_100k_start": h.at("lost") * 1e5, "causes": CAUSES.iter().zip(h.avoidable).map(|(k, v)| json!({"cause": k, "dead": v, "per_100k": per(v) * 1e5})).collect::<Vec<_>>(),
-        "staff": staff, "gone_to": h.gone.iter().map(|(i, v)| json!({"country": i.0, "people": v})).collect::<Vec<_>>(), "pay": h.pay, "pay_expected": h.hope, "anger": h.strain.min(1.0), "strike": h.strike, "strikes": h.strikes,
+        "staff": staff, "gone_to": h.gone.iter().map(|(i, v)| json!({"country": i.0, "people": v})).collect::<Vec<_>>(), "pay": h.pay, "pay_expected": h.hope, "anger": h.strain.min(1.0), "strike": h.strike, "upset": h.upset, "strikes": h.strikes,
         "medicines": h.drugs, "private": h.private, "idle": h.idle, "groups": (0..10).map(|g| json!({"group": GroupKind::ALL[g].id(), "name": d.text(&w.settings.lang, &format!("group.{}", GroupKind::ALL[g].id())), "insured": h.covered[g], "pays": h.pays[g], "without": (1.0 - h.covered[g]) * (1.0 - h.pays[g]), "care": h.care[g]})).collect::<Vec<_>>(),
         "tools": {"training": c.society.ills.body.tools[3], "pay": c.society.ills.body.tools[4]}, "regions": c.regions.iter().map(|x| { let name = place(d, &w.settings.lang, x); let w = &x.ward; let n = x.pop.total().max(1e-9); json!({"id": x.id, "name": name, "beds": w.beds / n, "doctors": w.staff[0] / n, "nurses": w.staff[1] / n, "load": w.load, "wait": w.wait, "minutes": w.minutes, "sent": w.sent, "taken": w.taken, "avoidable_per_100k": w.lost / n * 1e5, "treated": w.share, "harmed": w.inside.iter().sum::<f64>()}) }).collect::<Vec<_>>()})
 }
@@ -418,7 +420,7 @@ pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
             if let Some(x) = c.regions.iter().max_by(|a, b| a.ward.load.total_cmp(&b.ward.load)) { card = card.told("#card.fullest_region", format!("{} ({:.0}%)", place(d, ask.lang, x), x.ward.load * 100.0), ""); }
             card
         }
-        "hospital_wait" => Card::of(h.wait).fact("#card.care_start", h.at("wait"), "number1", "").fact("#card.on_list", h.queue, "people", ""),
+        "hospital_wait" => Card::of(h.wait).fact("#card.care_start", h.at("wait"), "number1", "").fact("#card.on_list", h.queue, "people", "").fact("#card.work_lost", h.upset, "percent0", ""),
         "avoidable_deaths" => { let mut parts: Vec<(usize, f64)> = h.avoidable.iter().map(|v| v / people * 1e5).enumerate().collect(); parts.sort_by(|a, b| b.1.total_cmp(&a.1)); Card::of(h.lost() / people * 1e5).fact("#card.care_start", h.at("lost") * 1e5, "number", "").fact("#card.lost_year", h.lost(), "people", "").parts(parts.into_iter().take(6).map(|(q, v)| CardPart::new(format!("#cause_of_death.{}", CAUSES[q]), v).topic(format!("death_cause.{}", CAUSES[q])))) }
         "medical_staff" => Card::of(h.pool[0] / people).fact("#card.care_start", h.at("doctors"), "number1", "").fact("#card.nurses_1000", h.pool[1] / people, "number1", "").fact("#card.empty_posts", h.vacant(0).max(0.0), "percent0", "").fact("#card.new_doctors", h.study[0] / 1000.0, "people", "").fact("#card.doctors_left", h.left[0] / 1000.0, "people", "").fact("#card.doctors_came", h.came[0] / 1000.0, "people", "").fact("#card.staff_anger", h.strain.min(1.0), "percent0", ""),
         "medicine_supply" => Card::of(h.drugs),

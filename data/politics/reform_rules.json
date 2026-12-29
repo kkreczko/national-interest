@@ -1,0 +1,28 @@
+{
+"upset": 0.55,
+"flip": 0.3,
+"fade": 0.94,
+"harm": 0.35,
+"morale": 0.45,
+"shock": 0.35,
+"spread": 18.0,
+"hospitals": 0.198,
+"follow": 32.0,
+"recover": 120.0,
+"sources": {
+"fitted": {
+"hospitals": "work that hospitals lose when who runs them changes: least squares on the admissions of merged English hospitals, 0.041, 0.062, 0.109, 0.136 and 0.111 below the matched ones in the year of the merger and the four after it (Gaynor, Laudicella and Propper 2012, table 2), with recover as set below",
+"follow": "months in which that loss builds up, from the same fit"
+},
+"estimate": {
+"recover": "months in which hospitals take up their work again; the record shows no recovery within four years",
+"upset": "disruption of an institution when who runs it and who pays for it change completely",
+"flip": "disruption when health care drifts from the state to firms, or back, without a law on it",
+"fade": "share of the disruption left after a month",
+"harm": "service lost at full disruption in every institution but health care, whose hospitals have a measured loss",
+"morale": "loss of morale of the staff at full disruption",
+"shock": "loss of morale on the day of the law, for a complete change at once",
+"spread": "months of transition that halve the shock"
+}
+}
+}
