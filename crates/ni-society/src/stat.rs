@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 pub struct Family { pub id: String, pub hierarchy: f64, pub zeal: f64 }
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
-pub struct Flight { pub fled: f64, pub back: f64, pub stay: f64, pub amid: f64, pub calm: f64, pub settle: f64, pub fields: f64, pub memory: f64 }
+pub struct Flight { pub fled: f64, pub back: f64, pub stay: f64, pub amid: f64, pub calm: f64, pub settle: f64, pub fields: f64, pub memory: f64, pub host_most: f64, pub host_year: f64 }
 pub struct Stat { pub faiths: Vec<Family>, pub laws: BTreeMap<String, Vec<(usize, f64)>>, pub school: f64, pub flight: Flight }
 
 pub fn stat(d: &GameData) -> &'static Stat {
