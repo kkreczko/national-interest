@@ -410,7 +410,7 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock], r: &FolkRules) {
             let born = co.regions.iter().map(|r| r.pop.births_y).sum::<f64>() / co.population().max(1e-9) / 12.0;
             let f = &mut co.society.faith;
             f.apart[i] *= 1.0 - born.min(1.0);
-            let push = (f.pressure[i] - f.pressure0[i] - 0.1).max(0.0);
+            let push = (f.pressure[i].max(0.0) - f.pressure0[i].max(0.0) - 0.1).max(0.0);
             let fear = if all[c][i] < 0.5 { (f.sectarian - f.sectarian0 - 0.1).max(0.0) } else { 0.0 };
             let rate = (0.075 * push + 0.05 * fear) / 12.0;
             let ready = r.faith_leave * (push + fear).min(1.0);

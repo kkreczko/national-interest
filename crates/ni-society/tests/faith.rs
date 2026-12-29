@@ -132,3 +132,24 @@ fn foreign_money_feeds_extremism_and_every_text_exists() {
     let q = e.query(Viewer { country: Some(id("POL")), omniscient: false }, "society.faith", &json!({})).unwrap();
     assert!(q["faiths"].as_array().unwrap().len() > 2 && q["churches"][0]["captured"].is_number());
 }
+
+#[test]
+fn a_faith_that_loses_the_favour_of_the_state_but_is_not_hindered_sends_nobody_abroad() {
+    let run = |favour: Option<f64>| {
+        let mut e = engine(5);
+        let p = data().policy("religion_state");
+        months(&mut e, 1);
+        if let Some(v) = favour { e.world.country_mut(id("SAU")).policies[p.i()] = v; }
+        let people = |e: &Engine| e.world.countries.iter().map(|c| c.population()).sum::<f64>();
+        let (start, mut natural) = (people(&e), 0.0);
+        for _ in 0..24 { months(&mut e, 1); natural += e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.births_y - r.pop.deaths_y).sum::<f64>() / 12.0; }
+        let odd = (people(&e) - start - natural) / start;
+        let c = e.world.country(id("SAU"));
+        (c.society.faith.pressure[at("sunni")], c.society.faith.pressure0[at("sunni")], c.society.faith.apart[at("sunni")], odd)
+    };
+    let (calm, cold) = (run(None), run(Some(0.0)));
+    println!("the state as it was {calm:?}, without favour {cold:?}");
+    assert!(cold.0 > calm.0 + 0.11 && cold.0 < 0.1, "{cold:?}");
+    assert!(cold.2 <= calm.2 + 1e-9, "{cold:?}");
+    assert!((cold.3 - calm.3).abs() < 1e-4, "people vanished or appeared: {cold:?} {calm:?}");
+}
