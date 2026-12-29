@@ -11,19 +11,20 @@ pub fn web(w: &World, d: &GameData, f: &Field, c: CountryId) -> f64 {
     let k = menace::book(d);
     w.country_ids().filter(|x| *x != c && w.diplomacy.threat(c, *x) > 0.0).map(|x| k.dislike(w.diplomacy.score(c, x)) * f.power(x) * f.nearness(w, k, x, c)).sum::<f64>() / f.power(c).max(1e-6)
 }
+const GONE: f64 = -1.0;
 pub fn month(w: &mut World, ctx: &Ctx) {
     let k = rules(ctx.data);
     let spend = ctx.data.policy("spend_military").i();
-    let ids: Vec<CountryId> = w.country_ids().collect();
+    let ids: Vec<CountryId> = w.slots().collect();
     let f = Field::new(w, ctx.data);
-    let fresh = w.diplomacy.guards.len() != ids.len();
     let was = std::mem::take(&mut w.diplomacy.guards);
     let mut told = vec![];
     let now: Vec<Guard> = ids.iter().map(|c| {
+        if !w.country(*c).alive() { return Guard { usual: GONE, ..Default::default() }; }
         let share = w.country(*c).policies[spend];
         let danger = chance(w, k, *c);
         let push = (k.answer * danger).exp() * (1.0 + web(w, ctx.data, &f, *c)).powf(k.race);
-        let mut g = if fresh { Guard { usual: share / push, share, last: share, before: danger, want: share, ..Default::default() } } else { was[c.i()].clone() };
+        let mut g = was.get(c.i()).filter(|g| g.usual != GONE).cloned().unwrap_or_else(|| Guard { usual: share / push, share, last: share, before: danger, want: share, ..Default::default() });
         if (share - g.last).abs() > 1e-9 && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; }
         g.last = share;
         g.usual += (share / push - g.usual) / k.habit;
