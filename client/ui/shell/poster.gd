@@ -108,6 +108,15 @@ static func stepper(inner: Control, less: Control, more: Control) -> Control:
 		r.add_child(_square(b) if b is Button else Kit.fixed(Control.new(), STEP))
 	return r
 
+static func square(sign: String, f: Callable) -> Button:
+	var b := _square(Kit.button("", f))
+	var mid := CenterContainer.new()
+	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(Sign.of(sign, 14))
+	b.add_child(mid)
+	return b
+
 static func _square(b: Button) -> Button:
 	for st: Array in [["normal", Color.TRANSPARENT, Look.TEXT_DIM], ["hover", Look.NIGHT_RULE, Look.TEXT], ["pressed", Look.NIGHT_RULE, Look.TEXT], ["disabled", Color.TRANSPARENT, Look.NIGHT_RULE]]:
 		var box := Look.box(st[1], st[2], 0, 0)
