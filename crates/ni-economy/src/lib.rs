@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 pub mod act;
+pub mod aid;
 pub mod bank;
 pub mod buildup;
 pub mod fiscal;

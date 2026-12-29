@@ -89,6 +89,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             if round + 1 < ROUNDS { fit_capacity(st, d, c, round); }
             if round > 0 { fit_jobs(st, d, c); }
             state::stats(st, c, true);
+            let grant = crate::aid::budgeted(d, c);
             let bank = c.econ.ledger.balance(c.econ.bank);
             firms::run(st, d, c, &mut out, true, &mut rng);
             state::households(st, c, true, 0.0);
@@ -102,6 +103,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let find = |v: &[BudgetItem], k: &str| v.iter().find(|i| i.key == k).map_or(0.0, |i| i.month);
             let rev: f64 = x.budget.revenue.iter().map(|i| i.month).sum::<f64>() * 12.0 - find(&x.budget.revenue, "fees") * 12.0;
             let target = crate::calib::budget(def)[0] * gdp;
+            let target = (target - grant).max(0.1 * target);
             let taxes = rev - find(&x.budget.revenue, "dividends") * 12.0;
             let k = ((target - (rev - taxes)).max(0.1 * target) / taxes.max(1e-9)).clamp(0.4, 2.5);
             let want = x.tax_effort * k;
@@ -312,8 +314,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
 
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
     let mut pay: BTreeMap<(u16, u32), f64> = BTreeMap::new();
-    let mut aid = 0.0;
-    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) | Remit::Sale(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
+    for o in outs { for (t, v) in &o.remit { let k = match t { Remit::Firm(f) | Remit::Sale(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
     for ((c, f), v) in pay {
         let c = &mut w.countries[c as usize];
         if f == u32::MAX - 1 { crate::shares::inherit(c, v * c.econ.m.fx, Flow::Dividend); continue; }
@@ -321,16 +322,9 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         c.econ.ledger.pay(dealer, to, v * fx, Flow::Dividend);
     }
-    let need: Vec<f64> = w.countries.iter().map(|c| { let n = c.population(); let pc = c.econ.m.gdp / c.econ.m.fx / n.max(1e-9); n.powf(0.85) * (6.0 / pc.max(0.3)).powf(1.3).min(20.0) * if pc < 13.0 { 1.0 } else { 0.0 } }).collect();
-    let top: Vec<f64> = w.countries.iter().map(|c| c.econ.m.gdp.min(4.0 * c.econ.m.revenue.max(0.05 * c.econ.m.gdp)) / c.econ.m.fx * 0.09 / 12.0).collect();
-    let mut give = vec![0.0; need.len()];
-    for _ in 0..5 {
-        let left = aid - give.iter().sum::<f64>();
-        let sum: f64 = need.iter().zip(&give).zip(&top).filter(|((_, g), t)| g < t).map(|((n, _), _)| n).sum();
-        if left <= 1e-9 || sum <= 0.0 { break; }
-        for ((g, n), t) in give.iter_mut().zip(&need).zip(&top) { if *g < *t { *g = (*g + left * n / sum).min(*t); } }
-    }
-    for (c, n) in w.countries.iter_mut().zip(give) { let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx); let v = c.econ.ledger.pay(dealer, gov, n * fx, Flow::ForeignAid); if v > 0.0 { c.econ.x.enter("aid_received", v, Flow::ForeignAid); } }
+    let sent: Vec<f64> = outs.iter().map(|o| o.aid).collect();
+    let give = crate::aid::split(data, w, &sent);
+    for (c, usd) in w.countries.iter_mut().zip(give) { crate::aid::hand(data, c, usd); }
     if frozen {
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);

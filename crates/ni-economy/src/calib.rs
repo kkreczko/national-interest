@@ -79,12 +79,13 @@ pub fn budget(def: &CountryDef) -> [f64; 2] {
 pub fn cheap_debt(b: &Debt, def: &CountryDef) -> f64 { (b.interest_cap * budget(def)[1] / (def.ind("debt_gdp") * b.seasoned * yields(b, def).1).max(1e-6)).min(1.0) }
 pub fn debt_cost(b: &Debt, def: &CountryDef) -> f64 { def.ind("debt_gdp") * def.ind.get("debt_rate").copied().unwrap_or_else(|| b.seasoned * yields(b, def).1 * cheap_debt(b, def)) }
 
-const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreign_aid", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
+const LOOSE: [&str; 7] = ["spend_infrastructure", "spend_housing", "subsidy_farming", "subsidy_energy", "subsidy_industry", "subsidy_hightech", "subsidy_renewables"];
 
 #[derive(serde::Deserialize)]
 struct Start { consumption_floor: f64, planned: f64, squeeze_floor: f64, order_floor: f64, order_least: f64, services_least: f64, police_least: f64, administration_least: f64, police_part: f64, police_most: f64, overflow: f64, overflow_health: f64, overflow_education: f64 }
 
 pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [f64]) {
+    crate::aid::start(d, id.i(), pol);
     let army = d.policy("spend_military").i();
     let fitted = |share: f64| { let mut p = pol.to_vec(); p[army] *= share; let kept = squeeze(st, d, id, def, &mut p); (p, kept) };
     let (mut best, kept) = fitted(1.0);
@@ -106,7 +107,7 @@ fn squeeze(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [
     let n = d.table(|d| crate::tables::read::<Start>(d, "start"));
     let set = |pol: &mut [f64], k: &str, x: f64| { let p = d.policy(k); let q = &d.policies[p.i()]; pol[p.i()] = x.clamp(q.min, q.max); };
     let asked = def.ind("gov_cons").max(n.consumption_floor);
-    let left = budget(def)[1] - debt_cost(&st.debt, def);
+    let left = budget(def)[1] - debt_cost(&st.debt, def) - pol[d.policy("spend_foreign_aid").i()];
     let loose: f64 = LOOSE.iter().map(|k| pol[d.policy(k).i()]).sum();
     let army = crate::army::initial(st, d, id, pol);
     let whole: f64 = army.all().map(|v| v.1).sum();

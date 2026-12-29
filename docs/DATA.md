@@ -292,6 +292,20 @@ Work outside firms: people who farm their own land and people who trade, carry, 
 
 Every month a person outside a firm chooses between the land, the street and looking for a job by what each pays against benefits and help from the family. Constants of the choice are read off the start, so the start stands still. Firms hire from the jobless and, when they pay more, from own work. Where hands wait, open unemployment does not show it: people who find no job in a firm stay on the land. `own.idle` holds the part of the labour force in own work above the number that the growth so far should have left there, and the level to which the state has settled (it follows 0.35 of the first within about five years, as natural unemployment does). Every link that answers to idle hands counts it beside open unemployment: wages, the investment of firms, their saving of labour, the interest rate of the central bank and the budget. The harvest of own farms is eaten at home first, outside the money, and the rest goes to the market beside that of firms: when a crop is in glut both sell the same smaller part, so families whose fields grow more than people eat earn less and leave the land. Own trade pays no VAT, income tax or contributions; the tax gap on the shadow panel is the tax the same value would pay in the open economy.
 
+## `data/economy/aid.json`
+
+Who gives aid to whom, made by `tools/build_aid.py` from the World Bank's record. A start in January reads the record of the year before (1999, 2007, 2013, 2021); the start of 2027 takes 2023, the latest there is, with the aid that Ukraine got in the second year of the war which that start has under way.
+
+| key | meaning |
+|---|---|
+| `starts.<year>.from.<donor>.to` | $ million a year from this donor to each state |
+| `starts.<year>.common` | what each state got beyond its named donors: organisations, institutions of the European Union, donors without a series of their own |
+| `starts.<year>.from.<donor>.common` | the donor's part of that sum, so that what donors pay equals what receivers get |
+| `starts.<year>.rich` | $ thousand a head from which a state no longer receives aid |
+| `budget` | part of aid that passes through the budget of the receiver; the rest reaches its people directly |
+
+China and the states of the Gulf are not among the donors of this record and start without giving aid. That is a gap in the data, not a finding.
+
 ## `data/economy/labour.json`
 
 | Key | Content |
