@@ -10,6 +10,7 @@ pub mod theft;
 pub mod venture;
 mod territory;
 
+pub use act::agrees_license;
 pub use ai::theft_wish;
 pub use start::levels;
 
