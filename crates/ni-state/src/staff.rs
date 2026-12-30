@@ -19,7 +19,7 @@ pub fn setup(c: &mut Country, d: &GameData) {
     let p = pay(c, d);
     let digital = c.politics.delivery.digital;
     let union = policy(c, d, "union_rights");
-    let anchors = [("people", people), ("merit_hire", merit(c, d)), ("wage_pay", p), ("tools", digital), ("education", c.society.education), ("union", union), ("money_office", policy(c, d, "spend_administration").max(1e-4)), ("money_order", policy(c, d, "spend_police").max(1e-4)), ("idle", c.econ.m.unemployment.max(0.01))];
+    let anchors = [("people", people), ("merit_hire", merit(c, d)), ("wage_pay", p), ("tools", digital), ("education", c.society.education), ("union", union), ("money_office", policy(c, d, "spend_administration").max(1e-4)), ("money_order", policy(c, d, "spend_police").max(1e-4)), ("idle", c.econ.m.unemployment.max(r.idle_least))];
     let b = &mut c.bureaus;
     b.start.extend(anchors.map(|(k, v)| (k.to_string(), v)));
     (b.pay, b.hope, b.wage) = (p, p, wage);
@@ -39,7 +39,7 @@ pub fn setup(c: &mut Country, d: &GameData) {
 pub fn shown<'a>(c: &'a Country, d: &GameData) -> Cow<'a, Bureaus> {
     let r = bureau_rules(d);
     let old = (11.0f64 / 12.0).powi(c.bureaus.months.min(600) as i32);
-    if c.bureaus.staffed && old < 0.01 { return Cow::Borrowed(&c.bureaus); }
+    if c.bureaus.staffed && old < r.shown_rest { return Cow::Borrowed(&c.bureaus); }
     let mut b = if c.bureaus.staffed { c.bureaus.clone() } else {
         let mut x = c.clone();
         setup(&mut x, d);
@@ -66,14 +66,14 @@ pub fn parts(c: &Country, d: &GameData, k: usize) -> Vec<(&'static str, f64)> {
     let grown = c.population() / b.at("people").max(1e-9);
     let hands = x.staff / (b.at(&format!("posts_{}", DESKS[k])) * (1.0 - r.vacant) * grown).max(1e-9);
     vec![
-        ("hands", r.hands * hands.max(0.05).ln()), ("craft", ((1.0 - r.raw * x.green) / (1.0 - r.raw * raw(r))).max(0.05).ln()), ("talent", x.talent.max(0.05).ln()),
-        ("tools", r.tools * (c.politics.delivery.digital - b.at("tools"))), ("chiefs", (1.0 - r.chiefs * x.swap).ln()), ("mood", (1.0 - (r.slow * b.strain.min(1.0) + b.strike).min(0.8)).ln()),
+        ("hands", r.hands * hands.max(r.least).ln()), ("craft", ((1.0 - r.raw * x.green) / (1.0 - r.raw * raw(r))).max(r.least).ln()), ("talent", x.talent.max(r.least).ln()),
+        ("tools", r.tools * (c.politics.delivery.digital - b.at("tools"))), ("chiefs", (1.0 - r.chiefs * x.swap).ln()), ("mood", (1.0 - (r.slow * b.strain.min(1.0) + b.strike).min(r.idle_most)).ln()),
     ]
 }
 
 pub fn gap(b: &Bureaus, r: &BureauRules) -> [f64; 2] {
-    let usual = (r.gap[0] + r.gap[1] * (1.0 - b.able0)).clamp(0.02, 0.6);
-    let now = logistic(logit(usual) - r.gap[2] * (logit(b.desks[TAX].able.max(0.02)) - logit(b.able0)) - r.gap[3] * (logit(b.desks[TAX].honest) - logit(b.desks[TAX].root)));
+    let usual = (r.gap[0] + r.gap[1] * (1.0 - b.able0)).clamp(r.gap_span[0], r.gap_span[1]);
+    let now = logistic(logit(usual) - r.gap[2] * (logit(b.desks[TAX].able.max(r.able_least)) - logit(b.able0)) - r.gap[3] * (logit(b.desks[TAX].honest) - logit(b.desks[TAX].root)));
     [usual, now]
 }
 
@@ -83,7 +83,7 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     if !w.country(c).bureaus.staffed { setup(w.country_mut(c), d); }
     let co = w.country_mut(c);
     freeze(co, d, now);
-    let (offer, start, idle, good, union) = (pay(co, d), co.bureaus.at("wage_pay").max(0.05), co.econ.m.unemployment.max(0.01), merit(co, d), policy(co, d, "union_rights"));
+    let (offer, start, idle, good, union) = (pay(co, d), co.bureaus.at("wage_pay").max(r.least), co.econ.m.unemployment.max(r.idle_least), merit(co, d), policy(co, d, "union_rights"));
     let people = co.population() / co.bureaus.at("people").max(1e-9);
     let funded = paid(co);
     let money: [f64; STAFFED] = std::array::from_fn(|k| purse(co, d, k) * funded / co.bureaus.at(if matches!(k, POLICE | COURTS) { "money_order" } else { "money_office" }).max(1e-6));
@@ -94,15 +94,15 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     b.hope += (offer - b.hope) / r.habit;
     let used = b.start.get("merit_used").copied().unwrap_or(was);
     b.start.insert("merit_used".into(), used + (good - used) / r.habit);
-    let behind = (offer / b.hope.max(0.05)).ln();
-    let slack = (idle / first).clamp(0.3, 3.0).powf(r.slack);
-    let quit = (r.quit * (-r.quit_pay * behind).exp() / slack + r.quit_sour * b.strain.min(1.5)) / 12.0;
-    let reach = r.fill * (r.fill_pay * (offer / start).max(0.1).ln()).exp() * slack / 12.0;
-    let fresh = (1.0 + r.talent_pay * (offer / start).max(0.1).ln() + r.talent_merit * (good - was) + r.talent_school * schooled).clamp(0.5, 1.6);
+    let behind = (offer / b.hope.max(r.least)).ln();
+    let slack = (idle / first).clamp(r.slack_span[0], r.slack_span[1]).powf(r.slack);
+    let quit = (r.quit * (-r.quit_pay * behind).exp() / slack + r.quit_sour * b.strain.min(r.sour_most)) / 12.0;
+    let reach = r.fill * (r.fill_pay * (offer / start).max(r.pay_least).ln()).exp() * slack / 12.0;
+    let fresh = (1.0 + r.talent_pay * (offer / start).max(r.pay_least).ln() + r.talent_merit * (good - was) + r.talent_school * schooled).clamp(r.fresh_span[0], r.fresh_span[1]);
     let mut empty = 0.0;
     for k in 0..STAFFED {
         let x = &mut b.desks[k];
-        let goal = b.start.get(&format!("posts_{}", DESKS[k])).copied().unwrap_or(x.posts) * people * money[k].max(0.05).powf(r.posts);
+        let goal = b.start.get(&format!("posts_{}", DESKS[k])).copied().unwrap_or(x.posts) * people * money[k].max(r.least).powf(r.posts);
         x.posts += (goal - x.posts) / r.plan;
         let old = x.staff * r.leave / 12.0;
         let away = x.staff * quit;
@@ -113,7 +113,7 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
         let stay = (x.talent * x.staff - old * x.talent - cut * x.talent - away * (x.talent + r.best * (-behind).max(0.0))) / left.max(1e-9);
         let raw = (x.green * x.staff * (1.0 - 1.0 / r.school) * (1.0 - r.leave / 12.0 - quit)).max(0.0);
         x.staff = left + into;
-        x.talent = ((stay * left + fresh * into) / x.staff.max(1e-9)).clamp(0.4, 1.7);
+        x.talent = ((stay * left + fresh * into) / x.staff.max(1e-9)).clamp(r.talent_span[0], r.talent_span[1]);
         x.green = ((raw + into) / x.staff.max(1e-9)).clamp(0.0, 1.0);
         x.swap -= x.swap / r.settle_in;
         x.left += (12.0 * (old + away + cut) - x.left) / 12.0;
@@ -121,10 +121,10 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
         empty += (1.0 - x.staff / x.posts.max(1e-9)).max(0.0) / STAFFED as f64;
     }
     let sore = (-behind).max(0.0) * r.grudge + (empty - r.vacant).max(0.0) * r.overwork + (used - good).max(0.0) * r.attack;
-    b.strain = (b.strain + (sore - b.strain * r.calm) / 12.0).clamp(0.0, 2.0);
-    if b.strike > 0.0 { b.strike = if b.strike < 0.05 { 0.0 } else { b.strike * r.strike[2] }; }
-    let walk = b.strain > r.strike[0] && b.strike <= 0.0 && b.told.get("strike").is_none_or(|x| now.months_since(*x) >= 12);
-    if walk { b.strike = r.strike[1] * (0.3 + 0.7 * union) * b.strain.min(1.5); b.strikes += 1; b.strain *= 0.4; }
+    b.strain = (b.strain + (sore - b.strain * r.calm) / 12.0).clamp(0.0, r.strain_most);
+    if b.strike > 0.0 { b.strike = if b.strike < r.strike_end { 0.0 } else { b.strike * r.strike[2] }; }
+    let walk = b.strain > r.strike[0] && b.strike <= 0.0 && b.told.get("strike").is_none_or(|x| now.months_since(*x) >= r.told_months);
+    if walk { b.strike = r.strike[1] * (r.strike_union[0] + r.strike_union[1] * union) * b.strain.min(r.sour_most); b.strikes += 1; b.strain *= r.strike_vent; }
     let struck = b.strike;
     let skill = |k: usize| parts(co, d, k).iter().filter(|x| x.0 != "hands").map(|x| x.1).sum::<f64>();
     let (guard, bench) = (r.guard * skill(POLICE), skill(COURTS));
@@ -142,26 +142,27 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     b.collect = k;
     co.econ.x.tax_effort *= step;
     if co.econ.x.fiscal.effort0 > 0.0 { co.econ.x.fiscal.effort0 *= step; }
-    if walk && union > 0.05 { tell(w, c, "strike", 34.0, struck); }
+    if walk && union > r.union_least { tell(w, r, c, "strike", r.loud_strike, struck); }
     turnover(w, d, c);
 }
 
 fn freeze(co: &mut Country, d: &GameData, now: Date) {
+    let r = bureau_rules(d);
     let wage = co.econ.m.wage;
     let b = &mut co.bureaus;
-    let rise = (wage / b.wage.max(1e-12)).clamp(0.97, 1.2);
+    let rise = (wage / b.wage.max(1e-12)).clamp(r.wage_span[0], r.wage_span[1]);
     b.wage = wage;
     if b.freeze.is_none_or(|x| x <= now) { b.freeze = None; return; }
     let p = d.policy("public_wages").i();
     co.policies[p] = (co.policies[p] / rise.max(1.0)).max(d.policies[p].min);
 }
 
-pub fn tell(w: &mut World, c: CountryId, key: &str, loud: f64, share: f64) {
+pub fn tell(w: &mut World, r: &BureauRules, c: CountryId, key: &str, loud: f64, share: f64) {
     let now = w.date;
     w.country_mut(c).bureaus.told.insert(key.into(), now);
     let cause = w.cause(None, &format!("cause.state.{key}"), args! {"country" => E::Country(c)}, false);
     public_event(w, &[c], &format!("state.{key}"), loud, args! {"country" => E::Country(c), "share" => (share * 100.0).round()}, &[E::Country(c)], Some(cause));
-    if key == "strike" { w.country_mut(c).society.strikes = clamp01(w.country(c).society.strikes + 0.1 * share); }
+    if key == "strike" { w.country_mut(c).society.strikes = clamp01(w.country(c).society.strikes + r.strike_spread * share); }
 }
 
 fn turnover(w: &mut World, d: &GameData, c: CountryId) {
@@ -174,10 +175,10 @@ fn turnover(w: &mut World, d: &GameData, c: CountryId) {
     let Some(old) = old.filter(|x| x.0 != now.0) else { return };
     let share = (1.0 - merit(co, d)) * if old.1 != now.1 || now.1.is_none() { r.spoils[0] } else { r.spoils[1] };
     for x in &mut co.bureaus.desks { x.swap = (x.swap + share).min(1.0); x.talent -= r.spoils[2] * share; }
-    if share > 0.25 && co.bureaus.told.get("spoils").is_none_or(|x| today.months_since(*x) >= 12) { tell(w, c, "spoils", 24.0, share); }
+    if share > r.spoils_loud && co.bureaus.told.get("spoils").is_none_or(|x| today.months_since(*x) >= r.told_months) { tell(w, r, c, "spoils", r.loud_spoils, share); }
 }
 
-pub fn permit(c: &Country, r: &BureauRules) -> [f64; 2] { let usual = r.permit[0] + r.permit[1] * (1.0 - c.bureaus.able0); [usual, usual / c.bureaus.work(REGIONS).max(0.1)] }
+pub fn permit(c: &Country, r: &BureauRules) -> [f64; 2] { let usual = r.permit[0] + r.permit[1] * (1.0 - c.bureaus.able0); [usual, usual / c.bureaus.work(REGIONS).max(r.work_least)] }
 pub fn wages(c: &Country, d: &GameData) -> f64 { policy(c, d, "public_wages") }
 pub fn ability(c: &Country, d: &GameData, k: usize) -> f64 { logistic(logit(c.bureaus.able0) + bureau_rules(d).craft * parts(c, d, k).iter().map(|x| x.1).sum::<f64>()) }
 
@@ -189,7 +190,7 @@ pub fn purge(b: &mut Bureaus, r: &BureauRules, k: usize, share: f64, clean: bool
     let ease = logistic(aim + if clean { r.fresh * good } else { -r.loyal });
     x.honest += (ease - x.honest) * share;
     x.custom += (ease - x.custom) * share * r.carry;
-    if clean { x.talent += r.sift * share * (1.0 - x.talent).max(0.0) } else { x.talent -= r.loyal * 0.5 * share; }
-    x.swap = (x.swap + 0.8 * share).min(1.0);
-    b.strain = (b.strain + r.shock * share / STAFFED as f64 * if clean { 0.6 } else { 1.0 }).min(2.0);
+    if clean { x.talent += r.sift * share * (1.0 - x.talent).max(0.0) } else { x.talent -= r.loyal * r.loyal_loss * share; }
+    x.swap = (x.swap + r.purge_swap * share).min(1.0);
+    b.strain = (b.strain + r.shock * share / STAFFED as f64 * if clean { r.purge_shock } else { 1.0 }).min(r.strain_most);
 }
