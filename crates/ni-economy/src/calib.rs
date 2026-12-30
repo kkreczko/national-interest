@@ -2,13 +2,6 @@ use crate::stat::*;
 use ni_core::prelude::*;
 use rayon::prelude::*;
 
-const WORLD_CRUDE: [(i32, f64); 6] = [(2000, 0.022), (2004, 0.034), (2008, 0.045), (2014, 0.040), (2022, 0.030), (2027, 0.0190)];
-fn crude_share(year: i32) -> f64 {
-    let t = &WORLD_CRUDE;
-    let k = t.iter().rposition(|v| v.0 <= year).unwrap_or(0);
-    let Some(b) = t.get(k + 1) else { return t[k].1 };
-    t[k].1 + (b.1 - t[k].1) * (f64::from(year - t[k].0) / f64::from(b.0 - t[k].0)).clamp(0.0, 1.0)
-}
 fn commodities(d: &GameData) -> Vec<(String, f64)> {
     let table: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_value(d.extra("economy/commodities.json").expect("data/economy/commodities.json")).expect("data/economy/commodities.json");
     let years: Vec<(i32, std::collections::BTreeMap<String, f64>)> = table.into_iter().filter_map(|(y, v)| Some((y.parse().ok()?, serde_json::from_value(v).ok()?))).collect();
@@ -17,7 +10,6 @@ fn commodities(d: &GameData) -> Vec<(String, f64)> {
     let t = if to.0 > from.0 { (f64::from(d.start - from.0) / f64::from(to.0 - from.0)).clamp(0.0, 1.0) } else { 0.0 };
     from.1.iter().map(|(g, v)| (g.clone(), v + (to.1[g] - v) * t)).collect()
 }
-const WORLD_GAS: f64 = 0.0085;
 const WORLD: &[(&str, f64)] = &[
     ("aggregates", 0.35),
     ("nuclear_fuel", 0.03), ("steel", 1.2), ("aluminium", 0.2), ("copper", 0.24), ("other_metals", 0.15), ("battery_materials", 0.07), ("cement", 0.36), ("glass_ceramics", 0.36), ("lumber", 0.4), ("paper", 0.36), ("plastics", 0.72),
@@ -216,6 +208,9 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let links = linked(d);
     let rule: Opening = serde_json::from_value(d.extra("economy/opening.json").expect("data/economy/opening.json")).expect("data/economy/opening.json");
     let world: Vec<(usize, f64)> = WORLD.iter().map(|(k, v)| (d.good(k).i(), *v)).chain(commodities(d).into_iter().map(|(k, v)| (d.good(&k).i(), v))).collect();
+    let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
+    let (crude_worth, gas_worth) = (worth(st.id.crude), worth(st.id.gas));
+    let world: Vec<(usize, f64)> = world.into_iter().filter(|v| v.0 != st.id.crude && v.0 != st.id.gas).collect();
     let fuel = [st.id.crude, st.id.gas, st.id.coal];
     let burnt = |c: &Solved, gl: &Glob, ci: usize, g: usize| { let whole = anchor[ci][g]; (whole * c.k_mine).max(whole.min(c.demand[g] / gl.world[g].max(1e-9))) };
     let dug = |c: &Solved, gl: &Glob, ci: usize, g: usize| {
@@ -357,9 +352,8 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let avg_agr = level(Sec::Agr, &|c| c.k_agr);
         let avg_x = (s.iter().map(|c| c.k_x.ln() * c.gdp).sum::<f64>() / world_gdp).exp();
         s.iter_mut().for_each(|c| { c.k_agr /= avg_agr; c.k_x /= avg_x; });
-        let crude_t = crude_share(d.start) * world_gdp;
-        gl.fuel = (gl.fuel * (crude_t / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
-        gl.gas = (gl.gas * (WORLD_GAS * world_gdp / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
+        gl.fuel = (gl.fuel * (crude_worth / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
+        gl.gas = (gl.gas * (gas_worth / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
         for &(g, v) in &world { gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
         let target = |k: &str| -> f64 { s.iter().zip(&d.countries).map(|(c, f)| f.ind(k) * (c.gdp - c.product_tax)).sum() };
         gl.man = (gl.man * (target("va_manuf") / va_world(Sec::Manuf, &s)).powf(0.2)).clamp(0.2, 4.0);
