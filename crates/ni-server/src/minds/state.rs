@@ -6,6 +6,7 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let (w, c, rules) = (&e.world, seat.country, MindRules::of(&e.data));
     let mut options = e.candidates(c);
     let total = |x: &Candidate| x.value.values().map(|v| v.abs()).sum::<f64>();
+    options.retain(|o| o.action != ni_nations::ROUTINE);
     options.sort_by(|a, b| total(b).total_cmp(&total(a)));
     let options = open(e, c, options, 0.0, rules.options[&MindKind::State]);
     if options.is_empty() { return None; }
@@ -19,7 +20,7 @@ pub fn leader(w: &World, c: CountryId) -> Option<PersonId> { w.people.get(w.coun
 
 pub fn rules(e: &Engine, c: CountryId) -> Vec<Candidate> {
     let options = e.candidates(c);
-    e.would(c, options.clone()).into_iter().filter_map(|x| options.iter().find(|o| o.action == x.action && o.params == x.params).cloned()).collect()
+    e.would(c, options.clone()).into_iter().filter(|x| x.action != ni_nations::ROUTINE).filter_map(|x| options.iter().find(|o| o.action == x.action && o.params == x.params).cloned()).collect()
 }
 
 pub fn carry(e: &mut Engine, c: CountryId, o: &Candidate, why: &str) -> Result<(), String> {
