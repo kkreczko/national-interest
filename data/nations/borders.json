@@ -1,0 +1,34 @@
+{
+ "sources": {
+  "estimate": {
+   "start": "weight from which a government shuts or narrows a crossing; between 0 (no reason) and 1 (war)",
+   "stay": "weight below which it takes the order back",
+   "rest": "months before the same order may come back after it was lifted",
+   "pressure.need": "dependence of the buyer from which a seller thinks of its pipes and lines as a lever",
+   "pressure.score": "relations of the seller with the buyer below which it thinks of using them",
+   "pressure.shut": "dependence and provocation above which it shuts them whole and not in part",
+   "pressure.dependence": "weight of the buyer's dependence, and the dependence beyond which more adds nothing",
+   "pressure.embargo": "provocation of a ban on all the seller's goods",
+   "pressure.border": "provocation of a border the buyer shut to the seller",
+   "pressure.threat": "weight of a demand of the seller that still waits for an answer",
+   "pressure.aggression": "weight of the seller's aggression (character of the leader and the regime)",
+   "pressure.reluctance": "what holds every seller back: the name of a supplier that cannot be relied on",
+   "pressure.trade": "what the seller stands to lose, for the whole of its trade being with this buyer"
+  }
+ },
+ "start": 0.5,
+ "stay": 0.25,
+ "rest": 14,
+ "pressure": {
+  "need": 0.12,
+  "score": -40.0,
+  "shut": [0.5, 0.5],
+  "dependence": [0.8, 0.6],
+  "embargo": 0.35,
+  "border": 0.3,
+  "threat": 0.25,
+  "aggression": 0.6,
+  "reluctance": 0.3,
+  "trade": 4.0
+ }
+}

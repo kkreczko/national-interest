@@ -2,9 +2,6 @@ use super::*;
 
 pub struct Want { pub on: CountryId, pub matter: Lane, pub level: Bar, pub why: &'static str, pub weight: f64, pub region: Option<RegionId>, pub rate: f64 }
 
-const START: f64 = 0.5;
-const STAY: f64 = 0.25;
-const REST: i32 = 14;
 
 fn view(c: &Country) -> f64 { let (mut s, mut n) = (0.0, 0.0); for g in c.regions.iter().flat_map(|r| &r.groups) { s += g.views[3] * g.size; n += g.size; } s / f64::max(n, 1e-9) }
 fn sick(w: &World, c: CountryId) -> f64 {
@@ -50,13 +47,14 @@ impl Mood {
 pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
     let mut out: Vec<Want> = vec![];
     let mut enclave: Vec<Want> = vec![];
+    let k = super::rules::rules(d);
     let c = w.country(me);
     let hawk = aggression(w, me);
     let nation = view(c);
     let mut add = |on: CountryId, matter: Lane, level: Bar, why: &'static str, weight: f64| {
-        if weight < STAY * 0.5 { return; }
+        if weight < k.stay * 0.5 { return; }
         match out.iter_mut().find(|x| x.on == on && x.matter == matter && x.region.is_none()) {
-            Some(x) => if (level, weight) > (x.level, x.weight) && weight >= START.min(x.weight) { *x = Want { on, matter, level, why, weight, region: None, rate: 0.0 }; },
+            Some(x) => if (level, weight) > (x.level, x.weight) && weight >= k.start.min(x.weight) { *x = Want { on, matter, level, why, weight, region: None, rate: 0.0 }; },
             None => out.push(Want { on, matter, level, why, weight, region: None, rate: 0.0 }),
         }
     };
@@ -81,11 +79,11 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
         if flood > 0.02 && w.country(t).society.refuge.worst() > 0.15 { let v = flood * (0.8 + nation) + 0.25 * (c.policy(d.policy("border_control")) - 0.4); add(t, Lane::People, if v > 0.9 { Bar::Closed } else { Bar::Checks }, "refugees", v); }
         let barrier = crate::orgs::member::barriers(w, t, me);
         if barrier > 0.2 && !club && score < 10.0 { add(t, Lane::Goods, Bar::Checks, "trade", 0.55 * barrier.min(1.0) + 0.1 - 1.2 * m.share(w, me, t) + 0.2 * hawk); }
-        let need = effects::gas_dependence(w, d, t, me);
-        if need > 0.12 && score < -40.0 && !club {
-            let spur = 0.35 * sanctions(w, t, me).min(1.0) + 0.3 * f64::from(w.borders.live().any(|o| o.by == t && o.on == Some(me) && o.why != "answer")) + 0.25 * f64::from(w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t));
-            let loss = 4.0 * m.share(w, me, t);
-            add(t, Lane::Pipes, if need > 0.5 && spur > 0.5 { Bar::Closed } else { Bar::Reduced }, "pressure", 0.8 * need.min(0.6) + spur + 0.6 * hawk - 0.3 - loss);
+        let (need, p) = (effects::gas_dependence(w, d, t, me), &k.pressure);
+        if need > p.need && score < p.score && !club {
+            let spur = p.embargo * sanctions(w, t, me).min(1.0) + p.border * f64::from(w.borders.live().any(|o| o.by == t && o.on == Some(me) && o.why != "answer")) + p.threat * f64::from(w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t));
+            let loss = p.trade * m.share(w, me, t);
+            add(t, Lane::Pipes, if need > p.shut[0] && spur > p.shut[1] { Bar::Closed } else { Bar::Reduced }, "pressure", p.dependence[0] * need.min(p.dependence[1]) + spur + p.aggression * hawk - p.reluctance - loss);
         }
         for o in w.borders.orders.iter().filter(|o| o.by == t && o.on == Some(me) && !matches!(o.why.as_str(), "answer" | "plague" | "refugees" | "promise" | "ruling") && (!o.inherited || m.fresh || mine(o.matter).is_some())) {
             let ours = m.share(w, me, t);
@@ -114,14 +112,14 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
         if c.regions.iter().any(|r| r.coastal) && (fight || hot > 0.6) { add(t, Lane::Ports, Bar::Closed, if fight { "war" } else { "sanctions" }, v - 0.05); }
         for o in w.borders.orders.iter().filter(|o| o.by == t && o.on == Some(me) && o.why != "answer" && matches!(o.matter, Lane::Air | Lane::Ports)) { if o.matter == Lane::Air || c.regions.iter().any(|r| r.coastal) { add(t, o.matter, Bar::Closed, "answer", 0.62 + 0.3 * hawk); } }
     }
-    for x in enclave { if x.weight > STAY * 0.5 && !out.iter().any(|y| y.on == x.on && y.matter == Lane::Transit && y.weight >= START) { out.retain(|y| !(y.on == x.on && y.matter == Lane::Transit)); out.push(x); } }
+    for x in enclave { if x.weight > k.stay * 0.5 && !out.iter().any(|y| y.on == x.on && y.matter == Lane::Transit && y.weight >= k.start) { out.retain(|y| !(y.on == x.on && y.matter == Lane::Transit)); out.push(x); } }
     out
 }
 
 fn pride(w: &World, me: CountryId, t: CountryId) -> f64 {
     0.45 + 0.35 * view(w.country(me)).max(0.0) + 0.3 * aggression(w, me) - 0.006 * w.diplomacy.score(me, t).max(-60.0) - 2.2 * trade_share(w, me, t) - if union(w, me, t) { 0.5 } else { 0.0 }
 }
-pub fn tempted(w: &World, t: CountryId, o: &BorderOrder) -> bool { !answers_himself(w, t) && pride(w, t, o.by) * (0.55 + 0.45 * o.weight().min(1.0)) >= START }
+pub fn tempted(w: &World, d: &GameData, t: CountryId, o: &BorderOrder) -> bool { !answers_himself(w, t) && pride(w, t, o.by) * (0.55 + 0.45 * o.weight().min(1.0)) >= super::rules::rules(d).start }
 
 fn fits(w: &World, me: CountryId, x: &Want) -> Option<BorderOrder> {
     let mut o = BorderOrder::new(me, Some(x.on), x.matter, x.level, w.date, x.why);
@@ -133,15 +131,17 @@ fn fits(w: &World, me: CountryId, x: &Want) -> Option<BorderOrder> {
 
 pub fn init(w: &mut World, ctx: &Ctx) {
     if !w.borders.orders.is_empty() { return; }
+    let k = super::rules::rules(ctx.data);
     for pass in 0..2 {
         let m = Mood { fresh: true, ..Mood::new(w) };
         let mut fresh = vec![];
-        for me in w.country_ids() { for x in wants(w, ctx.data, &m, me) { if x.weight >= START && (pass == 1 || x.why != "answer") && w.borders.get(me, Some(x.on), x.matter).is_none() && let Some(o) = fits(w, me, &x) { fresh.push(BorderOrder { inherited: true, ..o }); } } }
+        for me in w.country_ids() { for x in wants(w, ctx.data, &m, me) { if x.weight >= k.start && (pass == 1 || x.why != "answer") && w.borders.get(me, Some(x.on), x.matter).is_none() && let Some(o) = fits(w, me, &x) { fresh.push(BorderOrder { inherited: true, ..o }); } } }
         for o in fresh { w.borders.put(o); }
     }
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let k = super::rules::rules(ctx.data);
     let mood = Mood::new(w);
     let now = w.date;
     let lang = w.settings.lang.clone();
@@ -155,7 +155,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let own: Vec<BorderOrder> = w.borders.orders.iter().filter(|o| o.by == me && o.until.is_none() && o.on.is_some() && !matches!(o.why.as_str(), "decision" | "law" | "promise")).cloned().collect();
         for o in &own {
             let want = list.iter().find(|x| Some(x.on) == o.on && x.matter == o.matter && x.region.is_some() == o.region.is_some());
-            let need = if o.warned.is_some() { 0.9 } else { STAY };
+            let need = if o.warned.is_some() { 0.9 } else { k.stay };
             let age = now.months_since(o.since);
             if want.is_none_or(|x| x.weight < need || x.why == "answer" && o.why != "answer" && !o.inherited) && (age >= 2 || o.inherited) {
                 let hostile = o.on.is_some_and(|t| w.diplomacy.score(me, t) < -40.0);
@@ -168,13 +168,13 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let mut list = list;
         list.sort_by(|a, b| b.weight.total_cmp(&a.weight).then(a.on.cmp(&b.on)).then(a.matter.cmp(&b.matter)));
         for x in &list {
-            if x.weight < START || moves >= 2 && x.why != "war" { continue; }
+            if x.weight < k.start || moves >= 2 && x.why != "war" { continue; }
             let old = own.iter().find(|o| o.on == Some(x.on) && o.matter == x.matter);
             if let Some(o) = old {
                 if o.level == x.level && o.region.is_some() == x.region.is_some() || now.months_since(o.since) < 3 && x.why != "war" && !o.inherited { continue; }
                 if o.warned.is_some() || o.inherited && x.why != "war" && o.level >= x.level { continue; }
             } else if w.borders.orders.iter().any(|o| o.by == me && o.on == Some(x.on) && o.matter == x.matter) { continue; }
-            if x.why != "war" && w.borders.past.iter().rev().take(200).any(|p| p.order.by == me && p.order.on == Some(x.on) && p.order.matter == x.matter && now.months_since(p.ended) < REST) { continue; }
+            if x.why != "war" && w.borders.past.iter().rev().take(200).any(|p| p.order.by == me && p.order.on == Some(x.on) && p.order.matter == x.matter && now.months_since(p.ended) < k.rest) { continue; }
             let Some(o) = fits(w, me, x) else { continue };
             let cost = if x.why == "war" { 0.0 } else { price(w, &o) };
             if w.country(me).politics.capital < cost + 4.0 && x.why != "war" { continue; }
@@ -197,6 +197,7 @@ fn note(w: &mut World, ctx: &Ctx, me: CountryId, o: &BorderOrder, key: &str, lan
 
 pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     if !answers_himself(w, me) || w.borders.quiet { return vec![]; }
+    let k = super::rules::rules(ctx.data);
     let mood = Mood::new(w);
     let list = wants(w, ctx.data, &mood, me);
     let mut out = vec![];
@@ -209,14 +210,14 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             _ => ("nations.border".into(), json!({"country": iso, "matter": o.matter.id(), "level": level.id(), "why": o.why})),
         }
     };
-    for x in list.iter().filter(|x| x.weight >= START && x.region.is_none()) {
+    for x in list.iter().filter(|x| x.weight >= k.start && x.region.is_none()) {
         if w.borders.get(me, Some(x.on), x.matter).is_some_and(|o| o.level == x.level) { continue; }
         let Some(o) = fits(w, me, x) else { continue };
         let (action, params) = command(&o, x.level);
         out.push(Candidate { action, params, key: "option.border_order".into(), args: args! {"country" => cref(x.on), "what" => o.what(), "why" => format!("#border.why.{}", x.why)}, value: [("security".to_string(), 0.6 * x.weight), ("prestige".to_string(), 0.2 * x.weight)].into() });
     }
     for o in w.borders.orders.iter().filter(|o| o.by == me && o.on.is_some()) {
-        if list.iter().any(|x| Some(x.on) == o.on && x.matter == o.matter && x.weight >= STAY) { continue; }
+        if list.iter().any(|x| Some(x.on) == o.on && x.matter == o.matter && x.weight >= k.stay) { continue; }
         let (action, params) = command(o, Bar::Open);
         out.push(Candidate { action, params, key: "option.border_lift".into(), args: args! {"country" => o.on.map(cref), "what" => o.what()}, value: [("wealth".to_string(), 0.3), ("security".to_string(), 0.15)].into() });
     }

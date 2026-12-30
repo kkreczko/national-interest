@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod effects;
 pub mod protest;
+pub mod rules;
 pub mod view;
 
 use crate::{diplomacy::*, power::*};
@@ -116,7 +117,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 if o.level != Bar::Open {
                     if allied(w, o.by, t) { p.warnings.push("warn.border_ally".into()); }
                     if w.country(o.by).in_bloc("EU") && w.country(t).in_bloc("EU") && matches!(o.matter, Lane::People | Lane::Goods) { p.warnings.push("warn.border_union".into()); }
-                    if ai::tempted(w, t, &o) { p.warnings.push("warn.border_answer".into()); }
+                    if ai::tempted(w, ctx.data, t, &o) { p.warnings.push("warn.border_answer".into()); }
                 }
                 if o.matter == Lane::Transit && o.level != Bar::Open && w.diplomacy.treaty(o.by, t, TreatyKind::Transit) { p.warnings.push("warn.border_treaty".into()); }
             }
