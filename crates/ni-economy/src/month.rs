@@ -339,7 +339,10 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
+            let phi = money::debt_share(data, c);
+            let drawn = crate::books::drawn(st, c, phi) / y;
             steady(&mut c.econ.x, b / y);
+            c.econ.x.capital_flow -= drawn;
             c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);
             capital(c, b, Flow::AssetSale);
             c.econ.x.foreign_assets = 0.0;

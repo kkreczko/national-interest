@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 pub const ASSETS: [&str; 5] = ["usd", "eur", "cny", "gold", "crypto"];
 pub const CODES: [&str; 8] = ["USD", "EUR", "CNY", "GBP", "JPY", "CHF", "INR", "ZAR"];
 pub const REGIMES: [&str; 6] = ["float", "managed", "peg", "board", "adopted", "union"];
+pub const HARD: f64 = 0.1;
 const UNIONS: [&str; 3] = ["XOF", "XAF", "XCD"];
 const PEGS: [(&str, &str, FxRegime); 23] = [
     ("KWT", "USD", FxRegime::Peg),
@@ -63,7 +64,7 @@ pub fn abroad(d: &GameData, id: CountryId, code: &str) -> f64 {
 
 const STRONG: [&str; 13] = ["USD", "EUR", "GBP", "JPY", "CHF", "CNY", "CAD", "AUD", "SEK", "NOK", "DKK", "SGD", "KRW"];
 
-fn debt_share(d: &GameData, c: &Country) -> f64 {
+pub fn debt_share(d: &GameData, c: &Country) -> f64 {
     let code = c.currency.code.as_str();
     if STRONG.contains(&code) { return 0.05; }
     let b = &c.econ.x.bonds;
@@ -92,7 +93,7 @@ pub fn start(st: &Stat, d: &GameData, w: &mut World) {
         if let Some(p) = governor(w, c.id) { let (h, l) = person_stance(w, c.id, p); m.governor = Some(p); m.hawk = h; m.loyal = l; }
         set.push(m);
     }
-    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); let k = deposits(c) / c.econ.m.gdp.max(1e-9); (c.econ.x.cur.hoard, c.econ.x.cur.nest) = (k, k); }
+    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); let k = deposits(c) / c.econ.m.gdp.max(1e-9); (c.econ.x.cur.hoard, c.econ.x.cur.nest) = (k, k); crate::books::begin(st, c); }
 }
 
 fn credible(indep: f64, gap: f64, lean: f64) -> f64 { (0.32 + 0.55 * indep - 2.0 * (gap - 0.01).max(0.0) - 0.5 * lean).clamp(0.03, 0.97) }
@@ -231,7 +232,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         follow(c, env.world_infl);
         c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
         c.econ.x.cur.flight = (shift * held + hedge + run) / y;
-        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets, c.econ.m.fx);
+        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets + c.econ.x.books.owed0 - c.econ.x.books.owed / c.econ.m.fx, c.econ.m.fx);
         c.econ.x.cur.transfers[1] *= 1.0 + 0.02 / 12.0;
         let sent = capital(c, gift, Flow::Remittance);
         c.econ.x.foreign_assets += sent / fx;
@@ -253,11 +254,12 @@ const FORCES: [&str; 5] = ["why.fx.trade", "why.fx.prices", "why.fx.rates", "why
 struct Zone { parts: [f64; 5], ids: Vec<usize>, regime: FxRegime, anchor: String, rate: f64, rate0: f64, push: f64, step: f64, hold: f64, crawl: f64, slide: f64, done: bool }
 
 pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
-    transitions(w, data);
+    transitions(st, w, data);
     revalue(st, w);
     governors(st, w);
     loans(w);
     program(w);
+    for c in w.countries.iter_mut().filter(|c| c.alive()) { crate::books::lend(st, c); }
     flows(st, w, env);
     let dollar = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     let mut map: BTreeMap<String, Vec<usize>> = BTreeMap::new();
@@ -555,13 +557,7 @@ fn burden(c: &mut Country, ratio: f64) {
     let add = part * up;
     c.econ.x.bonds.foreign += add;
     c.econ.x.owing.run.currency += add + c.econ.x.owed_abroad() * c.econ.m.fx * (1.0 - 1.0 / ratio.max(1e-9));
-    let k = 1.0 + phi * 0.35 * up;
-    let mut more = 0.0;
-    if phi > 0.1 && up.abs() > 1e-6 {
-        for f in c.firms.iter_mut().filter(|f| !f.bankrupt) { let v = f.debt * (k - 1.0); f.debt += v; more += v; }
-        for r in &mut c.regions { let v = r.econ.small_debt * (k - 1.0); r.econ.small_debt += v; more += v; }
-        c.econ.loans += more;
-    }
+    let more = crate::books::dearer(c, up);
     let x = &mut c.econ.x;
     x.cur.debt_gain = x.cur.debt_gain * 11.0 / 12.0 + add + more;
     x.expected += (ratio.ln().clamp(-0.1, 0.5)) * (0.08 + 0.12 * (1.0 - x.cur.credibility) + 0.2 * x.cur.dollar) * 0.5;
@@ -657,16 +653,16 @@ const WEALTH: [f64; 10] = [0.4, 0.4, 0.3, 1.3, 2.0, 0.8, 3.0, 0.05, 1.4, 0.0];
 
 pub fn yield_shift(x: &EconX, gdp: f64) -> f64 { (-0.045 * (x.bonds.central / gdp.max(1e-9) - x.cur.central0)).clamp(-0.02, 0.03) }
 
-fn transitions(w: &mut World, data: &GameData) {
+fn transitions(st: &Stat, w: &mut World, data: &GameData) {
     let date = w.date;
     let ready: Vec<CountryId> = w.countries.iter().filter(|c| c.econ.x.cur.moving.as_ref().is_some_and(|m| m.ready <= date)).map(|c| c.id).collect();
     for id in ready {
         let Some(m) = w.country_mut(id).econ.x.cur.moving.take() else { continue };
-        switch(w, data, id, &m);
+        switch(st, w, data, id, &m);
     }
 }
 
-pub fn switch(w: &mut World, data: &GameData, id: CountryId, m: &Move) {
+pub fn switch(st: &Stat, w: &mut World, data: &GameData, id: CountryId, m: &Move) {
     let date = w.date;
     let old = w.country(id).econ.x.cur.regime;
     let leaving = matches!(old, FxRegime::Union | FxRegime::Adopted);
@@ -682,6 +678,7 @@ pub fn switch(w: &mut World, data: &GameData, id: CountryId, m: &Move) {
         x.cur.credibility *= 0.5;
         x.panic = (x.panic + 0.3).min(1.0);
         x.cur.dollar = (x.cur.dollar - 0.12).max(-0.12);
+        crate::books::begin(st, c);
     }
     if joins && let Some((cur, fx)) = &other {
         c.currency = CurrencyDef { per_usd: cur.per_usd * fx / c.econ.m.fx.max(1e-12), ..cur.clone() };
@@ -716,7 +713,7 @@ pub fn trade_weight(st: &Stat, c: &Country, f: &Firm) -> f64 {
     for g in 0..st.ng { if let Some((_, o)) = st.makers[g].iter().find(|m| m.0 == i) { let k = x.mix[i][*o]; let q = c.econ.exports[g] / (c.econ.supply[g] - c.econ.imports[g] + 1e-12).max(1e-9); out += k * q.clamp(0.0, 1.0) * st.trad[g]; all += k; } }
     let sold = if all > 0.0 { out / all } else { 0.0 };
     let inputs: f64 = st.inputs[i].iter().map(|(g, a)| a * x.mu[*g]).sum();
-    let debt = (f.debt / f.revenue_y.max(1e-9)).min(3.0) * x.cur.fx_debt * 0.35;
+    let debt = (f.debt / f.revenue_y.max(1e-9)).min(3.0) * x.cur.fx_debt * st.cash.lent;
     sold - inputs - 0.35 * debt
 }
 
@@ -787,7 +784,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(&mut x.final_use);
     x.va_year.iter_mut().for_each(|v| cut(v));
     x.final_year.iter_mut().for_each(|v| cut(v));
-    for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
+    for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost, &mut x.books.owed, &mut x.books.seen] { *v /= k; }
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.owing.debt, &mut x.owing.cash] { *v /= k; }
     x.owing.cash += rounding;

@@ -3,6 +3,7 @@ mod programmes;
 pub mod act;
 pub mod ahead;
 pub mod bank;
+pub mod books;
 pub mod buildup;
 pub mod fiscal;
 pub mod holdings;

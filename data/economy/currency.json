@@ -1,4 +1,5 @@
 {
+ "lent": 0.35,
  "door": 0.85,
  "rebuild": 0.0134,
  "diverted": 0.15,
@@ -15,6 +16,7 @@
    "rebuild": "share of the gap to the usual reserves closed in a month: yearly persistence 0.85 of reserves in months of imports, World Bank FI.RES.TOTL.MO, 167 states 2000-2025, own mean of every state, corrected for the length of the series"
   },
   "estimate": {
+   "lent": "part of the debt of firms that is in foreign currency, against the part of the public debt held abroad that is",
    "door": "part of the flows of capital that full controls stop",
    "diverted": "share of export money that goes to the street when the dollar there costs twice the official rate",
    "patience": "how fast the wish to buy dollars falls as the street rate rises, an elasticity",
