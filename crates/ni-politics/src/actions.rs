@@ -111,7 +111,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let ex = ctx.exposure(w, c, &ops);
             let f = parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
             p.cost.capital = (agenda::bill_cost(co, data, &ops) * if cmd.flag("urgent") { 1.6 } else { 1.0 }).round();
-            p.success = Some(f.chance(pol.seats_total));
+            p.success = Some(f.chance(data, pol.seats_total));
             sides(&mut p, &ex);
             p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
             p.effects.insert("votes_yes".into(), f.yes as f64);
@@ -168,7 +168,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             busy()?;
             let ex = ctx.exposure(w, c, &ops);
             p.cost.capital = (agenda::bill_cost(co, data, &ops) * 0.8).round();
-            p.success = Some(if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { 1.0 } else { parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex).chance(pol.seats_total) });
+            p.success = Some(if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { 1.0 } else { parliament::forecast(w, data, c, &ops, Sponsor::GOVERNMENT, &[], &ex).chance(data, pol.seats_total) });
             sides(&mut p, &ex);
         }
         "promise" => {
@@ -332,7 +332,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let missing: Vec<String> = cmd.params.get("unsupported").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             let urgent = cmd.flag("urgent");
             let size = laws::size(w.country(c), data, &ops);
-            let id = parliament::introduce(w, c, title.clone(), text, ops, missing, home, 1.0, urgent);
+            let id = parliament::introduce(w, ctx.data, c, title.clone(), text, ops, missing, home, 1.0, urgent);
             let p = &mut w.country_mut(c).politics;
             if urgent && p.regime.democratic() { for i in 0..p.parties.len() { if !p.governing(i as u8) { p.parties[i].relation = (p.parties[i].relation - 0.04).max(-1.0); } } }
             w.emit(Event::new("politics.bill_government", (22.0 + 18.0 * size) * k).country(c).args(args! {"country" => home, "title" => title.clone()}));
@@ -421,7 +421,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 w.emit(Event::new("politics.decree", 24.0 * k).country(c).cause(cause).args(args! {"country" => home, "title" => title.clone()}));
                 Outcome { cause: Some(cause), key: "result.politics.decree".into(), args: args! {"title" => title}, data: json!({"law": cause}) }
             } else {
-                let id = parliament::introduce(w, c, title.clone(), String::new(), ops, vec![], home, 1.0, false);
+                let id = parliament::introduce(w, ctx.data, c, title.clone(), String::new(), ops, vec![], home, 1.0, false);
                 let mut o = done(w, c, "bill", args! {"title" => title});
                 o.data = json!({"bill": id});
                 o
