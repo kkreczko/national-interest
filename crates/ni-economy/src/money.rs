@@ -745,8 +745,9 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     for key in ["gdp", "cpi", "wage", "fx", "exports", "imports", "revenue", "spending", "debt"] { if let Some(v) = history.get_mut(key) { v.iter_mut().for_each(|q| *q = (*q as f64 / k) as f32); } }
     econ.x.cur.history.iter_mut().for_each(|h| h[0] /= k);
     econ.x.homes.history.iter_mut().for_each(|h| h[1] *= k);
-    let Econ { ledger, bank, plants, price, loans, bad_loans, bank_equity, m, x, .. } = econ;
+    let Econ { gov, ledger, bank, plants, price, loans, bad_loans, bank_equity, m, x, .. } = econ;
     let moved: Vec<f64> = ledger.take_treasury().iter().map(|v| v / k).collect();
+    let exact = ledger.balance(*gov) / k;
     let last = ledger.open(AccKind::Bank, false);
     for n in 0..last.0 {
         let a = Acc(n);
@@ -755,6 +756,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     }
     ledger.take_treasury();
     ledger.put_treasury(&moved);
+    let rounding = ledger.balance(*gov) - exact;
     let _ = bank;
     let cut = |v: &mut [f64]| v.iter_mut().for_each(|q| *q /= k);
     cut(price);
@@ -769,6 +771,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     for v in [&mut x.army.keep.paid, &mut x.army.build.paid, &mut x.army.rest.paid, &mut x.month_imports, &mut x.month_exports, &mut x.hh_loans, &mut x.capital_in, &mut x.printed, &mut x.plan_gdp, &mut x.new_loans, &mut x.product_tax, &mut x.cpi_now, &mut x.core_now, &mut x.month_wages, &mut x.profits, &mut x.index_base, &mut x.capex_goal, &mut x.vat_due, &mut x.excise_due, &mut x.ext_value, &mut x.cb_loss, &mut x.homes.cost0, &mut x.homes.lent, &mut x.homes.lost] { *v /= k; }
     x.freight_fill *= k;
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.owing.debt, &mut x.owing.cash] { *v /= k; }
+    x.owing.cash += rounding;
     cut(&mut x.owing.named);
     for v in [&mut x.owing.run, &mut x.owing.month, &mut x.owing.year].into_iter().chain(x.owing.past.iter_mut()) { for v in v.cells() { *v /= k; } }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
