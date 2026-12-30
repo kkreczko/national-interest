@@ -5,13 +5,12 @@ use EntityRef as E;
 
 pub fn actions() -> Vec<ActionDef> {
     let who = || param("person", ParamKind::Entity { kinds: vec!["person".into()] });
-    let num = |max: f64, unit: &str| ParamKind::Number { min: 0.0, max, unit: unit.into() };
     let demands = ParamKind::Choice { options: DEALS.map(String::from).to_vec() };
     vec![
         action("people.talk", "people", false, vec![who(), param("text", ParamKind::Text)]),
-        action("people.deal", "people", true, vec![who(), param("demand", demands), optional("amount", num(1e6, "money")), optional("matter", ParamKind::Text), optional("against", ParamKind::Bool)]),
-        action("people.confirm", "people", true, vec![param("talk", num(4e9, "index")), param("index", num(100.0, "index")), optional("reject", ParamKind::Bool)]),
-        action("people.close_talk", "people", true, vec![param("talk", num(4e9, "index"))]),
+        action("people.deal", "people", true, vec![who(), param("demand", demands), optional("amount", ParamKind::number("money")), optional("matter", ParamKind::Text), optional("against", ParamKind::Bool)]),
+        action("people.confirm", "people", true, vec![param("talk", ParamKind::index("index")), param("index", ParamKind::number("index")), optional("reject", ParamKind::Bool)]),
+        action("people.close_talk", "people", true, vec![param("talk", ParamKind::index("index"))]),
     ]
 }
 pub const DEALS: [&str; 5] = ["support", "silence", "information", "resign", "vote"];
@@ -110,7 +109,7 @@ fn talk_id(w: &World, cmd: &Command) -> Result<usize, String> { let i = cmd.num(
 fn system<'a>(ctx: &Ctx<'a>, action: &str) -> Option<&'a dyn System> { let id = action.split('.').next()?; ctx.systems.iter().find(|s| s.id() == id).map(|s| s.as_ref()) }
 
 fn may_commit(ctx: &Ctx, action: &str) -> bool {
-    let own = |a: &str| crate::all_actions().iter().any(|x| x.id == a && !x.editor);
+    let own = |a: &str| crate::all_actions(ctx.data).iter().any(|x| x.id == a && !x.editor);
     match action.split('.').next() {
         Some("people") => !matches!(action, "people.talk" | "people.confirm" | "people.close_talk") && own(action),
         Some("politics" | "nations") => system(ctx, action).is_some_and(|s| s.actions(ctx.data).iter().any(|x| x.id == action && !x.editor)),

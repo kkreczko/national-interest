@@ -336,7 +336,6 @@
  },
  "interest_act": {
   "again": 0.05,
-  "kickback_most": 0.2,
   "state_share": 0.2,
   "skim_shown": -0.1,
   "show": 0.3,
@@ -635,7 +634,6 @@
    "interest_view.deals": "most deals listed",
    "interest_view.state_share": "share of the state from which a company can be used",
    "interest_act.again": "readiness added when the success of an offer is shown",
-   "interest_act.kickback_most": "most of public works that can be taken",
    "interest_act.state_share": "share of the state from which money can be taken out of a company",
    "interest_act.skim_shown": "harm to it, as shown",
    "interest_act.show": "show from which a warning is given",

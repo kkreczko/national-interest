@@ -251,7 +251,7 @@
  },
  "info_act": {
   "budget": [2e-06, 0.001],
-  "months": [12.0, 60.0],
+  "months": 12.0,
   "told_from": 0.02,
   "capital": [2.0, 3.0],
   "push": [0.09, 0.03, 0.05],
@@ -583,7 +583,7 @@
    "moves.lie_groups": "approval lost with every group",
    "moves.loud_lie": "weight of the news of it",
    "info_act.budget": "usual monthly budget of a campaign, part of output, and the most",
-   "info_act.months": "usual length of a campaign, and longest",
+   "info_act.months": "usual length of a campaign",
    "info_act.told_from": "reach from which a story counts as told in a state",
    "info_act.capital": "political capital of a campaign at home, and abroad",
    "info_act.push": "push shown before a campaign: through the press at home, abroad, through the net",

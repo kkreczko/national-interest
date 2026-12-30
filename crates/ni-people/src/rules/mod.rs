@@ -53,6 +53,7 @@ pub struct Rules {
     pub case: CaseRules,
     pub interest_view: InterestViewRules,
     pub interest_act: InterestActRules,
+    pub forms: Forms,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -84,7 +85,7 @@ impl Rules {
         let press: PressFile = read(d, "press");
         let info: InfoFile = read(d, "info");
         let interest: InterestFile = read(d, "interest");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds, law: interest.law, deal: interest.deal, giving: interest.giving, offer: interest.offer, circle: interest.circle, purse: interest.purse, shop: interest.shop, case: interest.case, interest_view: interest.interest_view, interest_act: interest.interest_act };
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds, law: interest.law, deal: interest.deal, giving: interest.giving, offer: interest.offer, circle: interest.circle, purse: interest.purse, shop: interest.shop, case: interest.case, interest_view: interest.interest_view, interest_act: interest.interest_act, forms: read(d, "forms") };
         r.check();
         r
     }

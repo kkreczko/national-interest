@@ -9,9 +9,9 @@ pub const GOODS: [&str; 26] = ["guard", "bunker", "double", "clinic", "passport"
 
 pub fn actions() -> Vec<ActionDef> {
     let choice = |o: &[&str]| ParamKind::Choice { options: o.iter().map(|s| s.to_string()).collect() };
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
-    let id = || num(0.0, 4e9, "index");
-    let money = || num(0.0, 1e5, "private");
+    let num = ParamKind::number;
+    let id = || ParamKind::index("index");
+    let money = || num("private");
     let who = |k: &str| ParamKind::Entity { kinds: vec![k.into()] };
     vec![
         action("people.take_offer", "people", true, vec![param("offer", id()), optional("way", choice(&WAYS))]),
@@ -19,7 +19,7 @@ pub fn actions() -> Vec<ActionDef> {
         action("people.renege", "people", true, vec![param("deal", id())]),
         action("people.pay", "people", true, vec![param("person", who("person")), param("purpose", choice(&giving::FOR[..6])), param("amount", money()), param("source", choice(&giving::SOURCES)), optional("matter", ParamKind::Text), optional("against", ParamKind::Bool), optional("via", who("person")), optional("about", who("person"))]),
         action("people.fund_campaign", "people", true, vec![param("amount", money()), optional("hidden", ParamKind::Bool)]),
-        action("people.kickbacks", "people", true, vec![param("share", num(0.0, 0.2, "share"))]),
+        action("people.kickbacks", "people", true, vec![param("share", num("share"))]),
         action("people.skim", "people", true, vec![param("firm", who("firm")), param("amount", money()), optional("way", choice(&WAYS))]),
         action("people.trade_shares", "people", true, vec![param("firm", who("firm")), param("amount", money()), optional("sell", ParamKind::Bool)]),
         action("people.stash", "people", true, vec![param("amount", money()), param("way", choice(&WAYS))]),
@@ -78,7 +78,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.warnings.push(if g.via.is_some() { "warn.people.interest_via" } else if g.what == "verdict" { "warn.people.judge_may_talk" } else { "warn.people.interest_direct" }.into());
         }
         "fund_campaign" => { let x = sum(cmd)?; afford(x)?; private(&mut p, x); if cmd.flag("hidden") { p.warnings.push("warn.people.interest_slush".into()); } }
-        "kickbacks" => { let x = cmd.num("share")?; if x > 0.0 { p.warnings.push("warn.people.interest_kickback".into()); let run: f64 = w.network.projects.iter().filter(|q| q.owner == c && !q.done && !q.cancelled).map(|q| q.cost / q.months.max(1) as f64).sum(); private(&mut p, -run * x.clamp(0.0, rule.kickback_most)); } }
+        "kickbacks" => { let x = cmd.num("share")?; if x > 0.0 { p.warnings.push("warn.people.interest_kickback".into()); let run: f64 = w.network.projects.iter().filter(|q| q.owner == c && !q.done && !q.cancelled).map(|q| q.cost / q.months.max(1) as f64).sum(); private(&mut p, -run * rs.forms.held("kickbacks", "share", x)); } }
         "skim" => { let f = firm(w, cmd)?; if !w.firm(f).owners.iter().any(|o| o.0 == E::Country(c) && o.1 > rule.state_share) { return Err("money can only be taken out of a state company".into()); } way(cmd)?; let x = sum(cmd)?; if x > offers::spare(w, c, f, rs) { return Err("the company cannot lose that much without everyone noticing".into()); } private(&mut p, -x); p.losers.push((E::Firm(f), rule.skim_shown, String::new())); p.warnings.push("warn.people.interest_skim".into()); }
         "trade_shares" => { let f = firm(w, cmd)?; let x = sum(cmd)?; if !cmd.flag("sell") { afford(x)?; private(&mut p, x); } else { private(&mut p, -x); } if play::news_on(w, ctx, c).is_some_and(|n| n.0 == f) || known_works(w, c, f) { p.warnings.push("warn.people.interest_insider".into()); } }
         "stash" => { let x = sum(cmd)?; afford(x)?; if way(cmd)?.is_empty() { return Err("unknown way of keeping money".into()); } p.warnings.push("warn.people.interest_stash".into()); }
@@ -110,7 +110,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "renege" => { let id = cmd.num("deal")? as u32; let i = w.interest.deals.iter().position(|d| d.id == id && d.taker == me && d.state == DealState::Pending).ok_or("there is no such deal to break")?; let who = w.interest.deals[i].by.map_or(w.interest.deals[i].payer, E::Person); deals::renege(w, ctx, i); Ok(said("result.people.reneged", args! {"who" => who})) }
         "pay" => { let g = gift(w, cmd)?; giving::give(w, ctx, c, g) }
         "fund_campaign" => giving::campaign(w, c, sum(cmd)?, cmd.flag("hidden"), rs),
-        "kickbacks" => { let x = cmd.num("share")?.clamp(0.0, rule.kickback_most); w.interest.lands[c.i()].kickback = x; Ok(said(if x > 0.0 { "result.people.kickbacks" } else { "result.people.kickbacks_off" }, args! {"n" => (x * 100.0).round()})) }
+        "kickbacks" => { let x = rs.forms.held("kickbacks", "share", cmd.num("share")?); w.interest.lands[c.i()].kickback = x; Ok(said(if x > 0.0 { "result.people.kickbacks" } else { "result.people.kickbacks_off" }, args! {"n" => (x * 100.0).round()})) }
         "skim" => { let f = firm(w, cmd)?; let k = way(cmd)?; let got = offers::skim(w, ctx, c, me, f, sum(cmd)?, if k.is_empty() { "cash" } else { k }); if got <= 0.0 { return Err("this company has no money to take".into()); } Ok(said("result.people.skim", args! {"firm" => E::Firm(f), "amount" => crate::talk::money(deals::round2(got))})) }
         "trade_shares" => {
             let f = firm(w, cmd)?;

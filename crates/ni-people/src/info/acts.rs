@@ -15,17 +15,17 @@ pub fn actions() -> Vec<ActionDef> {
     let first = ["good_times", "enemy_gates", "leader_cult", "victory_near", "peace_now"];
     let own: Vec<&str> = first.into_iter().chain(STORIES.into_iter().filter(|k| !first.contains(k))).collect();
     let fixed = |id: &str, o: &[&str]| param(id, ParamKind::Choice { options: o.iter().map(|x| x.to_string()).collect() });
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
+    let num = ParamKind::number;
     let entity = |v: &[&str]| ParamKind::Entity { kinds: v.iter().map(|x| x.to_string()).collect() };
-    let story = || param("story", num(0.0, 4e9, "index"));
-    let budget = || optional("budget", num(0.0, 1e6, "money"));
-    let months = || optional("months", num(1.0, 60.0, "months"));
-    let level = || param("level", num(0.0, 1.0, "level"));
+    let story = || param("story", ParamKind::index("index"));
+    let budget = || optional("budget", num("money"));
+    let months = || optional("months", num("months"));
+    let level = || param("level", num("level"));
     let act = |id: &str, secret: bool, p: Vec<ParamDef>| action(&format!("people.info_{id}"), "people", secret, p);
     vec![
         act("campaign", false, vec![fixed("story", &own), optional("country", ParamKind::Country), optional("subject", entity(&["country", "person", "party", "region"])), budget(), months()]),
         act("rebut", false, vec![story(), fixed("how", &ANSWERS), optional("country", ParamKind::Country)]),
-        act("censor", false, vec![fixed("tool", &TOOLS), optional("level", num(0.0, 1.0, "level")), optional("region", ParamKind::Region), optional("media", entity(&["media"])), months()]),
+        act("censor", false, vec![fixed("tool", &TOOLS), optional("level", num("level")), optional("region", ParamKind::Region), optional("media", entity(&["media"])), months()]),
         act("checkers", false, vec![level()]),
         act("trolls", true, vec![level()]),
         act("amplify", true, vec![story(), optional("country", ParamKind::Country), budget(), months()]),
@@ -45,7 +45,7 @@ fn order(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Order, String> {
     if budget > gdp * rule.budget[1] { return Err("that is more than the information budget can carry".into()); }
     let story = match cmd.params.get("story") { Some(Value::Number(n)) => Some(n.as_u64().ok_or("unknown story")? as u32), _ => None };
     if let Some(s) = story { if w.info.find(s).is_none() { return Err("this story no longer circulates".into()); } }
-    Ok(Order { story, country, budget, months: cmd.opt_num("months", rule.months[0]).clamp(1.0, rule.months[1]) as i32 })
+    Ok(Order { story, country, budget, months: rules(ctx.data).forms.held("info_campaign", "months", cmd.opt_num("months", rule.months)) as i32 })
 }
 fn told(w: &World, a: CountryId, o: &Order, rs: &'static Rules) -> Result<Narrative, String> {
     let rule = &rs.info_act;
