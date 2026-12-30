@@ -42,7 +42,7 @@
 "reserve": "months of claims held in reserve",
 "mend": "months in which a gap in the reserve is made up",
 "rise": "largest yearly change of the price beyond costs",
-"reach_pace": "months in which gained or lost access to care works through to health",
+"reach_pace": "months in which gained or lost access to care works through to health; no record gives it, two stand on either side: after cover was gained deaths fell within a year and twice as far by the fourth (Miller, Johnson and Wherry), after it was lost nothing showed for five years (Arenberg and Stripling)",
 "handover": "months over which a change to insurance is carried out when the law gives no time of its own",
 "stocks": "months in which hospitals run down stocks and arrears before a change of money is felt in full"
 }
