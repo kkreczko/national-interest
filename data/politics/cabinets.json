@@ -53,7 +53,13 @@
   "single_minority": [22.7, 0.34, 0.17, 0.264],
   "coalition_minority": [17.1, 0.5, 0.13, 0.417],
   "early_elections": [0.09, 0.32],
-  "formation_days": [27, 31, 65]
+  "formation_days": [27, 31, 65],
+  "courts": {
+   "decrees": {"ESP": [574, 57], "ESP_minority": [367, 24], "ESP_majority": [207, 33]},
+   "laws_sent": {"FRA": 0.2},
+   "laws_ruled": {"FRA": [550, 13, 301, 228]},
+   "provisions_struck": {"DEU": [3683, 206]}
+  }
  },
  "sources": {
   "read": {
@@ -84,6 +90,9 @@
    "rules.PRT": "constitution, art. 133, 172, 192-195",
    "rules.ROU": "constitution, art. 85, 89, 103, 113",
    "rules.UKR": "constitution, art. 83, 87, 90, 106, 115",
+   "yardstick.courts.decrees": "decree-laws of the Spanish state in 1979-2018 and how many of them were brought before the Constitutional Tribunal, all, under governments without and with an absolute majority: Sanz Gómez and Sanz Gómez 2020, table 7. How many were struck down is not counted there; the authors write of few cases for want of the urgency the constitution asks for",
+   "yardstick.courts.laws_sent": "share of ordinary laws sent to the French Constitutional Council before they are signed: report 56 (2024-2025) of the Senate",
+   "yardstick.courts.provisions_struck": "German federal laws promulgated in the terms of 1990-2017 (handbook of the Bundestag, chapter 10.1) and provisions of federal law, of any age and with ordinances, found void or incompatible in 1992-2017 (statistics of the Federal Constitutional Court for 2018, part VI). A ratio of two flows, not the fate of the same laws",
    "yardstick": "ParlGov, cabinets of 35 states in 1990-2023: mean months in office, share replaced early, share ended by an early election, early ends a year; early elections a year and as a share of all; days to form a government: median, mean, nine tenths"
   },
   "fitted": {
@@ -91,10 +100,11 @@
    "weights.patience": "with talk, to the same share"
   },
   "second_hand": {
+  "yardstick.courts.laws_ruled": "referrals by members of the French parliament decided after 1974: all, wholly contrary to the constitution, partly contrary, in accord with it; the other eight were turned away. Counted by Allegra in Village de la Justice, not by the Council",
    "weights.hurt": "a loss weighs 2.25 times as much as a gain of the same size: Tversky and Kahneman 1992, Advances in Prospect Theory, as widely quoted; the paper itself was not opened"
   },
   "estimate": {
-   "weights.court.bring": "how much an opponent must dislike a measure, times the strength of the grounds, before going to court; a case costs time and a lost one is a defeat, so a party that hardly minds does not sue. Set by reasoning. Beside it stands the Polish record: 37 cases of groups of deputies ended with a judgment in 1998-2005",
+   "weights.court.bring": "how much an opponent must dislike a measure, times the strength of the grounds, before going to court; a case costs time and a lost one is a defeat, so a party that hardly minds does not sue. Set by reasoning. Beside it stands the Polish record: 37 cases of groups of deputies ended with a judgment in 1998-2005. The record that could replace the estimate is yardstick.courts.decrees: 1 decree-law in 10 was challenged, 1 in 6 under absolute majorities",
    "weights.veto": "what restrains a head of state who dislikes a bill; the yardstick is the use of the veto by presidents of nine countries in 1990-2010 by their relation to the government, the fate of the most important bills in the United States, and what parliaments that need no more than half of the seats did with the refused bills described one by one in the same study",
    "rules.default": "",
    "weights": "",
