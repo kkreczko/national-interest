@@ -109,6 +109,7 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"country/diplomacy": PlacePage.deeds(p)
 		"country/events_here": await PlacePage.events(p)
 		"country/ai": await PlacePage.plans(p)
+		"chronicle/after": await OfficePage.after(p)
 		"chronicle/beside": await BesidePage.fill(p)
 		"chronicle/ties": await TiesPage.fill(p)
 		"region/": await PlacePage.region(p)

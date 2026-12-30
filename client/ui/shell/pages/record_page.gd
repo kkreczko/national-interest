@@ -65,6 +65,7 @@ static func _say(k: String, v: float) -> String:
 	return I18n.percent(v, 1)
 
 static func history(p: PanelBase) -> void:
+	await OfficePage.figure(p)
 	var all: Array = []
 	for g: Array in METRICS:
 		all.append_array(g[1])
