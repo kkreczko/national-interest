@@ -111,6 +111,7 @@ static func forecast(p: PanelBase) -> void:
 		if Game.can_act() and not w.decisions.is_empty():
 			c.add_child(p._decisions(w.decisions))
 		p.add(Kit.card(c))
+	_heat(p, d.heat)
 	p.section(Kit.t("ui.climate.outlook"))
 	var rows: Array = []
 	for r in d.regions:
@@ -122,6 +123,20 @@ static func forecast(p: PanelBase) -> void:
 		rows.append([Cards.attach(Kit.link(r.name, p._region.bind(r.region), 15), str(r.region)), Cards.attach(Poster.cell("%s ± %s" % [I18n.num(m.temp), I18n.num(m.temp_error)]), "region.temp_next", here), Cards.attach(Poster.cell(Kit.signed(warm, false), Look.TEXT if absf(warm) >= 1.0 else Look.TEXT_DIM), "region.temp_next", here), Cards.attach(Poster.cell(I18n.percent(m.rain, 0)), "region.rain_next", here), Cards.attach(Poster.level(r.drought, Look.fill(Look.RED) if float(r.drought) > 0.4 else Look.TEXT_DIM), "region.drought", here), Cards.attach(Poster.cell(I18n.percent(r.crops, 0), Look.RED if float(r.crops) < 0.85 else Look.TEXT), "region.crop_weather", here)])
 	p.add(Kit.table([Kit.t("ui.region"), Kit.t("shell.forecast.temp"), Kit.t("shell.forecast.norm"), Kit.t("shell.forecast.rain"), Kit.t("climate.layer.drought"), Kit.t("climate.layer.crops")], rows, [1.7, 1.0, 0.9, 0.9, 1.0, 0.9], ["", "region.temp_next", "region.temp_next", "region.rain_next", "region.drought", "region.crop_weather"]))
 	p.add(Poster.note(Kit.t("shell.forecast.about")))
+
+static func _heat(p: PanelBase, hot: Dictionary) -> void:
+	p.section(Kit.t("ui.heat.title"))
+	p.add(Poster.facts([
+		Poster.fact(Kit.signed(hot.days, false), Poster.capital(Kit.t("ui.heat.days")), "heat.days"),
+		Poster.fact(I18n.num(hot.dead), Poster.capital(Kit.t("ui.heat.dead")), "heat.dead"),
+		Poster.fact(I18n.percent(hot.hours), Poster.capital(Kit.t("ui.heat.hours")), "heat.hours"),
+		Poster.fact(Kit.signed(hot.lost) + "%", Poster.capital(Kit.t("ui.heat.lost")), "heat.lost"),
+	], 4))
+	p.add(Poster.facts([
+		Poster.fact(Kit.signed(hot.grain - 1.0) + "%", Poster.capital(Kit.t("ui.heat.grain")), "heat.grain"),
+		Poster.fact(Kit.signed(hot.rice - 1.0) + "%", Poster.capital(Kit.t("ui.heat.rice")), "heat.rice"),
+		Poster.fact(Kit.signed(hot.garden - 1.0) + "%", Poster.capital(Kit.t("ui.heat.garden")), "heat.garden"),
+	], 3))
 
 static func preparedness(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("climate.preparedness")

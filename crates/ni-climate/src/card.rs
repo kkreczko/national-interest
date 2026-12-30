@@ -1,16 +1,17 @@
-use crate::{ai, money::*, query::{Q, r1, r2}};
+use crate::{ai, heat, money::*, query::{Q, r1, r2, r3}};
 use ni_core::{model::climate::*, prelude::*};
 
 const TOLD: usize = 6;
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let name = ask.concept;
-    let known = name.starts_with("disaster") || matches!(name, "forecast_quality" | "warning_chance" | "warning_force" | "region.temp_next" | "region.rain_next" | "region.drought" | "region.crop_weather" | "preparedness" | "harvest_outlook" | "climate_spending" | "protection" | "hazard_risk");
+    let known = name.starts_with("disaster") || name.starts_with("heat.") || matches!(name, "forecast_quality" | "warning_chance" | "warning_force" | "region.temp_next" | "region.rain_next" | "region.drought" | "region.crop_weather" | "preparedness" | "harvest_outlook" | "climate_spending" | "protection" | "hazard_risk");
     if !known || w.climate.now.is_empty() { return None; }
     let st = crate::stat(ctx.data);
     let q = Q { w, ctx, v: ask.viewer, st };
     let c = ask.country;
     if let Some(what) = name.strip_prefix("disaster_") { if matches!(what, "force" | "dead" | "displaced" | "loss") { let (id, at) = ask.item.split_once(':').unwrap_or((ask.item, "")); return one(&q, what, w.climate.disasters.iter().find(|g| id.parse() == Ok(g.id))?, at); } }
+    if let Some(what) = name.strip_prefix("heat.") { return hot(&q, what, c, ask.lang); }
     if let Some(r) = ask.region() { return place(&q, name, r); }
     match name {
         "disasters_active" | "disasters_year" | "disaster_deaths_year" | "disaster_losses_year" => Some(many(&q, name, (ask.item != "world").then_some(c))),
@@ -49,6 +50,26 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         }
         _ => None,
     }
+}
+
+fn hot(q: &Q, what: &str, c: CountryId, lang: &str) -> Option<Card> {
+    let (w, v) = (q.w, q.heat(c));
+    let now = v[what].as_f64()?;
+    let t = heat::table(q.ctx.data);
+    Some(match what {
+        "days" => Card::of(now).fact("#card.climate.warming", r1(w.climate.warming), "degrees", "").fact("#card.climate.hot_line", t.death.line, "degrees", ""),
+        "dead" => Card::of(now).fact("#concept.heat.days", v["days"].as_f64()?, "number1", "heat.days"),
+        "hours" => Card::of(now).fact("#concept.heat.lost", v["lost"].as_f64()?, "signed", "heat.lost"),
+        "lost" => Card::of(now).fact("#concept.heat.hours", v["hours"].as_f64()?, "percent", "heat.hours").fact("#card.climate.warming", r1(w.climate.warming), "degrees", ""),
+        _ => {
+            let part = |e: &Effects| f64::from(match what { "grain" => e.grain, "rice" => e.rice, _ => e.garden }) - 1.0;
+            let effects = &w.late().climate.effects;
+            let mut list: Vec<(RegionId, f64)> = w.country(c).regions.iter().filter(|r| q.st.zones[r.id.i()].arable > 0.0).map(|r| (r.id, part(&effects[r.id.i()]))).collect();
+            list.sort_by(|a, b| a.1.total_cmp(&b.1));
+            let x = Card::of(r3(now - 1.0)).fact("#card.climate.warming", r1(w.climate.warming), "degrees", "");
+            list.iter().take(TOLD).fold(x, |x, (r, v)| { let at = EntityRef::Region(*r); x.fact(&w.name(q.ctx.data, at, lang), r3(*v), "signed", &at.to_string()) })
+        }
+    })
 }
 
 fn one(q: &Q, what: &str, g: &Disaster, at: &str) -> Option<Card> {

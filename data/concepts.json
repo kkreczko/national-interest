@@ -8241,6 +8241,70 @@
    "action:climate.prepare"
   ]
  },
+ "heat.days": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "+heat.dead"
+  ]
+ },
+ "heat.dead": {
+  "kind": "metric",
+  "unit": "number",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast"
+ },
+ "heat.hours": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast"
+ },
+ "heat.lost": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": -1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "+heat.hours"
+  ]
+ },
+ "heat.grain": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "-good.shortage"
+  ]
+ },
+ "heat.rice": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "-good.shortage"
+  ]
+ },
+ "heat.garden": {
+  "kind": "metric",
+  "unit": "signed",
+  "good": 1,
+  "panel": "climate",
+  "tab": "forecast",
+  "affects": [
+   "-good.shortage"
+  ]
+ },
  "harvest_outlook": {
   "kind": "metric",
   "unit": "percent0",

@@ -6,7 +6,7 @@ use EntityRef as E;
 pub(crate) fn r2(x: f64) -> f64 { (x * 100.0).round() / 100.0 }
 pub(crate) fn r1(x: f64) -> f64 { (x * 10.0).round() / 10.0 }
 pub(crate) struct Q<'a> { pub w: &'a World, pub ctx: &'a Ctx<'a>, pub v: Viewer, pub st: &'static Stat }
-fn r3(x: f64) -> f64 { (x * 1000.0).round() / 1000.0 }
+pub(crate) fn r3(x: f64) -> f64 { (x * 1000.0).round() / 1000.0 }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "map" | "region" | "disasters" | "preparedness" | "forecast") { return None; }
@@ -189,7 +189,7 @@ impl Q<'_> {
         }).collect();
         json!({"country": E::Country(c), "date": w.date, "quality": r2(q), "warnings": self.warnings(None, Some(c)), "regions": regions, "warming": r2(w.climate.warming), "emissions_gt": r1(w.late().climate.emissions), "heat": self.heat(c)})
     }
-    fn heat(&self, c: CountryId) -> Value {
+    pub(crate) fn heat(&self, c: CountryId) -> Value {
         let late = &self.w.late().climate;
         let v = late.heat.get(c.i()).copied().unwrap_or_default();
         let x = &late.effects;

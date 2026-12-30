@@ -4,5 +4,20 @@
  "climate.effect.garden": "upał nad owocami, warzywami i bawełną",
  "event.climate.hot_years.title": "{country}: upały zabierają życie",
  "event.climate.hot_years.body": "W ciągu ostatniego roku zmarło {dead} osób, które przeżyłyby w klimacie z początku gry. Upalnych dni było o {days} więcej. Najbardziej cierpią starsi i pracujący pod gołym niebem, a w biednych krajach mało kto może schłodzić dom.",
- "health_risk.heat": "upalne dni"
+ "health_risk.heat": "upalne dni",
+ "concept.heat.days": "dodatkowe upalne dni",
+ "concept.heat.days.about": "O ile więcej niż na początku jest w roku dni tak gorących, że zabijają, liczonych tam, gdzie mieszkają ludzie. Przybywa ich z ociepleniem świata.",
+ "concept.heat.dead": "zgony z dodatkowego upału",
+ "concept.heat.dead.about": "Ludzie, którzy umierają w ciągu roku przez upalne dni dodane przez ocieplenie. Najbardziej cierpią starsi, a biedne kraje mają mało sposobów na chłodzenie domów.",
+ "concept.heat.hours": "godziny pracy stracone przez upał",
+ "concept.heat.hours.about": "Część czasu pracy z ostatniego roku, w której było za gorąco, by pracować. Najpierw traci praca w polu i na budowie, na końcu biura.",
+ "concept.heat.lost": "godziny stracone od początku",
+ "concept.heat.lost.about": "Ta część straconych godzin pracy, która przyszła z ociepleniem po początku gry. Reszta przepadała już w dawnym klimacie.",
+ "concept.heat.grain": "plon zboża wobec ciepła",
+ "concept.heat.grain.about": "O ile upał ostatniego sezonu zmienia zbiory pszenicy, kukurydzy i innych zbóż wobec zwykłego sezonu w klimacie z początku. Widać tu i jedno gorące lato, i trwałe ocieplenie. Deszcz i susza liczą się osobno.",
+ "concept.heat.rice": "plon ryżu wobec ciepła",
+ "concept.heat.rice.about": "O ile upał ostatniego sezonu zmienia zbiory ryżu wobec zwykłego sezonu w klimacie z początku. Widać tu i jedno gorące lato, i trwałe ocieplenie. Deszcz i susza liczą się osobno.",
+ "concept.heat.garden": "owoce i warzywa wobec ciepła",
+ "concept.heat.garden.about": "O ile upał ostatniego sezonu zmienia zbiory owoców, warzyw i bawełny wobec zwykłego sezonu w klimacie z początku. Widać tu i jedno gorące lato, i trwałe ocieplenie. Deszcz i susza liczą się osobno.",
+ "card.climate.hot_line": "dzień liczy się jako upalny od"
 }

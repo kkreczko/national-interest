@@ -4,5 +4,20 @@
  "climate.effect.garden": "heat over fruit, vegetables and cotton",
  "event.climate.hot_years.title": "{country}: the heat takes lives",
  "event.climate.hot_years.body": "In the last year {dead} people died who would have lived in the climate of the start. There were {days} more hot days. The old and those who work in the open suffer the most, and poor countries have few ways to cool a home.",
- "health_risk.heat": "hot days"
+ "health_risk.heat": "hot days",
+ "concept.heat.days": "more hot days",
+ "concept.heat.days.about": "How many more days hot enough to kill there are in a year than at the start, by where people live. The warming of the world adds them.",
+ "concept.heat.dead": "deaths from added heat",
+ "concept.heat.dead.about": "People who die in a year because of the hot days that the warming has added. The old suffer the most, and poor countries have few ways to cool a home.",
+ "concept.heat.hours": "working hours lost to heat",
+ "concept.heat.hours.about": "The part of working time in which it is too hot to work, over the last year. Work in fields and on building sites suffers first, offices last.",
+ "concept.heat.lost": "hours lost since the start",
+ "concept.heat.lost.about": "The part of the lost working hours that came with the warming after the start. The rest was lost already in the old climate.",
+ "concept.heat.grain": "grain yield from warmth",
+ "concept.heat.grain.about": "How much the heat of the last season changes the harvest of wheat, maize and other grain, against a usual season in the climate of the start. One hot summer shows here as well as lasting warming. Rain and drought are counted apart.",
+ "concept.heat.rice": "rice yield from warmth",
+ "concept.heat.rice.about": "How much the heat of the last season changes the harvest of rice, against a usual season in the climate of the start. One hot summer shows here as well as lasting warming. Rain and drought are counted apart.",
+ "concept.heat.garden": "fruit and vegetables from warmth",
+ "concept.heat.garden.about": "How much the heat of the last season changes the harvest of fruit, vegetables and cotton, against a usual season in the climate of the start. One hot summer shows here as well as lasting warming. Rain and drought are counted apart.",
+ "card.climate.hot_line": "a day counts as hot from"
 }
