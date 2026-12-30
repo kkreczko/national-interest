@@ -467,3 +467,65 @@ fn report() {
     println!("{n:?}");
     for c in &e.world.countries { if c.full() { let p = &c.politics; println!("{} {:?} {}/{} app {:.2} stab {:.2} leg {:.2} coup {:.3} revolt {:.2} cap {:.0}+{:.1} governments {} coalition {:?} laws {} elections {:?} pil {:.2?}", c.iso3, p.regime, p.coalition_seats(), p.seats_total, p.approval, p.stability, p.legitimacy, p.coup_risk, p.revolt, p.capital, p.capital_gain, p.past.len(), p.government.coalition.iter().map(|i| p.parties[*i as usize].short.as_str()).collect::<Vec<_>>(), p.laws.len(), p.elections.iter().map(|x| format!("{:.0}%", x.fraud * 100.0)).collect::<Vec<_>>(), p.pillars); } }
 }
+
+const HOSTS: [&str; 16] = ["DEU", "GBR", "FRA", "ITA", "ESP", "NLD", "BEL", "CHE", "AUT", "SWE", "NOR", "DNK", "IRL", "CAN", "AUS", "NZL"];
+fn door_bills(seed: u64, issue: &str, levers: &[&str], set_up: impl Fn(&mut Country)) -> Vec<(String, String, f64)> {
+    let mut e = engine(seed);
+    let mut found = vec![];
+    for _ in 0..4 {
+        for k in HOSTS { set_up(e.world.country_mut(id(k))); }
+        for k in HOSTS {
+            for x in e.candidates(id(k)).iter().filter(|x| x.params["ops"].is_array() && format!("{:?}", x.args).contains(issue)) {
+                let ops: Vec<LawOp> = serde_json::from_value(x.params["ops"].clone()).unwrap();
+                for op in &ops { if let LawOp::SetPolicy { policy, value } = op { if levers.contains(&policy.as_str()) { found.push((k.to_string(), policy.clone(), value - e.world.country(id(k)).enacted(&data(), data().policy(policy)))); } } }
+            }
+        }
+        e.step_month(&[]);
+    }
+    found
+}
+fn worries(c: &mut Country, about: f64) {
+    c.society.issues.retain(|x| x.0 != "issue.migration");
+    if about > 0.0 { c.society.issues.insert(0, ("issue.migration".into(), about)); }
+}
+
+#[test]
+fn a_wave_of_newcomers_brings_barriers_and_silences_the_case_for_workers() {
+    let run = |about: f64| {
+        let set_up = move |c: &mut Country| { c.society.folk.door.case = 0.3; worries(c, about); };
+        (door_bills(9, "issue.hands", &["immigration"], set_up), door_bills(9, "issue.migration", &["immigration", "border_control"], set_up))
+    };
+    let (calm, wave) = (run(0.0), run(0.4));
+    println!("proposals to open for want of workers and to put up barriers: {} and {} in calm, {} and {} under a wave of newcomers", calm.0.len(), calm.1.len(), wave.0.len(), wave.1.len());
+    let cuts = wave.1.iter().filter(|x| x.1 == "immigration").count();
+    println!("of the {} barriers {cuts} cut immigration itself and {} tighten the border", wave.1.len(), wave.1.len() - cuts);
+    assert!(!calm.0.is_empty() && calm.1.is_empty(), "{calm:?}");
+    assert!(wave.0.is_empty(), "{:?}", wave.0);
+    assert!(wave.1.len() >= 3 && wave.1.iter().all(|x| if x.1 == "immigration" { x.2 < 0.0 } else { x.2 > 0.0 }), "{:?}", wave.1);
+}
+
+#[test]
+fn a_party_of_owners_brings_the_case_for_workers_from_abroad_sooner_than_a_party_of_workers() {
+    let run = |with_owners: bool| door_bills(9, "issue.hands", &["immigration"], move |c| {
+        c.society.folk.door.case = 0.04;
+        worries(c, 0.0);
+        let Some(lead) = ni_politics::lead(&c.politics) else { return };
+        let owners = GroupKind::Entrepreneurs.i();
+        for r in &mut c.regions { for (k, g) in r.groups.iter_mut().enumerate() { if let Some(x) = g.party_support.get_mut(lead as usize) { *x = if (k == owners) == with_owners { 0.6 } else { 0.05 }; } } }
+    }).len();
+    let (owners, workers) = (run(true), run(false));
+    println!("the same small shortage: {owners} proposals to open from cabinets of owners, {workers} from the others");
+    assert!(owners >= 1 && workers == 0, "{owners} {workers}");
+}
+
+#[test]
+fn a_shortage_of_workers_brings_opening_the_door_to_the_agenda_and_no_shortage_does_not() {
+    let run = |case: f64| {
+        let found = door_bills(9, "issue.hands", &["immigration"], move |c| { c.society.folk.door.case = case; worries(c, 0.0); });
+        assert!(found.iter().all(|x| x.2 > 0.0), "{found:?}");
+        found.len()
+    };
+    let (none, short) = (run(0.0), run(0.5));
+    println!("proposals to open the door in sixteen states over four months: {none} without a shortage, {short} with one");
+    assert!(none == 0 && short >= 3, "{none} {short}");
+}
