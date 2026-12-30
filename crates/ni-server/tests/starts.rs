@@ -151,3 +151,21 @@ fn every_state_at_every_start_is_led_by_a_living_person() {
         for c in e.world.country_ids() { let p = &e.world.country(c).politics; assert_eq!(e.world.person(p.government.leader).name(), p.government.leader_name, "{y} {}", e.world.country(c).iso3); }
     }
 }
+
+#[test]
+fn an_office_is_filled_in_the_month_it_falls_vacant() {
+    let mut deaths = 0;
+    for seed in [7, 11] {
+        let mut e = ni_server::new_engine(load(START_YEAR), seed, "en");
+        for month in 1..=12 {
+            let before: BTreeMap<CountryId, PersonId> = e.world.country_ids().filter_map(|c| e.world.chief(c).map(|x| (c, x))).collect();
+            if month == 2 { for c in e.world.country_ids().step_by(4) { if let Some(x) = e.world.chief(c) { e.world.person_mut(x).born -= 40; } } }
+            e.step_month(&[]);
+            deaths += before.values().filter(|x| e.world.person(**x).status == LifeStatus::Dead).count();
+            let none = unled(&e);
+            assert!(none.is_empty(), "seed {seed} month {month}: {}", none.join("; "));
+        }
+    }
+    println!("{deaths} rulers died in office");
+    assert!(deaths > 0, "nobody died, so nothing was tested");
+}

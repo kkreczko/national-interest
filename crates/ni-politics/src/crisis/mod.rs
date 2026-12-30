@@ -13,6 +13,7 @@ impl System for CrisisSystem {
         for c in w.country_ids() { if let Some(o) = &mut w.country_mut(c).politics.crisis.open { o.auto = true; play::settle(w, ctx, c); } }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        crate::succession::vacancies(w, ctx);
         let mut found: Vec<(CountryId, &'static book::Script, play::Spark)> = vec![];
         {
             let s = spark::Scene::new(w);
