@@ -125,7 +125,7 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
                 let p = &data.policies[i.i()];
                 let name = pick(&p.name_pl, &p.name_en);
                 match c.map(|c| w.country(c).policy(i)) {
-                    Some(old) if (old - value).abs() > 1e-9 => fill("law.op.set_policy", &[("policy", name), ("old", format_value(data, lang, p, old)), ("new", format_value(data, lang, p, *value))]),
+                    Some(old) if (old - value).abs() > 1e-9 => fill(if p.unit == "bool" { "law.op.set_policy" } else if *value > old { "law.op.raise_policy" } else { "law.op.lower_policy" }, &[("policy", name), ("old", format_value(data, lang, p, old)), ("new", format_value(data, lang, p, *value))]),
                     _ => fill("law.op.set_policy_plain", &[("policy", name), ("new", format_value(data, lang, p, *value))]),
                 }
             }
