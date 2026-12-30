@@ -27,7 +27,7 @@ impl V<'_, '_> {
     fn house(&self) -> Value {
         let co = self.co();
         let Some(h) = &co.politics.powers.house else { return Value::Null };
-        let mut v: Vec<(usize, f64)> = house::shares(co).into_iter().enumerate().filter(|x| x.1 > 0.0).collect();
+        let mut v: Vec<(usize, f64)> = house::shares(co, self.ctx.data).into_iter().enumerate().filter(|x| x.1 > 0.0).collect();
         v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         let own: f64 = v.iter().filter(|x| co.politics.governing(x.0 as u8)).map(|x| x.1).sum();
         json!({"name": self.title(&h.name_pl, &h.name_en), "seats": h.seats, "power": h.power, "basis": h.basis, "needed": h.needed, "exempt_budget": h.exempt_budget, "overturn": h.overturn, "delay": h.delay, "next": h.next, "coalition": own,

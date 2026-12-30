@@ -68,7 +68,7 @@ impl System for PoliticsSystem {
             let co = w.country_mut(c);
             co.politics.coup_risk = power::threat(co).risk();
             tenure::due(co, now);
-            powers::panels::month(w, c);
+            powers::panels::month(w, ctx.data, c);
         }
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {

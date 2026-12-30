@@ -363,7 +363,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let measures = co.measures.clone();
     let (mut flows, mut black): (BTreeMap<String, f64>, BTreeMap<String, f64>) = Default::default();
     for m in &measures {
-        let weak = crate::powers::regions::resistance(co, m.cause);
+        let weak = crate::powers::regions::resistance(co, data, m.cause);
         let op = match &m.op { LawOp::Ban { enforcement, .. } if weak > 0.0 => { let mut o = m.op.clone(); if let LawOp::Ban { enforcement: e, .. } = &mut o { *e = enforcement * (1.0 - weak); } o } _ => m.op.clone() };
         let part = brick(co, data, &x, &op, Some(date.months_since(m.since)));
         if part.empty() { continue; }
