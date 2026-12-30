@@ -1,15 +1,16 @@
-use crate::rules::Rules;
+use crate::rules::{Rules, rules};
 use crate::{attitude, intel};
 use ni_core::prelude::*;
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    let rs = rules(ctx.data);
     let c = w.country(ask.country);
     let s = &c.services;
     let who = || match ask.subject { EntityRef::Person(p) => w.people.get(p.i()), _ => None };
     Some(match ask.concept {
         "opinion" => {
             let p = who()?;
-            let all = attitude::reasons(w, ask.viewer, p.id);
+            let all = attitude::reasons(w, ask.viewer, p.id, rs);
             let known: Vec<&attitude::Reason> = all.iter().filter(|r| r.known && r.value.abs() > 5e-4).collect();
             let sum: f64 = known.iter().map(|r| r.value).sum();
             let mut card = Card::of(sum.clamp(-1.0, 1.0)).total("card.sum_of_parts", sum);

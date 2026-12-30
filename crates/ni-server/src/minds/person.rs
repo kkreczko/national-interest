@@ -110,7 +110,7 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             let mut out = Case::new(p);
             out.add(QUIET, json!({}), "minds.person.quiet", args! {}, usual.is_none(), Value::Null);
             for (act, mut a) in can { a.insert("who".into(), json!(EntityRef::Person(p))); out.add(ACT, json!({"act": act}), &format!("minds.person.act.{act}"), a, usual == Some(act), if full { background(e, p, act) } else { Value::Null }); }
-            if full { out.report["what_you_hold_against_the_government"] = json!(react::grievances(w, p, 4).into_iter().map(|c| { let c = &w.causes[c.i()]; json!({"date": format!("{}-{:02}", c.date.year(), c.date.month()), "what": w.render(d, lang, &c.key, &c.args)}) }).collect::<Vec<_>>()); }
+            if full { out.report["what_you_hold_against_the_government"] = json!(react::grievances(w, p, 4, ni_people::rules::rules(&e.data)).into_iter().map(|c| { let c = &w.causes[c.i()]; json!({"date": format!("{}-{:02}", c.date.year(), c.date.month()), "what": w.render(d, lang, &c.key, &c.args)}) }).collect::<Vec<_>>()); }
             Some(out)
         }
     }
@@ -173,7 +173,7 @@ fn portrait(e: &Engine, p: PersonId) -> Value {
         "name": w.name(d, EntityRef::Person(p), lang), "age": x.age(w.date), "post": x.office.map(|o| d.text(lang, &format!("office.{}", o.id())).to_string()),
         "character_0_to_1": {"ambition": round(t.ambition), "loyalty": round(t.loyalty), "courage": round(t.courage), "aggression": round(t.aggression), "integrity": round(t.integrity), "greed": round(t.greed), "cunning": round(t.cunning)},
         "leans_to": lean.into_iter().map(|(i, v)| d.text(lang, &format!("axis.{}.{}", ["econ", "social", "auth", "foreign"][i], if v > 0.0 { "up" } else { "down" })).to_string()).collect::<Vec<_>>(),
-        "influence": round(x.influence), "fear": round(x.fear), "opinion_of_the_governments_course": round(feeling(w, p)),
+        "influence": round(x.influence), "fear": round(x.fear), "opinion_of_the_governments_course": round(feeling(w, p, ni_people::rules::rules(&e.data))),
     })
 }
 

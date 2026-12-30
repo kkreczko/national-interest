@@ -62,7 +62,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
     let (press, state) = (get("press_freedom"), get("state_media"));
     let open = get("media_transparency");
     let land = w.info.land(c);
-    let g = crate::attitude::gov(w, c);
+    let g = crate::attitude::gov(w, c, rs);
     let voices: Vec<Voice> = co.media.iter().enumerate().map(|(i, m)| {
         let mine = m.owner == Some(E::Country(c));
         let slant = f64::from(crate::press::slant(w, m, &g));

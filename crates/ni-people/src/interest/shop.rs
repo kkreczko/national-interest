@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use super::{deals, lawless, leader, played, purse};
 use crate::{attitude::*, make::*, ops::*, press};
 use ni_core::prelude::*;
@@ -43,6 +44,7 @@ pub fn check(w: &World, d: &GameData, c: CountryId, id: &str, target: Option<E>)
 }
 
 pub fn buy(w: &mut World, ctx: &Ctx, c: CountryId, id: &str, mut target: Option<E>) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     let (p, g, cost) = check(w, ctx.data, c, id, target)?;
     let now = w.date;
     let me = E::Person(p);
@@ -54,7 +56,7 @@ pub fn buy(w: &mut World, ctx: &Ctx, c: CountryId, id: &str, mut target: Option<
     match id {
         "shells" => { for a in &mut w.person_mut(p).fortune.assets { if !a.declared { a.trace *= 0.6; } } }
         "foundation" => { for a in &mut w.person_mut(p).fortune.assets { if !a.declared { a.trace *= 0.88; } } }
-        "newspaper" => front(w, c, p, target),
+        "newspaper" => front(w, c, p, target, rs),
         "post" => { let r = w.person(p).family.iter().position(|r| r.adult && r.alive); if let Some(r) = r.and_then(|i| w.person_mut(p).family.get_mut(i)) { r.closeness = clamp01(r.closeness + 0.12); } let x = w.person_mut(p); x.stress = (x.stress - 0.05).max(0.0); x.secrets.push(Secret { key: "nepotism".into(), args: args! {"year" => now.year()}, severity: 0.3, known_by: vec![], public: false, fake: false }); }
         "heir" => if let Some(E::Person(x)) = target { groom(w, c, x, 0.08); if w.country(c).politics.succession.blessed.is_none() { w.country_mut(c).politics.succession.blessed = Some(x); } },
         _ => {}
@@ -80,7 +82,7 @@ fn lavish(w: &mut World, ctx: &Ctx, c: CountryId, p: PersonId, g: &Good, paid: f
     }
     let _ = ctx;
 }
-fn front(w: &mut World, c: CountryId, p: PersonId, target: Option<E>) {
+fn front(w: &mut World, c: CountryId, p: PersonId, target: Option<E>, rs: &'static Rules) {
     let Some(E::Media(x, i)) = target else { return };
     let me = E::Person(p);
     let who = w.people.iter().filter(|q| q.country == c && q.active() && q.id != p && matches!(q.roles[0], Role::Owner | Role::Ceo | Role::Banker)).max_by(|a, b| { let f = |q: &Person| q.opinion_of(me) + 0.5 * q.opinion_of(E::Country(c)) + 0.3 * q.traits.loyalty; f(a).total_cmp(&f(b)).then(b.id.cmp(&a.id)) }).map(|q| q.id);
@@ -90,8 +92,8 @@ fn front(w: &mut World, c: CountryId, p: PersonId, target: Option<E>) {
     m.owner = Some(E::Person(q));
     m.independence *= 0.55;
     deals::bind(w, me, E::Media(x, i), TieKind::Owns, 0.8, vec![c]);
-    remember(w.person_mut(q), Memory::new(now, E::Country(c), 0.4, "memory.interest_front"));
-    refresh(w, q);
+    remember(w.person_mut(q), Memory::new(now, E::Country(c), 0.4, "memory.interest_front"), rs);
+    refresh(w, q, rs);
     w.person_mut(p).fortune.fronts.push(E::Media(x, i));
     let grave = 0.42;
     w.person_mut(p).secrets.push(Secret { key: "bought_outlet".into(), args: args! {"year" => now.year(), "outlet" => E::Media(x, i)}, severity: grave, known_by: vec![E::Person(q)], public: false, fake: false });

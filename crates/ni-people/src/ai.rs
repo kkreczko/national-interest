@@ -124,7 +124,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
                 put("disinformation", order, &[("security", rule.lie[0] * h), ("power", rule.lie[1] * h * soft)], args.clone());
             }
             if it.politics.regime.democratic() || it.politics.parties.len() > 1 {
-                let mine = gov(w, a).views;
+                let mine = gov(w, a, rs).views;
                 if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", rule.party[0] * h), ("security", rule.party[1] * h)], args.clone()); }
             }
             let post = |p: &Person| p.office.is_some() || matches!(p.roles[0], Role::Officer | Role::Spy);

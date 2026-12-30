@@ -1,4 +1,4 @@
-use crate::rules::rules;
+use crate::rules::{Rules, rules};
 use super::{leader, purse, risk};
 use crate::{attitude::*, leak::{self, Motive}, make::*, ops::*, press, talk::money};
 use ni_core::prelude::*;
@@ -87,16 +87,16 @@ pub fn face(w: &World, e: E) -> Option<PersonId> {
     }
 }
 
-pub fn feel_for(w: &World, k: PersonId, about: PersonId) -> f64 {
+pub fn feel_for(w: &World, k: PersonId, about: PersonId, rs: &'static Rules) -> f64 {
     let x = w.person(k);
     let c = w.person(about).country;
-    if leader(w, c) == Some(about) && x.country == c { 0.6 * feeling(w, k) + 0.4 * x.opinion_of(E::Person(about)) } else { x.opinion_of(E::Person(about)) }
+    if leader(w, c) == Some(about) && x.country == c { 0.6 * feeling(w, k, rs) + 0.4 * x.opinion_of(E::Person(about)) } else { x.opinion_of(E::Person(about)) }
 }
-pub fn motive(w: &World, d: &Deal, k: PersonId) -> Motive { motive_about(w, d, k, d.taker) }
-pub fn motive_about(w: &World, d: &Deal, k: PersonId, about: PersonId) -> Motive {
+pub fn motive(w: &World, d: &Deal, k: PersonId, rs: &'static Rules) -> Motive { motive_about(w, d, k, d.taker, rs) }
+pub fn motive_about(w: &World, d: &Deal, k: PersonId, about: PersonId, rs: &'static Rules) -> Motive {
     let x = w.person(k);
     let t = &x.traits;
-    let feel = feel_for(w, k, about);
+    let feel = feel_for(w, k, about, rs);
     let mine = Some(k) == d.by || Some(k) == d.via || k == d.taker;
     let cheated = d.state == DealState::Broken && Some(k) == d.by;
     let hook = w.ties.of(E::Person(k)).filter(|y| y.kind == TieKind::Leverage && y.to != E::Person(about)).map(|y| y.strength).fold(0.0, f64::max);
@@ -110,14 +110,14 @@ pub fn motive_about(w: &World, d: &Deal, k: PersonId, about: PersonId) -> Motive
         restraint: 0.38 * t.loyalty + 0.35 * feel.max(0.0) + 0.3 * x.fear + 0.12 * (1.0 - t.courage) + if mine { 0.16 + 0.12 * d.gravity } else { 0.0 } + if watched { 0.15 * t.cunning } else { 0.0 },
     }
 }
-pub fn sour(w: &mut World, who: PersonId, about: PersonId, weight: f64, key: &str) {
+pub fn sour(w: &mut World, who: PersonId, about: PersonId, weight: f64, key: &str, rs: &'static Rules) {
     let now = w.date;
     let c = w.person(about).country;
     let boss = leader(w, c) == Some(about);
     let x = w.person_mut(who);
-    remember(x, Memory { args: args! {"who" => E::Person(about)}, ..Memory::new(now, E::Person(about), weight, key) });
-    if boss { remember(x, Memory { args: args! {"who" => E::Person(about)}, ..Memory::new(now, E::Country(c), weight * 0.8, key) }); }
-    refresh(w, who);
+    remember(x, Memory { args: args! {"who" => E::Person(about)}, ..Memory::new(now, E::Person(about), weight, key) }, rs);
+    if boss { remember(x, Memory { args: args! {"who" => E::Person(about)}, ..Memory::new(now, E::Country(c), weight * 0.8, key) }, rs); }
+    refresh(w, who, rs);
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
@@ -132,9 +132,9 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let seen = |p: PersonId| secret_index(w, p, d.id).is_some_and(|n| w.person(p).secrets[n].public);
         if !d.told && (seen(d.taker) || matches!(d.payer, E::Person(g) if seen(g))) { loud.push(i); continue; }
         if d.leak.is_some() || d.state == DealState::Out || now.months_since(d.since) > 60 { continue; }
-        let best = d.knows.iter().filter(|p| matches!(w.person(**p).status, LifeStatus::Active | LifeStatus::Retired)).map(|p| (*p, motive(w, d, *p).margin())).filter(|x| x.1 > rs.leak.threshold).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+        let best = d.knows.iter().filter(|p| matches!(w.person(**p).status, LifeStatus::Active | LifeStatus::Retired)).map(|p| (*p, motive(w, d, *p, rs).margin())).filter(|x| x.1 > rs.leak.threshold).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
         let giver = if let E::Person(g) = d.payer { Some(g).filter(|g| Some(*g) != d.by && w.person(*g).status != LifeStatus::Dead) } else { None };
-        let back = giver.filter(|_| d.via.is_none() && matches!(taker.status, LifeStatus::Active | LifeStatus::Retired)).map(|g| (d.taker, motive_about(w, d, d.taker, g).margin(), g)).filter(|x| x.1 > rs.leak.threshold);
+        let back = giver.filter(|_| d.via.is_none() && matches!(taker.status, LifeStatus::Active | LifeStatus::Retired)).map(|g| (d.taker, motive_about(w, d, d.taker, g, rs).margin(), g)).filter(|x| x.1 > rs.leak.threshold);
         let pick = match (best, back) { (Some(a), Some(b)) if b.1 > a.1 => Some((b.0, b.1, b.2)), (Some(a), _) => Some((a.0, a.1, giver.filter(|_| Some(a.0) == d.via).unwrap_or(d.taker))), (None, b) => b };
         if let Some((p, m, about)) = pick { if now.months_since(d.since) as f64 >= 3.0 * (1.0 - m / 0.6) { talk.push((i, p, about)); } }
     }
@@ -182,17 +182,18 @@ pub fn come_out(w: &mut World, ctx: &Ctx, i: usize) {
 pub fn round2(x: f64) -> f64 { if x <= 0.0 { return 0.0; } let k = 10f64.powf(x.log10().floor() - 1.0); (x / k).round() * k }
 
 fn close(w: &mut World, ctx: &Ctx, i: usize, ok: bool) {
+    let rs = rules(ctx.data);
     let d = w.interest.deals[i].clone();
     let boss = leader(w, d.country) == Some(d.taker) && super::played(w, d.country);
     if ok {
         w.interest.deals[i].state = DealState::Done;
         w.interest.deals[i].rest = 0.0;
         if d.rest > 0.0 { let got = fund(w, ctx.data, d.payer, d.by, d.country, d.rest); purse::bribe(w, ctx.data, d.taker, got); w.interest.deals[i].amount += got; }
-        if let Some(p) = d.by { sour(w, p, d.taker, 0.16, "memory.interest_kept"); }
+        if let Some(p) = d.by { sour(w, p, d.taker, 0.16, "memory.interest_kept", rs); }
     } else {
         w.interest.deals[i].state = DealState::Broken;
         w.interest.deals[i].rest = 0.0;
-        if let Some(p) = d.by { sour(w, p, d.taker, -0.55, "memory.interest_cheated"); }
+        if let Some(p) = d.by { sour(w, p, d.taker, -0.55, "memory.interest_cheated", rs); }
         if let (E::Country(x), true) = (d.payer, d.payer != E::Country(d.country)) { w.diplomacy.add_score(d.country, x, -6.0); }
     }
     if boss { secret_event(w, d.country, if ok { "people.interest_paid_off" } else { "people.interest_broken" }, if ok { 34.0 } else { 52.0 }, args! {"payer" => d.payer, "who" => d.by.map_or(d.payer, E::Person), "what" => format!("#interest.what.{}", d.what)}, &[d.payer]); }
@@ -200,6 +201,7 @@ fn close(w: &mut World, ctx: &Ctx, i: usize, ok: bool) {
 pub fn renege(w: &mut World, ctx: &Ctx, i: usize) { close(w, ctx, i, false); }
 
 pub fn deliver(w: &mut World, ctx: &Ctx, i: usize) {
+    let rs = rules(ctx.data);
     let d = w.interest.deals[i].clone();
     let c = d.country;
     let now = w.date;
@@ -216,7 +218,7 @@ pub fn deliver(w: &mut World, ctx: &Ctx, i: usize) {
                         w.network.projects[n].contractor = Some(f);
                         let cause = w.cause(Some(c), "cause.people.interest_contract", args! {"firm" => E::Firm(f)}, true);
                         w.impact(E::Firm(f), 0.2, 0.0, cause);
-                        if let Some(o) = was { w.impact(E::Firm(o), -0.25, 0.0, cause); if let Some(q) = face(w, E::Firm(o)) { let m = Memory { cause: Some(cause), args: args! {"firm" => E::Firm(f)}, ..Memory::new(now, E::Country(c), -0.2, "memory.interest_passed_over") }; remember(w.person_mut(q), m); } }
+                        if let Some(o) = was { w.impact(E::Firm(o), -0.25, 0.0, cause); if let Some(q) = face(w, E::Firm(o)) { let m = Memory { cause: Some(cause), args: args! {"firm" => E::Firm(f)}, ..Memory::new(now, E::Country(c), -0.2, "memory.interest_passed_over") }; remember(w.person_mut(q), m, rs); } }
                     }
                     let j = &mut w.network.projects[n];
                     j.cost += (d.amount + d.rest) * 1.2;

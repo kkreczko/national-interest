@@ -380,10 +380,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "release" => {
             let p = cmd.person(w, "person")?;
             w.person_mut(p).status = LifeStatus::Active;
-            remember(w.person_mut(p), Memory::new(date, E::Country(a), rule.feel_released, "memory.released"));
+            remember(w.person_mut(p), Memory::new(date, E::Country(a), rule.feel_released, "memory.released"), rs);
             let out = done(w, "release", args! {"who" => E::Person(p)}, false);
             public_event(w, &[a], "people.released", rule.loud_released, args! {"who" => E::Person(p)}, &[E::Person(p)], out.cause);
-            refresh(w, p);
+            refresh(w, p, rs);
             return Ok(out);
         }
         "reward" => {
@@ -395,8 +395,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let x = w.person_mut(p);
             x.wealth += got;
             x.influence = clamp01(x.influence + rule.reward_influence);
-            remember(x, Memory::new(date, E::Country(a), gain, "memory.rewarded"));
-            refresh(w, p);
+            remember(x, Memory::new(date, E::Country(a), gain, "memory.rewarded"), rs);
+            refresh(w, p, rs);
             return Ok(done(w, "reward", args! {"who" => E::Person(p)}, true));
         }
         "punish" => {
@@ -404,9 +404,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let dismiss = cmd.str("how")? == "dismiss";
             let x = w.person_mut(p);
             if dismiss { x.employer = None; x.influence *= rule.dismissed[0]; x.fear = clamp01(x.fear + rule.dismissed[1]); } else { x.fear = clamp01(x.fear + rule.reprimand_fear); }
-            remember(x, Memory::new(date, E::Country(a), if dismiss { -rule.feel_dismissed[0] } else { -rule.feel_dismissed[1] }, if dismiss { "memory.dismissed" } else { "memory.reprimanded" }));
+            remember(x, Memory::new(date, E::Country(a), if dismiss { -rule.feel_dismissed[0] } else { -rule.feel_dismissed[1] }, if dismiss { "memory.dismissed" } else { "memory.reprimanded" }), rs);
             if dismiss { w.ties.cut(E::Person(p), |t| t.kind == TieKind::WorksFor); }
-            refresh(w, p);
+            refresh(w, p, rs);
             return Ok(done(w, "punish", args! {"who" => E::Person(p)}, false));
         }
         _ => {}
@@ -449,7 +449,7 @@ pub fn arrest(w: &mut World, p: PersonId, cause: CauseId, rs: &'static Rules) {
     x.office = None;
     x.fear = clamp01(x.fear + rule.arrest_fear);
     x.last_act = Some((date, "arrested".into()));
-    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(c), -rule.feel_arrested, "memory.arrested") });
+    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(c), -rule.feel_arrested, "memory.arrested") }, rs);
     for t in w.ties.dependents(E::Person(p)).map(|t| (t.from, t.strength)).collect::<Vec<_>>() { w.impact(t.0, -rule.arrest_ties * t.1, 0.0, cause); }
     w.country_mut(c).services.pressure.conspirators.retain(|x| *x != p);
 }
@@ -518,9 +518,9 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
         let me = E::Person(p.id);
         for m in p.memories.iter_mut().filter(|m| m.cause == Some(cause) && m.about == me) { m.about = E::Country(a); }
         if p.country == a || p.country == tc {
-            let tired: f64 = p.memories.iter().filter(|m| m.key == "memory.scandal" && m.about == E::Country(a)).map(|m| strength(m, date).abs()).sum();
+            let tired: f64 = p.memories.iter().filter(|m| m.key == "memory.scandal" && m.about == E::Country(a)).map(|m| strength(m, date, rs).abs()).sum();
             let e = -wrong * (rule.scandal_feel[0] + rule.scandal_feel[1] * p.traits.integrity) * if p.country == a { rule.scandal_feel[2] * blame } else { 1.0 } / (1.0 + rule.scandal_feel[3] * tired);
-            if e < -rule.scandal_least { remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), e, "memory.scandal") }); }
+            if e < -rule.scandal_least { remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), e, "memory.scandal") }, rs); }
         }
     }
     let pr = &mut w.country_mut(a).services.pressure;
@@ -581,7 +581,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
                 crate::interest::purse::bribe(w, ctx.data, x, got);
                 comply(w, ctx, a, x, &demand, TieKind::Funds, (rule.bribed_tie[0] + mg).min(rule.bribed_tie[1]), i);
             } else {
-                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_bribe[0] - rule.feel_bribe[1] * traits.integrity, "memory.bribe_offer") });
+                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_bribe[0] - rule.feel_bribe[1] * traits.integrity, "memory.bribe_offer") }, rs);
                 backfire = traits.integrity * traits.courage > rule.bribe_speaks;
             }
         }
@@ -598,7 +598,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
                 let y = w.person_mut(x);
                 y.fear = clamp01(y.fear + sev * (rule.threat_fear - traits.courage));
                 y.stress = clamp01(y.stress + rule.threat_stress * sev);
-                remember(y, Memory { cause: Some(cause), ..Memory::new(date, if kid == "threaten" { E::Country(a) } else { E::Person(x) }, -rule.feel_threat[0] - rule.feel_threat[1] * sev, if kid == "threaten" { "memory.threatened" } else { "memory.attacked" }) });
+                remember(y, Memory { cause: Some(cause), ..Memory::new(date, if kid == "threaten" { E::Country(a) } else { E::Person(x) }, -rule.feel_threat[0] - rule.feel_threat[1] * sev, if kid == "threaten" { "memory.threatened" } else { "memory.attacked" }) }, rs);
                 ok = mg > 0.0;
                 if ok { comply(w, ctx, a, x, &demand, TieKind::Leverage, (rule.threat_tie[0] + mg).min(rule.threat_tie[1]), i); } else { backfire = traits.courage > rule.threat_speaks; }
                 if kid == "intimidate" { let c = p.country; public_event(w, &[c], if against == "property" { "people.arson" } else { "people.beaten" }, rule.loud_attack[0] + rule.loud_attack[1] * w.person(x).influence, args! {"who" => E::Person(x)}, &[E::Person(x)], None); }
@@ -612,7 +612,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
                     let sec = w.person(x).secrets[n].clone();
                     let sev = sec.severity * if sec.fake { rule.fake_worth } else { 1.0 };
                     let mg = blackmail_margin(sev, &traits, w.person(x).stress, &demand, rs);
-                    remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_blackmail, "memory.blackmailed") });
+                    remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_blackmail, "memory.blackmailed") }, rs);
                     ok = mg > 0.0;
                     if ok { w.person_mut(x).stress = clamp01(w.person(x).stress + rule.blackmail_stress); comply(w, ctx, a, x, &demand, TieKind::Leverage, (rule.blackmail_tie[0] + mg).min(rule.blackmail_tie[1]), i); }
                     else if traits.courage > rule.defy_from {
@@ -649,7 +649,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             if ok { violence(w, x, p.relative, kid, &st("method", "accident"), cause, a, &demand, rs); } else {
                 let y = w.person_mut(x);
                 y.fear = clamp01(y.fear + rule.attempt_fear);
-                remember(y, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -rule.feel_attempt, "memory.attempt") });
+                remember(y, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -rule.feel_attempt, "memory.attempt") }, rs);
                 public_event(w, &[p.country], if kid == "kidnap" { "people.kidnap_failed" } else { "people.attempt_failed" }, rule.loud_attempt[0] + rule.loud_attempt[1] * w.person(x).influence, args! {"who" => E::Person(x)}, &[E::Person(x)], None);
             }
         }
@@ -659,7 +659,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             if ok {
                 tie_between(w, E::Person(x), E::Country(a), TieKind::Agent, (rule.agent_tie[0] + mg).min(rule.agent_tie[1]), true, vec![a]);
                 intel::learn(w, a, x, rule.learn[3], rs);
-                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_recruited, "memory.recruited") });
+                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_recruited, "memory.recruited") }, rs);
                 if kid == "turn_officer" && at_war(w, a, p.country) {
                     w.person_mut(x).status = LifeStatus::Exiled;
                     let c = w.cause(Some(a), "cause.people.surrender", args! {"who" => E::Person(x), "country" => E::Country(p.country)}, false);
@@ -668,7 +668,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
                 }
             } else {
                 if traits.loyalty > rule.report_from { caught(w, i, p.country, rule.report_sure, rs); }
-                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_offer, "memory.recruit_offer") });
+                remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_offer, "memory.recruit_offer") }, rs);
             }
         }
         ("interrogate", Some(x)) => { leak::interrogate(w, ctx, i, x, prm.get("harsh").and_then(Value::as_bool).unwrap_or(false)); ok = true; }
@@ -694,13 +694,13 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             let cc = w.cause(None, "cause.people.donation", args! {"party" => p.target}, true);
             let rel = clamp01(got / (w.country(c).econ.m.gdp.max(1.0) * rule.party_money));
             w.impact(p.target, rule.party_feel * rel, got, cc);
-            if let Some(l) = w.country(c).politics.parties[n as usize].leader { remember(w.person_mut(l), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_funded, "memory.funded") }); }
+            if let Some(l) = w.country(c).politics.parties[n as usize].leader { remember(w.person_mut(l), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_funded, "memory.funded") }, rs); }
         }
         ("support_coup", _) => if ok {
             let pr = &mut w.country_mut(p.country).services.pressure;
             pr.backer = Some(a);
             pr.conspiracy = clamp01(pr.conspiracy + rule.coup_conspiracy);
-            crate::react::recruit_plotters(w, p.country, rule.coup_plotters, Some(a));
+            crate::react::recruit_plotters(w, p.country, rule.coup_plotters, Some(a), rs);
             ok = !w.country(p.country).services.pressure.conspirators.is_empty();
         },
         ("kill_story", _) => { let E::Media(c, n) = p.target else { return }; (ok, backfire) = press::kill(w, ctx, a, c, n as usize, prm.get("story").and_then(Value::as_u64).unwrap_or(0) as usize, &st("method", "pressure"), p.budget, i); }
@@ -708,7 +708,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
     }
     w.ops[i].status = if ok { OpStatus::Succeeded } else { OpStatus::Failed };
     w.ops[i].progress = 1.0;
-    if let Some(x) = p.person { refresh(w, x); }
+    if let Some(x) = p.person { refresh(w, x, rs); }
     if backfire { if let Some(x) = p.person { victim_speaks(w, i, x, rs); } }
     if abroad && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
         let s = &w.country(a).services;
@@ -777,9 +777,9 @@ fn family_learns(w: &mut World, x: PersonId, n: usize, cause: CauseId, rs: &'sta
     for r in p.family.iter_mut().filter(|r| r.adult) { r.closeness = clamp01(r.closeness - sev * if key == "affair" { rule.family_cold[0] } else { rule.family_cold[1] }); }
     p.stress = clamp01(p.stress + rule.family_stress * sev);
     p.influence = clamp01(p.influence - rule.family_influence * sev);
-    remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -rule.feel_family[0] * sev - rule.feel_family[1], "memory.family_told") });
+    remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -rule.feel_family[0] * sev - rule.feel_family[1], "memory.family_told") }, rs);
     let kin: Vec<PersonId> = p.family.iter().filter_map(|r| r.person).collect();
-    for k in kin { remember(w.person_mut(k), Memory { cause: Some(cause), args: args! {"who" => E::Person(x)}, ..Memory::new(date, E::Person(x), -rule.feel_kin * sev, "memory.kin_betrayed") }); }
+    for k in kin { remember(w.person_mut(k), Memory { cause: Some(cause), args: args! {"who" => E::Person(x)}, ..Memory::new(date, E::Person(x), -rule.feel_kin * sev, "memory.kin_betrayed") }, rs); }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -793,7 +793,7 @@ fn violence(w: &mut World, x: PersonId, relative: Option<usize>, kid: &str, meth
         p.stress = clamp01(p.stress + rule.relative_stress);
         p.fear = clamp01(p.fear + rule.relative_fear[0] * (rule.relative_fear[1] - p.traits.courage));
         let key = if kid == "kidnap" { "memory.relative_taken" } else { p.family[r].alive = false; "memory.relative_killed" };
-        remember(p, Memory { cause: Some(cause), args: args! {"relative" => name}, ..Memory::new(date, E::Person(x), -1.0, key) });
+        remember(p, Memory { cause: Some(cause), args: args! {"relative" => name}, ..Memory::new(date, E::Person(x), -1.0, key) }, rs);
         public_event(w, &[c], if kid == "kidnap" { "people.relative_kidnapped" } else { "people.relative_killed" }, rule.loud_relative[0] + rule.loud_relative[1] * infl, args! {"who" => E::Person(x), "relative" => name}, &[E::Person(x)], None);
         if let (Some(k), "assassinate") = (kin, kid) { die(w, k, Some(cause), rs); }
         if kid == "kidnap" { let s = clamp01(rule.hostage_tie[0] - rule.hostage_tie[1] * w.person(x).traits.courage); if demand == "resign" { resign(w, x, None, true, rs); } else { tie_between(w, E::Person(x), E::Country(a), TieKind::Leverage, s, true, vec![a]); } }
@@ -813,7 +813,7 @@ fn violence(w: &mut World, x: PersonId, relative: Option<usize>, kid: &str, meth
         public_event(w, &[c], if quiet { "people.died_suddenly" } else { "people.murdered" }, rule.loud_killed[0] + rule.loud_killed[1] * infl, args! {"who" => E::Person(x), "method" => format!("#method.{method}")}, &[E::Person(x)], None);
         if x.i() < w.people.len() && (unlikely || w.person(x).opinion_of(E::Country(c)) < rule.suspect_from) {
             let friends: Vec<PersonId> = w.ties.dependents(E::Person(x)).filter(|t| t.strength > 0.0).filter_map(|t| if let E::Person(q) = t.from { Some(q) } else { None }).collect();
-            for q in friends { let y = w.person_mut(q); if y.traits.cunning > rule.suspect_cunning { remember(y, Memory { args: args! {"who" => E::Person(x)}, ..Memory::new(date, E::Country(c), -rule.feel_suspect, "memory.suspects_state") }); } }
+            for q in friends { let y = w.person_mut(q); if y.traits.cunning > rule.suspect_cunning { remember(y, Memory { args: args! {"who" => E::Person(x)}, ..Memory::new(date, E::Country(c), -rule.feel_suspect, "memory.suspects_state") }, rs); } }
         }
     }
 }
@@ -898,7 +898,8 @@ fn steal(w: &mut World, i: usize, a: CountryId, coin: &str, rng: &mut Rng, cause
 }
 
 pub fn custody(w: &mut World, ctx: &Ctx) {
-    let rule = &rules(ctx.data).ops;
+    let rs = rules(ctx.data);
+    let rule = &rs.ops;
     let now = w.date;
     for i in 0..w.people.len() {
         let p = &w.people[i];
@@ -917,7 +918,7 @@ pub fn custody(w: &mut World, ctx: &Ctx) {
                 p.status = LifeStatus::Active;
                 p.fear = clamp01(p.fear + rule.returned_fear);
                 p.influence *= rule.returned_influence;
-                remember(p, Memory::new(now, E::Person(id), -rule.feel_returned, "memory.kidnapped"));
+                remember(p, Memory::new(now, E::Person(id), -rule.feel_returned, "memory.kidnapped"), rs);
                 public_event(w, &[c], "people.returned", rule.loud_returned, args! {"who" => E::Person(id)}, &[E::Person(id)], None);
             }
             _ => {}

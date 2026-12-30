@@ -17,7 +17,7 @@ pub fn opposition(w: &World, o: &Operation, p: PersonId, rs: &'static Rules) -> 
         if i < 4 { axes[i] = o.params.get("direction").and_then(Value::as_f64).unwrap_or(1.0).clamp(-1.0, 1.0) * rule.plan_axis; }
     }
     let views: f64 = -axes.iter().zip(x.views).map(|(a, b)| a * b).sum::<f64>();
-    let target = if o.target == E::Country(o.actor) || o.target == E::Person(p) { 0.0 } else { attitude(w, p, o.target) };
+    let target = if o.target == E::Country(o.actor) || o.target == E::Person(p) { 0.0 } else { attitude(w, p, o.target, rs) };
     let conscience = ops::gravity(o, rs) * x.traits.integrity;
     (conscience * rule.opposition[0] + rule.opposition[1] * views + rule.opposition[2] * target.max(0.0) + rule.opposition[3] * target.min(0.0) - rule.opposition[4]).clamp(0.0, 1.0)
 }
@@ -26,7 +26,7 @@ pub fn motive(w: &World, o: &Operation, p: PersonId, rs: &'static Rules) -> Moti
     let rule = &rs.leak;
     let x = w.person(p);
     let home = E::Country(o.actor);
-    let feel = if x.country == o.actor { feeling(w, p) } else { x.opinion_of(home) };
+    let feel = if x.country == o.actor { feeling(w, p, rs) } else { x.opinion_of(home) };
     let ties = || w.ties.of(E::Person(p));
     let debts: f64 = ties().filter(|t| t.kind == TieKind::Owes).map(|t| t.strength).sum::<f64>().min(1.0);
     let hook = ties().filter(|t| t.kind == TieKind::Leverage && t.to != home).map(|t| match t.to { E::Person(q) if w.person(q).opinion_of(home) > 0.0 => 0.0, _ => t.strength }).fold(0.0, f64::max);
@@ -97,14 +97,14 @@ pub fn source(w: &World, i: usize) -> Source {
 }
 pub fn suspicion(w: &World, v: Viewer, i: usize, p: PersonId, rs: &'static Rules) -> f64 {
     let rule = &rs.leak;
-    let known: f64 = reasons(w, v, p).iter().filter(|r| r.known).map(|r| r.value).sum();
+    let known: f64 = reasons(w, v, p, rs).iter().filter(|r| r.known).map(|r| r.value).sum();
     let press = w.ties.of(E::Person(p)).filter(|t| tie_known(t, v)).filter_map(|t| if let E::Person(q) = t.to { outlet_of(w, q).map(|_| t.strength) } else { None }).fold(0.0, f64::max);
     let said = v.country.map_or(0.0, |c| w.country(c).services.findings.iter().filter(|f| f.about == E::Person(p) && f.args.get("op") == Some(&json!(i))).map(|f| if f.key == "finding.people.confessed" { f.confidence } else { -rule.denied }).sum());
     clamp01(rule.suspicion[0] - rule.suspicion[1] * known + rule.suspicion[2] * press + said)
 }
 pub fn seems_risky(w: &World, v: Viewer, p: PersonId, rs: &'static Rules) -> bool {
     let rule = &rs.leak;
-    let known: f64 = reasons(w, v, p).iter().filter(|r| r.known).map(|r| r.value).sum();
+    let known: f64 = reasons(w, v, p, rs).iter().filter(|r| r.known).map(|r| r.value).sum();
     known < rule.risky[0] || (dossier(w, v, p) > rule.risky[1] && w.person(p).traits.loyalty < rule.risky[2]) || w.ties.of(E::Person(p)).any(|t| tie_known(t, v) && t.strength > rule.risky[3] && known < rule.risky[4] && matches!(t.to, E::Person(q) if outlet_of(w, q).is_some()))
 }
 
@@ -131,5 +131,5 @@ pub fn interrogate(w: &mut World, ctx: &Ctx, me: usize, x: PersonId, harsh: bool
     p.fear = clamp01(p.fear + if harsh { rule.ask_fear[0] } else { rule.ask_fear[1] });
     p.stress = clamp01(p.stress + if harsh { rule.ask_stress[0] } else { rule.ask_stress[1] });
     if harsh { p.health = (p.health - rule.ask_health[0]).max(rule.ask_health[1]); }
-    remember(p, Memory::new(date, E::Country(a), if harsh { rule.ask_feel[0] } else { rule.ask_feel[1] }, if harsh { "memory.tortured" } else { "memory.interrogated" }));
+    remember(p, Memory::new(date, E::Country(a), if harsh { rule.ask_feel[0] } else { rule.ask_feel[1] }, if harsh { "memory.tortured" } else { "memory.interrogated" }), rs);
 }

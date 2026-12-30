@@ -204,8 +204,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 let x = w.person_mut(p);
                 let today: f64 = x.memories.iter().filter(|m| m.key == "memory.talk" && m.about == E::Country(a) && m.date == date).map(|m| m.weight.abs()).sum();
                 let gain = attitude * (1.0 - today / 0.15).max(0.0);
-                remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"));
-                refresh(w, p);
+                remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"), rs);
+                refresh(w, p, rs);
             }
             let offer = if offered > 0.0 { offer_heard(w, a, p, offered, rs) } else { Value::Null };
             Ok(Outcome { cause: None, key: "result.people.talk".into(), args: args! {"who" => E::Person(p)}, data: json!({"talk": id, "reply": reply, "pending": added, "offer": offer}) })
@@ -216,7 +216,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let pay = cmd.opt_num("amount", 0.0).max(0.0);
             let matter = cmd.str("matter").unwrap_or("").to_string();
             let against = cmd.flag("against");
-            if demand == "vote" && outrage(&w.person(p).traits, &matter, pay) { return Ok(exposed(w, a, p, &matter)); }
+            if demand == "vote" && outrage(&w.person(p).traits, &matter, pay) { return Ok(exposed(w, a, p, &matter, rs)); }
             let gap = if demand == "vote" { resist(w, ctx, a, p, &matter, against)? } else { 0.0 };
             let m = if demand == "vote" { vote_margin(w, a, p, &w.person(p).traits, gap, pay) } else { deal_margin(w, a, p, &w.person(p).traits, &demand, pay) };
             if m < if cmd.params.get("summary").is_some() { -0.35 } else { 0.0 } { return Err(format!("{} does not accept these terms", w.person(p).called(&w.settings.lang))); }
@@ -235,8 +235,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 "vote" => promise(w, a, p, &matter, against, gap + 0.22),
                 _ => {}
             }
-            remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if demand == "support" { 0.22 + 0.25 * m.clamp(0.0, 0.6) } else { 0.08 }, "memory.deal") });
-            refresh(w, p);
+            remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if demand == "support" { 0.22 + 0.25 * m.clamp(0.0, 0.6) } else { 0.08 }, "memory.deal") }, rs);
+            refresh(w, p, rs);
             Ok(Outcome { args: args! {"who" => E::Person(p)}, data: json!({"note": note}), ..Outcome::ok("result.people.deal", cause) })
         }
         "people.confirm" => {
@@ -263,8 +263,8 @@ fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'stat
         cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None,
     });
     if !taken {
-        remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.25 - 0.2 * traits.integrity, "memory.bribe_offer") });
-        refresh(w, p);
+        remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.25 - 0.2 * traits.integrity, "memory.bribe_offer") }, rs);
+        refresh(w, p, rs);
     }
     json!({"op": id, "insulted": !taken})
 }
@@ -278,7 +278,7 @@ pub(crate) fn promise(w: &mut World, a: CountryId, p: PersonId, matter: &str, ag
         None => {}
     }
 }
-fn exposed(w: &mut World, a: CountryId, p: PersonId, matter: &str) -> Outcome {
+fn exposed(w: &mut World, a: CountryId, p: PersonId, matter: &str, rs: &'static Rules) -> Outcome {
     let (date, me) = (w.date, E::Person(p));
     let cause = w.cause(Some(a), "cause.people.court_pressure", args! {"who" => me}, false);
     let po = &mut w.country_mut(a).politics;
@@ -286,8 +286,8 @@ fn exposed(w: &mut World, a: CountryId, p: PersonId, matter: &str) -> Outcome {
     po.legitimacy = (po.legitimacy - 0.025).max(0.0);
     let x = w.person_mut(p);
     x.influence = (x.influence + 0.06).min(1.0);
-    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.4, "memory.court_pressure") });
-    refresh(w, p);
+    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.4, "memory.court_pressure") }, rs);
+    refresh(w, p, rs);
     for g in 0..10u8 { w.impact(E::Group(a, g), -0.05, 0.0, cause); }
     w.emit(Event::new("politics.judge_speaks", 62.0).country(a).entity(me).cause(cause).args(args! {"country" => E::Country(a), "who" => me}));
     Outcome { args: args! {"who" => me}, ..Outcome::ok("result.people.exposed", cause) }
@@ -385,7 +385,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     };
     let mut out = w.render(d, lang, &key, &args);
     if matches!(kind, Intent::Opinion | Intent::Support | Intent::Other) {
-        if let Some(c) = grudge(w, x, a, feel).and_then(|c| w.causes.get(c.i())) {
+        if let Some(c) = grudge(w, x, a, feel, rs).and_then(|c| w.causes.get(c.i())) {
             let mut b = c.args.clone();
             b.insert("a_why".into(), json!(format!("#{}", c.key)));
             out = format!("{out} {}", w.render(d, lang, &format!("talk.tail.{}.{n}", if feel >= 0.0 { "good" } else { "bad" }), &b));
@@ -393,8 +393,8 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     }
     (out, change, pending)
 }
-fn grudge(w: &World, x: &Person, a: CountryId, feel: f64) -> Option<CauseId> {
-    x.memories.iter().filter(|m| m.about == E::Country(a) && (m.weight > 0.0) == (feel >= 0.0) && m.weight.abs() > 0.08).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date).abs()))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|c| !c.secret && !c.key.starts_with("cause.people.scandal"))).max_by(|p, q| p.1.total_cmp(&q.1)).map(|x| x.0)
+fn grudge(w: &World, x: &Person, a: CountryId, feel: f64, rs: &'static Rules) -> Option<CauseId> {
+    x.memories.iter().filter(|m| m.about == E::Country(a) && (m.weight > 0.0) == (feel >= 0.0) && m.weight.abs() > 0.08).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date, rs).abs()))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|c| !c.secret && !c.key.starts_with("cause.people.scandal"))).max_by(|p, q| p.1.total_cmp(&q.1)).map(|x| x.0)
 }
 fn round_money(x: f64) -> f64 { let k = 10f64.powf(x.max(1e-6).log10().floor() - 1.0); (x / k).ceil() * k }
 pub fn money(millions: f64) -> String { format!("¤{millions}¤") }
@@ -455,7 +455,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
     let name = |e: E| w.name(d, e, lang);
     let round = |v: f64| (v * 100.0).round() / 100.0;
     let all = Viewer { country: None, omniscient: true };
-    let thinks = |about: E| -> Vec<String> { reasons_about(w, all, p, about).iter().filter(|r| r.value.abs() > 0.04 && r.known).take(8).map(|r| format!("{} ({:+.2})", w.render(d, lang, &r.key, &r.args), r.value)).collect() };
+    let thinks = |about: E| -> Vec<String> { reasons_about(w, all, p, about, rs).iter().filter(|r| r.value.abs() > 0.04 && r.known).take(8).map(|r| format!("{} ({:+.2})", w.render(d, lang, &r.key, &r.args), r.value)).collect() };
     let level = |v: f64| if v > 0.8 { "very high" } else if v > 0.62 { "high" } else if v > 0.38 { "average" } else if v > 0.2 { "low" } else { "very low" };
     let t = &x.traits;
     let axis = |v: f64, lo: &str, hi: &str| if v.abs() < 0.15 { "centre".to_string() } else { format!("{}{}", if v.abs() > 0.55 { "strongly " } else { "" }, if v < 0.0 { lo } else { hi }) };
@@ -474,7 +474,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         "wants": text(&format!("goal.{}", x.goal)),
         "fears": {"general_fear": level(x.fear), "stress": level(x.stress), "hides": x.secrets.iter().filter(|s| !s.public && !s.fake).map(|s| w.render(d, lang, &format!("secret.{}", s.key), &s.args)).collect::<Vec<_>>()},
         "family": x.family.iter().filter(|r| r.alive).map(|r| json!({"name": spelled(&r.name, lang), "relation": text(&format!("relation.{}", r.relation)), "adult": r.adult})).collect::<Vec<_>>(),
-        "ties": ties, "attitude_to_own_government": round(x.opinion_of(own)), "true_feeling_about_own_government": round(feeling(w, p)), "why": thinks(own),
+        "ties": ties, "attitude_to_own_government": round(x.opinion_of(own)), "true_feeling_about_own_government": round(feeling(w, p, rs)), "why": thinks(own),
         "secret_plans_known": plans, "recent_news": news,
         "situation": {"approval": round(co.politics.approval), "stability": round(co.politics.stability), "inflation": round(co.econ.m.inflation), "unemployment": round(co.econ.m.unemployment), "regime": co.politics.regime},
     });

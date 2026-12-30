@@ -1,5 +1,7 @@
+mod attitude;
 mod ops;
 mod person;
+pub use attitude::*;
 pub use ops::*;
 pub use person::*;
 use ni_core::prelude::*;
@@ -15,6 +17,9 @@ pub struct Rules {
     pub intel: IntelRules,
     pub leak: LeakRules,
     pub ai: AiRules,
+    pub attitude: AttitudeRules,
+    pub impact: ImpactRules,
+    pub react: ReactRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -40,7 +45,8 @@ impl Rules {
     pub fn load(d: &GameData) -> Rules {
         let person: PersonFile = read(d, "person");
         let ops: OpsFile = read(d, "ops");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai };
+        let attitude: AttitudeFile = read(d, "attitude");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react };
         r.check();
         r
     }
@@ -50,6 +56,7 @@ impl Rules {
         exact("make.secrets", &self.make.secrets, crate::make::secret_keys());
         exact("ops.demand", &self.ops.demand, crate::ops::DEMANDS);
         same("ops.kinds", self.ops.kinds.iter().map(|k| k.id), &crate::ops::KINDS);
+        exact("react.rest", &self.react.rest, ["lobby", "finance", "capital", "strike", "expose", "resign", "defect", "conspire", "speak", "support"]);
         exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
     }
 }

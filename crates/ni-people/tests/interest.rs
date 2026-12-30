@@ -48,12 +48,12 @@ fn the_only_person_who_knew_is_the_leaker() {
         let i = w.interest.deals.iter().position(|d| d.id == n).unwrap();
         assert_eq!(w.interest.deals[i].knows, vec![owner]);
         deals::month(w, ctx);
-        assert!(w.interest.deals[i].leak.is_none() || deals::motive(w, &w.interest.deals[i], owner).margin() > rules::rules(&data()).leak.threshold);
+        assert!(w.interest.deals[i].leak.is_none() || deals::motive(w, &w.interest.deals[i], owner, ni_people::rules::rules(&data())).margin() > rules::rules(&data()).leak.threshold);
         deals::renege(w, ctx, i);
-        for _ in 0..6 { deals::sour(w, owner, b, -0.6, "memory.interest_cheated"); }
+        for _ in 0..6 { deals::sour(w, owner, b, -0.6, "memory.interest_cheated", ni_people::rules::rules(&data())); }
         w.date = w.date.plus(5);
         deals::month(w, ctx);
-        assert_eq!(w.interest.deals[i].leak.map(|l| l.0), Some(owner), "{:?}", deals::motive(w, &w.interest.deals[i], owner));
+        assert_eq!(w.interest.deals[i].leak.map(|l| l.0), Some(owner), "{:?}", deals::motive(w, &w.interest.deals[i], owner, ni_people::rules::rules(&data())));
         let s = deals::secret_index(w, b, n).unwrap();
         w.person_mut(b).secrets[s].public = true;
         deals::month(w, ctx);
@@ -219,7 +219,7 @@ fn a_lost_office_ends_in_exile_or_court() {
     with(&mut e, |w, ctx| {
         for _ in 0..3 { deals::record(w, deals::New { country: c, what: "contract", payer: E::Firm(FirmId::new(c, 0)), by: Some(heir), taker: b, via: None, matter: String::new(), firm: None, amount: 3000.0 * u, rest: 0.0, months: 1, state: DealState::Done, knows: vec![] }); }
         for s in &mut w.person_mut(b).secrets { s.known_by.push(E::Country(c)); s.severity = 0.85; }
-        for _ in 0..4 { deals::sour(w, heir, b, -0.6, "memory.interest_cheated"); }
+        for _ in 0..4 { deals::sour(w, heir, b, -0.6, "memory.interest_cheated", ni_people::rules::rules(&data())); }
         let mut poor = w.clone();
         risk::fate(&mut poor, ctx, c, b, heir);
         assert!(poor.interest.probes.iter().any(|p| p.who == b && p.by == "successor"), "{:?}", risk::odds(&poor, ctx, c, b, Some(heir), false));

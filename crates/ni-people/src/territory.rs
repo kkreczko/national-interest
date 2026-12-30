@@ -58,7 +58,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         let x = w.person_mut(*p);
         x.region = Some(home);
         x.stress = (x.stress + if forced { rule.moved_stress[0] } else { rule.moved_stress[1] }).min(1.0);
-        if forced { x.wealth *= rule.driven_wealth; attitude::remember(x, Memory { args: args! {"country" => E::Country(b)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), rule.driven_feel, "memory.lost_home") }); }
+        if forced { x.wealth *= rule.driven_wealth; attitude::remember(x, Memory { args: args! {"country" => E::Country(b)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), rule.driven_feel, "memory.lost_home") }, rs); }
     }
     for p in &go {
         let party = w.person(*p).party.and_then(|i| map.get(&i).copied());
@@ -77,7 +77,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         if let Some(E::Media(c, _)) = x.employer && c == a && !ch.ended { x.employer = None; }
         let glad = match ch.basis { Basis::Plebiscite => rule.glad[0], Basis::Consent => rule.glad[1], Basis::Treaty => rule.glad[2], Basis::Declaration => rule.glad[3], Basis::Conquest => rule.glad[4] } + if ch.founded { rule.glad[5] } else { 0.0 } + rule.glad[6] * foreign - rule.glad[7] * x.views[3] * if ch.founded { -1.0 } else { 1.0 };
         let key = if ch.founded { if glad > 0.0 { "memory.new_state" } else { "memory.torn_away" } } else if glad > 0.0 { "memory.liberated" } else { "memory.annexed" };
-        attitude::remember(x, Memory { args: args! {"country" => E::Country(b), "from" => E::Country(a)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), glad.clamp(rule.glad_most[0], rule.glad_most[1]), key) });
+        attitude::remember(x, Memory { args: args! {"country" => E::Country(b), "from" => E::Country(a)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), glad.clamp(rule.glad_most[0], rule.glad_most[1]), key) }, rs);
         let roster = &mut w.country_mut(a).politics.roster;
         roster.remove(p);
         if let Some(k) = party { w.country_mut(b).politics.roster.insert(*p, k); }
@@ -133,15 +133,15 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         for p in elite {
             let x = w.person_mut(p);
             let k = sour * (rule.sour_by[0] + rule.sour_by[1] * x.views[3].max(0.0) + rule.sour_by[2] * x.views[2].max(0.0));
-            attitude::remember(x, Memory { args: args! {"country" => E::Country(b), "region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), -k.min(rule.sour_most), "memory.territory_lost") });
-            if p != leader && ch.basis != Basis::Conquest { attitude::remember(x, Memory { args: args! {"region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Person(leader), -rule.gave * k, "memory.gave_land") }); }
+            attitude::remember(x, Memory { args: args! {"country" => E::Country(b), "region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Country(b), -k.min(rule.sour_most), "memory.territory_lost") }, rs);
+            if p != leader && ch.basis != Basis::Conquest { attitude::remember(x, Memory { args: args! {"region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Person(leader), -rule.gave * k, "memory.gave_land") }, rs); }
         }
     }
     if !ch.founded {
         let elite: Vec<PersonId> = w.people.iter().filter(|x| x.country == b && x.active() && x.influence > rule.won_influence && !go.contains(&x.id)).map(|x| x.id).collect();
         let lead = w.country(b).politics.government.leader;
-        for p in elite { if p == lead { continue; } let x = w.person_mut(p); let k = rule.won[0] + rule.won[1] * x.views[3]; if k > rule.won[2] { attitude::remember(x, Memory { args: args! {"region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Person(lead), k.min(rule.won[3]), "memory.won_land") }); } }
+        for p in elite { if p == lead { continue; } let x = w.person_mut(p); let k = rule.won[0] + rule.won[1] * x.views[3]; if k > rule.won[2] { attitude::remember(x, Memory { args: args! {"region" => E::Region(ch.moved[0].region)}, cause: Some(ch.cause), ..Memory::new(date, E::Person(lead), k.min(rule.won[3]), "memory.won_land") }, rs); } }
     }
-    let govs: Vec<_> = w.slots().map(|c| attitude::gov(w, c)).collect();
-    attitude::refresh_all(w, &govs);
+    let govs: Vec<_> = w.slots().map(|c| attitude::gov(w, c, rs)).collect();
+    attitude::refresh_all(w, &govs, rs);
 }

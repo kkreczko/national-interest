@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{deals, lawless, leader, offers, purse, risk, shop, strength};
 use crate::{make::*, press::say, talk};
 use ni_core::prelude::*;
@@ -53,6 +54,7 @@ pub fn trophies(w: &World, c: CountryId, p: PersonId) -> Vec<&'static str> {
 }
 
 pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, String> {
+    let rs = rules(ctx.data);
     let w = w.late();
     let l = Lens { w, d: ctx.data, lang };
     if !w.interest.on() { return Ok(json!({"ready": false})); }
@@ -71,7 +73,7 @@ pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, S
         let mut knows: Vec<PersonId> = d.knows.clone();
         if d.taker != p { knows.push(d.taker); }
         knows.retain(|q| *q != p);
-        let known: Vec<Value> = knows.iter().map(|q| { let mut v = l.person(*q); let feel = crate::attitude::reasons_about(w, Viewer { country: Some(c), omniscient: false }, *q, E::Person(p)).iter().filter(|r| r.known).map(|r| r.value).sum::<f64>().clamp(-1.0, 1.0); v["feel"] = json!(r3(feel)); v["dead"] = json!(w.person(*q).status == LifeStatus::Dead); v }).collect();
+        let known: Vec<Value> = knows.iter().map(|q| { let mut v = l.person(*q); let feel = crate::attitude::reasons_about(w, Viewer { country: Some(c), omniscient: false }, *q, E::Person(p), rs).iter().filter(|r| r.known).map(|r| r.value).sum::<f64>().clamp(-1.0, 1.0); v["feel"] = json!(r3(feel)); v["dead"] = json!(w.person(*q).status == LifeStatus::Dead); v }).collect();
         let other = if d.taker == p { d.by.map_or_else(|| l.who(d.payer), |q| l.person(q)) } else { l.person(d.taker) };
         json!({"id": d.id, "what": d.what, "name": l.t(&format!("interest.what.{}", d.what)), "given": d.taker != p, "with": other, "payer": l.who(d.payer), "amount": if d.taker == p { d.amount } else { d.amount * crate::ops::fx(w, w.person(d.taker).country, c, 1.0) }, "rest": d.rest, "matter": l.matter(d.country, d.taker, &d.what, &d.matter, d.firm), "since": d.since, "due": d.due, "state": d.state.id(), "state_name": l.t(&format!("interest.state.{}", d.state.id())), "knows": known, "gravity": r3(d.gravity),
             "leaker": d.told.then(|| if knows.len() == 1 { Some(l.person(knows[0])) } else { None }).flatten()})

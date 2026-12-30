@@ -1,4 +1,4 @@
-use crate::rules::rules;
+use crate::rules::{Rules, rules};
 use super::{deals::{self, New}, lawless, leader, purse, strength};
 use crate::{attitude::*, make::*, ops::*, press, talk};
 use ni_core::prelude::*;
@@ -23,6 +23,7 @@ pub fn fits(w: &World, c: CountryId, p: PersonId, what: &str) -> Result<(), Stri
     if ok { Ok(()) } else { Err("this person cannot give what you want to buy".into()) }
 }
 pub fn margin(w: &World, ctx: &Ctx, c: CountryId, p: PersonId, t: &Traits, what: &str, matter: &str, against: bool, amount: f64) -> Result<f64, String> {
+    let rs = rules(ctx.data);
     let x = w.person(p);
     let shy = fear(w, ctx.data, t, x.country);
     Ok(match what {
@@ -31,7 +32,7 @@ pub fn margin(w: &World, ctx: &Ctx, c: CountryId, p: PersonId, t: &Traits, what:
             let there = fx(w, c, x.country, amount);
             let purse = 0.2 * x.wealth + 3.0 * income_unit(w, x.country);
             let need = match what { "silence" => 0.12, "article" => 0.2, "loyalty" => 0.08, _ => 0.28 };
-            let feel = if x.country == c { feeling(w, p) } else { x.opinion_of(E::Country(c)) };
+            let feel = if x.country == c { feeling(w, p, rs) } else { x.opinion_of(E::Country(c)) };
             0.5 * (1.0 + there / purse).ln() * (0.3 + t.greed) - 0.45 * t.integrity * t.integrity - need + 0.35 * feel - shy - if x.country != c { 0.12 * t.loyalty } else { 0.0 }
         }
     })
@@ -57,7 +58,7 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
         let id = w.interest.id();
         let witness = g.via.unwrap_or(g.to);
         w.person_mut(boss).secrets.push(Secret { key: "bribe_given".into(), args: args! {"deal" => id, "year" => now.year()}, severity: grave, known_by: vec![E::Person(witness)], public: false, fake: false });
-        deals::sour(w, g.to, boss, -0.18 - 0.2 * t.integrity, "memory.interest_insulted");
+        deals::sour(w, g.to, boss, -0.18 - 0.2 * t.integrity, "memory.interest_insulted", rs);
         if t.integrity + 0.35 * t.courage > line && g.via.is_none() {
             let n = w.person(boss).secrets.len() - 1;
             if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to, rs).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
@@ -88,11 +89,11 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
         "vote" | "verdict" => { let gap = talk::resist(w, ctx, c, g.to, &g.matter, g.against)?; talk::promise(w, c, g.to, &g.matter, g.against, gap + 0.22); }
         "silence" => hush(w, g.to),
         "article" => article(w, c, g.to, g.about, cause),
-        "loyalty" => loyalty(w, c, g.to, 1.0),
-        _ => { let k = 3.0 + 9.0 * w.person(g.to).influence; w.diplomacy.add_score(c, there, k); let v = w.diplomacy.trust_mut(there, c); *v = (*v + 0.02).min(1.0); remember(w.person_mut(g.to), Memory { cause: Some(cause), ..Memory::new(now, E::Country(c), 0.35, "memory.interest_friend") }); }
+        "loyalty" => loyalty(w, c, g.to, 1.0, rs),
+        _ => { let k = 3.0 + 9.0 * w.person(g.to).influence; w.diplomacy.add_score(c, there, k); let v = w.diplomacy.trust_mut(there, c); *v = (*v + 0.02).min(1.0); remember(w.person_mut(g.to), Memory { cause: Some(cause), ..Memory::new(now, E::Country(c), 0.35, "memory.interest_friend") }, rs); }
     }
     let x = w.person_mut(g.to);
-    remember(x, Memory { cause: Some(cause), args: args! {"who" => me}, ..Memory::new(now, me, 0.22, "memory.interest_paid") });
+    remember(x, Memory { cause: Some(cause), args: args! {"who" => me}, ..Memory::new(now, me, 0.22, "memory.interest_paid") }, rs);
     Ok(Outcome { args: who, data: json!({"deal": id, "payer": E::Person(payer)}), ..Outcome::ok("result.people.pay", cause) })
 }
 fn hush(w: &mut World, p: PersonId) {
@@ -107,16 +108,16 @@ fn article(w: &mut World, c: CountryId, j: PersonId, about: Option<PersonId>, ca
         if let Some(i) = w.person(q).party { let r = w.country(mc).media[m as usize].reach; w.impact(E::Party(w.person(q).country, i), -0.25 * r.sqrt(), 0.0, cause); }
     } else if let Some(i) = w.country(c).politics.government.coalition.first().copied() { let r = w.country(mc).media[m as usize].reach; w.impact(E::Party(c, i), 0.3 * r.sqrt(), 0.0, cause); }
 }
-pub fn loyalty(w: &mut World, c: CountryId, p: PersonId, k: f64) {
+pub fn loyalty(w: &mut World, c: CountryId, p: PersonId, k: f64, rs: &'static Rules) {
     let now = w.date;
     let x = w.person_mut(p);
-    remember(x, Memory::new(now, E::Country(c), 0.3 * k, "memory.interest_loyal"));
+    remember(x, Memory::new(now, E::Country(c), 0.3 * k, "memory.interest_loyal"), rs);
     let (office, first, infl) = (x.office, x.roles[0], x.influence);
     let slot = match (office, first) { (Some(Office::ArmyChief | Office::Defense), _) | (_, Role::Officer) => Some(0), (Some(Office::IntelligenceChief), _) | (_, Role::Spy) => Some(1), (_, Role::Owner | Role::Banker | Role::Ceo) => Some(2), _ => None };
     let po = &mut w.country_mut(c).politics;
     if let Some(i) = slot { let v = po.anchors.entry(format!("favor/{i}")).or_insert(0.0); *v = (*v + 0.09 * infl * k * (1.0 - 2.0 * *v).max(0.2)).min(0.4); }
     for g in po.powers.governors.iter_mut().filter(|g| g.person == Some(p)) { g.relation = (g.relation + 0.3 * k).min(1.0); }
-    refresh(w, p);
+    refresh(w, p, rs);
 }
 pub fn campaign(w: &mut World, c: CountryId, amount: f64, hidden: bool) -> Result<Outcome, String> {
     let boss = leader(w, c).ok_or("this state has no leader who could pay")?;

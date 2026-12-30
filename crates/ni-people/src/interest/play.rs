@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{deals::{self, New}, giving, lawless, leader, offers::{self, Want}, purse, strength};
 use crate::{attitude::*, make::*};
 use ni_core::{model::market::{Fill, Order}, prelude::*};
@@ -47,8 +48,9 @@ fn business(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], pick: u6
     deals::record(w, New { country: c, what: x.what, payer: x.from, by: Some(x.by), taker: p, via, matter: x.matter, firm: x.firm, amount: got, rest: 0.0, months: 18, state, knows: vec![] });
 }
 fn spurn(w: &mut World, ctx: &Ctx, c: CountryId, p: PersonId, by: PersonId) {
+    let rs = rules(ctx.data);
     let t = w.person(p).traits;
-    deals::sour(w, by, p, -0.08, "memory.interest_refused");
+    deals::sour(w, by, p, -0.08, "memory.interest_refused", rs);
     if t.integrity * (0.5 + t.courage) * strength(w, ctx.data, c) > 0.42 { super::risk::open(w, ctx, c, by, "reported", 0.4); }
 }
 fn friend(w: &World, c: CountryId, a: PersonId, b: PersonId) -> Option<PersonId> {
@@ -179,11 +181,12 @@ pub fn fills(w: &mut World) {
 }
 
 fn circle(w: &mut World, ctx: &Ctx, c: CountryId, pick: u64, rot: f64) {
+    let rs = rules(ctx.data);
     if super::played(w, c) { return; }
     let Some(boss) = leader(w, c) else { return };
     let t = w.person(boss).traits;
     if rot * (0.4 + t.cunning) - 0.5 * t.integrity < 0.1 { return; }
-    let list: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.id != boss && (matches!(p.office, Some(Office::ArmyChief | Office::IntelligenceChief | Office::Interior)) || p.roles.contains(&Role::Governor)) && feeling(w, p.id) < 0.25).map(|p| p.id).collect();
+    let list: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.id != boss && (matches!(p.office, Some(Office::ArmyChief | Office::IntelligenceChief | Office::Interior)) || p.roles.contains(&Role::Governor)) && feeling(w, p.id, rs) < 0.25).map(|p| p.id).collect();
     if list.is_empty() { return; }
     let p = list[pick as usize / 6 % list.len()];
     let amount = (purse::can_pay(w, boss) * 0.06).min(40.0 * income_unit(w, c));

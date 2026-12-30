@@ -101,7 +101,7 @@ fn everything_shown_to_the_player_is_rendered() {
             }
         }
         for p in w.people.iter().filter(|p| p.country == c) {
-            for r in reasons(w, me(c), p.id) { let s = w.render(&data(), lang, &r.key, &r.args); assert!(!bad(&s), "{s}"); }
+            for r in reasons(w, me(c), p.id, ni_people::rules::rules(&data())) { let s = w.render(&data(), lang, &r.key, &r.args); assert!(!bad(&s), "{s}"); }
         }
         for f in &w.country(c).services.findings { if f.key != "finding.people.metric" { let s = w.render(&data(), lang, &f.key, &f.args); assert!(!bad(&s), "{s}"); } }
     }

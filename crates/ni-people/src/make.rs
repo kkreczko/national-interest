@@ -140,7 +140,7 @@ fn media(w: &mut World, m: &mut Maker) {
     let list = m.names.media(&m.d.countries[c.i()], &city);
     let n = if co.full() { (rule.media_count[0] + size(w, c, rs) / rule.media_count[1]) as usize } else { 1 };
 
-    let gv = crate::attitude::gov(w, c).views;
+    let gv = crate::attitude::gov(w, c, rs).views;
     for (i, name) in list.into_iter().take(n).enumerate() {
         let state_owned = i == 0 || (pf < rule.state_media_free && i != rule.state_media_spared && m.rng.chance(state));
         let mut v: Views = std::array::from_fn(|k| (rule.media_views[i % 8][k] + m.center[k] * rule.media_center + m.rng.normal() * rule.media_views_spread).clamp(-1.0, 1.0));

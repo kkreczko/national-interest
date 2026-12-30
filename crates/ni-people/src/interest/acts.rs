@@ -147,7 +147,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let ind = policy(w, ctx.data, c, "judicial_independence");
             risk::open(w, ctx, c, x, "order", 0.25 + 0.4 * fair);
             let cause = w.cause(Some(c), "cause.people.interest_probe", args! {"who" => E::Person(x)}, false);
-            deals::sour(w, x, me, -0.4, "memory.interest_hunted");
+            deals::sour(w, x, me, -0.4, "memory.interest_hunted", rs);
             if fair < 0.25 && ind > 0.55 { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + 0.2 * ind); }
             public_event(w, &[c], "people.interest_ordered", 26.0 + 24.0 * w.person(x).influence, args! {"who" => E::Person(x), "country" => E::Country(c)}, &[E::Person(x)], Some(cause));
             Ok(Outcome { args: args! {"who" => E::Person(x)}, ..Outcome::ok("result.people.probe", cause) })

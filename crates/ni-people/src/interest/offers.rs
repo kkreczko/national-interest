@@ -111,7 +111,7 @@ pub fn expire(w: &mut World, _ctx: &Ctx) {
     for o in gone {
         w.interest.offers.retain(|x| x.id != o.id);
         hang_up(w, &o);
-        if o.what == "obey" && o.until < now { refuse_obey(w, &o, rs); } else if o.until < now { deals::sour(w, o.by, o.to, -0.06, "memory.interest_ignored"); }
+        if o.what == "obey" && o.until < now { refuse_obey(w, &o, rs); } else if o.until < now { deals::sour(w, o.by, o.to, -0.06, "memory.interest_ignored", rs); }
     }
 }
 fn hang_up(w: &mut World, o: &Approach) { if let Some(t) = o.talk.and_then(|t| w.talks.get_mut(t as usize)) { t.closed = true; t.pending.clear(); } }
@@ -195,6 +195,7 @@ pub fn line(w: &World, _d: &GameData, o: &Approach) -> (String, Args) {
 
 pub fn find(w: &World, id: u32) -> Option<usize> { w.interest.offers.iter().position(|o| o.id == id) }
 pub fn take(w: &mut World, ctx: &Ctx, id: u32, way: &str) -> Result<u32, String> {
+    let rs = rules(ctx.data);
     let i = find(w, id).ok_or("this offer is no longer open")?;
     let o = w.interest.offers.remove(i);
     hang_up(w, &o);
@@ -215,7 +216,7 @@ pub fn take(w: &mut World, ctx: &Ctx, id: u32, way: &str) -> Result<u32, String>
     deals::bind(w, E::Person(o.to), E::Person(o.by), TieKind::Patron, 0.35, vec![]);
     match o.what.as_str() {
         "permit" => if let Some(f) = o.firm { let f = w.firm_mut(f); f.tax_evasion = (f.tax_evasion + 0.22).min(0.7); },
-        "post" => seat(w, c, &o.matter),
+        "post" => seat(w, c, &o.matter, rs),
         "secrets" => sell_out(w, c, &o),
         "kin" => { let u = income_unit(w, c); let l = &mut w.interest.lands[c.i()]; l.debts.push((o.by, u * 10.0)); if let Some(r) = o.matter.strip_prefix("kin:").and_then(|n| n.parse::<usize>().ok()).and_then(|n| w.person_mut(o.to).family.get_mut(n)) { r.closeness = clamp01(r.closeness + 0.15); } }
         "law" if !played(w, c) => push_bill(w, c, &o.matter),
@@ -230,7 +231,7 @@ fn sell_out(w: &mut World, c: CountryId, o: &Approach) {
     if let Some(v) = w.country_mut(x).services.intel.get_mut(c.i()) { *v = (*v + 0.18).min(1.0); }
     w.diplomacy.add_score(c, x, 3.0);
 }
-pub fn seat(w: &mut World, c: CountryId, matter: &str) {
+pub fn seat(w: &mut World, c: CountryId, matter: &str, rs: &'static Rules) {
     let mut p = matter.split(':').skip(1);
     let (Some(o), Some(x)) = (p.next().and_then(Office::parse), p.next().and_then(|n| n.parse().ok()).map(PersonId)) else { return };
     if !w.people.get(x.i()).is_some_and(|q| q.country == c && q.active()) { return; }
@@ -238,7 +239,7 @@ pub fn seat(w: &mut World, c: CountryId, matter: &str) {
     let list = &mut w.country_mut(c).politics.offices;
     list.retain(|y| y.0 != o);
     list.push((o, x));
-    if let Some(q) = old.filter(|q| *q != x) { w.person_mut(q).office = None; let now = w.date; crate::attitude::remember(w.person_mut(q), Memory::new(now, E::Country(c), -0.35, "memory.dismissed")); }
+    if let Some(q) = old.filter(|q| *q != x) { w.person_mut(q).office = None; let now = w.date; crate::attitude::remember(w.person_mut(q), Memory::new(now, E::Country(c), -0.35, "memory.dismissed"), rs); }
     w.person_mut(x).office = Some(o);
     let a = args! {"who" => E::Person(x), "office" => format!("#office.{}", o.id()), "country" => E::Country(c)};
     public_event(w, &[c], "people.interest_post", 34.0, a, &[E::Person(x)], None);
@@ -283,7 +284,7 @@ pub fn refuse(w: &mut World, ctx: &Ctx, id: u32, report: bool) -> Result<(), Str
     let rot = lawless(w, ctx.data, c);
     { let l = &mut w.interest.lands[c.i()]; l.refused += 1; l.clean = clamp01(l.clean + if report { 0.12 } else { 0.03 }); if o.amount <= 0.0 { l.debts.retain(|x| x.0 != o.by); } }
     let owed = o.amount <= 0.0;
-    deals::sour(w, o.by, o.to, if report { -0.5 } else if owed { -0.5 } else { -0.08 - 0.14 * rot }, if report { "memory.interest_reported" } else if owed { "memory.interest_cheated" } else { "memory.interest_refused" });
+    deals::sour(w, o.by, o.to, if report { -0.5 } else if owed { -0.5 } else { -0.08 - 0.14 * rot }, if report { "memory.interest_reported" } else if owed { "memory.interest_cheated" } else { "memory.interest_refused" }, rs);
     let a = w.country_mut(c).politics.anchors.entry("favor/2".into()).or_insert(0.0);
     *a -= (0.012 + 0.03 * rot) * if report { 1.5 } else { 1.0 };
     if report {

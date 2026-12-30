@@ -18,7 +18,7 @@ pub mod seats;
 pub mod talk;
 pub mod vitals;
 mod territory;
-use crate::rules::rules;
+use crate::rules::{Rules, rules};
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
 pub use intel::{Estimate, estimate};
 pub use press::newspaper;
@@ -61,23 +61,24 @@ pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, St
     }
 }
 pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     match cmd.action.as_str() {
         "people.talk" | "people.deal" | "people.confirm" | "people.close_talk" => talk::apply(w, ctx, cmd),
         "people.edit_opinion" => {
             let (p, about) = (cmd.person(w, "person")?, cmd.entity("about")?);
-            let gap = cmd.num("value")? - attitude::attitude(w, p, about);
+            let gap = cmd.num("value")? - attitude::attitude(w, p, about, rs);
             let date = w.date;
             let x = w.person_mut(p);
             x.memories.retain(|m| !(m.key == "memory.editor" && m.about == about));
-            attitude::remember(x, Memory::new(date, about, gap, "memory.editor"));
-            attitude::refresh(w, p);
+            attitude::remember(x, Memory::new(date, about, gap, "memory.editor"), rs);
+            attitude::refresh(w, p, rs);
             Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
         }
         "people.edit_tie" => {
             let (from, to, kind, s) = edit_tie(cmd)?;
             w.ties.cut(from, |t| t.to == to && t.kind == kind);
             if s != 0.0 { w.ties.add(Tie { from, to, kind, strength: s, since: w.date, hidden: cmd.flag("hidden"), known_to: vec![] }); }
-            if let E::Person(p) = from { if p.i() < w.people.len() { attitude::refresh(w, p); } }
+            if let E::Person(p) = from { if p.i() < w.people.len() { attitude::refresh(w, p, rs); } }
             Ok(Outcome { key: "result.people.edit".into(), ..Default::default() })
         }
         a if vitals::owns(a) => vitals::apply(w, ctx, cmd),
@@ -87,7 +88,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
     }
 }
 
-fn governments(w: &World) -> Vec<attitude::Gov> { w.slots().map(|c| attitude::gov(w, c)).collect() }
+fn governments(w: &World, rs: &'static Rules) -> Vec<attitude::Gov> { w.slots().map(|c| attitude::gov(w, c, rs)).collect() }
 
 impl System for PeopleSystem {
     fn id(&self) -> &'static str { "people" }
@@ -99,33 +100,34 @@ impl System for PeopleSystem {
         make::init_dossiers(w, rs);
         let now = w.date;
         for p in &mut w.people { p.settle_skills(now); }
-        for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }
+        for _ in 0..2 { let g = governments(w, rs); attitude::refresh_all(w, &g, rs); }
     }
     fn opening(&self, w: &mut World, ctx: &Ctx) {
         interest::opening(w, ctx);
         info::opening(w, ctx);
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
+        let rs = rules(ctx.data);
         let now = w.date;
         for p in w.people.iter_mut().filter(|p| p.active()) { p.learn(now); }
         vitals::month(w, ctx);
         seats::month(w, ctx);
-        impact::drain(w);
+        impact::drain(w, rs);
         let people = make::by_country(w);
         impact::ideology(w, ctx.data, &people);
-        let govs = governments(w);
-        attitude::refresh_all(w, &govs);
+        let govs = governments(w, rs);
+        attitude::refresh_all(w, &govs, rs);
         ops::month(w, ctx);
         leak::month(w, ctx);
         interest::month(w, ctx);
         intel::month(w, ctx);
-        let govs = governments(w);
+        let govs = governments(w, rs);
         react::month(w, ctx, &govs);
         press::investigate(w, ctx);
         info::month(w, ctx);
         press::issue(w, ctx, &govs);
         ops::custody(w, ctx);
-        impact::fade(w);
+        impact::fade(w, rs);
     }
     fn year(&self, w: &mut World, ctx: &Ctx) {
         react::year(w, ctx);

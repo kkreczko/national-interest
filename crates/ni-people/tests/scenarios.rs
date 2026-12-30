@@ -8,7 +8,7 @@ fn adult_staff(e: &Engine, c: CountryId, n: usize) -> Vec<PersonId> { e.world.pe
 fn soul(e: &mut Engine, p: PersonId, loyal: bool) {
     let c = e.world.person(p).country;
     let date = e.world.date;
-    let views = attitude::gov(&e.world, c).views;
+    let views = attitude::gov(&e.world, c, ni_people::rules::rules(&e.data)).views;
     e.world.ties.retain(|t| !(t.from == E::Person(p) && matches!(t.kind, TieKind::Leverage | TieKind::Owes | TieKind::Agent)));
     let x = e.world.person_mut(p);
     x.health = 1.0;
@@ -22,7 +22,7 @@ fn soul(e: &mut Engine, p: PersonId, loyal: bool) {
         x.traits = Traits { ambition: 0.6, courage: 0.7, greed: 0.4, integrity: 0.6, loyalty: 0.15, cunning: 0.5, empathy: 0.5, aggression: 0.4, competence: 0.6 };
         x.memories.push(Memory::new(date, E::Country(c), -0.9, "memory.dismissed"));
     }
-    attitude::refresh(&mut e.world, p);
+    attitude::refresh(&mut e.world, p, ni_people::rules::rules(&e.data));
 }
 fn plan(e: &mut Engine, c: CountryId, who: &[PersonId], versions: bool) -> usize {
     let ins: Vec<E> = who.iter().map(|p| E::Person(*p)).collect();
@@ -123,7 +123,7 @@ fn blackmail_breaks_the_fearful_and_backfires_on_the_brave() {
     let out = e.execute(cmd(c, "people.blackmail", json!({"person": E::Person(p), "secret": n, "demand": "support"}))).unwrap();
     assert_eq!(out.data["succeeded"], true);
     assert!(e.world.person(p).opinion_of(E::Country(c)) > before, "behaviour shifts in our favour");
-    assert!(attitude::feeling(&e.world, p) < before, "but hatred grows inside");
+    assert!(attitude::feeling(&e.world, p, ni_people::rules::rules(&data())) < before, "but hatred grows inside");
 
     let mut e = engine(5);
     rich(&mut e, c);
@@ -152,17 +152,17 @@ fn audits_on_a_big_firm_turn_its_dependent_mp() {
     let after = mood(&e);
     assert!(after[0] < before[0] - 0.12, "dependent deputy: {before:?} -> {after:?}");
     assert!(before[1] - after[1] < (before[0] - after[0]) * 0.5, "independent one hardly reacts: {before:?} -> {after:?}");
-    assert!(vote_inclination(&e.world, p, 0.3) < 0.3 * 0.8);
+    assert!(vote_inclination(&e.world, p, 0.3, ni_people::rules::rules(&data())) < 0.3 * 0.8);
     let god = Viewer { country: None, omniscient: true };
-    let r = reasons(&e.world, god, p);
+    let r = reasons(&e.world, god, p, ni_people::rules::rules(&data()));
     let why = r.iter().find(|r| r.key == "reason.impact_via_bad" && r.cause == Some(cause)).expect("the reason points to the path through the company");
     assert_eq!(why.args["via"], json!(E::Firm(firm)));
-    let seen = reasons(&e.world, me(c), p);
+    let seen = reasons(&e.world, me(c), p, ni_people::rules::rules(&data()));
     assert!(!seen.iter().any(|r| r.cause == Some(cause)), "the tie is hidden, so the player does not know the reason");
     assert!(seen.iter().any(|r| !r.known && r.key == "reason.unknown_bad"));
     let i = e.world.ties.list.iter().position(|t| t.from == E::Person(p) && t.to == E::Firm(firm)).unwrap();
     e.world.ties.list[i].known_to.push(c);
-    assert!(reasons(&e.world, me(c), p).iter().any(|r| r.cause == Some(cause)), "once the tie is uncovered the reason is clear");
+    assert!(reasons(&e.world, me(c), p, ni_people::rules::rules(&data())).iter().any(|r| r.cause == Some(cause)), "once the tie is uncovered the reason is clear");
 }
 
 #[test]
@@ -200,8 +200,8 @@ fn old_small_grudges_fade_and_heavy_ones_stay() {
     let c = E::Country(e.world.person(p).country);
     e.world.person_mut(p).memories = vec![Memory::new(date, c, -0.2, "memory.reprimanded"), Memory::new(date, c, -0.9, "memory.relative_killed")];
     let m = &e.world.person(p).memories;
-    assert!(attitude::strength(&m[0], date.plus(96)).abs() < 0.05);
-    assert!(attitude::strength(&m[1], date.plus(360)).abs() > 0.85);
+    assert!(attitude::strength(&m[0], date.plus(96), ni_people::rules::rules(&data())).abs() < 0.05);
+    assert!(attitude::strength(&m[1], date.plus(360), ni_people::rules::rules(&data())).abs() > 0.85);
 }
 
 #[test]

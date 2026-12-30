@@ -181,10 +181,11 @@ pub fn refresh(w: &mut World, ctx: &Ctx, c: CountryId) {
 }
 pub fn month(w: &mut World, ctx: &Ctx) { for c in w.country_ids() { refresh(w, ctx, c); } }
 pub fn control(w: &mut World, ctx: &Ctx, cmd: &Command) {
+    let rs = rules(ctx.data);
     let Some(c) = cmd.params.get("country").and_then(|v| v.as_str()).and_then(|s| ctx.data.find_country(s).or_else(|| match s.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })) else { return };
     if c.i() >= w.countries.len() || !w.country(c).full() || !w.country(c).played() || w.country(c).politics.powers.staffed { return; }
     w.country_mut(c).politics.powers.staffed = true;
     refresh(w, ctx, c);
-    let g: Vec<_> = w.slots().map(|c| crate::attitude::gov(w, c)).collect();
-    crate::attitude::refresh_all(w, &g);
+    let g: Vec<_> = w.slots().map(|c| crate::attitude::gov(w, c, rs)).collect();
+    crate::attitude::refresh_all(w, &g, rs);
 }
