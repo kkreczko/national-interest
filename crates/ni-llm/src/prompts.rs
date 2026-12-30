@@ -168,6 +168,8 @@ fn decision(system: String, role: String, briefing: &Value, options: &Value, ans
     }
 }
 
+pub fn ahead(r: &mut Request, now: &str, on: &str) { if let Some(t) = r.turns.first_mut() { t.text = t.text.replacen("\n\n<report>", &format!(" The report is of {now}; what you decide will be carried out in {on}.\n\n<report>"), 1); } }
+
 pub fn nation(lang: &str, country: &str, months: i32, briefing: &Value, options: &Value, max: usize, answer: u32) -> Request {
     decision(format!("You lead a state in a realistic political strategy game; which one, stands above the report. You care about its interest and about the survival and the programme of its government, not about the player's interest and not about spectacle.\n\n\
 Rules:\n\

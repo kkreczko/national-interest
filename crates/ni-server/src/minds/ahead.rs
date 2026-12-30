@@ -150,6 +150,8 @@ impl Shared {
         let (rules, s) = (MindRules::of(&e.data), &e.world.settings.minds);
         let now = e.world.date;
         let mut seats: Vec<Key> = (0..=rules.ahead_months).flat_map(|m| { let date = now.plus(m); due_on(e, &[], date).into_iter().map(move |s| (s, date)) }).collect();
+        let mut met = BTreeSet::new();
+        seats.retain(|(s, _)| !s.kind.paced() || met.insert(s.clone()));
         if seats.is_empty() { return; }
         let range = Range::new(e, s);
         seats.sort_by_cached_key(|(s, date)| {
@@ -205,7 +207,7 @@ impl Shared {
             i.again = Some(Instant::now() + Duration::from_secs(if fresh.is_empty() { 10 } else { 2 }));
             fresh
         };
-        let new: Vec<_> = fresh.into_par_iter().filter_map(|(n, (s, date), lane, late)| { let mut q = question(e, &s)?; q.ask.date = date.0; Some((n, lane, late, q)) }).map(|(n, lane, late, mut q)| { recall(&mut q, by.as_ref()); let closed = by.open(q.ask.task).err().or_else(|| lane.as_ref().and_then(|l| shut.get(l)).cloned()).map(Err); (n, lane, late, q, closed) }).collect();
+        let new: Vec<_> = fresh.into_par_iter().filter_map(|(n, (s, date), lane, late)| { let mut q = question(e, &s)?; q.ask.date = date.0; if date > now { let say = |d: Date| format!("{}-{:02}", d.year(), d.month()); ni_llm::prompts::ahead(&mut q.ask.request, &say(now), &say(date)); } Some((n, lane, late, q)) }).map(|(n, lane, late, mut q)| { recall(&mut q, by.as_ref()); let closed = by.open(q.ask.task).err().or_else(|| lane.as_ref().and_then(|l| shut.get(l)).cloned()).map(Err); (n, lane, late, q, closed) }).collect();
         let mut i = lock(&self.plans.inner);
         for (order, lane, late, question, got) in new {
             let key = (question.seat.clone(), Date(question.ask.date));
