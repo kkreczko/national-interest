@@ -108,10 +108,12 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "world.country" => s.with(|g| country_view(g, who(g, player)?.1, p)),
         "world.region" => s.with(|g| region_view(g, p)),
         "world.history" => s.with(|g| {
-            let c = g.engine.world.country(country(g, p, who(g, player)?.1)?);
-            let keys: Vec<&str> = p["metrics"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let v = who(g, player)?.1;
+            let c = g.engine.world.country(country(g, p, v)?);
+            let keys = measures(p, v, &[c.id])?;
             Ok(json!({"start": g.engine.world.settings.start, "series": keys.iter().filter_map(|k| Some((k.to_string(), c.history.get(*k)?))).collect::<std::collections::BTreeMap<_, _>>()}))
         }),
+        "world.histories" => s.with(|g| histories(g, who(g, player)?.1, p)),
         "world.explain" => s.with(|g| {
             let w = &g.engine.world;
             let v = who(g, player)?.1;
@@ -163,6 +165,35 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         }),
         m => s.with(|g| { let v = who(g, player)?.1; g.engine.query(v, m, p) }),
     }
+}
+
+const GUARDED: [&str; 4] = ["approval", "stability", "legitimacy", "coup_risk"];
+
+fn measures<'a>(p: &'a Value, v: Viewer, of: &[CountryId]) -> Result<Vec<&'a str>, String> {
+    let keys: Vec<&str> = p["metrics"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    match keys.iter().find(|k| GUARDED.contains(k)) {
+        Some(k) if of.iter().any(|c| !v.sees(*c)) => Err(format!("“{k}” of another state is known only as an estimate")),
+        _ => Ok(keys),
+    }
+}
+
+fn histories(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let states: Vec<CountryId> = match p["countries"].as_array() {
+        Some(list) => list.iter().map(|x| country(g, &json!({"country": x}), Viewer { country: None, ..v })).collect::<Result<_, _>>()?,
+        None => w.countries.iter().filter(|c| c.alive()).map(|c| c.id).collect(),
+    };
+    let keys = measures(p, v, &states)?;
+    let start = p["from"].as_i64().map_or(w.settings.start, |d| Date(d as i32).max(w.settings.start));
+    let known = w.countries.iter().flat_map(|c| c.history.values().map(Vec::len)).max().unwrap_or(0);
+    let months = known.saturating_sub((start.0 - w.settings.start.0) as usize);
+    let short = |x: f32| format!("{x:.5e}").parse::<f64>().ok().filter(|x| x.is_finite());
+    let row = |c: CountryId, k: &str| -> Vec<Option<f64>> {
+        let past = w.country(c).history.get(k).map(Vec::as_slice).unwrap_or_default();
+        (0..months).map(|m| past.len().checked_sub(months - m).and_then(|i| short(past[i]))).collect()
+    };
+    let series: std::collections::BTreeMap<&str, Vec<Vec<Option<f64>>>> = keys.into_iter().map(|k| (k, states.iter().map(|c| row(*c, k)).collect())).collect();
+    Ok(json!({"start": start, "months": months, "states": states, "series": series}))
 }
 
 fn event_view(g: &Game, v: Viewer, e: &Event) -> Value {

@@ -29,7 +29,8 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `world.map` | `layer`, `good?` | values and owners in the order of regions; society layers: `faith_practice`, `faith_tension`, `epidemic` (share infected; a player sees only diseases already detected), `flight` (danger that drives people out), `refugees` (hosted refugees per inhabitant) |
 | `world.lands` | – | `{stamp, countries[], owner[]}`: the list of states as in `static.defs` with the fields `alive`, `parent`, `since`, and the current owner of every region. `stamp` is also in `game.status` as `date.borders`; when it changes, the client fetches this again |
 | `world.countries`, `world.country {country}`, `world.region {region}` | | |
-| `world.history` | `country`, `metrics[]` | monthly series |
+| `world.history` | `country`, `metrics[]` | monthly series `{start, series{metric: [value for each month]}}`. In play `approval`, `stability`, `legitimacy` and `coup_risk` of another state are refused, because its services know them only as estimates (`world.country`) |
+| `world.histories` | `metrics[]`, `countries[]?`, `from?` | the same for many states at once: `{start, months, states[], series{metric: [[value for each month] for each state]}}`, rows in the order of `states`, six significant digits, `null` where a state has no value. Without `countries` it answers for every state alive; `from` is the first month wanted. A request with one of the four figures above is refused when any of its states is not one's own; an observer and an editor see all |
 | `world.explain` | `country`, `metric`, `months` | components of “why?” |
 | `world.events` | `since`, `country?`, `min` | events with a text; `by_model` says that the event follows from a move chosen by a model, `decision` is the id of that decision in `minds.record` when the viewer may see it |
 | `world.search` | `kinds[]`, `search`, `country?` | up to 60 entities `{id, name, country}` |
