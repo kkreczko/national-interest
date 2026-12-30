@@ -214,6 +214,7 @@ fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     };
     base + money - p.kind.hard - rule.disloyal * (1.0 - me.loyalty)
 }
+pub fn remote(kind: &str) -> bool { matches!(kind, "cyberattack" | "steal_crypto") }
 fn skill(p: &Plan, a: CountryId) -> Craft { match p.kind.id { "cyberattack" | "steal_crypto" => Craft::Cyber, _ if p.country == a => Craft::Domestic, _ => Craft::Foreign } }
 pub fn chance(m: f64, rs: &'static Rules) -> f64 { let rule = &rs.ops; (1.0 / (1.0 + (-rule.chance_slope * m).exp())).clamp(rule.chance_range[0], rule.chance_range[1]) }
 
@@ -553,7 +554,9 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
     public_event(w, &cs, key, (rule.loud_exposed[0] + rule.loud_exposed[1] * wrong).min(rule.loud_exposed[2]), args, &[E::Country(a), target], Some(cause));
     let pf = policy(w, ctx.data, a, "press_freedom");
     for g in GroupKind::ALL { w.impact(E::Group(a, g.i() as u8), -rule.scandal_groups * wrong * pf * blame, 0.0, cause); }
-    if tc != a { notice(w, ctx.data, i, tc); }
+    if tc == a { return; }
+    notice(w, ctx.data, i, tc);
+    if w.ops[i].params.get("planted").is_none() { w.info.unmasked.push(Unmasked { by: a, against: tc, date, weight: wrong, hands: if remote(&w.ops[i].kind) { 0.0 } else { wrong }, story: 0, cause }); }
 }
 pub fn gravity(o: &Operation, rs: &'static Rules) -> f64 { let rule = &rs.ops; if o.kind == "plan" { o.params.get("gravity").and_then(Value::as_f64).unwrap_or(rule.gravity_none).clamp(0.0, 1.0) } else { kind(&o.kind, rs).map_or(rule.gravity_none, |k| k.wrong) } }
 

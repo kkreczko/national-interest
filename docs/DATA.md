@@ -287,6 +287,8 @@ What a war does at home, read by `home_rules` in `ni-core/src/model/homefront.rs
 ## `data/nations/menace.json`, `demands.json`, `reprisal.json`, `guard.json`, `borders.json`
 Choices of governments towards each other: the threat, the worth of a demand, the shutting of a border and the use of a pipeline as a lever, the answer to a trade barrier, the response of defence spending. Every number has its mark in `sources`. The formulas are in `docs/PROTOCOL.md` under "Threat, demands, answers in trade, arms races".
 
+`designs.json`: weights of the price of exposure; each has its mark in `sources`. The yardstick is the EuRepoC Global Dataset of Cyber Incidents 1.2 (735 incidents of states and groups tied to states since 2010); no number is taken from it, and it is not shipped.
+
 ## `data/nations/orgs.json`
 
 One file for all starts; the state in a given year follows from the dates. Sections keyed by year take the entry nearest to the start year.

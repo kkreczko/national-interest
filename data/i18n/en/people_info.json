@@ -85,7 +85,7 @@
  "info.origin.known": "Source: {who}",
  "info.origin.suspected": "The services suspect a foreign hand",
  "info.origin.unknown": "Source unknown",
- "option.expel_meddler": "Expel diplomats after the exposed campaign: {country}",
+ "option.expel_meddler": "Expel diplomats after the exposed operation: {country}",
  "option.sanction_meddler": "Sanctions for meddling: {country}",
  "press.info.doubt.0.body": "A claim is going around: “{a_story}”. We checked it and little of it holds up. It is worth asking whom it serves.",
  "press.info.doubt.0.title": "Where did this story come from?",

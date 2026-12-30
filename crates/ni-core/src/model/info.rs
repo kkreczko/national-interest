@@ -97,7 +97,7 @@ pub struct InfoCampaign {
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-pub struct Unmasked { pub by: CountryId, pub against: CountryId, pub date: Date, pub weight: f64, pub story: u32, pub cause: CauseId }
+pub struct Unmasked { pub by: CountryId, pub against: CountryId, pub date: Date, pub weight: f64, #[serde(default)] pub hands: f64, pub story: u32, pub cause: CauseId }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

@@ -137,9 +137,16 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("follow_through", json!({"threat": t.id, "act": false}), "back_down", Some(t.to), &[("security", -v)]);
         }
     }
-    for u in w.info.unmasked.iter().filter(|u| u.against == me && w.date.months_since(u.date) < 4 && !broken(w, me, u.by)) {
-        add("diplomatic_ties", json!({"country": iso(u.by), "step": "expel"}), "expel_meddler", Some(u.by), &[("security", 0.35 * u.weight + 0.1), ("prestige", 0.25 * u.weight)]);
-        if u.weight > 0.55 && embargoed(w, me, u.by) == 0 && d.score(me, u.by) < 10.0 { add("sanction", json!({"country": iso(u.by), "scope": "technology"}), "sanction_meddler", Some(u.by), &[("security", 0.4 * u.weight), ("growth", -2.0 * trade_share(w, me, u.by))]); }
+    let fresh = |u: &&Unmasked| w.date.months_since(u.date) < 4 && u.by != me;
+    let meddlers: std::collections::BTreeSet<CountryId> = w.info.unmasked.iter().filter(fresh).filter(|u| u.against == me || allied(w, me, u.against)).map(|u| u.by).filter(|x| w.country(*x).alive() && !broken(w, me, *x)).collect();
+    for by in meddlers {
+        let mine: Vec<&Unmasked> = w.info.unmasked.iter().filter(fresh).filter(|u| u.against == me && u.by == by).collect();
+        let own = if mine.is_empty() { 0.0 } else { crate::designs::grievance(w, ctx.data, me, by) };
+        let g = own.max(crate::designs::solidarity(w, ctx.data, me, by));
+        if g <= 0.0 { continue; }
+        let hands = if mine.is_empty() { g } else { mine.iter().map(|u| u.hands).fold(0.0, f64::max).min(g) };
+        if hands > 0.0 { add("diplomatic_ties", json!({"country": iso(by), "step": "expel"}), "expel_meddler", Some(by), &[("security", 0.35 * hands + 0.1), ("prestige", 0.25 * g)]); }
+        if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", 0.4 * g), ("growth", -2.0 * trade_share(w, me, by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me && answers_himself(w, me)) {
         let v = appeal(w, ctx, me, o);

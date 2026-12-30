@@ -18,7 +18,7 @@ fn an_exposed_campaign_damages_relations_and_calls_for_an_answer() {
     let (me, by) = (id("FRA"), id("TUR"));
     let cause = hit.world.cause(None, "cause.people.info_exposed", args! {}, false);
     let date = hit.world.date;
-    hit.world.info.unmasked.push(Unmasked { by, against: me, date, weight: 0.8, story: 1, cause });
+    hit.world.info.unmasked.push(Unmasked { by, against: me, date, weight: 0.8, hands: 0.8, story: 1, cause });
     let before = hit.world.diplomacy.score(me, by);
     calm.step_month(&[]);
     hit.step_month(&[]);
@@ -79,4 +79,38 @@ fn a_peace_that_returns_the_capital_does_not_count_it_as_lost() {
     let seat = c.capital;
     c.regions.iter_mut().find(|r| r.id == seat).unwrap().occupied_by = Some(a);
     assert!((sum(&e, "status_quo") - before).abs() < 1e-9);
+}
+
+fn unmask(e: &mut Engine, by: CountryId, against: CountryId, weight: f64) {
+    let cause = e.world.cause(None, "cause.people.info_exposed", args! {}, false);
+    let date = e.world.date;
+    e.world.info.unmasked.push(Unmasked { by, against, date, weight, hands: weight, story: 0, cause });
+}
+fn answers(e: &Engine, me: CountryId, by: CountryId) -> [bool; 2] {
+    let who = json!(EntityRef::Country(by));
+    ["option.expel_meddler", "option.sanction_meddler"].map(|k| e.candidates(me).iter().any(|c| c.key == k && c.args.get("country") == Some(&who)))
+}
+
+#[test]
+fn small_wrongs_add_up_and_only_grave_ones_move_an_ally() {
+    let (me, ally, by) = (id("FRA"), id("DEU"), id("BRA"));
+    let run = |weights: &[f64]| { let mut e = engine(); for x in weights { unmask(&mut e, by, me, *x); } e.world.diplomacy.add_score(me, by, -30.0); (answers(&e, me, by), answers(&e, ally, by), designs::grievance(&e.world, &data(), me, by)) };
+    let (none, one, two, grave) = (run(&[]), run(&[0.45]), run(&[0.45, 0.45]), run(&[1.0]));
+    println!("grievance: none {:.2}, one {:.2}, two {:.2}, grave {:.2}", none.2, one.2, two.2, grave.2);
+    assert_eq!([none.0, one.0, two.0, grave.0], [[false, false], [true, false], [true, true], [true, true]]);
+    assert_eq!([two.1, grave.1], [[false, false], [true, false]]);
+}
+
+#[test]
+fn an_ally_of_the_victim_cools_towards_the_one_who_struck() {
+    let (ally, by) = (id("DEU"), id("TUR"));
+    let far = id("BRA");
+    let mut e = engine();
+    unmask(&mut e, by, id("FRA"), 1.0);
+    let mut calm = engine();
+    let gap = |a: &Engine, b: &Engine, c: CountryId| a.world.diplomacy.score(c, by) - b.world.diplomacy.score(c, by);
+    calm.step_month(&[]);
+    e.step_month(&[]);
+    println!("ally {:.1}, stranger {:.1}", gap(&calm, &e, ally), gap(&calm, &e, far));
+    assert!(gap(&calm, &e, ally) > 5.0 && gap(&calm, &e, far).abs() < 1.0);
 }

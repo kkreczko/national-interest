@@ -353,15 +353,18 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     by_rule(w, ctx);
     threats(w, ctx, &field);
     accessions(w, ctx);
-    unmasked(w);
+    unmasked(w, ctx.data);
     crate::pacts::month(w, ctx);
 }
-fn unmasked(w: &mut World) {
+fn unmasked(w: &mut World, d: &GameData) {
+    let k = crate::designs::rules(d);
     let today = w.date;
     for u in w.info.unmasked.iter().filter(|u| u.date == today).copied().collect::<Vec<_>>() {
         shift(w, u.against, u.by, -(5.0 + 18.0 * u.weight), 0.5);
         let t = w.diplomacy.trust_mut(u.against, u.by);
         *t = (*t - 0.2 * u.weight).max(0.0);
+        if u.weight <= k.grave { continue; }
+        for y in w.country_ids().filter(|y| *y != u.by && *y != u.against && allied(w, *y, u.against)).collect::<Vec<_>>() { shift(w, y, u.by, -k.ally * (5.0 + 18.0 * u.weight), 0.5); }
     }
 }
 pub fn refuse(w: &mut World, o: &Offer) {

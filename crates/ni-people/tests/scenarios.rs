@@ -530,3 +530,17 @@ fn a_secret_comes_out_through_those_ready_to_talk() {
     let seen: Vec<usize> = (0..40).map(|s| found(&alone, s)).collect();
     assert!(seen.contains(&0) && seen.contains(&1), "{seen:?}");
 }
+
+#[test]
+fn a_published_operation_gives_the_victim_a_grievance_and_a_domestic_one_does_not() {
+    let mut e = engine(23);
+    let (c, t) = (id("TUR"), id("GRC"));
+    rich(&mut e, c);
+    let abroad = e.execute(cmd(c, "people.cyberattack", json!({"country": E::Country(t), "sector": "government"}))).unwrap().data["op"].as_u64().unwrap() as usize;
+    let who = adult_staff(&e, c, 1);
+    let home = plan(&mut e, c, &who, false);
+    let mut w = e.world.clone();
+    for i in [abroad, home] { ops::expose(&mut w, &e.ctx(), i, "leak"); }
+    let list: Vec<_> = w.info.unmasked.iter().filter(|u| u.by == c).map(|u| (u.against, u.weight)).collect();
+    assert_eq!(list, vec![(t, 0.45)]);
+}
