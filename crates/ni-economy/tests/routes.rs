@@ -77,9 +77,9 @@ fn a_controlled_good_stops_only_what_is_made_of_it() {
     let (fabs, sets, cars) = (now(&|e| made(e, "KOR", "chip_ind")), now(&|e| made(e, "MEX", "electronics_ind")), now(&|e| made(e, "KOR", "car_ind")));
     let bread = now(&|e| made(e, "MEX", "food_processing"));
     println!("Korea: equipment bought {:.2}, chips made {fabs:.2}, cars made {cars:.2}; Mexico: chips bought {:.2}, electronics made {sets:.2}, food made {bread:.2}, steel bought {:.2}", now(&|e| bought(e, "KOR", "chip_equipment")), now(&|e| bought(e, "MEX", "semiconductors")), now(&|e| bought(e, "MEX", "steel")));
-    assert!(now(&|e| bought(e, "KOR", "chip_equipment")) < 0.1 && now(&|e| bought(e, "MEX", "semiconductors")) < 0.1);
+    assert!(now(&|e| bought(e, "KOR", "chip_equipment")) < 0.02 && now(&|e| bought(e, "MEX", "semiconductors")) < 0.02);
     assert!(fabs < 0.95 && sets < 0.6);
-    assert!(cars > 0.9 && bread > 0.9);
+    assert!(cars > 0.9 && bread > 0.9 && now(&|e| bought(e, "MEX", "steel")) > 0.8);
 }
 
 #[test]
