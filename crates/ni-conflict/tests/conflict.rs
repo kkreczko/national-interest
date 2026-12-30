@@ -91,7 +91,7 @@ fn every_key_has_text_in_both_languages() {
     let d = data();
     let mut bad = vec![];
     let mut need = |k: String| for l in ["pl", "en"] { if !d.texts()[l].contains_key(&k) { bad.push(format!("{l} {k}")); } };
-    for a in ConflictSystem.actions() { need(format!("action.{}", a.id)); need(format!("action.{}.desc", a.id)); need(format!("result.{}", a.id)); need(format!("cause.conflict.act.{}", a.id.trim_start_matches("conflict."))); }
+    for a in ConflictSystem.actions(&data()) { need(format!("action.{}", a.id)); need(format!("action.{}.desc", a.id)); need(format!("result.{}", a.id)); need(format!("cause.conflict.act.{}", a.id.trim_start_matches("conflict."))); }
     for b in Band::ALL { need(format!("conflict.band.{}", b.id())); }
     for c in Course::ALL { need(format!("conflict.phase.{}", c.id())); }
     for x in End::ALL { need(format!("conflict.end.{}", x.id())); }

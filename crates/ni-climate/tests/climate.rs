@@ -429,7 +429,7 @@ fn every_text_exists_in_both_languages() {
         for lit in s.split("add(\"").skip(1).filter_map(|x| x.split('"').next()) { need(format!("option.climate.{lit}")); }
         for lit in s.split("fx(\"").skip(1).filter_map(|x| x.split('"').next()) { need(format!("effect.{lit}")); }
     }
-    for a in ClimateSystem.actions() {
+    for a in ClimateSystem.actions(&data()) {
         need(format!("action.{}", a.id));
         need(format!("action.{}.desc", a.id));
         let short = a.id.split('.').nth(1).unwrap();

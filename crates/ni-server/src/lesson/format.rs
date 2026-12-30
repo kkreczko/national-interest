@@ -80,7 +80,7 @@ impl Lesson {
         d.find_country(&self.country).ok_or(format!("unknown country {}", self.country))?;
         if self.tasks.is_empty() || self.tasks.len() > 8 { return Err("a lesson has between 1 and 8 tasks".into()); }
         if self.warm > 60 { return Err("the world of a lesson can be prepared for at most 60 months".into()); }
-        let known: Vec<String> = crate::every_system().iter().flat_map(|x| x.actions()).map(|a| a.id.to_string()).collect();
+        let known: Vec<String> = crate::every_system().iter().flat_map(|x| x.actions(d)).map(|a| a.id.to_string()).collect();
         for a in self.setup.iter().map(|s| s.action.as_str()).chain(self.tasks.iter().flat_map(|t| t.choices.iter().filter_map(|c| c.action.as_deref()))) { if a != lab::LAW && !known.iter().any(|k| k == a) { return Err(format!("unknown action {a}")); } }
         for t in &self.tasks {
             if !(12..=60).contains(&t.months) || t.months % 12 != 0 || !(1..=10).contains(&t.runs) { return Err(format!("task {}: choose 1 to 5 whole years and 1 to 10 repetitions", t.id)); }

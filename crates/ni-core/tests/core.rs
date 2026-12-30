@@ -13,7 +13,7 @@ impl System for Pulse {
             c.econ.ledger.pay(gov, g, rng.f(), Flow::Pension);
         }
     }
-    fn actions(&self) -> Vec<ActionDef> { vec![action("pulse.law", "test", false, vec![param("ops", ParamKind::Law)])] }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { vec![action("pulse.law", "test", false, vec![param("ops", ParamKind::Law)])] }
     fn preview(&self, _: &World, _: &Ctx, _: &Command) -> Result<Preview, String> { Ok(Preview { cost: Cost { capital: 30.0, ..Default::default() }, ..Default::default() }) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
         let ops: Vec<LawOp> = serde_json::from_value(cmd.params["ops"].clone()).map_err(|e| e.to_string())?;

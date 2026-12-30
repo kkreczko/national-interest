@@ -44,7 +44,7 @@ impl System for NationsSystem {
         borders::month(w, ctx);
         brain::month(w, ctx);
     }
-    fn actions(&self) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v.extend(orgs::defs()); v.extend(territory::acts::defs()); v.extend(borders::defs()); v.extend(reprisal::defs()); v }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v.extend(orgs::defs()); v.extend(territory::acts::defs()); v.extend(borders::defs()); v.extend(reprisal::defs()); v }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if reprisal::owns(&cmd.action) { reprisal::preview(w, ctx, cmd) } else if borders::owns(&cmd.action) { borders::preview(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::preview(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::preview(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if reprisal::owns(&cmd.action) { reprisal::apply(w, ctx, cmd) } else if borders::owns(&cmd.action) { borders::apply(w, ctx, cmd) } else if pacts::owns(&cmd.action) { pacts::apply(w, ctx, cmd) } else if orgs::owns(&cmd.action) { orgs::apply(w, ctx, cmd) } else if territory::acts::owns(&cmd.action) { territory::acts::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if matches!(cmd.source, Source::Algorithm | Source::Llm) { brain::remember(w, ctx, cmd); } }

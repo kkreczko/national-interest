@@ -259,7 +259,7 @@ fn every_text_exists_in_both_languages() {
     }
     for k in ["first", "race_won", "race_step", "control", "control_eased", "project", "program", "share", "license"] { keys.push(format!("event.tech.{k}.title")); keys.push(format!("event.tech.{k}.body")); }
     for k in ["program", "project", "stop", "partner", "share", "license", "control", "control_eased"] { keys.push(format!("result.tech.{k}")); keys.push(format!("cause.tech.{k}")); }
-    for a in TechSystem.actions() {
+    for a in TechSystem.actions(&data()) {
         keys.push(format!("action.{}", a.id));
         keys.push(format!("action.{}.desc", a.id));
         for p in &a.params { if let ParamKind::Choice { options } = &p.kind { for o in options { keys.push(format!("choice.{}.{}.{o}", a.id.trim_start_matches("tech."), p.id)); } } }

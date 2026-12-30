@@ -38,7 +38,7 @@ impl System for CabinetSystem {
             minds::month(w, ctx, c);
         }
     }
-    fn actions(&self) -> Vec<ActionDef> { acts::defs() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { acts::defs() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { acts::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { acts::apply(w, ctx, cmd) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { acts::seen(w, ctx, cmd); }

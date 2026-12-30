@@ -104,7 +104,7 @@ pub trait System: Send + Sync {
     fn month(&self, w: &mut World, ctx: &Ctx) {}
     fn year(&self, w: &mut World, ctx: &Ctx) {}
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) {}
-    fn actions(&self) -> Vec<ActionDef> { vec![] }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { vec![] }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { Ok(Preview::default()) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { Err(format!("{} does not handle {}", self.id(), cmd.action)) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) {}
@@ -121,7 +121,7 @@ impl System for Dormant {
     fn init(&self, w: &mut World, ctx: &Ctx) { self.0.init(w, ctx) }
     fn opening(&self, w: &mut World, ctx: &Ctx) { self.0.opening(w, ctx) }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { self.0.territory(w, ctx, change) }
-    fn actions(&self) -> Vec<ActionDef> { self.0.actions() }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { self.0.actions(d) }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { self.0.preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { self.0.apply(w, ctx, cmd) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { self.0.on_command(w, ctx, cmd) }

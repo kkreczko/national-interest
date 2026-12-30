@@ -136,7 +136,7 @@ impl System for PeopleSystem {
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); info::borders::change(w, ctx, change); interest::territory(w, ctx, change); }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if cmd.action == "editor.control" { seats::control(w, ctx, cmd); } }
-    fn actions(&self) -> Vec<ActionDef> { all_actions().to_vec() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { all_actions().to_vec() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { apply(w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { ai::exposure(w, ctx, actor, ops) }

@@ -147,7 +147,7 @@ impl System for SocietySystem {
         scourge::world(w);
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
-    fn actions(&self) -> Vec<ActionDef> {
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> {
         let topics = ["health", "tolerance", "tradition", "patriotism", "openness", "enterprise", "solidarity", "order", "liberty"];
         let mut all = vec![
             action("society.campaign", "society", false, vec![param("topic", ParamKind::Choice { options: topics.map(String::from).to_vec() }), param("budget", ParamKind::Number { min: 0.0001, max: 0.005, unit: "gdp".into() })]),

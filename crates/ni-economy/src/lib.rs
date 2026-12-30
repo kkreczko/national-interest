@@ -56,7 +56,7 @@ impl System for Economy {
         if watched() { if let Err(e) = sound(w) { panic!("economy: {e}"); } }
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(&Stat::new(ctx.data), w, ctx, change); }
-    fn actions(&self) -> Vec<ActionDef> { act::defs() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { act::defs() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(&Stat::new(ctx.data), ctx.data, w, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(&Stat::new(ctx.data), w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { expo::exposure(&Stat::new(ctx.data), w, ctx, actor, ops) }

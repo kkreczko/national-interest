@@ -220,14 +220,14 @@ fn laws_and_deeds(ear: &Ear, text: &str) -> Point {
 pub fn plan(w: &World, ctx: &Ctx, c: CountryId, lang: &str, text: &str) -> Value {
     let ear = Ear::new(w, ctx.data, c);
     let (title, points) = split(text);
-    let known: Vec<ActionDef> = ctx.systems.iter().flat_map(|s| s.actions()).collect();
+    let known: Vec<ActionDef> = ctx.systems.iter().flat_map(|s| s.actions(ctx.data)).collect();
     let points: Vec<Value> = points.iter().map(|t| {
         let p = read(&ear, t);
         let (laws, problem) = if p.laws.is_empty() { (vec![], None) } else { match ni_core::laws::validate(w, ctx.data, c, &p.laws) { Ok(v) => (v, None), Err(e) => (p.laws.clone(), Some(e)) } };
         let actions: Vec<Value> = p.deeds.iter().map(|d| {
             let exists = known.iter().any(|a| a.id == d.action);
             let cmd = Command::new(c, Source::Player, d.action, d.params.clone());
-            let trouble = if !exists { Some(ctx.data.text(lang, "politics.plan.missing").to_string()) } else { ctx.systems.iter().find(|s| s.actions().iter().any(|a| a.id == d.action)).and_then(|s| s.preview(w, ctx, &cmd).err()) };
+            let trouble = if !exists { Some(ctx.data.text(lang, "politics.plan.missing").to_string()) } else { ctx.systems.iter().find(|s| s.actions(ctx.data).iter().any(|a| a.id == d.action)).and_then(|s| s.preview(w, ctx, &cmd).err()) };
             json!({"action": d.action, "params": d.params, "name": called(w, ctx.data, lang, d.action, &d.params), "when": if d.refused { "refused" } else { "now" }, "available": exists, "problem": trouble})
         }).collect();
         let condition = p.deeds.iter().any(|d| d.refused).then(|| ctx.data.text(lang, "politics.plan.refused").to_string());

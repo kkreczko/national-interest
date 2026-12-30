@@ -287,7 +287,7 @@ fn rebels_and_foreign_movements_have_holders_and_go_to_the_leader() {
     assert!(judged("conflict.offer", json!({"movement": 1, "terms": "autonomy"})).sole);
     assert!(judged("conflict.offer", json!({"movement": 1, "terms": "independence"})).never);
     let system = ni_server::every_system().into_iter().find(|s| s.id() == "conflict").expect("conflict");
-    for a in system.actions() { assert!(of(&a.id, json!({})).is_some() && !ni_cabinet::levers::of(&e.world, &data(), c, &a.id, &json!({"movement": 1, "country": "DEU"})).is_empty(), "{}", a.id); }
+    for a in system.actions(&data()) { assert!(of(&a.id, json!({})).is_some() && !ni_cabinet::levers::of(&e.world, &data(), c, &a.id, &json!({"movement": 1, "country": "DEU"})).is_empty(), "{}", a.id); }
 }
 
 #[test]
