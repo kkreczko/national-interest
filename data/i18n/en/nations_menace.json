@@ -46,6 +46,7 @@
  "effect.press": "how much our threat weighs with them, by our estimate",
  "effect.price_low": "what giving way would cost them, at least",
  "effect.price_high": "what giving way would cost them, at most",
+ "card.threat_lag": "what is remembered from before",
  "option.demand_shown": "Threat of war with forces mobilised against {country}: {demand}",
  "call.why.next": "If we give way, {from} may come back for more: {demand}. Our people put the chance at {n}%.",
  "call.why.shown": "{from} has mobilised forces to back this threat."
