@@ -2,17 +2,30 @@ use crate::{diplomacy::*, power::*};
 use ni_core::prelude::*;
 
 fn round(x: f64, d: i32) -> f64 { let k = 10f64.powi(d); (x * k).round() / k }
+pub fn weariness(w: &World, d: &GameData, me: CountryId, foe: CountryId) -> Value { ni_people::estimate(w, me, foe, "exhaustion", ni_people::rules::rules(d)).map_or(Value::Null, |e| json!({"from": round(e.low, 2), "to": round(e.high, 2)})) }
+fn once(list: impl Iterator<Item = String>) -> Vec<String> { let mut out: Vec<String> = vec![]; for x in list { if !out.contains(&x) { out.push(x); } } out }
+pub fn known(w: &World, ctx: &Ctx, near: &std::collections::BTreeSet<CountryId>, me: CountryId, x: CountryId) -> Value {
+    let lang = &w.settings.lang;
+    let c = w.country(x);
+    let mut v = json!({"name": w.name(ctx.data, cref(x), lang), "relations": round(w.diplomacy.score(me, x), 0), "threat_to_us": round(w.diplomacy.threat(me, x), 2), "estimated_strength_vs_us": round(known_strength(w, ctx.data, me, x) / strength(w.country(me)).max(1e-6), 2), "trade_share": round(trade_share(w, me, x), 3), "neighbour": near.contains(&x), "allied": allied(w, me, x),
+        "nuclear": c.military.nukes > 0, "nuclear_arsenal_believed_working": if c.military.nukes > 0 { json!(round(nuke_belief(w, ctx.data, me, x), 2)) } else { Value::Null }, "credibility_of_their_threats": round(w.diplomacy.resolve[x.i()], 2), "intelligence_quality": round(intel(w, me, x), 2)});
+    let foes: Vec<String> = wars_of(w, x).flat_map(|q| if q.attackers.contains(&x) { &q.defenders } else { &q.attackers }).map(|f| w.name(ctx.data, cref(*f), lang)).collect();
+    let bonds = once(w.diplomacy.treaties.iter().filter(|t| t.members.contains(&me) && t.members.contains(&x)).map(|t| crate::diplomacy::title(ctx.data, lang, t)));
+    for (k, list) in [("fights_against", foes), ("treaties_with_us", bonds)] { if !list.is_empty() { v[k] = json!(list); } }
+    for (k, n) in [("trade_bans_we_keep_on_them", embargoed(w, me, x)), ("trade_bans_they_keep_on_us", embargoed(w, x, me))] { if n > 0 { v[k] = json!(n); } }
+    v
+}
 pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
     let lang = &w.settings.lang;
     let c = w.country(me);
     let m = &c.econ.m;
     let name = |x: CountryId| w.name(ctx.data, cref(x), lang);
+    let names = |v: &[CountryId]| v.iter().map(|x| name(*x)).collect::<Vec<_>>();
     let text = |k: &str| ctx.data.text(lang, k).to_string();
     let mut others: Vec<CountryId> = w.country_ids().filter(|x| *x != me).collect();
     others.sort_by(|a, b| { let f = |x: &CountryId| w.diplomacy.score(me, *x).abs() / 100.0 + 2.0 * trade_share(w, me, *x) + 2.0 * w.diplomacy.threat(me, *x); f(b).total_cmp(&f(a)) });
-    let mine = strength(c);
-    let lead = w.people.get(c.politics.leader().i());
     let near = &neighbors(w)[me.i()];
+    let lead = w.people.get(c.politics.leader().i());
     let before: std::collections::BTreeMap<&str, f64> = ["growth", "inflation", "unemployment", "approval"].into_iter().filter_map(|k| { let v = c.history.get(k)?; Some((k, round(*v.get(v.len().checked_sub(12)?)? as f64, 3))) }).collect();
     let sides = |ours: bool| {
         let po = &c.politics;
@@ -34,11 +47,15 @@ pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
         "goals": c.ai.goals.iter().map(|(k, v)| (text(&format!("goalname.{k}")), round(*v, 2))).collect::<std::collections::BTreeMap<_, _>>(),
         "blocs": c.blocs,
         "military": {"mobilization": c.military.mobilization, "morale": round(c.military.morale, 2), "supplies": round(c.military.supplies, 2), "nuclear_warheads": c.military.nukes, "own_assessment_they_work": round(c.military.nuke_reliability, 2)},
-        "countries": others.iter().take(14).map(|x| json!({"name": name(*x), "relations": round(w.diplomacy.score(me, *x), 0), "threat_to_us": round(w.diplomacy.threat(me, *x), 2), "estimated_strength_vs_us": round(known_strength(w, ctx.data, me, *x) / mine.max(1e-6), 2), "trade_share": round(trade_share(w, me, *x), 3), "neighbour": near.contains(x), "allied": allied(w, me, *x),
-            "nuclear": w.country(*x).military.nukes > 0, "nuclear_arsenal_believed_working": if w.country(*x).military.nukes > 0 { json!(round(nuke_belief(w, ctx.data, me, *x), 2)) } else { Value::Null }, "credibility_of_their_threats": round(w.diplomacy.resolve[x.i()], 2), "intelligence_quality": round(intel(w, me, *x), 2)})).collect::<Vec<_>>(),
-        "wars": wars_of(w, me).map(|x| json!({"attackers": x.attackers.iter().map(|c| name(*c)).collect::<Vec<_>>(), "defenders": x.defenders.iter().map(|c| name(*c)).collect::<Vec<_>>(), "attacker_advantage": round(x.score, 0), "exhaustion": x.exhaustion.map(|e| round(e, 2))})).collect::<Vec<_>>(),
+        "countries": others.iter().take(14).map(|x| known(w, ctx, near, me, *x)).collect::<Vec<_>>(),
+        "wars": wars_of(w, me).map(|x| {
+            let s = usize::from(x.defenders.contains(&me));
+            let foe = if s == 0 { x.defenders[0] } else { x.attackers[0] };
+            json!({"attackers": names(&x.attackers), "defenders": names(&x.defenders), "months": w.date.months_since(x.since), "attacker_advantage": round(x.score, 0), "our_exhaustion": round(x.exhaustion[s], 2), "their_exhaustion_as_our_services_judge": weariness(w, ctx.data, me, foe)})
+        }).collect::<Vec<_>>(),
+        "wars_of_other_states": w.wars.iter().filter(|x| x.until.is_none() && !x.attackers.contains(&me) && !x.defenders.contains(&me)).map(|x| json!({"attackers": names(&x.attackers), "defenders": names(&x.defenders), "months": w.date.months_since(x.since), "attacker_advantage": round(x.score, 0)})).collect::<Vec<_>>(),
         "threats": w.diplomacy.threats.iter().filter(|t| !t.resolved && (t.to == me || t.from == me)).map(|t| json!({"from": name(t.from), "to": name(t.to), "demand": text(&format!("demand.{}", t.demand)), "means": text(&format!("means.{}", t.action)), "their_words": t.params["text"], "months_left": t.deadline.months_since(w.date)})).collect::<Vec<_>>(),
-        "recent_events": w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).take(12).map(|e| format!("{}-{:02}: {}", e.date.year(), e.date.month(), w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args))).collect::<Vec<_>>(),
+        "recent_events": once(w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).map(|e| format!("{}-{:02}: {}", e.date.year(), e.date.month(), w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args)))).into_iter().take(12).collect::<Vec<_>>(),
         "our_recent_moves": c.ai.log.iter().rev().take(6).map(|x| x.1.clone()).collect::<Vec<_>>(),
     })
 }
