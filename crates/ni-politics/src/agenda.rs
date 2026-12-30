@@ -225,7 +225,7 @@ pub fn parties(w: &mut World, ctx: &Ctx, c: CountryId) {
         let stance = reaction(w, ctx.data, c, &ops, Some(i));
         let name = title(w, ctx.data, &ops);
         let text = laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, &ops).join(" ");
-        parliament::introduce(w, c, name.clone(), text, ops, vec![], EntityRef::Party(c, i), stance, false);
+        parliament::introduce(w, ctx.data, c, name.clone(), text, ops, vec![], EntityRef::Party(c, i), stance, false);
         if w.country(c).full() { w.emit(Event::new("politics.bill_proposed", 24.0).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, i), "title" => name})); }
     }
 }
@@ -339,7 +339,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             let decree = laws::decree_cost(co, data, date, &idea.ops);
             let exposures = if co.full() && decree.is_none() { ctx.exposure(w, c, &idea.ops) } else { vec![] };
             let hurt: f64 = exposures.iter().filter(|x| matches!(x.target, EntityRef::Group(..))).map(|x| x.magnitude).sum::<f64>() / 10.0;
-            let chance = if decree.is_some() { 1.0 } else { parliament::forecast(w, data, c, &idea.ops, Sponsor::GOVERNMENT, &[], &exposures).chance(p.seats_total) };
+            let chance = if decree.is_some() { 1.0 } else { parliament::forecast(w, data, c, &idea.ops, Sponsor::GOVERNMENT, &[], &exposures).chance(data, p.seats_total) };
             if chance < 0.2 { continue; }
             let mut value = goals(w, data, c, &idea);
             value.values_mut().for_each(|x| *x *= chance);

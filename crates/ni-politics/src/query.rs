@@ -117,7 +117,7 @@ impl Q<'_> {
     }
     pub fn forecast(&self, f: &Forecast) -> Value {
         let p = self.pol();
-        json!({"yes": f.yes, "no": f.no, "needed": f.needed, "passes": f.passes(), "chance": f.chance(p.seats_total), "veto": f.veto, "override_needed": f.override_needed, "upper": f.upper.as_ref().map(|u| crate::powers::view::tally(self.w, self.ctx, self.c, self.lang, self.sees, u)), "president": f.president.as_ref().map(|s| crate::powers::view::signature(self.w, self.ctx, self.c, self.lang, s)),
+        json!({"yes": f.yes, "no": f.no, "needed": f.needed, "passes": f.passes(), "chance": f.chance(self.ctx.data, p.seats_total), "veto": f.veto, "override_needed": f.override_needed, "upper": f.upper.as_ref().map(|u| crate::powers::view::tally(self.w, self.ctx, self.c, self.lang, self.sees, u)), "president": f.president.as_ref().map(|s| crate::powers::view::signature(self.w, self.ctx, self.c, self.lang, s)),
             "parties": f.parties.iter().filter(|s| p.parties[s.party as usize].seats > 0).map(|s| json!({"party": self.party(s.party), "seats": p.parties[s.party as usize].seats, "yes": s.yes, "score": s.score, "for": s.share >= 0.5,
                 "reasons": s.reasons.iter().take(5).map(|r| json!({"text": match r.who { Some(e) => format!("{}: {}", self.t(&r.key), self.name(e)), None => self.t(&r.key) }, "value": r.value})).collect::<Vec<_>>()})).collect::<Vec<_>>(),
             "rebels": f.rebels.iter().map(|r| json!({"person": self.person(Some(r.person), ""), "yes": r.yes, "votes": r.votes, "text": if self.sees || !matches!(r.key.as_str(), "why.vote.blackmail" | "why.vote.bribe") { self.t(&r.key) } else { self.t("why.vote.conscience") }})).collect::<Vec<_>>()})
@@ -134,7 +134,7 @@ impl Q<'_> {
         if b.stage == BillStage::Debate {
             let ex = self.ctx.exposure(w, self.c, &b.ops);
             let f = parliament::forecast(w, data, self.c, &b.ops, Sponsor::of(b), &b.support, &ex);
-            if full { v["ops"] = json!(b.ops); v["parts"] = laws::parts(w, data, self.c, self.lang, &b.ops); v["forecast"] = self.forecast(&f); v["exposure"] = self.exposures(&ex); } else { v["chance"] = json!(f.chance(self.pol().seats_total)); v["yes"] = json!(f.yes); v["needed"] = json!(f.needed); }
+            if full { v["ops"] = json!(b.ops); v["parts"] = laws::parts(w, data, self.c, self.lang, &b.ops); v["forecast"] = self.forecast(&f); v["exposure"] = self.exposures(&ex); } else { v["chance"] = json!(f.chance(self.ctx.data, self.pol().seats_total)); v["yes"] = json!(f.yes); v["needed"] = json!(f.needed); }
         }
         v
     }
