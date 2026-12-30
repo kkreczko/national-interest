@@ -13,6 +13,10 @@ fn the_books_of_the_world_balance_every_month() {
         let w = &e.world;
         let all: f64 = w.countries.iter().map(dollars).sum();
         for c in &w.countries { if dollars(c) > 0.5 * all { faults.entry(format!("output {}", c.iso3)).or_default().push(format!("{:?} {}: output of {:.0} is more than that of all other states, {:.0}", w.date, c.iso3, dollars(c), all - dollars(c))); } }
+        for c in w.countries.iter().filter(|c| c.alive()) {
+            let (b, y) = (&c.econ.x.books, c.econ.m.gdp.max(1e-9));
+            if (b.rest / y).abs().max((b.balance.sum() / y).abs()) > 1e-7 { faults.entry("sectors".into()).or_default().push(format!("{:?} {}: money without an owner, {:e} of yearly output, {:?}", w.date, c.iso3, b.rest / y, b.balance)); }
+        }
         let sum = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) / c.econ.m.fx).sum::<f64>();
         let (sold, bought) = (sum(&|c| c.econ.m.exports), sum(&|c| c.econ.m.imports));
         if (sold / bought - 1.0).abs() > 0.01 { faults.entry("trade".into()).or_default().push(format!("{:?}: the world sold abroad for {sold:.0} what it bought for {bought:.0}", w.date)); }

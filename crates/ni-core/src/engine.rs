@@ -272,8 +272,9 @@ impl Engine {
                 "editor.money" => {
                     let c = cmd.country(&e.data, "country")?;
                     let (acc, amt) = (crate::ledger::Acc(cmd.num("account")? as u32), cmd.num("amount")?);
-                    let l = &mut e.world.country_mut(c).econ.ledger;
-                    if amt >= 0.0 { l.issue(acc, amt, crate::ledger::Flow::Other); } else { l.retire(acc, -amt, crate::ledger::Flow::Other); }
+                    let econ = &mut e.world.country_mut(c).econ;
+                    let l = &mut econ.ledger;
+                    econ.x.books.run.decree -= if amt >= 0.0 { l.issue(acc, amt, crate::ledger::Flow::Other) } else { -l.retire(acc, -amt, crate::ledger::Flow::Other) };
                 }
                 "editor.minds" => {
                     e.world.settings.minds = serde_json::from_value(cmd.params["settings"].clone()).map_err(|x| x.to_string())?;

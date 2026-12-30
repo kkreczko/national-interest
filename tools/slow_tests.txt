@@ -55,3 +55,4 @@ ni-server/why
 ni-server/world_books
 ni-society/people
 ni-tech/tech
+ni-economy/books

@@ -2,6 +2,9 @@ use ni_core::prelude::*;
 use ni_economy::{books, stat::Stat, Economy};
 use std::sync::Arc;
 
+const TOLERANCE: f64 = 1e-9;
+const LENDER: &str = "DEU";
+
 fn game() -> (Arc<GameData>, Engine) {
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
     let e = Engine::new(d.clone(), vec![Box::new(Economy)], Box::new(Idle), 1, "en");
@@ -39,4 +42,48 @@ fn reserves_shared_inside_a_union_of_currencies_leave_a_claim_behind() {
     println!("{:?}", ids.iter().zip(&claims).map(|(c, v)| format!("{} {v:.0}", d.countries[c.i()].iso3)).collect::<Vec<_>>());
     assert!(moved > 1.0);
     assert!(claims.iter().sum::<f64>().abs() < 1e-6 * moved);
+}
+
+#[test]
+fn the_balances_of_the_state_the_private_sector_and_abroad_sum_to_nought_every_month_in_every_state() {
+    let (_, mut e) = game();
+    let mut worst = (0.0, String::new());
+    let mut faults = vec![];
+    for month in 1..=24 {
+        e.step_month(&[]);
+        for c in e.world.countries.iter().filter(|c| c.alive()) {
+            let (b, y) = (&c.econ.x.books, c.econ.m.gdp.max(1e-9));
+            let (gap, turned) = ((b.balance.sum() / y).abs().max((b.rest / y).abs()), (b.revalued.sum() / y).abs());
+            if gap > worst.0 { worst = (gap, format!("{} month {month}", c.iso3)); }
+            let m = c.econ.x.owing.month;
+            let budget = b.balance.state + m.deficit + m.assumed - m.relief + m.rest;
+            if month > 1 && (budget / y).abs() > TOLERANCE { faults.push(format!("{} month {month}: the balance of the state is {budget:e} away from its budget", c.iso3)); }
+            if gap > TOLERANCE || turned > TOLERANCE { faults.push(format!("{} month {month}: {:?} revalued {:?} rest {:e} of {y}", c.iso3, b.balance, b.revalued, b.rest)); }
+        }
+    }
+    println!("largest gap {:e} of yearly output, {}", worst.0, worst.1);
+    assert!(faults.is_empty(), "{} faults, first {:#?}", faults.len(), &faults[..faults.len().min(8)]);
+}
+
+#[test]
+fn money_from_nowhere_shows_as_the_rest_and_a_swap_line_does_not() {
+    let (d, mut e) = game();
+    let (me, from) = (d.find_country("TUR").unwrap(), d.find_country(LENDER).unwrap());
+    e.step_month(&[]);
+    let x = &mut e.world.country_mut(me).econ;
+    let made = x.ledger.issue(x.bank, 0.001 * x.m.gdp, Flow::Other);
+    e.step_month(&[]);
+    let b = &e.world.country(me).econ.x.books;
+    assert!((b.rest + made).abs() < 1e-3 * made, "{} against {made}", b.rest);
+    e.world.country_mut(me).politics.capital = 100.0;
+    e.world.diplomacy.rel_mut(me, from).score = 100.0;
+    e.execute(Command::new(me, Source::Player, "economy.swap_line", json!({"country": LENDER, "amount": 0.001}))).unwrap();
+    assert!(e.world.country(from).econ.x.books.swaps > 0.0);
+    let mut paid = 0.0;
+    for _ in 0..14 {
+        e.step_month(&[]);
+        for c in [me, from] { let k = &e.world.country(c).econ; assert!((k.x.books.rest / k.m.gdp).abs() < TOLERANCE, "{}", k.x.books.rest); }
+        paid += e.world.country(from).econ.x.books.month.swaps;
+    }
+    assert!(paid > 0.0 && e.world.country(from).econ.x.books.swaps.abs() < 1e-6);
 }

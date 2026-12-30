@@ -275,9 +275,12 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let usd = cmd.num("amount")?.clamp(0.0, 0.05) * y / fx;
             let a = args! {"country" => home, "partner" => EntityRef::Country(from), "amount_usd" => usd.round() as i64};
             let cause = w.cause(Some(me), "cause.swap_line", a.clone(), false);
-            change_reserves(w.country_mut(from), -usd);
+            let lender = w.country_mut(from);
+            change_reserves(lender, -usd);
+            lender.econ.x.books.swaps += usd;
             let c = w.country_mut(me);
             change_reserves(c, usd);
+            c.econ.x.books.swaps -= usd;
             c.econ.x.cur.swaps.push(Swap { from, usd, until: date.plus(12) });
             c.econ.x.cur.credibility = (c.econ.x.cur.credibility + 0.04).min(0.97);
             w.diplomacy.rel_mut(me, from).score += 3.0;
