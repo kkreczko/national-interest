@@ -219,7 +219,9 @@ fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_trut
     known.sort_by(f64::total_cmp);
     println!("intelligence by quarters {:.2} {:.2} {:.2}, most {:.2}", known[known.len() / 4], known[known.len() / 2], known[known.len() * 3 / 4], known[known.len() - 1]);
     assert!(mean(&|r| r.4) > 0.05, "the governments have no intelligence on each other");
-    assert!(n > 100.0 && off <= stated, "off by {off:.3}, stated {stated:.3}");
+    let within = mean(&|r| f64::from(u8::from(r.0.abs() <= r.1)));
+    println!("within the stated error {within:.3}");
+    assert!(n > 100.0 && off <= stated && within < 0.95, "off by {off:.3}, stated {stated:.3}, within {within:.3}");
     assert!(mean(&|r| f64::from(u8::from(r.0.abs() < 1e-9))) < 0.01, "prices are read exactly");
     assert!(mean(&|r| f64::from(u8::from(r.0 > 0.0))) > 0.05 && mean(&|r| f64::from(u8::from(r.0 < 0.0))) > 0.05, "every government errs on the same side");
 }

@@ -21,7 +21,7 @@ pub mod vitals;
 mod territory;
 use crate::rules::{Rules, rules};
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
-pub use intel::{Estimate, blurred, estimate};
+pub use intel::{Estimate, blurred, doubt, estimate};
 pub use press::newspaper;
 pub use talk::{persona, talk_actions};
 use EntityRef as E;
