@@ -241,6 +241,10 @@ fn assassins(w: &mut World, ctx: &Ctx, c: CountryId) {
     co.politics.approval = clamp01(co.politics.approval + rule.rally);
     if hurt { let m = 1 + rng.below(rule.wound_months) as i32; w.person_mut(boss).vitals.open = true; fell(w, ctx, boss, m, "wound", false); }
 }
+pub fn loose(w: &World, rs: &Rules, x: PersonId, s: &Secret) -> f64 {
+    let rule = &rs.vitals;
+    s.known_by.iter().filter_map(|e| if let E::Person(q) = e { w.people.get(q.i()) } else { None }).map(|q| (rule.loose[0] - rule.loose[1] * q.traits.loyalty - rule.loose[2] * q.opinion_of(E::Person(x)) - rule.loose[3] * q.fear).max(0.0)).sum()
+}
 fn rumours(w: &mut World, ctx: &Ctx, x: PersonId, top: bool) {
     let rule = &rules(ctx.data).vitals;
     let p = w.person(x);
@@ -250,7 +254,7 @@ fn rumours(w: &mut World, ctx: &Ctx, x: PersonId, top: bool) {
     let press = co.policy(ctx.data.policy("press_freedom")) * co.media.iter().map(|m| m.independence * m.quality).fold(0.0, f64::max);
     let known = p.secrets.iter().find(|s| s.key == "illness" && !s.public);
     let Some(s) = known else { w.person_mut(x).vitals.hush = false; return };
-    let loose: f64 = s.known_by.iter().filter_map(|e| if let E::Person(q) = e { w.people.get(q.i()) } else { None }).map(|q| (rule.loose[0] - rule.loose[1] * q.traits.loyalty - rule.loose[2] * q.opinion_of(E::Person(x)) - rule.loose[3] * q.fear).max(0.0)).sum();
+    let loose = loose(w, rules(ctx.data), x, s);
     let seen = p.vitals.ills.iter().filter_map(|z| of(ctx.data, &z.kind).map(|i| i.visible * z.grade)).fold(0.0, f64::max) + if p.vitals.away.is_some() { rule.away_seen } else { 0.0 };
     let step = seen * (rule.rumour[0] + rule.rumour[1] * press) * if top { 1.0 } else { rule.rumour[2] } + rule.rumour[3] * loose * seen.max(rule.rumour[4]);
     let v = &mut w.person_mut(x).vitals;

@@ -30,7 +30,8 @@ pub fn dig(w: &mut World, a: CountryId, p: PersonId, rng: &mut Rng, rs: &'static
     let rule = &rs.intel;
     let me = E::Country(a);
     let ws: Vec<f64> = w.person(p).secrets.iter().map(|s| if s.known_by.contains(&me) || s.public { 0.0 } else { rule.dig_pull + s.severity }).collect();
-    let Some(i) = rng.weighted(&ws) else { return false };
+    let talk = w.person(p).secrets.iter().enumerate().filter(|(i, _)| ws[*i] > 0.0).map(|(i, s)| (i, crate::vitals::loose(w, rs, p, s))).filter(|x| x.1 > 0.0).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+    let Some(i) = talk.map(|x| x.0).or_else(|| rng.weighted(&ws)) else { return false };
     let s = &mut w.person_mut(p).secrets[i];
     s.known_by.push(me);
     let (key, sev) = (s.key.clone(), s.severity);
