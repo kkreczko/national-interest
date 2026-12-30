@@ -245,7 +245,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     let staff = (0.55 * r.touch + 0.35 * (0.4 - sour).max(0.0)) * (1.0 - 0.5 * fear);
     add("civil_service", -bureau_rules(data).resist * (co.bureaus.strain.min(1.0) + co.bureaus.strike) * (1.0 - fear), None);
     add("staff", -staff, Some(E::Group(c, GroupKind::PublicServants.i() as u8)));
-    let regional = regions::resistance(co, r.law);
+    let regional = regions::resistance(co, data, r.law);
     let rebel = p.powers.governors.iter().find(|g| g.refuses.contains(&r.law) && g.forced.is_none()).map(|g| g.person.map_or(E::Region(g.region), E::Person));
     add("regions", -regional * if r.local { 1.3 } else { 1.0 }, rebel);
     let trial = p.powers.court.as_ref().is_some_and(|k| k.cases.iter().any(|x| x.law == r.law && x.state == CaseState::Pending));
@@ -263,7 +263,7 @@ pub fn pace(w: &World, data: &GameData, c: CountryId, r: &Rollout, heads: &[Opti
     if r.local {
         let k = co.policy(data.policy("decentralization")).max(p.powers.federal);
         add("local", 0.35 * k - 0.1, None);
-        let able = regions::able(w, c);
+        let able = regions::able(w, data, c);
         add(if able < 0.5 { "governors_weak" } else { "governors_good" }, 0.7 * k * (able - 0.5), None);
     }
     if p.emergency.is_some_and(|e| e >= w.date) { add("emergency", 0.3, None); }

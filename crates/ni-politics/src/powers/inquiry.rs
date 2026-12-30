@@ -136,7 +136,7 @@ fn set_up(w: &mut World, ctx: &Ctx, a: &Affair, forum: Forum, by: Option<u8>, mi
     let p = &w.country(c).politics;
     let (seats, members) = if forum == Forum::Parliament {
         let s = panels::split(p, if p.seats_total < 80 { 7 } else { SIZE });
-        let m: Vec<PersonId> = panels::pick(w, c, &s, Office::Justice, &[a.subject].into_iter().collect()).into_iter().filter(|x| *x != a.subject).collect();
+        let m: Vec<PersonId> = panels::pick(w, ctx.data, c, &s, Office::Justice, &[a.subject].into_iter().collect()).into_iter().filter(|x| *x != a.subject).collect();
         (s, m)
     } else { (vec![], [Office::IntelligenceChief, Office::Justice, Office::Interior, Office::HeadOfGovernment].iter().filter_map(|o| government::valid(w, c, p.holder(*o))).filter(|x| *x != a.subject && succession::chief(w, c) != Some(*x)).collect()) };
     let p = &w.country(c).politics;
