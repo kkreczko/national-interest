@@ -166,7 +166,7 @@ static func _headline(key: String, d: Variant) -> Array:
 		"economy/trade": return [Kit.signed(d.exports_gdp - d.imports_gdp) + "%", float(d.exports_gdp - d.imports_gdp), 1, ""]
 		"economy/energy": return [I18n.percent(d.security, 0), float(d.security), 1, "", 0.005]
 		"economy/finance": return [I18n.percent(d.bonds.yield), float(d.bonds.yield), -1, ""]
-		"economy/housing": return [Kit.signed(d.year_change) + "%", float(d.year_change), 0, ""]
+		"economy/housing": return [Kit.signed(SupplyPage.home_year(d)) + "%", SupplyPage.home_year(d), 0, ""]
 		"economy/shadow": return [I18n.percent(d.share, 0), float(d.share), -1, "", 0.005]
 		"exchange/floor": return [I18n.num(float(d.index), 1), float(d.index), 1, "", 0.05] if d.open else []
 		"exchange/companies": return [I18n.num(float(d.total)), float(d.total), 0, ""]

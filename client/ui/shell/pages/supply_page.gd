@@ -94,20 +94,23 @@ static func finance(p: PanelBase) -> void:
 		p.add(Kit.row([MarketPage.cut(p._go("firms", "firm", id, f.name, id)), Cards.attach(Kit.fixed(ScaleBar.of([[float(f.get("value", 0.0)) / top, ink]], 1.0, [], 12.0), 150), "firm.value", id), Kit.fixed(MarketPage.figure(p._cash(f.get("value", 0.0)), "firm.value", id), 118)], 12))
 	p.add(Poster.actions([Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {})), "stock_index")]))
 
+static func home_year(x: Dictionary) -> float:
+	if x.history.price.size() > 12:
+		return x.year_change
+	var all := 0.0
+	var year := 0.0
+	for r in x.regions:
+		year += float(r.price_change) * float(r.flats)
+		all += float(r.flats)
+	return year / maxf(all, 1e-9)
+
 static func housing(p: PanelBase) -> void:
 	var x: Variant = await p.get_data("economy.housing")
 	if x == null:
 		return
 	p._take(x)
 	var ink := Book.ink("economy")
-	var year: float = x.year_change
-	if x.history.price.size() <= 12:
-		var all := 0.0
-		year = 0.0
-		for r in x.regions:
-			year += float(r.price_change) * float(r.flats)
-			all += float(r.flats)
-		year /= maxf(all, 1e-9)
+	var year := home_year(x)
 	p.add(Poster.lead(I18n.num(x.price_income, 1), Kit.t("shell.home.lead"), 0, 0, "home.income"))
 	p.add(Poster.facts([
 		Poster.fact(p._home(x.price), Poster.capital(Kit.t("home.price")), "home.price"), Poster.fact(Kit.signed(year) + "%", Poster.capital(Kit.t("home.year")), "home.year"), Poster.fact(I18n.percent(x.owners, 0), Poster.capital(Kit.t("home.owners")), "home.owners"),
