@@ -71,8 +71,8 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
                 .from(cref(t.from), leader(w, t.from))
                 .because("call.why.belief", args! {"n" => (sure * 100.0).round()})
                 .because("call.why.strength", args! {"from" => cref(t.from), "n" => (known_strength(w, ctx.data, me, t.from) / strength(w.country(me)).max(1e-6) * 100.0).round()})
-                .reply(ni_core::calls::accept(true, "reply.yield", "nations.answer", "threat", t.id).worth(&[("security", v), ("prestige", -0.4)]))
-                .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
+                .reply(ni_core::calls::accept(true, "reply.yield", "nations.answer", "threat", t.id).worth(&[("security", v)]))
+                .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("security", -v)]))
                 .lapses("lapse.threat");
             if t.shown > 0.0 { c = c.because("call.why.shown", args! {"from" => cref(t.from)}); }
             if let Some(n) = next.filter(|n| n.odds >= 0.005) { c = c.because("call.why.next", args! {"from" => cref(t.from), "demand" => format!("#demand.{}", n.demand), "n" => (n.odds * 100.0).round()}); }
