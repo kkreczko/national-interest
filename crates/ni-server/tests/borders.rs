@@ -182,27 +182,59 @@ fn a_neighbour_answers_in_kind_and_later_stands_down() {
     assert!(e.world.borders.past.iter().any(|p| p.order.by == on && p.how == "stood_down"));
 }
 
-#[test]
-fn a_supplier_leans_on_a_dependent_neighbour() {
-    let mut e = game(1);
+struct Leaned { leverage: f64, pressed: bool }
+fn provoked(seed: u64, score: f64, temper: f64) -> Vec<Leaned> {
+    let mut e = game(seed);
     run(&mut e, 2);
+    let presses = |w: &World, s: CountryId, b: CountryId| w.borders.live().any(|o| o.by == s && o.on == Some(b) && o.matter == Lane::Pipes && o.why == "pressure");
     let w = &e.world;
-    let (seller, buyer, need) = w.trade.routes.iter().filter(|r| r.cargo == Cargo::PipeGas && r.load > 0.0 && !ni_nations::borders::union(w, r.from, r.to) && w.neighbours(r.from).contains(&r.to) && w.crossings(r.from, r.to).any(|(_, x)| x.mode == Mode::PipelineGas))
-        .map(|r| (r.from, r.to, ni_nations::borders::effects::gas_dependence(w, &e.data, r.to, r.from) - 4.0 * ni_nations::trade_share(w, r.from, r.to))).max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
-    println!("{} sells gas to {}, leverage {need:.2}", data().countries[seller.i()].iso3, data().countries[buyer.i()].iso3);
-    assert!(need > 0.1);
-    let cause = e.world.cause(Some(buyer), "cause.law", Default::default(), false);
-    ni_core::laws::enact(&mut e.world, &e.data.clone(), buyer, &[LawOp::Embargo { country: data().countries[seller.i()].iso3.clone(), good: None, on: true }], cause);
-    let mut found = None;
-    for m in 1..=6 {
-        let r = e.world.diplomacy.rel_mut(seller, buyer);
-        (r.score, r.base) = (-80.0, -80.0);
-        e.world.country_mut(seller).politics.capital = 80.0;
-        run(&mut e, 1);
-        if e.world.borders.live().any(|o| o.by == seller && o.on == Some(buyer) && o.matter == Lane::Pipes && o.why == "pressure") { found = Some(m); break; }
+    let mut list = vec![];
+    for s in w.country_ids() {
+        for b in w.neighbours(s) {
+            let need = ni_nations::borders::effects::lever(w, &e.data, b, s);
+            if need > 0.0 && !ni_nations::borders::union(w, s, b) && !ni_nations::power::at_war(w, s, b) && !presses(w, s, b) { list.push((s, b, Leaned { leverage: need - 4.0 * ni_nations::trade_share(w, s, b), pressed: false })); }
+        }
     }
-    println!("pressure after {found:?} months");
-    assert!(found.is_some());
+    for (s, b, _) in &list {
+        let iso = data().countries[s.i()].iso3.clone();
+        let ops: Vec<LawOp> = data().goods.iter().filter(|g| !["natural_gas", "crude_oil", "electricity"].contains(&g.id.as_str())).map(|g| LawOp::Embargo { country: iso.clone(), good: Some(g.id.clone()), on: true }).collect();
+        let cause = e.world.cause(Some(*b), "cause.law", Default::default(), false);
+        ni_core::laws::enact(&mut e.world, &data(), *b, &ops, cause);
+    }
+    for _ in 0..6 {
+        for (s, b, _) in &list {
+            let r = e.world.diplomacy.rel_mut(*s, *b);
+            (r.score, r.base) = (score, score);
+            let c = e.world.country_mut(*s);
+            c.politics.capital = 80.0;
+            let leader = c.politics.leader();
+            if let Some(p) = e.world.people.get_mut(leader.i()) { p.traits.aggression = temper; }
+        }
+        run(&mut e, 1);
+        for (s, b, x) in &mut list { x.pressed |= presses(&e.world, *s, *b); }
+    }
+    for (s, b, x) in list.iter().filter(|x| x.2.pressed) { println!("game {seed}, relations {score}, temper {temper}: {} on {}, leverage {:.3}", data().countries[s.i()].iso3, data().countries[b.i()].iso3, x.leverage); }
+    list.into_iter().map(|x| x.2).collect()
+}
+
+#[test]
+fn provoked_suppliers_lean_on_those_who_depend_on_them() {
+    let seeds = std::env::var("NI_SEEDS").map_or(vec![21, 22, 23], |x| x.split(',').map(|y| y.parse().unwrap()).collect());
+    let games = |score: f64, temper: f64| -> Vec<Leaned> { seeds.iter().flat_map(|s| provoked(*s, score, temper)).collect() };
+    let (bold, mild, friends) = (games(-80.0, 0.9), games(-80.0, 0.1), games(40.0, 0.9));
+    let count = |v: &[Leaned]| v.iter().filter(|x| x.pressed).count();
+    let mut order: Vec<f64> = bold.iter().chain(&mild).map(|x| x.leverage).collect();
+    order.sort_by(f64::total_cmp);
+    let middle = order[order.len() / 2];
+    let (strong, weak): (Vec<&Leaned>, Vec<&Leaned>) = bold.iter().chain(&mild).partition(|x| x.leverage > middle);
+    let share = |v: &[&Leaned]| v.iter().filter(|x| x.pressed).count() as f64 / v.len().max(1) as f64;
+    println!("leverage above {middle:.3}: {} pairs, {:.3} press; the others: {} pairs, {:.3} press", strong.len(), share(&strong), weak.len(), share(&weak));
+    println!("bold leaders: {} of {} press; mild ones: {} of {}; bold ones in good relations: {} of {}", count(&bold), bold.len(), count(&mild), mild.len(), count(&friends), friends.len());
+    let least = strong.len().min(weak.len());
+    assert!(least >= 8, "too few pairs to judge");
+    assert!(share(&strong) - share(&weak) >= 3.0 / least as f64);
+    assert!(count(&bold) >= count(&mild) + 3);
+    assert!(!friends.is_empty() && count(&friends) == 0);
 }
 
 #[test]
