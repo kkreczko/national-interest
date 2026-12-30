@@ -122,9 +122,17 @@ fn front(e: &Engine, out: &mut Case, t: &Theatre) {
     let name = |c: &CountryId| w.name(d, EntityRef::Country(*c), lang);
     let list = |s: usize| if s == 0 { &x.attackers } else { &x.defenders }.iter().map(name).collect::<Vec<_>>();
     let place = |r: RegionId| w.name(d, EntityRef::Region(r), lang);
-    out.report["war"] = json!({"our_side": list(t.side), "enemies": list(1 - t.side), "we_attacked": t.side == 0, "months": w.date.months_since(x.since), "advantage_of_our_side": (if t.side == 0 { x.score } else { -x.score }).round(), "exhaustion_of_our_side": round(x.exhaustion[t.side]), "exhaustion_of_the_enemy": round(x.exhaustion[1 - t.side]), "share_of_ammunition_needed": round(t.ammo), "full_attacks_held_back_for_fear_of_nuclear_war": t.tame});
+    out.report["war"] = json!({"our_side": list(t.side), "enemies": list(1 - t.side), "we_attacked": t.side == 0, "months": w.date.months_since(x.since), "advantage_of_our_side": (if t.side == 0 { x.score } else { -x.score }).round(), "exhaustion_of_our_side": round(x.exhaustion[t.side]), "exhaustion_of_the_enemy_as_our_services_judge": ni_nations::weariness(w, d, if t.side == 0 { x.attackers[0] } else { x.defenders[0] }, if t.side == 0 { x.defenders[0] } else { x.attackers[0] }), "share_of_ammunition_needed": round(t.ammo), "full_attacks_held_back_for_fear_of_nuclear_war": t.tame});
+    let hundreds = |n: f64| (n / 100.0).round() * 100.0;
+    out.report["war"]["our_losses_in_the_whole_war"] = json!(hundreds(x.losses[t.side]));
+    if !w.fresh() {
+        let last = w.date.plus(-1);
+        let fought: Vec<(&Battle, &Verdict)> = w.warfare.battles.iter().filter(|b| b.war as usize == t.war).filter_map(|b| Some((b, b.verdict.as_ref().filter(|v| v.date == last)?))).collect();
+        out.report["battles_last_month"] = json!(fought.iter().map(|(b, v)| json!({"region": place(b.region), "who_attacked": if usize::from(b.attacker) == t.side { "we" } else { "they" }, "who_won": if usize::from(v.winner) == t.side { "we" } else { "they" }, "our_losses": hundreds(b.losses[t.side]), "their_losses": hundreds(b.losses[1 - t.side])})).collect::<Vec<_>>());
+        out.report["our_losses_in_battles_last_month"] = json!(hundreds(fought.iter().map(|b| b.0.losses[t.side]).sum()));
+    }
     out.report["front"] = json!(t.posts.iter().take(MindRules::of(d).person.sectors).map(|p| json!({
-        "sector": p.sector, "our_region": place(p.ours), "enemy_region": place(p.theirs), "across_the_sea": p.sea, "our_men": p.men.round(), "supply": round(p.supply), "knowledge_of_the_enemy": round(p.recon), "our_losses_last_month": p.losses.round(),
+        "sector": p.sector, "our_region": place(p.ours), "enemy_region": place(p.theirs), "across_the_sea": p.sea, "our_men": p.men.round(), "supply": round(p.supply), "knowledge_of_the_enemy": round(p.recon),
         "chance_of_an_attack": round(p.odds), "what_decides_it": p.reasons.iter().filter(|r| r.1.abs() >= 0.05).take(4).map(|r| json!({"why": d.text(lang, r.0), "worth": round(r.1)})).collect::<Vec<_>>(),
         "stance_last_month": d.text(lang, &format!("minds.person.stance.{}", p.now.id())), "stance_in_the_staffs_plan": d.text(lang, &format!("minds.person.stance.{}", p.usual.id())),
     })).collect::<Vec<_>>());
