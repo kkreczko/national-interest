@@ -1,7 +1,7 @@
 import collections, csv, json, math, re, statistics, subprocess, sys, tarfile, zipfile
 
 from build_defence import BOOKS, COMMITS, GIT, NAMES, SCALE, year
-from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, at, geo, mended, output, pair, parts, per_dollar, series, wb_code
+from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, at, geo, mended, output, paid, pair, parts, per_dollar, series, wb_code
 from world_countries import FX
 
 HERE, WORLD, FILE = RAW / "accounts", ROOT / "data/world/countries.json", ROOT / "data/world/accounts.json"
@@ -471,6 +471,19 @@ def bounded(f, v):
     return round(min(hi, max(lo, v)), FIELDS[f])
 
 
+def street(start):
+    official, out = series("PA.NUS.FCRF"), {}
+    for iso, rate in paid(start).items():
+        iso = next((k for k, x in wb_code.items() if x == iso), iso)
+        if iso not in HOME or iso in absent(start) or HOME[iso]["currency"]["code"] in ("USD", "EUR"): continue
+        coin = KEPT["coins"].get(iso, {})
+        printed = pair(official.get(wb_code.get(iso, iso), {}), start, geo, 0)[0]
+        if not printed: continue
+        true, printed = rate * coin.get("own", 1), printed / (coin["printed"] if start <= coin.get("until", 0) else 1)
+        if true / printed > RULES["official"]: out[iso] = float(f"{true:.6g}")
+    return out
+
+
 def lines(kept):
     dump = lambda v: json.dumps(v, ensure_ascii=False)
     nest = lambda d, depth, pad: dump(d) if depth == 0 else "{\n" + ",\n".join(f"{pad} {dump(k)}: {nest(v, depth - 1, pad + ' ')}" for k, v in d.items()) + "\n" + pad + "}"
@@ -494,6 +507,9 @@ def ship(starts, kinds, rates):
                 state["ind"][f] = t[iso]
                 marks = [m for m in marks if m != f] + [f] * (kinds[s][f][iso] == "estimate")
             if s == "2027" and iso in rates: state["currency"]["per_usd"] = rates[iso]
+            if iso in KEPT["paid"].get(s, {}):
+                state["currency"] = dict(state.get("currency") or HOME[iso]["currency"], per_usd=KEPT["paid"][s][iso])
+                marks = [m for m in marks if m != "currency.per_usd"]
             if whole: base[iso] = (sorted(marks), sorted(state["estimated"])); state["estimated"] = sorted(marks)
             elif sorted(marks) != base[iso][0] or "estimated" in state: place(state, sorted(marks), base[iso][0])
             out = json.dumps(row, ensure_ascii=False)
@@ -521,6 +537,7 @@ def main():
         taxed(src, int(s), t, here)
     KEPT["starts"] = {s: {f: {i: bounded(f, t[f][i].value) for i in ISOS if i in t[f]} for f in FIELDS} for s, t in rows.items()}
     KEPT["rates"] = rates
+    KEPT["paid"] = {str(y): street(y) for y in STARTS[:-1]}
     for d in KEPT["sources"].values():
         for p in [p for p in d if p.startswith(("starts.", "rates"))]: del d[p]
     KEPT["sources"]["estimate"]["rates"] = "local money over dollars, both carried to the end of 2026, World Bank, NY.GDP.MKTP.CN and NY.GDP.MKTP.CD; for currencies the European Central Bank prints no rate of and no peg settles, unless it is far from the rate written by hand"

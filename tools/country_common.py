@@ -83,6 +83,11 @@ def output(name):
     return d
 
 
+def paid(y):
+    dollars, own = output("NY.GDP.MKTP.CD"), output("NY.GDP.MKTP.CN")
+    return {i: geo(*(own[i][q] / dollars[i][q] for q in (y - 1, y))) for i in own if all(q in own[i] and q in dollars.get(i, {}) for q in (y - 1, y))}
+
+
 def euro_rates(day):
     text = (RAW / "ecb/eurofxref-hist.xml").read_text()
     part = re.search(rf"""time=["']{day}["']>(.*?)</Cube>""", text, re.S)
