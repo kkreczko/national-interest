@@ -71,12 +71,14 @@ pub fn aggression(w: &World, c: CountryId) -> f64 {
     0.5 * lead + 0.5 * regime
 }
 pub fn usd(c: &Country, local: f64) -> f64 { local / c.econ.m.fx.max(1e-9) }
-pub fn trade_share(w: &World, c: CountryId, with: CountryId) -> f64 {
-    let f = &w.trade.flow;
-    let (Some(row), i, j) = (f.get(c.i()), c.i(), with.i()) else { return 0.0 };
-    let total: f64 = row.iter().map(|x| *x as f64).sum::<f64>() + f.iter().map(|r| r.get(i).copied().unwrap_or(0.0) as f64).sum::<f64>();
-    let ours = row.get(j).copied().unwrap_or(0.0) as f64 + f.get(j).and_then(|r| r.get(i)).copied().unwrap_or(0.0) as f64;
-    if total > 0.0 { ours / total } else { 0.0 }
+pub fn trade_share(w: &World, c: CountryId, with: CountryId) -> f64 { trade_shares(w, c)(with) }
+pub fn trade_shares(w: &World, c: CountryId) -> impl Fn(CountryId) -> f64 + '_ {
+    let (f, i) = (&w.trade.flow, c.i());
+    let total = f.get(i).map_or(0.0, |row| row.iter().map(|x| *x as f64).sum::<f64>() + f.iter().map(|r| r.get(i).copied().unwrap_or(0.0) as f64).sum::<f64>());
+    move |with| {
+        if total <= 0.0 { return 0.0; }
+        (f[i].get(with.i()).copied().unwrap_or(0.0) as f64 + f.get(with.i()).and_then(|r| r.get(i)).copied().unwrap_or(0.0) as f64) / total
+    }
 }
 pub fn embargoed(w: &World, by: CountryId, on: CountryId) -> usize {
     let k = &w.country(on).iso3;
