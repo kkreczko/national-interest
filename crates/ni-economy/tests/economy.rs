@@ -337,7 +337,7 @@ fn dear_oil_climbs_the_chain() {
     let g = |k| gap(&quiet, &shock, k);
     assert!(mean(&g(0)[6..]) > 0.15 && mean(&g(1)[12..]) > 0.04 && mean(&g(2)[12..]) > 0.003 && mean(&g(3)[12..]) > 0.002);
     assert!(mean(&g(0)[12..]) > mean(&g(1)[12..]) && mean(&g(1)[12..]) > mean(&g(2)[12..]));
-    assert!(half(&g(0)) <= half(&g(1)) && half(&g(1)) <= half(&g(3)) + 3);
+    assert!(half(&g(0)) <= half(&g(1)) && half(&g(1)) <= half(&g(3)));
     assert!(mean(&g(4)[12..21]) > 0.0 && mean(&g(5)[18..]) < 0.0);
 }
 
