@@ -47,6 +47,9 @@ fn single_insider_leak_has_a_certain_source() {
     assert_eq!(mine["source"]["kind"], "certain");
     assert!(mine["source"]["text"].as_str().unwrap().contains(&e.world.person(p).called(&e.world.settings.lang)));
     assert!(mine["leaker"].is_null(), "the player does not see engine data, only the conclusion");
+    assert!(mine["printed"]["outlet"].is_string() && mine["printed"]["journalist"].is_string() && mine["version_out"] == 0, "{}", mine["printed"]);
+    let mut other = mine["insiders"][0]["press"].as_array().unwrap().iter().map(|t| t["journalist"].as_str().unwrap().to_string());
+    assert!(other.all(|j| e.world.ties.of(E::Person(p)).any(|t| attitude::tie_known(t, me(c)) && json!(t.to) == json!(j))), "only ties that the services know are drawn");
     assert!(e.world.events.iter().any(|x| x.key == "people.leak_source_certain" && x.visible_to(c) && !x.visible_to(id("DEU"))));
     let leaked = e.world.events.iter().find(|x| x.key == "people.plan_leaked").unwrap();
     assert!(leaked.visibility == Visibility::Public && leaked.args["text"] == "The mines will be gone by spring.");

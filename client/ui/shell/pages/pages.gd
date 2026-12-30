@@ -92,6 +92,7 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"intel/agencies": await IntelPage.services(p)
 		"intel/information": await IntelPage.information(p)
 		"intel/operations": await IntelPage.operations(p)
+		"intel/web": await LeaksPage.web(p)
 		"intel/new_operation": IntelPage.start(p)
 		"intel/findings": await IntelPage.findings(p)
 		"military/forces": await ForcePage.forces(p)

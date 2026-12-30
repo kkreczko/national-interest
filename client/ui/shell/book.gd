@@ -21,7 +21,7 @@ const DOMAINS := [
 	]},
 	{"id": "world", "sign": "globe", "areas": [
 		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "treaties", "blocs", "borders", "crossings", "orgs"]},
-		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "new_operation", "findings"]},
+		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "web", "new_operation", "findings"]},
 	]},
 	{"id": "force", "sign": "shield", "areas": [
 		{"id": "forces", "of": "military", "tabs": ["forces", "military_units", "military_air", "military_navy", "military_nuclear"]},
