@@ -490,6 +490,28 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
     }).collect()
 }
 
+pub fn reachable(st: &Stat, w: &mut World) {
+    let wr = &*w;
+    let kept: Vec<Vec<Option<Vec<f64>>>> = (0..wr.countries.len()).into_par_iter().map(|c| (0..st.ng).map(|g| {
+        let to = CountryId(c as u16);
+        let part: Vec<f64> = wr.trade.shares[c][g].iter().map(|(from, q)| if way(st, wr, *from, to, g).open > 0.0 { f64::from(*q) } else { 0.0 }).collect();
+        let (all, whole) = (part.iter().sum::<f64>(), wr.trade.shares[c][g].iter().map(|v| f64::from(v.1)).sum::<f64>());
+        (all > 1e-6 && all < whole - 1e-6).then(|| part.into_iter().map(|q| q * whole / all).collect())
+    }).collect()).collect();
+    for (c, goods) in kept.into_iter().enumerate() {
+        for (g, part) in goods.into_iter().enumerate() {
+            let Some(part) = part else { continue };
+            let sum: f64 = w.trade.plan[c][g].iter().map(|q| f64::from(*q)).sum();
+            let whole: f64 = part.iter().sum();
+            for (n, q) in part.iter().enumerate() {
+                w.trade.shares[c][g][n].1 = *q as f32;
+                w.trade.pref[c][g][n].1 = *q as f32;
+                w.trade.plan[c][g][n] = (sum * q / whole.max(1e-12)) as f32;
+            }
+        }
+    }
+}
+
 pub fn variety(st: &Stat, w: &mut World) {
     for c in &mut w.countries {
         let x = &mut c.econ.x;
