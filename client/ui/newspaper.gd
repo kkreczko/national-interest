@@ -124,10 +124,11 @@ func _lead(list: Array) -> Control:
 	if a.get("photo") != null:
 		var shot := Kit.col(4)
 		shot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var face := Portrait.of(a.photo, 230)
-		var ink := ShaderMaterial.new()
-		ink.shader = load("res://ui/newsprint.gdshader")
-		face.material = ink
+		var face := Portrait.of(a.photo, 230, Office.skin if Posts.leads(a.photo) else "", true)
+		if face.material == null:
+			var ink := ShaderMaterial.new()
+			ink.shader = load("res://ui/newsprint.gdshader")
+			face.material = ink
 		shot.add_child(face)
 		var caption := _ink(str(a.photo.name), 13, Look.serif_italic)
 		caption.custom_minimum_size.x = 230

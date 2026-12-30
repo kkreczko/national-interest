@@ -58,7 +58,7 @@ func _load() -> void:
 		_side.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var p: Dictionary = r.result.person
-	_side.add_child(Posts.face(p, 250))
+	_side.add_child(Posts.face(p, 250, Office.skin if p.get("country") != null and int(p.country) == Game.me() else ""))
 	_side.add_child(Kit.para(p.name, 24, Look.TEXT, Look.serif_bold))
 	_side.add_child(Kit.para(p.position, 15, Look.TEXT_DIM))
 	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.opinion"), 15)), Kit.signed_bar(p.opinion, 100), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
