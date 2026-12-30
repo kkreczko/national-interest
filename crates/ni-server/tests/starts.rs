@@ -4,7 +4,8 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 fn load(year: i32) -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), year).unwrap()) }
 fn members(d: &GameData, bloc: &str) -> usize { d.countries.iter().filter(|c| c.blocs.iter().any(|b| b == bloc)).count() }
-fn within(what: &str, got: f64, want: f64, by: f64) { assert!((got / want - 1.0).abs() <= by, "{what}: {got:.3} instead of {want:.3}"); }
+fn off(what: &str, got: f64, want: f64, by: f64) -> Option<String> { (!((got / want - 1.0).abs() <= by)).then(|| format!("{what}: {got:.3} instead of {want:.3}")) }
+fn within(what: &str, got: f64, want: f64, by: f64) { if let Some(m) = off(what, got, want, by) { panic!("{m}"); } }
 
 const FACTS: [(i32, &str, f64, f64, f64, f64); 32] = [
     (2000, "USA", 10_000.0, 282.0, 0.56, 0.042), (2000, "CHN", 1_250.0, 1_262.0, 0.23, 0.035), (2000, "DEU", 2_050.0, 82.2, 0.60, 0.083), (2000, "POL", 172.0, 38.4, 0.39, 0.145),
@@ -23,6 +24,7 @@ fn every_year_starts_from_its_own_figures() {
     assert_eq!(GameData::starts(&root), vec![2000, 2008, 2014, 2022, START_YEAR]);
     assert!(GameData::load_start(&root, 1871).is_err());
     let mut worlds: BTreeMap<i32, Engine> = BTreeMap::new();
+    let mut misses: Vec<String> = vec![];
     for (y, iso, gdp, people, debt, jobless) in FACTS {
         let e = worlds.entry(y).or_insert_with(|| ni_server::new_engine(load(y), 3, "pl"));
         let (d, w) = (&e.data, &e.world);
@@ -30,12 +32,15 @@ fn every_year_starts_from_its_own_figures() {
         let c = w.country(d.find_country(iso).unwrap());
         let tag = |k: &str| format!("{iso} {y} {k}");
         let known = d.countries[d.find_country(iso).unwrap().i()].ind("gdp_musd") / 1e3;
-        within(&tag("GDP in the data"), known, gdp, 0.1);
-        within(&tag("GDP in the game"), c.econ.m.gdp / c.econ.m.fx / 1e3, known, 0.15);
-        within(&tag("population"), c.population() / 1e3, people, 0.03);
-        within(&tag("debt"), c.econ.m.debt / c.econ.m.gdp, debt, 0.15);
-        assert!((c.econ.m.unemployment - jobless).abs() < 0.015, "{}: {:.3} instead of {jobless}", tag("unemployment"), c.econ.m.unemployment);
+        misses.extend([
+            off(&tag("GDP in the data"), known, gdp, 0.1),
+            off(&tag("GDP in the game"), c.econ.m.gdp / c.econ.m.fx / 1e3, known, 0.15),
+            off(&tag("population"), c.population() / 1e3, people, 0.03),
+            off(&tag("debt"), c.econ.m.debt / c.econ.m.gdp, debt, 0.15),
+            (!((c.econ.m.unemployment - jobless).abs() < 0.015)).then(|| format!("{}: {:.3} instead of {jobless}", tag("unemployment"), c.econ.m.unemployment)),
+        ].into_iter().flatten());
     }
+    assert!(misses.is_empty(), "{} figures out of bounds:\n{}", misses.len(), misses.join("\n"));
 }
 
 #[test]
