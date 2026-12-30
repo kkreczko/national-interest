@@ -74,3 +74,22 @@ fn histories_give_one_row_for_each_state_and_keep_the_secrets_of_others() {
     assert!(ask("world.histories", json!({"metrics": ["coup_risk"]})).unwrap()["series"]["coup_risk"][0][0].is_number());
     assert!(ask("world.history", json!({"country": "DEU", "metrics": ["approval"]})).unwrap()["series"]["approval"][0].is_number());
 }
+
+#[test]
+fn approval_and_stability_of_other_states_are_what_the_services_make_of_them() {
+    let (data, s) = game("rows");
+    let rows = |s: &Arc<Shared>| handle(s, 0, "world.countries", &json!({})).unwrap();
+    let row = |v: &Value, k: &str| v.as_array().unwrap().iter().find(|x| x["iso3"] == k).unwrap().clone();
+    let exact = |s: &Arc<Shared>, k: &str| s.with(|g| { let p = &g.engine.world.country(data.find_country(k).unwrap()).politics; Ok([p.approval, p.stability]) }).unwrap();
+    let told = |x: &Value| [x["approval"].as_f64().unwrap(), x["stability"].as_f64().unwrap()];
+    let all = rows(&s);
+    let (ours, theirs) = (row(&all, "POL"), row(&all, "DEU"));
+    assert_eq!((&ours["estimated"], &theirs["estimated"]), (&json!(false), &json!(true)));
+    assert_eq!(told(&ours), exact(&s, "POL"));
+    assert_ne!(told(&theirs), exact(&s, "DEU"));
+    let one = handle(&s, 0, "world.country", &json!({"country": "DEU"})).unwrap();
+    assert_eq!(told(&theirs), told(&one["politics"]));
+    s.new_game(&json!({"mode": "observer", "lang": "en", "seed": 7, "name": "rows"})).unwrap();
+    let seen = row(&rows(&s), "DEU");
+    assert_eq!((&seen["estimated"], told(&seen)), (&json!(false), exact(&s, "DEU")));
+}

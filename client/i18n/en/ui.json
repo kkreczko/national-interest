@@ -305,6 +305,8 @@
  "ui.reserves": "reserves",
  "ui.warheads": "nuclear warheads",
  "ui.estimated": "Intelligence estimate.",
+ "ui.unknown": "unknown",
+ "ui.countries.estimated": "Approval and stability of other states are what our services make of them, not measured figures.",
  "military.training": "training",
  "military.morale": "morale",
  "military.readiness": "readiness",
