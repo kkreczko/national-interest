@@ -129,7 +129,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let text = laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, &idea.ops).join(" ");
     let stance = agenda::reaction(w, ctx.data, c, &idea.ops, pr.party);
     let who = holder(w, c).map_or_else(|| pr.party.map_or(EntityRef::Country(c), |i| EntityRef::Party(c, i)), EntityRef::Person);
-    parliament::introduce(w, c, title.clone(), text, idea.ops, vec![], who, stance, false);
+    parliament::introduce(w, ctx.data, c, title.clone(), text, idea.ops, vec![], who, stance, false);
     w.emit(Event::new("politics.president_bill", set.loud_bill).country(c).entity(who).args(args! {"country" => EntityRef::Country(c), "who" => who, "title" => title}));
 }
 

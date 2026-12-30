@@ -24,6 +24,7 @@ mod powers;
 mod query;
 mod reform;
 pub mod rollout;
+pub mod rules;
 mod setup;
 mod speech;
 mod standing;
