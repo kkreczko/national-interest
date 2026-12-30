@@ -158,7 +158,7 @@ def minerals(y, prod, val):
     return {i: {g: float(f"{v:.5g}") for g, v in sorted(d.items())} for i, d in out.items()}
 
 
-JOINT = {"058": (("BEL", "LUX"), range(2000, 2003))}
+JOINT = {"058": (("BEL", "LUX"), range(2000, 2003)), "891": (("SRB", "MNE"), range(2006, 2009)), "736": (("SDN", "SSD"), range(2012, 2015))}
 
 
 def harvest():
@@ -173,19 +173,21 @@ def harvest():
             it, when = int(r["Item Code"]), int(r["Year"])
             if it not in sel or r["Element"] != elem or r["Unit"] not in ("t", "m3", "m³"): continue
             area = r["Area Code (M49)"].strip("'").zfill(3)
-            iso = {"891": "SRB", "736": "SDN"}.get(area) or m49.get(area)
+            iso = m49.get(area)
             if area in JOINT: joint[area, it][when] = float(r["Value"] or 0)
             if iso not in C or int(r["Area Code"]) >= 5000 or r["Area Code"] == "351": continue
             own[iso, it][when] = float(r["Value"] or 0)
             for y, s in span.items():
                 if when in s: acc[y, iso, r["Area Code"], it].append(float(r["Value"] or 0))
+        seen = {area: {x for (i, _), d in own.items() if i in heirs for x in d} for area, (heirs, _) in JOINT.items()}
         for (area, it), d in joint.items():
             heirs, apart = JOINT[area]
-            left = {i: sum(own[i, it].get(x, 0) for x in apart) for i in heirs}
             for y, s in span.items():
-                v = [d[x] for x in s if x in d]
-                for i in heirs:
-                    if v and sum(left.values()): acc[y, i, area, it].append(sum(v) / len(v) * left[i] / sum(left.values()))
+                v, left = [d[x] for x in s if x in d], {i: sum(own[i, it].get(x, 0) for x in apart) for i in heirs if i in here(y)}
+                if not v or set(s) & seen[area]: continue
+                if len(left) == 1: left = dict.fromkeys(left, 1)
+                for i in left:
+                    if sum(left.values()): acc[y, i, area, it].append(sum(v) / len(v) * left[i] / sum(left.values()))
         for (y, iso, _, it), v in acc.items():
             g, w = sel[it]
             crops[y][g][iso] += w * sum(v) / len(v)
@@ -199,8 +201,6 @@ def harvest():
         shares = {i: {} for i in ISOS}
         for g, d in crops[y].items():
             d = dict(d)
-            for i in ("SRB", "MNE", "KOS", "SSD", "SDN"):
-                if not d.get(i) and C[i]["crops"].get(g): d[i] = C[i]["crops"][g] * sum(d.values())
             total = sum(d.values())
             for i, v in d.items():
                 if v / total > 2e-6: shares[i][g] = float(f"{v / total:.5g}")
