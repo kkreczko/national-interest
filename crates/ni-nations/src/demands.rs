@@ -92,8 +92,9 @@ pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId
     let (k, c) = (rules(d), w.country(me));
     let win = odds_of_force(w, d, f, me, x);
     let effort = k.effort.iter().map(|e| wish(c, e.0) * e.1).sum::<f64>();
-    let friends: f64 = w.country_ids().filter(|y| *y != me && *y != x).map(|y| trade_share(w, me, y) * (w.diplomacy.score(y, x) / 100.0).max(0.0)).sum();
-    win * gain - crate::brain::effort(c, (crate::war::bill(w, me, x) - paid).max(0.0)) - (1.0 - win) * effort - wish(c, "growth") * k.trade * (trade_share(w, me, x) + k.scorn * friends) + wish(c, "security") * risk(w, d, f, me, x)
+    let share = trade_shares(w, me);
+    let friends: f64 = w.country_ids().filter(|y| *y != me && *y != x).map(|y| share(y) * (w.diplomacy.score(y, x) / 100.0).max(0.0)).sum();
+    win * gain - crate::brain::effort(c, (crate::war::bill(w, me, x) - paid).max(0.0)) - (1.0 - win) * effort - wish(c, "growth") * k.trade * (share(x) + k.scorn * friends) + wish(c, "security") * risk(w, d, f, me, x)
 }
 fn shame(w: &World, me: CountryId, means: &str) -> f64 { let c = w.country(me); -disgrace(means, means == "nuclear") * (wish(c, "power") + wish(c, "prestige")) }
 pub fn act_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 {
