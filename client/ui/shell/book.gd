@@ -144,7 +144,10 @@ static func _headline(key: String, d: Variant) -> Array:
 		"powers/upper": return [I18n.percent(d.house.coalition, 0), float(d.house.coalition), 1, "", 0.005] if d.house != null else []
 		"powers/court": return [I18n.percent(d.court.authority, 0), float(d.court.authority), 1, "", 0.005] if d.court != null else []
 		"people/list": return [I18n.num(float(d.total)), float(d.total), 0, ""]
-		"people/conversations", "people/media", "foreign/offers", "foreign/treaties", "intel/operations", "intel/findings", "military/military_battles", "military/military_occupation": return [str(d.size()), float(d.size()), 0, ""]
+		"people/conversations", "people/media", "foreign/offers", "foreign/treaties", "intel/findings", "military/military_battles", "military/military_occupation": return [str(d.size()), float(d.size()), 0, ""]
+		"intel/operations":
+			var live: int = d.filter(func(o: Dictionary) -> bool: return IntelPage.live(o)).size()
+			return [str(live), float(live), 0, ""]
 		"budget/revenue": return [I18n.percent(d.revenue_total / d.gdp, 0), float(d.revenue_total / d.gdp), 0, "", 0.005]
 		"budget/spending": return [I18n.percent(d.spending_total / d.gdp, 0), float(d.spending_total / d.gdp), 0, "", 0.005]
 		"budget/bank": return [I18n.percent(d.bank.policy_rate), float(d.bank.policy_rate), 0, "policy_rate"]

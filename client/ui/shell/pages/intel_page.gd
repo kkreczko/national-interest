@@ -71,10 +71,12 @@ static func operations(p: PanelBase) -> void:
 	for o in list:
 		p.add(_operation(o))
 
+static func live(o: Dictionary) -> bool:
+	return str(o.status).to_lower() in ["running", "preparing"]
+
 static func _operation(o: Dictionary) -> Control:
 	var c := Kit.col(8)
 	var status := str(o.status).to_lower()
-	var live: bool = status in ["running", "preparing"]
 	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.para(Poster.capital(str(o.text)) + (": " + str(o.title) if o.title != null else ""), 18, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.text(Poster.capital(Kit.t("opstatus." + status)), 15, Look.GREEN if status == "succeeded" else Look.RED if status == "failed" else Look.TEXT_DIM))], 12))
 	if o.target != null:
 		var id := "op.%d" % int(o.op)
@@ -83,10 +85,13 @@ static func _operation(o: Dictionary) -> Control:
 		c.add_child(Cards.skip(Kit.para("„" + str(o.words) + "”", 15, Look.TEXT_DIM)))
 	if o.note != null:
 		c.add_child(Poster.note(str(o.note)))
-	c.add_child(Cards.skip(Kit.text(Kit.t("ui.insiders") if not o.insiders.is_empty() else Kit.t("ui.insiders") + ": " + Kit.t("ui.insiders.none"), 14, Look.TEXT_DIM)))
+	c.add_child(Cards.skip(Kit.text(Kit.t("ui.insiders") + ", " + Kit.t("shell.intel.insiders.bar") if not o.insiders.is_empty() else Kit.t("ui.insiders") + ": " + Kit.t("ui.insiders.none"), 14, Look.TEXT_DIM)))
 	for i in o.insiders:
 		var extra := Kit.col(0)
 		extra.size_flags_horizontal = Control.SIZE_SHRINK_END
+		extra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		extra.alignment = BoxContainer.ALIGNMENT_CENTER
+		extra.custom_minimum_size.x = 130
 		if i.has("suspicion"):
 			extra.add_child(_told(Kit.number(Kit.t("ui.suspicion") + " " + I18n.percent(i.suspicion, 0), Look.RED if i.suspicion > 0.4 else Look.TEXT, 14), "doubt.%d.%s" % [int(o.op), str(i.id).replace(":", ".")], Poster.capital(Kit.t("ui.suspicion")), Kit.t("shell.intel.doubt.about"), float(i.suspicion)))
 		elif i.risky:
@@ -100,7 +105,7 @@ static func _operation(o: Dictionary) -> Control:
 			var b := Kit.entity(q, "…")
 			Panels.name_later(b, q)
 			c.add_child(b)
-	if live and Game.can_act():
+	if live(o) and Game.can_act():
 		c.add_child(Poster.actions([Panels.act("people.inform", {"op": int(o.op)}), Panels.act("people.abort", {"op": int(o.op)})]))
 	c.add_child(Kit.line())
 	return c
