@@ -125,7 +125,7 @@ static func ties(p: PanelBase) -> void:
 	var own: Array = n.edges.filter(func(e: Dictionary) -> bool: return root in [str(e.from), str(e.to)])
 	own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(float(a.strength)) > absf(float(b.strength)))
 	p.add(Cards.skip(Poster.lead(str(own.size()), I18n.count("shell.ties.lead", own.size(), {"name": str(by[root].name)}))))
-	p.add(Poster.note(Kit.t("shell.ties.reading")))
+	p.add(Poster.note(Kit.t("shell.ties.bar")))
 	for hostile: bool in [false, true]:
 		var list: Array = own.filter(func(e: Dictionary) -> bool: return (float(e.strength) < 0.0) == hostile)
 		if list.is_empty():

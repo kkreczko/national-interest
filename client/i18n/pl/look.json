@@ -392,7 +392,7 @@
   "shell.ties.lead.one": "znane powiązanie tej osoby: {name}",
   "shell.ties.lead.few": "znane powiązania tej osoby: {name}",
   "shell.ties.lead.many": "znanych powiązań tej osoby: {name}",
-  "shell.ties.reading": "Pasek to siła powiązania. Pod nazwiskiem są powiązania tej osoby z innymi.",
+  "shell.ties.bar": "Pasek to siła powiązania. Pod nazwiskiem są powiązania tej osoby z innymi.",
   "shell.ties.close": "Razem",
   "shell.ties.against": "Przeciw sobie",
   "shell.ties.secret": "ukrywane",
