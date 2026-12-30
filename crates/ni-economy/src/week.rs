@@ -547,7 +547,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.final_use[2] += b;
         x.pool[g] += a + b;
         let ex: f64 = x.extra_use.iter().filter(|e| e.0 as usize == g).map(|e| e.1).sum();
-        if ex > 0.0 { let v = ledger.pay(regions[0].econ.small_acc.unwrap_or(crime), merchant, ex * k, Flow::Intermediate); x.pool[g] += v; }
+        if ex > 0.0 { for (r, part) in portions(regions, |r| r.pop.total()).into_iter().enumerate() { x.pool[g] += ledger.pay(regions[r].econ.small_acc.unwrap_or(crime), merchant, ex * k * part, Flow::Intermediate); } }
         if g == id.freight { x.freight_fill = k / haul_price; x.pool[g] += freight_abroad * k; }
     }
     let mut unmet = vec![0.0; ng];

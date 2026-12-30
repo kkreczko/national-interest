@@ -341,8 +341,8 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
         "redenominate" => {
             let zeros = cmd.num("zeros")?.round().clamp(1.0, 9.0) as i32;
             let c = w.country_mut(me);
-            let (gov, small) = (c.econ.gov, c.regions.first().and_then(|r| r.econ.small_acc));
-            if let Some(a) = small { c.econ.ledger.pay(gov, a, plan.cost.money, Flow::Fee); }
+            let gov = c.econ.gov;
+            for (r, k) in c.regions.iter().zip(portions(&c.regions, |r| r.pop.total())) { if let Some(a) = r.econ.small_acc { c.econ.ledger.pay(gov, a, plan.cost.money * k, Flow::Fee); } }
             let calm = c.econ.m.inflation < 0.3;
             c.econ.x.cur.credibility = (c.econ.x.cur.credibility + if calm { 0.04 } else { -0.03 }).clamp(0.03, 0.97);
             let a = args! {"country" => home, "zeros" => zeros};

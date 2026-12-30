@@ -93,8 +93,12 @@ pub fn country(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let scale = x.shadow.revenue.max(cash * 0.05);
     bureaus.offered = (0.05 * scale).min(cash);
     let bribes = (0.05 * scale * (1.3 - honest)).min(cash);
-    let paid = ledger.pay(crime, regions[0].groups[5].acc, bribes, Flow::Bribe);
-    regions[0].econ.other_income[5] += paid;
+    let mut paid = 0.0;
+    for (r, k) in portions(regions, |r| r.groups[5].size).into_iter().enumerate() {
+        let v = ledger.pay(crime, regions[r].groups[5].acc, bribes * k, Flow::Bribe);
+        regions[r].econ.other_income[5] += v;
+        paid += v;
+    }
     x.shadow.bribes = paid;
     let seized = ledger.pay(crime, gov, cash * (0.01 + 0.05 * focus * push).min(0.1), Flow::Seizure);
     x.shadow.seized += seized;
@@ -234,8 +238,9 @@ fn crypto(st: &Stat, w: &mut World, ctx: &Ctx) {
     for (i, c) in w.countries.iter_mut().enumerate() {
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         let v = reward * pull[i] / sum * fx;
-        let Some(small) = c.regions.first().and_then(|r| r.econ.small_acc) else { continue };
-        c.econ.ledger.pay(dealer, small, v, Flow::CryptoTrade);
+        let miners: Vec<(Acc, f64)> = c.regions.iter().zip(portions(&c.regions, |r| r.pop.total())).filter_map(|(r, k)| r.econ.small_acc.map(|a| (a, k))).collect();
+        if miners.is_empty() { continue; }
+        for (a, k) in miners { c.econ.ledger.pay(dealer, a, v * k, Flow::CryptoTrade); }
         let buy = reward * appetite[i] / all * fx;
         let n: f64 = c.regions.iter().map(|r| r.groups[4].size + r.groups[7].size).sum::<f64>().max(1e-9);
         for r in &c.regions { for k in [4, 7] { c.econ.ledger.pay(r.groups[k].acc, dealer, buy * r.groups[k].size / n, Flow::CryptoTrade); } }
