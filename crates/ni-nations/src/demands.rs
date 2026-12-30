@@ -18,7 +18,7 @@ pub struct News { pub nuclear: f64, pub war: f64, pub other: f64, pub obeyed: f6
 #[derive(Deserialize)]
 pub struct Rules {
     pub trade: f64, pub money: f64, pub money_most: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub land_creed: f64, pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2],
-    pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32, pub wish: f64, pub friend: f64, pub sought: f64, pub brink: f64, pub show_meant: f64, pub obeyed: [f64; 2], pub kept: f64, pub word_least: [f64; 2], pub sure: f64,
+    pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32, pub wish: f64, pub friend: f64, pub sought: f64, pub brink: f64, pub show_meant: f64, pub yielded_word: f64, pub kept: f64, pub word_least: [f64; 2], pub sure: f64,
     pub shame: Shame, pub capital: Capital, pub belief: Belief, pub price: Price, pub feeling: Feeling, pub news: News,
 }
 impl Shame { pub fn of(&self, means: &str) -> f64 { match means { "nuclear" => self.nuclear, "war" => self.war, _ => self.other } } }
@@ -131,9 +131,15 @@ fn wanted<'a>(w: &'a World, d: &GameData, me: CountryId, x: CountryId) -> impl I
 pub fn gain(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> f64 { stake(w, d, f, me, x, demand, p).iter().map(|s| wish(d, w.country(me), s.1) * s.2).sum() }
 pub fn resolve(w: &World, d: &GameData, f: &Field, t: &Threat) -> f64 { if t.nuclear { return rules(d).brink; } act_worth(w, d, f, t.from, t.to, &t.action, gain(w, d, f, t.from, t.to, &t.demand, &t.params), t.shown) - shame(w, d, t.from, &t.action) }
 pub fn meant(w: &World, d: &GameData, f: &Field, t: &Threat) -> bool { resolve(w, d, f, t) > 0.0 }
-pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face) -> [f64; 2] {
-    let known = intel(w, to, from);
-    [known * chance(act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means)), (1.0 - known) * face.word(d, w.country(from))]
+pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face, roof: f64) -> f64 {
+    let (known, rs) = (intel(w, to, from), ni_people::rules::rules(d));
+    let balance = act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means);
+    let read = ni_people::blurred(w, to, from, "threat.balance", [balance, 0.0, 1.0], known, rs).value;
+    let error = ni_people::doubt(known, 1.0, 0.0, rs);
+    let worthwhile = if error <= 1e-9 { f64::from(u8::from(read > 0.0)) } else { bell(read / error) };
+    let word = face.word(d, w.country(from)) * roof;
+    let (kept, dropped) = (word * worthwhile, (1.0 - word) * (1.0 - worthwhile));
+    if kept + dropped > 0.0 { kept / (kept + dropped) } else { worthwhile }
 }
 pub fn beaten(w: &World, d: &GameData, f: &Field, me: CountryId, foe: CountryId) -> f64 {
     let ours = f.power(me) + guardians(w, d, &f.near, foe, me).0;
@@ -290,7 +296,7 @@ impl Ahead {
 }
 pub fn next(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str) -> Option<Next> { ahead(w, d, f, from, to).after(w, d, demand) }
 impl Face {
-    fn after_yes(self, d: &GameData) -> Face { let k = rules(d); Face { mine: (self.mine + k.obeyed[0]).min(1.0), theirs: (self.theirs + k.obeyed[1]).max(k.word_least[1]), shown: None } }
+    fn after_yes(self, d: &GameData) -> Face { let k = rules(d); Face { mine: self.mine, theirs: (self.theirs + k.yielded_word).max(k.word_least[1]), shown: None } }
     fn after_bluff(self, d: &GameData) -> Face { let k = rules(d); Face { mine: (self.mine - k.shame.war).max(k.word_least[0]), shown: None, ..self } }
 }
 pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { giving(w, d, from, to, demand, p) + next(w, d, f, from, to, demand).map_or(0.0, |x| x.fear) }

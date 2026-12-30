@@ -69,7 +69,7 @@ pub struct Belief { pub able: f64, pub will: f64, pub roof: f64 }
 impl Belief { pub fn sure(&self, means: &str) -> f64 { self.will * self.roof * if means == "war" { 1.0 } else { self.able } } }
 pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &crate::demands::Face) -> Belief {
     let k = &crate::demands::rules(data).belief;
-    let told = || crate::demands::credence(w, data, field, from, to, means, gain, face);
+    let told = |roof: f64| crate::demands::credence(w, data, field, from, to, means, gain, face, roof);
     let resolve = w.diplomacy.resolve[from.i()];
     let hot = aggression(w, from);
     let hostile = (-w.diplomacy.score(from, to) / 100.0).clamp(0.0, 1.0);
@@ -80,12 +80,11 @@ pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: Co
             Belief { able: nuke_belief(w, data, to, from), will, roof: if umbrella(w, to) { k.roof_nuclear } else { 1.0 } }
         }
         "war" => {
-            let [known, word] = told();
-            let roof = if umbrella(w, to) { k.roof_war } else { 1.0 };
-            let will = known + word;
-            Belief { able: crate::demands::beaten(w, data, field, to, from), will, roof: (known + word * roof) / will.max(1e-9) }
+            let will = told(1.0);
+            let roof = if umbrella(w, to) { told(k.roof_war) / will.max(1e-9) } else { 1.0 };
+            Belief { able: crate::demands::beaten(w, data, field, to, from), will, roof }
         }
-        _ => Belief { able: 1.0, will: told().iter().sum(), roof: 1.0 },
+        _ => Belief { able: 1.0, will: told(1.0), roof: 1.0 },
     }
 }
 pub fn pride(w: &World, data: &GameData, c: CountryId) -> f64 { let k = crate::demands::rules(data).price.pride; k[0] + k[1] * foreign_view(w.country(c)).max(0.0) }
@@ -172,8 +171,7 @@ pub fn comply(w: &mut World, data: &GameData, i: usize) {
     grant(w, t.from, t.to, &t.demand, &t.params, cause);
     stand_down(w, &t);
     let d = &mut w.diplomacy;
-    d.resolve[t.from.i()] = (d.resolve[t.from.i()] + k.obeyed[0]).min(1.0);
-    d.resolve[t.to.i()] = (d.resolve[t.to.i()] + k.obeyed[1]).max(k.word_least[1]);
+    d.resolve[t.to.i()] = (d.resolve[t.to.i()] + k.yielded_word).max(k.word_least[1]);
     shift(w, t.from, t.to, k.feeling.obeyed[0], k.feeling.obeyed[1]);
     w.impact(cref(t.to), k.feeling.yielded, 0.0, cause);
     w.emit(Event::new("threat_obeyed", k.news.obeyed).country(t.from).country(t.to).cause(cause).args(args! {"from" => cref(t.from), "to" => cref(t.to), "demand" => format!("#demand.{}", t.demand)}));

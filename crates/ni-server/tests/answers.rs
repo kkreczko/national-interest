@@ -86,6 +86,7 @@ fn a_war_won_over_a_demand_brings_what_was_demanded() {
 #[test]
 fn a_war_out_of_a_threat_costs_as_much_as_a_war_declared() {
     let mut e = engine(8);
+    e.world.country_mut(id("USA")).controller = Controller::Player { player: 1 };
     months(&mut e, 1);
     let price = |e: &Engine, action: &str, p: Value| e.preview(&act("USA", action, p)).expect("a preview").cost.capital;
     let war = price(&e, "nations.war", json!({"country": "VEN", "goal": "punish"}));
@@ -308,6 +309,24 @@ fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
     for m in &mut e.world.conflict.movements { for b in m.backing.iter_mut().filter(|b| b.country == rwanda) { b.known.clear(); } }
     assert!(!demands::patron(&e.world, congo, rwanda) && stake(&e).is_empty(), "a hidden patron is not asked");
     assert_eq!(price, diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked));
+}
+
+#[test]
+fn an_empty_threat_is_believed_less_by_those_who_know_the_sender() {
+    let mut e = engine(1);
+    months(&mut e, 2);
+    let d = data();
+    let (morocco, algeria) = (id("MAR"), id("DZA"));
+    let see = |e: &mut Engine, known: f32, gain: f64| {
+        e.world.country_mut(morocco).services.intel[algeria.i()] = known;
+        let f = menace::Field::new(&e.world, &d);
+        demands::credence(&e.world, &d, &f, algeria, morocco, "war", gain, &demands::Face { shown: Some(0.0), ..demands::Face::now(&e.world, algeria, morocco) }, 1.0)
+    };
+    let word = e.world.diplomacy.resolve[algeria.i()];
+    let (empty, meant) = ([0.0, 0.5, 0.9].map(|k| see(&mut e, k, 0.0)), [0.0, 0.5, 0.9].map(|k| see(&mut e, k, 5.0)));
+    println!("Morocco, knowing nothing, half and nearly all about Algeria: believes a war for nothing {empty:.2?}, a war for a great prize {meant:.2?}; the word stands at {word:.2}");
+    assert!(empty[2] < empty[1] && empty[1] < word && empty[2] < 0.1);
+    assert!(meant[2] >= meant[1] && meant[1] > word && meant[2] > 0.9);
 }
 
 #[test]
