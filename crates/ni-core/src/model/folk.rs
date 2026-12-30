@@ -44,7 +44,7 @@ pub struct Folk {
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
-pub struct Door { pub ready: bool, pub used: f64, pub working: f64, pub short: f64, pub missing: f64, pub case: f64 }
+pub struct Door { pub ready: bool, pub used: f64, pub working: f64, pub short: f64, pub missing: f64, pub case: f64, #[serde(default)] pub worry: f64 }
 
 impl Folk {
     pub fn passed(&self, now: Date) -> f64 { if self.year != 0 && now.year() > self.year { 1.0 } else { (now.month() - 1) as f64 / 12.0 } }

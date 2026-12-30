@@ -95,7 +95,7 @@ fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
     let Some(l) = lead(p) else { return vec![] };
     let v = &p.parties[l as usize].views;
     let mut best: Vec<(f64, usize, f64)> = data.policies.iter().enumerate().filter(|(_, d)| d.domain != "system" && d.unit != "bool").map(|(i, d)| {
-        let gap = (ideal(p, d, i, v) - c.policies[i]) / laws::span(d);
+        let gap = (crate::manifesto::wanted(c, data, i, v, Some(l)) - c.policies[i]) / laws::span(d);
         (gap.abs() * laws::axis_norm(&d.axes), i, gap)
     }).filter(|x| x.0 > 0.04).collect();
     best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));

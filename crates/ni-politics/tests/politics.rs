@@ -505,6 +505,38 @@ fn a_party_of_owners_brings_the_case_for_workers_from_abroad_sooner_than_a_party
 }
 
 #[test]
+fn a_programme_on_immigration_answers_to_the_voters_and_the_employers_of_the_party() {
+    use ni_politics::manifesto::{stance, wanted};
+    let d = data();
+    let p = d.policy("immigration").i();
+    for k in ["DEU", "NLD", "SWE", "CAN"] {
+        let mut e = engine(9);
+        e.step_month(&[]);
+        let c = e.world.country_mut(id(k));
+        c.society.folk.door = Default::default();
+        let lead = ni_politics::lead(&c.politics).unwrap();
+        let mut views = c.politics.center;
+        views[3] += 0.5;
+        let set = |c: &mut Country, nation: f64| { let v = c.politics.center[3] + nation; for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { g.views = c.politics.center; g.views[3] = v; } };
+        set(c, 0.5);
+        let alike = stance(c, &d, p, &views, lead);
+        set(c, -0.2);
+        let apart = stance(c, &d, p, &views, lead);
+        c.society.folk.door.case = 0.4;
+        let short = stance(c, &d, p, &views, lead);
+        c.society.folk.door.case = 0.0;
+        c.society.folk.door.worry = 0.15;
+        let wave = stance(c, &d, p, &views, lead);
+        println!("{k}: own {:.3}; wanted with voters alike {:.3}, more open voters {:.3}, with a shortage {:.3}, with a wave {:.3}", alike.own, alike.level, apart.level, short.level, wave.level);
+        assert!((alike.level - alike.own).abs() < 1e-9 && apart.level > alike.level && short.level > apart.level && wave.level < apart.level);
+        let other = d.policy("spend_health");
+        assert_eq!(wanted(c, &d, other.i(), &views, Some(lead)), wanted(c, &d, other.i(), &views, None));
+        c.politics.regime = Regime::Autocracy;
+        assert_eq!(wanted(c, &d, p, &views, Some(lead)), alike.own);
+    }
+}
+
+#[test]
 fn a_shortage_of_workers_brings_opening_the_door_to_the_agenda_and_no_shortage_does_not() {
     let run = |case: f64| {
         let found = door_bills(9, "issue.hands", &["immigration"], move |c| { c.society.folk.door.case = case; worries(c, 0.0); });
