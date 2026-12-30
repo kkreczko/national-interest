@@ -149,7 +149,9 @@ impl Shared {
         }
         let (rules, s) = (MindRules::of(&e.data), &e.world.settings.minds);
         let now = e.world.date;
-        let mut seats: Vec<Key> = (0..=rules.ahead_months).flat_map(|m| { let date = now.plus(m); due_on(e, &[], date).into_iter().map(move |s| (s, date)) }).collect();
+        let turn = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1).max(1);
+        let left = lock(&self.plans.inner).run.unwrap_or(turn);
+        let mut seats: Vec<Key> = (0..=rules.ahead_months.min(left as i32 - 1)).flat_map(|m| { let date = now.plus(m); due_on(e, &[], date).into_iter().map(move |s| (s, date)) }).collect();
         let mut met = BTreeSet::new();
         seats.retain(|(s, _)| !s.kind.paced() || met.insert(s.clone()));
         if seats.is_empty() { return; }
@@ -158,7 +160,6 @@ impl Shared {
             let c = e.world.country(s.country);
             (!c.human(), range.rank(c), rules.importance.iter().position(|k| *k == s.kind), *date, std::cmp::Reverse((c.econ.m.gdp / c.econ.m.fx.max(1e-12) * 1e3) as u64), s.clone())
         });
-        let turn = g.meta.players.iter().filter(|p| p.online).map(|p| p.turn_months).min().unwrap_or(1);
         let mut speeds: BTreeMap<(MindKind, bool, String), Option<(String, usize, f64, f64)>> = BTreeMap::new();
         let lane: Vec<Option<(String, usize, f64, f64)>> = seats.iter().map(|(x, _)| {
             let (small, own) = (range.rank(e.world.country(x.country)) == Rank::Last, x.profile.clone().unwrap_or_default());

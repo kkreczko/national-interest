@@ -43,6 +43,7 @@ fn a_year_of_questions_tells_each_actor_what_it_would_know() {
         while s.busy() { assert!(t.elapsed() < Duration::from_secs(120), "the turn did not finish"); std::thread::sleep(Duration::from_millis(20)); }
     }
     let asked = stand.asked();
+    for x in &asked { assert!(!x.0.contains("carried out in"), "asked before its month: {}", x.0); }
     let of = |k: &str| asked.iter().filter(|x| x.0.starts_with(k)).collect::<Vec<_>>();
 
     let mut banks: BTreeMap<String, Vec<&(String, Value, Value)>> = BTreeMap::new();
@@ -151,4 +152,23 @@ fn a_state_whose_model_does_nothing_still_orders_arms_as_the_rules_do() {
     let (rules, model) = (run(false), run(true));
     println!("orders of arms and other moves in six months: rules {rules:?}, model {model:?}");
     for (i, k) in led.iter().enumerate() { assert!(rules[i].0 >= 3 && model[i].0.abs_diff(rules[i].0) <= 1 && model[i].1 < rules[i].1, "{k}: {:?} against {:?}", model[i], rules[i]); }
+}
+
+#[test]
+fn a_turn_of_three_months_asks_ahead_only_within_the_turn() {
+    let dir = std::env::temp_dir().join(format!("ni-minds-turn-{}", std::process::id()));
+    let stand = Stand::start(&dir);
+    let s = Shared::new(data(), dir.join("saves"), dir.join("config"));
+    std::thread::spawn({ let s = s.clone(); move || s.clock() });
+    let p = Provider { id: "x".into(), label: "x".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", stand.port), model: "m".into(), price_in: 0.0, price_out: 0.0, needs_key: false, price_cached: None, at_once: Some(8) };
+    s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
+    s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "turn", "turn_months": 3})).unwrap();
+    ni_server::views::handle(&s, 0, "minds.set", &json!({"settings": {"on": true, "kinds": ["state", "bank"], "reach": "named", "states": ["RUS", "USA", "CHN"], "wait": "all"}})).unwrap();
+    s.end_turn(0).unwrap();
+    let t = Instant::now();
+    while s.busy() { assert!(t.elapsed() < Duration::from_secs(120), "the turn did not finish"); std::thread::sleep(Duration::from_millis(20)); }
+    let first: Vec<(String, String)> = stand.asked().iter().filter(|x| x.1["date"].as_str().unwrap() < "2027-04").map(|x| (x.1["date"].as_str().unwrap().to_string(), x.0.split("carried out in ").nth(1).map_or(x.1["date"].as_str().unwrap().to_string(), |t| t.trim_end_matches('.').to_string()))).collect();
+    println!("{first:?}");
+    assert!(first.iter().any(|x| x.0 < x.1) && first.iter().all(|x| x.1.as_str() < "2027-04"));
+    std::fs::remove_dir_all(&dir).ok();
 }
