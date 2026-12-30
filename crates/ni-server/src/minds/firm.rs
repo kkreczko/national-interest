@@ -86,9 +86,9 @@ fn briefing(e: &Engine, seat: &Seat, id: FirmId) -> Value {
     let name = |x: EntityRef| w.name(d, x, lang);
     let (wish, means) = firms::plan(&Stat::new(d), d, c, f);
     let industry = &d.industries[f.industry.i()];
-    let half = |n: usize| f.profit_hist.iter().rev().skip(n).take(12).map(|v| *v as f64).sum::<f64>().round();
+    let half = |n: usize| (f.profit_hist.len() >= n + 12).then(|| f.profit_hist.iter().rev().skip(n).take(12).map(|v| *v as f64).sum::<f64>().round());
     let head = head(w, id).map(|p| { let x = w.person(p); json!({"name": name(EntityRef::Person(p)), "ambition": round(x.traits.ambition), "greed": round(x.traits.greed), "courage": round(x.traits.courage), "integrity": round(x.traits.integrity), "opinion_of_the_governments_course": round(ni_people::attitude::feeling(w, p, ni_people::rules::rules(&e.data)))}) });
-    let shares = c.market.of(id.idx()).map(|l| json!({"on_the_exchange_since": l.since.year(), "market_value": l.last.round(), "value_analysts_find_fair": (l.fair * belief::shift(market_rules(d), c).exp()).round(), "credit_rating_0_to_1": round(l.rating), "held_abroad": round(l.foreign()), "months_since_last_issue_or_purchase": w.date.months_since(l.moved)}));
+    let shares = c.market.of(id.idx()).map(|l| json!({"on_the_exchange_since": l.since.year(), "market_value": l.last.round(), "value_analysts_find_fair": (l.fair * belief::shift(market_rules(d), c).exp()).round(), "credit_rating_0_to_1": Some(l.rating).filter(|x| *x > 0.0).map(round), "held_abroad": round(l.foreign()), "months_since_last_issue_or_purchase": if l.moved.0 == 0 { json!("never") } else { json!(w.date.months_since(l.moved)) }}));
     let plants = c.econ.plants.iter().filter(|p| p.owner == Some(id)).fold((0.0, 0.0), |s, p| (s.0 + p.capacity, s.1 + p.capacity * p.utilization));
     let mut rivals: Vec<&Firm> = c.firms.iter().filter(|x| !x.bankrupt && x.id != id && x.industry == f.industry).collect();
     rivals.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
