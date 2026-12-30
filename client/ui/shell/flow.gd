@@ -186,3 +186,10 @@ class Stream extends Control:
 			draw_polyline(over, Look.SHEET, 1.5, true)
 			draw_polyline(under, Look.SHEET, 1.5, true)
 		draw_rect(Rect2(0.0 if side == 0 else size.x - NODE, float(x.y) - position.y - half, NODE, half * 2.0), ink)
+
+func table() -> Array:
+	var out: Array = [["", "", Export.value(self), Kit.t("shell.export.shown")]]
+	for s in 2:
+		for x: Dictionary in _list(s):
+			out.append([Kit.t("shell.export.from" if s == 0 else "shell.export.to"), str(x.name), float(x.value) * Export.per(self), str(x.get("words", ""))])
+	return out

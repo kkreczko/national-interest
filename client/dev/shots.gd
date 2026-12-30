@@ -253,6 +253,8 @@ func _run() -> void:
 		a.erase("notice")
 		var hold := int(a.get("wait", 0))
 		a.erase("wait")
+		var keep: bool = a.has("save")
+		a.erase("save")
 		var name: String = a.get("name", "")
 		a.erase("name")
 		if a.has("size"):
@@ -279,6 +281,11 @@ func _run() -> void:
 		if parts[0] != "-":
 			Game.open_panel.emit(parts[0], a)
 			await _settled()
+		if keep:
+			await get_tree().create_timer(1.5).timeout
+			for page: Page in get_tree().root.find_children("*", "Page", true, false):
+				for x: Dictionary in Export.charts(page.panel):
+					print("saved ", Export.numbers(x), " and ", await Export.picture(x))
 		if said != "":
 			await get_tree().create_timer(1.5).timeout
 			for t: Talk in get_tree().root.find_children("*", "Talk", true, false):

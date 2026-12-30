@@ -665,5 +665,20 @@
   "shell.home.finished": "Oddane w tym miesiącu",
   "shell.unit.homes": "Jeden znak to {n} mieszkań.",
   "shell.refuge.from": "Skąd do nas przyszli",
-  "shell.refuge.to": "Dokąd wyjechali nasi"
+  "shell.refuge.to": "Dokąd wyjechali nasi",
+  "shell.export": "Zapisz wykres",
+  "shell.export.numbers": "liczby (CSV)",
+  "shell.export.picture": "obraz (PNG)",
+  "shell.export.done": "Zapisano: {path}",
+  "shell.export.failed": "Nie udało się zapisać w {path}",
+  "shell.export.month": "miesiąc",
+  "shell.export.value": "wartość",
+  "shell.export.shown": "jak na wykresie",
+  "shell.export.state": "państwo",
+  "shell.export.from": "wpływ",
+  "shell.export.to": "wydatek",
+  "shell.export.age": "wiek",
+  "shell.export.men": "mężczyźni, tys.",
+  "shell.export.women": "kobiety, tys.",
+  "shell.export.monthly": "miesiąc po miesiącu"
 }

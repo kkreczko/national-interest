@@ -70,3 +70,6 @@ func _draw() -> void:
 		draw_line(to, Vector2(right + 12.0, b[i]), ink, 1.0, true)
 		Drawn.put(self, font, Vector2(0, a[i] + 5.0), str(x.name) + "  " + str(say.call(x.from)), HORIZONTAL_ALIGNMENT_RIGHT, left - 16.0, 14, ink)
 		Drawn.put(self, font, Vector2(right + 16.0, b[i] + 5.0), str(say.call(x.to)) + "  " + str(x.name), HORIZONTAL_ALIGNMENT_LEFT, left - 16.0, 14, ink)
+
+func table() -> Array:
+	return [[Kit.t("shell.export.state")] + titles] + items.map(func(x: Dictionary) -> Array: return [str(x.name), float(x.from), float(x.to)])

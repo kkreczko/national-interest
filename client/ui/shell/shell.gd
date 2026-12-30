@@ -18,6 +18,7 @@ var _head := ColorRect.new()
 var _place := Kit.text("", 23, Look.OVER, Look.hero)
 var _title := Kit.text("", 32, Look.OVER, Look.hero)
 var _close: Button
+var _save := MenuButton.new()
 var _page: Page
 var _desk := PanelContainer.new()
 var _desk_name := Kit.text("", 23, Look.TEXT, Look.hero)
@@ -71,6 +72,18 @@ func _ready() -> void:
 	_close.add_child(x)
 	_close.pressed.connect(func() -> void: close())
 	_head.add_child(_close)
+	_save.flat = true
+	_save.focus_mode = Control.FOCUS_NONE
+	_save.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_save.add_theme_font_override("font", Look.ui_medium)
+	_save.add_theme_font_size_override("font_size", 15)
+	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		_save.add_theme_stylebox_override(st, Look.empty())
+	for ink in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		_save.add_theme_color_override(ink, Look.OVER)
+	_save.about_to_popup.connect(_offer)
+	_save.get_popup().index_pressed.connect(_keep)
+	_head.add_child(_save)
 	_contents.chosen.connect(func(panel: String, tab: String) -> void: open(panel, {"tab": tab} if tab != "" else {}))
 	_rail.chosen.connect(toggle)
 	for c: Control in [_rail, _contents, _head, _told, _desk, _layers, _strip._seal]:
@@ -325,6 +338,7 @@ func _settle() -> void:
 			end += EXPLAIN
 			_head.size.x += EXPLAIN
 			_close.position.x += EXPLAIN
+		_put_save()
 	_told.visible = _page != null and z.x >= DOCKED
 	Cards.set_dock(Rect2(Screen.zone().position + _told.position, _told.size) if _told.visible else Rect2())
 	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
@@ -381,6 +395,33 @@ func toggle(name: String) -> void:
 				break
 	open(last[0], {"tab": last[1]})
 
+func _offers() -> void:
+	_save.text = Kit.t("shell.export")
+	_save.visible = _page != null and not Export.charts(_page.panel).is_empty()
+	_put_save()
+
+func _put_save() -> void:
+	_save.size = _save.get_combined_minimum_size()
+	_save.position = Vector2(_close.position.x - _save.size.x - 12.0, (HEAD - _save.size.y) * 0.5)
+
+func _offer() -> void:
+	var m := _save.get_popup()
+	m.clear()
+	for x: Dictionary in Export.charts(_page.panel):
+		m.add_separator(x.name)
+		for k: String in ["numbers", "picture"]:
+			m.add_item(Kit.t("shell.export." + k))
+			m.set_item_metadata(m.item_count - 1, [x, k])
+
+func _keep(i: int) -> void:
+	var x: Array = _save.get_popup().get_item_metadata(i)
+	if not is_instance_valid(x[0].chart):
+		return
+	if x[1] == "numbers":
+		Export.numbers(x[0])
+	else:
+		Export.picture(x[0])
+
 func open(name: String, a := {}) -> void:
 	if name == "press":
 		Game.open_panel.emit("press", {})
@@ -397,6 +438,7 @@ func open(name: String, a := {}) -> void:
 	_zone.move_child(_page, _contents.get_index())
 	_page.add_to_group(Toasts.SOLID)
 	_page.grown.connect(_settle)
+	_page.filled.connect(_offers)
 	if found.is_empty():
 		_domain = ""
 		_title.text = _page.panel.title()

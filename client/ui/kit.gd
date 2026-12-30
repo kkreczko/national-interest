@@ -18,6 +18,7 @@ static func para(s: String, size := 16, color := Look.TEXT, font: Font = null) -
 
 static func heading(s: String, topic := "") -> Label:
 	var l := text(s, Look.scale("heading", 22), Look.TEXT, Look.caps_bold)
+	l.set_meta("heading", true)
 	Cards.attach(l, topic)
 	l.add_theme_constant_override("line_spacing", 0)
 	return l

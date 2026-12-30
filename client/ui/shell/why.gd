@@ -14,7 +14,7 @@ func _ask(topic: String, subject: String, tone: Variant, height: float) -> void:
 	if not is_inside_tree() or d.get("parts", []).is_empty():
 		return
 	Kit.clear(self)
-	add_child(Cards.attach(Fall.of(steps(d, tone), func(v: float) -> String: return CardBody.show(v, str(d.get("unit", "")), d.get("money", {})), height), topic, subject))
+	add_child(Cards.attach(Export.coin(Fall.of(steps(d, tone), func(v: float) -> String: return CardBody.show(v, str(d.get("unit", "")), d.get("money", {})), height), d.get("money", {}) if str(d.get("unit", "")) == "money" else {}), topic, subject))
 
 static func steps(d: Dictionary, tone: Variant = null) -> Array:
 	var list: Array = d.parts.filter(func(x: Dictionary) -> bool: return absf(float(x.value)) > 1e-9)

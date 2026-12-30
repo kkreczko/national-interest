@@ -64,7 +64,7 @@ static func flow(p: PanelBase) -> void:
 	else:
 		to.append({"name": Kit.t("shell.flow.left"), "value": gone, "words": "+ " + str(p._cash(gone)), "topic": "balance", "tone": Look.fill(Look.GREEN), "ink": Look.GREEN})
 	p.add(Kit.row([Kit.wide(Kit.term(Kit.t("eco.revenue.all") + " " + str(p._cash(x.revenue_total)), "revenue", 16, Look.TEXT, Look.ui_bold)), Kit.term(Kit.t("eco.spending.all") + " " + str(p._cash(x.spending_total)), "spending", 16, Look.TEXT, Look.ui_bold)], 12))
-	p.add(Flow.of(from, to))
+	p.add(Export.coin(Flow.of(from, to), p._money))
 	p.add(Poster.note(Kit.t("shell.flow.reading")))
 	p.section(Poster.capital(Kit.t("eco.debt")), "debt")
 	p.add(Poster.facts([
@@ -89,7 +89,7 @@ static func _debt(p: PanelBase, x: Dictionary, ink: Color) -> void:
 		if absf(v) > absf(float(w.start)) * 0.0002:
 			steps.append({"name": Kit.t("shell.debt." + k), "value": v})
 	steps.append({"name": Kit.t("shell.debt.now"), "value": now, "whole": true, "tone": ink})
-	var fall := Fall.of(steps, func(v: float) -> String: return p._cash(v))
+	var fall := Export.coin(Fall.of(steps, func(v: float) -> String: return p._cash(v)), p._money)
 	var words := [Kit.t("shell.debt.reading")]
 	if int(w.months) < 12:
 		words.push_front(Kit.t("shell.debt.since", {"date": I18n.date(int(w.since)), "n": I18n.count("shell.months", int(w.months), {"n": int(w.months)})}))

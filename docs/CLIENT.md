@@ -365,6 +365,14 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The settings list their pages down the left side, so that none hides behind a count.
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
 
+### Look `d`: charts leave the game
+
+- "Save a chart" in the head of a page lists the charts of that page and writes the chosen one as numbers (CSV) or as a picture (PNG) into `National Interest` in the documents of the system; `NI_EXPORT` names another place. A file is never written over: the next one gets a number.
+- A chart takes part when it has `table()`, which returns its rows with the names of the columns first. Its name is the section it stands in, or the meta `called`. A chart that repeats a part of another one carries the meta `part` and is left out.
+- The numbers are the ones the chart holds, to six significant figures, which is what the series of the server carry. Polish files use the semicolon and the decimal comma, English ones the comma and the point, as spreadsheets of each language expect. Months are written `2028-01`. The column "as shown" gives the unit where there is one series. Money kept in the unit of the server is turned into the coin of the state, named in the head of the column (`Export.coin`).
+- The picture is drawn again at twice the size on a sheet of its own, with the name, the state and the month, so it does not depend on how far the page is scrolled. A chart with buttons hides them through `still`.
+- `save=1` in `NI_ONLY` writes every chart of the page both ways: `NI_EXPORT=/some/folder NI_ONLY='chronicle/ties/save=1'`.
+
 ### Look `d`: trials that see what a player sees
 
 - `NI_ONLY='budget/revenue/press=Interest on the debt'` presses the text with a real mouse event, after scrolling to it, and leaves the pointer there. `click` only emits the signal of a button, so it neither tests a control that listens to the mouse nor shows what lights up under it.

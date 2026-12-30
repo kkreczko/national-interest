@@ -117,3 +117,13 @@ func _process(delta: float) -> void:
 	show_month(at + delta * maxf(PACE, _long() / 15.0))
 	if at >= _long() - 0.001:
 		_stop()
+
+func still(on: bool) -> void:
+	_go.visible = not on
+	_slide.visible = not on
+
+func table() -> Array:
+	var out: Array = [[Kit.t("shell.export.month")] + items.map(func(x: Dictionary) -> String: return x.name)]
+	for i in int(_long()) + 1:
+		out.append([Export.month(start + i)] + items.map(func(x: Dictionary) -> float: return x.values[i]))
+	return out

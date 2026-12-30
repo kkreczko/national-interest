@@ -665,5 +665,20 @@
   "shell.home.finished": "Finished this month",
   "shell.unit.homes": "One sign stands for {n} homes.",
   "shell.refuge.from": "Where they came from",
-  "shell.refuge.to": "Where ours have gone"
+  "shell.refuge.to": "Where ours have gone",
+  "shell.export": "Save a chart",
+  "shell.export.numbers": "numbers (CSV)",
+  "shell.export.picture": "picture (PNG)",
+  "shell.export.done": "Saved: {path}",
+  "shell.export.failed": "Could not save in {path}",
+  "shell.export.month": "month",
+  "shell.export.value": "value",
+  "shell.export.shown": "as shown",
+  "shell.export.state": "state",
+  "shell.export.from": "in",
+  "shell.export.to": "out",
+  "shell.export.age": "age",
+  "shell.export.men": "men, thousands",
+  "shell.export.women": "women, thousands",
+  "shell.export.monthly": "month by month"
 }

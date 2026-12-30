@@ -76,3 +76,6 @@ func _draw() -> void:
 				var e := 2 if at < b[2] else 1 if at < b[2] + b[1] else 0
 				var x := mid + LABEL * 0.5 + n * pace if s == 1 else mid - LABEL * 0.5 - (n + 1) * pace
 				Sign.put(self, _who(k, s), Vector2(x, y), tall, tones[e])
+
+func table() -> Array:
+	return [[Kit.t("shell.export.age"), Kit.t("shell.export.men"), Kit.t("shell.export.women")]] + range(sexes.size()).map(func(k: int) -> Array: return ["%d–%d" % [k * 5, k * 5 + 4] if k < sexes.size() - 1 else "%d+" % (k * 5), float(sexes[k][0]), float(sexes[k][1])])

@@ -130,7 +130,7 @@ static func firm(p: PanelBase) -> void:
 		if absf(v) > absf(float(f.year.revenue)) * 0.001:
 			steps.append({"name": Kit.t("eco.year." + k), "value": v, "good": 0.0})
 	steps.append({"name": Kit.t("eco.year.profit"), "value": float(f.year.get("profit", 0.0)), "whole": true, "tone": Book.ink("economy")})
-	p.add(Cards.attach(Fall.of(steps, func(v: float) -> String: return p._cash(v).replace(" " + str(p._money.code), "")), "firm.profit", own))
+	p.add(Cards.attach(Export.coin(Fall.of(steps, func(v: float) -> String: return p._cash(v).replace(" " + str(p._money.code), "")), p._money), "firm.profit", own))
 	if f.history.size() > 1:
 		p.section(Kit.t("shell.firm.past"))
 		p.add(Cards.attach(Lines.of([{"values": f.history.map(func(v: float) -> float: return v * float(p._money.per_unit)), "tone": Book.ink("economy"), "main": true}], Game.date() - f.history.size() + 1, func(v: float) -> String: return I18n.money(v, p._money.code)), "firm.profit", own))

@@ -88,7 +88,9 @@ static func _ranking(p: PanelBase, all: Array, world: Dictionary, start: int) ->
 			places[x.id].append(column.size() - column.bsearch(x.values[m], false) + 1)
 	var ours: Array = places[Game.me()]
 	p.add(Cards.skip(Kit.para(Kit.t("shell.ranking.world_now" if _figure == "gdp_real" else "shell.ranking.world", {"now": ours.back(), "then": ours.front(), "all": list.size(), "date": I18n.date(start)}), 15)))
-	p.add(Ranking.of(all.map(func(x: Dictionary) -> Dictionary: return {"name": Game.country_name(x.id), "values": x.values, "places": places[x.id], "main": x.id == Game.me()}), start, _say))
+	var chart := Ranking.of(all.map(func(x: Dictionary) -> Dictionary: return {"name": Game.country_name(x.id), "values": x.values, "places": places[x.id], "main": x.id == Game.me()}), start, _say)
+	chart.set_meta("called", _name(_figure) + ", " + Kit.t("shell.export.monthly"))
+	p.add(chart)
 	p.add(Poster.note(Kit.t("shell.ranking.about")))
 
 static func _grid(p: PanelBase, all: Array, ours: Array, start: int) -> void:
@@ -111,6 +113,7 @@ static func _grid(p: PanelBase, all: Array, ours: Array, start: int) -> void:
 		one.add_child(_card(Kit.row([Panels.swatch(x.id, 18), Kit.para(Game.country_name(x.id), 14, Look.TEXT, Look.ui_medium), Kit.text(_say(x.values.back()), 15, Look.TEXT, Look.ui_bold)], 7), x.id, float(x.values.back())))
 		var chart := Lines.of([{"values": ours, "tone": Look.TEXT_DIM.darkened(0.35), "mute": true, "name": Game.country_name(Game.me())}, {"values": x.values, "tone": Look.TEXT, "main": true, "mute": true, "name": Game.country_name(x.id)}], start, _say, _figure != "debt", 74.0)
 		chart.within(low, high)
+		chart.set_meta("part", true)
 		one.add_child(_card(chart, x.id))
 		g.add_child(one)
 	p.add(g)

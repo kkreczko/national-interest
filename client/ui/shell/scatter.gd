@@ -148,3 +148,6 @@ func _gui_input(e: InputEvent) -> void:
 			queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _at >= 0:
 		Game.open_panel.emit("country", {"country": dots[_at].id})
+
+func table() -> Array:
+	return [[Kit.t("shell.export.state")] + titles] + dots.map(func(d: Dictionary) -> Array: return [d.name, float(d.x), float(d.y)])

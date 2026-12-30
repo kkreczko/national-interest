@@ -7,7 +7,10 @@ const TOPICS := {"gdp_real": "", "gdp_head": "", "debt": "debt_gdp"}
 const WHOLE := ["debt", "gini", "health", "education", "crime", "trust"]
 
 static func title(k: String) -> String:
-	return Poster.capital(Kit.t("shell.figure.gdp_head" if k == "gdp_head" else "shell.figure.debt" if k == "debt" else "metric." + k))
+	return Poster.capital(plain(k))
+
+static func plain(k: String) -> String:
+	return Kit.t("shell.figure." + k if k in ["gdp_head", "debt"] else "metric." + k)
 
 static func metrics(list: Array) -> Array:
 	var out := {}

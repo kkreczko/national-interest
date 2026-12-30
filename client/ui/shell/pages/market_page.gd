@@ -63,7 +63,9 @@ static func overview(p: PanelBase) -> void:
 	var grown := float(x.growth)
 	p.add(Poster.lead(Kit.signed(grown) + "%", Kit.t("shell.economy.lead"), Trend.way("economy/overview", 0.0005), 1, "growth"))
 	if x.history.gdp_real.size() > 1:
-		p.add(Cards.attach(Lines.of([{"values": x.history.gdp_real.map(func(v: float) -> float: return v * float(p._money.per_unit)), "tone": ink, "main": true}], Game.date() - x.history.gdp_real.size() + 1, func(v: float) -> String: return I18n.money(v, p._money.code), false), "gdp_real"))
+		var course := Lines.of([{"values": x.history.gdp_real.map(func(v: float) -> float: return v * float(p._money.per_unit)), "tone": ink, "main": true}], Game.date() - x.history.gdp_real.size() + 1, func(v: float) -> String: return I18n.money(v, p._money.code), false)
+		course.set_meta("called", Kit.t("metric.gdp_real"))
+		p.add(Cards.attach(course, "gdp_real"))
 		p.add(Poster.note(Kit.t("shell.economy.line")))
 	p.add(Poster.facts([
 		Poster.fact(p._usd(x.gdp_usd), Poster.capital(Kit.t("metric.gdp")), "gdp"),
@@ -93,7 +95,7 @@ static func overview(p: PanelBase) -> void:
 	if absf(rest) > float(x.gdp) * 0.005:
 		steps.append({"name": Kit.t("shell.economy.rest"), "value": rest, "good": 0.0})
 	steps.append({"name": Poster.capital(Kit.t("metric.gdp")), "value": float(x.gdp), "whole": true, "tone": ink})
-	p.add(Cards.attach(Fall.of(steps, func(v: float) -> String: return p._cash(v).replace(" " + str(p._money.code), "")), "gdp"))
+	p.add(Cards.attach(Export.coin(Fall.of(steps, func(v: float) -> String: return p._cash(v).replace(" " + str(p._money.code), "")), p._money), "gdp"))
 	p.add(Poster.note(Kit.t("shell.economy.uses.about", {"code": p._money.code})))
 	p.section(Kit.t("eco.wages"))
 	var reach := Pull.most(x.wages.map(func(w: Dictionary) -> float: return float(w.value) - 1.0))
@@ -180,7 +182,7 @@ static func good(p: PanelBase) -> void:
 	if float(g.exports) > 0.0:
 		to.append({"name": Poster.capital(Kit.t("eco.exports")), "value": float(g.exports), "words": p._cash(g.exports), "topic": "good.exports/" + id, "tone": Look.TEXT})
 	if not from.is_empty() and not to.is_empty():
-		p.add(Flow.of(from, to, 260.0))
+		p.add(Export.coin(Flow.of(from, to, 260.0), p._money))
 	for side: Array in [["eco.suppliers", g.suppliers, "good.imports/", "good.from/"], ["eco.buyers", g.buyers, "good.exports/", "good.to/"]]:
 		if side[1].is_empty():
 			continue

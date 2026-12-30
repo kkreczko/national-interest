@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal closing
 signal grown
+signal filled
 const CHROME := 58.0
 const GROWTH := 180.0
 var key := ""
@@ -38,6 +39,7 @@ func fill(a: Dictionary) -> void:
 func _stretch() -> void:
 	if not is_instance_valid(panel):
 		return
+	filled.emit()
 	var need := minf(ceilf(panel.body.get_combined_minimum_size().x) + CHROME, base + GROWTH)
 	if need > wide:
 		wide = need

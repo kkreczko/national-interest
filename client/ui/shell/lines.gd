@@ -177,3 +177,15 @@ func _gui_input(e: InputEvent) -> void:
 		if i != _at:
 			_at = i
 			queue_redraw()
+
+func table() -> Array:
+	var out: Array = [[Kit.t("shell.export.month")] + series.map(func(s: Dictionary) -> String: return str(s.get("name", Kit.t("shell.export.value"))))]
+	var one := series.size() == 1
+	if one:
+		out[0].append(Kit.t("shell.export.shown"))
+	for i in _long():
+		var row: Array = [Export.month(start + i)] + series.map(func(s: Dictionary) -> Variant: return s.values[i] if i < s.values.size() else null)
+		if one:
+			row.append(str(say.call(row[1])) if row[1] != null else null)
+		out.append(row)
+	return out

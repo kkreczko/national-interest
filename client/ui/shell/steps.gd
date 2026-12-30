@@ -31,3 +31,6 @@ func _draw() -> void:
 		Drawn.put(self, Look.ui_bold, Vector2(from + 2, floor_y - h - 6), words.call(values[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT)
 		Drawn.put(self, Look.ui, Vector2(from + 2, size.y - 4), str(names[i]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Look.TEXT_DIM)
 	draw_rect(Rect2(0, floor_y, size.x, 3), Look.TEXT)
+
+func table() -> Array:
+	return [["", Kit.t("shell.export.value"), Kit.t("shell.export.shown")]] + range(values.size()).map(func(i: int) -> Array: return [str(names[i]), float(values[i]), str(words.call(values[i]))])

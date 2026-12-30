@@ -61,3 +61,6 @@ func _draw() -> void:
 			line.append(Vector2(x, b.end.y + GAP * 0.5))
 			line.append(Vector2(x, b.position.y - GAP * 0.5))
 		draw_polyline(line, Look.TEXT, 1.5)
+
+func table() -> Array:
+	return [[Kit.t("shell.export.age"), Kit.t("shell.export.men"), Kit.t("shell.export.women")]] + range(bands.size()).map(func(k: int) -> Array: return ["%d–%d" % [k * 5, k * 5 + 4] if k < bands.size() - 1 else "%d+" % (k * 5), float(bands[k][0]), float(bands[k][1])])

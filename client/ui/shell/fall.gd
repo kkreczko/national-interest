@@ -67,3 +67,6 @@ func _draw() -> void:
 		for word: String in str(x.name).split(" "):
 			Drawn.note(self, word, Look.ui.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, room - 6.0)
 	draw_rect(Rect2(0, roundf(_y(0.0)), size.x, 2), Look.TEXT)
+
+func table() -> Array:
+	return [["", Export.value(self), Kit.t("shell.export.shown")]] + steps.map(func(x: Dictionary) -> Array: return [str(x.name), float(x.value) * Export.per(self), str(say.call(x.value))])

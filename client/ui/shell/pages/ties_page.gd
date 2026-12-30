@@ -80,6 +80,7 @@ static func _plot(p: PanelBase, now: Dictionary, near: Array) -> void:
 	p.add(Cards.skip(Poster.lead(Kit.t("shell.ties.of", {"n": pairs}), Kit.t("shell.ties.together" if up else "shell.ties.apart", {"a": Published.title(_across), "b": Published.title(_up)}))))
 	p.add(Cards.skip(Kit.para(Kit.t("shell.ties.seen" if seen else "shell.ties.unseen", {"low": roundi((0.5 - by_chance) * 100.0), "high": roundi((0.5 + by_chance) * 100.0)}), 15, Look.TEXT if seen else Look.TEXT_DIM)))
 	var chart := Scatter.of(dots, [Published.title(_across), Published.title(_up)], [_say(_across), _say(_up)], Tie.fit(x, y))
+	chart.set_meta("called", Kit.t("shell.ties.pair", {"a": Published.title(_across), "b": Published.plain(_up)}))
 	p.add(Cards.skip(chart))
 	var words := [Kit.t("shell.ties.reading", {"n": now.ids.size()})]
 	var out := chart.beyond()
@@ -115,5 +116,5 @@ static func _found(p: PanelBase, now: Dictionary) -> void:
 			_across = x[0]
 			_up = x[1]
 			p.reload())
-		var name := Kit.para(Kit.t("shell.ties.pair" if up else "shell.ties.pair_apart", {"a": Published.title(x[0]), "b": Kit.t("shell.figure.%s" % x[1]) if x[1] in ["gdp_head", "debt"] else Kit.t("metric." + str(x[1]))}), 15)
+		var name := Kit.para(Kit.t("shell.ties.pair" if up else "shell.ties.pair_apart", {"a": Published.title(x[0]), "b": Published.plain(x[1])}), 15)
 		p.add(Cards.skip(Kit.row([Kit.wide(name), Kit.fixed(Pull.of(x[2] - 0.5, 0.5, 0, NAN, Look.TEXT), 150), Kit.fixed(Kit.number(Kit.t("shell.ties.of", {"n": roundi((x[2] if up else 1.0 - x[2]) * 100.0)}), Look.TEXT, 16), 90), open], 12)))

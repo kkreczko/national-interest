@@ -50,7 +50,9 @@ static func fill(p: PanelBase) -> void:
 			p.add(Ahead.of(d.forecast, ink, float(p.args.get("ahead", 0))))
 			p.add(Poster.note(Kit.t("shell.ahead.reading")))
 		var list: Array = d.forecast.slice(0, 8)
-		p.add(Cards.attach(Steps.of(list.map(func(x: Dictionary) -> float: return float(x.people) / 1000.0), list.map(func(x: Dictionary) -> String: return str(int(x.year))), ink, func(v: float) -> String: return I18n.num(v, 1)), "population"))
+		var steps := Steps.of(list.map(func(x: Dictionary) -> float: return float(x.people) / 1000.0), list.map(func(x: Dictionary) -> String: return str(int(x.year))), ink, func(v: float) -> String: return I18n.num(v, 1))
+		steps.set_meta("called", Kit.t("ui.people.forecast") + ", " + Kit.t("unit.million"))
+		p.add(Cards.attach(steps, "population"))
 	p.section(Kit.t("ui.people.causes"), "deaths")
 	var worst: float = d.causes.map(func(x: Dictionary) -> float: return float(x.dead)).max()
 	for x in d.causes:
