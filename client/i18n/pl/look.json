@@ -716,5 +716,18 @@
   "shell.trial.clear": "Ten sam kierunek w każdym świecie i dużo więcej niż po samym święcie ({noise}).",
   "shell.trial.unclear": "Tego nie da się odróżnić od przypadku: samo święto dało {noise} albo światy się nie zgadzały.",
   "shell.trial.points": "{n} pkt",
-  "shell.trial.reading": "Duża liczba to średnia różnica między światem ze zmienioną ustawą a tym samym światem bez niej, przez cały czas. Linie to średnie ze wszystkich światów."
+  "shell.trial.reading": "Duża liczba to średnia różnica między światem ze zmienioną ustawą a tym samym światem bez niej, przez cały czas. Linie to średnie ze wszystkich światów.",
+  "tab.yearbook": "Rocznik",
+  "shell.yearbook.none": "Pierwszy rocznik ukaże się: {date}, gdy minie cały rok.",
+  "shell.yearbook.title": "Rocznik {year}",
+  "shell.yearbook.about": "Najpierw wielkości, w których nasz rok najbardziej różnił się od roku {n} innych państw. Pasek idzie w prawo, gdy więcej państw było za nami, w lewo, gdy więcej było przed nami.",
+  "shell.yearbook.change": "{from} → {to}",
+  "shell.yearbook.records": "Rekordy roku",
+  "shell.yearbook.highest": "{name}: {value}, {month}. Najwięcej od początku zapisów ({since}).",
+  "shell.yearbook.lowest": "{name}: {value}, {month}. Najmniej od początku zapisów ({since}).",
+  "shell.yearbook.places": "Miejsca zyskane i stracone",
+  "shell.yearbook.place": "{from} → {to} z {all}",
+  "shell.yearbook.turning": "Z czego zapamiętamy ten rok",
+  "press.yearbook": "Urząd statystyczny o roku {year}",
+  "press.yearbook.open": "Otwórz rocznik"
 }
