@@ -145,8 +145,8 @@ def main():
         if r: plants[r - 1][f] += float(p["capacity_mw"])
     out = [None] * len(regs); warn = []
     for iso, js in BYC.items():
-        c = CO[iso]; ind = c["ind"]; full = c["tier"] == "Full"
-        if full:
+        c = CO[iso]; ind = c["ind"]; drawn = "data" in regs[js[0]]
+        if drawn:
             pop, gdp = [], []
             for j in js:
                 d = regs[j]["data"]
@@ -169,7 +169,7 @@ def main():
         cities = []
         for j in js:
             r = regs[j]
-            if full:
+            if drawn:
                 q = norm(r["city_en"]); ql = norm(r["city_pl"]); m = [p for p in PR[j] if norm(p["name"]) in (q, ql) or norm(p["nameascii"]) in (q, ql) or q in norm(p["namealt"]).split("|")]
                 if not m: m = [p for p in PR[j] if q.split(" (")[0][:5] in norm(p["name"])]
                 if r["city_ll"]: la, lo = r["city_ll"]
@@ -192,7 +192,7 @@ def main():
         ar = []
         for j, a, la in zip(js, area, lat):
             s = regs[j].get("spec", {}); f = s.get("grain_farming", 1) + .4 * s.get("rice_farming", 0) + .3 * s.get("horticulture", 0) + .3 * s.get("cash_crops", 0); f *= 1 if abs(la) < 56 else .5 if abs(la) < 60 else .2 if abs(la) < 65 else .01
-            if full: p = pops[js.index(j)] / a; f *= min(1, .15 + p / 40) if iso in ("RUS", "CAN", "BRA", "SAU", "IRN") else 1
+            if drawn: p = pops[js.index(j)] / a; f *= min(1, .15 + p / 40) if iso in ("RUS", "CAN", "BRA", "SAU", "IRN") else 1
             ar.append(max(1e-6, f * min(a, 6e5) * (.02 if regs[j]['id'] in FAR else 1)))
         if iso in AR: miss = {regs[j]["id"] for j in js} ^ set(AR[iso]); assert not miss, miss; ar = [AR[iso][regs[j]["id"]] for j in js]
         ar = normed(ar)
@@ -214,7 +214,7 @@ def main():
             for k, x in enumerate(split(round(T), w)): mw[k][f] = x
         mi = [dict() for _ in js]
         for g in c["minerals"]:
-            if not full: mi[0][g] = 1.0; continue
+            if not drawn: mi[0][g] = 1.0; continue
             if g == "aggregates": w = [p ** .5 * (x * 1e6) ** .5 * (1 + regs[j]["minerals"].get(g, 0)) for p, x, j in zip(pops, gs, js)]
             else:
                 w = [regs[j]["minerals"].get(g, 0) for j in js]; s = sum(w)

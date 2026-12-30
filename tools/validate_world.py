@@ -56,7 +56,7 @@ def regions():
     for r in R: by[r["iso3"]].append(r)
     ok(set(by) == set(CO), "countries without regions", set(CO) ^ set(by)); B = {b["id"]: b for b in N["basins"]}
     for k, rs in by.items():
-        c = CO[k]; ok(c["tier"] == "Full" or len(rs) == 1, k, "Simple must have 1 region"); ok(sum(r["population"] for r in rs) == c["ind"]["population"], k, "sum of population"); ok(near(sum(r["gdp_share"] for r in rs), 1, 1e-4), k, "sum of gdp_share"); ok(near(sum(r["arable"] for r in rs), 1, 1e-3), k, "sum of arable")
+        c = CO[k]; ok(sum(r["population"] for r in rs) == c["ind"]["population"], k, "sum of population"); ok(near(sum(r["gdp_share"] for r in rs), 1, 1e-4), k, "sum of gdp_share"); ok(near(sum(r["arable"] for r in rs), 1, 1e-3), k, "sum of arable")
         for g in {g for r in rs for g in r["minerals"]} | set(c["minerals"]): ok(g in c["minerals"], k, "region has a mineral the country lacks", g); ok(near(sum(r["minerals"].get(g, 0) for r in rs), 1, 1e-3), k, "sum of the mineral", g)
         cap = {f: sum(r["plants_mw"][f] for r in rs) for f in FUEL}; gen = sum(v * dict(coal=.5, gas=.4, oil=.3, nuclear=.82, hydro=.4, wind=.27, solar=.14, other=.55)[f] for f, v in cap.items()) * 8.76e-3; ok(near(gen / c["production"]["electricity_twh"], 1, .2) or gen < .05, k, "power plants against electricity output", round(gen, 2), c["production"]["electricity_twh"])
         for r in rs: pc = r["gdp_share"] * c["ind"]["population"] / r["population"]; ok(.04 < pc < 14, r["id"], "GDP per head relative to the country", round(pc, 2))
