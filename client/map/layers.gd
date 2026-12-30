@@ -57,7 +57,6 @@ var _image: Image
 var _texture: ImageTexture
 var _old: ImageTexture
 var _swap := 1.0
-var _thematic := 0.0
 var _serial := 0
 var _side := {}
 var _marked := {}
@@ -70,7 +69,7 @@ func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void
 	holder = store.owner_of.duplicate()
 	damage.resize(holder.size())
 	unrest.resize(holder.size())
-	_image = Image.create_empty(WIDTH, 4, false, Image.FORMAT_RGBAF)
+	_image = Image.create_empty(WIDTH, 3, false, Image.FORMAT_RGBAF)
 	_paint()
 	_old = ImageTexture.create_from_image(_image)
 	_texture = ImageTexture.create_from_image(_image)
@@ -179,12 +178,9 @@ func _apply() -> void:
 	updated.emit()
 
 func step(dt: float) -> void:
-	var goal := 0.0 if _marked.is_empty() and (layer == "political" or values.is_empty()) else 1.0
-	if _swap < 1.0 or _thematic != goal:
+	if _swap < 1.0:
 		_swap = minf(_swap + dt * 3.2, 1.0)
-		_thematic = move_toward(_thematic, goal, dt * 3.2)
 		material.set_shader_parameter("swap", _swap)
-		material.set_shader_parameter("thematic", _thematic)
 
 func _paint() -> void:
 	var fills := _colours()
@@ -201,9 +197,8 @@ func _paint() -> void:
 		if layer == "war" and _side.get(holder[i], 0.0) != 0.0:
 			by = (Look.BLUE if _side[holder[i]] > 0.0 else Look.RED).srgb_to_linear()
 		_image.set_pixel(i, 0, fills[i])
-		_image.set_pixel(i, 1, own)
-		_image.set_pixel(i, 2, Color(by, 1.0 if holder[i] != home else 0.0))
-		_image.set_pixel(i, 3, Color(home, holder[i], damage[i], unrest[i]))
+		_image.set_pixel(i, 1, Color(by, 1.0 if holder[i] != home else 0.0))
+		_image.set_pixel(i, 2, Color(home, holder[i], damage[i], unrest[i]))
 
 func _colours() -> PackedColorArray:
 	var out := PackedColorArray()
@@ -211,13 +206,10 @@ func _colours() -> PackedColorArray:
 	if layer == "political" or values.size() < holder.size():
 		for i in holder.size():
 			var c: Color = _store.fill(_store.owner_of[i])
-			if not Look.plain:
-				c.s *= 0.8
-				c.v = clampf(c.v * (0.97 + 0.06 * fposmod(i * 0.618, 1.0)), 0.0, 1.0)
 			out.append(c.srgb_to_linear())
 		return out
 	if layer == "war":
-		var ramp := Look.colours(Looks.RAMPS, "war")
+		var ramp := Look.colours(Looks.RAMPS.war)
 		for i in holder.size():
 			out.append(blend(ramp, values[i] * 0.5 + 0.5).lerp(Color(REBELS), 0.85 * _rebels.get(i, 0.0)).srgb_to_linear())
 		var own := Game.mode() == "play"
@@ -267,7 +259,7 @@ func _format(kind: String, v: float) -> String:
 	return I18n.num(v, 0 if absf(v) >= 10.0 else 1)
 
 static func ramp_of(name: String) -> PackedColorArray:
-	var out := Look.colours(Looks.RAMPS, name.trim_suffix("_back"))
+	var out := Look.colours(Looks.RAMPS[name.trim_suffix("_back")])
 	if name == "split_back":
 		out.reverse()
 	return out

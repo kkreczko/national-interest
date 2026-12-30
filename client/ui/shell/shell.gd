@@ -2,6 +2,8 @@ class_name Shell
 extends Control
 
 const RAIL := ["state", "economy", "society", "world", "force", "record"]
+const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
+const WIDE := {"economy": 800.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0}
 const HEAD := 74.0
 const PAGE := 664.0
 const ROOMY := 1900.0
@@ -183,7 +185,7 @@ func _build_layers() -> void:
 	_layers.custom_minimum_size.x = LEGEND
 	var c := Kit.col(8)
 	var o := OptionButton.new()
-	for l in Hud.LAYERS:
+	for l in LAYERS:
 		o.add_item(Kit.t("climate.layer." + l.trim_prefix("climate_") if l.begins_with("climate_") else "layer." + l))
 	var goods: Array = Game.defs.goods.map(func(g: Dictionary) -> Array: return [g.id, I18n.pick(g.name)])
 	goods.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
@@ -191,13 +193,13 @@ func _build_layers() -> void:
 		_good.add_item(g[1])
 	_good.visible = false
 	var send := func() -> void:
-		var l: String = Hud.LAYERS[o.selected]
+		var l: String = LAYERS[o.selected]
 		_good.visible = l in ["price", "stock"]
 		Game.show_layer(l, {"good": goods[_good.selected][0]} if _good.visible else {})
 	o.item_selected.connect(func(_i: int) -> void: send.call())
 	_good.item_selected.connect(func(_i: int) -> void: send.call())
 	Game.layer_changed.connect(func(l: String, a: Dictionary) -> void:
-		o.select(Hud.LAYERS.find(l))
+		o.select(LAYERS.find(l))
 		_good.visible = a.has("good")
 		_draw_legend())
 	for x: OptionButton in [o, _good]:
@@ -433,7 +435,7 @@ func open(name: String, a := {}) -> void:
 		_drop()
 	a = a.duplicate()
 	var found := Book.find(name, str(a.get("tab", "")))
-	_page = Page.create(name, a, maxf(PAGE, Hud.WIDE.get(name, PAGE)))
+	_page = Page.create(name, a, maxf(PAGE, WIDE.get(name, PAGE)))
 	_zone.add_child(_page)
 	_zone.move_child(_page, _contents.get_index())
 	_page.add_to_group(Toasts.SOLID)

@@ -9,9 +9,9 @@ const WIDTHS := ["wide", "classic", "full"]
 const RATIOS := {"full": 0.0, "wide": 43.0 / 18.0, "classic": 16.0 / 9.0}
 const VSYNCS := ["on", "off", "adaptive", "fast"]
 const CAPS := [0, 30, 60, 90, 120, 144, 165, 240]
-const SCALES := [0.75, 0.85, 0.9, 1.0, 1.15, 1.3, 1.5]
+const SCALES := [0.75, 0.83334, 1.0]
+const USUAL := 1
 const RENDERS := [1.0, 0.85, 0.75, 0.67, 0.5]
-const PANELS := [0, 1, 2, 3]
 const SIZES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(2560, 1080), Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 1080), Vector2i(3840, 1600), Vector2i(3840, 2160), Vector2i(5120, 1440), Vector2i(5120, 2160)]
 const LEAST := Vector2i(1024, 640)
 const NARROWEST := 1600.0
@@ -28,10 +28,7 @@ var calm := true
 var edge := true
 var render := 1.0
 var width := "wide"
-var panels := 0
 var scale := 1.0
-var scales: Array = SCALES
-var _scale_key := "scale"
 var _stirred := 0
 var _view := Vector2.ZERO
 var _framed := {}
@@ -40,7 +37,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
-	for key: String in ["window", "monitor", "size", "vsync", "cap", "calm", "edge", "render", "width", "panels"]:
+	for key: String in ["window", "monitor", "size", "vsync", "cap", "calm", "edge", "render", "width"]:
 		var kept: Variant = cfg.get_value(SECTION, key, get(key))
 		if typeof(kept) == typeof(get(key)):
 			set(key, kept)
@@ -50,15 +47,10 @@ func _ready() -> void:
 		width = "wide"
 	if not VSYNCS.has(vsync):
 		vsync = "on"
-	var form: Dictionary = Looks.FORMS.d
-	if form.has("scales"):
-		scales = form.scales
-		_scale_key = "size"
-	scale = clampf(float(cfg.get_value("ui", _scale_key, scales[form.usual] if form.has("scales") else 1.0)), 0.5, 2.0)
-	if form.has("scales"):
-		scale = scales.reduce(func(a: float, b: float) -> float: return a if absf(a - scale) <= absf(b - scale) else b)
-	if trial() and form.has("scales") and OS.has_environment("NI_SCALE"):
-		scale = scales[clampi(int(OS.get_environment("NI_SCALE")), 0, scales.size() - 1)]
+	scale = float(cfg.get_value("ui", "size", SCALES[USUAL]))
+	scale = SCALES.reduce(func(a: float, b: float) -> float: return a if absf(a - scale) <= absf(b - scale) else b)
+	if trial() and OS.has_environment("NI_SCALE"):
+		scale = SCALES[clampi(int(OS.get_environment("NI_SCALE")), 0, SCALES.size() - 1)]
 	get_tree().root.content_scale_factor = scale
 	get_tree().root.size_changed.connect(_resized)
 	_view = view()
@@ -74,7 +66,7 @@ func keep(key: String, value: Variant) -> void:
 	set(key, value)
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
-	cfg.set_value("ui" if key == "scale" else SECTION, _scale_key if key == "scale" else key, value)
+	cfg.set_value("ui" if key == "scale" else SECTION, "size" if key == "scale" else key, value)
 	cfg.save(SETTINGS)
 	match key:
 		"window", "monitor", "size":
@@ -87,7 +79,7 @@ func keep(key: String, value: Variant) -> void:
 			_announce()
 		"render":
 			get_tree().call_group("map", "sharpen")
-		"width", "panels":
+		"width":
 			_announce()
 
 func dress() -> void:
@@ -132,9 +124,6 @@ func zone(limit := 0.0) -> Rect2:
 	if v.x - wide < 48.0:
 		wide = v.x
 	return Rect2(floorf((v.x - wide) * 0.5), 0.0, wide, v.y)
-
-func winged() -> bool:
-	return zone().size.x < view().x
 
 func frame(c: Control, limit := 0.0) -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

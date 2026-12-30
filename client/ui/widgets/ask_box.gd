@@ -9,7 +9,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	if int(_last.get("country", Game.me())) != Game.me():
 		_last = {}
-	add_child(Kit.para(Kit.t("ask.about"), 17, Look.TEXT, Look.ui_medium) if Look.look == "d" else Kit.dim(Kit.t("ask.about"), 15))
+	add_child(Kit.para(Kit.t("ask.about"), 17, Look.TEXT, Look.ui_medium))
 	_input.placeholder_text = Kit.t("ask.placeholder")
 	_input.max_length = 600
 	_input.text = str(_last.get("question", ""))
@@ -42,65 +42,7 @@ func _ask() -> void:
 	_show(_last)
 
 func _show(r: Dictionary) -> void:
-	if Look.look == "d":
-		CounselPage.answer(self, r)
-		return
-	var names := {}
-	for c in r.cards:
-		names[c.topic] = c.name
-	if r.get("forecast") != null:
-		for x in r.forecast.figures:
-			names[x.topic] = x.name
-	if r.get("note") != null:
-		_out.add_child(Cards.skip(Kit.dim(Kit.t("ask.note", {"why": I18n.error(str(r.note))}), 14)))
-	if r.cards.is_empty() and r.get("forecast") == null:
-		_out.add_child(Kit.para(Kit.t("ask.unknown"), 16))
-		return
-	for p in r.parts:
-		var c := Kit.col(4)
-		c.add_child(Kit.para(str(p.text), 16, Look.TEXT, Look.serif))
-		c.add_child(Kit.flow(p.topics.map(func(t: String) -> Control: return CardBody.link(str(names.get(t, t)), t, "", 13)), 10))
-		_out.add_child(Kit.card(c))
-	if str(r.get("missing", "")).strip_edges() != "":
-		_out.add_child(Kit.para(str(r.missing), 15, Look.AMBER))
-	if r.get("forecast") != null:
-		_forecast(r.forecast)
-	_out.add_child(Kit.heading(Kit.t("ask.cards")))
-	for c in r.cards:
-		_out.add_child(_card(c))
-
-func _forecast(f: Dictionary) -> void:
-	_out.add_child(Kit.heading(Kit.t("ask.forecast", {"n": int(f.months)})))
-	_out.add_child(Kit.para(" ".join(f.described), 15))
-	if f.get("problem") != null:
-		_out.add_child(Kit.para(Kit.t("ask.forecast.failed", {"why": I18n.error(str(f.problem))}), 15, Look.AMBER))
-		return
-	if f.get("offer") != null:
-		_offer(f)
-		return
-	var who: Variant = f.get("adviser")
-	_out.add_child(Kit.dim(Kit.t("ask.forecast.about") if who == null else Kit.t("ask.forecast.by", {"name": who.name, "office": who.office, "copies": int(f.copies)}), 14))
-	if f.figures.is_empty():
-		_out.add_child(Kit.dim(Kit.t("ask.forecast.none"), 14))
-	for x in f.figures:
-		_out.add_child(_figure(x, who != null))
-
-func _figure(x: Dictionary, wide: bool) -> Control:
-	var unit := str(x.unit)
-	var money: Dictionary = x.money if x.money is Dictionary else {}
-	var d := float(x.with) - float(x.without)
-	var low := float(x.change[0])
-	var high := float(x.change[1])
-	var unsure := low < 0.0 and high > 0.0
-	var show := func(v: float, signed := false) -> String: return CardBody.show(v, unit, money, signed)
-	var span := func(v: Array) -> String: return Kit.t("ask.forecast.range", {"low": show.call(float(v[0])), "high": show.call(float(v[1]))}) if show.call(float(v[0])) != show.call(float(v[1])) else show.call(float(v[0]))
-	var move: String = Kit.t("ask.forecast.range", {"low": show.call(low, true), "high": show.call(high, true)}) if wide and show.call(low, true) != show.call(high, true) else show.call(d, true)
-	var box := Kit.col(2)
-	box.add_child(Kit.row([Kit.wide(CardBody.link(str(x.name), str(x.topic))), Kit.number(move, Look.TEXT_DIM if unsure else Look.score(signf(d) * float(x.good)), 16)]))
-	if unsure:
-		box.add_child(Kit.dim(Kit.t("ask.forecast.unsure"), 13))
-	box.add_child(Kit.dim(Kit.t("ask.forecast.with", {"with": span.call(x.with_range) if wide else show.call(float(x.with)), "without": span.call(x.without_range) if wide else show.call(float(x.without))}), 13))
-	return Kit.card(box)
+	CounselPage.answer(self, r)
 
 func _offer(f: Dictionary) -> void:
 	_out.add_child(Kit.para(Kit.t("ask.forecast.offer", {"name": f.adviser.name, "office": f.adviser.office, "n": int(f.months)}), 15))

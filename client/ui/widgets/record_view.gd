@@ -61,7 +61,7 @@ static func _tip(c: Control, r: Dictionary, all: bool) -> Control:
 
 static func _fact(r: Dictionary, all: bool) -> Control:
 	var words := value(str(r.unit), float(r.value))
-	return _tip(Poster.fact(words, str(r.name)) if Look.look == "d" else Kit.stat(str(r.name), words), r, all)
+	return _tip(Poster.fact(words, str(r.name)), r, all)
 
 static func _lead(add: Callable, d: Dictionary, rows: Dictionary, all: bool) -> void:
 	if all and d.aside != null:
@@ -73,16 +73,13 @@ static func _lead(add: Callable, d: Dictionary, rows: Dictionary, all: bool) -> 
 	else:
 		add.call(Cards.skip(Kit.dim(Kit.t("record.late" if d.late else "record.own", {"date": I18n.date(int(d.since))}), 14)))
 	var big: Dictionary = rows.time if all or d.country == null else rows.ruled
-	if Look.look == "d":
-		add.call(_tip(Poster.lead(value(str(big.unit), float(big.value)), str(big.name)), big, all))
+	add.call(_tip(Poster.lead(value(str(big.unit), float(big.value)), str(big.name)), big, all))
 	var list: Array = []
 	for k: String in (["turns", "led", "states", "watched", "edited", "ruled", "words"] if all else ["time", "turns", "opposition", "words"]):
 		if k in ["watched", "edited", "opposition"] and float(rows[k].value) <= 0.0:
 			continue
 		list.append(_fact(rows[k], all))
-	if Look.look != "d":
-		list.push_front(_fact(big, all))
-	add.call(Poster.facts(list, 4) if Look.look == "d" else Kit.flow(list, 26))
+	add.call(Poster.facts(list, 4))
 
 static func _section(add: Callable, section: Callable, s: Dictionary, all: bool) -> void:
 	var seen: Array = s.rows.filter(func(r: Dictionary) -> bool: return float(r.value) > 0.0 and not r.id in LARGE)
@@ -100,12 +97,6 @@ static func _row(r: Dictionary, section: String, all: bool) -> Control:
 	var hand := float(r.get("by_hand", v))
 	var split := r.has("by_ministers") and float(r.by_ministers) > 0.0
 	var said := Kit.t("record.split", {"hand": I18n.num(hand), "ministers": I18n.num(float(r.by_ministers))}) if split else ""
-	if Look.look != "d":
-		var c := Kit.row([Kit.wide(Kit.para(str(r.name), 15))])
-		if split:
-			c.add_child(Cards.skip(Kit.text(said, 13, Look.TEXT_DIM)))
-		c.add_child(Kit.fixed(Kit.number(I18n.num(v)), 90))
-		return _tip(c, r, all)
 	var ink := Look.fill(Look.RED) if r.id in HARM else Book.ink(str(INKS.get(section, "record")))
 	var sign: String = SIGNS.get(r.id, "paper")
 	var one := maxf(Poster.unit(v, ACROSS), 1.0)
@@ -159,7 +150,7 @@ static func _games(add: Callable, section: Callable, d: Dictionary) -> void:
 		var mode := "" if g.mode == "play" else Kit.t("mode." + str(g.mode)) + " · "
 		var played := value("hours", float(g.time))
 		var words := Kit.t("record.game", {"mode": mode, "from": I18n.date(int(g.since)), "to": I18n.date(int(g.date)), "time": played, "turns": I18n.num(float(g.turns)), "day": day(g.at)})
-		c.add_child(Kit.row([Kit.wide(Kit.text(_name(g), 18, Look.TEXT, Look.hero if Look.look == "d" else Look.caps_bold))]))
+		c.add_child(Kit.row([Kit.wide(Kit.text(_name(g), 18, Look.TEXT, Look.hero))]))
 		c.add_child(Kit.dim(words, 13))
 		_line(func(x: Control) -> void: c.add_child(x), g.series, "approval")
 		add.call(Kit.card(c))
@@ -179,11 +170,6 @@ static func _line(add: Callable, s: Variant, only: String) -> void:
 				full.append(v)
 		var words := Kit.text(Kit.t("record.line." + k), 13, Look.TEXT_DIM)
 		add.call(words if only != "" else Cards.attach(words, k))
-		if Look.look == "d":
-			var lines := Lines.of([{"values": full, "tone": Book.ink("record"), "main": true, "mute": true}], int(s.start), func(v: float) -> String: return I18n.percent(v, 1), k == "growth", 110.0 if only != "" else 150.0)
-			add.call(lines if only != "" else Cards.attach(lines, k))
-			continue
-		var chart := LineChart.new()
-		chart.custom_minimum_size.y = 96 if only != "" else 150
-		chart.show_series({Kit.t("metric." + k): full}, int(s.start), true, k == "growth")
-		add.call(chart if only != "" else Cards.attach(chart, k))
+		var lines := Lines.of([{"values": full, "tone": Book.ink("record"), "main": true, "mute": true}], int(s.start), func(v: float) -> String: return I18n.percent(v, 1), k == "growth", 110.0 if only != "" else 150.0)
+		add.call(lines if only != "" else Cards.attach(lines, k))
+		continue

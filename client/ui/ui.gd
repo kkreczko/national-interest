@@ -33,10 +33,9 @@ func _build() -> void:
 	hud = null
 	menu = null
 	if Game.has_game():
-		hud = Shell.new() if Look.look == "d" else Hud.new()
+		hud = Shell.new()
 		root.add_child(hud)
 	else:
-		Look.wear("")
 		menu = Menu.new()
 		root.add_child(menu)
 	if _toasts.get_parent():
@@ -71,10 +70,7 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	var room := root.get_viewport_rect().size
 	var c := Kit.col(10)
 	if not paper:
-		var head := Kit.row([Kit.wide(Kit.text(title, 28, Look.TEXT, Look.condensed_bold) if Look.look == "d" and inner is PanelBase else Kit.text(title, 15, Look.TEXT_DIM, Look.ui_bold) if Look.look == "d" else Kit.title(title)), Kit.cross(close_modal)])
-		if Look.form.head > 0.0:
-			head.custom_minimum_size.y = Look.form.head - 14.0
-			Look.paint_head(head, Look.OVER)
+		var head := Kit.row([Kit.wide(Kit.text(title, 28, Look.TEXT, Look.condensed_bold) if inner is PanelBase else Kit.text(title, 15, Look.TEXT_DIM, Look.ui_bold)), Kit.cross(close_modal)])
 		c.add_child(head)
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if height > 0:
@@ -90,9 +86,9 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 		fit.call_deferred()
 	var p := PanelContainer.new()
 	if paper:
-		p.add_theme_stylebox_override("panel", Look.box(Newspaper._sheet(), Newspaper._sheet(), 0, 30) if inner is Newspaper and Look.look == "d" else Look.box(Look.PAPER, Look.INK, 0, 26))
+		p.add_theme_stylebox_override("panel", Look.box(Newspaper._sheet(), Newspaper._sheet(), 0, 30) if inner is Newspaper else Look.box(Look.PAPER, Look.INK, 0, 26))
 	else:
-		p.add_theme_stylebox_override("panel", Look.plate("window", 40, 32, 44))
+		p.add_theme_stylebox_override("panel", Look.plate("window", 40, 32))
 	p.add_child(c)
 	p.custom_minimum_size = Vector2(minf(width, room.x - 40), minf(height, room.y - 60))
 	p.add_to_group(Toasts.WINDOW)
@@ -137,7 +133,7 @@ func _ask(ids: Array, then: Callable, last := false) -> void:
 		then.call()
 	w.closed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	w.passed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title") if Look.look != "d" or ids.size() < 2 else Kit.t("ui.inbox.many", {"k": 1, "n": ids.size()}), w, Matter.WIDE if Look.look == "d" else 820.0)
+	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title") if ids.size() < 2 else Kit.t("ui.inbox.many", {"k": 1, "n": ids.size()}), w, Matter.WIDE)
 
 func _end_turn() -> void:
 	if Game.busy or not hud:
@@ -198,7 +194,7 @@ func _open(name: String, a: Dictionary) -> void:
 		"entity":
 			_entity(str(a.id))
 		"talk":
-			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120 if Look.look == "d" else 1040, 0 if Look.look == "d" else 760)
+			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120, 0)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
 		"finale":
@@ -215,8 +211,8 @@ func _open(name: String, a: Dictionary) -> void:
 			var p: PanelBase = load("res://ui/panels/settings.gd").new()
 			p.args = a
 			p.tab = a.get("tab", "")
-			p.aside = Look.look == "d"
-			modal(p.title(), p, 980 if Look.look == "d" else 760, 800)
+			p.aside = true
+			modal(p.title(), p, 980, 800)
 		_:
 			if hud and name in PANELS:
 				close_modal()

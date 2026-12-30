@@ -32,7 +32,7 @@ void vertex() {
 	k *= 1.0 + swell * clamp(dist / reach, 0.0, 1.0);
 	float broken = 0.0;
 	if (!raw_place) {
-		float harm = texelFetch(regions, ivec2(int(data.x + 0.5), 3), 0).z;
+		float harm = texelFetch(regions, ivec2(int(data.x + 0.5), 2), 0).z;
 		broken = step(data.w, harm * 0.8);
 	}
 	vec3 v = VERTEX;

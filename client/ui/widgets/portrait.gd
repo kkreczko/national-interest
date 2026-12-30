@@ -23,7 +23,7 @@ const CARIB := "ATG BHS BLZ BRB DMA GRD HTI JAM KNA LCA VCT"
 const GULF := {"SAU": 0.95, "ARE": 0.9, "QAT": 0.9, "KWT": 0.85, "BHR": 0.7, "OMN": 0.4, "YEM": 0.3, "JOR": 0.15, "IRQ": 0.15}
 const VEIL := {"IRN": 1.0, "AFG": 1.0, "SAU": 0.95, "YEM": 0.95, "QAT": 0.8, "KWT": 0.7, "ARE": 0.75, "BHR": 0.7, "OMN": 0.8, "EGY": 0.65, "LBY": 0.75, "IRQ": 0.7, "SDN": 0.0, "JOR": 0.6, "SYR": 0.5, "PSE": 0.65, "DZA": 0.45, "MAR": 0.45, "TUN": 0.25, "TUR": 0.3, "PAK": 0.7, "BGD": 0.4, "MDV": 0.7, "IDN": 0.6, "MYS": 0.6, "BRN": 0.8}
 var _image: Texture2D
-var _ground := Color(Look.form.faces) if Look.plain else Color("7b867c")
+var _ground := Color(Looks.FORM.faces)
 var _flip := false
 
 static func of(p: Dictionary, side := 64) -> Portrait:
@@ -33,7 +33,7 @@ static func of(p: Dictionary, side := 64) -> Portrait:
 	if p.get("country") != null and Game.defs.has("countries"):
 		var d: Dictionary = Game.defs.countries[int(p.country)]
 		iso = str(d.iso3)
-		w._ground = Color(str(d.color)).lerp(Color(Look.form.faces), 1.0 if Look.plain else 0.62).darkened(0.0 if Look.plain else 0.12)
+		w._ground = Color(Looks.FORM.faces)
 	w._image = pick(seed, bool(p.get("female", false)), int(p.get("age", 50)), iso, str(p.get("role", "")))
 	w._flip = (seed / 7) % 2 == 1
 	w.custom_minimum_size = Vector2(side, side * 1.25)
@@ -95,7 +95,7 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String, d
 	var cast := CAST if dir == DIR else CAST + "signs/"
 	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
 		var name := "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
-		if Look.look == "d" and ResourceLoader.exists(cast + name):
+		if ResourceLoader.exists(cast + name):
 			return load(cast + name)
 		if ResourceLoader.exists(dir + name):
 			return load(dir + name)
@@ -107,8 +107,6 @@ func _draw() -> void:
 	var all := Rect2(Vector2.ZERO, s)
 	draw_set_transform(o)
 	draw_rect(all, _ground)
-	if not Look.plain:
-		draw_rect(Rect2(0, s.y * 0.5, s.x, s.y * 0.5), Color(_ground.darkened(0.22), 0.5))
 	if _image:
 		var part := Rect2(0, 0, _image.get_width(), _image.get_height())
 		if s.x < 56:
@@ -117,9 +115,3 @@ func _draw() -> void:
 			draw_set_transform(o + Vector2(s.x, 0), 0, Vector2(-1, 1))
 		draw_texture_rect_region(_image, all, part)
 		draw_set_transform(o)
-	if Look.plain:
-		return
-	draw_rect(all.grow(-0.75), Look.TEXT, false, 1.5)
-	if s.x >= 56:
-		draw_rect(all.grow(-3.5), Color(Look.BRASS, 0.85), false, 1.0)
-	draw_set_transform(Vector2.ZERO)

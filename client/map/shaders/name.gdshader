@@ -4,12 +4,9 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, depth_draw_never, de
 
 uniform sampler2D glyphs : filter_linear_mipmap, repeat_disable;
 uniform float pixel = 1.0;
-uniform float hush = 1.0;
 uniform vec3 ink : source_color;
 uniform vec3 paper : source_color;
 uniform vec3 deep : source_color;
-uniform bool plain = false;
-uniform float map_halo = 0.0;
 uniform float map_most = 0.0;
 uniform float map_regions = 0.0;
 uniform vec4 window = vec4(0.0);
@@ -35,11 +32,7 @@ void vertex() {
 	if (kind < 0.5) {
 		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86;
 	} else if (kind < 2.5) {
-		float above = em / size * (kind - 1.0) * 1000.0;
-		show = smoothstep(98.0, 122.0, above / roomy) * smoothstep(12.0, 16.0, em) * (1.0 - smoothstep(48.0, 90.0, em)) * 0.62 * hush;
-		if (map_regions > 0.0) {
-			show = smoothstep(8.0, 11.0, em) * (1.0 - smoothstep(map_regions * 0.88, map_regions, span)) * 0.5;
-		}
+		show = smoothstep(8.0, 11.0, em) * (1.0 - smoothstep(map_regions * 0.88, map_regions, span)) * 0.5;
 	} else {
 		show = smoothstep(9.0, 13.0, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
 	}
@@ -65,11 +58,7 @@ void fragment() {
 	float d = texture(glyphs, UV).r - 0.5;
 	float w = max(fwidth(d) * 0.75, 0.004);
 	float body = smoothstep(-w, w, d);
-	float halo = smoothstep(-0.42, 0.02, d);
-	halo *= halo * mix(0.42, 0.3, drawn) * (kind > 2.5 ? 0.0 : 1.0);
-	halo = plain ? halo * map_halo * 2.4 : halo;
 	vec3 c = kind > 2.5 ? mix(mix(deep, ink, 0.72), ink, drawn) : mix(ink, paper, turned);
-	float a = max(body, halo);
-	ALBEDO = mix(paper, c, body / max(a, 0.001));
-	ALPHA = plain && kind < 2.5 ? min(a * show * (kind < 0.5 ? 1.16 : 1.5), 1.0) : a * show;
+	ALBEDO = c;
+	ALPHA = kind < 2.5 ? min(body * show * (kind < 0.5 ? 1.16 : 1.5), 1.0) : body * show;
 }

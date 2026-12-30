@@ -112,9 +112,6 @@ static func cross(f: Callable) -> Button:
 	b.pressed.connect(f)
 	return b
 
-static func title(s: String) -> Label:
-	return text(s, Look.scale("title", 29), Look.TEXT, Look.caps_bold)
-
 static func line() -> Control:
 	var r := ColorRect.new()
 	r.color = Look.RULE
@@ -124,7 +121,7 @@ static func line() -> Control:
 static func rule() -> Control:
 	var r := ColorRect.new()
 	r.color = Look.TEXT
-	r.custom_minimum_size.y = Look.form.section
+	r.custom_minimum_size.y = Looks.FORM.section
 	return r
 
 static func gap(h := 6) -> Control:
@@ -162,7 +159,7 @@ static func on_map(label: String, layer: String) -> Button:
 	return Cards.skip(button(label, func() -> void: Game.show_layer(layer)))
 
 static func table(head: Array, rows: Array, ratios: Array = [], topics: Array = [], keys: Array = []) -> GridContainer:
-	var g := RuledGrid.new() if Look.form.grid > 0.0 else GridContainer.new()
+	var g := GridContainer.new()
 	g.columns = head.size()
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 5)
@@ -201,12 +198,8 @@ static func bar(value: float, color := Look.BLUE, h := 8, width := 90) -> Contro
 	var b := Bar.new()
 	b.value = value
 	b.color = color
-	b.custom_minimum_size = Vector2(width, maxi(h, Look.form.bar))
+	b.custom_minimum_size = Vector2(width, maxi(h, Looks.FORM.bar))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return b
-
-static func folk(b: Bar) -> Bar:
-	b.folk = true
 	return b
 
 static func meter(label: String, value: float, color := Look.BLUE, tip := "", topic := "", subject := "") -> Control:
@@ -220,7 +213,7 @@ static func signed_bar(value: float, width := 110, harm := false) -> Control:
 	b.signed = true
 	b.value = value
 	b.color = Look.GREEN if (value >= 0) != harm else Look.RED
-	b.custom_minimum_size = Vector2(width, maxi(8, Look.form.bar))
+	b.custom_minimum_size = Vector2(width, maxi(8, Looks.FORM.bar))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 
@@ -252,7 +245,7 @@ static func stat(label: String, value: String, color := Look.TEXT, tip := "", to
 		return late
 	var c := col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	c.custom_minimum_size.x = Look.form.stat
+	c.custom_minimum_size.x = Looks.FORM.stat
 	c.add_child(text(value, Look.scale("stat", 22), color, Look.hero))
 	c.add_child(text(label, 13, Look.TEXT_DIM))
 	c.tooltip_text = tip

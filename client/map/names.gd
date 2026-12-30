@@ -19,7 +19,6 @@ func setup(store: RefCounted, m: ShaderMaterial) -> void:
 	custom_aabb = AABB(Vector3(-40000, -100, -10000), Vector3(100000, 300, 30000))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-
 func build() -> void:
 	_verts.clear()
 	_uvs.clear()
@@ -35,14 +34,10 @@ func build() -> void:
 	for i in _store.countries.size():
 		var p: Variant = _store.place(i)
 		if p != null:
-			if Look.land.has("inks"):
-				p = _aside(i, p, seats.get(i))
+			p = _aside(i, p, seats.get(i))
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0, i])
-			if Look.plain:
-				_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), _ink(i), Look.land.loose)
-				frames[-1].append_array([_reach[-1], _custom[-2]])
-			else:
-				_lay(_store.country_name(i).to_upper(), "bold", p, 0.0, 1.25)
+			_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), _ink(i), Looks.LAND.loose)
+			frames[-1].append_array([_reach[-1], _custom[-2]])
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)
 		if p != null:
@@ -51,7 +46,7 @@ func build() -> void:
 			if _store.count_of[_store.home_of[i]] < 2:
 				continue
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above])
-			_lay(_store.region_name(i), "italic", p, 1.0 + minf(above, 990.0) / 1000.0 + _ink(_store.home_of[i]), 0.22)
+			_lay(_store.region_name(i), "italic", p, 1.0 + _ink(_store.home_of[i]), 0.22)
 	for sea: Dictionary in spots.seas:
 		var p: Variant = sea.get(I18n.lang)
 		if p != null:
@@ -72,8 +67,6 @@ func _line(text: String, at: Vector2, size: float) -> void:
 	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
 
 func _ink(country: int) -> float:
-	if not Look.land.has("inks"):
-		return 0.0
 	var ground: Color = _store.fill(country)
 	return 10.0 if Look.contrast(ground, Look.PAPER) > Look.contrast(ground, Look.INK) else 0.0
 
@@ -109,7 +102,7 @@ func _aside(country: int, p: Array, seat: Variant) -> Array:
 
 func _grown(text: String, p: Array) -> Array:
 	var q := p.duplicate()
-	q[4] = minf(p[4] * Look.land.swell, p[5] * 0.96 / maxf(_natural(text, "bold"), 0.1))
+	q[4] = minf(p[4], p[5] * 0.96 / maxf(_natural(text, "bold"), 0.1))
 	return q
 
 func _natural(text: String, face: String) -> float:

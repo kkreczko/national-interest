@@ -44,7 +44,7 @@ func reset() -> void:
 
 func step(dt: float, moved: bool) -> void:
 	_wait -= dt
-	var turned := _clear != Game.clear or Look.look == "d" and _pins != blocked
+	var turned := _clear != Game.clear or _pins != blocked
 	if (moved or turned) and _wait <= 0.0:
 		_clear = Game.clear
 		_pins = blocked
@@ -58,7 +58,7 @@ func step(dt: float, moved: bool) -> void:
 		alive = alive or before != s[0]
 		if s[0] <= 0.0 and not s[1]:
 			_shown.erase(i)
-	if moved or alive or turned and Look.look == "d":
+	if moved or alive or turned:
 		queue_redraw()
 
 func point(p: Vector2) -> Vector2:
@@ -87,14 +87,14 @@ func _choose() -> void:
 		if absf(spot.y - mid.y) > half.y:
 			continue
 		var em: float = f[1] * ratio
-		if Look.land.has("regions") and f[4] > 0.0 and span > float(Look.land.regions):
+		if f[4] > 0.0 and span > float(Looks.LAND.regions):
 			continue
-		if em > (9.0 if Look.land.has("regions") else 13.0) and em < (900.0 if Look.land.has("regions") else 90.0) and (f[4] == 0.0 or Look.land.has("regions") or em * f[4] / f[1] > size.y * 0.1) and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
+		if em > 9.0 and em < 900.0 and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)
-			if Game.clear.has_area() and Look.land.has("most"):
-				var small := minf(1.0, Look.land.most * (1.0 if f[4] == 0.0 else 0.62) / em)
+			if Game.clear.has_area():
+				var small := minf(1.0, Looks.LAND.most * (1.0 if f[4] == 0.0 else 0.62) / em)
 				box *= small
 				var room := Game.clear.grow(-12.0)
 				var into := c.clamp(room.position + box, (room.end - box).max(room.position + box))
@@ -106,9 +106,7 @@ func _choose() -> void:
 					into = c + way
 				c = into
 			soft.append(Rect2(c - box, box * 2.0))
-	if Look.look == "d":
-		_gather(seen, soft, ratio)
-	var count := 0
+	_gather(seen, soft, ratio)
 	for i: int in _picked:
 		var c: Array = _cities[i]
 		if absf(c[5] - mid.y) > half.y or absf(wrapf(c[4] - mid.x, -4096.0, 4096.0)) > half.x:
@@ -121,30 +119,7 @@ func _choose() -> void:
 			continue
 		var fs := _size(c)
 		var w := _wide(i, c, fs)
-		var old: int = _shown[i][2] if _shown.has(i) else -1
-		if Look.look == "d":
-			_place(i, c, at, w, fs, soft, ratio)
-			continue
-		var best := -1
-		for pass_i in 2:
-			for k: int in ([old, 0, 1, 2, 3] if old >= 0 else [0, 1, 2, 3]):
-				var r := _box(at, w, fs, k, c)
-				if _free(r, _boxes) and (pass_i == 1 or _free(r, soft)):
-					best = k
-					break
-			if best >= 0 or (c[3] < 3.0e5 and c[6] == 0):
-				break
-		if best < 0:
-			continue
-		_boxes.append(_box(at, w, fs, best, c).grow(2.0))
-		if _shown.has(i):
-			_shown[i][1] = true
-			_shown[i][2] = best
-		else:
-			_shown[i] = [0.0, true, best]
-		count += 1
-		if count > 80 * _rig.breadth():
-			break
+		_place(i, c, at, w, fs, soft, ratio)
 
 func _whose(at: Vector2, home: Vector2, ratio: float) -> int:
 	var land: int = _store.pick(_rig.focus + (at - home) / ratio)
@@ -159,7 +134,7 @@ func _slide(f: Array, ratio: float) -> Variant:
 	var x: float = spot.x + 8192.0 * roundf((_rig.focus.x - spot.x) / 8192.0)
 	var eye: Vector3 = _rig.global_position
 	var near := eye.distance_to(Vector3(_rig.focus.x, 0.0, _rig.focus.y)) / eye.distance_to(Vector3(x, 0.0, spot.y))
-	var scale := minf(ratio * near, Look.land.most / f[7])
+	var scale := minf(ratio * near, Looks.LAND.most / f[7])
 	var half: Vector2 = f[6] * scale
 	var edge := 14.0 * size.y / maxf(get_window().size.y, 1.0)
 	var low: Vector2 = Game.clear.position + half + Vector2(edge, edge)
@@ -337,5 +312,5 @@ func _draw() -> void:
 				draw_circle(at, d + 3.2, Color(Look.INK, a), false, 1.3, true)
 				draw_circle(at, d * 0.45, Color(Look.PAPER, a), true, -1.0, true)
 		var base := Vector2(r.position.x, r.position.y + fs * 0.82).round()
-		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5 if Look.look == "d" else 6, Color(Look.PAPER, a * (0.95 if Look.look == "d" else 0.82)))
+		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(Look.PAPER, a * 0.95))
 		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Look.INK, a))

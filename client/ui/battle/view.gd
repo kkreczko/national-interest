@@ -101,15 +101,7 @@ func _build_side(left: bool) -> void:
 		p.offset_right = LEFT
 	else:
 		p.offset_left = -RIGHT
-	var s := StyleBoxTexture.new()
-	s.texture_margin_right = 10
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 12
-	s.content_margin_bottom = 12
-	p.add_theme_stylebox_override("panel", Look.over(s, "drawer"))
+	p.add_theme_stylebox_override("panel", Look.edged("drawer", 16, 12, 16, 12))
 	if left:
 		p.add_child(Kit.scroll(_left))
 	else:
@@ -125,13 +117,7 @@ func _build_top() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
-	var s := StyleBoxTexture.new()
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.texture_margin_bottom = 8
-	s.content_margin_left = 16
-	s.content_margin_right = 14
-	s.content_margin_bottom = 7
-	p.add_theme_stylebox_override("panel", Look.over(s, "band"))
+	p.add_theme_stylebox_override("panel", Look.edged("band", 16, 0, 14, 7))
 	var row := Kit.row([], 14)
 	for i in 2:
 		var box := {"flag": Kit.row([]), "name": Kit.text("", 21, Look.IVORY, Look.caps_bold), "chief": Kit.text("", 14, Look.IVORY_DIM), "men": Kit.text("", 21, Look.IVORY, Look.condensed_bold), "lost": Kit.text("", 14, Look.BRIGHT_RED)}

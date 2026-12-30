@@ -88,8 +88,7 @@ func _draw() -> void:
 		if hidden:
 			continue
 		taken.append(pin)
-		if Look.look == "d":
-			covered.append(Rect2(at - Vector2(5.0, r + 6.0), Vector2(10.0, r + 8.0)))
+		covered.append(Rect2(at - Vector2(5.0, r + 6.0), Vector2(10.0, r + 8.0)))
 		covered.append(Rect2(pin - Vector2(r + 3.0, r + 3.0), Vector2(r * 2.0 + 6.0, r * 1.8 + 3.0)))
 		_pin(pin, at, r * smoothstep(0.0, 1.0, _age), it[1])
 	_captions.blocked = covered
