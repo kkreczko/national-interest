@@ -55,6 +55,14 @@ pub fn open(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, by: &str, evi
     Some(id)
 }
 
+pub fn trial_months(w: &World, c: CountryId, rs: &'static Rules) -> f64 {
+    let rule = &rs.case;
+    let courts = &w.country(c).society.prisons;
+    let queue = if courts.judged > 0.0 { courts.backlog() } else { courts.at("backlog") };
+    let slow = if queue > 0.0 { (queue / rule.trial_queue[0]).powf(rule.trial_queue[1]) } else { 1.0 };
+    rule.trial_days * slow * 12.0 / 365.25
+}
+
 pub fn assign(w: &mut World, i: usize) -> Option<PersonId> {
     let (c, who, now) = { let p = &w.interest.probes[i]; (p.country, p.who, p.judge) };
     let sits = |p: &Person| p.country == c && p.active() && p.id != who && p.roles.contains(&Role::Judge);
@@ -150,7 +158,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
         return;
     }
     if top { return; }
-    if (now.months_since(p.moved) as f64) < rule.trial[0] + rule.trial[1] * (rule.trial[2] - s) { return; }
+    if (now.months_since(p.moved) as f64) < trial_months(w, c, rs).round() { return; }
     let g = guilt(w, who, rs);
     let score = rule.score[0] * p.evidence.clamp(0.0, rule.score[1]) + rule.score[2] * g + rule.score[3] * hunted - rule.score[4] * shield - rule.score[5] * lawyers(w, who);
     let bad = score > rule.score[6];

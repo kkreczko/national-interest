@@ -363,3 +363,19 @@ fn bribes_reach_only_those_who_decide() {
     println!("in 96 months: tax relief {permits}, verdicts {verdicts}");
     assert!(permits > 0);
 }
+
+#[test]
+fn a_trial_lasts_as_the_queue_of_the_courts_says() {
+    let mut e = begin(35);
+    let rs = rules::rules(&data());
+    let mut months = |queue: f64| {
+        let c = id("POL");
+        let x = &mut e.world.country_mut(c).society.prisons;
+        (x.queue, x.judged) = (queue, 1.0);
+        risk::trial_months(&e.world, c, rs)
+    };
+    let (short, middle, long, twice) = (months(2.0), months(4.25), months(28.33), months(8.5));
+    println!("months of a trial: queue of 2.0 {short:.1}, 4.25 {middle:.1}, 28.33 {long:.1}");
+    assert!((middle - 11.4).abs() < 0.05 && (short - 8.0).abs() < 0.05 && (long - 28.0).abs() < 0.1);
+    assert!((twice / middle - 1.39).abs() < 0.01);
+}
