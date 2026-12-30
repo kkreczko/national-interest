@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use crate::{attitude::*, leak, make::*, ops, ops::*};
 use ni_core::prelude::*;
 use rayon::prelude::*;
@@ -103,6 +104,7 @@ pub fn slant(w: &World, m: &MediaOutlet, g: &Gov) -> i8 {
 pub fn slant_id(s: i8) -> &'static str { match s { 1 => "friendly", -1 => "hostile", _ => "neutral" } }
 
 pub fn investigate(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     let now = w.date;
     for c in w.country_ids() {
         for m in 0..w.country(c).media.len() {
@@ -125,7 +127,7 @@ pub fn investigate(w: &mut World, ctx: &Ctx) {
                 let x = w.country(c).media[m].inquiries[i].clone();
                 let own = x.op.map_or(matches!(x.about, E::Person(p) if w.person(p).country == c && w.person(p).office.is_some()), |o| w.ops[o.0 as usize].actor == c);
                 if own && ind < 0.3 {
-                    if let Some((fc, fm, fj)) = leak::any_journalist(w, x.journalist).filter(|z| z.0 != c) { gone.push(i); open(w, fc, fm, fj, x.about, x.secret, x.op, 0.9, x.source); }
+                    if let Some((fc, fm, fj)) = leak::any_journalist(w, x.journalist, rs).filter(|z| z.0 != c) { gone.push(i); open(w, fc, fm, fj, x.about, x.secret, x.op, 0.9, x.source); }
                     continue;
                 }
                 gone.push(i);

@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{deals::{self, New}, lawless, leader, purse, strength};
 use crate::{attitude::*, make::*, ops::*, press, talk};
 use ni_core::prelude::*;
@@ -42,6 +43,7 @@ pub fn patron(w: &World, c: CountryId, boss: PersonId, amount: f64) -> Option<Pe
 
 pub struct Gift<'a> { pub to: PersonId, pub what: &'a str, pub matter: String, pub against: bool, pub amount: f64, pub source: &'a str, pub via: Option<PersonId>, pub about: Option<PersonId> }
 pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     let boss = leader(w, c).ok_or("this state has no leader who could pay")?;
     let t = w.person(g.to).traits;
     let there = w.person(g.to).country;
@@ -58,7 +60,7 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
         deals::sour(w, g.to, boss, -0.18 - 0.2 * t.integrity, "memory.interest_insulted");
         if t.integrity + 0.35 * t.courage > line && g.via.is_none() {
             let n = w.person(boss).secrets.len() - 1;
-            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to).or_else(|| crate::leak::any_journalist(w, g.to)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
+            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
             return Ok(Outcome { key: "result.people.pay_outrage".into(), args: who, ..Default::default() });
         }
         return Ok(Outcome { key: "result.people.pay_refused".into(), args: who, ..Default::default() });

@@ -13,10 +13,12 @@ pub mod ops;
 pub mod press;
 pub mod query;
 pub mod react;
+pub mod rules;
 pub mod seats;
 pub mod talk;
 pub mod vitals;
 mod territory;
+use crate::rules::rules;
 pub use attitude::{Reason, attitude, feeling, reasons, reasons_about, vote_inclination};
 pub use intel::{Estimate, estimate};
 pub use press::newspaper;
@@ -90,10 +92,11 @@ fn governments(w: &World) -> Vec<attitude::Gov> { w.slots().map(|c| attitude::go
 impl System for PeopleSystem {
     fn id(&self) -> &'static str { "people" }
     fn init(&self, w: &mut World, ctx: &Ctx) {
+        let rs = rules(ctx.data);
         make::init_services(w, ctx.data);
         for c in w.country_ids() { let rng = ctx.rng("people.make", c.0 as u64); make::fill(w, ctx.data, c, rng, true); }
         make::init_agents(w, ctx);
-        make::init_dossiers(w);
+        make::init_dossiers(w, rs);
         let now = w.date;
         for p in &mut w.people { p.settle_skills(now); }
         for _ in 0..2 { let g = governments(w); attitude::refresh_all(w, &g); }

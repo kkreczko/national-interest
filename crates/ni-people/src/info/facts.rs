@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::book::{COUNT, Facts, fact};
 use crate::make::{by_country, clamp01, policy};
 use ni_core::prelude::*;
@@ -40,6 +41,7 @@ pub fn all(w: &World, d: &GameData) -> Vec<Here> {
 fn mass(w: &World) -> Vec<f64> { w.countries.iter().map(|c| (c.econ.m.gdp / c.econ.m.fx.max(1e-9)).max(1.0).ln() / 16.0).collect() }
 
 fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]) -> Here {
+    let rs = rules(d);
     let co = w.country(c);
     let get = |k: &str| policy(w, d, c, k);
     let now = w.date;
@@ -123,7 +125,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
         if t > threat.0 { threat = (t, Some(b)); }
         let weight = mass[b.i()];
         if s > 30.0 && weight > 0.0 && s / 100.0 * weight + 0.3 > mate.0 {
-            let x = s / 100.0 * weight + 0.3 * crate::make::closeness(w, c, b);
+            let x = s / 100.0 * weight + 0.3 * crate::make::closeness(w, c, b, rs);
             if x > mate.0 { mate = (x, Some(b)); }
         }
         if s - 12.0 * weight < foe.0 { foe = (s - 12.0 * weight, Some(b)); }

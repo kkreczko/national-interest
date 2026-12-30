@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use crate::{attitude::*, intel, leak, make::*, ops::*, press};
 use ni_core::prelude::*;
 use rayon::prelude::*;
@@ -203,6 +204,7 @@ fn led(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64, firm: Option<Fir
 fn own_firm(w: &World, id: PersonId) -> Option<FirmId> { w.ties.of(E::Person(id)).filter(|t| matches!(t.kind, TieKind::Owns | TieKind::WorksFor)).find_map(|t| if let E::Firm(f) = t.to { Some(f) } else { None }) }
 
 fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(Args, Vec<E>, f64)> {
+    let rs = rules(ctx.data);
     let me = E::Person(id);
     let p = w.person(id).clone();
     let c = p.country;
@@ -257,7 +259,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         }
         Act::Expose => {
             let (q, n) = knows_dirt(w, &p)?;
-            let (mc, m, j) = leak::journalist_for(w, id).or_else(|| leak::any_journalist(w, id))?;
+            let (mc, m, j) = leak::journalist_for(w, id).or_else(|| leak::any_journalist(w, id, rs))?;
             press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, 0.7, Some(id));
             None
         }

@@ -214,13 +214,13 @@ pub fn industry(w: &mut World, ctx: &Ctx, now: Date) {
             let g = open(w, c, Accident, r, now, Some(pick[k].0));
             strike(w, g, r, force, t, 0.0);
             fresh.push(w.climate.disasters[g].id);
-            blame_owner(w, g, r, pick[k].0);
+            blame_owner(w, ctx.data, g, r, pick[k].0);
         }
     }
     announce(w, ctx.data, &fresh);
 }
 fn st_zone<'a>(ctx: &'a Ctx, r: RegionId) -> &'a Zone { &crate::stat(ctx.data).zones[r.i()] }
-fn blame_owner(w: &mut World, g: usize, r: RegionId, k: IndustryId) {
+fn blame_owner(w: &mut World, d: &GameData, g: usize, r: RegionId, k: IndustryId) {
     let (c, n) = w.region_loc[r.i()];
     let co = w.country(c);
     let owner = co.econ.plants.iter().filter(|p| p.region == n && p.industry == k).filter_map(|p| p.owner).next();
@@ -228,7 +228,7 @@ fn blame_owner(w: &mut World, g: usize, r: RegionId, k: IndustryId) {
     let cause = w.climate.disasters[g].cause;
     w.impact(E::Firm(owner.unwrap_or(FirmId::new(c, 0))), -0.4, 0.0, cause);
     if let Some(s) = w.person(ceo).secrets.iter().position(|s| s.key == "safety_fraud" && !s.public) {
-        if let Some((mc, m, j)) = ni_people::leak::any_journalist(w, ceo) { ni_people::press::open(w, mc, m, j, E::Person(ceo), Some(s as u16), None, 0.55, None); }
+        if let Some((mc, m, j)) = ni_people::leak::any_journalist(w, ceo, ni_people::rules::rules(d)) { ni_people::press::open(w, mc, m, j, E::Person(ceo), Some(s as u16), None, 0.55, None); }
     }
 }
 

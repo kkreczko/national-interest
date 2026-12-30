@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use crate::{attitude::*, make::*, ops::*};
 use ni_core::prelude::*;
 use rayon::prelude::*;
@@ -53,6 +54,7 @@ pub fn tell(w: &mut World, a: CountryId, x: PersonId) -> usize {
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     let people = by_country(w);
     let upd: Vec<([f64; 3], f64, Vec<f32>)> = (0..w.countries.len()).into_par_iter().map(|i| {
         let c = CountryId(i as u16);
@@ -63,7 +65,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             if b == c { return 1.0; }
             let cur = s.intel.get(b.i()).copied().unwrap_or(0.0) as f64;
             let shared = w.diplomacy.treaty(c, b, TreatyKind::IntelSharing);
-            let t = clamp01(s.foreign * closeness(w, c, b) * if s.focus.contains(&b) { 1.5 } else if s.focus.is_empty() { 1.0 } else { 0.8 } - 0.25 * w.country(b).services.counter + 0.12 + if shared { 0.2 } else { 0.0 });
+            let t = clamp01(s.foreign * closeness(w, c, b, rs) * if s.focus.contains(&b) { 1.5 } else if s.focus.is_empty() { 1.0 } else { 0.8 } - 0.25 * w.country(b).services.counter + 0.12 + if shared { 0.2 } else { 0.0 });
             (cur + (t - cur) * 0.08) as f32
         }).collect();
         (service_target(w, ctx.data, c), if n > 0.0 { 0.5 + 0.5 * sum / n } else { 0.6 }, intel)

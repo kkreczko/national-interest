@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use crate::{attitude::*, intel, leak, make::*, press};
 use ni_core::prelude::*;
 use EntityRef as E;
@@ -545,6 +546,7 @@ fn plan_of(w: &World, i: usize) -> Option<Plan> {
 }
 
 fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
+    let rs = rules(ctx.data);
     let Some(p) = plan_of(w, i) else { w.ops[i].status = OpStatus::Failed; return };
     let (a, cause, date) = (w.ops[i].actor, w.ops[i].cause, w.date);
     let prm = w.ops[i].params.clone();
@@ -703,7 +705,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
     w.ops[i].status = if ok { OpStatus::Succeeded } else { OpStatus::Failed };
     w.ops[i].progress = 1.0;
     if let Some(x) = p.person { refresh(w, x); }
-    if backfire { if let Some(x) = p.person { victim_speaks(w, i, x); } }
+    if backfire { if let Some(x) = p.person { victim_speaks(w, i, x, rs); } }
     if abroad && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
         let s = &w.country(a).services;
         let own = if skill(&p, a) == Craft::Cyber { s.cyber } else { s.foreign };
@@ -727,9 +729,9 @@ fn caught(w: &mut World, i: usize, by: CountryId, conf: f64) {
     intel::finding(w, by, E::Country(a), "finding.people.foreign_op", args.clone(), conf, true);
     secret_event(w, by, "people.op_uncovered", 48.0, args, &[E::Country(a), t]);
 }
-fn victim_speaks(w: &mut World, i: usize, x: PersonId) {
+fn victim_speaks(w: &mut World, i: usize, x: PersonId, rs: &'static Rules) {
     w.ops[i].params["victim_spoke"] = json!(true);
-    if let Some((c, m, j)) = leak::journalist_for(w, x).or_else(|| leak::any_journalist(w, x)) { let about = E::Country(w.ops[i].actor); press::open(w, c, m, j, about, None, Some(OpId(i as u32)), 0.8, Some(x)); }
+    if let Some((c, m, j)) = leak::journalist_for(w, x).or_else(|| leak::any_journalist(w, x, rs)) { let about = E::Country(w.ops[i].actor); press::open(w, c, m, j, about, None, Some(OpId(i as u32)), 0.8, Some(x)); }
 }
 
 #[allow(clippy::too_many_arguments)]

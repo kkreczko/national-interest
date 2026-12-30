@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{leader, purse, risk};
 use crate::{attitude::*, leak::{self, Motive}, make::*, ops::*, press, talk::money};
 use ni_core::prelude::*;
@@ -120,6 +121,7 @@ pub fn sour(w: &mut World, who: PersonId, about: PersonId, weight: f64, key: &st
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     for i in 0..w.interest.deals.len() { if w.interest.deals[i].state == DealState::Pending { deliver(w, ctx, i); } }
     let now = w.date;
     let mut talk: Vec<(usize, PersonId, PersonId)> = vec![];
@@ -139,7 +141,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     for (i, p, about) in talk {
         let (taker, id) = (about, w.interest.deals[i].id);
         let Some(n) = secret_index(w, taker, id) else { continue };
-        match leak::journalist_for(w, p).or_else(|| leak::any_journalist(w, p)) {
+        match leak::journalist_for(w, p).or_else(|| leak::any_journalist(w, p, rs)) {
             Some((c, m, j)) => { w.interest.deals[i].leak = Some((p, now)); press::open(w, c, m, j, E::Person(taker), Some(n as u16), None, 0.55, Some(p)); }
             None => w.interest.deals[i].leak = Some((p, now)),
         }

@@ -81,10 +81,10 @@ pub fn spend(w: &mut World, d: &GameData, i: Option<usize>, c: CountryId, r: Reg
     let took = co.econ.ledger.pay(co.econ.gov, acc, taken, flow);
     note(w, c, flow, took);
     w.person_mut(p).wealth += took;
-    steal(w, i, p, took);
+    steal(w, d, i, p, took);
     (got, took)
 }
-fn steal(w: &mut World, i: usize, p: PersonId, took: f64) {
+fn steal(w: &mut World, d: &GameData, i: usize, p: PersonId, took: f64) {
     let year = w.date.year();
     let g = &mut w.climate.disasters[i];
     g.stolen += took;
@@ -98,7 +98,7 @@ fn steal(w: &mut World, i: usize, p: PersonId, took: f64) {
     let Some(q) = witness else { return };
     let t = w.person(q).traits;
     if t.integrity * t.courage < 0.48 { return; }
-    if let Some((mc, m, j)) = leak::journalist_for(w, q).or_else(|| leak::any_journalist(w, q)) { press::open(w, mc, m, j, E::Person(p), Some(n), None, 0.25, Some(q)); }
+    if let Some((mc, m, j)) = leak::journalist_for(w, q).or_else(|| leak::any_journalist(w, q, ni_people::rules::rules(d))) { press::open(w, mc, m, j, E::Person(p), Some(n), None, 0.25, Some(q)); }
 }
 
 pub fn insurance(w: &mut World, st: &Stat, i: usize) {

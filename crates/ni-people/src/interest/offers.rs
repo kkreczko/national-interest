@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use super::{deals::{self, New}, lawless, leader, played, purse, risk, strength};
 use crate::{make::*, ops::*, press, talk::money};
 use ni_core::prelude::*;
@@ -60,11 +61,11 @@ fn post_want(w: &World, c: CountryId, pick: u64) -> Option<Want> {
         Some(Want { what: "post", matter: format!("office:{}:{}", o.id(), who.0), firm: Some(f), from: E::Person(by), by, gain, amount: worth(w, c, gain, 0.3, 20.0) })
     })
 }
-fn foreign_want(w: &World, c: CountryId, to: PersonId) -> Option<Want> {
+fn foreign_want(w: &World, c: CountryId, to: PersonId, rs: &'static Rules) -> Option<Want> {
     let unit = income_unit(w, c);
     let best = w.country_ids().filter(|x| *x != c && w.country(*x).full()).filter_map(|x| {
         let s = &w.country(x).services;
-        let need = s.foreign * 0.7 + if s.focus.contains(&c) { 0.3 } else { 0.0 } - 0.006 * w.diplomacy.score(x, c) + 0.25 * closeness(w, x, c) - 0.55;
+        let need = s.foreign * 0.7 + if s.focus.contains(&c) { 0.3 } else { 0.0 } - 0.006 * w.diplomacy.score(x, c) + 0.25 * closeness(w, x, c, rs) - 0.55;
         (need > 0.0).then_some((x, need))
     }).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
     let (x, need) = best;
@@ -104,17 +105,19 @@ pub fn belief(w: &World, d: &GameData, c: CountryId, by: PersonId) -> f64 {
 }
 
 pub fn expire(w: &mut World, _ctx: &Ctx) {
+    let rs = rules(_ctx.data);
     let now = w.date;
     let gone: Vec<Approach> = w.interest.offers.iter().filter(|o| o.until < now || leader(w, o.country) != Some(o.to) || !w.person(o.by).active()).cloned().collect();
     for o in gone {
         w.interest.offers.retain(|x| x.id != o.id);
         hang_up(w, &o);
-        if o.what == "obey" && o.until < now { refuse_obey(w, &o); } else if o.until < now { deals::sour(w, o.by, o.to, -0.06, "memory.interest_ignored"); }
+        if o.what == "obey" && o.until < now { refuse_obey(w, &o, rs); } else if o.until < now { deals::sour(w, o.by, o.to, -0.06, "memory.interest_ignored"); }
     }
 }
 fn hang_up(w: &mut World, o: &Approach) { if let Some(t) = o.talk.and_then(|t| w.talks.get_mut(t as usize)) { t.closed = true; t.pending.clear(); } }
 
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let rs = rules(ctx.data);
     let Some(to) = leader(w, c).filter(|p| w.person(*p).active() && w.person(*p).country == c) else { return };
     standing(w, ctx, c, to);
     let rot = lawless(w, ctx.data, c);
@@ -127,7 +130,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let mut list = firm_wants(w, ctx.data, c, pick);
     list.extend(law_wants(w, ctx, c, if human { 3 } else { 1 }));
     list.extend(post_want(w, c, pick / 7));
-    if pick % 4 == 0 { list.extend(foreign_want(w, c, to)); }
+    if pick % 4 == 0 { list.extend(foreign_want(w, c, to, rs)); }
     if pick % 3 == 0 { list.extend(kin_want(w, c, to, pick / 11)); }
     if human { list.extend(wish(w, ctx.data, c, pick / 13)); }
     let hook = if pick % 3 == 1 { leverage_want(w, c, to) } else { None };
@@ -263,19 +266,20 @@ fn obey(w: &mut World, ctx: &Ctx, o: &Approach) {
     let me = E::Country(c);
     public_event(w, &[c, x], "people.interest_turn", if freed { 46.0 } else { 24.0 }, args! {"country" => me, "other" => E::Country(x)}, &[me, E::Country(x)], None);
 }
-fn refuse_obey(w: &mut World, o: &Approach) {
+fn refuse_obey(w: &mut World, o: &Approach, rs: &'static Rules) {
     let E::Country(x) = o.from else { return };
     let me = E::Country(x);
     let n = (0..w.person(o.to).secrets.len()).filter(|i| { let s = &w.person(o.to).secrets[*i]; !s.public && s.known_by.contains(&me) }).max_by(|a, b| { let s = &w.person(o.to).secrets; s[*a].severity.total_cmp(&s[*b].severity) });
     let Some(n) = n else { return };
-    if let Some((c, m, j)) = crate::leak::any_journalist(w, o.by).or_else(|| crate::leak::any_journalist(w, o.to)) { press::open(w, c, m, j, E::Person(o.to), Some(n as u16), None, 0.75, Some(o.by)); }
+    if let Some((c, m, j)) = crate::leak::any_journalist(w, o.by, rs).or_else(|| crate::leak::any_journalist(w, o.to, rs)) { press::open(w, c, m, j, E::Person(o.to), Some(n as u16), None, 0.75, Some(o.by)); }
 }
 pub fn refuse(w: &mut World, ctx: &Ctx, id: u32, report: bool) -> Result<(), String> {
+    let rs = rules(ctx.data);
     let i = find(w, id).ok_or("this offer is no longer open")?;
     let o = w.interest.offers.remove(i);
     hang_up(w, &o);
     let c = o.country;
-    if o.what == "obey" { refuse_obey(w, &o); return Ok(()); }
+    if o.what == "obey" { refuse_obey(w, &o, rs); return Ok(()); }
     let rot = lawless(w, ctx.data, c);
     { let l = &mut w.interest.lands[c.i()]; l.refused += 1; l.clean = clamp01(l.clean + if report { 0.12 } else { 0.03 }); if o.amount <= 0.0 { l.debts.retain(|x| x.0 != o.by); } }
     let owed = o.amount <= 0.0;

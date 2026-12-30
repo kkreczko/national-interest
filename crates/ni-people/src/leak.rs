@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use crate::{attitude::*, intel, make::*, ops, press};
 use ni_core::prelude::*;
 use EntityRef as E;
@@ -50,14 +51,15 @@ pub fn journalist_for(w: &World, p: PersonId) -> Option<(CountryId, u8, PersonId
     if all.is_empty() { all = first.iter().filter(|x| x.1 >= 0.4).flat_map(|(q, s)| near(*q, 0.4).into_iter().map(move |(j, z)| (j, s * z))).filter_map(|(j, s)| outlet_of(w, j).map(|(c, i, j)| (c, i, j, s))).collect(); }
     all.into_iter().max_by(|a, b| { let f = |x: &(CountryId, u8, PersonId, f64)| x.3 + w.country(x.0).media[x.1 as usize].independence; f(a).total_cmp(&f(b)).then(b.2.cmp(&a.2)) }).map(|x| (x.0, x.1, x.2))
 }
-pub fn any_journalist(w: &World, p: PersonId) -> Option<(CountryId, u8, PersonId)> {
+pub fn any_journalist(w: &World, p: PersonId, rs: &'static Rules) -> Option<(CountryId, u8, PersonId)> {
     let x = w.person(p);
     let best = |c: CountryId| w.country(c).media.iter().enumerate().filter(|(_, m)| m.independence > 0.3).flat_map(|(i, m)| m.journalists.iter().map(move |j| (i, m, *j))).filter(|(.., j)| *j != p && w.person(*j).active())
         .max_by(|a, b| { let f = |z: &(usize, &MediaOutlet, PersonId)| z.1.independence + 0.5 * z.1.quality - view_distance(&z.1.views, &x.views) + 0.2 * w.person(z.2).traits.courage; f(a).total_cmp(&f(b)).then(b.2.cmp(&a.2)) }).map(|(i, _, j)| (c, i as u8, j));
-    best(x.country).or_else(|| w.country_ids().filter(|c| *c != x.country && w.country(*c).full()).max_by(|a, b| { let f = |c: CountryId| w.country(c).media.iter().map(|m| m.independence).fold(0.0, f64::max) + 0.5 * closeness(w, x.country, c); f(*a).total_cmp(&f(*b)).then(b.cmp(a)) }).and_then(best))
+    best(x.country).or_else(|| w.country_ids().filter(|c| *c != x.country && w.country(*c).full()).max_by(|a, b| { let f = |c: CountryId| w.country(c).media.iter().map(|m| m.independence).fold(0.0, f64::max) + 0.5 * closeness(w, x.country, c, rs); f(*a).total_cmp(&f(*b)).then(b.cmp(a)) }).and_then(best))
 }
 
 pub fn month(w: &mut World, _ctx: &Ctx) {
+    let rs = rules(_ctx.data);
     let now = w.date;
     for i in 0..w.ops.len() {
         let o = &w.ops[i];
@@ -73,7 +75,7 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
                 w.ops[i].leak = Some((p, now, x.version));
                 press::open(w, c, media, j, E::Country(actor), None, Some(OpId(i as u32)), 0.8, Some(p));
             }
-            None => if let Some((_, _, j)) = any_journalist(w, p) { tie_between(w, E::Person(p), E::Person(j), TieKind::Friend, 0.35, true, vec![]); },
+            None => if let Some((_, _, j)) = any_journalist(w, p, rs) { tie_between(w, E::Person(p), E::Person(j), TieKind::Friend, 0.35, true, vec![]); },
         }
     }
 }
