@@ -291,7 +291,8 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             let faith = backing(w.region(b.region), &b.support);
             b.cap = (m.fighters * share * m.grip / people[k].max(1.0)).min(if alone { rule.fight.alone } else { rule.fight.hold_most });
             if !frozen {
-                let goal = ground(rule, x, faith, m.band).min(b.cap);
+                let others: f64 = w.conflict.movements.iter().filter(|o| o.alive() && o.id != m.id).filter_map(|o| o.base(b.region)).map(|o| o.hold).sum();
+                let goal = ground(rule, x, faith, m.band).min(b.cap).min((1.0 - others).max(0.0));
                 let step = if goal > b.hold { rule.fight.hold_pace[0] } else { rule.fight.hold_pace[1] };
                 b.hold = (b.hold + (goal - b.hold) * step).clamp(0.0, 1.0);
             }

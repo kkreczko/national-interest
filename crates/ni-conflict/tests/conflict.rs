@@ -260,3 +260,21 @@ fn a_capital_falls_only_when_the_whole_army_is_too_weak() {
     assert_eq!(end(1.0), None);
     assert_eq!(end(0.6), Some(End::Victory));
 }
+
+#[test]
+fn two_movements_never_hold_the_same_ground() {
+    let (d, sys) = (data(), systems());
+    let mut e = world(6);
+    let c = id(&e.world, "SDN");
+    for _ in 0..2 {
+        let cause = e.world.cause(None, "cause.history", args! {}, false);
+        let x = Ctx { data: &d, seed: 6, tick: e.tick(), systems: &sys };
+        god::civil_war(&mut e.world, &x, c, 0.4, Some(150_000.0), cause).unwrap();
+    }
+    let r = e.world.country(c).capital;
+    let held = |e: &Engine| e.world.conflict.movements.iter().filter(|m| m.alive()).filter_map(|m| m.base(r)).map(|b| b.hold).sum::<f64>();
+    let first = held(&e);
+    let most = (0..24).map(|_| { e.step_month(&[]); held(&e) }).fold(0.0, f64::max);
+    println!("held by all together: {first:.2} at first, at most {most:.2} in two years");
+    assert!(most <= first.max(1.0) + 1e-6, "{most}");
+}
