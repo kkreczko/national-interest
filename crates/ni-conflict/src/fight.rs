@@ -9,6 +9,8 @@ fn harsh(rule: &Rules, s: &Counter, f: &Facts) -> f64 { (rule.fight.harsh.of(s.a
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Against { pub men: f64, pub power: f64, pub guests: f64 }
 
+fn under(w: &World, m: &Movement) -> f64 { (m.bases.iter().map(|b| b.hold * w.region(b.region).pop.total()).sum::<f64>() / w.country(m.home).population().max(1e-9)).min(1.0) }
+
 pub fn deployed(rule: &Rules, w: &World, facts: &[Facts]) -> BTreeMap<u32, Against> {
     let mut out = BTreeMap::new();
     let c = &w.conflict;
@@ -22,7 +24,8 @@ pub fn deployed(rule: &Rules, w: &World, facts: &[Facts]) -> BTreeMap<u32, Again
         let share = weight(m) / load[&foe].max(1.0);
         let small = (m.fighters * rule.fight.load_ratio / (f.men + f.police).max(1.0)).min(1.0);
         let part = share * small.max(1e-4).powf(rule.fight.load_power);
-        let (army, police) = (f.men * f.effort * part, rule.fight.police_sent * f.police * part);
+        let sent = f.effort * part;
+        let (army, police) = (f.men * (sent + (1.0 - sent).max(0.0) * under(w, m)), rule.fight.police_sent * f.police * part);
         let helpers: f64 = c.movements.iter().filter(|x| x.alive() && x.id != m.id && x.home == foe && x.foe.is_none() && matches!(x.band, Band::Militia | Band::Mercenary)).map(|x| x.fighters * edge(rule, x)).sum::<f64>() * share;
         let guests: f64 = m.backing.iter().filter(|b| b.state).map(|b| b.troops * facts[b.country.i()].quality.clamp(rule.fight.guest_quality[0], rule.fight.guest_quality[1]) * rule.fight.guest_worth).sum::<f64>() + w.orgs.missions.iter().filter(|x| x.host == foe && x.ended.is_none()).map(|x| x.strength() * rule.fight.mission_worth).sum::<f64>() * share;
         out.insert(m.id, Against { men: army + police, power: (army * f.quality + rule.fight.police_worth * police) * f.will + helpers + guests, guests });
