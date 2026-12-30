@@ -13,7 +13,7 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Game.defs = {"countries": HOMES.map(func(h: String) -> Dictionary: return {"iso3": h, "color": "888888", "continent": "Europe"})}
-	var wrong := _files() + _posts() + _pairs(Portrait.CAST, Portrait.CAST + "signs/")
+	var wrong := _files() + _posts() + _pairs()
 	print("signs checked, wrong: ", wrong)
 	if out == "":
 		get_tree().quit(1 if wrong else 0)
@@ -31,18 +31,10 @@ func _names(dir: String) -> Array:
 	return names
 
 func _files() -> int:
-	var wrong := 0
-	var people := _names(Portrait.DIR)
-	for dir: String in [Portrait.DIR, FaceSign.DIR, Portrait.CAST, Portrait.CAST + "signs/"]:
-		var names := _names(dir)
-		print(dir, " ", names.size())
-		if names != people or names.is_empty():
-			wrong += 1
-	for name: String in _names(Portrait.CAST + "signs/"):
-		var sign: Texture2D = load(Portrait.CAST + "signs/" + name)
-		if sign == null or sign.get_size() != load(FaceSign.DIR + name).get_size():
-			wrong += 1
-	return wrong
+	var faces := _names(Portrait.DIR)
+	var signs := _names(FaceSign.DIR)
+	print("portraits ", faces.size(), ", signs ", signs.size())
+	return 0 if faces == signs and not faces.is_empty() else 1
 
 func _posts() -> int:
 	var wrong := 0
@@ -54,14 +46,14 @@ func _posts() -> int:
 			wrong += 1
 	return wrong
 
-func _pairs(faces: String, signs: String) -> int:
+func _pairs() -> int:
 	var wrong := 0
 	for seed in 600:
 		var p := _person(seed)
 		var face := Portrait.of(p, 40)
 		var token := Portrait.sign(p)
 		var image: TextureRect = token.get_child(0)
-		if face._image == null or image.texture == null or face._image.resource_path.get_file() != image.texture.resource_path.get_file() or face._image.resource_path.get_base_dir() + "/" != faces or image.texture.resource_path.get_base_dir() + "/" != signs or face._flip != image.flip_h:
+		if face._image == null or image.texture == null or face._image.resource_path.get_file() != image.texture.resource_path.get_file() or face._image.resource_path.get_base_dir() + "/" != Portrait.DIR or image.texture.resource_path.get_base_dir() + "/" != FaceSign.DIR or face._flip != image.flip_h:
 			wrong += 1
 		face.free()
 		token.free()

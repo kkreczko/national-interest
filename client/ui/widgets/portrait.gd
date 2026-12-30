@@ -1,8 +1,7 @@
 class_name Portrait
 extends Control
 
-const DIR := "res://assets/people/"
-const CAST := "res://assets/cast/"
+const DIR := "res://assets/cast/"
 const COUNT := {
 	"euro": {"m": 44, "f": 26, "mil": 6, "cle": 4}, "mena": {"m": 24, "f": 14, "mil": 6, "cle": 4, "trad": 8, "scarf": 10}, "africa": {"m": 26, "f": 16, "mil": 6, "cle": 4},
 	"sasia": {"m": 22, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "easia": {"m": 26, "f": 16, "mil": 6, "cle": 4}, "seasia": {"m": 20, "f": 12, "mil": 6, "cle": 4, "scarf": 5}, "latin": {"m": 24, "f": 14, "mil": 6, "cle": 4},
@@ -92,11 +91,8 @@ static func pick(seed: int, female: bool, age: int, iso: String, role: String, d
 	var stage := 0 if age < 47 else (1 if age < 63 else 2)
 	if kind == "mil":
 		stage = maxi(stage, 1)
-	var cast := CAST if dir == DIR else CAST + "signs/"
 	for tries in [[kind, n, stage], [kind, n, 1], ["f" if female else "m", n % int(COUNT[g]["f" if female else "m"]), 1]]:
 		var name := "%s_%s%02d_%d.webp" % [g, tries[0], tries[1], tries[2]]
-		if ResourceLoader.exists(cast + name):
-			return load(cast + name)
 		if ResourceLoader.exists(dir + name):
 			return load(dir + name)
 	return null
