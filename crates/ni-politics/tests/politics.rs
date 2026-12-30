@@ -19,6 +19,20 @@ fn set(policy: &str, value: f64) -> LawOp { LawOp::SetPolicy { policy: policy.in
 fn play(e: &mut Engine, c: CountryId) { let w = e.world.country_mut(c); w.controller = Controller::Player { player: 1 }; w.politics.capital = 100.0; }
 
 #[test]
+fn a_government_does_not_promise_what_is_already_the_law() {
+    let e = engine(1);
+    let (mut empty, mut all) = (vec![], 0);
+    for c in &e.world.countries {
+        for x in &c.politics.pledges {
+            let PledgeKind::Law { ops } = &x.what else { continue };
+            all += 1;
+            if ops.iter().all(|o| ni_politics::in_force(c, &data(), o)) { empty.push(format!("{} {ops:?}", c.iso3)); }
+        }
+    }
+    assert!(all > 0 && empty.is_empty(), "{} of {all} promises change nothing:\n{}", empty.len(), empty.join("\n"));
+}
+
+#[test]
 fn bills_pass_and_fail_with_reasons() {
     let mut e = engine(1);
     let c = id("POL");
