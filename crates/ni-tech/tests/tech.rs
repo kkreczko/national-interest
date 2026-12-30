@@ -241,6 +241,23 @@ fn a_preview_shows_what_is_taken() {
 }
 
 #[test]
+fn a_secret_is_copied_only_by_those_who_were_shown_it() {
+    let (mut w, d) = (world(), data());
+    let (me, holder) = (id("POL"), id("USA"));
+    let st = stat(&d);
+    let secret = st.breaks.iter().find(|b| b.secret && w.country(holder).tech.has(&b.id) && !w.country(me).tech.has(&b.id)).unwrap();
+    let open = st.breaks.iter().find(|b| !b.secret && b.kind != "civil" || !b.secret && w.countries.iter().any(|c| c.id != me && c.tech.has(&b.id))).unwrap();
+    assert!(venture::known(&w, st, me, &open.id));
+    assert!(!venture::known(&w, st, me, &secret.id), "friendship alone gives no plans of {}", secret.id);
+    let (cost, months) = venture::bill(&w, &d, me, &secret.id, false).unwrap();
+    let until = w.date.plus(24);
+    w.country_mut(me).tech.licences.push(Licence { from: holder, field: TECH_FIELDS[secret.needs[0].0].into(), until, monthly: 0.0 });
+    let (cheaper, sooner) = venture::bill(&w, &d, me, &secret.id, false).unwrap();
+    println!("{}: {cost:.0} and {months:.0} months alone, {cheaper:.0} and {sooner:.0} when shown", secret.id);
+    assert!(cheaper < cost && sooner < months);
+}
+
+#[test]
 fn licences_sharing_and_theft_work() {
     let mut w = world();
     turn(&mut w, 1);

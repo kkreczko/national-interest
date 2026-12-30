@@ -11,7 +11,11 @@ pub fn dollars(d: &GameData, year: i32) -> f64 {
 pub fn title(id: &str, mega: bool) -> Value { json!(format!("#tech.{}.{id}", if mega { "mega" } else { "break" })) }
 pub fn level(c: &Country) -> [f64; N] { TECH_FIELDS.map(|k| c.tech.year(k)) }
 pub fn lead(c: &Country, needs: &[(usize, f64)]) -> f64 { let l = level(c); needs.iter().map(|(f, y)| l[*f] - y).fold(f64::MAX, f64::min) }
-pub fn known(w: &World, st: &Stat, c: CountryId, id: &str) -> bool { w.countries.iter().any(|x| x.id != c && x.tech.has(id) && w.diplomacy.score(c, x.id) > st.r.venture.known_score) }
+pub fn known(w: &World, st: &Stat, c: CountryId, id: &str) -> bool {
+    let Some(b) = st.find(id) else { return false };
+    w.countries.iter().any(|x| x.id != c && x.tech.has(id) && if b.secret { shown(w, c, x.id, b) } else { w.diplomacy.score(c, x.id) > st.r.venture.known_score })
+}
+fn shown(w: &World, c: CountryId, holder: CountryId, b: &Break) -> bool { w.country(c).tech.licences.iter().any(|l| l.from == holder && l.until >= w.date && b.needs.iter().any(|(f, _)| TECH_FIELDS[*f] == l.field)) }
 pub fn terms(st: &Stat, id: &str, mega: bool) -> Option<(f64, f64, f64, Vec<(usize, f64)>, f64)> {
     if mega { st.mega(id).map(|m| (m.cost, m.months, m.risk, m.needs.clone(), m.prestige)) } else { st.find(id).map(|b| (b.cost, b.months, b.risk, b.needs.clone(), b.prestige)) }
 }
@@ -88,14 +92,15 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let mut rng = ctx.rng("tech.venture", me.0 as u64);
         for i in 0..n {
             let v = w.country(me).tech.ventures[i].clone();
-            let Some((_, months, risk, needs, prestige)) = terms(st, &v.what, v.mega) else { continue };
+            let Some((_, _, risk, needs, prestige)) = terms(st, &v.what, v.mega) else { continue };
+            let Some((_, months)) = bill(w, d, me, &v.what, v.mega) else { continue };
             let c = w.country(me);
             let margin = lead(c, &needs);
             let (gdp, scale) = (c.econ.m.gdp, drive::deflator(c));
             let funding = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
             let truth = v.hidden * hurdle(rule, margin);
             let help: f64 = v.partners.iter().map(|p| p.1).sum::<f64>().min(rule.help_most);
-            let left = (1.0 - v.progress).max(0.0).min(1.0 / months.max(1.0)) * truth;
+            let left = (1.0 - v.progress).max(0.0).min(1.0 / months) * truth;
             let ours = (v.budget * gdp / 12.0 * funding).min(left * (1.0 - help) * scale);
             let paid = pay(w, rule, me, ours) / scale;
             let mut got = paid;
