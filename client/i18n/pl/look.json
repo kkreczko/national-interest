@@ -193,6 +193,7 @@
   "shell.health.healthy": "W zdrowiu mija {n} lat, w chorobie {rest}.",
   "shell.health.causes": "Zgony na 100 tys. mieszkańców rocznie. Obok zmiana ryzyka od początku gry.",
   "shell.health.risks": "O ile większe lub mniejsze jest zagrożenie niż na początku gry.",
+  "shell.health.roads.still": "Żadna z przyczyn nie zmieniła się od tamtej pory.",
   "shell.health.care": "Skutki przychodzą po latach. Kreska na pasku to stan z początku gry.",
   "shell.health.covered": "Ochrona",
   "shell.health.per_million": "{n} na milion",

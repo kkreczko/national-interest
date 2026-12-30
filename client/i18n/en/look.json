@@ -193,6 +193,7 @@
   "shell.health.healthy": "{n} years pass in health, {rest} in illness.",
   "shell.health.causes": "Deaths per 100,000 people a year. Beside them the change of the risk since the start of the game.",
   "shell.health.risks": "How much larger or smaller a danger is than at the start of the game.",
+  "shell.health.roads.still": "None of the causes has moved since then.",
   "shell.health.care": "Effects come after years. The mark on a bar is the level at the start of the game.",
   "shell.health.covered": "Protected",
   "shell.health.per_million": "{n} per million",
