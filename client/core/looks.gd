@@ -1,8 +1,6 @@
 class_name Looks
 extends RefCounted
 
-const KEPT := {"classic": "", "night": "d"}
-
 const FACES := {
 	"": {
 		"ui": ["AlegreyaSans-Regular.ttf", {"lnum": 1, "tnum": 1}],
@@ -319,21 +317,3 @@ const ROOMS := {
 	"foreign": "world", "military": "world", "intel": "world", "country": "world", "orgs": "world",
 	"press": "record", "chronicle": "record",
 }
-
-static func kept() -> String:
-	var cfg := ConfigFile.new()
-	cfg.load("user://settings.cfg")
-	var name: Variant = cfg.get_value("ui", "look", "night")
-	return name if name is String and KEPT.has(name) else "night"
-
-static func keep(name: String) -> void:
-	var cfg := ConfigFile.new()
-	cfg.load("user://settings.cfg")
-	cfg.set_value("ui", "look", name)
-	cfg.save("user://settings.cfg")
-
-static func chosen() -> String:
-	if not OS.has_environment("NI_LOOK"):
-		return KEPT[kept()]
-	var asked := OS.get_environment("NI_LOOK")
-	return asked if TONES.has(asked) else "d"
