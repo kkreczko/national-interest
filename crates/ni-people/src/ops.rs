@@ -528,7 +528,8 @@ fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
         notice(w, ctx.data, i, c);
         let (t, kd) = (w.ops[i].target, format!("#op.{}", k.id));
         intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"kind" => kd.clone(), "target" => t, "actor" => E::Country(a)}, rule.overheard, true, rs);
-        let hostile = Some(c) == target && target != Some(a) || w.diplomacy.score(a, c) < rule.hostile;
+        let abroad = target.filter(|t| *t != a);
+        let hostile = abroad == Some(c) || w.diplomacy.score(a, c) < rule.hostile && abroad.is_none_or(|t| crew::BOUND.iter().any(|k| w.diplomacy.treaty(c, t, *k)));
         if hostile && gravity(&w.ops[i], rs) > rule.publish_from && w.ops[i].published.is_none() { w.ops[i].intercepted = Some((c, w.date)); expose(w, ctx, i, "intercept"); }
     }
 }

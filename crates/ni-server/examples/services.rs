@@ -132,11 +132,13 @@ fn main() {
         println!("pairs {k}: {}", v.iter().map(|(p, n)| format!("{}>{} {n}", p.0, p.1)).collect::<Vec<_>>().join(", "));
     }
     for k in kinds.keys() {
+        let mut told = [0usize; 3];
         let (mut most, mut out, mut by) = (BTreeMap::<(CountryId, CountryId, i32), usize>::new(), BTreeMap::<i32, usize>::new(), BTreeMap::<String, usize>::new());
         for x in orders.iter().filter(|x| &x.kind == k) {
             *most.entry((x.actor, x.target, x.date.year())).or_default() += 1;
-            if let Some(p) = w.ops[x.id].published { *out.entry(p.year()).or_default() += 1; *by.entry(iso(w, x.actor)).or_default() += 1; }
+            if let Some(p) = w.ops[x.id].published { if let Some((c, _)) = w.ops[x.id].intercepted { told[if c == x.target { 0 } else if ni_people::crew::BOUND.iter().any(|t| w.diplomacy.treaty(c, x.target, *t)) { 1 } else { 2 }] += 1; } *out.entry(p.year()).or_default() += 1; *by.entry(iso(w, x.actor)).or_default() += 1; }
         }
+        println!("TOLD {k}: overheard and printed by the target {}, by its ally {}, by another state {}", told[0], told[1], told[2]);
         let top = most.iter().max_by_key(|x| x.1).map_or(String::new(), |(p, n)| format!("{}>{} {} in {}", iso(w, p.0), iso(w, p.1), n, p.2));
         println!("YEARS {k}: published a year {out:?}, by {by:?}, most by one on another {top}");
     }
