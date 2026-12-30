@@ -150,7 +150,7 @@ impl Stat {
             lag: d.industries.iter().map(|x| match x.id.as_str() { "advanced_chip_ind" => 42.0, "chip_ind" => 36.0, "chip_tools_ind" => 24.0, _ => 8.0 }).collect(),
             flex: (0..ng).map(|x| match cat(x) { "energy_raw" | "energy" => 0.13, "agri" => 0.15, "ore" => 0.3, "material" => 0.4, "capital" => match d.goods[x].id.as_str() { "semiconductors" | "advanced_chips" => 0.3, "chip_equipment" => 1.5, _ => 0.8 }, "military" => 1.5, _ => 1.0 }).collect(),
             fly: d.goods.iter().map(|x| if x.tonnes > 0.0 { (1e6 / x.tonnes / 1e5).log10().clamp(0.0, 1.0) } else { 0.0 }).collect(),
-            trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| x.tonnes).collect(), kcal: d.goods.iter().map(|x| x.tonnes * match x.id.as_str() { "cereals" => 3.3, "rice" => 3.6, "processed_food" => 2.8, "meat_dairy" => 1.3, "livestock" => 1.5, "fish" => 0.9, "fruit_veg" => 0.5, "sugar_crops" => 0.4, _ => 0.0 }).collect(), id,
+            trad: d.goods.iter().map(|x| x.tradability).collect(), tonnes: d.goods.iter().map(|x| if x.id == "crude_oil" { crate::calib::tonnes_crude(d) } else { x.tonnes }).collect(), kcal: d.goods.iter().map(|x| x.tonnes * match x.id.as_str() { "cereals" => 3.3, "rice" => 3.6, "processed_food" => 2.8, "meat_dairy" => 1.3, "livestock" => 1.5, "fish" => 0.9, "fruit_veg" => 0.5, "sugar_crops" => 0.4, _ => 0.0 }).collect(), id,
         }
     }
     pub fn carbon(&self, g: usize) -> f64 { if g == self.id.coal { 1.0 } else if g == self.id.gas { 0.4 } else if g == self.id.motor || g == self.id.aviation { 0.25 } else { 0.0 } }
