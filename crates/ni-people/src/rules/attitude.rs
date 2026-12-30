@@ -151,8 +151,6 @@ pub struct ReactRules {
     pub plot_force: [f64; 2],
     pub plot_speed: f64,
     pub aging: [f64; 5],
-    pub death: [f64; 4],
-    pub death_most: f64,
     pub retire: [f64; 3],
     pub wealth_growth: f64,
     pub died_from: f64,

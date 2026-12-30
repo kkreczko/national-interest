@@ -8,7 +8,7 @@ pub struct VitalsRules {
     pub ill_age_most: f64,
     pub ill_strain: f64,
     pub ill_health: [f64; 3],
-    pub death: [f64; 6],
+    pub frailty: [f64; 2],
     pub hides: [f64; 7],
     pub hides_from: f64,
     pub fatal_help: f64,
