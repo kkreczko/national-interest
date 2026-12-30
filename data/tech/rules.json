@@ -251,7 +251,6 @@
   "rank_second": 4,
   "project_room": [0.003, 0.004],
   "taste_spread": [0.7, 0.6],
-  "taste_years": 3,
   "project_gain": [0.18, 0.2, 1.5, 0.15],
   "project_arms": [0.4, 0.1],
   "project_cost": 45.0,
@@ -608,8 +607,6 @@
    "ai.project_calm": "calm below which no project is started",
    "ai.rank_second": "rank from which a state has no second project",
    "ai.project_room": "most for projects, part of output: base, by wealth",
-   "ai.taste_spread": "taste of a state for a project: least, and spread by chance",
-   "ai.taste_years": "years for which a taste holds",
    "ai.project_gain": "gain of a project: base, by fame, by its effects, most of the effects",
    "ai.project_arms": "gain of a military project by fear, and what it loses without fear",
    "ai.project_cost": "what a yearly cost of the whole output takes off the gain",
@@ -699,6 +696,7 @@
    "territory.ended": "times the part of the people counts when knowledge comes from a state that ended",
    "territory.ceded": "times the part of the people counts when knowledge comes with ceded land",
    "territory.ended_fame": "part of the fame of a state that ended which its heir keeps",
+   "ai.taste_spread": "liking for a project in a state that spends nothing on its fields, and what is added by the share of its research budget that goes to them (half of it at an even share)",
    "act.overrun_usual": "waste at which the record of each class holds as it stands; no free record gives overruns by kind of state",
    "act.overrun_waste": "how far the waste of a state moves it along the curve of overruns, in standard deviations; no free record says by how much a wasteful state runs further over"
   }
