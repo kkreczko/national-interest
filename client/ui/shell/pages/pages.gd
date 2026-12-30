@@ -114,6 +114,7 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"chronicle/yearbook": await YearbookPage.fill(p)
 		"chronicle/beside": await BesidePage.fill(p)
 		"chronicle/ties": await TiesPage.fill(p)
+		"chronicle/years": await YearsPage.fill(p)
 		"chronicle/places": await PlacesPage.fill(p)
 		"region/": await PlacePage.region(p)
 		"chronicle/events": await RecordPage.events(p)
