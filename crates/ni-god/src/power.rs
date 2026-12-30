@@ -1,6 +1,6 @@
-use crate::target::{Aim, Target};
+use crate::{rules::rules, target::{Aim, Target}};
 use ni_core::prelude::*;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scope { Regions, States, World, Person, Firm }
@@ -28,25 +28,35 @@ pub const NEWS: &str = "news";
 pub const MAP: &str = "map";
 pub const GROUPS: [&str; 10] = [PEOPLE, DISEASE, NATURE, RESOURCES, MONEY, TECH, POLITICS, WAR, NEWS, MAP];
 
-pub fn num(id: &'static str, min: f64, max: f64, unit: &'static str, given: f64) -> Field { Field { id, kind: Kind::Number { min, max, unit }, given: json!(given), optional: false } }
-pub fn share(id: &'static str, min: f64, max: f64, given: f64) -> Field { num(id, min, max, "share", given) }
-pub fn months(given: f64) -> Field { num("months", 0.0, 600.0, "months", given) }
+pub fn num(id: &'static str, unit: &'static str) -> Field { Field { id, kind: Kind::Number { min: f64::NAN, max: f64::NAN, unit }, given: Value::Null, optional: false } }
+pub fn share(id: &'static str) -> Field { num(id, "share") }
+pub fn months() -> Field { num("months", "months") }
 pub fn pick(id: &'static str, of: &[&str]) -> Field { Field { id, kind: Kind::Choice(of.iter().map(|s| s.to_string()).collect()), given: json!(of.first()), optional: false } }
 pub fn ask(id: &'static str, kind: Kind) -> Field { Field { id, kind, given: Value::Null, optional: false } }
 pub fn maybe(id: &'static str, kind: Kind) -> Field { Field { id, kind, given: Value::Null, optional: true } }
 pub fn flag(id: &'static str, on: bool) -> Field { Field { id, kind: Kind::Flag, given: json!(on), optional: true } }
 pub fn power(id: &'static str, group: &'static str, scope: Scope, fields: Vec<Field>, check: Check, run: Run) -> Power { Power { id, group, scope, fields, check, run } }
 
-pub fn all() -> &'static [Power] {
-    static ALL: OnceLock<Vec<Power>> = OnceLock::new();
-    ALL.get_or_init(|| [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::lanes::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::order::powers(), crate::war::powers(), crate::conflict::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect())
+pub fn all(d: &GameData) -> &'static [Power] { d.table(load) }
+fn load(d: &GameData) -> Vec<Power> {
+    let forms = &rules(d).forms;
+    let mut v: Vec<Power> = [crate::people::powers(), crate::disease::powers(), crate::nature::powers(), crate::goods::powers(), crate::lanes::powers(), crate::money::powers(), crate::tech::powers(), crate::politics::powers(), crate::order::powers(), crate::war::powers(), crate::conflict::powers(), crate::news::powers(), crate::land::powers()].into_iter().flatten().collect();
+    for p in &mut v {
+        for f in &mut p.fields {
+            let Kind::Number { min, max, .. } = &mut f.kind else { continue };
+            [*min, *max] = forms.bounds(p.id, f.id);
+            if let Some(x) = forms.given(p.id, f.id) { f.given = json!(x); }
+        }
+    }
+    forms.only(|a, k| a == "stop" || v.iter().any(|p| p.id == a && p.fields.iter().any(|f| f.id == k && matches!(f.kind, Kind::Number { .. }))));
+    v
 }
-pub fn find(id: &str) -> Option<&'static Power> { let id = id.strip_prefix("god.").unwrap_or(id); all().iter().find(|p| p.id == id) }
+pub fn find(d: &GameData, id: &str) -> Option<&'static Power> { let id = id.strip_prefix("god.").unwrap_or(id); all(d).iter().find(|p| p.id == id) }
 
 pub struct Cast<'a> { pub ctx: &'a Ctx<'a>, pub power: &'static Power, pub params: &'a Value, pub aim: Aim, pub id: u32, pub cause: CauseId, pub until: Option<Date>, pub out: Args, pub spells: Vec<Spell> }
 impl<'a> Cast<'a> {
     pub fn new(w: &World, ctx: &'a Ctx<'a>, cmd: &'a Command) -> Result<Cast<'a>, String> {
-        let power = find(&cmd.action).ok_or(format!("unknown power {}", cmd.action))?;
+        let power = find(ctx.data, &cmd.action).ok_or(format!("unknown power {}", cmd.action))?;
         let aim = Target::read(cmd.params.get("target").unwrap_or(&Value::Null))?.aim(w, ctx.data)?;
         let a = Cast { ctx, power, params: &cmd.params, aim, id: 0, cause: CauseId(0), until: None, out: Args::new(), spells: vec![] };
         match power.scope {

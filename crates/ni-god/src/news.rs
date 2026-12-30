@@ -6,9 +6,9 @@ pub fn powers() -> Vec<Power> {
     use Scope::*;
     let story: Vec<&str> = book::PLANTABLE.to_vec();
     vec![
-        power("story", NEWS, States, vec![pick("story", &story), share("belief", 0.02, 0.8, 0.2), maybe("about", Kind::Text)], |w, a| { if w.info.calm { return Err("the news model is not running in this world".into()); } if !a.s("about").is_empty() { crate::target::subject(w, a.ctx.data, a.s("about"))?; } Ok(Guess::new()) }, plant),
+        power("story", NEWS, States, vec![pick("story", &story), share("belief"), maybe("about", Kind::Text)], |w, a| { if w.info.calm { return Err("the news model is not running in this world".into()); } if !a.s("about").is_empty() { crate::target::subject(w, a.ctx.data, a.s("about"))?; } Ok(Guess::new()) }, plant),
         power("reveal", NEWS, Person, vec![], |w, a| { let n = w.person(a.who()).secrets.iter().filter(|s| !s.public).count(); if n == 0 { Err("this person has no secrets left".into()) } else { Ok(guess(&[("secrets", n as f64)])) } }, |w, a| { let x = a.who(); for n in 0..w.person(x).secrets.len() { if !w.person(x).secrets[n].public { press::secret_out(w, a.ctx, x, n, None); } } Ok(()) }),
-        power("silence", NEWS, States, vec![share("strength", 0.1, 1.0, 0.8), num("months", 1.0, 240.0, "months", 12.0)], plain, |w, a| { let k = a.n("strength"); let s = a.aim.states.clone(); hush(w, a.ctx.data, &s, k); a.spell(w, "silence", "", &[("strength", k)]); Ok(()) }),
+        power("silence", NEWS, States, vec![share("strength"), num("months", "months")], plain, |w, a| { let k = a.n("strength"); let s = a.aim.states.clone(); hush(w, a.ctx.data, &s, k); a.spell(w, "silence", "", &[("strength", k)]); Ok(()) }),
     ]
 }
 pub fn hush(w: &mut World, d: &GameData, states: &[CountryId], k: f64) { info::fit(w, d); for c in states { let l = &mut w.info.lands[c.i()]; l.silenced = l.silenced.max(k); } }

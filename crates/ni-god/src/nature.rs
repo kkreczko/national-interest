@@ -8,14 +8,14 @@ const SKY: [&str; 4] = ["drought", "rain", "heat", "frost"];
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("weather", NATURE, Regions, vec![pick("sky", &SKY), num("strength", 0.5, 4.0, "sigma", 2.5), num("months", 1.0, 120.0, "months", 4.0)], calm, shape),
-        power("strike", NATURE, Regions, vec![pick("disaster", &["flood", "hurricane", "wildfire", "accident"]), num("force", 0.2, 6.0, "force", 2.0)], harm, strike),
-        power("quake", NATURE, Regions, vec![num("magnitude", 5.0, 9.5, "magnitude", 7.0), num("aim", 0.05, 3.0, "times", 1.0)], harm, quake),
-        power("eruption", NATURE, Regions, vec![num("size", 3.0, 8.0, "vei", 6.0)], |w, a| { calm(w, a)?; Ok(guess(&[("cooling", veil(rules(a.ctx.data), a.n("size")))])) }, erupt),
-        power("climate", NATURE, World, vec![num("degrees", -6.0, 6.0, "degrees", 1.0), months(120.0)], calm, drift),
-        power("harvest", NATURE, Regions, vec![share("change", -0.95, 1.0, -0.4), num("months", 1.0, 120.0, "months", 12.0)], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
-        power("soil", NATURE, Regions, vec![share("change", -0.95, 1.0, -0.3)], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
-        power("river", NATURE, Regions, vec![share("change", -0.95, 1.0, -0.6), num("months", 1.0, 240.0, "months", 12.0)], calm, river),
+        power("weather", NATURE, Regions, vec![pick("sky", &SKY), num("strength", "sigma"), num("months", "months")], calm, shape),
+        power("strike", NATURE, Regions, vec![pick("disaster", &["flood", "hurricane", "wildfire", "accident"]), num("force", "force")], harm, strike),
+        power("quake", NATURE, Regions, vec![num("magnitude", "magnitude"), num("aim", "times")], harm, quake),
+        power("eruption", NATURE, Regions, vec![num("size", "vei")], |w, a| { calm(w, a)?; Ok(guess(&[("cooling", veil(rules(a.ctx.data), a.n("size")))])) }, erupt),
+        power("climate", NATURE, World, vec![num("degrees", "degrees"), months()], calm, drift),
+        power("harvest", NATURE, Regions, vec![share("change"), num("months", "months")], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
+        power("soil", NATURE, Regions, vec![share("change")], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
+        power("river", NATURE, Regions, vec![share("change"), num("months", "months")], calm, river),
     ]
 }
 

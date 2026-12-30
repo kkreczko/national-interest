@@ -12,17 +12,17 @@ fn home(g: GroupKind) -> std::ops::Range<usize> { match g { GroupKind::Retirees 
 
 pub fn powers() -> Vec<Power> {
     use Scope::*;
-    let who = || vec![share("share", 0.001, 0.95, 0.2), pick("ages", &AGES), maybe("group", crowd())];
+    let who = || vec![share("share"), pick("ages", &AGES), maybe("group", crowd())];
     let mut mv = who();
     mv.insert(0, ask("to", Kind::Place));
     vec![
         power("remove_people", PEOPLE, Regions, who(), headcount, remove),
-        power("add_people", PEOPLE, Regions, vec![num("people", 1.0, 200_000.0, "thousand", 1000.0), pick("ages", &["working", "all", "children", "old"])], |_, a| Ok(guess(&[("people", a.n("people") * 1000.0)])), add),
+        power("add_people", PEOPLE, Regions, vec![num("people", "thousand"), pick("ages", &["working", "all", "children", "old"])], |_, a| Ok(guess(&[("people", a.n("people") * 1000.0)])), add),
         power("move_people", PEOPLE, Regions, mv, headcount, relocate),
-        power("fertility", PEOPLE, States, vec![num("factor", 0.02, 5.0, "times", 1.5), months(120.0)], plain, |w, a| rate(w, a, "birth")),
-        power("mortality", PEOPLE, States, vec![num("factor", 0.1, 20.0, "times", 1.5), months(24.0)], |w, a| Ok(guess(&[("deaths_year", a.aim.states.iter().flat_map(|c| &w.country(*c).regions).map(|r| r.pop.deaths_y).sum::<f64>() * 1000.0 * (a.n("factor") - 1.0))])), |w, a| rate(w, a, "death")),
-        power("feeling", PEOPLE, Regions, vec![pick("mood", &["anger", "calm", "fear", "hope"]), share("strength", 0.05, 1.0, 0.5), maybe("group", crowd())], plain, feeling),
-        power("beliefs", PEOPLE, Regions, vec![pick("axis", &AXES), num("shift", -1.0, 1.0, "signed", 0.4), maybe("group", crowd())], plain, beliefs),
+        power("fertility", PEOPLE, States, vec![num("factor", "times"), months()], plain, |w, a| rate(w, a, "birth")),
+        power("mortality", PEOPLE, States, vec![num("factor", "times"), months()], |w, a| Ok(guess(&[("deaths_year", a.aim.states.iter().flat_map(|c| &w.country(*c).regions).map(|r| r.pop.deaths_y).sum::<f64>() * 1000.0 * (a.n("factor") - 1.0))])), |w, a| rate(w, a, "death")),
+        power("feeling", PEOPLE, Regions, vec![pick("mood", &["anger", "calm", "fear", "hope"]), share("strength"), maybe("group", crowd())], plain, feeling),
+        power("beliefs", PEOPLE, Regions, vec![pick("axis", &AXES), num("shift", "signed"), maybe("group", crowd())], plain, beliefs),
     ]
 }
 

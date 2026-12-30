@@ -7,9 +7,9 @@ const BANDS: [&str; 4] = ["insurgency", "separatist", "jihadist", "cartel"];
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("movement", WAR, Regions, vec![pick("band", &BANDS), num("men", 100.0, 500_000.0, "people", 5000.0), maybe("backer", Kind::State)], |w, a| { let n = by_state(w, &a.aim.regions).len(); if a.state(w, "backer").is_some_and(|b| a.aim.regions.iter().any(|r| w.owner(*r) == b)) { return Err("a state cannot be its own outside supporter".into()); } Ok(guess(&[("states", n as f64)])) }, raise),
-        power("civil_war", WAR, States, vec![share("share", 0.05, 0.9, 0.35)], |_, a| Ok(guess(&[("states", a.aim.states.len() as f64)])), |w, a| { let k = a.n("share"); for c in a.aim.states.clone() { god::civil_war(w, a.ctx, c, k, a.cause)?; } Ok(()) }),
-        power("rebel_help", WAR, States, vec![ask("by", Kind::State), pick("side", &["rebels", "state", "nobody"]), num("money", 0.0, 5000.0, "musd", 200.0), num("arms", 0.0, 5000.0, "musd", 100.0), num("men", 0.0, 200_000.0, "people", 0.0)], rebels, help),
+        power("movement", WAR, Regions, vec![pick("band", &BANDS), num("men", "people"), maybe("backer", Kind::State)], |w, a| { let n = by_state(w, &a.aim.regions).len(); if a.state(w, "backer").is_some_and(|b| a.aim.regions.iter().any(|r| w.owner(*r) == b)) { return Err("a state cannot be its own outside supporter".into()); } Ok(guess(&[("states", n as f64)])) }, raise),
+        power("civil_war", WAR, States, vec![share("share")], |_, a| Ok(guess(&[("states", a.aim.states.len() as f64)])), |w, a| { let k = a.n("share"); for c in a.aim.states.clone() { god::civil_war(w, a.ctx, c, k, a.cause)?; } Ok(()) }),
+        power("rebel_help", WAR, States, vec![ask("by", Kind::State), pick("side", &["rebels", "state", "nobody"]), num("money", "musd"), num("arms", "musd"), num("men", "people")], rebels, help),
         power("rebel_end", WAR, States, vec![pick("outcome", &OUTCOMES)], rebels, |w, a| { let how = a.s("outcome").to_string(); let mut n = 0; for c in a.aim.states.clone() { n += god::pacify(w, a.ctx, c, &how, a.cause); } a.note("movements", n); if n == 0 { Err("there is no rebellion in these states".into()) } else { Ok(()) } }),
     ]
 }

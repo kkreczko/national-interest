@@ -33,7 +33,7 @@ fn kind(p: &ParamDef) -> String {
 fn powers(d: &GameData) -> String {
     use ni_god::power::{self, Kind as K};
     let mut out = String::new();
-    for p in power::all() {
+    for p in power::all(d) {
         let mut fields: Vec<String> = if p.scope == power::Scope::World { vec![] } else { vec![format!("target: {}", p.scope.id())] };
         for f in &p.fields {
             let what = match &f.kind {

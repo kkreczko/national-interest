@@ -70,9 +70,10 @@ impl System for GodSystem {
         let next = w.date.plus(1);
         close(w, ctx, |s| s.until.is_some_and(|u| u <= next));
     }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> {
-        let mut v: Vec<ActionDef> = power::all().iter().map(definition).collect();
-        v.push(ActionDef { editor: true, ..action("god.stop", "god", false, vec![param("deed", ParamKind::Number { min: 1.0, max: 1e9, unit: "count".into() })]) });
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> {
+        let mut v: Vec<ActionDef> = power::all(d).iter().map(definition).collect();
+        let [min, max] = rules::rules(d).forms.bounds("stop", "deed");
+        v.push(ActionDef { editor: true, ..action("god.stop", "god", false, vec![param("deed", ParamKind::Number { min, max, unit: "count".into() })]) });
         v
     }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
