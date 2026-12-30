@@ -330,6 +330,7 @@
   "shell.debt.currency": "kurs waluty",
   "shell.debt.assets": "zakupy aktywów",
   "shell.debt.assumed": "przejęte długi",
+  "shell.debt.late": "od zamknięcia ostatniego miesiąca",
   "shell.debt.relief": "umorzenia",
   "shell.debt.rest": "pozostałe",
   "shell.debt.reading": "Czerwone powiększa dług, zielone go zmniejsza.",

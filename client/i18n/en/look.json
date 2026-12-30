@@ -330,6 +330,7 @@
   "shell.debt.currency": "exchange rate",
   "shell.debt.assets": "assets bought",
   "shell.debt.assumed": "debts taken over",
+  "shell.debt.late": "since the last closed month",
   "shell.debt.relief": "debt written off",
   "shell.debt.rest": "other",
   "shell.debt.reading": "Red raises the debt, green lowers it.",

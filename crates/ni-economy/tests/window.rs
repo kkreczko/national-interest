@@ -10,7 +10,7 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
     let watch = ["TUR", "NGA", "DEU"].map(|k| d.find_country(k).unwrap());
     let look = |e: &Engine, c: CountryId| -> Value { e.query(Viewer { country: Some(c), omniscient: false }, "economy.budget", &json!({})).unwrap()["debt_window"].clone() };
     let num = |v: &Value, k: &str| v[k].as_f64().unwrap();
-    let end = |v: &Value| num(v, "start") + ["deficit", "cash", "currency", "assets", "assumed", "rest"].iter().map(|k| num(v, k)).sum::<f64>() - num(v, "relief");
+    let end = |v: &Value| num(v, "start") + ["deficit", "cash", "currency", "assets", "assumed", "rest", "late"].iter().map(|k| num(v, k)).sum::<f64>() - num(v, "relief");
     let first = e.world.date;
     let mut debts = watch.map(|c| vec![e.world.country(c).econ.x.owing.debt]);
     let mut deficits = watch.map(|_| vec![]);
@@ -47,8 +47,14 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
             whole(&list);
             assert_eq!(list.iter().all(|i| i["year_ago"].is_null()), month < 12);
             if month == 12 { for i in &opening[i] { if let Some(now) = list.iter().find(|n| n["id"] == i["id"]) { assert!((num(now, "year_ago") - num(i, "year")).abs() < 1e-9 * scale, "{now}"); } } }
+            let y = e.world.country(*c).econ.m.gdp;
             let since = num(&v, "deficit") - deficits[i][month - months..].iter().sum::<f64>();
-            assert!(since.abs() < 0.01 * e.world.country(*c).econ.m.gdp, "{since} {v}");
+            assert!(since.abs() < 1e-9 * y, "{since} {v}");
+            assert!(num(&v, "late").abs() < 0.01 * y, "{v}");
+            if month >= 12 {
+                let page = e.query(Viewer { country: Some(*c), omniscient: false }, "economy.budget", &json!({})).unwrap();
+                assert!((num(&page, "balance") + num(&v, "deficit")).abs() < 1e-9 * y, "month {month}: the flow is short of {} and the window counts {}", -num(&page, "balance"), num(&v, "deficit"));
+            }
         }
     }
     let c = watch[0];
