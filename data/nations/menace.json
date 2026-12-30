@@ -15,7 +15,13 @@
   "demand": "estimate: how much an ultimatum under threat of force counts beside a war, and one under any other threat",
   "calm": "estimate: temper of the most peaceful government, and how much an aggressive one adds, kept from the first version of the threat",
   "ready": "estimate: ability of a state in peace, and what every step of mobilization adds, kept from the first version of the threat",
-  "war": "estimate: what an open war adds, kept from the first version of the threat"
+  "war": "estimate: what an open war adds, kept from the first version of the threat",
+  "hated": "estimate: the relation at and below which dislike is full, kept from the first version of the threat",
+  "cool_claim": "estimate: the part of the weight of a claim that stands while relations are good; full dislike brings the whole",
+  "dead": "second_hand: deaths at which a dispute counts as a whole war, the threshold of a war in the lists of the Correlates of War",
+  "far": "estimate: the least part of the distance that still counts for a state with full projection",
+  "arrives": "estimate: bounds of the part of a force that arrives",
+  "shown": "estimate: figures too small for the card: a threat in the list, a part of a threat, the help of allies"
  },
  "parity": 0.7,
  "horizon": 500.0,
@@ -32,5 +38,11 @@
  "demand": [0.5, 0.15],
  "calm": [0.6, 0.8],
  "ready": [0.8, 0.2],
- "war": 0.5
+ "war": 0.5,
+ "hated": -85.0,
+ "cool_claim": 0.5,
+ "dead": 1000.0,
+ "far": 0.02,
+ "arrives": [0.01, 1.0],
+ "shown": [0.02, 0.002, 0.01]
 }

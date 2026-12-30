@@ -193,7 +193,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     let fighting = wars_of(w, me).next().is_some();
     if !fighting && c.military.mobilization > 0 && !d.threats.iter().any(|t| t.from == me && !t.resolved && t.raised) { add("mobilize", json!({"level": "peace"}), "demobilize", None, &[("growth", 0.25), ("survival", 0.15)]); }
-    let mut others: Vec<(f64, CountryId)> = w.country_ids().filter(|x| *x != me).map(|x| (d.score(me, x).abs() / 100.0 + 3.0 * trade_share(w, me, x) + d.threat(me, x) + crate::demands::quarrel(w, me, x) + if near[me.i()].contains(&x) { 0.3 } else { 0.0 }, x)).collect();
+    let mut others: Vec<(f64, CountryId)> = w.country_ids().filter(|x| *x != me).map(|x| (d.score(me, x).abs() / 100.0 + 3.0 * trade_share(w, me, x) + d.threat(me, x) + crate::demands::quarrel(w, ctx.data, me, x) + if near[me.i()].contains(&x) { 0.3 } else { 0.0 }, x)).collect();
     others.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mine = strength(c);
     for (_, x) in others.into_iter().take(if c.full() { 24 } else { 8 }) {
@@ -207,7 +207,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }
         if t > 0.3 && c.military.readiness < 0.75 { add("exercise", json!({"country": iso(x), "share": 0.0004}), "exercise", Some(x), &[("security", 0.35 * t), ("power", 0.1)]); }
-        if (s < -20.0 || s < 10.0 && crate::demands::quarrel(w, me, x) > 0.0 || crate::demands::patron(w, me, x)) && let Some(a) = crate::demands::asks(w, ctx.data, &field, me, x) {
+        if (s < -20.0 || s < 10.0 && crate::demands::quarrel(w, ctx.data, me, x) > 0.0 || crate::demands::patron(w, me, x)) && let Some(a) = crate::demands::asks(w, ctx.data, &field, me, x) {
             let mut p = json!({"country": iso(x), "demand": a.demand, "means": a.means, "months": 3});
             if a.show { p["show"] = json!(true); }
             for (k, v) in a.extra.as_object().into_iter().flatten() { p[k] = v.clone(); }
