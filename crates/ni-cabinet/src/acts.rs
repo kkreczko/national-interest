@@ -1,9 +1,7 @@
-use crate::{fields, inbox, levers, orders, steer::{self, holder}};
+use crate::{fields, inbox, levers, orders, rules::{Rules, rules}, steer::{self, holder}};
 use ni_core::{calls::{CLASSES, class_field}, prelude::*};
 
 fn classes() -> impl Iterator<Item = &'static str> { CLASSES.iter().filter(|c| !c.1.is_empty()).map(|c| c.0) }
-const KEPT_DEEDS: usize = 400;
-const KEPT_MATTERS: usize = 60;
 
 fn ids(v: impl Iterator<Item = &'static str>) -> ParamKind { ParamKind::Choice { options: v.map(String::from).collect() } }
 fn field_param() -> ParamDef { param("field", ids(FIELDS.iter().map(|f| f.0))) }
@@ -54,7 +52,7 @@ fn standing(w: &World, data: &GameData, cmd: &Command) -> Result<StandingOrder, 
     if cmd.action == "cabinet.instruct" {
         let k = cmd.str("order")?;
         let p = orders::PRESETS.iter().find(|p| p.id == k).ok_or(format!("unknown instruction {k}"))?;
-        return Ok(made(p.id, p.lever, p.bound, cmd.opt_num("value", p.value)));
+        return Ok(made(p.id, p.lever, p.bound, cmd.opt_num("value", orders::level(rules(data), p.id))));
     }
     let lever = cmd.str("lever")?;
     let bound = Bound::parse(cmd.str("bound")?).ok_or("unknown kind of limit")?;
@@ -98,7 +96,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "cabinet.pact" => {
             let x = &c.econ.x;
             if x.cur.pact > 0 { return Err("the stabilisation programme is already running".into()); }
-            return Ok(Preview { cost: Cost { capital: 4.0, ..Default::default() }, ..Default::default() });
+            return Ok(Preview { cost: Cost { capital: rules(ctx.data).desk.pact_cost, ..Default::default() }, ..Default::default() });
         }
         "cabinet.study" => {
             holder(w, cmd.actor, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?;
@@ -131,11 +129,11 @@ pub fn carry(w: &mut World, ctx: &Ctx, cmd: &Command, pay: bool) -> Result<Outco
 }
 
 pub fn story(m: &Referral, by: &str) -> Value { json!({"key": m.key, "args": m.args, "value": m.value, "field": m.field, "who": m.who, "cost": m.cost, "levers": m.levers, "by": by}) }
-pub fn close(w: &mut World, c: CountryId, id: u32, state: ReferralState) {
+pub fn close(rule: &Rules, w: &mut World, c: CountryId, id: u32, state: ReferralState) {
     let date = w.date;
     let b = &mut w.country_mut(c).politics.cabinet;
     if let Some(m) = b.matters.iter_mut().find(|m| m.id == id) { m.state = state; m.closed = Some(date); }
-    while b.matters.len() > KEPT_MATTERS { let Some(i) = b.matters.iter().position(|m| m.state != ReferralState::Open) else { break }; b.matters.remove(i); }
+    while b.matters.len() > rule.desk.kept_matters { let Some(i) = b.matters.iter().position(|m| m.state != ReferralState::Open) else { break }; b.matters.remove(i); }
 }
 pub fn act_on(w: &mut World, ctx: &Ctx, c: CountryId, m: &Referral, by: &str, pay: bool) -> Result<Outcome, String> {
     let mut params = m.params.clone();
@@ -154,7 +152,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let k = cmd.str("rein")?;
             if k == "mine" { b.left.clear(); }
             for (f, _) in FIELDS { if k != "usual" || cmd.source != Source::System || !b.reins.contains_key(f) { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(usual(f))); } }
-            if k == "usual" && b.reserve <= 0.0 { b.reserve = steer::RESERVE; }
+            if k == "usual" && b.reserve <= 0.0 { b.reserve = rules(ctx.data).steer.reserve; }
             told("all", args! {"rein" => format!("#cabinet.rein.{k}")})
         }
         "cabinet.release" => { let l = cmd.str("lever")?; b.pins.retain(|p| l != "*" && p.lever != l); told("release", args! {}) }
@@ -179,12 +177,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 for l in &m.levers { b.pins.push(Pin { lever: l.clone(), since: date, action: m.action.clone(), params: m.params.clone(), bill: None }); }
             }
             if !cmd.flag("accept") {
-                close(w, c, m.id, ReferralState::Declined);
+                close(rules(ctx.data), w, c, m.id, ReferralState::Declined);
                 crate::minds::refused(w, ctx, c, &m);
                 return Ok(told("declined", args! {}));
             }
             let out = act_on(w, ctx, c, &m, "leader", false)?;
-            close(w, c, m.id, ReferralState::Approved);
+            close(rules(ctx.data), w, c, m.id, ReferralState::Approved);
             out
         }
         "cabinet.decide" => {
@@ -193,12 +191,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let b = &mut w.country_mut(c).politics.cabinet;
             for x in post { if !b.mail.iter().any(|y| y.0 == x.0) { b.mail.push(x); } }
             let out = if r.action.is_empty() { told("decided", args! {"answer" => format!("#{}", r.key)}) } else { carry(w, ctx, &Command::new(c, cmd.source, &r.action, r.params.clone()), false)? };
-            if r.action.is_empty() || ctx.calls(w, c).iter().any(|x| x.id == k.id) { inbox::settle(&mut w.country_mut(c).politics.cabinet, &k.id, &r.id, date); }
+            if r.action.is_empty() || ctx.calls(w, c).iter().any(|x| x.id == k.id) { inbox::settle(rules(ctx.data), &mut w.country_mut(c).politics.cabinet, &k.id, &r.id, date); }
             out
         }
         "cabinet.leave" => { let k = cmd.str("class")?; if cmd.flag("on") { b.left.insert(k.into()); } else { b.left.remove(k); } told("leave", args! {}) }
         "cabinet.interrupt" => { let k = cmd.str("class")?; match Press::parse(cmd.str("level")?) { Some(p) => { b.press.insert(k.into(), p); } None => { b.press.remove(k); } } told("interrupt", args! {}) }
-        "cabinet.pact" => crate::purse::pact(w, c),
+        "cabinet.pact" => crate::purse::pact(rules(ctx.data), w, c),
         "cabinet.study" => { let who = holder(w, c, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?; told("study", args! {"who" => EntityRef::Person(who)}) }
         "cabinet.object" => { crate::minds::object(w, ctx, c, cmd)?; told("object", args! {}) }
         "cabinet.hold" => {
@@ -224,7 +222,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             b.matters.push(m);
             let mut a = args! {"country" => EntityRef::Country(c), "field" => format!("#cabinet.field.{field}"), "matter" => id, "due" => due.0};
             if let Some(x) = who { a.insert("who".into(), json!(EntityRef::Person(x))); }
-            let mut e = Event::new("cabinet.matter", if sole { 61.0 } else if cmd.flag("grave") { 40.0 } else { 22.0 }).country(c).args(a).secret(vec![c]);
+            let news = &rules(ctx.data).desk.news;
+            let mut e = Event::new("cabinet.matter", if sole { news[0] } else if cmd.flag("grave") { news[1] } else { news[2] }).country(c).args(a).secret(vec![c]);
             if let Some(x) = who { e = e.entity(EntityRef::Person(x)); }
             w.emit(e);
             told("raise", args! {})
@@ -297,13 +296,13 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
         b.pins.retain(|p| p.lever != lever);
         b.pins.push(Pin { lever: lever.clone(), since, action: cmd.action.clone(), params: cmd.params.clone(), bill: None });
         let stale: Vec<u32> = b.open().filter(|m| m.levers.iter().any(|l| levers::clash(l, &lever))).map(|m| m.id).collect();
-        for id in stale { close(w, c, id, ReferralState::Void); }
+        for id in stale { close(rules(ctx.data), w, c, id, ReferralState::Void); }
     }
     if cmd.action.starts_with("god.") { return; }
     if cmd.action.starts_with("nations.") { delivered(w); }
     if cmd.actor.i() >= w.countries.len() || !w.country(cmd.actor).played() { return; }
     let (c, date) = (cmd.actor, w.date);
-    if cmd.action == "nations.answer" && !cmd.flag("accept") { if let Ok(n) = cmd.num("threat") { inbox::settle(&mut w.country_mut(c).politics.cabinet, &format!("threat:{}", n as u32), "no", date); } }
+    if cmd.action == "nations.answer" && !cmd.flag("accept") { if let Ok(n) = cmd.num("threat") { inbox::settle(rules(ctx.data), &mut w.country_mut(c).politics.cabinet, &format!("threat:{}", n as u32), "no", date); } }
     if matches!(cmd.source, Source::Algorithm | Source::Llm) {
         let s = &cmd.params["_case"];
         if s.is_null() { return; }
@@ -316,7 +315,8 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
             id, date, field: s["field"].as_str().unwrap_or_default().into(), who: serde_json::from_value(s["who"].clone()).unwrap_or(None), action: cmd.action.clone(), params, key: s["key"].as_str().unwrap_or_default().into(),
             args: serde_json::from_value(s["args"].clone()).unwrap_or_default(), value: serde_json::from_value(s["value"].clone()).unwrap_or_default(), cost: serde_json::from_value(s["cost"].clone()).unwrap_or_default(), by: s["by"].as_str().unwrap_or("holder").into(),
         });
-        if b.deeds.len() > KEPT_DEEDS { let n = b.deeds.len() - KEPT_DEEDS; b.deeds.drain(..n); }
+        let kept = rules(ctx.data).desk.kept_deeds;
+        if b.deeds.len() > kept { let n = b.deeds.len() - kept; b.deeds.drain(..n); }
         return;
     }
     if !matches!(cmd.source, Source::Player | Source::Editor) || !pinnable(&cmd.action) { return; }
@@ -329,7 +329,7 @@ pub fn seen(w: &mut World, ctx: &Ctx, cmd: &Command) {
     b.pins.retain(|p| !keys.contains(&p.lever));
     if !free { for k in &keys { b.pins.push(Pin { lever: k.clone(), since: date, action: cmd.action.clone(), params: cmd.params.clone(), bill }); } }
     let stale: Vec<u32> = b.open().filter(|m| m.levers.iter().any(|l| levers::touches(&keys, l))).map(|m| m.id).collect();
-    for id in stale { close(w, c, id, ReferralState::Void); }
+    for id in stale { close(rules(ctx.data), w, c, id, ReferralState::Void); }
     if let Some(f) = fields::of(ctx.data, &cmd.action, &cmd.params) { crate::minds::judged(w, ctx, c, f, cmd, &ops, &keys); }
 }
 
@@ -344,11 +344,11 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     for m in open {
         if m.due > date {
             let fits = system(ctx, &m.action).is_ok_and(|s| s.preview(w, ctx, &Command::new(c, Source::Algorithm, &m.action, m.params.clone())).is_ok());
-            if !fits { close(w, c, m.id, ReferralState::Void); }
+            if !fits { close(rules(ctx.data), w, c, m.id, ReferralState::Void); }
             continue;
         }
         let pinned = w.country(c).politics.cabinet.pins.iter().any(|p| levers::touches(&m.levers, &p.lever));
         let state = if pinned { ReferralState::Void } else if !m.go { ReferralState::Lapsed } else if act_on(w, ctx, c, &m, "silence", true).is_ok() { ReferralState::Defaulted } else { ReferralState::Void };
-        close(w, c, m.id, state);
+        close(rules(ctx.data), w, c, m.id, state);
     }
 }

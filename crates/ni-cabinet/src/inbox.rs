@@ -1,4 +1,4 @@
-use crate::{levers, steer};
+use crate::{levers, rules::{Rules, rules}, steer};
 use ni_core::{calls::{CLASSES, class_field}, prelude::*};
 use ni_nations::worth;
 
@@ -58,12 +58,13 @@ pub fn find(w: &World, ctx: &Ctx, cmd: &Command) -> Result<(Call, Answer), Strin
     let r = k.replies.iter().find(|r| r.id == how).cloned().ok_or("there is no such answer to this matter")?;
     Ok((k, r))
 }
-pub fn settle(b: &mut Cabinet, call: &str, reply: &str, date: Date) {
-    b.settled.retain(|s| s.call != call && date.months_since(s.date) < 24);
+pub fn settle(rule: &Rules, b: &mut Cabinet, call: &str, reply: &str, date: Date) {
+    b.settled.retain(|s| s.call != call && date.months_since(s.date) < rule.desk.settled);
     b.settled.push(Settled { call: call.into(), reply: reply.into(), date });
 }
 
 pub fn clerk(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Command> {
+    let rule = rules(ctx.data);
     let co = w.country(me);
     let b = &co.politics.cabinet;
     if b.left.is_empty() && FIELDS.iter().all(|f| b.rein(f.0) != Rein::Run) { return vec![]; }
@@ -87,7 +88,7 @@ pub fn clerk(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Command> {
                 if let Some(o) = params.as_object_mut() { o.insert("_case".into(), json!({"key": format!("deed.{}", x.call.class), "args": args, "value": r.value, "field": field, "who": who, "cost": p.cost, "levers": keys, "by": "holder"})); }
                 (Command::new(me, Source::Algorithm, &r.action, params), p.cost.capital)
             };
-            if best.as_ref().is_none_or(|y| v - 0.01 * cost > y.0) { best = Some((v - 0.01 * cost, cmd, cost)); }
+            if best.as_ref().is_none_or(|y| v - rule.desk.cost * cost > y.0) { best = Some((v - rule.desk.cost * cost, cmd, cost)); }
         }
         if let Some((_, cmd, cost)) = best.filter(|x| !x.1.action.is_empty()) { purse -= cost; out.push(cmd); }
     }

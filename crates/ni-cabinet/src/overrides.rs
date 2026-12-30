@@ -1,4 +1,4 @@
-use crate::{levers, orders, view::lever_name};
+use crate::{levers, orders, rules::rules, view::lever_name};
 use ni_core::prelude::*;
 use ni_politics::{amend, laws};
 
@@ -27,6 +27,7 @@ pub fn beaten<'a>(co: &'a Country, p: &Pin, data: &GameData) -> Option<&'a Law> 
 }
 
 pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
+    let rule = rules(ctx.data);
     let co = w.country(c);
     if !co.played() { return vec![]; }
     let (data, lang) = (ctx.data, w.settings.lang.as_str());
@@ -46,9 +47,9 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
         }
         k = k.because("call.why.lower_votes", args! {"yes" => odds.yes, "needed" => odds.needed});
         if let Some(signs) = odds.signs { k = k.because(if signs { "call.why.would_sign" } else { "call.why.would_veto" }, args! {}); }
-        k = k.reply(Answer::new("oppose", "reply.oppose_bill", "politics.position", json!({"bill": b.id, "stance": "oppose"})).worth(&[("ideology", 0.3)]));
+        k = k.reply(Answer::new("oppose", "reply.oppose_bill", "politics.position", json!({"bill": b.id, "stance": "oppose"})).worth(&[("ideology", rule.desk.oppose)]));
         let ops = amend::softened(co, data, &b.ops, &struck.iter().map(|h| h.op).collect::<Vec<_>>());
-        if !ops.is_empty() { k = k.reply(Answer::new("amend", "reply.amend_bill", "politics.amend", json!({"bill": b.id, "ops": ops})).worth(&[("ideology", 0.2)])); }
+        if !ops.is_empty() { k = k.reply(Answer::new("amend", "reply.amend_bill", "politics.amend", json!({"bill": b.id, "ops": ops})).worth(&[("ideology", rule.desk.amend)])); }
         out.push(k.reply(Answer::quiet("stand", "reply.let_bill")));
     }
     out

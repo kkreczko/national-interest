@@ -1,15 +1,14 @@
-use crate::steer;
+use crate::{rules::{Rules, rules}, steer};
 use ni_core::prelude::*;
 
 const SPENDING: [&str; 3] = ["spending", "welfare", "industry"];
-const BLUR: f64 = 0.012;
-const TOLD: f64 = 0.0025;
 
 pub fn note(w: &mut World, ctx: &Ctx) {
+    let rule = rules(ctx.data);
     for i in 0..w.countries.len() {
         let c = CountryId(i as u16);
         if !w.country(c).played() { continue; }
-        let miss = BLUR * (1.0 - steer::skill(w, ctx.data, c, "finance")) * ctx.rng("cabinet.purse", c.0 as u64).normal();
+        let miss = rule.purse.blur * (1.0 - steer::skill(w, ctx.data, c, "finance")) * ctx.rng("cabinet.purse", c.0 as u64).normal();
         let co = w.country_mut(c);
         co.politics.cabinet.purse = co.steered("finance").then(|| (co.econ.x.fiscal.clone(), co.econ.x.tax_effort));
         if co.politics.cabinet.purse.is_some() { co.politics.cabinet.blur = miss; co.econ.x.fiscal.now += miss; }
@@ -21,6 +20,7 @@ pub fn pinned(c: &Country, data: &GameData, domains: &[&str]) -> bool {
 }
 
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let rule = rules(ctx.data);
     let date = w.date;
     let Some((before, effort)) = w.country_mut(c).politics.cabinet.purse.take() else { return };
     let (spend, tax) = { let co = w.country(c); (pinned(co, ctx.data, &SPENDING), pinned(co, ctx.data, &["tax"])) };
@@ -28,24 +28,24 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country_mut(c);
     let miss = std::mem::take(&mut co.politics.cabinet.blur);
     let f = &mut co.econ.x.fiscal;
-    f.now -= miss * 0.75;
+    f.now -= miss * rule.purse.taken_back;
     if let Some(cap) = cap.filter(|cap| f.now > *cap && !spend) {
-        let base = if f.held.abs() > 1e-6 { f.cut / f.held } else { 0.35 };
-        f.cut = (f.cut + (0.3 * (f.now - cap)).min(0.008)).min(0.32 * base);
+        let base = if f.held.abs() > 1e-6 { f.cut / f.held } else { rule.purse.response };
+        f.cut = (f.cut + (rule.purse.tighten * (f.now - cap)).min(rule.purse.tighten_most)).min(rule.purse.held_most * base);
         f.held = f.cut / base;
     }
     if spend {
         let base = if before.held.abs() > 1e-6 { before.cut / before.held } else { 1.0 };
-        f.cut = before.cut - before.cut.clamp(-0.0015, 0.004);
+        f.cut = before.cut - before.cut.clamp(rule.purse.pinned[0], rule.purse.pinned[1]);
         f.held = f.cut / base;
     }
     if tax {
-        f.relief = before.relief - before.relief.clamp(-0.004, 0.004);
-        co.econ.x.tax_effort = if before.relief < 0.99 { effort * (1.0 - f.relief) / (1.0 - before.relief) } else { effort };
+        f.relief = before.relief - before.relief.clamp(-rule.purse.relief, rule.purse.relief);
+        co.econ.x.tax_effort = if before.relief < rule.purse.relief_all { effort * (1.0 - f.relief) / (1.0 - before.relief) } else { effort };
     }
     let cut = co.econ.x.fiscal.cut;
     let b = &mut co.politics.cabinet;
-    if (cut - b.held).abs() > TOLD {
+    if (cut - b.held).abs() > rule.purse.told {
         let key = if cut > b.held { "cabinet.deed.tighter" } else { "cabinet.deed.looser" };
         b.held = cut;
         let id = b.next;
@@ -59,17 +59,17 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
 }
 
-pub fn needs_pact(c: &Country, date: Date) -> bool {
+pub fn needs_pact(rule: &Rules, c: &Country, date: Date) -> bool {
     let (m, x) = (&c.econ.m, &c.econ.x);
-    x.cur.pact <= 0 && m.inflation > 0.35 && x.expected > 0.25 && x.fiscal.now < 0.08 && !x.quiet.iter().any(|q| q.0 == "stabilisation" && q.1 > date)
+    x.cur.pact <= 0 && m.inflation > rule.purse.pact_inflation && x.expected > rule.purse.pact_expected && x.fiscal.now < rule.purse.pact_deficit && !x.quiet.iter().any(|q| q.0 == "stabilisation" && q.1 > date)
 }
-pub fn pact(w: &mut World, c: CountryId) -> Outcome {
+pub fn pact(rule: &Rules, w: &mut World, c: CountryId) -> Outcome {
     let date = w.date;
     let co = w.country_mut(c);
-    co.econ.x.cur.pact = 24;
-    co.econ.x.quiet.push(("stabilisation".into(), date.plus(48)));
+    co.econ.x.cur.pact = rule.purse.pact_months;
+    co.econ.x.quiet.push(("stabilisation".into(), date.plus(rule.purse.pact_rest)));
     let a = args! {"country" => EntityRef::Country(c), "rate" => (co.econ.m.inflation * 100.0).round(), "target" => (co.econ.x.cur.path * 1000.0).round() / 10.0};
     let cause = w.cause(Some(c), "cause.stabilisation", a.clone(), false);
-    w.emit(Event::new("stabilisation", 58.0).country(c).cause(cause).args(a));
+    w.emit(Event::new("stabilisation", rule.purse.news_pact).country(c).cause(cause).args(a));
     Outcome::ok("result.cabinet.pact", cause)
 }

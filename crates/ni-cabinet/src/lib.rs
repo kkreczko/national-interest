@@ -7,6 +7,7 @@ pub mod minds;
 pub mod orders;
 pub mod overrides;
 mod purse;
+mod rules;
 pub mod stakes;
 mod steer;
 mod view;
@@ -41,10 +42,11 @@ impl System for CabinetSystem {
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { acts::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { acts::apply(w, ctx, cmd) }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { acts::seen(w, ctx, cmd); }
-    fn candidates(&self, w: &World, _: &Ctx, me: CountryId) -> Vec<Candidate> {
+    fn candidates(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
+        let rule = rules::rules(ctx.data);
         let c = w.country(me);
-        if !c.played() || !purse::needs_pact(c, w.date) { return vec![]; }
-        vec![Candidate { action: "cabinet.pact".into(), params: json!({}), value: [("growth".to_string(), 0.5), ("stability".to_string(), 0.5)].into(), key: "cabinet.deed.pact".into(), args: args! {"rate" => (c.econ.m.inflation * 100.0).round()} }]
+        if !c.played() || !purse::needs_pact(rule, c, w.date) { return vec![]; }
+        vec![Candidate { action: "cabinet.pact".into(), params: json!({}), value: [("growth".to_string(), rule.desk.pact_growth), ("stability".to_string(), rule.desk.pact_stability)].into(), key: "cabinet.deed.pact".into(), args: args! {"rate" => (c.econ.m.inflation * 100.0).round()} }]
     }
     fn calls(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> { let mut v = inbox::referrals(w, me); v.extend(overrides::calls(w, ctx, me)); v }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }

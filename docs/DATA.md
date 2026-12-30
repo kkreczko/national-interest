@@ -206,6 +206,9 @@ Built by `python3 -I tools/build_state.py [directory with the raw files]`; missi
 ### `rules.json`
 Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep` for corruption, and on `craft`, `gap`, `quit_pay`, `fill` and `raw` for effectiveness.
 
+## `data/cabinet/rules.json`
+The numbers of the cabinet of a player, read by `rules` in `ni-cabinet/src/rules.rs` and marked under `sources`: `desk` (what waits for the leader and for how long), `orders` (figures of the ready instructions), `minds` (how ministers take a refusal and when they go), `purse` (the ministry of finance), `stakes` (what is too large to decide alone), `steer` (what ministers prefer) and `view`. `steer.scale` has to equal the weight that `ni-nations` gives to a value without a goal.
+
 ## `data/god/rules.json`
 The numbers that the powers of an observer use when they are carried out, read by `rules` in `ni-god/src/rules.rs` and marked under `sources`, one group for each family of powers. How strong a power may be and what is offered when nothing is given stay in `powers()` of each file: a system lists its actions without the data. `nature.near_*` repeat the reach of an earthquake in `ni-climate`.
 
