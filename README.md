@@ -14,6 +14,8 @@ There is no tech tree to climb and no victory screen to reach. There is a countr
 
 ## Write a law in your own words
 
+![A law read by the game: what it changes, the votes it lacks in both chambers, what the president will do and which parties are for it](docs/screenshots/night/law.jpg)
+
 Type "abolish social insurance contributions", "ban alcohol" or "nationalise the developers". The game turns the sentence into changes it can simulate, tells you before the vote which parts will bite and which are only symbolic, who gains and who loses, and how the chamber is likely to split. Then the bill has to get through a committee, both chambers, the president and the constitutional court. You can paste a whole party programme and watch it become bills; the programmes of five real Polish parties ship with the game, including an internet meme taken dead seriously.
 
 How it works: [laws and programmes in the manual](docs/MANUAL.md#law-and-power) · [what a law can change](docs/SPEC.md) · [the library of programmes](docs/DATA.md)
@@ -48,6 +50,8 @@ How it works: [explanation cards](docs/CLIENT.md#explanation-cards)
 
 ## An economy that pushes back
 
+![The trading floor: the index with what moved it, and who owns the shares, one coin for every hundredth](docs/screenshots/night/exchange.jpg)
+
 Households, firms, banks and governments buy, sell, borrow and go bankrupt on markets for about 80 goods. Prices, interest rates, exchange rates and migration follow from what they do, so they correct what you break: cheap loans enlarge the housing market and then its prices; dearer oil raises the cost of carrying everything else. Money only moves between accounts, and what one side pays another receives. Every state with a stock exchange has one with named holders, an order book, funds, crashes that spread and insider trading that can be traced.
 
 How it works: [the rules of the simulation](docs/SPEC.md) · [the exchange](docs/MANUAL.md#the-exchange) · [where every number comes from](docs/DATA.md)
@@ -61,6 +65,8 @@ Births, deaths and migration by age. What people die of and why, with hospitals 
 How it works: [society and public health](docs/MANUAL.md#society-and-public-health) · [the data of society](docs/DATA.md)
 
 ## War on a front, and war inside states
+
+![A battle you command: seven selected units waiting for their axis of attack](docs/screenshots/night/battle.jpg)
 
 Formations, supply, terrain and weather decide battles; you can command one yourself or leave it to your generals. Armies have to be paid for, equipped and replaced, and a long war empties treasuries and factories before it empties barracks. Insurgents, separatists, militias and cartels are movements with a cause, a leader, money and ground they hold, and they arise where people are shut out of power, not from a table of dice. The world starts with the wars of its year under way: about fifty-five of them, as in life.
 
@@ -76,7 +82,11 @@ How it works: [historical starts](docs/MANUAL.md#historical-starts) · [scenario
 
 ## Learn economics by running the experiment
 
+![A lesson: a tariff on appliances, the months without it, and the prices of washing machines in 2018 laid over them](docs/screenshots/night/lesson.jpg)
+
 Short lessons played inside the simulation: print money, stop an inflation with a rate of 19 per cent, defend an exchange rate that cannot be defended, let the banks fall or save them, put a tariff on washing machines. After your decision the same months are replayed without it and with the other choices, and the historical record is laid over the lines with its source named. In observer games you can go further: more than sixty interventions, from a drought to a coup, enter the world where the real thing would, and the same world can be run many times with and without them and compared.
+
+![Playing god: a drought painted over Spain and Portugal, with a preview of what it hits](docs/screenshots/night/god.jpg)
 
 How it works: [lessons](docs/LESSONS.md) · [playing god and experiments](docs/MANUAL.md#playing-god)
 
@@ -115,7 +125,7 @@ It installs into `~/.local/share/national-interest` and adds the game to the app
 
 ## State of the project
 
-Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel; until it becomes the default, choose it in the game under Settings, Screen, Look, "night print", and start the game again. For a single run without changing the setting, start the game with `NI_LOOK=d` in the environment. The [manual](docs/MANUAL.md) still shows the old look. The new portraits arrive with the coming builds. A save made in one build may not load in a later one.
+Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel; until it becomes the default, choose it in the game under Settings, Screen, Look, "night print", and start the game again. For a single run without changing the setting, start the game with `NI_LOOK=d` in the environment. The [manual](docs/MANUAL.md) shows the night look too. The new portraits arrive with the coming builds. A save made in one build may not load in a later one.
 
 ## Read on
 

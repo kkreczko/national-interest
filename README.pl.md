@@ -16,6 +16,8 @@ Zrzuty ekranu poniżej pochodzą z angielskiej wersji gry; cała gra ma pełne p
 
 ## Napisz ustawę własnymi słowami
 
+![Ustawa odczytana przez grę: co zmienia, ilu głosów brakuje jej w obu izbach, co zrobi prezydent i które partie są za](docs/screenshots/night/law.jpg)
+
 Wpisz „znieść składki na ubezpieczenia społeczne”, „zakazać alkoholu” albo „znacjonalizować deweloperów”. Gra zamienia zdanie na zmiany, które potrafi zasymulować, i jeszcze przed głosowaniem mówi, które części ustawy zadziałają, a które są tylko symboliczne, kto zyska, a kto straci i jak prawdopodobnie podzieli się izba. Potem projekt musi przejść przez komisję, obie izby, prezydenta i trybunał konstytucyjny. Możesz wkleić cały program partii i patrzeć, jak staje się projektami ustaw; z grą przychodzą programy pięciu prawdziwych polskich partii, w tym internetowy mem potraktowany śmiertelnie poważnie.
 
 Jak to działa: [ustawy i programy w podręczniku](docs/MANUAL.md#law-and-power) · [co może zmienić ustawa](docs/SPEC.md) · [biblioteka programów](docs/DATA.md)
@@ -50,6 +52,8 @@ Jak to działa: [karty wyjaśnień](docs/CLIENT.md#explanation-cards)
 
 ## Gospodarka, która stawia opór
 
+![Parkiet giełdy: indeks i to, co go poruszyło, oraz właściciele akcji, jedna moneta na każdą setną część](docs/screenshots/night/exchange.jpg)
+
 Gospodarstwa domowe, firmy, banki i rządy kupują, sprzedają, pożyczają i bankrutują na rynkach około 80 dóbr. Ceny, stopy procentowe, kursy walut i migracje wynikają z tego, co oni robią, więc poprawiają to, co zepsujesz: tanie kredyty powiększają rynek mieszkań, a potem ich ceny; droższa ropa podnosi koszt przewiezienia wszystkiego innego. Pieniądz tylko przechodzi między rachunkami i to, co jedna strona płaci, druga dostaje. Każde państwo z giełdą ma ją naprawdę: z wymienionymi z nazwy posiadaczami, arkuszem zleceń, funduszami, krachami, które się rozlewają, i handlem z wykorzystaniem informacji poufnych, który da się wyśledzić.
 
 Jak to działa: [reguły symulacji](docs/SPEC.md) · [giełda](docs/MANUAL.md#the-exchange) · [skąd pochodzi każda liczba](docs/DATA.md)
@@ -63,6 +67,8 @@ Urodzenia, zgony i migracje według wieku. Na co ludzie umierają i dlaczego, ze
 Jak to działa: [społeczeństwo i zdrowie publiczne](docs/MANUAL.md#society-and-public-health) · [dane o społeczeństwie](docs/DATA.md)
 
 ## Wojna na froncie i wojna wewnątrz państw
+
+![Bitwa, którą dowodzisz: siedem zaznaczonych jednostek czeka na oś natarcia](docs/screenshots/night/battle.jpg)
 
 O bitwach decydują formacje, zaopatrzenie, teren i pogoda; możesz dowodzić sam albo zostawić to generałom. Armie trzeba opłacać, wyposażać i uzupełniać, a długa wojna opróżnia skarb i fabryki, zanim opróżni koszary. Powstańcy, separatyści, milicje i kartele to ruchy ze sprawą, przywódcą, pieniędzmi i terenem, który trzymają, i powstają tam, gdzie ludzie są odcięci od władzy, a nie z tabeli rzutów kością. Świat zaczyna z wojnami swojego roku w toku: jest ich około pięćdziesięciu pięciu, jak w życiu.
 
@@ -78,7 +84,11 @@ Jak to działa: [starty historyczne](docs/MANUAL.md#historical-starts) · [scena
 
 ## Ucz się ekonomii, przeprowadzając eksperyment
 
+![Lekcja: cło na sprzęt domowy, te same miesiące bez niego i nałożone na nie ceny pralek z 2018 roku](docs/screenshots/night/lesson.jpg)
+
 Krótkie lekcje rozgrywane wewnątrz symulacji: dodrukuj pieniądze, zatrzymaj inflację stopą 19 procent, broń kursu, którego obronić się nie da, pozwól bankom upaść albo je ratuj, nałóż cło na pralki. Po twojej decyzji te same miesiące są odtwarzane bez niej i z pozostałymi wyborami, a na linie nakładany jest zapis historyczny z podanym źródłem. W grach obserwatora możesz pójść dalej: ponad sześćdziesiąt interwencji, od suszy po zamach stanu, wchodzi do świata tam, gdzie weszłoby prawdziwe zdarzenie, a ten sam świat można uruchomić wiele razy z nimi i bez nich i porównać.
+
+![Zabawa w boga: susza namalowana na Hiszpanii i Portugalii, z podglądem tego, w co uderzy](docs/screenshots/night/god.jpg)
 
 Jak to działa: [lekcje](docs/LESSONS.md) · [zabawa w boga i eksperymenty](docs/MANUAL.md#playing-god)
 
@@ -117,7 +127,7 @@ Instaluje się do `~/.local/share/national-interest` i dodaje grę do menu aplik
 
 ## Stan projektu
 
-W budowie i grywalny. Obrazki powyżej pokazują nocny wygląd interfejsu, który panel po panelu zastępuje stary; dopóki nie stanie się domyślny, włącza się go, uruchamiając grę ze zmienną środowiskową `NI_LOOK=d`, a panele, które jeszcze się nie przeniosły, zachowują w nim stary układ, taki, jaki pokazuje [podręcznik](docs/MANUAL.md). Nowe portrety przyjdą z najbliższymi wersjami. Zapis gry zrobiony w jednej wersji może się nie wczytać w późniejszej.
+W budowie i grywalny. Obrazki powyżej pokazują nocny wygląd interfejsu, który panel po panelu zastępuje stary; dopóki nie stanie się domyślny, wybierz go w grze w Ustawieniach, na karcie Ekran, w polu Wygląd: „nocny druk”, i uruchom grę ponownie. Na jedno uruchomienie, bez zmiany ustawienia, włącza go zmienna środowiskowa `NI_LOOK=d`. [Podręcznik](docs/MANUAL.md) też pokazuje nocny wygląd. Nowe portrety przyjdą z najbliższymi wersjami. Zapis gry zrobiony w jednej wersji może się nie wczytać w późniejszej.
 
 ## Czytaj dalej
 
