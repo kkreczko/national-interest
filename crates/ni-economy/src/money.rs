@@ -232,7 +232,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         follow(c, env.world_infl);
         c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
         c.econ.x.cur.flight = (shift * held + hedge + run) / y;
-        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, c.econ.x.foreign_assets + c.econ.x.books.owed0 - c.econ.x.books.owed / c.econ.m.fx, c.econ.m.fx);
+        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, crate::books::claims(&c.econ), c.econ.m.fx);
         c.econ.x.cur.transfers[1] *= 1.0 + 0.02 / 12.0;
         let sent = capital(c, gift, Flow::Remittance);
         c.econ.x.foreign_assets += sent / fx;
@@ -468,7 +468,7 @@ fn pool(w: &mut World, ids: &[usize]) {
         let v = moved * (need / short - extra / spare);
         let c = &mut w.countries[*i];
         change_reserves(c, v);
-        c.econ.x.foreign_assets -= v;
+        c.econ.x.books.union -= v;
     }
 }
 
