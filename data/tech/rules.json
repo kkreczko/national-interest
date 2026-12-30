@@ -115,7 +115,12 @@
   "control_sales": -0.05,
   "focus_feel": -0.06,
   "waste": [0.5, 0.5],
-  "cost": [0.95, 0.35, 0.9, 0.7, 0.8],
+  "overrun": {"aerospace": [0.6, 0.4227], "building": [0.58, 0.2849], "dam": [0.75, 0.3733], "defence": [0.52, 0.2], "it": [0.73, 0.1826], "nuclear_power": [1.2, 0.5459], "oil_and_gas": [0.31, 0.1983], "rail": [0.39, 0.2715], "transmission": [0.08, 0.04]},
+  "overrun_project": {"accelerator": "aerospace", "compute_center": "it", "chip_fabs": "building", "space_port": "aerospace", "space_station_own": "aerospace", "space_telescope": "aerospace", "fusion_lab": "nuclear_power", "reactor_fleet": "nuclear_power", "supergrid": "transmission", "rail_network": "rail", "genome_bank": "it", "vaccine_hub": "building", "crop_centers": "building", "carbon_hub": "oil_and_gas", "science_city": "building", "defense_lab": "defence", "quantum_network": "it", "great_canal": "dam"},
+  "overrun_field": [["space", "aerospace"], ["missiles", "defence"], ["naval", "defence"], ["nuclear", "nuclear_power"], ["air", "aerospace"], ["computing", "it"], ["electronics", "it"], ["transport", "rail"]],
+  "overrun_other": "defence",
+  "overrun_waste": 2.21,
+  "overrun_usual": 0.407,
   "loud_start": [26.0, 14.0, 2.0],
   "stop_feel": [-0.05, 0.1],
   "stop_score": -6.0,
@@ -355,6 +360,11 @@
   "control": { "level": [0.0, 1.0] }
  },
  "sources": {
+  "read": {
+   "act.overrun": "mean overrun and share over by more than half: Flyvbjerg, Budzier and Christodoulou, \"Towards a Theory of Modular Natives\", arXiv 2606.15757, CC BY 4.0, table 1"
+  },
+  "fitted": {
+  },
   "physical": {
    "forms.control.level": "the whole of a scale: from none to all, or from one end to the other"
   },
@@ -473,7 +483,6 @@
    "act.control_sales": "approval of entrepreneurs lost by a full control",
    "act.focus_feel": "approval of professionals lost by moving the whole budget",
    "act.waste": "what full stability and full honesty each take off waste",
-   "act.cost": "true cost against the estimate: least, spread at no risk, spread by risk, part of the spread with no waste, by waste",
    "act.loud_start": "weight of the news of a new programme: base, by fame, most fame counted",
    "act.stop_feel": "approval of professionals lost by a stopped programme: base, by its progress",
    "act.stop_score": "relations lost with a partner by a stopped programme",
@@ -689,7 +698,9 @@
    "territory.founded": "fame a new state keeps",
    "territory.ended": "times the part of the people counts when knowledge comes from a state that ended",
    "territory.ceded": "times the part of the people counts when knowledge comes with ceded land",
-   "territory.ended_fame": "part of the fame of a state that ended which its heir keeps"
+   "territory.ended_fame": "part of the fame of a state that ended which its heir keeps",
+   "act.overrun_usual": "waste at which the record of each class holds as it stands; no free record gives overruns by kind of state",
+   "act.overrun_waste": "how far the waste of a state moves it along the curve of overruns, in standard deviations; no free record says by how much a wasteful state runs further over"
   }
  }
 }

@@ -255,7 +255,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/people/rules/info.json` | estimate | the numbers of stories, belief, campaigns, censorship and their answers, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/people/rules/interest.json` | estimate | the numbers of private fortunes, favours, deals and the cases against them, each marked under `sources`; the length of a trial is read and fitted (EU Justice Scoreboard), the rest are estimates | made for the game |
 | `data/people/rules/forms.json` | estimate | the least and most of the numbers that orders of the services, talks, campaigns and private affairs take, each marked under `sources`; all are estimates, none was read at a source | made for the game |
-| `data/tech/rules.json` | estimate | the numbers of the mechanisms of technology, each marked under `sources`; all are estimates, none was read at a source | made for the game |
+| `data/tech/rules.json` | mixed | the numbers of the mechanisms of technology, each marked under `sources`; those read at a source are named in "Technology" below, the rest are estimates | made for the game; single published figures, cited |
 | `data/tech/breakthroughs.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/tech/industries.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/tech/levels.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
@@ -434,6 +434,10 @@ The Global Health Observatory of the WHO is licensed CC BY-NC-SA 3.0 IGO, so not
 | Bosio, Djankov, How large is public procurement? World Bank 2020 | https://blogs.worldbank.org/developmenttalk/how-large-public-procurement | cited, read through a search summary | public contracts about 12% of world output |
 | Van Rijckeghem, Weder, Journal of Development Economics 2001 | https://ideas.repec.org/a/eee/deveco/v65y2001i2p307-331.html | cited, abstract only | pay lowers corruption, but a very large rise would be needed to end it by pay alone |
 | Brunetti, Weder, Journal of Public Economics 2003 | https://ideas.repec.org/a/eee/pubeco/v87y2003i7-8p1801-1824.html | cited, abstract only | a freer press goes with less corruption; no size was read |
+
+## Technology: costs, copying and theft (read on 30.12.2026)
+
+- **Cost overruns.** Flyvbjerg, Budzier and Christodoulou, "Towards a Theory of Modular Natives: Explaining Superscaling, China's Greatest Innovation Yet", https://arxiv.org/abs/2606.15757 , draft 4.2, licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), table 1, in real terms from the final investment decision. The mean overrun and the share over by more than half are taken for nine of its 23 types (`act.overrun`), written as shares above the estimate; nothing else is changed. The curve is the lognormal one with a least cost whose most common outcome is the estimate itself: this is our reading of what an estimate is, and with it the two figures leave one curve. The type given to each project and field (`act.overrun_project`, `act.overrun_field`, `act.overrun_other`) is our judgement: the record has no type for a science campus, a gene bank or a new product of a laboratory.
 
 ## Prisons, sentences and amnesties (read on 26.12.2026)
 

@@ -363,7 +363,8 @@ All numbers in this directory except historical dates are **the author's estimat
 - `megaprojects.json` — 18 constructions, fields as above; `boost` is the jump of a field's level in years.
 - `races.json` — 12 races and their stages (breakthroughs); `opens` is the year from which a race is visible.
 - `industries.json` — for each industry: `mix` which fields it draws on, `research` what part of output it spends on research, `gain` how much productivity grows per year of lead over ordinary progress.
-- `rules.json` — every number of the mechanisms of `crates/ni-tech` that is a choice, one group for each file of the crate (`rank` for the ranking in `lib.rs`). `sources` says in plain words what each stands for; all of them are estimates. Read by `crates/ni-tech/src/rules.rs`, which fails when a key is missing or unknown. A list is one mechanism, its words name the places in order.
+- `rules.json` — every number of the mechanisms of `crates/ni-tech` that is a choice, one group for each file of the crate (`rank` for the ranking in `lib.rs`). `sources` says in plain words what each stands for. Read by `crates/ni-tech/src/rules.rs`, which fails when a key is missing or unknown. A list is one mechanism, its words name the places in order.
+- The true cost of a programme is drawn once, when it starts, from the record of its class of project (`act.overrun`: mean overrun, share over by more than half; `crates/ni-tech/src/overrun.rs` fits the curve, with the estimate as its most common outcome). `act.overrun_project` gives the class of a megaproject, `act.overrun_field` the class of a breakthrough by the first field of the list that it needs, `act.overrun_other` the class of the rest. The waste of the state (`act.waste`) moves the draw along the curve by `act.overrun_waste` against the waste at which the record holds.
 
 ## `data/conflict/`
 

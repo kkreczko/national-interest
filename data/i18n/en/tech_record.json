@@ -1,3 +1,5 @@
 {
+ "effect.overrun_half": "chance to run over by more than half",
+ "effect.overrun_usual": "usual overrun of such projects",
  "why.tech.partner_left": "The partner is left with an unfinished programme"
 }
