@@ -49,6 +49,7 @@ The client connects to a local server over TCP. It shares no code with it, so mu
 ### Economy
 - Quantity of a good: unit = 1 million USD at base prices. Price 1.0 = base price in the local currency normalised to 1 USD at the start; `fx_display` is used for display only.
 - A `Plant` = region × industry × owner. The owner is a named firm or the aggregate sector of small firms.
+- **What own farms can sell (`own.rs::plan`).** Crops stay unsold only when the need left after own farms falls under what firms can make (`load` below one), counted against the same at the start. While more is wanted than firms can deliver, nothing is left over, however fast the few firms grow. Until December 2026 any fall of `load` counted, so own grain farms of India sold 0.64 of their crop in a market that lacked grain.
 - Bilateral trade: supplier shares react to price with tariff and transport, have inertia, and know sanctions and contracts.
 - Routes are computed on the road, rail, sea, pipeline and power networks; capacity limits deliveries and raises cost.
 - Natural gas enters a state by pipeline or by ship. A state with neither a coast nor a gas pipeline uses the gas of its own field and no other: `EconX.gasless` is the share of its users that no gas reaches. `calib::solve` finds it from the recorded field; those users burn oil products, and the power stations among them coal. Where the field is empty the share is 1.
