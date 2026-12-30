@@ -18,6 +18,26 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
 
+## State of 30.12.2026, evening: the tenth batch is gathered and red, `main` has not moved
+
+`main` holds the ninth batch and documents only. The tenth batch stands on the branch `powers4`, 114 commits above the ninth, type-checked at every take and not yet on `main`. It holds: the rebuild of the starts from free data, the record of real persons in two parts, three registers of numbers, the removal of the old client look and its assets, `System::actions` taking the data, start interest rates, bounds of the forms of actions in data, the rooms behind a leader and the first pages of statistics, the technology rules from the record, the statistics pages (any figure charted, before and after a law, a trial of a law, incomes by tenths, a yearbook, the end of a rule with a replay), affairs found by those who can know of them, the desk for bills sent back with the mended score a model sees, a tool that joins first-level units into regions, the restated test of a supplier's pressure, and fourteen commits on labour and food.
+
+A full set was run on the batch as a diagnostic at `e43f8d43` (55 commits in) and failed with ten red tests in 131 files, 196 minutes; build, both smoke games and the import of the client were clean. The ten, and where each stands:
+
+- `ni-server` `borders`, a supplier leans on a dependent neighbour: restated over all dependent pairs, in the batch.
+- `ni-server` `war_hunger`, a long war in a large poor state: the claim was false (it passed through a cut power line that darkened all of DR Congo) and is withdrawn, in the batch.
+- `ni-military` `need`: Poland's orders now cover all wear, so the test compared nought with nought; mend on `licence-mend`, not yet tested.
+- `ni-society` `migration`, Moldova: the start unemployment fell with the rebuilt data and the rule reads the rise above the start; the test is restated as that rise and the figure is set by a stated method (the office's count of jobless over the game's labour force, 2.2%); on `licence-mend`, not yet tested.
+- `ni-military` `strategic`, bombing cities has a political price (civilian dead equal in both runs), and `ni-server` `homefront`, fewer hands and fewer births (0.8% against 1%, 2.6% against 3%): being bisected. The two reds of `main` in the same files (fear and brigades, the rally) pass on the batch, so all four sit near their bounds and move with the start data.
+- `ni-server` `links`, a shorter week in Japan (-0.9% against -1.0%; the bound has no source and is to be restated from the mechanism) and harsher sentences cost Brazil nothing: being bisected.
+- `ni-server` `minds`, five kinds of decision put to a model where the test counts four, and `opening`, an open pledge of Ukraine settled in the first month: on the branch `reds`.
+
+The batch goes to `main` when the mends are in and the quick set passes; the full set and an installer follow only then. `ni-military/need` is on the slow list since today, so the quick set no longer runs it: do not move `main` before its mend is in the batch.
+
+Found today and not mended: 47 of 197 states start 2027 without a leader, because party leaders are made without the name by which a chief is looked up (first task of `people-record3`); a redenomination left the reference price of the state's upkeep undivided (mend on `regimes`); students have no income in 35 states; bilateral trade has no recorded pairs and a quarter of world goods trade sits on the wrong pair (branch `pairs` planned, from CEPII BACI); nuclear fuel was sold by a state with no plant; no supplier presses a dependent buyer once in ten years; civil wars are too few, too small and won only in one-region states (`docs/PLAN.md`, "Wars at home and real regions"); thirty-four officials named in affairs were later given high office.
+
+Branches in work, none ready: `licence-mend`, `regimes`, `balances`, `power`, `door`, `mend`, `nations`, `services`, `homewar`, `regions`, `calib-start`, `people-record3`, `tech3`, `look6`, `reds`, the affairs branch, the courts and veto measurement (36 runs, laid out seed by seed so that a stop leaves whole seeds). Each has a note on the work machine.
+
 ## State of 30.12.2026, afternoon: the ninth batch is in, the full set of the eighth is red
 
 `main` moved by 61 commits on the quick set (342 passed, 0 failed, 2 ignored; type check, build, smoke game for Poland and import of the client clean; 22 minutes). What it holds is listed in `docs/PLAN.md`, "The ninth batch".
