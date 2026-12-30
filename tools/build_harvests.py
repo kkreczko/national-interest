@@ -14,8 +14,8 @@ FIELDS = {("Production", "t"): "tonnes", ("Area harvested", "ha"): "area"}
 INTERNATIONAL, DOLLARS = "152", "58"
 
 
-def fetch():
-    for name in (MADE, WORTH):
+def fetch(names=(MADE, WORTH)):
+    for name in names:
         path = RAW / f"fao/{name}.zip"
         if path.exists(): continue
         path.parent.mkdir(parents=True, exist_ok=True)
