@@ -43,10 +43,10 @@ impl Q<'_> {
     fn venture(&self, c: CountryId, v: &Venture) -> Value {
         let k = drive::deflator(self.w.country(c));
         let own = self.v.sees(c);
-        let left = terms(self.st, &v.what, v.mega).map_or(0.0, |t| {
+        let left = terms(self.st, &v.what, v.mega).zip(bill(self.w, self.d, c, &v.what, v.mega)).map_or(0.0, |(t, (_, months))| {
             let full = v.cost * hurdle(&self.st.r.venture, lead(self.w.country(c), &t.3));
             let helped = 1.0 - v.partners.iter().map(|p| p.1).sum::<f64>().min(self.st.r.venture.help_most);
-            (1.0 - v.progress) * (full * helped / (v.budget * self.w.country(c).econ.m.gdp_real / 12.0).max(1e-9)).max(t.1)
+            (1.0 - v.progress) * (full * helped / (v.budget * self.w.country(c).econ.m.gdp_real / 12.0).max(1e-9)).max(months)
         });
         let blur = |x: f64| if own { r3(x) } else { (x * self.st.r.query.blur).round() / self.st.r.query.blur };
         json!({
