@@ -27,9 +27,31 @@ fn a_dearer_loan_in_foreign_currency_is_owed_abroad_by_the_bank_that_gave_it() {
     let sent = c.econ.ledger.balance(c.econ.fx_dealer) - dealer;
     assert!((sent - back * owed / (debts + more)).abs() < 1e-6 * y);
     assert!((owed - c.econ.x.books.owed - sent).abs() < 1e-6 * y);
-    let usa = e.world.country_mut(d.find_country("USA").unwrap());
-    let loans = usa.econ.loans;
-    assert_eq!((usa.econ.x.books.owed, books::dearer(usa, 0.5), usa.econ.loans), (0.0, 0.0, loans));
+    let italy = e.world.country_mut(d.find_country("ITA").unwrap());
+    let loans = italy.econ.loans;
+    assert_eq!((italy.econ.x.books.owed, books::dearer(italy, 0.5), italy.econ.loans), (0.0, 0.0, loans));
+}
+
+#[test]
+fn what_firms_owe_abroad_at_the_start_comes_from_the_statistics_and_arrears_send_nothing() {
+    let (d, mut e) = game();
+    let st = Stat::new(&d);
+    let table = books::ForeignLoans::table(&d);
+    let usd = |c: &Country| c.econ.x.books.owed / c.econ.m.fx;
+    let at = |iso: &str| table.at(e.world.date.year(), iso);
+    let (iran, turkey, late) = (at("IRN").0, at("TUR").0, at("VEN").1);
+    assert!(at("IRN").0 < 0.01 * at("TUR").0 && late > 0.5);
+    for (iso, v) in [("IRN", iran), ("TUR", turkey)] { let c = e.world.country(d.find_country(iso).unwrap()); assert!((usd(c) - v.min(books::debts(c) / c.econ.m.fx)).abs() < 1e-6 * v, "{iso} {} {v}", usd(c)); }
+    let c = e.world.country_mut(d.find_country("VEN").unwrap());
+    let (owed, seen, dealer) = (c.econ.x.books.owed, c.econ.x.books.seen, c.econ.ledger.balance(c.econ.fx_dealer));
+    let before = books::debts(c);
+    assert!(owed > 0.0 && (seen - before).abs() < 1e-6 * seen);
+    for f in c.firms.iter_mut().filter(|f| !f.bankrupt) { f.debt *= 0.9; }
+    let back = before - books::debts(c);
+    books::lend(&st, c);
+    let sent = c.econ.ledger.balance(c.econ.fx_dealer) - dealer;
+    assert!((sent - back * owed / seen * (1.0 - late)).abs() < 1e-9 * owed && sent < 0.5 * back);
+    assert!((owed - c.econ.x.books.owed - sent).abs() < 1e-9 * owed);
 }
 
 #[test]

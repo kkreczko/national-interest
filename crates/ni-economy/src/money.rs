@@ -93,7 +93,8 @@ pub fn start(st: &Stat, d: &GameData, w: &mut World) {
         if let Some(p) = governor(w, c.id) { let (h, l) = person_stance(w, c.id, p); m.governor = Some(p); m.hawk = h; m.loyal = l; }
         set.push(m);
     }
-    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); let k = deposits(c) / c.econ.m.gdp.max(1e-9); (c.econ.x.cur.hoard, c.econ.x.cur.nest) = (k, k); crate::books::begin(st, c); }
+    let year = w.date.year();
+    for (c, m) in w.countries.iter_mut().zip(set) { c.econ.x.cur = m; c.econ.x.cur.dollar = dollar_goal(st, c); let k = deposits(c) / c.econ.m.gdp.max(1e-9); (c.econ.x.cur.hoard, c.econ.x.cur.nest) = (k, k); crate::books::begin(d, c, year); }
 }
 
 fn credible(indep: f64, gap: f64, lean: f64) -> f64 { (0.32 + 0.55 * indep - 2.0 * (gap - 0.01).max(0.0) - 0.5 * lean).clamp(0.03, 0.97) }
@@ -689,12 +690,13 @@ pub fn switch(st: &Stat, w: &mut World, data: &GameData, id: CountryId, m: &Move
         x.cur.credibility *= 0.5;
         x.panic = (x.panic + 0.3).min(1.0);
         x.cur.dollar = (x.cur.dollar - 0.12).max(-0.12);
-        crate::books::begin(st, c);
+        crate::books::renamed(st, c);
     }
     if joins && let Some((cur, fx)) = &other {
         c.currency = CurrencyDef { per_usd: cur.per_usd * fx / c.econ.m.fx.max(1e-12), ..cur.clone() };
         let x = &mut c.econ.x;
         x.cur.fx_debt = 0.05;
+        x.books.part = 0.0;
         x.cur.gap = 0.0;
         x.cur.jolt = 0.0;
         x.cur.forced = None;
@@ -724,7 +726,7 @@ pub fn trade_weight(st: &Stat, c: &Country, f: &Firm) -> f64 {
     for g in 0..st.ng { if let Some((_, o)) = st.makers[g].iter().find(|m| m.0 == i) { let k = x.mix[i][*o]; let q = c.econ.exports[g] / (c.econ.supply[g] - c.econ.imports[g] + 1e-12).max(1e-9); out += k * q.clamp(0.0, 1.0) * st.trad[g]; all += k; } }
     let sold = if all > 0.0 { out / all } else { 0.0 };
     let inputs: f64 = st.inputs[i].iter().map(|(g, a)| a * x.mu[*g]).sum();
-    let debt = (f.debt / f.revenue_y.max(1e-9)).min(3.0) * x.cur.fx_debt * st.cash.lent;
+    let debt = (f.debt / f.revenue_y.max(1e-9)).min(3.0) * x.books.part;
     sold - inputs - 0.35 * debt
 }
 
