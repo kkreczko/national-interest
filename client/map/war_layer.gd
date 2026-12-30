@@ -103,8 +103,8 @@ func _swing(p: PackedVector2Array, a: int, b: int) -> float:
 
 func tone(war_side: Variant, k: int) -> Color:
 	if war_side != null and Game.mode() == "play":
-		return Look.BLUE if int(war_side) == k else Look.RED
-	return Look.RED if k == 0 else Look.BLUE
+		return Look.camp(int(war_side) == k)
+	return Look.camp(k != 0)
 
 func step(dt: float, moved: bool) -> void:
 	if moved or _fade < 1.0:

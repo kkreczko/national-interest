@@ -199,8 +199,8 @@ func _soft(cols: int, rows: int, format: Image.Format, bytes: PackedByteArray) -
 
 func tone(side: int) -> Color:
 	if mine >= 0:
-		return Look.BLUE if side == mine else Look.RED
-	return Look.RED if side == int(scene.get("attacker", 0)) else Look.BLUE
+		return Look.camp(side == mine)
+	return Look.camp(side != int(scene.get("attacker", 0)))
 
 func uv(p: Vector2) -> Vector2:
 	return Vector2(p.y, p.x) if forward else Vector2(deep - p.y, wide - p.x)

@@ -112,6 +112,11 @@ func scale(role: String, n: int) -> int:
 func fill(c: Color) -> Color:
 	return _fills.get(c, c)
 
+func camp(ours: bool) -> Color:
+	if look == "d":
+		return Color(Looks.SERIES.d[3]) if ours else fill(RED)
+	return BLUE if ours else RED
+
 func colours(table: Dictionary, name := "") -> PackedColorArray:
 	var out := PackedColorArray()
 	for c: String in (table[look] if name == "" else table[look][name]):

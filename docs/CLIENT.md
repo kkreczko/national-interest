@@ -365,6 +365,11 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The settings list their pages down the left side, so that none hides behind a count.
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
 
+### Look `d`: two camps and the lines of a lesson
+
+- `Look.camp(ours)` is the colour of a side in a war: on the battlefield, in its balance and in the arrows and signs of the war on the map. In this look ours is the blue of the fourth series and theirs the strong red of `FILLS`. `BLUE` cannot serve here, because it is ivory in this look, and `Symbols.pale` then took both sides for the red one. The other looks keep `BLUE` and `RED`.
+- The curves of a lesson take their colours from `_inks()` in `ui/lesson/view.gd`: the player's decision is the first series, the other choices the next ones, the replay without a decision a darkened `TEXT_DIM`, the historical record `RED`. The classic look keeps the inks chosen for its light sheet.
+
 ### Look `d`: charts leave the game
 
 - "Save a chart" in the head of a page lists the charts of that page and writes the chosen one as numbers (CSV) or as a picture (PNG) into `National Interest` in the documents of the system; `NI_EXPORT` names another place. A file is never written over: the next one gets a number.

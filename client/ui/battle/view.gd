@@ -51,7 +51,7 @@ var _mood := 0.0
 
 class Balance extends Control:
 	var share := 0.5
-	var tones := [Look.RED, Look.BLUE]
+	var tones := [Look.camp(false), Look.camp(true)]
 
 	func _draw() -> void:
 		var x := size.x * clampf(share, 0.03, 0.97)
@@ -366,7 +366,7 @@ func _fill_top() -> void:
 		box.men.text = ("" if k == mine or mine < 0 else "~") + I18n.num(roundf(now[i] / 100.0) * 100.0)
 		box.lost.text = Kit.t("ui.battle.lost", {"n": I18n.num(scene.losses[k])})
 	_balance.share = now[0] / maxf(now[0] + now[1], 1.0)
-	_balance.tones = [field.tone(left) if field.scene else Look.RED, field.tone(1 - left) if field.scene else Look.BLUE]
+	_balance.tones = [field.tone(left) if field.scene else Look.camp(false), field.tone(1 - left) if field.scene else Look.camp(true)]
 	_balance.tooltip_text = Kit.t("ui.battle.balance_tip")
 	_balance.queue_redraw()
 
@@ -553,7 +553,7 @@ func _legend() -> void:
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.custom_minimum_size.x = 86
-		var r := Kit.row([Badge.create(k, Look.BLUE if mine >= 0 else Look.TEXT_DIM, 32), l], 6)
+		var r := Kit.row([Badge.create(k, Look.camp(true) if mine >= 0 else Look.TEXT_DIM, 32), l], 6)
 		r.tooltip_text = Kit.t("arm." + k)
 		g.add_child(r)
 	rows.add_child(g)
