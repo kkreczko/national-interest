@@ -716,5 +716,18 @@
   "shell.trial.clear": "The same direction in every world, and far more than after the holiday alone ({noise}).",
   "shell.trial.unclear": "This is not clear of chance: the holiday alone gave {noise}, or the worlds did not agree.",
   "shell.trial.points": "{n} pts",
-  "shell.trial.reading": "The big number is the mean difference between the world with the law moved and the same world without it, over the whole time. The lines are the means of all the worlds."
+  "shell.trial.reading": "The big number is the mean difference between the world with the law moved and the same world without it, over the whole time. The lines are the means of all the worlds.",
+  "tab.yearbook": "Yearbook",
+  "shell.yearbook.none": "The first yearbook comes out in {date}, when a whole year has passed.",
+  "shell.yearbook.title": "The yearbook of {year}",
+  "shell.yearbook.about": "First the figures in which our year differed most from the year of the {n} other states. The bar goes right where more states were behind us, left where more were ahead.",
+  "shell.yearbook.change": "{from} → {to}",
+  "shell.yearbook.records": "Records of the year",
+  "shell.yearbook.highest": "{name}: {value} in {month}, the highest since {since}.",
+  "shell.yearbook.lowest": "{name}: {value} in {month}, the lowest since {since}.",
+  "shell.yearbook.places": "Places gained and lost",
+  "shell.yearbook.place": "{from} → {to} of {all}",
+  "shell.yearbook.turning": "What the year will be remembered for",
+  "press.yearbook": "The statistical office on the year {year}",
+  "press.yearbook.open": "Open the yearbook"
 }

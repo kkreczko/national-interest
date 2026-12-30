@@ -87,6 +87,9 @@ func _load(again := false) -> void:
 	if issue.get("note") != null:
 		_body.add_child(_ink(Kit.t("press.plain", {"why": I18n.error(str(issue.note))}), 13, Look.serif_italic))
 	var list: Array = issue.articles
+	await _yearbook()
+	if not is_inside_tree():
+		return
 	if list.any(func(a: Dictionary) -> bool: return a.get("written_by") != null):
 		_body.add_child(_ink(Kit.t("press.written"), 13, Look.serif_italic))
 	if list.is_empty():
@@ -115,6 +118,23 @@ func _load(again := false) -> void:
 			boxes[at].add_child(_article(a, 19, 15))
 			heights[at] += 120 + str(a.body).length()
 		_body.add_child(cols)
+
+func get_data(method: String, params := {}) -> Variant:
+	var r: Dictionary = await Net.ask(method, params.merged({"country": Game.me()}) if method == "world.history" else params)
+	return r.result if r.ok and is_inside_tree() else null
+
+func _yearbook() -> void:
+	if posmod(date, 12) != 0:
+		return
+	var d := await Yearbook.read(self, date / 12 - 1)
+	if d.is_empty() or d.moves.is_empty():
+		return
+	_body.add_child(_ink(Kit.t("press.yearbook", {"year": d.year}), 21, Look.serif_bold))
+	_body.add_child(_ink(Yearbook.quote(d), 15, Look.serif))
+	_body.add_child(Kit.flow([_tool(Kit.t("press.yearbook.open"), func() -> void:
+		close.call()
+		Game.open_panel.emit("chronicle", {"tab": "yearbook", "year": d.year}))]))
+	_body.add_child(_rule())
 
 func _lead(list: Array) -> Control:
 	var a: Dictionary = list[0]
