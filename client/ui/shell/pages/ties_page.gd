@@ -88,6 +88,8 @@ static func _plot(p: PanelBase, now: Dictionary, near: Array) -> void:
 		words.append(Kit.t("shell.ties.beyond", {"list": ", ".join(out.map(func(d: Dictionary) -> String: return "%s (%s; %s)" % [d.name, _say(_across).call(d.x), _say(_up).call(d.y)]))}))
 	p.add(Poster.note(" ".join(words)))
 	p.add(Cards.skip(Kit.para(Kit.t("shell.ties.cause"), 15)))
+	p.section(Kit.t("shell.trial"))
+	p.add(Trial.of(_across, _up))
 
 static func _say(k: String) -> Callable:
 	return func(v: float) -> String: return Published.say(k, v)

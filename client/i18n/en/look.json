@@ -701,5 +701,20 @@
   "shell.compared.rose_more": "it rose more than in {n} of {all} states.",
   "shell.compared.rose_less": "it rose less than in {n} of {all} states.",
   "shell.compared.fell_less": "it fell less than in {n} of {all} states.",
-  "shell.compared.fell_more": "it fell more than in {n} of {all} states."
+  "shell.compared.fell_more": "it fell more than in {n} of {all} states.",
+  "shell.trial": "Test it",
+  "shell.trial.about": "The office plays our state in {worlds} other worlds, {years} years in each: once with nothing changed, once with only a new holiday, once with one law moved. The holiday shows how far the figures drift by themselves.",
+  "shell.trial.way": "{a} → {b}",
+  "shell.trial.lever": "{name}: from {from} to {to}",
+  "shell.trial.none": "No single law moves this directly: {a}. Try the other direction.",
+  "shell.trial.both": "This law also acts on the second figure by itself, so the trial cannot tell the two ways apart.",
+  "shell.trial.start": "Run the trial",
+  "shell.trial.running": "Playing the other worlds: {percent}",
+  "shell.trial.silent": "This law did not clearly move the first figure, so the trial says nothing about the tie.",
+  "shell.trial.follows": "{a} moved, and {b} moved after it. Either one leads to the other, or this law acts on both. Another law would tell.",
+  "shell.trial.apart": "{a} moved, {b} did not follow. Within {years} years one does not lead to the other here.",
+  "shell.trial.clear": "The same direction in every world, and far more than after the holiday alone ({noise}).",
+  "shell.trial.unclear": "This is not clear of chance: the holiday alone gave {noise}, or the worlds did not agree.",
+  "shell.trial.points": "{n} pts",
+  "shell.trial.reading": "The big number is the mean difference between the world with the law moved and the same world without it, over the whole time. The lines are the means of all the worlds."
 }
