@@ -74,13 +74,14 @@ pub fn month(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, now: Date) {
 
 fn raw(c: &Country, d: &GameData, p: &P, r: &PrisonRules, f: &FolkRules) -> [f64; 2] {
     let g = |k| p.get(c, k);
-    let rich = (c.econ.m.gdp_real / c.population().max(1e-9) * 1000.0 / 12_000.0).max(0.02).ln();
+    let k = crate::rules::crime_rules(d);
+    let rich = (c.econ.m.gdp_real / c.population().max(1e-9) * 1000.0 / k.money[0]).max(k.money[1]).ln();
     let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / c.regions.len().max(1) as f64;
     let (mut young, mut n) = ([0.0; 3], 0.0);
     for r in &c.regions { for b in &r.pop.ages[5..9] { for e in 0..3 { young[e] += b[e]; n += b[e]; } } }
     let schooled = ((young[1] + 2.0 * young[2]) / n.max(1e-9) / 1.35).clamp(0.0, 1.0);
     let education = 0.75 * schooled + 0.25 * (g("spend_education") / 0.055).clamp(0.0, 1.3) + c.institutions.effect("education");
-    let crime = 0.42 - 0.045 * rich + 0.9 * (c.econ.m.unemployment - 0.06) + 0.7 * (c.econ.m.gini - 0.32) + 0.8 * c.econ.m.shadow_share - 4.0 * (g("spend_police") - 0.015) - 0.12 * c.honesty() - c.bureaus.guard - 0.06 * g("police_powers") - r.severity * g("sentencing") - 0.06 * g("organized_crime_focus") + c.econ.x.shadow.turf - 2.0 * program(c, "anti_drug").0 + 0.05 * g("gun_rights") + 0.3 * damage + crate::towns::crime(c, town_rules(d)) + f.youth_crime * folk::young_men(c) + c.institutions.effect("crime");
+    let crime = k.base - k.rich * rich + k.jobless[0] * (c.econ.m.unemployment - k.jobless[1]) + k.unequal[0] * (c.econ.m.gini - k.unequal[1]) + k.shadow * c.econ.m.shadow_share - k.police[0] * (g("spend_police") - k.police[1]) - k.honest * c.honesty() - c.bureaus.guard - k.powers * g("police_powers") - r.severity * g("sentencing") - k.gangs * g("organized_crime_focus") + c.econ.x.shadow.turf - k.drug_programme * program(c, "anti_drug").0 + k.guns * g("gun_rights") + k.damage * damage + crate::towns::crime(c, town_rules(d)) + f.youth_crime * folk::young_men(c) + c.institutions.effect("crime");
     [education, crime]
 }
 pub fn anchor(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, f: &FolkRules) {
@@ -92,14 +93,15 @@ pub fn anchor(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, f: &FolkRul
 fn institutions(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, f: &FolkRules) {
     if c.society.anchor.is_none() { anchor(c, d, p, r, f); }
     let v = raw(c, d, p, r, f);
+    let rule = crate::rules::crime_rules(d);
     let s = &mut c.society;
     let k = s.anchor.unwrap_or_default();
-    let (education, crime) = ((v[0] + k[1]).clamp(0.0, 1.0), (v[1] + k[2]).clamp(0.02, 1.0));
+    let (education, crime) = ((v[0] + k[1]).clamp(0.0, 1.0), (v[1] + k[2]).clamp(rule.goal_least, 1.0));
     if s.ills.body.ready { s.health += (((s.ills.body.calm - 50.0) / 35.0).clamp(0.05, 1.0) - s.health) / 12.0; }
     s.education += (education - s.education) / 90.0;
     let bite = if s.prisons.bite > 0.0 { s.prisons.bite } else { 1.0 };
     let free = s.crime / bite;
-    s.crime = ((free + (crime - free) / 24.0) * bite).clamp(r.crime_bound[0], r.crime_bound[1]);
+    s.crime = ((free + (crime - free) / rule.months) * bite).clamp(r.crime_bound[0], r.crime_bound[1]);
     for r in &mut c.regions { r.pop.health += (s.health * (1.0 - 0.5 * r.damage) - r.pop.health) / 24.0; }
 }
 

@@ -41,7 +41,7 @@ fn repression(c: &Country, p: &P, r: &PrisonRules) -> f64 {
 }
 fn young(c: &Country, r: &PrisonRules) -> f64 {
     let sum = |lo, hi| c.regions.iter().map(|x| x.pop.aged(lo, hi)).sum::<f64>();
-    let (a, b, z) = (sum(15, 25), sum(25, 40), sum(40, 65));
+    let (a, b, z) = (sum(r.again_ages[0], r.again_ages[1]), sum(r.again_ages[1], r.again_ages[2]), sum(r.again_ages[2], r.again_ages[3]));
     (r.again[0] * a + r.again[1] * b + r.again[2] * z) / (a + b + z).max(1e-9)
 }
 fn now_at(c: &Country, d: &GameData, p: &P, r: &PrisonRules) -> [(&'static str, f64); 6] {
@@ -59,7 +59,7 @@ fn init(c: &mut Country, d: &GameData, p: &P, now: Date, luck: f64) {
     for k in 0..4 {
         x.held[k] = held[k];
         x.long[k] = held[k] * r.long_share;
-        x.term[k] = (scale * r.weight[k]).max(0.2);
+        x.term[k] = (scale * r.weight[k]).max(r.term_least);
         x.term0[k] = x.term[k];
         let into = held[k] / x.term[k];
         x.wait[k] = into * x.stay;
@@ -143,7 +143,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let harsh = p.get(c, "sentencing");
     let terms: [f64; 4] = std::array::from_fn(|k| sentence(c, r, k, harsh));
     let (id, people, gdp) = (c.id, c.population().max(1e-9), c.econ.m.gdp);
-    let adults: f64 = c.regions.iter().map(|x| x.pop.aged(15, 65)).sum::<f64>().max(1e-9);
+    let adults: f64 = c.regions.iter().map(|x| x.pop.aged(r.labour_ages[0], r.labour_ages[1])).sum::<f64>().max(1e-9);
     let broke = c.econ.x.funding > 0.0 && c.econ.x.funding < r.broke[0];
     let money = p.get(c, "spend_police") * if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
     let full = c.full();
@@ -154,16 +154,16 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let up = |k: &str| { let v = state.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1); v / x.at(k).max(1e-6) };
     let (crime, solved, drug) = (up("crime").clamp(r.ratio_crime[0], r.ratio_crime[1]), up("solved").clamp(r.ratio_solved[0], r.ratio_solved[1]), up("drug_law").clamp(r.ratio_drugs[0], r.ratio_drugs[1]));
     let sent = (r.oftener * (harsh - x.at("harsh"))).exp() * (1.0 - lack);
-    if x.queue <= 0.0 { x.queue = x.at("backlog").max(0.1); x.judged = 1.0; }
+    if x.queue <= 0.0 { x.queue = x.at("backlog").max(r.queue_least[0]); x.judged = 1.0; }
     if x.crew <= 0.0 { x.crew = x.at("crew"); }
     if x.long.iter().sum::<f64>() <= 0.0 { for k in 0..4 { x.long[k] = x.held[k] * r.long_share; } }
     let known: f64 = x.out.iter().sum();
     if known <= 0.0 && x.loose > 0.0 { let all: f64 = x.first.iter().sum::<f64>().max(1e-12); for k in 0..4 { x.out[k] = x.loose * x.first[k] / all; } }
     let brought = (crime * solved).max(1e-3);
-    let sued = x.queue / x.at("backlog").max(0.1);
+    let sued = x.queue / x.at("backlog").max(r.queue_least[0]);
     x.judged = (able * brought.powf(r.court_brought) * sued.max(1e-3).powf(r.court_pending)).min(x.queue + brought);
-    x.queue = (x.queue + brought - x.judged).max(0.05);
-    let slow = (x.backlog() / x.at("backlog").max(0.1)).clamp(r.court_bound[0], r.court_bound[1]);
+    x.queue = (x.queue + brought - x.judged).max(r.queue_least[1]);
+    let slow = (x.backlog() / x.at("backlog").max(r.queue_least[0])).clamp(r.court_bound[0], r.court_bound[1]);
     x.stay = x.at("stay") * slow.powf(r.remand_backlog);
     let decided = x.judged / brought;
     let relief = if x.ruling.is_some() && x.crowd() > 1.0 { 1.0 + r.ruling_cut } else { 1.0 };

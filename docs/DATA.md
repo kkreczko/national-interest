@@ -252,6 +252,9 @@ Built by `python3 -I tools/build_prisons.py <directory with the raw files>` from
 ### `prison_records.json`
 Figures read by hand from yearbooks, each with `mark` and `source`: people held, the share on remand and occupancy of 15 states, offences, stay, staff, women, people under 25, short sentences and work, and the two widths of the fill.
 
+### `crime_rules.json`, `ills_rules.json`
+The numbers of the crime equation (`demography.rs`) and of addiction, resistant infections and care for the old (`ills.rs`), read by `ni-society/src/rules.rs`, which fails on a missing or unknown key. Every number is an estimate, marked under `sources` with words on what it means. The reference values in `crime_rules.json` (`base` and the second number of `jobless`, `unequal` and `police`, the first of `money`) cancel against the start, because crime is measured from the level each state opens with.
+
 ### `trade_rules.json`
 The numbers of the regimes of a substance, read by `trade_rules` in `ni-core/src/model/regimes.rs`, with their marks under `sources`: the share of a trade left on the street under prescription and in a legal market (`street_left`, `street_excise`, `street_first`, `street_months`), how a hidden trade grows after a ban (`still_first`, `still_months`), the share of each drug among drug cases and what each regime leaves of them (`cases*`), cannabis and depression (`users`, `low`), and how gangs follow their income and crime follows the gangs (`living*`, `turf`). `tools/fit_street.py` prints the fitted ones again; given the path of the table downloaded from Statistics Canada it also writes `cannabis_record.json`, the licensed and unlicensed sales of cannabis in Canada by quarter.
 

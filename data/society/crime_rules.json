@@ -1,0 +1,36 @@
+{
+ "base": 0.42,
+ "money": [12000.0, 0.02],
+ "rich": 0.045,
+ "jobless": [0.9, 0.06],
+ "unequal": [0.7, 0.32],
+ "shadow": 0.8,
+ "police": [4.0, 0.015],
+ "honest": 0.12,
+ "powers": 0.06,
+ "gangs": 0.06,
+ "drug_programme": 2.0,
+ "guns": 0.05,
+ "damage": 0.3,
+ "goal_least": 0.02,
+ "months": 24.0,
+ "sources": {
+  "estimate": {
+   "base": "level of the index at the reference values below; it cancels against the start, like every reference value here",
+   "money": "income a head, dollars of the start, at which the pull of income is nought, and the least share of it that counts",
+   "rich": "fall of crime for each unit of the logarithm of income a head",
+   "jobless": "crime per point of unemployment, and the reference rate",
+   "unequal": "crime per unit of the Gini index, and the reference value",
+   "shadow": "crime per share of the shadow economy in output",
+   "police": "fall of crime per share of output spent on the police and the courts, and the reference share",
+   "honest": "fall of crime from no honesty of the state to full honesty",
+   "powers": "fall of crime from no powers of the police to full powers",
+   "gangs": "fall of crime from no work against gangs to full work",
+   "drug_programme": "fall of crime per share of output spent on a programme against drugs",
+   "guns": "rise of crime from no right to a gun to a full right",
+   "damage": "rise of crime from no damage of war to full ruin",
+   "goal_least": "least level crime can move towards",
+   "months": "months in which crime goes the way to its new level, down to 37% of the gap"
+  }
+ }
+}

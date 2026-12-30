@@ -87,7 +87,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "addiction" => share(Card::of(late.ills.addiction).fact("#concept.overdoses", late.ills.overdoses, "people", "overdoses").fact("#card.long_jobless", s.ills.body.long, "percent", ""), "drug_policy"),
         "overdoses" => Card::of(late.ills.overdoses).fact("#concept.addiction", late.ills.addiction, "percent0", "addiction"),
         "antibiotic_resistance" => Card::of(late.ills.resistance).fact("#card.at_start", late.ills.resistance0, "percent0", "").fact("#param.society.health_care.antibiotics", s.ills.body.tools[5], "percent0", "health_tool.antibiotics"),
-        "elder_care" => Card::of(s.ills.elder.clamp(0.0, 1.0)).fact("#card.old_per_worker", crate::ills::age(c), "percent", "").fact("#card.nurses", s.graduates[1], "percent", "graduates/medical"),
+        "elder_care" => Card::of(s.ills.elder.clamp(0.0, 1.0)).fact("#card.old_per_worker", crate::ills::age(c, crate::rules::ills_rules(ctx.data)), "percent", "").fact("#card.nurses", s.graduates[1], "percent", "graduates/medical"),
         "group_burden" => { let k = group()?; let b = &s.ills.body; Card::of(b.load.get(k)?.iter().sum::<f64>() * 1000.0).fact("#concept.mental_illness", b.mind[k], "percent", "mental_illness").fact("#concept.hunger", b.hungry[k], "percent", "hunger") }
         "disease_cases" => Card::of(known(|x| x.cases)?).fact("#card.at_start", known(|x| x.usual)?, "people", ""),
         "disease_deaths" => Card::of(known(|x| x.dead)?),

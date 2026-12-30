@@ -69,7 +69,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let mut size = 0.0;
     let before = average(c, |g| g.approval);
     let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
-    let ill = ills::burden(c);
+    let ill = ills::burden(c, crate::rules::ills_rules(ctx.data));
     let felt: [f64; 10] = std::array::from_fn(|k| crate::body::felt(c, k) + crate::hospital::felt(c, ctx.data, k));
     let angry: [f64; 10] = std::array::from_fn(|k| crate::body::anger(c, k));
     let strain = c.society.refuge.strain;

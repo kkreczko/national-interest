@@ -107,6 +107,14 @@
 "news_ruling": 40.0,
 "possession": 0.3,
 "agenda_spare": 1.0,
+"again_ages": [15, 25, 40, 65],
+"labour_ages": [15, 65],
+"term_least": 0.2,
+"queue_least": [0.1, 0.05],
+"freed_least": 0.01,
+"feeling_shown": 0.002,
+"warn_crime": 0.1,
+"returns_months": 24,
 "sources": {
 "read": {
 "harm": "BJS, Recidivism of Prisoners Released 2005-2010: arrested again within five years 71.3% (violence), 82.1% (property), 76.9% (drugs), 73.6% (public order), each over their mean of 76.0; held for politics 0 by definition",
@@ -134,6 +142,14 @@
 "remand_backlog": "the upper end of the 95% interval of the same table against prisoners before trial, changes over three years, 240 state-years: 0.01, standard error 0.06; the record shows no link and the greatest one it allows is taken"
 },
 "estimate": {
+"again_ages": "the groups of the source of again: up to 24, 25 to 39, 40 and over; the ends at 15 and 65 are chosen",
+"labour_ages": "ages, from and to, of the people whose work an inmate is measured against",
+"term_least": "shortest mean stay at the start, months",
+"queue_least": "fewest months of cases waiting in the courts at the start and later",
+"freed_least": "fewest prisoners per 100,000 people a pardon must reach",
+"feeling_shown": "change of mood of a group that the preview of an amnesty names",
+"warn_crime": "rise of crime from which the preview of an amnesty warns",
+"returns_months": "months after release in which a return is counted on the tab",
 "crime_bound": "the bounds the game has had on crime since before the prisons",
 "again_bound": "",
 "jobs_bound": "",

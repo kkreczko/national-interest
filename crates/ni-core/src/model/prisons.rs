@@ -118,6 +118,14 @@ pub struct PrisonRules {
     pub news_crowded: [f64;3],
     pub news_boom: [f64;3],
     pub news_ruling: f64,
+    pub again_ages: [usize;4],
+    pub labour_ages: [usize;2],
+    pub term_least: f64,
+    pub queue_least: [f64;2],
+    pub freed_least: f64,
+    pub feeling_shown: f64,
+    pub warn_crime: f64,
+    pub returns_months: i32,
 }
 pub fn prison_rules(d: &GameData) -> &'static PrisonRules {
     d.table(|d| {

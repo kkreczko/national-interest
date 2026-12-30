@@ -25,7 +25,7 @@ pub fn guess(c: &Country, r: &PrisonRules, who: &str, share: f64, months: i32) -
 }
 fn allowed(w: &World, c: &Country, r: &PrisonRules, g: &Guess) -> Result<(), String> {
     if !c.society.prisons.ready { return Err("the prisons are still being counted, try next month".into()); }
-    if g.freed < 0.01 { return Err("there is nobody in prison to release this way".into()); }
+    if g.freed < r.freed_least { return Err("there is nobody in prison to release this way".into()); }
     if c.politics.regime.democratic() {
         if g.part > r.pardon_most + 1e-9 { return Err("a pardon may cover at most a tenth of the prisoners, a wider amnesty needs an act of parliament".into()); }
         if c.society.prisons.amnesty.is_some_and(|d| w.date.months_since(d) < r.pardon_pause) { return Err("a year must pass between pardons".into()); }
@@ -42,11 +42,11 @@ pub fn preview(w: &World, d: &GameData, cmd: &Command) -> Result<Preview, String
     for i in 0..10 {
         let who = E::Group(c.id, i as u8);
         let (bad, good) = (g.mood * r.fear_groups[i], g.glad * r.glad_groups[i]);
-        if bad < -0.002 { p.losers.push((who, bad, "why.crime".into())); }
-        if good > 0.002 { p.winners.push((who, good, "why.political_prisoners".into())); }
+        if bad < -r.feeling_shown { p.losers.push((who, bad, "why.crime".into())); }
+        if good > r.feeling_shown { p.winners.push((who, good, "why.political_prisoners".into())); }
     }
     p.effects = [("prisoners", -g.part), ("crime", g.crime), ("prison_cost", -g.saved)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
-    if g.crime > 0.1 { p.warnings.push("warn.amnesty_crime".into()); }
+    if g.crime > r.warn_crime { p.warnings.push("warn.amnesty_crime".into()); }
     if k.months == 0 && matches!(k.who.as_str(), "all" | "violent") { p.warnings.push("warn.amnesty_violent".into()); }
     Ok(p)
 }
@@ -94,7 +94,7 @@ pub fn view(w: &World, d: &GameData, c: &Country) -> Value {
     if !x.ready { return Value::Null; }
     let heads = c.population() * 1000.0 / 1e5;
     let named = w.people.iter().filter(|p| p.country == c.id && p.status == LifeStatus::Arrested).count();
-    let causes: Vec<Value> = (0..5).map(|k| json!({"id": HELD[k], "inmates": x.cause(k) * heads, "rate": x.cause(k), "remand": x.wait[k] * heads, "months": if k < 4 { x.term[k] } else { 0.0 }, "returns": if k < 4 { back_within(x.returning(r, k) * prison::temptation(c, r)) } else { 0.0 }})).collect();
+    let causes: Vec<Value> = (0..5).map(|k| json!({"id": HELD[k], "inmates": x.cause(k) * heads, "rate": x.cause(k), "remand": x.wait[k] * heads, "months": if k < 4 { x.term[k] } else { 0.0 }, "returns": if k < 4 { back_within(r, x.returning(r, k) * prison::temptation(c, r)) } else { 0.0 }})).collect();
     let options: Vec<Value> = [("all", 0), ("all", 12), ("all", 24), ("drugs", 0), ("property", 0), ("political", 0), ("remand", 0)].iter().map(|(who, months)| { let g = guess(c, r, who, 1.0, *months); json!({"id": format!("{who}_{months}"), "who": who, "months": months, "freed": g.freed * heads, "share": g.part, "crime": g.crime, "by_law": c.politics.regime.democratic() && g.part > r.pardon_most}) }).collect();
     let released = x.loose * heads;
     let known = |k: &str| !x.filled.iter().any(|f| f == k);
@@ -104,11 +104,11 @@ pub fn view(w: &World, d: &GameData, c: &Country) -> Value {
     json!({"inmates": x.total() * heads, "rate": x.total(), "rate_start": x.at("total"), "capacity": x.room * heads, "crowding": x.crowd(), "crowding_start": x.at("crowd"), "remand": x.remand() / x.total().max(1e-9), "entered": x.entered * heads * 12.0, "left": x.left * heads * 12.0, "cost": x.due, "cost_gdp": x.due / c.econ.m.gdp.max(1e-9), "cost_head": x.due / (x.total() * heads).max(1e-9),
         "stay": x.held[..4].iter().sum::<f64>() / x.left.max(1e-9), "causes": causes, "causes_known": known("mix"), "reoffend": returning(c, r), "released": released, "crime_effect": x.bite - 1.0, "strain": x.strain, "riot": x.riot, "riots": x.riots, "amnesty": x.amnesty, "named": named, "options": options, "made": made, "courts": courts, "staff": staff, "deaths": x.died * heads * 12.0, "ruling": x.ruling, "rulings": x.rulings, "redress": x.redress * c.econ.m.gdp, "work": prison::work(x), "year": w.settings.start.year(), "pardon_limit": if c.politics.regime.democratic() { r.pardon_most } else { 1.0 }})
 }
-fn back_within(month: f64) -> f64 { 1.0 - (1.0 - month).max(0.0).powi(24) }
+fn back_within(r: &PrisonRules, month: f64) -> f64 { 1.0 - (1.0 - month).max(0.0).powi(r.returns_months) }
 fn returning(c: &Country, r: &PrisonRules) -> f64 {
     let x = &c.society.prisons;
     let all: f64 = x.out.iter().sum::<f64>().max(1e-9);
-    back_within((0..4).map(|k| x.returning(r, k) * x.out[k]).sum::<f64>() / all * prison::temptation(c, r))
+    back_within(r, (0..4).map(|k| x.returning(r, k) * x.out[k]).sum::<f64>() / all * prison::temptation(c, r))
 }
 pub fn card(w: &World, d: &GameData, ask: &CardAsk) -> Option<Card> {
     let r = prison_rules(d);

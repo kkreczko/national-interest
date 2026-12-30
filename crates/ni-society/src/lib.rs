@@ -18,6 +18,7 @@ pub mod plague;
 pub mod prison;
 pub mod roads;
 pub mod schools;
+mod rules;
 pub mod amnesty;
 pub mod remedy;
 pub mod scourge;
