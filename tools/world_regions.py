@@ -621,6 +621,14 @@ MUS|Maskat i Oman Północny|Muscat and Northern Oman|BA,BJ,BU,DA,MA,SH,SS,ZA|Ma
 MUN|Musandam|Musandam|MU|Chasab/Khasab:25@26.18,56.248|55,60|fish 5,smug 6,hosp 1.6|gas .02
 DHO|Zufar i Al-Wusta|Dhofar and Al Wusta|WU,ZU|Salala/Salalah:350|580,180|oil 2.4,freight 1.8,refi 2.4,fish 3,petro 1.4,live 2|oil .45,gas .18,salt .7
 """
+R["SDN"] = """
+KH|Chartum|Khartoum|KH|Chartum/Khartoum:5324@15.59,32.532|6094,209||
+DA|Darfur|Darfur|DN,DS,DW,DE|Nijala/Nyala:392|12713,81||oil .1,gold .15
+KO|Kordofan|Kordofan|KN,KS|Al-Ubajjid/Al-Ubayyid:393|8331,76||oil .9,gold .2
+GZ|Al-Dżazira i Nil Błękitny|Gezira and Blue Nile|GZ,NW,SI,NB|Kusti/Kosti:345|13153,92||
+NO|Sudan Północny|Northern Sudan|NO,NR|Szandi/Shendi:187|4632,75||gold .4
+EA|Sudan Wschodni|Eastern Sudan|RS,KA,GD|Port Sudan:490|8592,100||gold .25
+"""
 def parse():
     out = []
     for iso, t in R.items():

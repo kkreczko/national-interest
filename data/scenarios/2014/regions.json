@@ -7,5 +7,11 @@
 "DEU-NI": {"plants_mw": {"coal": 1136, "gas": 2844, "oil": 183, "nuclear": 2700, "hydro": 230, "wind": 12297, "solar": 6631, "other": 1084}},
 "DEU-SH": {"plants_mw": {"coal": 292, "gas": 279, "oil": 1237, "nuclear": 1410, "hydro": 0, "wind": 8783, "solar": 3323, "other": 200}},
 "TWN-TPE": {"plants_mw": {"coal": 0, "gas": 967, "oil": 1597, "nuclear": 3242, "hydro": 0, "wind": 235, "solar": 1385, "other": 135}},
-"TWN-KHH": {"plants_mw": {"coal": 4907, "gas": 15235, "oil": 35, "nuclear": 1902, "hydro": 1, "wind": 573, "solar": 2722, "other": 121}}
+"TWN-KHH": {"plants_mw": {"coal": 4907, "gas": 15235, "oil": 35, "nuclear": 1902, "hydro": 1, "wind": 573, "solar": 2722, "other": 121}},
+"SDN-KH": {"population": 9651801, "gdp_share": 0.34969},
+"SDN-DA": {"population": 14306456, "gdp_share": 0.19961},
+"SDN-KO": {"population": 6795754, "gdp_share": 0.08908},
+"SDN-GZ": {"population": 11968425, "gdp_share": 0.19164},
+"SDN-NO": {"population": 3961113, "gdp_share": 0.05162},
+"SDN-EA": {"population": 6831073, "gdp_share": 0.11836}
 }

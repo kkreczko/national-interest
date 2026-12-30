@@ -31,7 +31,7 @@ The least and most of every number that an order takes stand in the rules file o
 ## `Full` states (59)
 Europe: ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR.
 World: USA CHN IND JPN KOR TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN.
-The microstates LIE MCO SMR VAT are included as `Simple`. All other states: `Simple`, one region each. Dependent territories are merged into the sovereign state or left out if they have no population.
+The microstates LIE MCO SMR VAT are included as `Simple`. All other states: `Simple`, one region each, except those divided in "States of one region that were divided". Dependent territories are merged into the sovereign state or left out if they have no population.
 
 ## `data/world/countries.json`
 A list of objects, sorted by `iso3`:
@@ -451,3 +451,19 @@ What is known about them: the budgets North Korea and Egypt publish do not show 
 `--proof POL IRN UKR` runs it on states whose regions exist and prints the gap to the figures of the game; `--grid` leaves the counts out. Read on 30.12.2026, mean gap in logs weighted by people, for people, output and output a head: Poland 0.012, 0.016, 0.019; Iran 0.015, 0.130, 0.135, where the game carries output a head set by hand and the reported table puts Khuzestan at 2.04 of the mean against 1.42; Ukraine outside the regions Russia holds 0.112, 0.192, 0.134, where the game is at war and the sources are of 2014 to 2019. The grid alone misses the count of Iran by 0.134 (Fars 1.42 times too many), so a state without a count carries an error of that size.
 
 `--trial NGA EGY` sets the modelled output alone against the reported one, unit by unit. Read on 30.12.2026, mean gap in logs of output a head: 0.005 to 0.09 in Pakistan, Poland, Iran and Mozambique, whose tables its authors used themselves; 0.40 in Nigeria, 0.70 in Egypt, 0.26 in Honduras and 0.20 in Paraguay, where their input was old or coarse, against 0.49, 0.67, 0.44 and 0.21 if every unit stood at the mean of its state. So where a state reports nothing, the modelled shares are little better than equal ones and are marked `estimate`.
+
+### States of one region that were divided
+
+A `Simple` state may have several regions. The figures of its regions come from `cut_regions.py --write` and stand under `figures` in `tools/region_cuts.json`; `tools/world_regions.py` holds the row of each region as for a full state.
+
+**Sudan**, six regions: Khartoum, Darfur, Kordofan, Gezira and Blue Nile, Northern Sudan, Eastern Sudan.
+
+- **People** at the start of 2027: the count of the Central Bureau of Statistics for 2024 published by UNFPA, which is a projection and holds part of the flight since 2023. In the starts up to 2022 (`moved` is the year the war moved people) the shares are those of homes on the population grid, written by `tools/build_scenarios.py` into `data/scenarios/*/regions.json`.
+- **Output**: modelled, no table by region was found; `estimate`, expected gap about 0.4 in logs (see `--trial` above).
+- **Fields**: the satellite map of cropland, `second_hand`.
+- **Minerals**: the split of oil (0.9 Kordofan, 0.1 Darfur) and of gold (0.4 north, 0.25 east, 0.2 Kordofan, 0.15 Darfur) is written by hand, `estimate`, with no source for the single number. No industry has a strength of its own in any region, since no source gives one.
+- **Links**: roads, railways and power lines come from the borders and the map as everywhere. By hand: the only port stands in the east, the pipeline from South Sudan runs through Kordofan and Khartoum to the port, and the link of power to South Sudan keeps the capacity it had.
+- **Movements** (`history.json`): a movement stands in the regions where at least a tenth of its dead fell in the newest period, by the events of UCDP GED 26.1 (CC BY 4.0): Darfur since 2003, Kordofan with Gezira and Blue Nile since 2011, Darfur with Kordofan for the war of 2023 as it stood in 2025. `hold` is a share of the regions listed, so the figures of 2003 and 2011 were raised to keep the same number of people held; for 2023 it is all of Darfur and the west of Kordofan, 0.75 of the people of both.
+- **Trouble at the start** (`tools/era_tables.py`): the old figure of damage stands only in the regions of the wars of that year, the old figure of unrest in all six.
+- **Not known by region**: languages, peoples and faith; the game carries them for the state only.
+

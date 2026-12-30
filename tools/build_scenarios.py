@@ -11,6 +11,7 @@ RAW, BASE, OUT = ROOT / "data/raw", ROOT / "data/world", ROOT / "data/scenarios"
 C = {c["iso3"]: c for c in json.load(open(BASE / "countries.json"))}
 REG = {r["id"]: r for r in json.load(open(BASE / "regions.json"))}
 EDGES = json.load(open(BASE / "network.json"))["edges"]
+CUTS = json.load(open(ROOT / "tools/region_cuts.json"))
 GOODS = {g["id"] for g in json.load(open(ROOT / "data/goods.json"))}
 LEVERS = {p["id"]: p for p in json.load(open(ROOT / "data/policies.json"))}
 ISOS = sorted(C)
@@ -245,6 +246,10 @@ def countries(y, crops):
 
 def regions(y):
     t, out = T.YEARS.index(y), {}
+    for iso, c in CUTS["states"].items():
+        if y >= c["moved"]: continue
+        people = sum(r["population"] for r in REG.values() if r["iso3"] == iso)
+        for r in c["regions"]: out[f"{iso}-{r['code']}"] = {"population": round(people * r["figures"]["people_at_home"]), "gdp_share": r["figures"]["output_at_home"]}
     for i, r in REG.items():
         if r.get("occupied_by") and not (y == 2022 and i == "UKR-CRI"): out[i] = {"occupied_by": None}
     for i, mw in T.PLANTS.items():

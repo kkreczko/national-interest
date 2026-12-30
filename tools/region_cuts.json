@@ -1,7 +1,17 @@
 {
  "names": {
   "IRN": {"Razavi Khorasan": "Khorasan Razavi", "Sistan and Baluchestan": "Sistan and Baluchistan", "Kohgiluyeh and Buyer Ahmad": "Kohgiloyeh Boyerahmad"},
-  "UKR": {"Kiev City": "Kyiv City", "Khmel'nyts'kyy": "Khmelnytskiy"}
+  "UKR": {"Kiev City": "Kyiv City", "Khmel'nyts'kyy": "Khmelnytskiy"},
+  "SDN": {"Gezira": "Aj Jazirah", "Gedarif": "Gedaref", "South Kordufan": "South Kordofan", "North Kordufan": "North Kordofan", "Southern Darfur": "South Darfur", "Eastern Darfur": "East Darfur", "Western Darfur": "West Darfur"}
  },
- "states": {}
+ "states": {
+  "SDN": {"moved": 2023, "regions": [
+   {"code": "KH", "name_pl": "Chartum", "name_en": "Khartoum", "units": ["KH"], "figures": {"people": 0.11387, "output": 0.23812, "arable": 0.005, "people_at_home": 0.18036, "output_at_home": 0.34969}},
+   {"code": "DA", "name_pl": "Darfur", "name_en": "Darfur", "units": ["DN", "DS", "DW", "DE"], "figures": {"people": 0.23756, "output": 0.19131, "arable": 0.19306, "people_at_home": 0.26734, "output_at_home": 0.19961}},
+   {"code": "KO", "name_pl": "Kordofan", "name_en": "Kordofan", "units": ["KN", "KS"], "also": ["West Kordofan"], "figures": {"people": 0.15568, "output": 0.11778, "arable": 0.25493, "people_at_home": 0.12699, "output_at_home": 0.08908}},
+   {"code": "GZ", "name_pl": "Al-Dżazira i Nil Błękitny", "name_en": "Gezira and Blue Nile", "units": ["GZ", "NW", "SI", "NB"], "figures": {"people": 0.24578, "output": 0.22714, "arable": 0.32003, "people_at_home": 0.22365, "output_at_home": 0.19164}},
+   {"code": "NO", "name_pl": "Sudan Północny", "name_en": "Northern Sudan", "units": ["NO", "NR"], "figures": {"people": 0.08655, "output": 0.0651, "arable": 0.01002, "people_at_home": 0.07402, "output_at_home": 0.05162}},
+   {"code": "EA", "name_pl": "Sudan Wschodni", "name_en": "Eastern Sudan", "units": ["RS", "KA", "GD"], "figures": {"people": 0.16056, "output": 0.16056, "arable": 0.21696, "people_at_home": 0.12765, "output_at_home": 0.11836}}
+  ]}
+ }
 }
