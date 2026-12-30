@@ -116,7 +116,7 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
         let c = e.world.country_mut(id("UKR"));
         for u in &mut c.forces.units { u.gear[4] *= guard; }
         c.forces.stores[4] = 900.0 * guard;
-        war(&mut e, "RUS", "UKR");
+        let i = war(&mut e, "RUS", "UKR");
         for k in ["RUS", "UKR"] { e.world.country_mut(id(k)).forces.staff_off = true; }
         if hit { e.execute(play("RUS", "military.campaign", json!({"country": "UKR", "target": "energy", "effort": 1.0}))).unwrap(); }
         months(&mut e, 6);
@@ -124,7 +124,7 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
         let c = e.world.country(id("UKR"));
         let watts: f64 = c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry)).map(|p| p.capacity).sum();
         let mood = c.forces.units.iter().map(|u| u.morale).sum::<f64>() / c.forces.units.len() as f64;
-        [watts, c.econ.m.gdp_real, mood, e.world.warfare.campaigns.first().map_or(0.0, |q| q.total), e.world.wars.last().unwrap().civilian]
+        [watts, c.econ.m.gdp_real, mood, e.world.warfare.campaigns.first().map_or(0.0, |q| q.total), e.world.wars[i].civilian]
     };
     let run = |guard: f64, hit: bool| {
         let games = [7, 8, 9].map(|seed| one(seed, guard, hit));
@@ -144,12 +144,12 @@ fn bombing_cities_has_a_political_price() {
         let mut e = engine(8);
         alone(&mut e, &["RUS", "UKR"]);
         human(&mut e, &["RUS", "UKR"]);
-        war(&mut e, "RUS", "UKR");
+        let i = war(&mut e, "RUS", "UKR");
         for k in ["RUS", "UKR"] { e.world.country_mut(id(k)).forces.staff_off = true; }
         e.execute(play("RUS", "military.campaign", json!({"country": "UKR", "target": target, "effort": 1.0}))).unwrap();
         let before = e.world.diplomacy.score(id("BRA"), id("RUS"));
         months(&mut e, 6);
-        (e.world.diplomacy.score(id("BRA"), id("RUS")) - before, e.world.wars.last().unwrap().civilian, e.world.events.iter().filter(|x| x.key == "military.city_strike" && x.countries[0] == id("RUS") && x.countries[1] == id("UKR")).count())
+        (e.world.diplomacy.score(id("BRA"), id("RUS")) - before, e.world.wars[i].civilian, e.world.events.iter().filter(|x| x.key == "military.city_strike" && x.countries[0] == id("RUS") && x.countries[1] == id("UKR")).count())
     };
     let (cities, plants) = (run("cities"), run("arms"));
     println!("cities {cities:?}, plants {plants:?}");
