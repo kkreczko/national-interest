@@ -934,6 +934,7 @@
   "levers": [
    "policy:subsidy_farming",
    "policy:subsidy_energy",
+   "policy:fuel_price",
    "policy:subsidy_industry",
    "policy:subsidy_hightech",
    "policy:subsidy_renewables"

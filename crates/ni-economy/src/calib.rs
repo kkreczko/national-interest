@@ -83,7 +83,23 @@ const LOOSE: [&str; 8] = ["spend_infrastructure", "spend_housing", "spend_foreig
 #[derive(serde::Deserialize)]
 struct Start { consumption_floor: f64, planned: f64, squeeze_floor: f64, order_floor: f64, order_least: f64, services_least: f64, police_least: f64, administration_least: f64, police_part: f64, police_most: f64, overflow: f64, overflow_health: f64, overflow_education: f64 }
 
+#[derive(serde::Deserialize)]
+pub struct Pump { pub home: f64, pub cost: f64 }
+
+#[derive(serde::Deserialize)]
+struct Pumps { thrift: f64, #[serde(flatten)] rest: std::collections::BTreeMap<String, serde_json::Value> }
+
+fn pumps(d: &GameData) -> &'static (f64, std::collections::BTreeMap<String, Pump>) {
+    d.table(|d| { let all: Pumps = crate::tables::read(d, "fuel_prices"); (all.thrift, all.rest.get(&d.start.to_string()).map(|v| serde_json::from_value(v.clone()).expect("data/economy/fuel_prices.json")).unwrap_or_default()) })
+}
+pub fn pump(d: &GameData, def: &CountryDef) -> Option<&'static Pump> { pumps(d).1.get(&def.iso3) }
+
 pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [f64]) {
+    if let Some(p) = pump(d, def) {
+        let (price, help) = (d.policy("fuel_price"), d.policy("subsidy_energy").i());
+        pol[price.i()] = p.home.max(d.policies[price.i()].min);
+        pol[help] = (pol[help] - p.cost).max(0.0);
+    }
     let army = d.policy("spend_military").i();
     let fitted = |share: f64| { let mut p = pol.to_vec(); p[army] *= share; let kept = squeeze(st, d, id, def, &mut p); (p, kept) };
     let (mut best, kept) = fitted(1.0);
@@ -220,6 +236,8 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         gov_demand(st, d, &policies[ci], &crate::army::initial(st, d, CountryId(ci as u16), &policies[ci]), |g, x, _| gov[g] += x * gdp, |g, x, _| inv[g] += x * gdp);
     }
     let links = linked(d);
+    let asked: Vec<f64> = policies.iter().map(|p| p[st.p.fuel_price]).collect();
+    let burn: Vec<f64> = asked.iter().map(|h| h.powf(-pumps(d).0)).collect();
     let rule: Opening = serde_json::from_value(d.extra("economy/opening.json").expect("data/economy/opening.json")).expect("data/economy/opening.json");
     let world: Vec<(usize, f64)> = WORLD.iter().map(|(k, v)| (d.good(k).i(), *v)).chain(commodities(d).into_iter().map(|(k, v)| (d.good(&k).i(), v))).collect();
     let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
@@ -243,7 +261,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let kusd = c.gdp / def.ind("population") * 1e3;
             let mixp = |k: &str| def.production.mix.get(k).copied().unwrap_or(0.0);
             for g in 0..st.ng { if !st.energy[g] || g == st.id.coal { c.intensity[g] = gl.theta[g] * if man_good[g] { c.tilt_man.powf(0.5) } else { 1.0 }; } }
-            c.intensity[st.id.motor] = gl.fuel;
+            c.intensity[st.id.motor] = gl.fuel * burn[ci];
             c.intensity[st.id.aviation] = gl.fuel;
             let field = def.production.natural_gas_twh / GWH_GAS * 1e3;
             let gas_rich = field / c.gdp;
@@ -256,7 +274,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let nx = aim + (c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>() - aim).clamp(-rule.slack * c.gdp, rule.slack * c.gdp);
             let (g_sum, ip): (f64, f64) = (c.gov.iter().sum(), c.inv_pub.iter().sum());
             let i_priv = (def.ind("invest") * c.gdp - ip).max(bounds.investment_least * c.gdp);
-            let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx).max(bounds.consumption_least * c.gdp);
+            let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx + (1.0 - asked[ci]) * c.cons[st.id.motor]).max(bounds.consumption_least * c.gdp);
             let mut w = vec![0.0; st.ng];
             let mut sum = 0.0;
             for g in 0..st.ng {
@@ -264,7 +282,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 if b <= 0.0 { continue; }
                 if g == st.id.electricity { b *= c.intensity[g].powf(0.7); }
                 else if g == st.id.gas { b *= c.intensity[g] * (1.0 - c.gasless); }
-                else if g == st.id.motor { b *= gl.fuel; }
+                else if g == st.id.motor { b *= gl.fuel * burn[ci]; }
                 else if g == st.id.coal { b *= 3.0 * mixp("coal"); }
                 else if g == st.id.healthcare { b *= 0.35 + 2.2 * policies[ci][d.policy("private_healthcare").i()]; }
                 else {
@@ -358,7 +376,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let bought = (1.0 - rule.free) * mt / fixed_m.max(1e-9);
             if bound { fix(&mut c.tilt_agr, wanted, 1.0, &turns.farming_taste); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, &turns.farming_taste); } else { c.tilt_agr += (1.0 - c.tilt_agr) * rule.tilt_back; }
             let mine = va(st, d, c, Sec::Mining);
-            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(bounds.mining_least * basic);
+            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility) + (1.0 - asked[ci]) * c.demand[st.id.motor]).max(bounds.mining_least * basic);
             let ratio = if part(&mine_good, &c.e) > rule.felt * c.gdp { sold } else { 1.0 }.min(room / mine.max(1e-9));
             if ratio < 1.0 { fix(&mut c.k_mine, ratio, 1.0, &turns.mining); } else { c.k_mine += (1.0 - c.k_mine) * (rule.mine_back[0] * (ratio - 1.0)).min(rule.mine_back[1]); }
         });
