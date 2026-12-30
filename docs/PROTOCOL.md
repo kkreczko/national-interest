@@ -185,6 +185,8 @@ Editor: `editor.border {regions[], country? | state?, kind?, basis?, debt?, coin
 
 `nations.border_orders` covers the whole world: `orders, blockades, shut[{id, a, b, mode, why[]}]`.
 
+**A supplier's pressure.** A state may narrow or shut its pipes and lines to a neighbour with which it is on bad terms (`borders::ai`, figures in `data/nations/borders.json`). Its lever (`effects::lever`) is what the buyer still takes from it by pipe or line: a good the buyer itself has banned is no lever, while a ban on other goods is a provocation. What it would lose in trade holds it back.
+
 Actions: `nations.border {country, matter: people|goods, level: open|checks|closed, months?}`, `nations.crossing {crossing, step: shut|open}`, `nations.transit {country?, level: open|fee|quota|closed, rate?, quota?, region?}` (without `country` for everyone; `region` limits a ban to supplies of one cut-off region), `nations.pipeline {country, level: open|reduced|closed}`, `nations.closure {country, matter: ports|air, level: open|closed}`, `nations.blockade {blockade, answer: talk|police|wait}`. The law operation is `border {country?, matter, level, rate?, quota?}`.
 
 Map layer `borders` of `world.map`: for each region the share of its links abroad that is shut or restricted, 0-1.
