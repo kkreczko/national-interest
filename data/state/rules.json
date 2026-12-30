@@ -93,6 +93,8 @@
  "span": 10.0,
  "law_level": [14.0, 2.0, 4.0, 18.0, 43.0],
  "law_sums": [6500.0, 15000.0, 40000.0, 95000.0, 150000.0, 250000.0, 550000.0, 1500000.0, 3500000.0, 9500000.0, 25000000.0, 65000000.0, 150000000.0, 250000000.0, 550000000.0],
+ "law_months": [24, 27, 30, 33.5, 37, 41.5, 46, 51.5, 57, 64, 70.5, 78.5, 87.5, 97.5, 109, 121.5, 136, 151.5, 169.5, 189, 211.5, 236, 264, 294.5, 328.5, 364.5, 415, 470],
+ "law_usual": 30.0,
  "law_step": 2.0,
  "loud_affair": [20.0, 45.0, 8.0],
  "scandal_press": [0.3, 0.7],
@@ -176,6 +178,7 @@
  "sources": {
   "read": {
    "law_level, law_step, law_sums": "United States Sentencing Commission, Guidelines Manual 2024, 2C1.1 and 2B1.1 and the sentencing table: 14 for a public official, 2 more for several bribes, 4 more and at least 18 for high office, 43 the top of the scale; 2 levels for every sum passed, dollars, written for the USA",
+   "law_months": "the same manual, chapter 5 part A, the sentencing table, column I: middle of the range in months for the levels 16 to 43, life as 470 months, as the Commission counts it",
    "buried": "18 U.S.C. 3282: no trial for an offence unless it is charged within five years; months",
    "procurement": "Bosio and Djankov, World Bank 2020: public procurement of about 12% of world output in 2018"
   },
@@ -186,6 +189,7 @@
    "craft": "turns a change of work done into a change of effectiveness; chosen so that pay down by a third costs 0.1 to 0.3 in logits, the range of slopes of government effectiveness on the public wage premium over ten years (0.26 to 0.64 for the logarithm of pay)"
   },
   "estimate": {
+   "law_usual": "offence level at which the weights of an affair for scandal, anger, the party and the news hold as they stand: the median of the affairs under the rule for which they were set",
    "forms": "least and most of the staff of a body that one order dismisses; months for which pay may be frozen, nought ends the freeze",
    "settle": "",
    "caught": "",

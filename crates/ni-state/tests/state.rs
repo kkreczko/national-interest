@@ -94,6 +94,34 @@ fn the_gravity_of_an_affair_follows_from_the_sum_and_the_office() {
 }
 
 #[test]
+fn a_large_affair_weighs_more_than_a_small_one() {
+    let e = engine(1);
+    let d = data();
+    let r = bureau_rules(&d);
+    let of = |k: &str, usd: f64, high: bool| affairs::weight(r, affairs::severity(&d, c(&e, k), usd, high));
+    println!("USA: 18 thousand {:.2}, 1 million {:.2}, 400 million {:.2}", of("USA", 0.018, false), of("USA", 1.0, false), of("USA", 400.0, false));
+    assert!(of("USA", 400.0, false) > 10.0 * of("USA", 0.018, false));
+    assert!((of("USA", 1.0, false) - 1.0).abs() < 1e-9);
+    assert!(of("NGA", 0.1, false) > of("USA", 0.1, false) && of("POL", 0.1, true) > of("POL", 0.1, false));
+    let shaken = |taken: f64| {
+        let mut e = engine(1);
+        months(&mut e, 1);
+        let me = id("USA");
+        e.world.country_mut(me).bureaus.desks[POLICE].taken = taken;
+        let before = e.world.country(me).services.pressure.scandal;
+        let mut w = e.world.clone();
+        let who = affairs::break_out(&mut w, &e.ctx(), me, POLICE, "press", 12.0);
+        let severity = w.person(who).secrets.iter().rev().find(|s| s.key == "bribe_taken").unwrap().severity;
+        let news = w.events.iter().rev().find(|x| x.key == "state.affair").unwrap().importance;
+        (w.country(me).services.pressure.scandal - before, news, affairs::weight(r, severity))
+    };
+    let (petty, great) = (shaken(1e-9), shaken(1e-2));
+    println!("scandal and news of a petty affair {petty:.3?}, of a great one {great:.3?}");
+    assert!(great.2 > 3.0 * petty.2 && great.1 > petty.1);
+    assert!((great.0 / petty.0 - great.2 / petty.2).abs() < 1e-6);
+}
+
+#[test]
 fn an_affair_without_a_proceeding_waits_for_a_prosecution() {
     let mut e = engine(2);
     let weak = |e: &mut Engine, v: f64| for k in ["anticorruption", "judicial_independence", "press_freedom"] { rule(e, "NGA", k, v); };
