@@ -147,3 +147,58 @@ fn a_wrecked_plant_comes_back_slowly_and_a_seized_one_needs_its_suppliers() {
     println!("after a year {year:.2} of the old capacity, world share {:.2}, cost {:.0} m USD, {:.0} months", v.world, v.cost, v.months);
     assert!(year < 0.5);
 }
+
+fn fuel_seller(e: &mut Engine, love: f32) -> (usize, usize, CountryId) {
+    let g = data().good("nuclear_fuel").i();
+    let maker = data().industries.iter().position(|i| i.outputs.iter().any(|o| o.0.i() == g)).unwrap();
+    let seller = e.world.countries.iter().filter(|c| c.econ.x.ex_order[g] > 0.0).min_by(|a, b| a.econ.x.ex_order[g].total_cmp(&b.econ.x.ex_order[g])).unwrap().id;
+    for r in &mut e.world.country_mut(seller).regions { r.econ.stock[g] = 0.0; }
+    for to in (0..e.world.countries.len()).filter(|to| *to != seller.i()) {
+        let (pref, shares) = (&mut e.world.trade.pref[to][g], &mut e.world.trade.shares[to][g]);
+        if pref.is_empty() { continue; }
+        let all: f32 = pref.iter().map(|p| p.1).sum();
+        match pref.iter_mut().find(|p| p.0 == seller) { Some(p) => p.1 = love * all, None => { pref.push((seller, love * all)); shares.push((seller, 0.0)); } }
+        for s in shares.iter_mut().filter(|s| s.0 == seller) { s.1 = 1e-4; }
+    }
+    (g, maker, seller)
+}
+fn all(e: &Engine, v: impl Fn(&Country) -> f64) -> f64 { e.world.countries.iter().map(v).sum() }
+
+#[test]
+fn a_cheap_seller_with_empty_stores_does_not_take_the_orders_of_the_world() {
+    let mut e = load(start());
+    let (g, maker, seller) = fuel_seller(&mut e, 1e3);
+    e.world.country_mut(seller).econ.plants.retain(|p| p.industry.i() != maker);
+    for _ in 0..12 { e.step_month(&[]); }
+    let (asked, came) = (all(&e, |c| c.econ.x.order[g]), all(&e, |c| c.econ.x.import_qty[g]));
+    println!("{} asked {asked:.1} came {came:.1}", data().countries[seller.i()].iso3);
+    assert!(came > 0.95 * asked, "{came} of {asked}");
+}
+
+#[test]
+fn a_new_cheap_producer_rises_to_what_its_plants_can_make() {
+    let mut e = load(start());
+    let (g, maker, seller) = fuel_seller(&mut e, 3.0);
+    let world = all(&e, |c| c.econ.x.output[maker]);
+    let c = e.world.country_mut(seller);
+    let now: f64 = c.econ.plants.iter().filter(|p| p.industry.i() == maker).map(|p| p.capacity).sum();
+    assert!(now > 0.0);
+    for p in c.econ.plants.iter_mut().filter(|p| p.industry.i() == maker) { p.capacity *= 0.1 * world / now; }
+    let mut path = vec![];
+    for _ in 0..8 {
+        for _ in 0..3 { e.step_month(&[]); }
+        let x = &e.world.country(seller).econ.x;
+        path.push((x.ex_order[g] / all(&e, |c| c.econ.x.ex_order[g]), x.ex_fill[g]));
+    }
+    println!("{} share of orders and part delivered, by quarter: {path:.3?}", data().countries[seller.i()].iso3);
+    assert!(path[7].0 > 0.05 && path[7].0 > path[1].0, "{path:?}");
+    assert!(path[7].1 > 0.9, "{path:?}");
+}
+
+#[test]
+fn orders_a_seller_cannot_fill_go_to_the_others_by_their_offers() {
+    let free = f64::INFINITY;
+    assert_eq!(ni_economy::trade::split(&[1.0, 3.0], &[free, free]), vec![0.25, 0.75]);
+    assert_eq!(ni_economy::trade::split(&[97.0, 1.0, 2.0], &[0.1, free, free]).iter().map(|v| (v * 1000.0).round()).collect::<Vec<_>>(), vec![100.0, 300.0, 600.0]);
+    assert_eq!(ni_economy::trade::split(&[5.0], &[0.0]), vec![0.0]);
+}
