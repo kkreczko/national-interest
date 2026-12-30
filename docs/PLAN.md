@@ -1102,3 +1102,17 @@ How it is to be done, after the weekly limit resets, as one operation:
 
 Still to do: the commits that live only on branches (about 860) keep their old messages and are reworded when their branch is next taken; the stale safety copies on GitHub are listed for the owner and removed on his word; a clone made before the rewrite has to be cloned again. The old history is kept on the work machine under `refs/original-1229/`, and the table of old and new shas under `target/briefs/rewrite/` (outside git).
 
+## The ninth batch (30.12.2026): what went in
+
+Went in on the quick set (342 passed, 0 failed, 2 ignored), 61 commits. The full set of the eighth batch had finished red beside it (see `docs/HANDOVER.md`), so no installer exists for either yet.
+
+- **The night look, complete, and the statistics pages.** All pages in the night look; a scatter of any two of twelve figures for all states with the tie said in words ("83 in 100 pairs of states") beside the range chance alone would give; a ranking that plays through time; counted signs for the unemployed, the sectors, homes being built, the army, refugees and the civilian dead of a war; every chart saved as CSV or PNG. Pictures of the README and all 25 of the manual retaken. Owed: the pages ask the server 197 times because `world.history` answers for one state (a view `world.histories` is proposed in the look's note), and that view gives out other states' approval, stability, legitimacy and risk of a coup exactly.
+- **The new cast.** 1,140 rendered portraits and 1,140 round signs in `client/assets/cast`. About sixteen portraits keep slight faults, listed in the faces' note.
+- **The old look is ordered out (owner, 30.12.2026).** Not in this batch: the branch `one-look` removes the switch, the setting, 344 files and 15,345 lines, and then the old portraits and signs.
+- **Powers over a good reach people who work on their own**, which turns the price test of god mode green.
+- **Schools close in an epidemic.** Influenza in France with schools closed: 26.7, 10.7 and 12.0% fewer cases on three seeds, the contact share fitted to the record's 13 to 17%; the placebo moves 0.02%.
+- **Armies renew worn equipment without an enemy**, so a game starts with orders running; a front breaks only the links it reaches; the forces of a state fit its defence budget.
+- **Numbers out of code into marked data:** `ni-people` (2,835 literals to 22), `ni-conflict` (831 to 31), `ni-market` (413 to 30). Nearly all are marked `estimate`: the debt is now visible and counted, not paid.
+
+Found on the way and not mended: the label "chance alone" of a lesson compares the harmless law with no decision under the same seed, so it reads 0.00% and does not show the spread between replays; Ukraine shows 838 thousand refugees abroad, far under the record; the doubled full stop in "S.A.." comes from `render_as` in `crates/ni-core/src/model/mod.rs`; Taiwan is recognised by 12 states in one list and 13 in another.
+

@@ -13,10 +13,25 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 3. **The label of the World Bank where its own source is the Fund or an exchange federation.** Taken as sufficient, because the Bank grants CC BY 4.0 on the series; each such series is to be listed in `data/SOURCES.md`. The owner may rule the other way, and then prices, exchange rates, reserves, credit and stock market series need other sources.
 4. **The clause of FAO.** Its data are CC BY 4.0 with a term of its own: they "shall not be used for or in conjunction with the promotion of a commercial enterprise". Read plainly it bars advertising with the data, not a game that is sold, but it can be read more strictly. Under it ship the shares of states in crops, livestock and timber and the world tonnes of a few crops. Decide: keep, or replace.
 5. **Pages that refuse automated readers and must be opened by a person,** each with what depends on the answer, listed at the end of `data/SOURCES.md` on the branch `licence`: the terms of the OECD, of the United Nations, of UNHCR's data sets, of the Bureau of Labor Statistics, of the World Prison Brief, of NATO, of the Energy Institute's statistical review, and three entries of the World Bank's data catalogue (Global Economic Prospects, Quarterly Public Sector Debt, commodity prices). The State Department's series of military expenditures and arms transfers is public domain but has to be fetched by hand.
-6. **The look.** When "Night print" becomes the default (today it is chosen in Settings, Screen, Look, or with `NI_LOOK=d`), and whether the portraits and signs of the classic look are replaced by the new cast or kept.
+6. **The look: settled on 30.12.2026.** The owner saw the statistics pages, called the look readable and coherent, and ordered the old look removed completely. "Night print" is the only look: no switch, no setting. The removal and the deletion of the old portraits and signs are on the branch `one-look` and land with the tenth batch.
 7. **Time played, seen on a real screen.** The client counts minutes only while its window has focus, and the private screen of the trials never has it. If the trial switch does not settle it, one look by the owner at the record of all games after a few turns does.
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
+
+## State of 30.12.2026, afternoon: the ninth batch is in, the full set of the eighth is red
+
+`main` moved by 61 commits on the quick set (342 passed, 0 failed, 2 ignored; type check, build, smoke game for Poland and import of the client clean; 22 minutes). What it holds is listed in `docs/PLAN.md`, "The ninth batch".
+
+The full set ran on the eighth batch (`95d6a0c8`) and failed: 816 passed, 4 failed, 9 ignored in 190 minutes. No installer was made from it, and `tested` stays where it was. The four:
+
+- `ni-server` `force_plan`, a game starts with orders already running: mended in the ninth batch.
+- `ni-server` `god`, a price that is set is the price people pay: mended in the ninth batch.
+- `ni-military` `strategic`, a small change of fear moves few brigades: new, green in the full set of the seventh batch, cause not found yet.
+- `ni-server` `homefront`, the rally wears off (peak 0.306, 0.275 after 18 months, where under 0.95 of the peak is asked): new in the same way, cause not found yet.
+
+The next full set is started only when all four have a mend on `main`; the installer follows it. Four files of tests are slow and not on the slow list (`ni-economy/own_work` 207 s, `ni-server/answers` 140 s, `ni-server/opening` 45 s, `ni-nations/orgs` 32 s) and go onto it with the tenth batch.
+
+The tenth batch is gathered on the branch `powers4`: the rebuild of the starts from free data (16 commits, `starts` 10 of 10), deaths of persons from the life table with the judge and the minister chosen by a rule instead of a draw, and the numbers of `ni-god`, `ni-cabinet` and `ni-state` in marked data. Waiting to be laid on it after a rebase: `power` (energy), `nations` (threats), `one-look`, `tech2` (held until the licence of one source is settled), `balances` (held until the fall of Venezuela under the mend is explained), `start-rates`.
 
 ## State at the end of 29.12.2026: the eighth batch is in, everything else is stopped
 
