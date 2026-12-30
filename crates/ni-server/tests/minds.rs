@@ -888,7 +888,7 @@ fn a_month_waits_for_answers_as_the_player_says() {
     let t = Instant::now();
     while s.waiting() > 0 { assert!(t.elapsed() < Duration::from_secs(60)); std::thread::sleep(Duration::from_millis(20)); }
     hold.store(true, Ordering::SeqCst);
-    for _ in 0..3 { turn(&s); }
+    turn(&s);
     let (to, from) = std::sync::mpsc::channel();
     s.clients.lock().unwrap().insert(1, to);
     s.end_turn(0).unwrap();

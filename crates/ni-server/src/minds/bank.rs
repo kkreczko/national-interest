@@ -23,7 +23,7 @@ fn at(action: &str, key: &str, rate: f64) -> Candidate { Candidate { action: act
 fn rates(e: &Engine, c: CountryId) -> Vec<Candidate> {
     let rules = &MindRules::of(&e.data).bank;
     let k = &e.world.country(c).econ;
-    let (now, staff) = (tidy_rate(k.m.policy_rate), tidy_rate(k.x.cur.next));
+    let (now, staff) = (tidy_rate(k.m.policy_rate), tidy_rate(e.world.late().country(c).econ.x.cur.next));
     let mut out = vec![at(STAFF, "minds.rate.staff", staff)];
     let moved = staff - now;
     let mut rates: Vec<f64> = rules.steps.iter().flat_map(|s| [now - s, now + s]).chain([now]).collect();
@@ -77,6 +77,10 @@ pub fn question(e: &Engine, seat: &Seat) -> Option<(EntityRef, Vec<Candidate>, R
     let coin = if lang == "pl" { &k.currency.name_pl } else { &k.currency.name_en };
     let mut report = briefing(e, c);
     report["what_the_bank_decided_before"] = past(e, seat);
+    if let Some(d) = w.minds.record.iter().rev().find(|d| d.kind == MindKind::Bank && d.country == c && d.by == Decider::Model) {
+        let named = d.chosen.iter().find(|x| names_rate(&x.action));
+        report["the_last_decision"] = json!({"date": format!("{}-{:02}", d.date.year(), d.date.month()), "what": named.map(|x| w.render(&e.data, lang, &x.key, &x.args)), "has_taken_effect": named.is_some_and(|x| x.refused.is_none() && (x.action == STAFF || x.params["rate"].as_f64().is_some_and(|r| (r - tidy_rate(w.country(c).econ.m.policy_rate)).abs() < 1e-6))) });
+    }
     if let Some(p) = governor(w, c).filter(|_| others > 0) {
         let post = ni_cabinet::briefing(w, &e.ctx(), c, &seat.field, p);
         for k in ["priorities_of_the_leader_in_order", "standing_instructions_of_the_leader", "how_the_post_is_run_as_told_to_the_leader", "political_capital_free_for_the_cabinet", "what_this_post_did_lately", "refused_by_the_leader_lately"] { report[k] = post[k].clone(); }
