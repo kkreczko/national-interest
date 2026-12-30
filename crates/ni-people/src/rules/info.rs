@@ -357,7 +357,6 @@ pub struct MindsRules {
     pub cult_months: i32,
     pub good_story: [f64; 5],
     pub good_months: i32,
-    pub foe: [f64; 3],
     pub foes: usize,
     pub trolls_from: [f64; 3],
     pub trolls: [f64; 5],

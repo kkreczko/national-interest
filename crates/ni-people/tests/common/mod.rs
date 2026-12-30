@@ -48,7 +48,12 @@ impl System for Stage {
 }
 pub fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 pub fn systems() -> Vec<Box<dyn System>> { vec![Box::new(Stage), Box::new(PeopleSystem)] }
-pub fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), systems(), Box::new(Idle), seed, "pl"); e.paranoid = true; e }
+pub fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), systems(), Box::new(Idle), seed, "pl"); e.paranoid = true; quarrel(&mut e.world); e }
+pub fn quarrel(w: &mut World) {
+    let ids: Vec<CountryId> = w.country_ids().collect();
+    let list: Vec<[f32; 3]> = ids.iter().flat_map(|a| ids.iter().map(move |b| (*a, *b))).map(|(a, b)| [if a == b { 0.0 } else { (-w.diplomacy.score(a, b) / 100.0).max(0.0) as f32 }, 0.0, 0.0]).collect();
+    w.diplomacy.designs = list;
+}
 pub fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 pub fn rich(e: &mut Engine, c: CountryId) { let co = e.world.country_mut(c); co.politics.capital = 1e4; co.services.points = 1e4; }
 pub fn cmd(c: CountryId, action: &str, p: Value) -> Command { Command::new(c, Source::Player, action, p) }

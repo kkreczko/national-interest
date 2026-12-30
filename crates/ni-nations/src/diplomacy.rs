@@ -354,6 +354,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     threats(w, ctx, &field);
     accessions(w, ctx);
     unmasked(w, ctx.data);
+    crate::designs::settle(w, ctx.data);
     crate::pacts::month(w, ctx);
 }
 fn unmasked(w: &mut World, d: &GameData) {

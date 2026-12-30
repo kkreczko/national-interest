@@ -214,7 +214,20 @@ fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     };
     base + money - p.kind.hard - rule.disloyal * (1.0 - me.loyalty)
 }
+pub fn service(w: &World, d: &GameData, c: CountryId) -> f64 { let co = w.country(c); policy(w, d, c, "spend_intelligence") * co.econ.m.gdp / co.econ.m.fx.max(1e-9) }
+pub fn means(w: &World, d: &GameData, a: CountryId) -> f64 {
+    let all: Vec<f64> = w.country_ids().filter(|x| w.country(*x).full()).map(|x| service(w, d, x)).collect();
+    let us = service(w, d, a);
+    us / (us + all.iter().sum::<f64>() / all.len().max(1) as f64).max(1e-9)
+}
 pub fn remote(kind: &str) -> bool { matches!(kind, "cyberattack" | "steal_crypto") }
+pub fn traced(w: &World, a: CountryId, x: CountryId, k: &Kind, ok: bool, rs: &'static Rules) -> f64 {
+    let rule = &rs.ops;
+    let s = &w.country(a).services;
+    let own = if remote(k.id) { s.cyber } else { s.foreign };
+    let t = &w.country(x).services;
+    chance(rule.trace[0] * t.counter + rule.trace[1] * t.cyber + rule.trace[2] * k.hard + if ok { 0.0 } else { rule.trace[3] } - rule.trace[4] * own - rule.trace_gap, rs)
+}
 fn skill(p: &Plan, a: CountryId) -> Craft { match p.kind.id { "cyberattack" | "steal_crypto" => Craft::Cyber, _ if p.country == a => Craft::Domestic, _ => Craft::Foreign } }
 pub fn chance(m: f64, rs: &'static Rules) -> f64 { let rule = &rs.ops; (1.0 / (1.0 + (-rule.chance_slope * m).exp())).clamp(rule.chance_range[0], rule.chance_range[1]) }
 
@@ -728,11 +741,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
     if let Some(x) = p.person { refresh(w, x, rs); }
     if backfire { if let Some(x) = p.person { victim_speaks(w, i, x, rs); } }
     if abroad && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
-        let s = &w.country(a).services;
-        let own = if skill(&p, a) == Craft::Cyber { s.cyber } else { s.foreign };
-        let t = &w.country(p.country).services;
-        let trace = rule.trace[0] * t.counter + rule.trace[1] * t.cyber + rule.trace[2] * p.kind.hard + if ok { 0.0 } else { rule.trace[3] } - rule.trace[4] * own;
-        if rng.chance(chance(trace - rule.trace_gap, rs)) { uncover(w, ctx, i, p.country); }
+        if rng.chance(traced(w, a, p.country, p.kind, ok, rs)) { uncover(w, ctx, i, p.country); }
     }
     if w.ops[i].kind != "plan" && p.kind.months > 0 {
         let note = w.ops[i].params.get("note").and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("opres.{kid}.{}", if ok { "ok" } else { "fail" }));

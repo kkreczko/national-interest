@@ -144,7 +144,7 @@
  "story.info.fifth_column.claim": "The government's opponents are said to be paid from abroad. The name heard most often: {subject}.",
  "story.info.fifth_column.press": "There is little evidence, but plenty of pictures with arrows and red circles.",
  "story.info.foreign_meddling": "It is a foreign operation",
- "story.info.foreign_meddling.claim": "A foreign state is behind the unrest in the country: {subject}.",
+ "story.info.foreign_meddling.claim": "Behind the unrest in the country stands a foreign state, {subject}.",
  "story.info.foreign_meddling.press": "Network specialists show accounts created on one day and posting at the same hour.",
  "story.info.foreign_model": "Life is better over there",
  "story.info.foreign_model.claim": "Elsewhere there is order and prosperity, here only quarrels. Held up as a model: {subject}.",
