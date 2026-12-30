@@ -27,7 +27,7 @@
 	"real": {
 		"face": {"uneven": 0.22, "lopsided": 0.35, "mood": 1.0, "scans": {"loose": 0.75, "even": 0.75, "soft": 0.9, "kin": 0.6, "aged": 0.6, "stout": [0.6, 0.1], "neck": [1.0, 0.92]},
 			"moods": {"calm": {"mouth-corner-puller": 0.16}, "warm": {"mouth-corner-puller": 0.42, "eyebrows-{}-up": 0.06}, "firm": {"mouth-corner-puller": 0.08}, "open": {"mouth-corner-puller": 0.28, "eyebrows-{}-up": 0.10}, "worn": {"mouth-corner-puller": 0.05}}},
-		"wrap": 0.80, "rimless": ["spamrakuen_sagerfrogs_glasses_04"], "ears": ["short01", "short02", "short04", "afro01", "culturalibre_hair_05", "buzz"], "relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
+		"wrap": 0.80, "frame": [1.07, 0.90], "rimless": ["spamrakuen_sagerfrogs_glasses_04"], "ears": ["short01", "short02", "short04", "afro01", "culturalibre_hair_05", "buzz"], "relief": 0.0042, "scatter": 0.030, "furrow": 1.0, "strand": 0.5, "many": 2.2, "ragged": 0.055, "world": 0.65, "glare": 7.0,
 		"iris": 0.0585, "dark": [0.52, 0.75, 0.46],
 		"camera": {"stop": 0.5},
 		"frames": [[0.012, 0.012, 0.014], [0.05, 0.025, 0.014], [0.16, 0.165, 0.17]],

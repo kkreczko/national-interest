@@ -832,6 +832,8 @@ def combed(style, part, tight, real=False):
 
     def flow(p, n):
         up = soft(p[:, 1], top - 1.0, top - 0.5)
+        if real:
+            up = np.maximum(up, soft(p[:, 2], 0.35, 0.55) * soft(-np.abs(p[:, 0]), -0.62, -0.42) * soft(p[:, 1], LINE - 0.30, LINE - 0.12))
         one = np.ones(len(p))
         if style == "short":
             over = np.stack([np.where(p[:, 0] * part > -0.30, part * 0.95, -part * 0.6), 0 * one, -0.55 * one], 1)
@@ -892,7 +894,10 @@ def spread(skin, density):
 def whiskers(style, b):
     x, y, z = np.abs(b[:, 0]), b[:, 1], b[:, 2]
     f = soft(z, 0.05, 0.25)
-    jaw = f * soft(-(y - 0.55 * soft(x, 0.34, 0.74)), -6.74, -6.60) * soft(y, 6.02, 6.16)
+    cheek = y - 0.55 * soft(x, 0.34, 0.74)
+    if REAL and style in ("short", "full"):
+        cheek = cheek + 0.055 * flesh.noise(b * 6.0, 11) + 0.035 * flesh.noise(b * 19.0, 12)
+    jaw = f * (soft(-cheek, -6.80, -6.52) ** 1.6 if REAL and style in ("short", "full") else soft(-cheek, -6.74, -6.60)) * soft(y, 6.02, 6.16)
     lips = np.exp(-np.minimum((x / 0.27) ** 4 + ((y - 6.60) / 0.118) ** 4, 60))
     lip = np.exp(-np.minimum((x / 0.32) ** 6 + ((y - 6.765) / 0.055) ** 4, 60)) * soft(z, 0.8, 1.0)
     if REAL:
@@ -1286,6 +1291,20 @@ def wires(name, v, down, color):
         fibres(np.concatenate([ring, ring[:2]])[None], 0.0040, m, 0.0)
 
 
+def framed(v, hinge, low):
+    eye = v[bones.MARKS["outer"]]
+    near = (np.abs(v[:bones.BODY, 1] - eye[1]) < 0.10) & (v[:bones.BODY, 2] > hinge - 0.30)
+    face = np.abs(v[:bones.BODY][near, 0]).max()
+    most, least = LOOK["real"]["frame"]
+
+    def out(p):
+        size = face * most / np.abs(p[p[:, 2] > hinge, 0]).max()
+        size = 1 + (min(max(size, least), 1.0) - 1) * soft(p[:, 2], hinge - 0.60, hinge)
+        return np.stack([p[:, 0] * size, p[:, 1] - low, p[:, 2]], 1)
+
+    return out
+
+
 def studs(v, seed, real):
     pick = np.random.default_rng(seed + 9)
     if pick.random() > 0.75 and real:
@@ -1347,7 +1366,7 @@ def heads_of_hair(spec, skin, v, real, r):
         density = lambda q: whiskers(spec["beard"], q)
         stubble = spec["beard"] == "stubble"
         if real:
-            density = lambda q: np.clip(whiskers(spec["beard"], q) * (0.80 + 0.5 * flesh.noise(q * 9.0, spec["seed"])), 0, 1)
+            density = lambda q: np.clip(whiskers(spec["beard"], q) * (0.80 + 0.5 * flesh.noise(q * 9.0, spec["seed"]) * (1 - 0.8 * moustache(q))), 0, 1)
         count = int((18000 if stubble else 60000) * (many if not stubble else 1.2 if real else 1.0))
         if real:
             count = int(count * {"moustache": 0.85, "goatee": 0.8, "short": 0.7}.get(spec["beard"], 1.0) * spread(skin, density) / spread(skin, lambda q: whiskers("full", q)))
@@ -1572,8 +1591,8 @@ def portrait(spec, path, name, size):
         hinge = v[bones.MARKS["outer"], 2] + 0.09
         frame = r.choice(LOOK["real"]["frames"]) if real else None
         bare = real and spec["glasses"] in LOOK["real"]["rimless"]
-        down = (lambda p: p - np.array([0.0, 0.05, 0.0])) if bare else None
-        fitted("clothes", spec["glasses"], v, "glass", frame, 0.3, True, 0, drop=(lambda p: (p[:, 2] < hinge) & (np.abs(p[:, 0]) > 0.5)) if loose else None, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0, turned=down)
+        down = framed(v, hinge, 0.05 if bare else 0.0) if real else None
+        fitted("clothes", spec["glasses"], v, "glass", frame, 0.3, True, 0, drop=(lambda p: (p[:, 2] < hinge) & (np.abs(p[:, 0]) > 0.5)) if loose or real and spec.get("extra") == "ghutra" else None, range_=(0.0, 1.0, 0.8, 1.2) if real else (0.0, 0.55, 0.35, 1.9), lens=0.035 if real else 0.0, turned=down)
         if bare:
             wires(spec["glasses"], v, down, frame)
     extra = spec.get("extra")
