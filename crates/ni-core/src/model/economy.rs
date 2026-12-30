@@ -231,7 +231,7 @@ impl Bonds { pub fn total(&self) -> f64 { self.bank + self.central + self.foreig
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Books {
-    pub owed: f64, pub owed0: f64, pub seen: f64, pub union: f64, pub swaps: f64, pub shares: f64,
+    pub owed: f64, pub owed0: f64, pub seen: f64, pub part: f64, pub late: f64, pub union: f64, pub swaps: f64, pub shares: f64,
     pub known: bool, pub held: [f64; 3], pub capital: f64, pub run: Vault, pub month: Vault,
     pub balance: Sides, pub revalued: Sides, pub rest: f64, pub past: Vec<Sides>,
 }
