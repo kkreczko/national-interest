@@ -4,25 +4,18 @@ use ni_economy::{shares, stat::Stat};
 
 pub const ACTIONS: [&str; 7] = ["close", "short_ban", "support", "golden_share", "float", "order", "cancel"];
 
-const CLOSED_MOST: f64 = 6.0;
-const MONTHS: [f64; 2] = [1.0, 24.0];
-const WEEKS: [f64; 2] = [1.0, 48.0];
-const SUPPORT_MOST: f64 = 0.1;
-const FLOAT_LEAST: f64 = 0.05;
-const LIMIT_MOST: f64 = 10.0;
-
 pub fn defs() -> Vec<ActionDef> {
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
+    let num = ParamKind::number;
     let choice = |v: &[&str]| ParamKind::Choice { options: v.iter().map(|s| s.to_string()).collect() };
     let firm = || ParamKind::Entity { kinds: vec!["firm".into()] };
     vec![
-        action("market.close", "finance", false, vec![param("months", num(0.0, CLOSED_MOST, "months"))]),
-        action("market.short_ban", "finance", false, vec![param("months", num(0.0, MONTHS[1], "months"))]),
-        action("market.support", "finance", false, vec![param("side", choice(&["buy", "sell"])), param("amount", num(0.0, SUPPORT_MOST, "gdp")), param("months", num(MONTHS[0], MONTHS[1], "months")), optional("by", choice(&["treasury", "bank"]))]),
+        action("market.close", "finance", false, vec![param("months", num("months"))]),
+        action("market.short_ban", "finance", false, vec![param("months", num("months"))]),
+        action("market.support", "finance", false, vec![param("side", choice(&["buy", "sell"])), param("amount", num("gdp")), param("months", num("months")), optional("by", choice(&["treasury", "bank"]))]),
         action("market.golden_share", "finance", false, vec![param("firm", firm()), param("on", ParamKind::Bool)]),
-        action("market.float", "finance", false, vec![param("firm", firm()), param("share", num(FLOAT_LEAST, 1.0, "share")), optional("months", num(MONTHS[0], MONTHS[1], "months"))]),
-        action("market.order", "finance", false, vec![param("firm", firm()), param("side", choice(&["buy", "sell"])), param("share", num(0.0, 1.0, "share")), optional("limit", num(0.0, LIMIT_MOST, "")), optional("weeks", num(WEEKS[0], WEEKS[1], "weeks"))]),
-        action("market.cancel", "finance", false, vec![param("order", num(0.0, 4e9, ""))]),
+        action("market.float", "finance", false, vec![param("firm", firm()), param("share", num("share")), optional("months", num("months"))]),
+        action("market.order", "finance", false, vec![param("firm", firm()), param("side", choice(&["buy", "sell"])), param("share", num("share")), optional("limit", num("")), optional("weeks", num("weeks"))]),
+        action("market.cancel", "finance", false, vec![param("order", ParamKind::index(""))]),
     ]
 }
 
@@ -88,7 +81,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
         "support" => {
             let bank = cmd.str("by").is_ok_and(|b| b == "bank");
             let buy = cmd.str("side")? == "buy";
-            let v = cmd.num("amount")?.clamp(0.0, SUPPORT_MOST) * y;
+            let v = rule.forms.held("support", "amount", cmd.num("amount")?) * y;
             let e = ni_economy::money::effective_independence(st, c);
             let held = m.list.iter().map(|l| l.own[Holder::Sovereign.i()] * l.last).sum::<f64>();
             if !buy && held < 1e-6 * y { return Err("the state holds no portfolio of shares".into()); }
@@ -159,7 +152,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
     let done = |cause: CauseId, key: &str, args: Args| Ok(Outcome { cause: Some(cause), key: format!("result.market.{key}"), args, ..Default::default() });
     match name {
         "close" => {
-            let months = cmd.num("months")?.round().clamp(0.0, CLOSED_MOST) as i32;
+            let months = rule.forms.held("close", "months", cmd.num("months")?.round()) as i32;
             let key = if months > 0 { "close" } else { "reopen" };
             let a = args! {"country" => home, "months" => months};
             let cause = w.cause(Some(me), &format!("cause.market.{key}"), a.clone(), false);
@@ -170,7 +163,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             done(cause, key, a)
         }
         "short_ban" => {
-            let months = cmd.num("months")?.round().clamp(0.0, MONTHS[1]) as i32;
+            let months = rule.forms.held("short_ban", "months", cmd.num("months")?.round()) as i32;
             let key = if months > 0 { "short_ban" } else { "short_free" };
             let a = args! {"country" => home, "months" => months};
             let cause = w.cause(Some(me), &format!("cause.market.{key}"), a.clone(), false);
@@ -181,8 +174,8 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
         "support" => {
             let bank = cmd.str("by").is_ok_and(|b| b == "bank");
             let buy = cmd.str("side")? == "buy";
-            let months = cmd.num("months")?.round().clamp(MONTHS[0], MONTHS[1]) as i32;
-            let v = cmd.num("amount")?.clamp(0.0, SUPPORT_MOST) * y;
+            let months = rule.forms.held("support", "months", cmd.num("months")?.round()) as i32;
+            let v = rule.forms.held("support", "amount", cmd.num("amount")?) * y;
             let key = match (buy, bank) { (true, false) => "support", (true, true) => "bank_buys", _ => "support_sells" };
             let a = args! {"country" => home, "amount" => v.round(), "months" => months};
             let cause = w.cause(Some(me), &format!("cause.market.{key}"), a.clone(), false);
@@ -208,7 +201,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let f = target(w, cmd)?;
             let c = w.country(me);
             let q = cmd.num("share")?.min(state_share(c, &c.firms[f.idx()]));
-            let months = cmd.opt_num("months", rule.act.float_months).round().clamp(MONTHS[0], MONTHS[1]);
+            let months = rule.forms.held("float", "months", cmd.opt_num("months", rule.act.float_months).round());
             let a = args! {"country" => home, "firm" => EntityRef::Firm(f), "share" => (q * 100.0).round() as i64, "months" => months as i64};
             let cause = w.cause(Some(me), "cause.market.float", a.clone(), false);
             w.country_mut(me).market.sales.push(Sale { firm: f.idx() as u32, left: q, pace: q / months, cause: Some(cause), got: 0.0 });
@@ -223,7 +216,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let cause = w.cause(Some(me), if buy { "cause.market.state_buys" } else { "cause.market.state_sells" }, a.clone(), false);
             let price = w.firm(f).share_price;
             let limit = cmd.num("limit").ok().filter(|v| *v > 0.0).map_or(price * if buy { rule.act.order_limit[0] } else { rule.act.order_limit[1] }, |k| k * price);
-            let weeks = cmd.opt_num("weeks", rule.act.order_weeks).round().clamp(WEEKS[0], WEEKS[1]) as i32;
+            let weeks = rule.forms.held("order", "weeks", cmd.opt_num("weeks", rule.act.order_weeks).round()) as i32;
             w.country_mut(me).market.order(f.idx(), Order { who: Some(home), buy, share: q, limit, until: date.plus((weeks + 3) / 4), weeks, cause: Some(cause), ..Default::default() });
             if q > rule.act.order_news { w.emit(Event::new(if buy { "market.state_buys" } else { "market.state_sells" }, rule.act.loud_order).country(me).entity(EntityRef::Firm(f)).cause(cause).args(a.clone())); }
             done(cause, if buy { "state_buys" } else { "state_sells" }, a)
@@ -257,7 +250,7 @@ pub fn candidates(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Vec<Cand
     if m.closed > 0 && fall < rule.act.reopen_from { add("close", json!({"months": 0}), "reopen", args! {}, &[("growth", rule.act.reopen[0]), ("stability", rule.act.reopen[1])]); }
     if harm > rule.act.support_from[0] && m.aid.left <= 0 && c.econ.x.funding > rule.act.support_from[1] { add("support", json!({"side": "buy", "amount": (rule.act.support_size[0] * size).min(rule.act.support_size[1]), "months": rule.act.support_months, "by": if ni_economy::money::effective_independence(st, c) < rule.act.bank_free { "bank" } else { "treasury" }}), "support", args! {}, &[("stability", rule.act.support[0] + harm), ("survival", rule.act.support[1]), ("ideology", rule.act.support[2] * market_minded)]); }
     let held = m.list.iter().map(|l| l.own[Holder::Sovereign.i()] * l.last).sum::<f64>();
-    if held > rule.act.sell_from[0] * y && m.aid.left <= 0 && m.index > rule.act.sell_from[1] * m.peak { add("support", json!({"side": "sell", "amount": (held / y).min(SUPPORT_MOST), "months": rule.act.sell_months}), "support_sells", args! {}, &[("growth", rule.act.sell[0]), ("ideology", rule.act.sell[1] * market_minded), ("stability", rule.act.sell[2])]); }
+    if held > rule.act.sell_from[0] * y && m.aid.left <= 0 && m.index > rule.act.sell_from[1] * m.peak { add("support", json!({"side": "sell", "amount": (held / y).min(rule.forms.most("support", "amount")), "months": rule.act.sell_months}), "support_sells", args! {}, &[("growth", rule.act.sell[0]), ("ideology", rule.act.sell[1] * market_minded), ("stability", rule.act.sell[2])]); }
     let short = ((c.econ.m.debt / y - c.econ.x.debt_ref).max(0.0) + (1.0 - c.econ.x.funding).max(0.0) * rule.act.strapped[0]).min(rule.act.strapped[1]);
     if m.sales.is_empty() && m.index > rule.act.low * m.peak && !m.city[0].is_empty() && rule.act.float_from[0] * market_minded + short > rule.act.float_from[1] {
         let best = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && d.industries[f.industry.i()].sector != "public" && state_share(c, f) > rule.act.float_held).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y).then(b.id.cmp(&a.id)));

@@ -290,8 +290,22 @@
  "view": {
   "grades": [0.995, 0.965, 0.915, 0.86, 0.78, 0.4, 0.1]
  },
+ "forms": {
+  "close": { "months": [0.0, 6.0] },
+  "short_ban": { "months": [0.0, 24.0] },
+  "support": { "amount": [0.0, 0.1], "months": [1.0, 24.0] },
+  "float": { "share": [0.05, 1.0], "months": [1.0, 24.0] },
+  "order": { "share": [0.0, 1.0], "limit": [0.0, 10.0], "weeks": [1.0, 48.0] }
+ },
  "sources": {
+  "physical": {
+   "forms.order.share": "the whole of a scale: from none to all, or from one end to the other"
+  },
   "estimate": {
+   "forms.order.limit, forms.order.weeks": "most limit of an order over the price of the day, and the weeks it may stand",
+   "forms.float": "least and most of the shares of a company sold in one offer, and the months it takes",
+   "forms.support": "most shares bought or sold to steady the market, share of GDP, and the months it takes",
+   "forms.close.months, forms.short_ban.months": "months for which an exchange may be closed or short sales forbidden; nought ends it",
    "setup.flow": "cash a company pays out of a year's profit when it is first valued",
    "setup.heavy": "capital of a company with no better knowledge, over its yearly sales",
    "setup.mood": "most outlook at the start that fits the size of the exchange to its record",
