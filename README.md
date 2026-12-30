@@ -115,7 +115,7 @@ It installs into `~/.local/share/national-interest` and adds the game to the app
 
 ## State of the project
 
-Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel; until it becomes the default it is switched on by starting the game with `NI_LOOK=d` in the environment, and panels that have not moved yet keep their old layout inside it, as the [manual](docs/MANUAL.md) shows them. The new portraits arrive with the coming builds. A save made in one build may not load in a later one.
+Under construction, and playable. The pictures above show the night look of the interface, which replaces the old one panel by panel; until it becomes the default, choose it in the game under Settings, Screen, Look, "night print", and start the game again. For a single run without changing the setting, start the game with `NI_LOOK=d` in the environment. The [manual](docs/MANUAL.md) still shows the old look. The new portraits arrive with the coming builds. A save made in one build may not load in a later one.
 
 ## Read on
 
