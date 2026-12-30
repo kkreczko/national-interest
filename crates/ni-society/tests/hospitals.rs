@@ -63,6 +63,7 @@ fn with_more_than_enough_of_everything_almost_nobody_dies_for_want_of_care() {
             let n = x.population();
             let s = &mut x.society.hospitals;
             for q in 0..2 { s.pool[q] = 60.0 * n; }
+            (s.open, s.reach) = (1.0, [1.0; 2]);
             for key in ["posts_0", "posts_1"] { s.start.insert(key.into(), 60.0); }
             for r in &mut x.regions { let n = r.pop.total(); r.ward.beds = 40.0 * n; r.ward.plan = 40.0; r.ward.staff = [60.0 * n; 2]; }
 if let Some(i) = x.institutions.list.get_mut("health") { i.base = 1.0; i.covered = [1.0; 10]; }
