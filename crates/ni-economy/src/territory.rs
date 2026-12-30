@@ -536,6 +536,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
         e.ledger.put_treasury(t);
         e.x.owing.known = false;
         e.x.books.seen = 0.0;
+        e.x.books.known = false;
     }
     for (from, to, v) in [(&mut ea.x.bonds.bank, &mut eb.x.bonds.bank, bonds.bank), (&mut ea.x.bonds.central, &mut eb.x.bonds.central, bonds.central), (&mut ea.x.bonds.foreign, &mut eb.x.bonds.foreign, bonds.foreign), (&mut ea.x.bonds.domestic, &mut eb.x.bonds.domestic, bonds.domestic)] { *from -= v * owed; *to += v * owed * k; }
     ea.x.fund -= fund[0];

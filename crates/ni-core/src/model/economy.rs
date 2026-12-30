@@ -224,7 +224,28 @@ impl Bonds { pub fn total(&self) -> f64 { self.bank + self.central + self.foreig
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Books { pub owed: f64, pub owed0: f64, pub seen: f64, pub union: f64 }
+pub struct Books {
+    pub owed: f64, pub owed0: f64, pub seen: f64, pub union: f64, pub swaps: f64, pub shares: f64,
+    pub known: bool, pub held: [f64; 3], pub capital: f64, pub run: Vault, pub month: Vault,
+    pub balance: Sides, pub revalued: Sides, pub rest: f64, pub past: Vec<Sides>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sides { pub state: f64, pub central: f64, pub private: f64, pub abroad: f64 }
+impl Sides {
+    pub fn cells(&mut self) -> [&mut f64; 4] { [&mut self.state, &mut self.central, &mut self.private, &mut self.abroad] }
+    pub fn sum(&self) -> f64 { self.state + self.central + self.private + self.abroad }
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Vault { pub reserves: f64, pub swaps: f64, pub relief: f64, pub unpaid: f64, pub decree: f64, pub currency: f64, pub assets: f64, pub found: f64, pub firms: f64, pub savings: f64 }
+impl Vault {
+    pub fn cells(&mut self) -> [&mut f64; 10] { [&mut self.reserves, &mut self.swaps, &mut self.relief, &mut self.unpaid, &mut self.decree, &mut self.currency, &mut self.assets, &mut self.found, &mut self.firms, &mut self.savings] }
+    pub fn earned(&self) -> f64 { self.reserves + self.swaps + self.relief + self.unpaid + self.decree }
+    pub fn revalued(&self) -> f64 { self.currency + self.assets + self.found }
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Shadow {

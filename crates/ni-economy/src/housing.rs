@@ -171,6 +171,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
                 covered += help;
                 let hit = ledger.retire(bank, gone, Flow::Repayment);
                 *loans -= gone;
+                x.books.run.unpaid -= gone - hit;
                 *bad_loans += loss + home.max(0.0) + (gone - hit).max(0.0);
                 lost += loss;
             }

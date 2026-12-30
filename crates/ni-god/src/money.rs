@@ -37,7 +37,8 @@ fn debt(w: &mut World, a: &mut Cast) -> Result<(), String> {
         let (b, m, fx) = (&mut e.x.bonds, &mut e.m, e.ledger.balance(e.bank));
         let was = b.total();
         if cancel {
-            e.ledger.retire(e.bank, (b.bank * k).min(fx.max(0.0) * rule.money.bank_paid), Flow::Repayment);
+            let hit = e.ledger.retire(e.bank, (b.bank * k).min(fx.max(0.0) * rule.money.bank_paid), Flow::Repayment);
+            e.x.books.run.decree -= (b.bank + b.central) * k - hit;
             for v in [&mut b.bank, &mut b.central, &mut b.foreign, &mut b.domestic] { *v *= 1.0 - k; }
         } else { b.foreign += m.gdp * k; }
         m.debt = b.total();
@@ -67,6 +68,7 @@ fn purse(w: &mut World, a: &mut Cast) -> Result<(), String> {
             let l = &mut co.econ.ledger;
             moved += if n >= 0.0 { l.issue(acc, n, Flow::Other) } else { let have = l.balance(acc).max(0.0); let n = if who == "government" { -n } else { (-n).min(have * rule.money.purse_taken) }; -l.retire(acc, n, Flow::Other) };
         }
+        co.econ.x.books.run.decree -= moved;
         a.add("usd_m", (moved / fx).round());
         let args = args! {"country" => EntityRef::Country(c), "amount" => moved.abs().round(), "holder" => format!("#god.holder.{who}")};
         let key = if k > 0.0 { "money_new" } else { "money_gone" };
@@ -82,6 +84,7 @@ fn bank(w: &mut World, a: &mut Cast) -> Result<(), String> {
         let e = &mut w.country_mut(c).econ;
         let v = e.ledger.retire(e.bank, e.ledger.balance(e.bank).max(0.0) * k, Flow::Other);
         e.bad_loans += v;
+        e.x.books.run.decree += v;
         e.x.panic = (e.x.panic + rule.money.panic * k).min(1.0);
         e.x.trust_bank *= 1.0 - rule.money.trust_bank * k;
         a.add("usd_m", (v / w.country(c).econ.m.fx.max(1e-9)).round());
@@ -138,14 +141,16 @@ fn firm(w: &mut World, a: &mut Cast) -> Result<(), String> {
             let bad = std::mem::take(&mut f.debt);
             let e = &mut co.econ;
             let v = e.ledger.retire(e.bank, bad.min(e.ledger.balance(e.bank).max(0.0)), Flow::Repayment);
-            e.loans = (e.loans - bad).max(0.0);
+            let gone = bad.min(e.loans);
+            e.loans -= gone;
+            e.x.books.run.decree += v - gone;
             e.bad_loans += bad;
             a.note("lost", v.round());
             let cause = natural(w, "ruined", args! {"firm" => me});
             w.emit(Event::new("bankruptcy", rule.money.news_firm).country(c).entity(me).region(hq).cause(cause).args(args! {"firm" => me, "debt" => bad.round(), "workers" => (workers * 1000.0).round() as i64}));
             w.impact(me, -1.0, -bad, cause);
         }
-        "windfall" => { let co = w.country_mut(c); let f = &co.firms[id.idx()]; let (acc, n) = (f.acc, rule.money.windfall * f.revenue_y); co.econ.ledger.issue(acc, n, Flow::Other); a.note("amount", n.round()); }
+        "windfall" => { let co = w.country_mut(c); let f = &co.firms[id.idx()]; let (acc, n) = (f.acc, rule.money.windfall * f.revenue_y); let n = co.econ.ledger.issue(acc, n, Flow::Other); co.econ.x.books.run.decree -= n; a.note("amount", n.round()); }
         _ => {
             let f = &mut w.country_mut(c).firms[id.idx()];
             f.ownership = Ownership::State;
