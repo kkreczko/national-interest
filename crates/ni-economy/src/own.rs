@@ -91,7 +91,7 @@ pub fn plan(st: &Stat, d: &GameData, x: &EconX, regions: &[Region], need: &[f64]
             let out = x.own.out.get(g).copied().unwrap_or(0.0);
             if x.own.room[g] <= 1e-9 || out <= 1e-12 { return 1.0; }
             let kept = (regions.iter().map(|q| q.econ.own.eaten.get(g).copied().unwrap_or(0.0)).sum::<f64>() / out).clamp(0.0, 1.0);
-            kept + (1.0 - kept) * (x.load[g] / x.own.room[g]).clamp(0.2, 1.0)
+            kept + (1.0 - kept) * (x.load[g].min(1.0) / x.own.room[g].min(1.0)).clamp(0.2, 1.0)
         }).collect()
     };
     let sale = |i: usize| {
