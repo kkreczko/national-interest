@@ -90,7 +90,7 @@ Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `coun
 
 In `data/world/network.json` a canal may carry `dues` (dollars a tonne) and `keeper` (the region whose state collects them).
 
-`data/economy/makers.json`: `{start year: {good: {state: share of world output}}, spare_pumping: {state: share of oil capacity kept idle}}` – goods whose makers are taken from data and not from specialisation (chips and memory, leading-edge chips, chipmaking equipment). Sources and estimates are in `data/SOURCES.md`.
+`data/economy/makers.json`: `{start year: {good: {state: share of world output}}, spare_pumping: {state: share of oil capacity kept idle}}` – goods whose makers are taken from data and not from specialisation (chips and memory, leading-edge chips, chipmaking equipment). `plants: {good: {start year: [state]}}` names the only states that make a good at the start (nuclear fuel: a plant for enrichment or fuel); among them the shares follow output and specialisation as for other goods, everyone else imports all it uses. Sources and estimates are in `data/SOURCES.md`.
 
 `data/economy/fuel_prices.json`: `{thrift, year: {ISO3: {home, cost}}}` – `home` is the part of the price abroad paid at the pump, `cost` what the gap is worth, part of output. It sets the policy `fuel_price` of a state on the first day; a state that is not listed sells at the price abroad. `thrift` is how the use of fuel falls with its price.
 
