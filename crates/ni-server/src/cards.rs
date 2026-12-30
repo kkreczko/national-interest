@@ -310,6 +310,7 @@ impl Desk<'_> {
     }
 }
 
+pub fn title(g: &Game, topic: &str) -> Option<String> { Desk { g, v: Viewer { country: None, omniscient: false }, lang: &g.meta.lang, months: 12 }.title(topic) }
 pub fn card(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let topic = p["topic"].as_str().ok_or("no topic given")?;
     let desk = Desk { g, v, lang: &g.meta.lang, months: p["months"].as_u64().unwrap_or(12).clamp(1, 24) as usize };

@@ -33,6 +33,7 @@ pub struct Shared {
     pub saves: PathBuf,
     pub home: PathBuf,
     pub waiting: Mutex<BTreeMap<String, f64>>,
+    pub office: Mutex<crate::office::Office>,
     pub unwritten: AtomicBool,
     pub pending: AtomicU32,
     pub running: AtomicBool,
@@ -56,7 +57,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, home, waiting: Default::default(), unwritten: false.into(), pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, home, waiting: Default::default(), office: Default::default(), unwritten: false.into(), pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -121,14 +122,16 @@ impl Shared {
         let meta = Meta { answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario, tally: Some(crate::tally::Tally::begin(&engine, country)) };
         self.install(Game { engine, meta });
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
-        self.with(|g| { self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
+        self.with(|g| { self.survey(g); self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
     }
+    fn survey(&self, g: &Game) { self.office.lock().unwrap_or_else(|e| e.into_inner()).take(&g.engine, g.meta.players.first().and_then(|p| p.country)); }
     pub fn install(&self, mut g: Game) {
         g.engine.open();
         self.auto.store(false, Ordering::SeqCst);
         self.plans.answered_by(None);
         self.press.lock().unwrap().clear();
         self.waiting.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        *self.office.lock().unwrap_or_else(|e| e.into_inner()) = Default::default();
         *self.write() = Some(g);
         self.plans.rest();
         self.push("game", Value::Null);
@@ -237,17 +240,17 @@ impl Shared {
         if clean.is_empty() { return Err("enter a save name".into()); }
         Ok(self.saves.join(format!("{clean}.{ext}")))
     }
-    fn parts(&self, g: &Game, name: &str) -> Result<(Vec<u8>, String, PathBuf, PathBuf), String> {
+    fn parts(&self, g: &Game, name: &str) -> Result<Parts, String> {
         fs::create_dir_all(&self.saves).map_err(|e| e.to_string())?;
         let w = &g.engine.world;
         let mut own = g.meta.clone();
         if !crate::lesson::is_open(self) { own.tally = Some(crate::tally::Tally::of(g, &self.extra())); }
         let head = json!({"meta": own, "date": g.engine.status(), "country": g.meta.players.first().and_then(|p| p.country).map(|c| &w.country(c).iso3)});
-        Ok((g.engine.raw()?, head.to_string(), self.path(name, "nis")?, self.path(name, "json")?))
+        let office = self.office.lock().unwrap_or_else(|e| e.into_inner()).packed()?;
+        Ok(Parts { raw: g.engine.raw()?, head: head.to_string(), office, at: self.path(name, "nis")? })
     }
     pub fn save(&self, g: &Game, name: &str) -> Result<(), String> {
-        let (raw, head, nis, meta) = self.parts(g, name)?;
-        store(&raw, &head, &nis, &meta)
+        store(&self.parts(g, name)?)
     }
     pub fn settle(&self) {
         let t = self.saving.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -257,14 +260,14 @@ impl Shared {
         self.settle();
         let d = g.engine.world.date;
         let prefix = Self::auto_prefix(g.engine.world.seed);
-        let (raw, head, nis, meta) = match self.parts(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { Ok(x) => x, Err(e) => { self.push("error", json!(e)); return; } };
+        let parts = match self.parts(g, &format!("{prefix}{:04}-{:02}", d.year(), d.month())) { Ok(x) => x, Err(e) => { self.push("error", json!(e)); return; } };
         let dir = self.saves.clone();
         let room = if g.meta.mode == Mode::Play { 12 } else { 24 };
         let t = std::thread::spawn(move || {
-            store(&raw, &head, &nis, &meta)?;
+            store(&parts)?;
             let old = written(&dir, &prefix);
             let extra = old.len().saturating_sub(room);
-            for p in &old[..extra] { let _ = fs::remove_file(p); let _ = fs::remove_file(p.with_extension("json")); }
+            for p in &old[..extra] { for x in ["nis", "json", crate::office::KIND] { let _ = fs::remove_file(p.with_extension(x)); } }
             Ok(())
         });
         *self.saving.lock().unwrap_or_else(|e| e.into_inner()) = Some(t);
@@ -319,7 +322,9 @@ impl Shared {
         let engine = Engine::load(self.era(meta.start)?, crate::systems(), crate::brain(), &read("nis")?)?;
         let mut g = Game { engine, meta };
         if g.meta.tally.is_none() { g.meta.tally = Some(crate::tally::Tally::of(&g, &BTreeMap::new())); }
+        let office = crate::office::Office::read(&self.path(name, crate::office::KIND)?);
         self.install(g);
+        *self.office.lock().unwrap_or_else(|e| e.into_inner()) = office;
         self.with(|g| { self.plan_ahead(g); Ok(self.status(g)) })
     }
 
@@ -343,6 +348,7 @@ impl Shared {
         let mut t = g.meta.tally.take().unwrap_or_else(|| crate::tally::Tally::of(g, &BTreeMap::new()));
         t.absorb(&g.engine, me, &extra, Some(crate::annals::now()));
         g.meta.tally = Some(t);
+        self.survey(g);
     }
     fn keep(&self, turn: bool) {
         if turn { self.put_by("turns", 1.0); }
@@ -362,8 +368,10 @@ fn written(dir: &std::path::Path, prefix: &str) -> Vec<PathBuf> {
     v.sort();
     v.into_iter().map(|x| x.1).collect()
 }
-fn store(raw: &[u8], head: &str, nis: &std::path::Path, meta: &std::path::Path) -> Result<(), String> {
-    for (p, bytes) in [(nis, Engine::pack(raw)?), (meta, head.as_bytes().to_vec())] {
+struct Parts { raw: Vec<u8>, head: String, office: Vec<u8>, at: PathBuf }
+fn store(x: &Parts) -> Result<(), String> {
+    for (kind, bytes) in [("nis", &Engine::pack(&x.raw)?), (crate::office::KIND, &x.office), ("json", &x.head.as_bytes().to_vec())] {
+        let p = &x.at.with_extension(kind);
         let mut tmp = p.as_os_str().to_owned();
         tmp.push(format!(".{}.tmp", std::process::id()));
         fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("saving failed: {e}"))?;

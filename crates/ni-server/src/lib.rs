@@ -13,6 +13,7 @@ pub mod lab;
 pub mod lesson;
 pub mod minds;
 pub mod net;
+pub mod office;
 pub mod probe;
 pub mod programme;
 pub mod reader;

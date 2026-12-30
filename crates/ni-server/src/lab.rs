@@ -8,9 +8,9 @@ use std::{collections::{BTreeMap, BTreeSet}, fmt::Write, fs, path::PathBuf, sync
 const WORLD: &str = "world";
 const LOUD: f64 = 50.0;
 const SHOWN: usize = 60;
-const HOLIDAY: &str = "Declare a new national holiday.";
+pub const HOLIDAY: &str = "Declare a new national holiday.";
 const TIMES: f64 = 3.0;
-const ENOUGH: usize = 3;
+pub const ENOUGH: usize = 3;
 pub const LAW: &str = "law";
 const SHARES: [&str; 20] = ["core.expected_inflation", "core.credibility", "core.loan_rate", "core.currency_gap", "core.run_on_the_currency", "core.reserves_in_months", "core.bank_panic", "core.bank_trust", "core.credit", "core.bank_capital", "core.central_bank_bonds", "core.market_access", "core.in_default", "core.empty_shelves", "core.unemployment", "core.balance_to_gdp", "core.debt_to_gdp", "core.inequality", "core.shadow_economy", "core.printed"];
 const RATES: [&str; 18] = ["growth", "inflation", "unemployment", "approval", "mood", "stability", "trust", "gini", "crime", "legitimacy", "unrest", "coup_risk", "bond_yield", "policy_rate", "shadow_share", "health", "education", "fear"];
@@ -257,11 +257,13 @@ fn sweep<'a>(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Made<'a>, wait:
     } }
     Ok(Report { plan: p.clone(), start: start.0, months, runs, cancelled })
 }
-pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+pub fn execute(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> { replay(data, packed, start, p, 0, wait, tell) }
+pub fn elsewhere(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> { replay(data, packed, start, p, 1, wait, tell) }
+fn replay(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, skipped: u32, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
     let make = |_: usize, n: u32| {
         let (systems, brain) = crate::chosen(&p.awake)?;
         let mut e = Engine::load(data.clone(), systems, brain, packed)?;
-        if n > 0 { e.world.seed = again(n); }
+        if n + skipped > 0 { e.world.seed = again(n + skipped); }
         Ok((e, None, vec![], None))
     };
     sweep(p, start, make, wait, tell)
@@ -297,6 +299,18 @@ pub fn answered(data: Arc<GameData>, tape: &crate::minds::Tape, p: &Plan, lang: 
         if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
         let by: &dyn ni_llm::Answers = if b == ANSWERS { tape.apply(&mut e)?; &script } else { &silent };
         Ok((e, None, refused, Some((by, tape))))
+    };
+    sweep(p, Date::new(data.start, 1), make, wait, tell)
+}
+pub fn alone(data: Arc<GameData>, seed: u64, p: &Plan, lang: &str, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+    let (silent, tape) = (ni_llm::Script::default(), crate::minds::Tape::default());
+    let make = |b: usize, n: u32| {
+        let mut e = crate::new_engine(data.clone(), if n == 0 { seed } else { again(n) }, lang);
+        let c = p.countries.first().and_then(|k| data.find_country(k)).ok_or("choose a country")?;
+        e.execute(control(&data, c, &Controller::Player { player: 0 }))?;
+        e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "run"})))?;
+        let refused = if p.branches[b].placebo { crate::programme::enact(&mut e, c, HOLIDAY).err().into_iter().collect() } else { vec![] };
+        Ok((e, None, refused, Some((&silent as &dyn ni_llm::Answers, &tape))))
     };
     sweep(p, Date::new(data.start, 1), make, wait, tell)
 }

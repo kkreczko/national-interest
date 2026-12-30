@@ -32,6 +32,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `world.country {country}`, `world.region {region}` | | |
 | `world.history` | `country`, `metrics[]` | monthly series `{start, series{metric: [value for each month]}}`. In play `approval`, `stability`, `legitimacy` and `coup_risk` of another state are refused, because its services know them only as estimates (`world.country`) |
 | `world.histories` | `metrics[]`, `countries[]?`, `from?` | the same for many states at once: `{start, months, states[], series{metric: [[value for each month] for each state]}}`, rows in the order of `states`, six significant digits, `null` where a state has no value. Without `countries` it answers for every state alive; `from` is the first month wanted. A request with one of the four figures above is refused when any of its states is not one's own; an observer and an editor see all |
+| `office.figures`, `office.series {topics[]}`, `office.laws` | | the statistical office of the player's own state, see “The statistical office” |
 | `world.explain` | `country`, `metric`, `months` | components of “why?” |
 | `world.events` | `since`, `country?`, `min` | events with a text; `by_model` says that the event follows from a move chosen by a model, `decision` is the id of that decision in `minds.record` when the viewer may see it |
 | `world.search` | `kinds[]`, `search`, `country?` | up to 60 entities `{id, name, country}` |
@@ -826,6 +827,24 @@ The files are described in [LESSONS.md](LESSONS.md). One lesson can be open; a n
 | `lesson.leave` | ends the lesson and stops the replays |
 
 `lab.start` takes two more fields in a plan: `watch`, figures of the probe recorded for the countries followed, and `awake`, the systems that run.
+
+## The statistical office (`office.*`, `crates/ni-server/src/office.rs`)
+
+What the game remembers month by month. The world itself keeps the headline series (31 figures, `metrics` in `crates/ni-core/src/engine.rs`) for every state and the whole game. The office adds every other figure that has a card and belongs to the player's state as a whole: once a month it asks the same cards the player can open and writes down their value.
+
+| Method | Parameters | Result |
+|---|---|---|
+| `office.figures` | – | `[{id, name, unit, good, panel, from, known, moves}]`: `id` is the topic of the card, `from` the first month kept, `known` the number of months with a value, `moves` false where the figure has always been the same |
+| `office.series` | `topics[]` | `{series: {topic: {start, values[]}}, money}`; `null` for a month in which the card had no value |
+| `office.laws` | – | `[{id, title, date, decree, repealed, figures[]}]`, newest first; `figures` are the topics whose cards name a policy of the law among their levers, that is, the figures the law was meant to move |
+| `office.trial` | `from`, `to` (figures of `Published`) | what a trial would be: `{levers: [{policy, name, to, from_text, to_text, both}], years, worlds, state, watched: {from, to}}`. A lever is a policy on the card of the figure `from`, moved by a tenth of its range; `both` says that it stands on the card of `to` as well, such levers come last |
+| `office.attempt` | `from`, `to`, `policy` | runs the trial as an experiment: three worlds with seeds that are not the seed of the game, each played three times for three years: nothing changed, only a new holiday (the placebo), the lever moved. Progress and result come as for `lab.start` |
+| `office.alone` | – | the same years with the ministers ruling alone: whole years since the start of the world, in the world of the game and in two others, each with and without a new holiday, as an experiment. Refused for a rule that did not begin with the world (a scenario, a programme, a state taken over later) and in the first year |
+
+- The office keeps the figures of one state. When the player takes another one, it starts anew. A game in which nobody leads a state keeps nothing.
+- The series lie in a file of their own beside the save, `<save>.office` (MessagePack, zstd), so that the list of saves does not have to read them. A save without the file opens as before and the office starts in the month it is opened.
+- When the currency changes its unit, the amounts already written down are converted by the factor by which the world converts its own series of wages.
+- A trial is allowed in play, because it does not show what will happen in the game: its worlds have other seeds and every state in them is led by the rules.
 
 ## The record (`record.*`, `crates/ni-server/src/{tally,annals}.rs`)
 What a player has done, in one game and in all games on this computer. Nothing here is part of the world: it does not enter fingerprints and nothing in the simulation reads it.
