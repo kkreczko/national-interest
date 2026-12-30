@@ -6,12 +6,12 @@ fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new()
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct Mark { approval: f64, war: f64, mood: f64, people: f64, men: f64, labour: f64, births: f64, fallen: f64, maimed: f64, dead: f64 }
+struct Mark { approval: f64, war: f64, rally: f64, mood: f64, people: f64, men: f64, labour: f64, births: f64, fallen: f64, maimed: f64, dead: f64 }
 fn mark(e: &Engine, k: &str) -> Mark {
     let c = e.world.country(id(k));
     let sum = |f: &dyn Fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>();
     let (all, mood) = c.regions.iter().flat_map(|r| &r.groups).fold((0.0, 0.0), |a, g| (a.0 + g.size, a.1 + g.size * g.mood));
-    Mark { approval: c.politics.approval, war: c.society.drivers.iter().find(|x| x.0 == "why.war").map_or(0.0, |x| *x.1), mood: mood / f64::max(all, 1e-9), people: c.population(), men: sum(&|r| r.pop.aged(20, 45)), labour: c.econ.x.labor_force, births: sum(&|r| r.pop.births_y), fallen: sum(&|r| r.pop.fallen), maimed: sum(&|r| r.pop.maimed.iter().sum()), dead: c.forces.dead }
+    Mark { approval: c.politics.approval, war: c.society.drivers.iter().find(|x| x.0 == "why.war").map_or(0.0, |x| *x.1), rally: c.society.wars.iter().map(|x| x.1).sum(), mood: mood / f64::max(all, 1e-9), people: c.population(), men: sum(&|r| r.pop.aged(20, 45)), labour: c.econ.x.labor_force, births: sum(&|r| r.pop.births_y), fallen: sum(&|r| r.pop.fallen), maimed: sum(&|r| r.pop.maimed.iter().sum()), dead: c.forces.dead }
 }
 fn run(seed: u64, war: bool) -> Vec<[Mark; 4]> {
     let mut e = ni_server::new_engine(data(), seed, "en");
@@ -41,9 +41,9 @@ fn an_attacked_state_rallies_and_the_attacker_less() {
 fn the_rally_wears_off() {
     let p = pair();
     for i in 0..2 {
-        let peak = p.war.iter().map(|m| m[i].war).fold(f64::MIN, f64::max);
-        println!("peak {peak:.3}, after {MONTHS} months {:.3}", p.war[MONTHS - 1][i].war);
-        assert!(p.war[MONTHS - 1][i].war < 0.95 * peak);
+        let peak = p.war.iter().map(|m| m[i].rally).fold(f64::MIN, f64::max);
+        println!("peak {peak:.3}, after {MONTHS} months {:.3}", p.war[MONTHS - 1][i].rally);
+        assert!(p.war[MONTHS - 1][i].rally < 0.95 * peak);
     }
 }
 
