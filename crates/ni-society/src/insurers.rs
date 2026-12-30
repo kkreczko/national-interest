@@ -54,11 +54,12 @@ pub(crate) fn init(c: &mut Country, d: &GameData, p: &P, private: f64) {
         let want = wish(c, r, &room, &money, price);
         for g in 0..10 { holds[g] += 0.5 * (want[g] - holds[g]); }
     }
+    let sicker = risk(r, &size, &room, &holds);
     let x = &mut c.society.insurers;
     (x.state, x.holds, x.price) = (room.state, holds, price);
-    x.claims = (0..10).map(|g| size[g] * (1.0 - room.state[g]) * holds[g] * room.cost[g]).sum::<f64>() / 1000.0 * (1.0 - r.pocket) * risk(r, &size, &room, &holds);
+    x.claims = (0..10).map(|g| size[g] * (1.0 - room.state[g]) * holds[g] * room.cost[g]).sum::<f64>() / 1000.0 * (1.0 - r.pocket) * sicker;
     x.usual = x.claims / c.econ.m.gdp.max(1e-9);
-    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket);
+    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket, sicker);
     x.first = x.pocket;
 }
 
@@ -84,7 +85,8 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     }
     let room = room(c, p, r, &size, &money);
     let ill = { let h = &c.society.hospitals; if h.ready && h.at("load") > 0.0 { (h.load / h.at("load")).clamp(r.ill[0], r.ill[1]) } else { 1.0 } };
-    let sick = risk(r, &size, &room, &c.society.insurers.holds) * ill;
+    let sicker = risk(r, &size, &room, &c.society.insurers.holds);
+    let sick = sicker * ill;
     let bought: f64 = c.econ.x.orders.iter().filter(|o| o.payer == acc).map(|o| o.paid).sum();
     c.econ.x.orders.retain(|o| o.payer != acc);
     let cost = room.cost[0] * (1.0 - r.pocket) * sick;
@@ -129,7 +131,7 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     for (y, v) in [(&mut x.premiums, paid * 12.0), (&mut x.claims, (out + bought) * 12.0), (&mut x.costs, run * 12.0)] { *y += (v - *y) / r.books; }
     x.unpaid = if due > 1e-12 { 1.0 - (out + order) / due } else { 0.0 };
     x.balance = left;
-    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket);
+    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket, sicker);
     c.econ.x.care_covered = 1.0 - x.pocket / x.first.max(1e-9);
 }
 

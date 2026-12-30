@@ -59,11 +59,11 @@ pub struct Insurers {
 impl Insurers {
     pub fn cover(&self) -> Option<[f64; 10]> { (self.ready && self.open).then(|| std::array::from_fn(|g| self.covered(g))) }
     pub fn covered(&self, g: usize) -> f64 { self.state[g] + (1.0 - self.state[g]) * self.holds[g] }
-    pub fn out_of_pocket(&self, cost: &[f64; 10], part: f64) -> f64 {
+    pub fn out_of_pocket(&self, cost: &[f64; 10], part: f64, sicker: f64) -> f64 {
         let all = cost.iter().sum::<f64>().max(1e-9);
         let left = |g: usize| cost[g] * (1.0 - self.state[g]) / all;
-        let insured: f64 = (0..10).map(|g| left(g) * self.holds[g]).sum();
-        let bare: f64 = (0..10).map(|g| left(g) * (1.0 - self.holds[g])).sum();
+        let insured = (0..10).map(|g| left(g) * self.holds[g]).sum::<f64>() * sicker;
+        let bare = ((0..10).map(left).sum::<f64>() - insured).max(0.0);
         (self.bill * bare).min(self.own) + self.bill * insured * part
     }
     pub fn months(&self) -> f64 { if self.claims > 0.0 { self.balance / self.claims * 12.0 } else { 0.0 } }
