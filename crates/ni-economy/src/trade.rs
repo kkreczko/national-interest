@@ -338,6 +338,10 @@ fn outbid(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, f64)]) {
 
 pub fn evasion(w: &World, e: CountryId) -> f64 { 0.02 + 0.08 * w.country(e).econ.x.shadow.transit }
 
+#[derive(serde::Deserialize)]
+struct Habit { pace: f64, pace_raw: f64, leave: f64, leave_below: f64, doubt: f64 }
+fn habit(d: &GameData) -> &'static Habit { d.table(|d| crate::tables::read(d, "suppliers")) }
+
 #[allow(clippy::too_many_arguments)]
 pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: usize, e: usize, g: usize, pref: f64) -> f64 {
     let (me, them) = (&w.countries[c], &w.countries[e]);
@@ -346,7 +350,7 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     let (a, b, f) = landed(st, w, bans, tariff, c, e, g, way.cost, evade);
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
-    let mut s = pref * ((a * (1.0 + way.toll + way.risk) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.02 + 0.98 * way.open) * (0.1 + 0.9 * x.ex_fill[g]);
+    let mut s = pref * ((a * (1.0 + way.toll + way.risk) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.02 + 0.98 * way.open) * (1.0 - habit(d).doubt * (1.0 - x.ex_fill[g]));
     if let Some(k) = &bans.gates { s *= k.factor(st, c, e, g); }
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
@@ -363,7 +367,7 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
         v.iter_mut().for_each(|x| x.1 /= s.max(1e-12));
         v
     }).collect();
-    let tariff = d.policy("tariff_general");
+    let (tariff, habit) = (d.policy("tariff_general"), habit(d));
     let wr = &*w;
     type Out = (Vec<Vec<(CountryId, f32)>>, Vec<Vec<(CountryId, f32)>>, bool);
     let new: Vec<Out> = (0..n).into_par_iter().map(|c| {
@@ -392,8 +396,8 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
                 }
             }
             if sum <= 0.0 { continue; }
-            let speed = if st.sigma[g] >= 3.5 { 0.3 } else { 0.12 };
-            for (s, t) in shares[g].iter_mut().zip(&tgt) { let to = t / sum; let k = if to < 0.3 * s.1 as f64 { 0.6 } else { speed }; s.1 += ((to - s.1 as f64) * k) as f32; }
+            let speed = if st.sigma[g] >= 3.5 { habit.pace_raw } else { habit.pace };
+            for (s, t) in shares[g].iter_mut().zip(&tgt) { let to = t / sum; let k = if to < habit.leave_below * s.1 as f64 { habit.leave } else { speed }; s.1 += ((to - s.1 as f64) * k) as f32; }
             let z: f32 = shares[g].iter().map(|s| s.1).sum();
             if z > 0.0 { shares[g].iter_mut().for_each(|s| s.1 /= z); }
             for (p, s) in prefs[g].iter_mut().zip(&shares[g]) { p.1 += ((s.1 as f64 * base * 0.5 + p.1 as f64 * 0.5 - p.1 as f64) * 0.01) as f32; }
