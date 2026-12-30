@@ -15,6 +15,7 @@ pub mod god;
 mod government;
 pub mod laws;
 mod lexicon;
+pub mod manifesto;
 mod moves;
 mod parliament;
 mod parties;

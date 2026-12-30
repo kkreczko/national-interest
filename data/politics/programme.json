@@ -1,0 +1,10 @@
+{
+  "voters": 0.5,
+  "voters_bound": [0.5, 2.0],
+  "pull": 0.37,
+  "sources": {"estimate": {
+    "voters": "share of the groups that vote for a party in the level of immigration its programme asks for; the rest is the party's own views. Half and half, because no source with a weight was found",
+    "voters_bound": "bounds for how far the voters of a party want the door more closed than the whole state does, the same as for owners of firms (hands_owners in data/society/people_rules.json)",
+    "pull": "how far the level moves, as a share of its range, for a worry or a shortage that outweighs everything else. It is the exchange the agenda already makes between a matter and a conviction: 1.6 x 0.6 for the matter against (1.4 - 0.6 x 0.6) x 2.468 for the conviction, at a competence of 0.6"
+  }}
+}
