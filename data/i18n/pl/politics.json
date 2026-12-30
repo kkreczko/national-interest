@@ -434,6 +434,8 @@
  "law.op.privatize": "Sprzedaż {x} udziałów państwa w firmie {firm}.",
  "law.op.program": "Program „{name}” dla grupy: {target}. Budżet {budget} PKB rocznie przez {months} mies.",
  "law.op.program_all": "Program „{name}”. Budżet {budget} PKB rocznie przez {months} mies.",
+ "law.op.raise_policy": "{policy}: wzrost z {old} do {new}.",
+ "law.op.lower_policy": "{policy}: spadek z {old} do {new}.",
  "law.op.set_policy": "{policy}: zmiana z {old} na {new}.",
  "law.op.set_policy_plain": "{policy}: {new}.",
  "law.op.set_policy_slow": "{policy}: stopniowa zmiana z {old} na {new} przez {months} mies.",

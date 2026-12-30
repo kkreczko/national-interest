@@ -434,6 +434,8 @@
  "law.op.privatize": "The state sells {x} of its stake in {firm}.",
  "law.op.program": "The “{name}” programme for {target}: {budget} of GDP a year for {months} months.",
  "law.op.program_all": "The “{name}” programme: {budget} of GDP a year for {months} months.",
+ "law.op.raise_policy": "{policy}: raised from {old} to {new}.",
+ "law.op.lower_policy": "{policy}: lowered from {old} to {new}.",
  "law.op.set_policy": "{policy}: changed from {old} to {new}.",
  "law.op.set_policy_plain": "{policy}: {new}.",
  "law.op.set_policy_slow": "{policy}: a gradual change from {old} to {new} over {months} months.",
