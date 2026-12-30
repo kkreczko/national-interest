@@ -127,7 +127,7 @@ pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
         if p.cost.money.abs() > 0.0 { v["money"] = json!(format!("{}% of GDP", round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e3))); }
         let ops = ni_cabinet::fields::ops_in(&o.params);
         if !ops.is_empty() { v["changes"] = json!(ni_politics::laws::describe_ops_for(w, &e.data, Some(me), lang, &ops)); }
-        let serves: BTreeMap<String, f64> = o.value.iter().filter(|x| x.1.abs() >= 0.005 && x.0 != "whim").map(|(k, x)| (e.data.text(lang, &format!("goalname.{k}")).to_string(), round(*x, 100.0))).collect();
+        let serves: BTreeMap<String, f64> = o.value.iter().filter(|x| x.1.abs() >= 0.005).map(|(k, x)| (e.data.text(lang, &format!("goalname.{k}")).to_string(), round(*x, 100.0))).collect();
         if !serves.is_empty() { v["serves"] = json!(serves); }
         let expected: Vec<Value> = ni_cabinet::effects(w, &e.ctx(), me, &o.params, &p);
         if !expected.is_empty() { v["expected"] = json!(expected); }

@@ -1,5 +1,6 @@
 use ni_core::prelude::*;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,7 +101,7 @@ pub struct SteerRules {
     pub most_open: usize,
     pub most_moves: usize,
     pub rank: [f64; 3],
-    pub whim: f64,
+    pub own: BTreeMap<String, Vec<String>>,
     pub no_office: f64,
     pub scale: f64,
     pub growth: [f64; 3],

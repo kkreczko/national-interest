@@ -7,9 +7,9 @@ pub mod minds;
 pub mod orders;
 pub mod overrides;
 mod purse;
-mod rules;
+pub mod rules;
 pub mod stakes;
-mod steer;
+pub mod steer;
 mod view;
 
 use ni_core::prelude::*;
@@ -48,7 +48,7 @@ impl System for CabinetSystem {
         if !c.played() || !purse::needs_pact(rule, c, w.date) { return vec![]; }
         vec![Candidate { action: "cabinet.pact".into(), params: json!({}), value: [("growth".to_string(), rule.desk.pact_growth), ("stability".to_string(), rule.desk.pact_stability)].into(), key: "cabinet.deed.pact".into(), args: args! {"rate" => (c.econ.m.inflation * 100.0).round()} }]
     }
-    fn calls(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> { let mut v = inbox::referrals(w, me); v.extend(overrides::calls(w, ctx, me)); v }
+    fn calls(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> { let mut v = inbox::referrals(w, ctx.data, me); v.extend(overrides::calls(w, ctx, me)); v }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { view::card(w, ctx, ask) }
 }

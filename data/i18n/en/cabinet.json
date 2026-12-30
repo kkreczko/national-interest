@@ -211,6 +211,7 @@
  "cabinet.state.lapsed": "dropped without an answer",
  "cabinet.state.open": "waiting",
  "cabinet.state.void": "no longer current",
+ "cabinet.missed": "the minister underrated an effect outside his field: {what}",
  "cabinet.why.budget": "changes the budget noticeably",
  "cabinet.why.capital": "costs a lot of political capital",
  "cabinet.why.grave": "hard to undo later",
