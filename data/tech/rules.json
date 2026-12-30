@@ -605,7 +605,7 @@
    "ai.license_arms": "weight of a military field without fear",
    "ai.license_gap": "years behind from which a licence is worth buying",
    "ai.deal_months": "months of a licence or of sharing",
-   "ai.license_worth": "worth of a licence: base, by the gap, most",
+   "ai.license_worth": "worth of a licence: base, by the gap, most; a theft is worth the second and third by the years it brings, without the base of a deal",
    "ai.rank_friend": "rank from which a state does not share with allies",
    "ai.friend_score": "relations from which an ally is helped",
    "ai.friend_gap": "years of lead worth sharing",

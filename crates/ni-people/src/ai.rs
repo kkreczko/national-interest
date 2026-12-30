@@ -139,7 +139,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         }
         if co.services.cyber > rule.steal_from[0] && co.econ.m.debt > co.econ.m.gdp && (!co.politics.regime.democratic() || t.integrity < rule.steal_from[1]) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", rule.steal[0]), ("power", rule.steal[1])], args); }
     }
-    if co.services.foreign > rule.abroad_from && let Some(x) = ni_tech::theft_wish(w, d, a) { put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &[(x.goal, x.worth)], args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)}); }
+    if let Some(x) = ni_tech::theft_wish(w, d, a) { put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &[(x.goal, x.worth)], args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)}); }
     out.extend(sacked);
     out.extend(crate::info::minds::candidates(w, ctx, a, scruple));
     out
