@@ -106,12 +106,15 @@ func _draw() -> void:
 				draw_rect(Rect2(_left, y, size.x - _right - _left, 1), Look.NIGHT_RULE)
 			Drawn.put(self, Look.ui, Vector2(0, y + 4.5), say.call(v), HORIZONTAL_ALIGNMENT_RIGHT, _left - 8.0, 12, Look.TEXT_DIM)
 			v += step
+		var apart := 12 if long <= 120 else 60
+		if not range(start, start + long).any(func(m: int) -> bool: return m % apart == 0):
+			draw_string(Look.ui, Vector2(_left, size.y - 3.0), I18n.date(start), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)
 		for i in long:
 			var date := start + i
 			var year := date % 12 == 0
 			if year or long <= 36:
 				draw_rect(Rect2(roundf(_x(i)), floor_y + 1.0, 1, 6 if year else 3), Look.TEXT_DIM)
-			if year and (long <= 120 or (date / 12) % 5 == 0):
+			if date % apart == 0:
 				var words := str(date / 12)
 				var most := size.x - Look.ui.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 				draw_string(Look.ui, Vector2(minf(_x(i) + 3.0, most), size.y - 3.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)

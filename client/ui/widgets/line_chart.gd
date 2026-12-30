@@ -122,6 +122,9 @@ func _draw() -> void:
 		draw_line(Vector2(area.position.x, y0), Vector2(area.end.x, y0), Look.TEXT_DIM, 1)
 	var step := area.size.x / maxf(n - 1, 1)
 	var every := maxi(1, int(ceil(n / 12.0 / maxf(area.size.x / 60.0, 1.0)))) * 12
+	var dated := range(start, start + n).any(func(m: int) -> bool: return m % every == 0)
+	if not dated:
+		draw_string(f, Vector2(area.position.x, size.y - 4), I18n.date(start), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.TEXT_DIM)
 	for i in n:
 		if (start + i) % every == 0:
 			draw_string(f, Vector2(area.position.x + i * step, size.y - 4), str((start + i) / 12), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.TEXT_DIM)
