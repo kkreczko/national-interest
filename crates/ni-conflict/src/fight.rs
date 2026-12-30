@@ -333,7 +333,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         kill(rule, w.country_mut(m.home), place, n[0] + n[2]);
         for b in m.backing.iter().filter(|b| b.state && b.troops > 0.0) { let k = n[1] * rule.fight.guest_toll * (b.troops / (b.troops + a.men).max(1.0)); fallen(rule, w.country_mut(b.country), home_rules(ctx.data), k); if let Some(x) = w.conflict.movements[i].backing.iter_mut().find(|x| x.country == b.country) { x.dead += k; } }
         strike(rule, w, i, &n, place, f, &s, &mut rng);
-        if men > 0.0 { spreading(w, ctx, i); }
+        if men > 0.0 { spreading(rule, w, ctx, i, facts); }
         course(rule, w, i, today);
     }
     bills(rule, w, facts, &spent);
@@ -390,18 +390,39 @@ pub fn heirs(w: &mut World, ctx: &Ctx) {
     }
 }
 
-fn spreading(w: &mut World, ctx: &Ctx, i: usize) {
-    let rule = rules(ctx.data);
-    let m = &w.conflict.movements[i];
+pub fn roads(w: &World, d: &GameData, m: &Movement) -> Vec<(RegionId, RegionId, f64)> {
     let co = w.country(m.home);
-    if co.regions.len() == m.bases.len() || co.regions.len() < 2 || m.bases.len() > rule.fight.bases_most { return; }
-    let strong = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
-    if strong < rule.fight.spread_from { return; }
-    let whole = if m.band == Band::Separatist { ni_nations::territory::poll::whole(w, ctx.data, m.bases[0].region) } else { vec![] };
     let n = w.network.regions;
-    let near = w.network.edges.iter().filter(|e| e.a < n && e.b < n).filter_map(|e| { let (a, b) = (RegionId(e.a as u16), RegionId(e.b as u16)); if m.base(a).is_some() && m.base(b).is_none() { Some(b) } else if m.base(b).is_some() && m.base(a).is_none() { Some(a) } else { None } })
-        .filter(|r| w.owner(*r) == m.home && w.region(*r).occupied_by.is_none() && (m.band != Band::Separatist || whole.contains(r) && *r != co.capital)).min();
-    if let Some(r) = near { let support = m.bases[0].support.map(|x| rule.fight.spread_support * x); w.conflict.movements[i].bases.push(Base { region: r, support, hold: 0.0, cap: 0.0 }); }
+    let kin = if m.band == Band::Separatist { ni_nations::territory::poll::whole(w, d, m.bases[0].region) } else { vec![] };
+    let free = |r: RegionId| m.base(r).is_none() && w.owner(r) == m.home && w.region(r).occupied_by.is_none() && (m.band != Band::Separatist || kin.contains(&r) && r != co.capital);
+    w.network.edges.iter().filter(|e| e.mode == Mode::Road && !e.closed && e.a < n && e.b < n).flat_map(|e| { let (a, b) = (RegionId(e.a as u16), RegionId(e.b as u16)); [(a, b, e.km), (b, a, e.km)] }).filter(|(a, b, _)| m.base(*a).is_some() && free(*b)).collect()
+}
+fn spreading(rule: &Rules, w: &mut World, ctx: &Ctx, i: usize, facts: &[Facts]) {
+    let m = w.conflict.movements[i].clone();
+    let co = w.country(m.home);
+    if m.foe.is_some() || co.regions.len() == m.bases.len() || m.bases.len() > rule.fight.bases_most { return; }
+    let f = &facts[m.home.i()];
+    let s = w.conflict.stances.get(&m.home).copied().unwrap_or_default();
+    let (crowd, nation) = (m.bases.iter().map(|b| w.region(b.region).pop.total()).sum::<f64>().max(1e-9), co.population().max(1e-9));
+    let worth = worth(rule, &m);
+    let spare = joiners(rule, w, &m, &m.bases, f) - m.fighters;
+    let open = m.bases.iter().any(|b| b.hold >= rule.fight.spread_from);
+    let (mut best, mut quiet): (Option<(f64, RegionId)>, Option<(f64, RegionId)>) = (None, None);
+    for (from, to, km) in roads(w, ctx.data, &m) {
+        let r = w.region(to);
+        let mut b = Base { region: to, ..Default::default() };
+        b.support = mood(rule, w, &m, &b, &s, f, if m.band == Band::Separatist { onset::drive(w, ctx.data, to) } else { 0.0 });
+        let ready = joiners(rule, w, &m, &[b], f);
+        let near = km.max(1.0);
+        if !open && ready > spare.max(0.0) && quiet.is_none_or(|x| ready / near > x.0) { quiet = Some((ready / near, to)); }
+        if m.base(from).is_none_or(|b| b.hold < rule.fight.spread_from) { continue; }
+        let come = m.fighters * w.region(from).pop.total() / crowd + ready;
+        let troops: f64 = co.forces.units.iter().filter(|u| u.region == to && u.ready()).map(|u| u.men).sum();
+        let stand = (troops * f.quality + rule.fight.police_worth * f.police * r.pop.total() / nation) * f.will * (rule.fight.need[0] + rule.fight.need[1] * book(ctx.data).rough(ctx.data, to));
+        let people = r.pop.total() / near;
+        if come * worth > stand && best.is_none_or(|x| people > x.0) { best = Some((people, to)); }
+    }
+    if let Some((_, region)) = best.or(quiet) { let support = onset::appeal(rule, m.band).map(|x| rule.onset.born_support * x); w.conflict.movements[i].bases.push(Base { region, support, hold: 0.0, cap: 0.0 }); }
 }
 
 fn course(rule: &Rules, w: &mut World, i: usize, today: Date) {

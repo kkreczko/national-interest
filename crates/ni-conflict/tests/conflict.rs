@@ -1,4 +1,4 @@
-use ni_conflict::{ConflictSystem, border, ends, facts, god, onset, rules::rules};
+use ni_conflict::{ConflictSystem, border, ends, facts, fight, god, onset, rules::rules};
 use ni_core::prelude::*;
 use std::sync::{Arc, OnceLock};
 
@@ -277,4 +277,23 @@ fn two_movements_never_hold_the_same_ground() {
     let most = (0..24).map(|_| { e.step_month(&[]); held(&e) }).fold(0.0, f64::max);
     println!("held by all together: {first:.2} at first, at most {most:.2} in two years");
     assert!(most <= first.max(1.0) + 1e-6, "{most}");
+}
+
+#[test]
+fn a_war_spreads_along_roads_to_the_side_of_those_ready_to_join() {
+    let (d, sys) = (data(), systems());
+    let mut e = world(7);
+    let place = d.find_region("IND-CT").unwrap();
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    let x = Ctx { data: &d, seed: 7, tick: e.tick(), systems: &sys };
+    let key = god::raise(&mut e.world, &x, Band::Insurgency, &[place], 30_000.0, None, cause).unwrap();
+    let mut known = vec![place];
+    for _ in 0..36 {
+        let next: Vec<RegionId> = e.world.conflict.get(key).map_or(vec![], |m| fight::roads(&e.world, &d, m).into_iter().map(|r| r.1).collect());
+        e.step_month(&[]);
+        let Some(m) = e.world.conflict.get(key).filter(|m| m.alive()) else { break };
+        for b in &m.bases { if !known.contains(&b.region) { assert!(next.contains(&b.region)); known.push(b.region); } }
+    }
+    println!("stands in {:?}", known.iter().map(|r| &d.regions[r.i()].id).collect::<Vec<_>>());
+    assert!(known.len() > 1);
 }

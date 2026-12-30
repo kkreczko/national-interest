@@ -181,7 +181,6 @@ pub struct FightRules {
     pub loud_hunt: f64,
     pub bases_most: usize,
     pub spread_from: f64,
-    pub spread_support: f64,
     pub pace_age: [i32; 2],
     pub war_in: f64,
     pub war_out: f64,
