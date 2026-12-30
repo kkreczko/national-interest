@@ -127,7 +127,7 @@ Instaluje się do `~/.local/share/national-interest` i dodaje grę do menu aplik
 
 ## Stan projektu
 
-W budowie i grywalny. Obrazki powyżej pokazują nocny wygląd interfejsu, który panel po panelu zastępuje stary; dopóki nie stanie się domyślny, wybierz go w grze w Ustawieniach, na karcie Ekran, w polu Wygląd: „nocny druk”, i uruchom grę ponownie. Na jedno uruchomienie, bez zmiany ustawienia, włącza go zmienna środowiskowa `NI_LOOK=d`. [Podręcznik](docs/MANUAL.md) też pokazuje nocny wygląd. Nowe portrety przyjdą z najbliższymi wersjami. Zapis gry zrobiony w jednej wersji może się nie wczytać w późniejszej.
+W budowie i grywalny. Nowe portrety przyjdą z najbliższymi wersjami. Zapis gry zrobiony w jednej wersji może się nie wczytać w późniejszej.
 
 ## Czytaj dalej
 
