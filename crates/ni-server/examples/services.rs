@@ -32,6 +32,7 @@ fn main() {
             }
         }
     }
+    let mut fear: BTreeMap<(&str, &str), [usize; 2]> = BTreeMap::new();
     let mut weighed: BTreeMap<String, (usize, usize, f64, f64)> = BTreeMap::new();
     for month in 0..years * 12 {
         {
@@ -48,6 +49,25 @@ fn main() {
             }
         }
         e.step_month(&[]);
+        if month % 12 == 11 {
+            let kept = std::mem::take(&mut e.world.diplomacy.dreads);
+            let ids: Vec<CountryId> = e.world.countries.iter().filter(|c| c.full()).map(|c| c.id).collect();
+            let worthy = |e: &ni_core::engine::Engine| -> BTreeSet<(CountryId, String)> { ids.iter().flat_map(|c| e.candidates(*c).into_iter().filter(|o| o.action == "people.cyberattack" && ni_nations::worth(e.world.country(*c), o) > 0.05).map(|o| (*c, o.params.to_string())).collect::<Vec<_>>()).collect() };
+            let without = worthy(&e);
+            e.world.diplomacy.dreads = kept;
+            let with = worthy(&e);
+            for x in &without {
+                let t = serde_json::from_str::<Value>(&x.1).ok().and_then(|v| v["country"].as_str().and_then(|s| s.parse::<EntityRef>().ok()));
+                let Some(EntityRef::Country(t)) = t else { continue };
+                let lose = e.world.diplomacy.design(x.0, t)[1];
+                let (seen, given) = ni_nations::answers::record(&e.world, &data, t);
+                let stakes = if lose < 0.05 { "nothing to lose" } else if lose > 0.2 { "much to lose" } else { "little to lose" };
+                let habit = if seen == 0 { "no record" } else if given.iter().max().is_some_and(|n| n * 2 >= seen) { "answers" } else { "seldom answers" };
+                let slot = fear.entry((stakes, habit)).or_default();
+                slot[0] += 1;
+                slot[1] += usize::from(!with.contains(x));
+            }
+        }
         let w = &e.world;
         while met < w.ops.len() {
             let o = &w.ops[met];
@@ -115,6 +135,7 @@ fn main() {
     for (k, v) in &answers { println!("  {k} ({}): {}", learned[k], v.iter().map(|(a, n)| format!("{a} {}/{}", n[0], n[1])).collect::<Vec<_>>().join(", ")); }
     println!("kind, embargo held when it was printed: published | after/before: any sanction, embargo, person listed, charge, talks, envoy");
     for ((k, held), v) in &open { println!("OPEN {k} {held}: {} | {}", v[0], v[1..].chunks(2).map(|x| format!("{}/{}", x[0], x[1])).collect::<Vec<_>>().join(" ")); }
+    for ((a, b), v) in &fear { println!("FEAR {a}, victim {b}: worth ordering {}, given up for the answers {}", v[0], v[1]); }
     for (k, v) in &weighed { println!("ANSWER {k}: weighed {} times, worth doing on its own {}, mean worth {:.3}, best {:.3}", v.0, v.1, v.2 / v.0 as f64, v.3); }
     let count = |k: &str| w.events.iter().filter(|e| e.key == k).count();
     println!("in the whole world: {}", ["envoy_expelled", "person_listed", "person_charged", "talks_broken", "talks_resumed", "sanctions"].map(|k| format!("{k} {}", count(k))).join(", "));

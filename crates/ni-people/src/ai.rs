@@ -113,7 +113,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let there = json!(E::Country(*r));
         let it = w.country(*r);
         let args = args! {"country" => E::Country(*r)};
-        let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -w.diplomacy.design(a, *r)[1] * k.wrong * traced(w, a, *r, k, true, rs));
+        let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -(w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs));
         if n < rule.rivals && !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
         for (sector, part) in &crew::rules(d).sectors {
             let new = if matches!(sector.as_str(), "government" | "military") { 1.0 - f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0)) } else { 1.0 };
@@ -145,10 +145,10 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target[0] && post(p) && Some(p.id) != Some(it.politics.leader()) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| { let f = |p: &Person| p.influence - rule.target[1] * p.opinion_of(E::Country(*r)); f(x).total_cmp(&f(y)).then(y.id.cmp(&x.id)) }) {
             let budget = it.econ.m.fx.max(1e-6).recip() * co.econ.m.fx.max(1e-6) * income_unit(w, *r) * rule.agent_pay;
             let act = if at_war(w, a, *r) && p.roles.contains(&Role::Officer) { "turn_officer" } else { "recruit" };
-            put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - w.diplomacy.design(a, *r)[1] * kind(act, rs).map_or(0.0, |k| k.wrong * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
+            put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - kind(act, rs).map_or(0.0, |k| (w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
         }
     }
-    let theft = |o: CountryId| { let k = w.diplomacy.design(a, o); (able * (1.0 + k[0]), kind("steal_tech", rs).map_or(0.0, |x| k[1] * x.wrong * traced(w, a, o, x, true, rs))) };
+    let theft = |o: CountryId| { let k = w.diplomacy.design(a, o); (able * (1.0 + k[0]), kind("steal_tech", rs).map_or(0.0, |x| (k[1] * x.wrong + w.diplomacy.dread(a, o)) * traced(w, a, o, x, true, rs))) };
     if let Some(x) = ni_tech::theft_wish(w, d, a, theft) {
         let (own, rival, price) = (x.worth * able, x.worth * able * w.diplomacy.design(a, x.from)[0], theft(x.from).1);
         let goals = if x.goal == "security" { vec![("security", own + rival - price)] } else { vec![(x.goal, own), ("security", rival - price)] };

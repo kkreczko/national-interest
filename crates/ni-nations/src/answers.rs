@@ -6,7 +6,7 @@ pub const IDS: [&str; 3] = ["list_person", "indict", "talks"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("nations.")) }
 
 #[derive(Deserialize)]
-pub struct Rules { pub list: [f64; 2], pub charge: [f64; 2], pub silence: [f64; 2], pub whole: f64, pub fresh: i32, pub pride: f64, pub bite: f64, pub news: [f64; 3] }
+pub struct Rules { pub list: [f64; 2], pub charge: [f64; 2], pub silence: [f64; 2], pub whole: f64, pub fresh: i32, pub pride: f64, pub bite: f64, pub prior: f64, pub news: [f64; 3] }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/answers.json").expect("nations/answers.json")).expect("nations/answers.json")) }
 
 pub fn defs() -> Vec<ActionDef> {
@@ -38,6 +38,65 @@ pub fn bite(w: &World, me: CountryId, p: PersonId) -> f64 {
 }
 pub fn price(w: &World, d: &GameData, me: CountryId, by: CountryId, cost: [f64; 2]) -> f64 { -w.diplomacy.design(me, by)[1] * cost[1] / rules(d).whole }
 pub fn courts(w: &World, d: &GameData, c: CountryId) -> f64 { w.country(c).policy(d.policy("judicial_independence")) }
+
+pub fn values(w: &World, d: &GameData, me: CountryId, by: CountryId, kind: RetortKind, g: f64, taken: f64) -> [(&'static str, f64); 2] {
+    let k = rules(d);
+    match kind {
+        RetortKind::Listed => [("prestige", k.pride * g), ("security", k.bite * g * taken + price(w, d, me, by, k.list))],
+        RetortKind::Charged => [("prestige", k.pride * g * courts(w, d, me)), ("security", price(w, d, me, by, k.charge))],
+        RetortKind::Silent => [("prestige", k.pride * g), ("security", k.bite * g * taken + price(w, d, me, by, k.silence))],
+        RetortKind::Expelled => [("prestige", 0.25 * g), ("security", 0.35 * taken + 0.1)],
+    }
+}
+const RETORTS: [RetortKind; 4] = [RetortKind::Listed, RetortKind::Charged, RetortKind::Silent, RetortKind::Expelled];
+pub fn retort(w: &mut World, d: &GameData, by: CountryId, on: CountryId, kind: RetortKind) {
+    let (date, months) = (w.date, designs::rules(d).months);
+    if w.info.unmasked.iter().any(|u| u.against == by && u.by == on && date.months_since(u.date) < months) { w.diplomacy.retorts.push(Retort { by, on, kind, date }); }
+}
+pub fn record(w: &World, d: &GameData, of: CountryId) -> (usize, [usize; 4]) {
+    let months = designs::rules(d).months;
+    let seen: Vec<&Unmasked> = w.info.unmasked.iter().filter(|u| u.against == of).collect();
+    let given = RETORTS.map(|k| seen.iter().filter(|u| w.diplomacy.retorts.iter().any(|r| r.by == of && r.on == u.by && r.kind == k && r.date >= u.date && r.date.months_since(u.date) < months)).count());
+    (seen.len(), given)
+}
+pub fn foresee(w: &mut World, d: &GameData) {
+    let k = rules(d);
+    let Diplomacy { retorts, .. } = &mut w.diplomacy;
+    retorts.retain(|r| w.info.unmasked.iter().any(|u| u.against == r.by && u.by == r.on));
+    let w0: &World = w;
+    let n = w0.countries.len();
+    let ids: Vec<CountryId> = w0.country_ids().filter(|x| w0.country(*x).full()).collect();
+    let chiefs: Vec<Option<PersonId>> = ids.iter().map(|a| w0.country(*a).politics.holder(Office::IntelligenceChief)).collect();
+    let mean = |l: &[&Unmasked]| { let m = l.len().max(1) as f64; (l.iter().map(|u| u.weight).sum::<f64>() / m, l.iter().map(|u| u.hands).sum::<f64>() / m) };
+    let world = mean(&w0.info.unmasked.iter().collect::<Vec<_>>());
+    let mut out = vec![0.0f32; n * n];
+    for x in &ids {
+        let mine: Vec<&Unmasked> = w0.info.unmasked.iter().filter(|u| u.against == *x).collect();
+        let (g, hands) = if mine.is_empty() { world } else { mean(&mine) };
+        let (seen, given) = record(w0, d, *x);
+        for (a, chief) in ids.iter().zip(&chiefs).filter(|(a, _)| *a != x) {
+            let (cut, silent) = (broken(w0, *x, *a), w0.diplomacy.silent(*x, *a));
+            let held = chief.map_or(0.0, |p| bite(w0, *x, p));
+            let named = |kind: NamedKind| chief.is_none_or(|p| w0.diplomacy.marked(*x, EntityRef::Person(p), kind));
+            let mut sum = 0.0;
+            for (i, kind) in RETORTS.into_iter().enumerate() {
+                let (open, taken, cost) = match kind {
+                    RetortKind::Listed => (!named(NamedKind::Listed), held, k.list),
+                    RetortKind::Charged => (!named(NamedKind::Charged), 0.0, k.charge),
+                    RetortKind::Silent => (!cut && !silent, trade_share(w0, *a, *x), k.silence),
+                    RetortKind::Expelled => (!cut && hands > 0.0, hands, [0.0, crate::pacts::EXPEL]),
+                };
+                if !open { continue; }
+                let goals = &w0.country(*x).ai.goals;
+                let would = g > 0.0 && values(w0, d, *x, *a, kind, g, taken).iter().map(|(q, v)| goals.get(*q).copied().unwrap_or(0.4) * v).sum::<f64>() > 0.0;
+                let likely = (given[i] as f64 + if would { k.prior } else { 0.0 }) / (seen as f64 + k.prior);
+                sum += likely * (if kind == RetortKind::Listed { k.bite * held } else { 0.0 } - price(w0, d, *a, *x, cost));
+            }
+            out[a.i() * n + x.i()] = sum as f32;
+        }
+    }
+    w.diplomacy.dreads = out;
+}
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let (me, k) = (cmd.actor, rules(ctx.data));
@@ -108,6 +167,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         None if key == "talks_broken" => { let ids: Vec<u32> = between(w, me, t).map(|o| o.id).collect(); w.diplomacy.offers.retain(|o| !ids.contains(&o.id)); w.diplomacy.silences.push((me, t, date)); }
         None => w.diplomacy.silences.retain(|x| (x.0, x.1) != (me, t)),
     }
+    match key { "person_listed" => retort(w, ctx.data, me, t, RetortKind::Listed), "person_charged" => retort(w, ctx.data, me, t, RetortKind::Charged), "talks_broken" => retort(w, ctx.data, me, t, RetortKind::Silent), _ => {} }
     if by > 0.0 { shift(w, me, t, -by, 0.5); }
     let mut e = Event::new(key, k.news[loud]).country(me).country(t).cause(cause).args(a.clone());
     if let Some((who, _)) = step { e = e.entity(who); }
@@ -131,11 +191,11 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let team = suspects(w, d, by, |v| if own > 0.0 { v == me } else { allied(w, me, v) });
         let free = |kind: NamedKind| team.iter().copied().find(|p| !w.diplomacy.marked(me, EntityRef::Person(*p), kind));
         let named = free(NamedKind::Listed).map(|p| (EntityRef::Person(p), bite(w, me, p))).or_else(|| Some((EntityRef::Agency(by, 0), 0.0)).filter(|x| !w.diplomacy.marked(me, x.0, NamedKind::Listed)));
-        if let Some((who, bite)) = named { add("list_person", json!({"country": iso(by), "who": who}), "list_person", args! {"who" => who, "country" => cref(by)}, vec![("prestige", k.pride * g), ("security", k.bite * g * bite + price(w, d, me, by, k.list))]); }
-        if let Some(p) = free(NamedKind::Charged).filter(|_| own > 0.0) { let who = EntityRef::Person(p); add("indict", json!({"country": iso(by), "person": who}), "indict", args! {"who" => who, "country" => cref(by)}, vec![("prestige", k.pride * g * courts(w, d, me)), ("security", price(w, d, me, by, k.charge))]); }
+        if let Some((who, bite)) = named { add("list_person", json!({"country": iso(by), "who": who}), "list_person", args! {"who" => who, "country" => cref(by)}, values(w, d, me, by, RetortKind::Listed, g, bite).to_vec()); }
+        if let Some(p) = free(NamedKind::Charged).filter(|_| own > 0.0) { let who = EntityRef::Person(p); add("indict", json!({"country": iso(by), "person": who}), "indict", args! {"who" => who, "country" => cref(by)}, values(w, d, me, by, RetortKind::Charged, g, 0.0).to_vec()); }
         if own > 0.0 && !w.diplomacy.silent(me, by) && !broken(w, me, by) {
             let lost = between(w, me, by).map(|o| crate::brain::appeal(w, ctx, me, o)).fold(0.0, f64::max);
-            add("talks", json!({"country": iso(by), "step": "halt"}), "halt_talks", args! {"country" => cref(by)}, vec![("prestige", k.pride * g), ("security", k.bite * g * trade_share(w, by, me) - lost + price(w, d, me, by, k.silence))]);
+            add("talks", json!({"country": iso(by), "step": "halt"}), "halt_talks", args! {"country" => cref(by)}, { let mut v = values(w, d, me, by, RetortKind::Silent, g, trade_share(w, by, me)).to_vec(); v[1].1 -= lost; v });
         }
     }
     for b in w.diplomacy.blows.iter().filter(|b| b.on == me && !b.settled && w.date.months_since(b.date) < k.fresh && !broken(w, me, b.by) && !at_war(w, me, b.by)) {
