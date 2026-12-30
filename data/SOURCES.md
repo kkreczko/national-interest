@@ -246,6 +246,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/politics/names.json` | writing | parts from which names of new parties are put together, and names that are refused | made for the game |
 | `data/state/desks.json` | data | `tools/build_state.py` (reproduces): how the bodies of a state differ in corruption, from the Enterprise Surveys, and people in public administration, from the Worldwide Bureaucracy Indicators; `filled` lists the gaps. See "Corruption and the civil service" below | World Bank, CC BY 4.0 |
 | `data/economy/upkeep_start.json` | data | `tools/build_upkeep.py` (reproduces): condition of roads, losses of the grid, safe water and hours without power at the five starts; `filled` lists the gaps. See "Upkeep of public works" below | World Bank, CC BY 4.0 |
+| `data/economy/suppliers.json` | estimate | how fast buyers move their orders between sellers and how far a seller who did not deliver falls in their eyes | made for the game |
 | `data/economy/upkeep_rules.json` | mixed | the numbers of wear, repair and breakdowns, each marked under `sources` | made for the game; facts from the sources below |
 | `data/state/rules.json` | estimate | the numbers of the mechanism of corruption and the civil service, each marked under `sources` | made for the game |
 | `data/god/rules.json` | mixed | the numbers by which a power of an observer reaches prices, feelings, the weather and rulers, each marked under `sources`; the end of the scale of eruptions is physical | made for the game |
