@@ -26,12 +26,13 @@ fn play(d: &Arc<GameData>, seed: u64, spec: &str, states: &[String], months: i32
         for k in states {
             let id = d.find_country(k).unwrap();
             let c = e.world.country(id);
+            let rule = ni_market::rules::rules(&e.data);
             let (f, i) = (&c.market, &c.market.mind);
             let s = sums.entry(k.clone()).or_default();
             for (a, b) in s.iter_mut().zip(f.parts) { *a += b; }
             let ln = |x: f64| x.max(1e-9).ln();
-            let (earned, paid) = f.list.iter().fold((0.0, 0.0), |a, l| (a.0 + l.earn, a.1 + belief::payout(l)));
-            let row = [ln(f.index), s[0], s[1], s[2], s[3], s[4], s[5], ln(earned), ln(paid), ln(c.econ.m.gdp_real), belief::normal_yield(c), i.real, i.usual, i.growth, i.news, ln(ni_market::exchange::attention(i.quick, belief::usual_var(i))), ln(e.world.market.fear / e.world.market.usual), ln(e.world.market.index), f.list.iter().map(|l| l.foreign() * l.last).sum::<f64>() / f.cap.max(1e-9), i.stake / c.econ.m.gdp, i.cheap, f.list.len() as f64, ln(f.cap)];
+            let (earned, paid) = f.list.iter().fold((0.0, 0.0), |a, l| (a.0 + l.earn, a.1 + belief::payout(rule, l)));
+            let row = [ln(f.index), s[0], s[1], s[2], s[3], s[4], s[5], ln(earned), ln(paid), ln(c.econ.m.gdp_real), belief::normal_yield(rule, c), i.real, i.usual, i.growth, i.news, ln(ni_market::exchange::attention(rule, i.quick, belief::usual_var(rule, i))), ln(e.world.market.fear / e.world.market.usual), ln(e.world.market.index), f.list.iter().map(|l| l.foreign() * l.last).sum::<f64>() / f.cap.max(1e-9), i.stake / c.econ.m.gdp, i.cheap, f.list.len() as f64, ln(f.cap)];
             t.rows.entry(k.clone()).or_default().push(row);
             if m % 6 == 0 || m + 3 > months { t.firms.insert((k.clone(), m), f.list.iter().map(|l| { let x = &c.firms[l.firm as usize]; (l.firm, Share { name: x.name.clone(), made: e.data.industries[x.industry.i()].id.clone(), last: l.last, fair: l.fair, flow: l.flow, earn: l.earn, capital: l.capital, held: x.owners.iter().map(|o| o.1).sum() }) }).collect()); }
             for x in &f.tidings { t.talk.push((m, format!("{k} tiding {:+.3} {:?}", x.0, e.world.causes.get(x.1.0 as usize).map(|c| (&c.key, &c.args))))); }

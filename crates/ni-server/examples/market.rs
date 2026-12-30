@@ -46,7 +46,7 @@ fn first(e: &Engine, data: &GameData) {
         let m = &c.market;
         let sum = |f: &dyn Fn(&ni_core::model::market::Listing) -> f64| m.list.iter().map(f).sum::<f64>() / y;
         println!("{} {:5.0} | {:3} {:5.1} | {:3} {:5.0} {:5.0} {:5.1} {:5.1} {:5.1} | {:4.2} {:4.3} {:6.3} {:5.3} {:5.3}", c.iso3, data.countries[c.id.i()].ind("mktcap_gdp") * 100.0, c.firms.iter().filter(|f| !f.bankrupt).count(), c.firms.iter().map(|f| f.profit_y).sum::<f64>() / y, m.list.len(), sum(&|l| l.capital), sum(&|l| l.last), sum(&|l| l.flow), sum(&|l| l.earn), m.list.iter().map(|l| c.firms[l.firm as usize].debt).sum::<f64>() / y,
-            m.cap / m.list.iter().map(|l| l.capital).sum::<f64>().max(1e-9), ni_market::belief::normal_yield(c), m.mind.usual, m.mind.normal, ni_market::belief::growth(c));
+            m.cap / m.list.iter().map(|l| l.capital).sum::<f64>().max(1e-9), ni_market::belief::normal_yield(ni_market::rules::rules(data), c), m.mind.usual, m.mind.normal, ni_market::belief::growth(ni_market::rules::rules(data), c));
     }
 }
 
@@ -210,7 +210,7 @@ fn main() {
     marks.sort_by(f64::total_cmp);
     if !marks.is_empty() { println!("rating scores, every tenth: {}", (0..=10).map(|k| format!("{:.2}", marks[(marks.len() - 1) * k / 10])).collect::<Vec<_>>().join(" ")); }
     let mut grades: BTreeMap<&str, usize> = BTreeMap::new();
-    for v in &marks { *grades.entry(ni_market::view::grade(*v)).or_default() += 1; }
+    for v in &marks { *grades.entry(ni_market::view::grade(ni_market::rules::rules(&e.data), *v)).or_default() += 1; }
     println!("ratings: {}", ["AAA", "AA", "A", "BBB", "BB", "B", "CCC", "D"].iter().map(|g| format!("{g} {:.0}%", grades.get(g).copied().unwrap_or(0) as f64 * 100.0 / marks.len().max(1) as f64)).collect::<Vec<_>>().join(", "));
     let mut broke: BTreeMap<CountryId, Vec<i32>> = BTreeMap::new();
     for x in w.events.iter().filter(|x| x.key == "default") { for c in x.countries.first() { broke.entry(*c).or_default().push(x.date.year()); } }

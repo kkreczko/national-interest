@@ -1,4 +1,4 @@
-use crate::{act, belief, exchange};
+use crate::{rules::{Rules, rules}, act, belief, exchange};
 use ni_core::{model::market::*, prelude::*};
 use ni_economy::{shares, stat::Stat};
 
@@ -28,8 +28,8 @@ pub fn swing(v: &[[f32; TRACE]]) -> Option<f64> {
     let m = r.iter().sum::<f64>() / r.len() as f64;
     Some((r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64 * 12.0).sqrt())
 }
-const GRADES: [(f64, &str); 7] = [(0.995, "AAA"), (0.965, "AA"), (0.915, "A"), (0.86, "BBB"), (0.78, "BB"), (0.4, "B"), (0.1, "CCC")];
-pub fn grade(v: f64) -> &'static str { GRADES.iter().find(|g| v >= g.0).map_or("D", |g| g.1) }
+const GRADES: [&str; 7] = ["AAA", "AA", "A", "BBB", "BB", "B", "CCC"];
+pub fn grade(rule: &Rules, v: f64) -> &'static str { GRADES.iter().zip(rule.view.grades).find(|g| v >= g.1).map_or("D", |g| *g.0) }
 
 impl Q<'_> {
     fn c(&self) -> &Country { self.w.country(self.id) }
@@ -48,12 +48,13 @@ impl Q<'_> {
         json!({"date": m.date, "change": m.change, "why": list})
     }
     fn row(&self, c: &Country, l: &Listing) -> Value {
+        let rule = rules(self.d);
         let f = &c.firms[l.firm as usize];
         let e = EntityRef::Firm(f.id);
         json!({
             "id": e, "name": f.name, "country": EntityRef::Country(c.id), "country_name": self.name(EntityRef::Country(c.id)), "industry": self.d.industries[f.industry.i()].id,
             "industry_name": if self.lang == "pl" { &self.d.industries[f.industry.i()].name_pl } else { &self.d.industries[f.industry.i()].name_en }, "sector": self.sector(f), "sector_name": self.t(&format!("market.sector.{}", self.sector(f))),
-            "price": f.share_price, "value": l.last, "value_usd": l.last / c.econ.m.fx.max(1e-12), "month": self.flow(step(&l.hist, 1)), "year": self.flow(step(&l.hist, 12)), "pe": if l.earn > 0.0 { json!(l.last / l.earn) } else { Value::Null }, "yield": ratio(payout(l), l.last), "profit": f.profit_y, "revenue": f.revenue_y, "debt": f.debt, "volume": self.flow(l.volume * l.last), "rating": grade(rating(self.w, c, l)), "foreign": l.foreign(), "halted": l.halted > 0,
+            "price": f.share_price, "value": l.last, "value_usd": l.last / c.econ.m.fx.max(1e-12), "month": self.flow(step(&l.hist, 1)), "year": self.flow(step(&l.hist, 12)), "pe": if l.earn > 0.0 { json!(l.last / l.earn) } else { Value::Null }, "yield": ratio(payout(l), l.last), "profit": f.profit_y, "revenue": f.revenue_y, "debt": f.debt, "volume": self.flow(l.volume * l.last), "rating": grade(rule, rating(self.w, c, l)), "foreign": l.foreign(), "halted": l.halted > 0,
         })
     }
     fn exchange(&self) -> Value {
@@ -89,6 +90,7 @@ impl Q<'_> {
         })
     }
     fn company(&self) -> Result<Value, String> {
+        let rule = rules(self.d);
         let id = match self.p["firm"].as_str().map(str::parse) { Some(Ok(EntityRef::Firm(f))) => f, _ => return Err("choose a company".into()) };
         let c = self.w.countries.get(id.country().i()).ok_or("unknown company")?;
         let f = c.firms.get(id.idx()).ok_or("unknown company")?;
@@ -103,7 +105,7 @@ impl Q<'_> {
         v["dividends"] = json!(l.paid);
         v["dividend_year"] = json!(l.dividend);
         v["golden"] = json!(l.golden);
-        v["fair"] = json!(l.fair * belief::shift(c).exp() / f.shares.max(1e-12));
+        v["fair"] = json!(l.fair * belief::shift(rule, c).exp() / f.shares.max(1e-12));
         v["marks"] = json!(l.marks.iter().rev().map(|m| self.why(m)).collect::<Vec<_>>());
         let mut register: Vec<Value> = f.owners.iter().filter(|o| self.all || !matches!(o.0, EntityRef::Gang(_))).map(|(e, s)| json!({"id": e, "name": self.name(*e), "share": s, "kind": "block"})).collect();
         for h in Holder::ALL { let s = l.own[h.i()]; if s.abs() > 0.0005 { register.push(json!({"id": null, "name": self.t(&format!("market.holder.{}", h.id())), "share": s, "kind": h.id()})); } }

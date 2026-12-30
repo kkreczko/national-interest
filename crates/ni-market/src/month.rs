@@ -1,16 +1,13 @@
-use crate::{belief, corporate, funds};
+use crate::{rules::{Rules, rules}, belief, corporate, funds};
 use ni_core::{model::market::*, prelude::*};
 use ni_economy::{firms::{Note, Out, Remit}, shares, stat::Stat};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 
-const SMOOTH: f64 = 0.03;
-pub const WEAR: f64 = 0.055;
-const PAYOUT: f64 = 0.5;
-const REACT: f64 = 0.12;
 const KEPT: usize = 60;
 
 pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
+    let rule = rules(ctx.data);
     let d = ctx.data;
     let origins = w.market.origins.clone();
     let date = w.date;
@@ -18,12 +15,12 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         let market = &mut w.country_mut(f.country()).market;
         let Some(n) = market.at(f.idx()) else { continue };
         let l = &mut market.list[n];
-        let k = REACT * v.clamp(-1.0, 1.0);
+        let k = rule.month.react * v.clamp(-1.0, 1.0);
         l.shock += k;
         l.news.push((String::new(), k, Some(cause)));
     }
-    kin(w);
-    tidings(w);
+    kin(rule, w);
+    tidings(rule, w);
     w.market.fills.retain(|x| matches!(x.who, EntityRef::Person(_)));
     if w.market.fills.len() > 5000 { let n = w.market.fills.len() - 5000; w.market.fills.drain(..n); }
     let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
@@ -31,21 +28,21 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         c.market.beat = date.0;
         if !c.alive() { return out; }
         c.market.roots = shares::holders(c, date.year());
-        crate::act::law(st, c);
+        crate::act::law(rule, st, c);
         let before = c.econ.ledger.balance(c.econ.fx_dealer);
-        gather(st, d, c, &mut out);
+        gather(rule, st, d, c, &mut out);
         c.market.abroad[1] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
         crate::act::aid(c);
-        funds::gains(st, c);
-        funds::minds(c);
-        value(c);
-        funds::month(st, c);
+        funds::gains(rule, st, c);
+        funds::minds(rule, c);
+        value(rule, c);
+        funds::month(rule, st, c);
         out
     }).collect();
     corporate::month(st, w, ctx, &mut outs);
     settle(w, &mut outs);
-    for c in &mut w.countries { explain(c, date); }
-    for (c, o) in w.countries.iter_mut().zip(&mut outs) { alarm(c, o, date); close(c, date); }
+    for c in &mut w.countries { explain(rule, c, date); }
+    for (c, o) in w.countries.iter_mut().zip(&mut outs) { alarm(rule, c, o, date); close(rule, c, date); }
     let m = &mut w.market;
     m.trace.push([m.index as f32, m.fear as f32, m.month as f32]);
     m.month = 0.0;
@@ -53,22 +50,22 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     ni_economy::effects::publish(w, outs);
 }
 
-pub fn opening(st: &Stat, w: &mut World) {
-    crate::exchange::gauge(w);
+pub fn opening(rule: &Rules, st: &Stat, w: &mut World) {
+    crate::exchange::gauge(rule, w);
     w.countries.par_iter_mut().filter(|c| c.alive()).for_each(|c| {
-        crate::act::law(st, c);
-        corporate::rate(c);
+        crate::act::law(rule, st, c);
+        corporate::rate(rule, c);
         let row = figures(c);
         c.market.trace.push(row);
     });
 }
 
-pub fn kin(w: &mut World) {
+pub fn kin(rule: &Rules, w: &mut World) {
     let mut earned: BTreeMap<FirmId, f64> = BTreeMap::new();
     for c in w.countries.iter().filter(|c| c.alive()) {
         let fx = c.econ.m.fx.max(1e-12);
         for f in c.firms.iter().filter(|f| !f.bankrupt) {
-            for (o, s) in &f.owners { if let EntityRef::Firm(p) = o && *s > 0.2 && *p != f.id { *earned.entry(*p).or_default() += s * (f.profit_y - WEAR * 0.8 * f.revenue_y) / fx; } }
+            for (o, s) in &f.owners { if let EntityRef::Firm(p) = o && *s > rule.month.kin_least && *p != f.id { *earned.entry(*p).or_default() += s * (f.profit_y - rule.month.wear * rule.setup.heavy * f.revenue_y) / fx; } }
         }
     }
     for (p, v) in &mut earned { *v *= w.country(p.country()).econ.m.fx; }
@@ -76,10 +73,8 @@ pub fn kin(w: &mut World) {
     w.market.kin = earned;
 }
 
-const INVADED: f64 = 0.3;
-const WALKOUT: f64 = 0.1;
 
-fn tidings(w: &mut World) {
+fn tidings(rule: &Rules, w: &mut World) {
     let date = w.date;
     let size: Vec<f64> = w.countries.iter().map(|c| if c.alive() { c.econ.m.gdp / c.econ.m.fx.max(1e-12) } else { 0.0 }).collect();
     let all: f64 = size.iter().sum::<f64>().max(1e-9);
@@ -87,27 +82,27 @@ fn tidings(w: &mut World) {
     for war in w.wars.iter().filter(|x| date.months_since(x.since) == 1) {
         let sum = |v: &[CountryId]| v.iter().map(|c| size[c.i()]).sum::<f64>().max(1e-9);
         let (a, b) = (sum(&war.attackers), sum(&war.defenders));
-        let far = 0.6 * ((a + b) / all).min(0.2);
+        let far = rule.month.war_far[0] * ((a + b) / all).min(rule.month.war_far[1]);
         for n in 0..w.countries.len() {
             let id = w.countries[n].id;
-            let k = if war.attackers.contains(&id) { INVADED * (b / a).powf(0.4).min(1.0) } else if war.defenders.contains(&id) { INVADED * (a / b).powf(0.4).min(1.0) } else { far };
-            if k > 0.002 { news.push((n, -k, war.cause)); }
+            let k = if war.attackers.contains(&id) { rule.month.invaded * (b / a).powf(rule.month.war_power).min(1.0) } else if war.defenders.contains(&id) { rule.month.invaded * (a / b).powf(rule.month.war_power).min(1.0) } else { far };
+            if k > rule.month.war_least { news.push((n, -k, war.cause)); }
         }
     }
     for n in 0..w.countries.len() {
         let c = &w.countries[n];
         let (now, old) = (c.society.strikes, c.market.strikes);
-        if !c.market.list.is_empty() && now > 0.12 && now - old > 0.05 {
+        if !c.market.list.is_empty() && now > rule.month.strike[0] && now - old > rule.month.strike[1] {
             let id = c.id;
-            let cause = w.events.iter().rev().take(4000).find(|e| e.key == "strike_wave" && e.countries.contains(&id) && date.months_since(e.date) <= 6).and_then(|e| e.cause);
-            if let Some(cause) = cause { news.push((n, -WALKOUT * (now - old), cause)); }
+            let cause = w.events.iter().rev().take(4000).find(|e| e.key == "strike_wave" && e.countries.contains(&id) && date.months_since(e.date) <= rule.month.strike_months).and_then(|e| e.cause);
+            if let Some(cause) = cause { news.push((n, -rule.month.walkout * (now - old), cause)); }
         }
         w.countries[n].market.strikes = now;
     }
     for c in &mut w.countries { c.market.tidings.clear(); }
     for (n, v, cause) in news {
         let m = &mut w.countries[n].market;
-        m.mind.news = (m.mind.news + v).max(-1.2);
+        m.mind.news = (m.mind.news + v).max(rule.exchange.news[0]);
         m.tidings.push((v, cause));
     }
 }
@@ -131,10 +126,10 @@ fn arrive(c: &mut Country, f: FirmId, usd: f64, flow: Flow) -> f64 {
     e.ledger.pay(e.fx_dealer, to, usd * e.m.fx, flow)
 }
 
-pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
+pub fn gather(rule: &Rules, st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     let (h, all) = funds::heads(c);
     let law = ni_economy::laws::read(st, d, c, out.date);
-    let tax = c.policies[st.p.capital_gains_tax] * c.econ.x.tax_effort * 0.8;
+    let tax = c.policies[st.p.capital_gains_tax] * c.econ.x.tax_effort * rule.funds.gains_part;
     let id = c.id;
     let Country { regions, firms, econ, market, .. } = c;
     let pace = ni_economy::state::pace(&econ.x);
@@ -150,21 +145,21 @@ pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
         let f = &firms[l.firm as usize];
         let hand = |v: f64, l: &Listing, ledger: &mut ni_core::ledger::Ledger, regions: &mut [Region], out: &mut Out| shares::hand_out(ledger, regions, &h, all, f, pot, (id, *gov, *fx_dealer, m.fx), &accs, Some(l), &origins, v, tax, law.staff, out);
         if f.bankrupt { let v = l.pot; state += hand(v, l, ledger, regions, out); gone.push(l.firm); failed += 1; continue; }
-        if shares::blocks(f) > 0.97 { ledger.pay(pot, f.acc, l.pot, Flow::Other); gone.push(l.firm); continue; }
-        l.flow = l.flow * (1.0 + pace) + (l.got * 12.0 - l.flow) / 10.0;
+        if shares::blocks(f) > rule.month.owned_most { ledger.pay(pot, f.acc, l.pot, Flow::Other); gone.push(l.firm); continue; }
+        l.flow = l.flow * (1.0 + pace) + (l.got * 12.0 - l.flow) / rule.month.flow_months;
         l.got = 0.0;
-        l.earn = f.profit_y - WEAR * l.capital + l.kin;
-        let goal = PAYOUT * l.flow;
-        l.dividend = l.dividend * (1.0 + pace) + (goal - l.dividend) * SMOOTH;
-        if l.dividend / 12.0 > l.pot { l.dividend *= 0.97; }
-        let extra = (l.pot - 0.9 * l.flow.max(l.dividend)).max(0.0) * 0.25;
+        l.earn = f.profit_y - rule.month.wear * l.capital + l.kin;
+        let goal = rule.month.payout * l.flow;
+        l.dividend = l.dividend * (1.0 + pace) + (goal - l.dividend) * rule.month.smooth;
+        if l.dividend / 12.0 > l.pot { l.dividend *= rule.month.dividend_cut; }
+        let extra = (l.pot - rule.month.extra[0] * l.flow.max(l.dividend)).max(0.0) * rule.month.extra[1];
         let v = (l.dividend / 12.0 + extra).min(l.pot);
         l.due = l.due.min(l.pot);
         if v > 0.0 { state += hand(v, l, ledger, regions, out); l.due *= 1.0 - v / l.pot; l.pot -= v; paid_all += v; }
         l.paid.push(v as f32);
         if l.paid.len() > 60 { l.paid.remove(0); }
-        let spare = l.pot - 0.3 * l.flow;
-        if spare > 0.0 { l.back = l.back.max(0.2 * spare); }
+        let spare = l.pot - rule.month.back[0] * l.flow;
+        if spare > 0.0 { l.back = l.back.max(rule.month.back[1] * spare); }
         l.hist.push((l.last / f.shares.max(1e-12)) as f32);
         if l.hist.len() > 600 { l.hist.remove(0); }
     }
@@ -175,12 +170,12 @@ pub fn gather(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out) {
     if state > 0.0 { x.enter("dividends", state, Flow::Dividend); }
 }
 
-pub fn value(c: &mut Country) {
+pub fn value(rule: &Rules, c: &mut Country) {
     let mut list = std::mem::take(&mut c.market.list);
-    for l in &mut list { let v = belief::fair(c, l, &c.firms[l.firm as usize]); l.fair = v; }
+    for l in &mut list { let v = belief::fair(rule, c, l, &c.firms[l.firm as usize]); l.fair = v; }
     let n = c.econ.x.ind_avg.len();
     let mut sum = vec![(0.0, 0.0); n];
-    for l in &list { let i = c.firms[l.firm as usize].industry.i(); if i < n { let v = (l.last / l.fair.max(1e-9)).max(1e-6).ln().clamp(-1.5, 1.5); sum[i].0 += l.capital * v; sum[i].1 += l.capital; } }
+    for l in &list { let i = c.firms[l.firm as usize].industry.i(); if i < n { let v = (l.last / l.fair.max(1e-9)).max(1e-6).ln().clamp(rule.month.equity[0], rule.month.equity[1]); sum[i].0 += l.capital * v; sum[i].1 += l.capital; } }
     let all: Vec<f64> = { let mut v = vec![0.0; n]; for f in c.firms.iter().filter(|f| !f.bankrupt) { if f.industry.i() < n { v[f.industry.i()] += f.revenue_y; } } v };
     let sold: Vec<f64> = { let mut v = vec![0.0; n]; for l in &list { let f = &c.firms[l.firm as usize]; if f.industry.i() < n { v[f.industry.i()] += f.revenue_y; } } v };
     c.econ.x.equity = (0..n).map(|i| if sum[i].1 > 0.0 { sum[i].0 / sum[i].1 * (sold[i] / (c.econ.x.ind_avg[i].revenue * 12.0).max(all[i]).max(1e-9)).clamp(0.0, 1.0) } else { 0.0 }).collect();
@@ -196,7 +191,7 @@ fn figures(c: &Country) -> [f32; TRACE] {
     [m.index as f32, m.total as f32, (cap / gdp) as f32, (cap / earn.max(1e-3 * cap).max(1e-9)) as f32, (div / cap.max(1e-9)) as f32, (m.lent / gdp) as f32, (away / cap.max(1e-9)) as f32, if cap > 1e-6 * gdp { (m.month.traded / cap) as f32 } else { 0.0 }, m.mind.news as f32, m.mind.chart as f32]
 }
 
-fn close(c: &mut Country, date: Date) {
+fn close(rule: &Rules, c: &mut Country, date: Date) {
     if !c.alive() { return; }
     let row = figures(c);
     let m = &mut c.market;
@@ -207,7 +202,7 @@ fn close(c: &mut Country, date: Date) {
     m.mind.year += r - m.mind.year / 12.0;
     for v in &mut m.abroad { *v *= 11.0 / 12.0; }
     let push = m.list.iter().map(|l| l.parts[5] * l.last).sum::<f64>() / m.cap.max(1e-9);
-    m.mind.lean += (push - m.mind.lean) / 24.0;
+    m.mind.lean += (push - m.mind.lean) / rule.month.lean_months;
     if m.index > m.peak { m.peak = m.index; m.peaked = date; }
     let month = std::mem::take(&mut m.month);
     m.year.add(&month);
@@ -219,37 +214,36 @@ fn close(c: &mut Country, date: Date) {
     if !m.list.is_empty() { c.econ.m.stock_index = m.index; }
 }
 
-const CRASH: f64 = -0.16;
 
-fn alarm(c: &mut Country, out: &mut Out, date: Date) {
+fn alarm(rule: &Rules, c: &mut Country, out: &mut Out, date: Date) {
     let Some(last) = c.market.trace.last().copied() else { return };
     if c.market.list.is_empty() { return; }
     let id = c.id;
     let me = EntityRef::Country(id);
     let m = &mut c.market;
     let r = m.index / (last[0] as f64).max(1e-9) - 1.0;
-    let big = (m.cap / c.econ.m.gdp.max(1e-9)).min(1.5);
+    let big = (m.cap / c.econ.m.gdp.max(1e-9)).min(rule.month.size_most);
     let usual = (m.mind.long * 4.0).sqrt();
-    if r < CRASH.min(-2.5 * usual) && date.months_since(m.alarm) >= 6 {
+    if r < rule.month.crash.min(rule.month.crash_usual * usual) && date.months_since(m.alarm) >= rule.month.crash_months {
         m.alarm = date;
         let top = m.parts.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)).map_or(0, |x| x.0);
-        let mut n = note("cause.market.crash", args! {"country" => me}, Event::new("market.crash", 44.0 + 22.0 * big + 40.0 * (-r - 0.16).clamp(0.0, 0.3)).country(id).args(args! {"country" => me, "fall" => (-r * 100.0).round() as i64, "total" => ((1.0 - m.index / m.peak.max(1e-9)) * 100.0).round() as i64, "why" => format!("#why.market.{}", belief::PART[top])}));
-        n.impacts = [(6u8, -0.5), (3, -0.2), (8, -0.25), (4, -0.15)].iter().map(|(g, v)| (EntityRef::Group(id, *g), v * (0.3 + big), 0.0)).collect();
+        let mut n = note("cause.market.crash", args! {"country" => me}, Event::new("market.crash", rule.month.loud_crash[0] + rule.month.loud_crash[1] * big + rule.month.loud_crash[2] * (-r - (-rule.month.crash)).clamp(0.0, rule.month.loud_crash[3])).country(id).args(args! {"country" => me, "fall" => (-r * 100.0).round() as i64, "total" => ((1.0 - m.index / m.peak.max(1e-9)) * 100.0).round() as i64, "why" => format!("#why.market.{}", belief::PART[top])}));
+        n.impacts = [(6u8, rule.month.crash_feel[0]), (3, rule.month.crash_feel[1]), (8, rule.month.crash_feel[2]), (4, rule.month.crash_feel[3])].iter().map(|(g, v)| (EntityRef::Group(id, *g), v * (rule.month.crash_base + big), 0.0)).collect();
         out.notes.push(n);
-    } else if m.mind.year > 0.3 && m.index >= m.peak && last[3] > 24.0 && date.months_since(m.alarm) >= 24 {
+    } else if m.mind.year > rule.month.boom[0] && m.index >= m.peak && f64::from(last[3]) > rule.month.boom[1] && date.months_since(m.alarm) >= rule.month.boom_months {
         m.alarm = date;
-        out.notes.push(note("cause.market.boom", args! {"country" => me}, Event::new("market.boom", 28.0 + 14.0 * big).country(id).args(args! {"country" => me, "pe" => (last[3] as f64).round() as i64, "rise" => ((m.mind.year.exp() - 1.0) * 100.0).round() as i64})));
+        out.notes.push(note("cause.market.boom", args! {"country" => me}, Event::new("market.boom", rule.month.loud_boom[0] + rule.month.loud_boom[1] * big).country(id).args(args! {"country" => me, "pe" => (last[3] as f64).round() as i64, "rise" => ((m.mind.year.exp() - 1.0) * 100.0).round() as i64})));
     }
     let lost = m.lost;
     m.lost = 0.0;
-    if lost > 1e-4 * c.econ.m.gdp { out.notes.push(note("cause.market.margin", args! {"country" => me}, Event::new("market.margin", 30.0 + (lost / c.econ.m.gdp * 4000.0).min(30.0)).country(id).args(args! {"country" => me, "amount" => lost.round()}))); }
+    if lost > rule.month.margin_from * c.econ.m.gdp { out.notes.push(note("cause.market.margin", args! {"country" => me}, Event::new("market.margin", rule.month.loud_margin[0] + (lost / c.econ.m.gdp * rule.month.loud_margin[1]).min(rule.month.loud_margin[2])).country(id).args(args! {"country" => me, "amount" => lost.round()}))); }
 }
 
 pub fn note(key: &str, args: Args, event: Event) -> Note { Note { key: key.into(), args, event: Some(event), own: true, ..Default::default() } }
 
-fn explain(c: &mut Country, date: Date) {
+fn explain(rule: &Rules, c: &mut Country, date: Date) {
     if !c.alive() || c.market.list.is_empty() { return; }
-    let common = belief::parts(c);
+    let common = belief::parts(rule, c);
     let m = &mut c.market;
     let mut sum = [0.0; PARTS];
     let mut all = 0.0;
@@ -261,9 +255,9 @@ fn explain(c: &mut Country, date: Date) {
             for (s, v) in sum.iter_mut().zip(&d) { *s += v * l.last; }
             all += l.last;
             let change: f64 = d.iter().sum();
-            let loud = change.abs() > 1.8 * (l.var * 4.0).sqrt().max(0.05) || news.iter().any(|n| n.1.abs() > 0.03);
+            let loud = change.abs() > rule.month.jolt[0] * (l.var * 4.0).sqrt().max(rule.month.jolt[1]) || news.iter().any(|n| n.1.abs() > rule.month.jolt[2]);
             if loud {
-                let mut why: Vec<(String, f64, Option<CauseId>)> = belief::PART.iter().zip(&d).filter(|v| v.1.abs() > 0.004).map(|(k, v)| (k.to_string(), *v, None)).collect();
+                let mut why: Vec<(String, f64, Option<CauseId>)> = belief::PART.iter().zip(&d).filter(|v| v.1.abs() > rule.month.shown).map(|(k, v)| (k.to_string(), *v, None)).collect();
                 if let Some(x) = why.iter_mut().find(|x| x.0 == "firm") { x.1 -= news.iter().map(|n| n.1).sum::<f64>(); }
                 why.extend(news.into_iter().map(|n| ("news".to_string(), n.1, n.2)));
                 why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
@@ -278,9 +272,9 @@ fn explain(c: &mut Country, date: Date) {
         let d = sum.map(|v| v / all);
         m.parts = d;
         for (k, v) in belief::PART.iter().zip(d) { c.explain.add("stock_index", &format!("why.market.{k}"), v, None); }
-        if d.iter().sum::<f64>().abs() > 0.08 { 
+        if d.iter().sum::<f64>().abs() > rule.month.jolt_index { 
             let told: f64 = m.tidings.iter().map(|t| t.0).sum();
-            let mut why: Vec<(String, f64, Option<CauseId>)> = belief::PART.iter().zip(d).map(|(k, v)| (k.to_string(), if *k == "outlook" { v - told } else { v }, None)).chain(m.tidings.iter().map(|t| ("news".to_string(), t.0, Some(t.1)))).filter(|v| v.1.abs() > 0.004).collect();
+            let mut why: Vec<(String, f64, Option<CauseId>)> = belief::PART.iter().zip(d).map(|(k, v)| (k.to_string(), if *k == "outlook" { v - told } else { v }, None)).chain(m.tidings.iter().map(|t| ("news".to_string(), t.0, Some(t.1)))).filter(|v| v.1.abs() > rule.month.shown).collect();
             why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
             m.marks.push(Jolt { date, change: d.iter().sum::<f64>().exp() - 1.0, why }); if m.marks.len() > 200 { m.marks.remove(0); } }
     }

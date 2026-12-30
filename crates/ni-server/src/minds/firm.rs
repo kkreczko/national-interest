@@ -2,7 +2,7 @@ use super::{Seat, past, tidy};
 use ni_core::prelude::*;
 use ni_economy::{firms, stat::Stat};
 use ni_llm::{Request, prompts};
-use ni_market::{belief, corporate::{self, OPENING}};
+use ni_market::{belief, corporate, rules::rules as market_rules};
 
 pub fn seats(e: &Engine, covers: impl Fn(&Country) -> bool) -> Vec<FirmId> {
     let (w, rules) = (&e.world, &MindRules::of(&e.data).firm);
@@ -32,31 +32,32 @@ fn case(e: &Engine, id: FirmId) -> Case {
     let mut out = Case { options: vec![], usual: vec![], facts: vec![] };
     if !w.country(id.country()).alive() || !asked(e, w.firm(id)) { return out; }
     let st = Stat::new(d);
+    let market = market_rules(d);
     let (c, f) = (w.country(id.country()), w.firm(id));
     let (wish, means) = firms::plan(&st, d, c, f);
     for k in rules.paces.iter().filter(|k| wish > 0.0 && (**k < 1.0 || means >= wish * **k)) { out.add(INVEST, json!({"pace": k}), "minds.firm.invest", args! {"pace" => (k * 100.0).round() as i64}, false); out.tell(json!({"investment_in_a_month": (wish * k).round()})); }
-    let floats = corporate::floats(c, d, w.date);
+    let floats = corporate::floats(market, c, d, w.date);
     if floats.iter().any(|x| x.1 == id.idx()) {
-        let room = corporate::rooms(w);
-        let (value, sold, fresh) = corporate::appraise(c, &w.market.kin, &room, id.idx(), w.date);
-        if sold >= corporate::LEAST {
-            out.add(LIST, json!({}), "minds.firm.list", args! {}, corporate::debutant(c, &w.market.kin, &room, w.date, &floats) == Some(id.idx()));
-            out.tell(json!({"value_of_the_company": value.round(), "part_sold": (sold * 1e3).round() / 1e3, "new_cash_for_the_company": fresh.round(), "cash_for_the_present_owners": (value * OPENING * sold - fresh).round()}));
+        let room = corporate::rooms(market, w);
+        let (value, sold, fresh) = corporate::appraise(market, c, &w.market.kin, &room, id.idx(), w.date);
+        if sold >= market.corporate.least {
+            out.add(LIST, json!({}), "minds.firm.list", args! {}, corporate::debutant(market, c, &w.market.kin, &room, w.date, &floats) == Some(id.idx()));
+            out.tell(json!({"value_of_the_company": value.round(), "part_sold": (sold * 1e3).round() / 1e3, "new_cash_for_the_company": fresh.round(), "cash_for_the_present_owners": (value * market.corporate.opening * sold - fresh).round()}));
         }
     }
     if let Some(l) = c.market.of(id.idx()).filter(|_| c.market.closed == 0) {
-        if corporate::may_raise(f, l, w.date) {
+        if corporate::may_raise(market, f, l, w.date) {
             let tidy = |q: f64| (q * 1e3).round() / 1e3;
-            let need = corporate::need(belief::shift(c), f, l).map(|n| tidy(n.0));
+            let need = corporate::need(market, belief::shift(market, c), f, l).map(|n| tidy(n.0));
             let mut sizes: Vec<f64> = rules.issues.iter().copied().chain(need).collect();
             sizes.sort_by(f64::total_cmp);
             sizes.dedup();
-            for q in sizes { out.add(ISSUE, json!({"share": q}), "minds.firm.issue", args! {"share" => (q * 1e3).round() / 10.0}, need == Some(q)); let (new, back) = corporate::proceeds(f, l, q); out.tell(json!({"new_cash": new.round(), "debt_repaid_from_it": back.round()})); }
+            for q in sizes { out.add(ISSUE, json!({"share": q}), "minds.firm.issue", args! {"share" => (q * 1e3).round() / 10.0}, need == Some(q)); let (new, back) = corporate::proceeds(market, f, l, q); out.tell(json!({"new_cash": new.round(), "debt_repaid_from_it": back.round()})); }
         }
-        let preys = corporate::preys(w);
-        let mut open = corporate::reach(&st, w, id, &preys);
+        let preys = corporate::preys(market, w);
+        let mut open = corporate::reach(market, &st, w, id, &preys);
         if !open.is_empty() {
-            let usual = corporate::hunted(&st, w, id, &preys);
+            let usual = corporate::hunted(market, &st, w, id, &preys);
             open.sort_by_key(|p| Some(p.0) != usual);
             for (p, price, hostile) in open.into_iter().take(rules.preys) {
                 let it = EntityRef::Firm(p);
@@ -87,7 +88,7 @@ fn briefing(e: &Engine, seat: &Seat, id: FirmId) -> Value {
     let industry = &d.industries[f.industry.i()];
     let half = |n: usize| f.profit_hist.iter().rev().skip(n).take(12).map(|v| *v as f64).sum::<f64>().round();
     let head = head(w, id).map(|p| { let x = w.person(p); json!({"name": name(EntityRef::Person(p)), "ambition": round(x.traits.ambition), "greed": round(x.traits.greed), "courage": round(x.traits.courage), "integrity": round(x.traits.integrity), "opinion_of_the_governments_course": round(ni_people::attitude::feeling(w, p, ni_people::rules::rules(&e.data)))}) });
-    let shares = c.market.of(id.idx()).map(|l| json!({"on_the_exchange_since": l.since.year(), "market_value": l.last.round(), "value_analysts_find_fair": (l.fair * belief::shift(c).exp()).round(), "credit_rating_0_to_1": round(l.rating), "held_abroad": round(l.foreign()), "months_since_last_issue_or_purchase": w.date.months_since(l.moved)}));
+    let shares = c.market.of(id.idx()).map(|l| json!({"on_the_exchange_since": l.since.year(), "market_value": l.last.round(), "value_analysts_find_fair": (l.fair * belief::shift(market_rules(d), c).exp()).round(), "credit_rating_0_to_1": round(l.rating), "held_abroad": round(l.foreign()), "months_since_last_issue_or_purchase": w.date.months_since(l.moved)}));
     let plants = c.econ.plants.iter().filter(|p| p.owner == Some(id)).fold((0.0, 0.0), |s, p| (s.0 + p.capacity, s.1 + p.capacity * p.utilization));
     let mut rivals: Vec<&Firm> = c.firms.iter().filter(|x| !x.bankrupt && x.id != id && x.industry == f.industry).collect();
     rivals.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));

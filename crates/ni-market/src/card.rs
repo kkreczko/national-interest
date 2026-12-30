@@ -1,4 +1,4 @@
-use crate::{belief, exchange, view};
+use crate::{rules::rules, belief, exchange, view};
 use ni_core::{card::*, model::market::*, prelude::*};
 use ni_economy::{shares, stat::Stat};
 
@@ -67,6 +67,7 @@ fn stock(w: &World, c: &Country, k: &str, item: &str) -> Option<Card> {
 }
 
 fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) -> Option<Card> {
+    let rule = rules(ctx.data);
     let _ = (st, ctx, ask);
     let c = w.countries.get(id.country().i())?;
     let f = c.firms.get(id.idx())?;
@@ -75,7 +76,7 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
     let month = if n > 1 { l.hist[n - 1] as f64 / (l.hist[n - 2] as f64).max(1e-12) - 1.0 } else { 0.0 };
     if w.opening.is_some() && matches!(k, "change" | "year" | "volume") { return Some(Card::words(FIRST_MONTH)); }
     Some(match k {
-        "price" => Card::of(f.share_price).past(l.hist.iter().rev().take(240).rev().map(|v| *v as f64)).soon("#concept.share.change", w.opening.is_none().then_some(month), "signed", "share.change").fact("#concept.share.fair", l.fair * belief::shift(c).exp() / f.shares.max(1e-12), "price", "share.fair"),
+        "price" => Card::of(f.share_price).past(l.hist.iter().rev().take(240).rev().map(|v| *v as f64)).soon("#concept.share.change", w.opening.is_none().then_some(month), "signed", "share.change").fact("#concept.share.fair", l.fair * belief::shift(rule, c).exp() / f.shares.max(1e-12), "price", "share.fair"),
         "change" => {
             let mut card = Card::of(month);
             if let Some(m) = l.marks.last().filter(|m| m.date.0 >= w.date.0 - 1) {
@@ -94,8 +95,8 @@ fn share(st: &Stat, w: &World, ctx: &Ctx, id: FirmId, k: &str, ask: &CardAsk) ->
         "pe" => Card::of(if l.earn > 0.0 { l.last / l.earn } else { 0.0 }).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
         "yield" => Card::of(if l.last > 0.0 { view::payout(l) / l.last } else { 0.0 }).fact("#concept.share.dividend", l.dividend, "money", "share.dividend"),
         "dividend" => Card::of(l.dividend).past(l.paid.iter().map(|v| *v as f64 * 12.0)).fact("#concept.firm.profit", f.profit_y, "money", "firm.profit"),
-        "fair" => Card::of(l.fair * belief::shift(c).exp() / f.shares.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price"),
-        "rating" => { let x = view::rating(w, c, l); Card::of(x).told("#concept.share.rating", view::grade(x), "") }.fact("#concept.firm.debt", f.debt, "money", "firm.debt"),
+        "fair" => Card::of(l.fair * belief::shift(rule, c).exp() / f.shares.max(1e-12)).fact("#concept.share.price", f.share_price, "price", "share.price"),
+        "rating" => { let x = view::rating(w, c, l); Card::of(x).told("#concept.share.rating", view::grade(rule, x), "") }.fact("#concept.firm.debt", f.debt, "money", "firm.debt"),
         "volume" => Card::of(l.volume * l.last),
         "depth" => { let at = ask.item.parse::<f64>().unwrap_or(5.0); Card::of(exchange::ladder(c, l).iter().find(|x| (x.0 * 100.0 - at).abs() < 0.5).map_or(0.0, |x| x.1 + x.2) * l.last) }
         "free" => Card::of(1.0 - shares::blocks(f)),

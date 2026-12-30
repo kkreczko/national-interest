@@ -5,6 +5,7 @@ pub mod corporate;
 pub mod exchange;
 pub mod funds;
 pub mod month;
+pub mod rules;
 pub mod setup;
 pub mod view;
 
@@ -16,7 +17,7 @@ pub struct MarketSystem;
 impl System for MarketSystem {
     fn id(&self) -> &'static str { "market" }
     fn init(&self, w: &mut World, ctx: &Ctx) { setup::all(&Stat::new(ctx.data), w, ctx); }
-    fn opening(&self, w: &mut World, ctx: &Ctx) { month::opening(&Stat::new(ctx.data), w); }
+    fn opening(&self, w: &mut World, ctx: &Ctx) { month::opening(rules::rules(ctx.data), &Stat::new(ctx.data), w); }
     fn week(&self, w: &mut World, ctx: &Ctx) {
         setup::all(&Stat::new(ctx.data), w, ctx);
         exchange::week(w, ctx);

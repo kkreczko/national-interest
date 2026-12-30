@@ -166,6 +166,9 @@ The World Bank figure for India jumps from 136% of GDP in 2024 to 270% in 2025. 
 
 The game has 5–130 named companies per state instead of thousands, so `listed` is information only. The register starts with the companies whose value adds up to `size`.
 
+## `data/market/`
+- `rules.json`: every number of the mechanisms of `crates/ni-market` that is a choice, one group for each file of the crate; a rule used in several files stands once, in the group it belongs to. `sources` says in plain words what each stands for and names the places of a list in order; lists by kind of holder follow the order households, active funds, index funds, pension funds, insurers, hedge funds, the state. Read by `crates/ni-market/src/rules.rs`, which fails when a key is missing or unknown. The bounds of the action forms are named constants in `act.rs`.
+
 ## `data/climate/`
 Created by `tools/build_climate.py`. `regions.json`: one entry per region, in the order of `data/world/regions.json`. Arrays have 12 months from January. A region's values are half the area mean and half the surroundings of its main city, 1991–2020 normal.
 
