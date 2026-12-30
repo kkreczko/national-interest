@@ -44,16 +44,17 @@ static func wars(p: PanelBase) -> void:
 		p.add(Cards.skip(Kit.text(I18n.date(int(w.since)) + (" – " + I18n.date(int(w.until)) if w.until != null else ""), 14, Look.TEXT_DIM)))
 		p.add(Poster.line(Poster.capital(Kit.t("ui.advantage")), _lead(w), "", "war_score"))
 		p.add(Poster.note(Kit.t("shell.war.score", {"a": Game.country_name(int(w.attackers[0])), "b": Game.country_name(int(w.defenders[0]))})))
+		var most := maxf(maxf(float(w.losses[0]), float(w.losses[1])), maxf(float(w.civilian), 1e-6))
 		for i in 2:
 			var side: String = ["attackers", "defenders"][i]
 			var c := Kit.col(5)
 			c.add_child(Kit.row([Poster.top(Cards.skip(Kit.fixed(Kit.text(Kit.t("ui." + side), 14, Look.TEXT_DIM), 100))), Kit.wide(ForeignPage.members(w[side]))], 10))
-			c.add_child(Poster.line(Poster.capital(Kit.t("ui.losses")), _dead(float(w.losses[i]), maxf(float(w.losses[0]), float(w.losses[1]))), I18n.num(w.losses[i], 0) + " " + Kit.t("unit.thousand"), "war_losses"))
+			c.add_child(Poster.line(Poster.capital(Kit.t("ui.losses")), _dead(float(w.losses[i]), most), I18n.num(w.losses[i], 0) + " " + Kit.t("unit.thousand"), "war_losses"))
 			c.add_child(ForcePage.share(Kit.t("ui.exhaustion"), w.exhaustion[i], "war_exhaustion", true))
 			p.add(c)
-		p.add(Poster.note(Kit.t("shell.war.grave", {"n": Poster.people(Poster.unit(maxf(float(w.losses[0]), float(w.losses[1])), 14))})))
 		if w.civilian > 0:
-			p.add(Cards.attach(Kit.para(Poster.capital(Kit.t("ui.civilian")) + ": " + I18n.num(w.civilian, 0) + " " + Kit.t("unit.thousand"), 15), "war_civilians"))
+			p.add(Poster.line(Poster.capital(Kit.t("ui.civilian")), _dead(float(w.civilian), most, "man"), I18n.num(w.civilian, 0) + " " + Kit.t("unit.thousand"), "war_civilians"))
+		p.add(Poster.note(Kit.t("shell.war.grave", {"n": Poster.people(Poster.unit(most, 14))})))
 		if w.outcome != null:
 			p.add(Cards.skip(Kit.para(Poster.capital(str(w.outcome)), 16, Look.TEXT, Look.ui_bold)))
 		elif (w.attackers + w.defenders).any(func(x: float) -> bool: return int(x) == Game.me()):
@@ -63,9 +64,9 @@ static func wars(p: PanelBase) -> void:
 		for f in _most(w.front.map(func(f: Array) -> Array: return [int(f[0]), float(f[1])])):
 			p.add(_ground(f[0], f[1]))
 
-static func _dead(n: float, most: float) -> Control:
+static func _dead(n: float, most: float, sign := "soldier") -> Control:
 	var unit := Poster.unit(maxf(most, 1e-6), 14)
-	return Count.of([["soldier", Look.TEXT_DIM, n / unit]], 28.0, 23.0)
+	return Count.of([[sign, Look.TEXT_DIM, n / unit]], 28.0, 23.0)
 
 static func _most(list: Array) -> Array:
 	var out: Array = list.filter(func(x: Array) -> bool: return x[1] > 0.0)

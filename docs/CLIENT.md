@@ -314,6 +314,12 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `Count.exact` shows a remainder as a sign filled in part over its own dimmed outline, in eighths. `Count.of` rounds and is used where a part of a sign would have no meaning.
 - `Cards.tell(control, topic, card)` gives a control a card made by the client, for a figure that is a sum of others or that the server does not explain on its own. Its topic begins with `own.`. The figures in it must come from an answer of the server.
 
+### Look `d`: people and things are counted
+
+- `Poster.counted` draws several counts under each other with one sign for the same number everywhere, taken as the smallest 1, 2, 2.5 or 5 times a power of ten that keeps the longest row within its width; the line under them says how many one sign stands for. Rows can therefore be compared by their length, across the refugees, the people of the army and the homes being built.
+- The people without work are shown as so many of a hundred who work or want to, with the count of people beside it, because a share of a hundred is seen at once and a million is not.
+- Civilian deaths of a war are drawn on the scale of the losses of the armies. A country with fewer than five hundred refugees is left out of the list, because its row would hold no sign and round to nothing.
+
 ### Look `d`: a draft before the vote
 
 `DraftPage.sheet` is the one sheet for everything that is put to a vote or signed: a law in the player's words, a change of policy, a budget, a point of a programme. From the top: what changes, what it does, who gains and loses, how parliament would vote with the line of the majority, what it costs, and the button. `CounselPage` holds the answer to a question, the reading of a speech and the ties of a person; ties are a list by strength and not a net of lines, because names in a net of more than ten cannot be read.

@@ -161,13 +161,17 @@ func _refuge() -> void:
 		Kit.stat(Kit.t("ui.society.guests"), mln.call(r.guests), Look.TEXT, "", "refugees_here"),
 		Kit.stat(Kit.t("ui.society.refuge_strain"), _pct(r.strain), Look.score(-float(r.strain)), "", "refuge_strain"),
 	], 26))
+	_shelter(r)
+
+func _shelter(r: Dictionary, lists := true) -> void:
+	var mln := func(x: Variant) -> String: return I18n.num(float(x) / 1000.0, 2) + " " + Kit.t("unit.million")
 	if float(r.cost) > 0.0 or float(r.camps) > 0.0:
 		add(Kit.told([Kit.wide(Kit.text(Kit.t("ui.society.refuge_cost"), 15)), Kit.number(I18n.local(float(r.cost)))], "refuge_cost"))
 	if float(r.closed) > 0.05:
 		add(Kit.dim(Kit.t("ui.society.border_shut"), 14))
-	for x in r.hosted.slice(0, 6):
+	for x in r.hosted.slice(0, 6) if lists else []:
 		add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_from/" + str(x.country).get_slice(":", 1))]))
-	if not r.ours.is_empty():
+	if lists and not r.ours.is_empty():
 		add(Kit.dim(Kit.t("ui.society.ours_abroad"), 14))
 		for x in r.ours.slice(0, 6):
 			add(Kit.row([Kit.wide(Panels.country(int(str(x.country).get_slice(":", 1)), 15)), Kit.number(mln.call(x.people), Look.TEXT_DIM, 14, "refugees_to/" + str(x.country).get_slice(":", 1))]))

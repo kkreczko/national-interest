@@ -557,7 +557,7 @@
   "shell.force.duel": "Górny pasek jest nasz, dolny należy do wroga.",
   "shell.force.ladder": "Z każdego wyższego stopnia trudniej zejść. Jasny napis pokazuje, na którym są teraz.",
   "shell.war.score": "W prawo przewaga atakujących ({a}), w lewo broniących się ({b}).",
-  "shell.war.grave": "Jeden żołnierz to {n}, zabici i ranni.",
+  "shell.war.grave": "Jeden znak to {n}. U żołnierzy to zabici i ranni.",
   "shell.war.ground": "Zajęta ziemia",
   "shell.war.sides": "Po lewej my, po prawej wróg.",
   "shell.war.sides.other": "Po lewej {a}, po prawej {b}.",
@@ -655,5 +655,14 @@
   "shell.ties.found_about": "Spośród {n} par miar te trzymają się razem najmocniej. Słupek w prawo: rosną razem, w lewo: gdy jedna jest wyżej, druga jest niżej.",
   "shell.ties.pair": "{a} i {b}",
   "shell.ties.pair_apart": "{a} i {b}, na odwrót",
-  "shell.ties.show": "Pokaż"
+  "shell.ties.show": "Pokaż",
+  "shell.work": "Na stu zdolnych do pracy",
+  "shell.work.about": "Czerwone znaki to ludzie bez pracy. Szuka jej {n} z {all}, które pracują albo chcą pracować.",
+  "shell.home.works": "Budowy",
+  "shell.home.building": "W budowie",
+  "shell.home.started": "Zaczęte w tym miesiącu",
+  "shell.home.finished": "Oddane w tym miesiącu",
+  "shell.unit.homes": "Jeden znak to {n} mieszkań.",
+  "shell.refuge.from": "Skąd do nas przyszli",
+  "shell.refuge.to": "Dokąd wyjechali nasi"
 }

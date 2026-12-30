@@ -557,7 +557,7 @@
   "shell.force.duel": "The upper bar is ours, the lower one is the enemy's.",
   "shell.force.ladder": "Each step up is harder to take back. The bright step is where they stand now.",
   "shell.war.score": "To the right the advantage of the attackers ({a}), to the left of the defenders ({b}).",
-  "shell.war.grave": "One soldier stands for {n}, killed or wounded.",
+  "shell.war.grave": "One sign stands for {n}. Soldiers are counted killed or wounded.",
   "shell.war.ground": "Land taken",
   "shell.war.sides": "On the left we, on the right the enemy.",
   "shell.war.sides.other": "On the left {a}, on the right {b}.",
@@ -655,5 +655,14 @@
   "shell.ties.found_about": "Of {n} pairs of figures these hold together most. A bar to the right: they rise together; to the left: where one is higher, the other is lower.",
   "shell.ties.pair": "{a} and {b}",
   "shell.ties.pair_apart": "{a} and {b}, the other way round",
-  "shell.ties.show": "Show"
+  "shell.ties.show": "Show",
+  "shell.work": "Of a hundred able to work",
+  "shell.work.about": "The red signs are people without work. {n} of the {all} who work or want to are looking for it.",
+  "shell.home.works": "Building",
+  "shell.home.building": "Under construction",
+  "shell.home.started": "Started this month",
+  "shell.home.finished": "Finished this month",
+  "shell.unit.homes": "One sign stands for {n} homes.",
+  "shell.refuge.from": "Where they came from",
+  "shell.refuge.to": "Where ours have gone"
 }

@@ -1,6 +1,8 @@
 class_name PopulationPage
 extends RefCounted
 
+const FEW := 0.5
+
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("society.population")
 	if d == null:
@@ -54,4 +56,20 @@ static func fill(p: PanelBase) -> void:
 	for x in d.causes:
 		p.add(Poster.apart(Kit.t("cause_of_death." + str(x.cause)), ScaleBar.of([[x.dead, Look.TEXT_DIM]], worst, [], 14.0), Poster.short(float(x.dead)), "death_cause." + str(x.cause)))
 	p._moves(d)
-	await p._refuge()
+	var r: Variant = await p.get_data("society.refuge")
+	if r == null:
+		return
+	p.section(Kit.t("ui.society.refuge"))
+	for c: Control in Poster.counted([["displaced", "refugee", Look.TEXT, r.displaced, "displaced"], ["abroad", "refugee", Look.TEXT_DIM, r.abroad, "refugees_abroad"], ["guests", "refugee", ink, r.guests, "refugees_here"]].map(func(x: Array) -> Array: return [Poster.capital(Kit.t("ui.society." + x[0]))] + x.slice(1)), 16, Poster.short):
+		p.add(c)
+	p.add(Poster.share(Poster.capital(Kit.t("ui.society.refuge_strain")), r.strain, Look.TEXT, "refuge_strain"))
+	var one := Poster.unit(maxf(maxf(float(r.displaced), float(r.abroad)), maxf(float(r.guests), 1e-9)), 16)
+	for side: Array in [["shell.refuge.from", r.hosted, ink, "refugees_from/"], ["shell.refuge.to", r.ours, Look.TEXT_DIM, "refugees_to/"]]:
+		var list: Array = side[1].filter(func(x: Dictionary) -> bool: return float(x.people) >= FEW).slice(0, 6)
+		if list.is_empty():
+			continue
+		p.add(Cards.skip(Kit.text(Kit.t(side[0]), 15, Look.TEXT, Look.ui_bold)))
+		for x in list:
+			var id := int(str(x.country).get_slice(":", 1))
+			p.add(Cards.attach(Kit.row([Kit.fixed(Panels.country(id, 15), 170), Kit.wide(Count.of([["refugee", side[2], float(x.people) / one]], 24.0)), Kit.fixed(Kit.number(Poster.short(float(x.people)), Look.TEXT, 16), Poster.VALUE)], 12), side[3] + str(id)))
+	p._shelter(r, false)

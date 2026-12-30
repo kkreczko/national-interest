@@ -72,10 +72,8 @@ static func forces(p: PanelBase) -> void:
 	var d: Dictionary = o.detail
 	p.section(Kit.t("ui.military.people"))
 	var school: float = d.school.reduce(func(n: float, x: float) -> float: return n + x, 0.0)
-	p.add(Poster.facts([
-		fact(p._men(d.reservists), "ui.military.reservists", "manpower.reservists"), fact(p._men(d.called), "ui.military.called", "manpower.called"), fact(p._men(school), "ui.military.school", "manpower.school"),
-		fact(p._men(d.pool), "ui.military.pool", "manpower.pool"), fact(p._men(d.wounded), "ui.military.wounded", "manpower.wounded"), fact(p._men(d.dead), "ui.military.dead", "manpower.dead"),
-	], 3))
+	for c: Control in Poster.counted([["reservists", "soldier", Look.TEXT_DIM, d.reservists], ["called", "soldier", ink(), d.called], ["school", "student", ink(), school], ["pool", "man", Look.TEXT_DIM, d.pool], ["wounded", "bed", Look.TEXT, d.wounded], ["dead", "grave", Look.TEXT, d.dead]].map(func(r: Array) -> Array: return [Kit.t("ui.military." + r[0]), r[1], r[2], r[3], "manpower." + r[0]]), 16, p._men, 0.001):
+		p.add(c)
 	if d.extra_cost > 0:
 		p.add(Cards.attach(Kit.para(Kit.t("ui.military.extra_cost", {"amount": I18n.local(d.extra_cost)}), 14, Look.TEXT_DIM), "army_extra_cost"))
 	p.section(Kit.t("ui.military.stores"))

@@ -73,6 +73,10 @@ static func overview(p: PanelBase) -> void:
 		Poster.fact(I18n.num(x.wage * float(p._money.per_unit), 0) + " " + str(p._money.code), Poster.capital(Kit.t("eco.wage")), "wage"),
 		Poster.fact(I18n.percent(x.policy_rate), Poster.capital(Kit.t("eco.rate")), "policy_rate"),
 	], 3))
+	p.section(Kit.t("shell.work"))
+	var idle := roundf(float(x.unemployment) * 100.0)
+	p.add(Cards.attach(Count.of([["jobless", Look.fill(Look.RED), idle], ["worker", ink, 100.0 - idle]], 24.0, 21.0, 25), "unemployment"))
+	p.add(Poster.note(Kit.t("shell.work.about", {"n": Poster.people(float(x.unemployment) * float(x.labor_force)), "all": Poster.people(float(x.labor_force))})))
 	if not x.shortages.is_empty():
 		p.section(Kit.t("eco.shortages"))
 		for s in x.shortages.slice(0, 8):

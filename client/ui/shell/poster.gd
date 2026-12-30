@@ -34,6 +34,16 @@ static func apart(label: String, middle: Control, value: String, topic: String) 
 		Cards.skip(r.get_child(i))
 	return r
 
+static func counted(rows: Array, across: int, say: Callable, per := 1.0, homes := false) -> Array:
+	var most: float = rows.reduce(func(n: float, r: Array) -> float: return maxf(n, absf(float(r[3]))), 0.0)
+	if most <= 0.0:
+		return rows.map(func(r: Array) -> Control: return line(r[0], Control.new(), say.call(float(r[3])), r[4]))
+	var one := unit(most, across)
+	var step: float = rows.reduce(func(n: float, r: Array) -> float: return maxf(n, ceilf(Sign.wide(str(r[1]), 24.0) * 1.08)), 0.0)
+	var out := rows.map(func(r: Array) -> Control: return line(r[0], Count.of([[r[1], r[2], absf(float(r[3])) / one]], 24.0, step), say.call(float(r[3])), r[4]))
+	out.append(note(Kit.t("shell.unit.homes" if homes else "shell.unit", {"n": short(one * per) if homes else people(one * per)})))
+	return out
+
 static func note(words: String) -> Control:
 	return Cards.skip(Kit.dim(words, 13))
 

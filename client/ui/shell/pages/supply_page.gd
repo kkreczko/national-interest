@@ -114,8 +114,10 @@ static func housing(p: PanelBase) -> void:
 	p.add(Poster.lead(I18n.num(x.price_income, 1), Kit.t("shell.home.lead"), 0, 0, "home.income"))
 	p.add(Poster.facts([
 		Poster.fact(p._home(x.price), Poster.capital(Kit.t("home.price")), "home.price"), Poster.fact(Kit.signed(year) + "%", Poster.capital(Kit.t("home.year")), "home.year"), Poster.fact(I18n.percent(x.owners, 0), Poster.capital(Kit.t("home.owners")), "home.owners"),
-		Poster.fact(I18n.num(x.building, 0), Poster.capital(Kit.t("home.building")), "home.building"), Poster.fact(I18n.num(x.finished_month, 1), Poster.capital(Kit.t("home.finished")), "home.finished"),
 	], 3))
+	p.section(Kit.t("shell.home.works"))
+	for c: Control in Poster.counted([[Kit.t("shell.home.building"), "house", ink, x.building, "home.building"], [Kit.t("shell.home.started"), "house", Look.TEXT_DIM, x.started_month, ""], [Kit.t("shell.home.finished"), "house", Look.TEXT, x.finished_month, "home.finished"]], 20, Poster.short, 1.0, true):
+		p.add(c)
 	if x.history.price.size() > 1:
 		p.section(Poster.capital(Kit.t("home.price")), "home.price")
 		p.add(Cards.attach(Lines.of([{"name": Kit.t("shell.home.price"), "values": x.history.price, "tone": ink, "main": true}, {"name": Kit.t("shell.home.real"), "values": x.history.real_price, "tone": Look.TEXT_DIM}], Game.date() - x.history.price.size() + 1, func(v: float) -> String: return I18n.percent(v, 0), false), "home.price"))
