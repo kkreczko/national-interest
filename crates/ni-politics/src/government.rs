@@ -101,11 +101,13 @@ fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
     best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let due = p.next_election.filter(|n| n.months_since(date) > 6).unwrap_or(date.plus(p.term_months.max(24)));
     let mut domains: Vec<&str> = vec![];
-    best.into_iter().filter(|x| { let d = data.policies[x.1].domain.as_str(); let ok = !domains.contains(&d); if ok { domains.push(d); } ok }).take(3).map(|(_, i, gap)| {
+    best.into_iter().map(|(_, i, gap)| {
         let d = &data.policies[i];
         let mut value = c.policies[i] + gap * laws::span(d) * 0.6;
         value = if d.unit == "years" { value.round() } else { laws::round(value, 3) }.clamp(d.min, d.max);
-        Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![LawOp::SetPolicy { policy: d.id.clone(), value }] }, made: date, due, kept: None }
+        (d, LawOp::SetPolicy { policy: d.id.clone(), value })
+    }).filter(|(d, op)| { let new = !parliament::in_force(c, data, op) && !domains.contains(&d.domain.as_str()); if new { domains.push(d.domain.as_str()); } new }).take(3).map(|(_, op)| {
+        Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![op] }, made: date, due, kept: None }
     }).collect()
 }
 
