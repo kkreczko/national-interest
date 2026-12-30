@@ -6,13 +6,16 @@ ni-climate/climate
 ni-economy/debt
 ni-economy/economy
 ni-economy/money
+ni-economy/own_work
 ni-economy/systems
 ni-market/market
 ni-military/military
 ni-military/strategic
 ni-nations/nations
+ni-nations/orgs
 ni-people/info
 ni-politics/crisis
+ni-server/answers
 ni-server/army_bills
 ni-server/borders
 ni-server/committees
@@ -28,6 +31,7 @@ ni-server/links
 ni-server/minds
 ni-server/minds_answers
 ni-server/names
+ni-server/opening
 ni-server/powers
 ni-server/programme
 ni-server/records
