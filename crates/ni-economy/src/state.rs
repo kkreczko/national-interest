@@ -630,10 +630,12 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let mix = goal * 0.75 + 0.25 * seen;
     x.expected += (mix - x.expected) * (0.06 + 0.25 * (seen - x.expected).abs().min(1.0) + 0.4 * x.expected.clamp(0.0, 0.5));
     x.expected = x.expected.clamp(-0.03, 5.0);
-    if m.inflation > 0.4 && x.quiet_ok("hyperinflation", env.date) {
-        x.quiet.push(("hyperinflation".into(), env.date.plus(24)));
+    let leap = match x.cpi_months[..] { [.., a, b] if a > 0.0 => b / a - 1.0, _ => 0.0 };
+    let kind = if leap >= st.cash.leap { "hyperinflation" } else { "inflation_crisis" };
+    if (leap >= st.cash.leap || m.inflation > st.cash.dear) && x.quiet_ok(kind, env.date) {
+        for k in ["inflation_crisis", kind] { if x.quiet_ok(k, env.date) { x.quiet.push((k.into(), env.date.plus(24))); } }
         let key = if x.printed > 0.0 { "cause.money_printing" } else { "cause.price_spiral" };
-        out.notes.push(Note { key: key.into(), own: x.printed > 0.0, event: Some(Event::new("hyperinflation", 60.0).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "rate" => (m.inflation * 100.0).round()})), ..Default::default() });
+        out.notes.push(Note { key: key.into(), own: x.printed > 0.0, event: Some(Event::new(kind, if leap >= st.cash.leap { 75.0 } else { 60.0 }).country(c.id).args(args! {"country" => EntityRef::Country(c.id), "rate" => (if leap >= st.cash.leap { leap } else { m.inflation } * 100.0).round()})), ..Default::default() });
     }
     x.printed *= 0.95;
 }

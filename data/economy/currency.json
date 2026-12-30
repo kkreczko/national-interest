@@ -4,7 +4,13 @@
  "diverted": 0.15,
  "patience": 2.0,
  "shy": 0.04,
+ "dear": 0.4,
+ "leap": 0.5,
  "sources": {
+  "second_hand": {
+   "dear": "rise of prices in a year from which a crisis of inflation is counted: 40%, Bruno and Easterly 1998, Inflation crises and long-run growth",
+   "leap": "rise of prices in a month from which hyperinflation is counted: 50%, Cagan 1956, The monetary dynamics of hyperinflation"
+  },
   "fitted": {
    "rebuild": "share of the gap to the usual reserves closed in a month: yearly persistence 0.85 of reserves in months of imports, World Bank FI.RES.TOTL.MO, 167 states 2000-2025, own mean of every state, corrected for the length of the series"
   },

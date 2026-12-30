@@ -12,7 +12,7 @@ pub struct Ids {
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
-pub struct Cash { pub door: f64, pub rebuild: f64, pub diverted: f64, pub patience: f64, pub shy: f64 }
+pub struct Cash { pub door: f64, pub rebuild: f64, pub diverted: f64, pub patience: f64, pub shy: f64, pub dear: f64, pub leap: f64 }
 impl Cash { pub fn load(d: &GameData) -> Self { serde_json::from_value(d.extra("economy/currency.json").expect("data/economy/currency.json")).expect("data/economy/currency.json") } }
 
 pub struct Stat {
