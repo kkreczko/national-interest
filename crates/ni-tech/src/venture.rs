@@ -129,15 +129,15 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             }
             let show = notable(w.country(me));
             let c_human = w.country(me).played();
-            for [mark, share] in rule.reveal {
-                if before < mark && after >= mark {
-                    let guess = v.cost + (v.hidden - v.cost) * share;
-                    let jump = guess / v.cost.max(1e-9) - 1.0;
-                    w.country_mut(me).tech.ventures[i].cost = guess;
-                    if jump > rule.overrun_seen {
-                        if show && (jump > rule.overrun_news || c_human) { let e = Event::new("tech.overrun", rule.loud_overrun[0] + rule.loud_overrun[1] * jump.min(1.0)).country(me).cause(v.cause).args(args! {"country" => E::Country(me), "what" => what.clone(), "percent" => (jump * 100.0).round() as i64}); let e = informed(w, st, me, v.secret, e); w.emit(e); }
-                        if !v.secret { w.impact(E::Country(me), rule.overrun_feel[0] * jump.min(1.0), 0.0, v.cause); w.impact(E::Group(me, GroupKind::MiddleClass.i() as u8), rule.overrun_feel[1] * jump.min(1.0), 0.0, v.cause); }
-                    }
+            let refuted = v.spent + paid > v.cost && v.hidden > v.cost && after < 1.0;
+            let shown = rule.reveal.iter().filter(|x| before < x[0] && after >= x[0]).map(|x| x[1]).fold(f64::from(u8::from(refuted)), f64::max);
+            if shown > 0.0 {
+                let guess = v.cost + (v.hidden - v.cost) * shown;
+                let jump = guess / v.cost.max(1e-9) - 1.0;
+                w.country_mut(me).tech.ventures[i].cost = guess;
+                if jump > rule.overrun_seen {
+                    if show && (jump > rule.overrun_news || c_human) { let e = Event::new("tech.overrun", rule.loud_overrun[0] + rule.loud_overrun[1] * jump.min(1.0)).country(me).cause(v.cause).args(args! {"country" => E::Country(me), "what" => what.clone(), "percent" => (jump * 100.0).round() as i64}); let e = informed(w, st, me, v.secret, e); w.emit(e); }
+                    if !v.secret { w.impact(E::Country(me), rule.overrun_feel[0] * jump.min(1.0), 0.0, v.cause); w.impact(E::Group(me, GroupKind::MiddleClass.i() as u8), rule.overrun_feel[1] * jump.min(1.0), 0.0, v.cause); }
                 }
             }
             let rough = needs.iter().any(|(f, _)| rule.rough.iter().any(|k| k == TECH_FIELDS[*f]));

@@ -298,6 +298,26 @@ fn a_wasteful_state_runs_further_over() {
 }
 
 #[test]
+fn a_spent_estimate_shows_the_true_cost() {
+    let mut w = world();
+    turn(&mut w, 1);
+    let me = id("DEU");
+    act(&mut w, "DEU", "tech.project", json!({"megaproject": "genome_bank", "budget": 0.001})).unwrap();
+    let first = { let v = &mut w.country_mut(me).tech.ventures[0]; v.hidden = 20.0 * v.cost; v.cost };
+    let see = |w: &World| w.country(me).tech.ventures.first().map(|v| (v.cost, v.hidden, v.spent, v.progress));
+    let mut last = see(&w).unwrap();
+    for _ in 0..240 {
+        turn(&mut w, 1);
+        let now = see(&w).expect("the work goes on");
+        if now.0 > first { last = now; break; }
+        assert!(now.2 <= first, "the estimate is spent and still believed");
+        last = now;
+    }
+    println!("true cost {:.0} times the estimate comes out at {:.1}% of the work, spent {:.2} of the estimate", last.0 / first, last.3 * 100.0, last.2 / first);
+    assert!((last.0 - last.1).abs() < 1e-9 && last.3 < 0.25);
+}
+
+#[test]
 fn a_state_that_saves_gives_up_the_least_of_its_projects() {
     let (mut w, d) = (world(), data());
     turn(&mut w, 1);
