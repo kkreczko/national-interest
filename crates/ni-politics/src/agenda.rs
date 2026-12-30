@@ -1,4 +1,4 @@
-use crate::{government, laws, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}, support};
+use crate::{government, laws, manifesto, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}};
 use ni_core::{prelude::*, statute};
 use std::collections::BTreeMap;
 
@@ -158,7 +158,7 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     let worn = ("issue.works".to_string(), ur.agenda[0] * co.neglected()[0].max(0.0));
     if worn.1 > ur.agenda[1] { let (k, by) = if level("upkeep_share") < ur.agenda[4] { ("upkeep_share", ur.agenda[2]) } else { ("spend_infrastructure", ur.agenda[3]) }; push(data.policy(k), by, Some(&worn)); }
     let fr = folk_rules(data);
-    let owners = party.map_or(1.0, |i| { let k = GroupKind::Entrepreneurs.i(); let all: f64 = co.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum(); let few: f64 = co.regions.iter().map(|r| r.groups[k].size).sum(); (support::electorate(co, i as usize)[k] * all / few.max(1e-9)).clamp(fr.hands_owners[0], fr.hands_owners[1]) });
+    let owners = party.map_or(1.0, |i| manifesto::owners(co, data, i));
     let hands = ("issue.hands".to_string(), (co.society.folk.door.case * owners).min(1.0));
     let worry = co.society.issues.iter().find(|i| i.0.trim_start_matches("issue.") == "migration").map_or(0.0, |i| i.1);
     if hands.1 > fr.hands_least && hands.1 > worry { if let Some(p) = data.find_policy("immigration") { if step(data, co, p, fr.hands_step).is_some_and(|op| parliament::ideology(w, data, c, &[op], views, party) > fr.hands_dislike) { push(p, fr.hands_step, Some(&hands)); } } }
@@ -169,7 +169,7 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     }
     for (i, d) in data.policies.iter().enumerate() {
         if d.domain == "system" && domain.is_none() { continue; }
-        let gap = (government::ideal(&co.politics, d, i, views) - co.policies[i]) / laws::span(d);
+        let gap = (manifesto::wanted(co, data, i, views, party) - co.policies[i]) / laws::span(d);
         if gap.abs() * laws::axis_norm(&d.axes) > 0.05 { push(PolicyId(i as u16), gap.clamp(-0.3, 0.3), None); }
     }
     if domain.is_none_or(|x| x == "spending") { if let Some(idea) = guard(w, data, c, views, party, sense) { out.retain(|x| x.policy != idea.policy); out.push(idea); } }
