@@ -52,13 +52,7 @@ func _build_top() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
-	var s := StyleBoxTexture.new()
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.texture_margin_bottom = 8
-	s.content_margin_left = 18
-	s.content_margin_right = 14
-	s.content_margin_bottom = 7
-	p.add_theme_stylebox_override("panel", Look.over(s, "band"))
+	p.add_theme_stylebox_override("panel", Look.edged("band", 18, 0, 14, 7))
 	var names := Kit.col(-2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for l: Label in [_title, _phase]:
@@ -87,15 +81,7 @@ func _build_side(left: bool) -> void:
 		p.offset_right = LEFT
 	else:
 		p.offset_left = -RIGHT
-	var s := StyleBoxTexture.new()
-	s.texture_margin_right = 10
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = 18
-	s.content_margin_right = 14
-	s.content_margin_top = 14
-	s.content_margin_bottom = 12
-	p.add_theme_stylebox_override("panel", Look.over(s, "drawer"))
+	p.add_theme_stylebox_override("panel", Look.edged("drawer", 18, 14, 14, 12))
 	if left:
 		var c := Kit.col(10)
 		c.add_child(Kit.heading(Kit.t("ui.crisis.cables")))
@@ -112,7 +98,7 @@ func _build_sheet() -> void:
 	p.offset_left = LEFT + 8
 	p.offset_right = -RIGHT - 8
 	p.offset_bottom = -8
-	p.add_theme_stylebox_override("panel", Look.plate("sheet", 20, 18, 44))
+	p.add_theme_stylebox_override("panel", Look.plate("sheet", 20, 18))
 	var c := Kit.col(10)
 	_chart.custom_minimum_size.y = 226
 	c.add_child(_chart)

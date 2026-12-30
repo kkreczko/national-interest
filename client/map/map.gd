@@ -14,7 +14,6 @@ const Captions := preload("res://map/captions.gd")
 const Markers := preload("res://map/markers.gd")
 const Scenery := preload("res://map/scenery.gd")
 const Ribbons := preload("res://map/ribbons.gd")
-const Symbols := preload("res://map/symbols.gd")
 const Traffic := preload("res://map/traffic.gd")
 const Fronts := preload("res://map/fronts.gd")
 const WarLayer := preload("res://map/war_layer.gd")
@@ -36,7 +35,6 @@ var captions: Captions
 var markers: Markers
 var scenery: Scenery
 var ribbons: Ribbons
-var symbols: Symbols
 var traffic: Traffic
 var fronts: Fronts
 var war: WarLayer
@@ -85,7 +83,7 @@ func _ready() -> void:
 
 func _light() -> void:
 	_sun.rotation = Vector3(deg_to_rad(-50), deg_to_rad(-142), 0)
-	_sun.light_color = Color.WHITE if Look.plain else Color(1.0, 0.965, 0.9)
+	_sun.light_color = Color.WHITE
 	_sun.light_energy = 0.92
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.shadow_blur = 1.2
@@ -96,7 +94,7 @@ func _light() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Look.DESK_DEEP
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.WHITE if Look.plain else Color(0.83, 0.9, 1.0)
+	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
@@ -106,11 +104,8 @@ func _light() -> void:
 func _textures() -> void:
 	for n: String in ["index_world", "index_europe", "field_world", "field_europe", "glow_world", "glow_europe", "biome_world", "biome_europe", "height_world", "height_europe"]:
 		shade.put(n, store.textures[n])
-	shade.put("reach_tex", store.textures.reach)
 	shade.put("noise_tex", store.textures.noise)
-	shade.put("fields_tex", store.textures.fields)
 	shade.put("glyphs", store.textures.glyphs)
-	shade.put("art", store.textures.ink)
 	shade.put("rect", Vector4(store.rect.position.x, store.rect.position.y, store.rect.end.x, store.rect.end.y))
 
 func _build() -> void:
@@ -123,9 +118,6 @@ func _build() -> void:
 	ribbons.setup(store, shade.make("ribbon", 1))
 	add_child(ribbons)
 	await get_tree().process_frame
-	symbols = Symbols.new()
-	symbols.setup(store, shade.make("symbol", 2))
-	add_child(symbols)
 	names = Names.new()
 	names.setup(store, shade.make("name", 3))
 	add_child(names)
@@ -195,7 +187,7 @@ func _process(dt: float) -> void:
 	war.step(dt, moved)
 
 func _recentre() -> void:
-	if Look.look != "d" or not Game.has_game() or not Game.clear.has_area():
+	if not Game.has_game() or not Game.clear.has_area():
 		_free = Rect2()
 		return
 	if _free == Game.clear:
@@ -214,7 +206,7 @@ func _look_through() -> void:
 		shade.put("window", now)
 		var z := Screen.zone()
 		shade.put("wings", Vector2(z.position.x, z.end.x) * k.x)
-		shade.put("map_most", float(Look.land.get("most", 0.0)) * k.y)
+		shade.put("map_most", Looks.LAND.most * k.y)
 
 func _track() -> void:
 	var span := rig.span
@@ -230,7 +222,6 @@ func _track() -> void:
 	var broad := rig.breadth()
 	shade.put("broad", broad)
 	ground.track(rig, rig.focus, span * 1.9 * broad + 60.0, rise)
-	symbols.visible = drawn > 0.0 and not Look.plain
 	ribbons.track(rig.focus, span * broad)
 	scenery.track(rig.focus, span, broad)
 	traffic.track(span)
@@ -337,7 +328,7 @@ func _click(event: InputEventMouseButton) -> void:
 func _visit(at: Vector2, d: float) -> void:
 	var tall := 2.0 * d * tan(deg_to_rad(rig.FOV * 0.5))
 	var view := Screen.view()
-	if Look.look == "d" and Game.has_game() and Game.clear.has_area():
+	if Game.has_game() and Game.clear.has_area():
 		rig.fly(at - Vector2((Game.clear.get_center().x - view.x * 0.5) / maxf(view.y, 1.0) * tall, 0), d)
 		return
 	var aside := (Game.covered + Screen.zone().end.x - view.x) * 0.5 if Game.covered > 0.0 else 0.0

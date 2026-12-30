@@ -12,14 +12,11 @@ const LAND := {
 	"biome_europe": [4096, 3144, Image.FORMAT_RGBA8, true],
 	"height_world": [6144, 3052, Image.FORMAT_RH, true],
 	"height_europe": [4096, 3144, Image.FORMAT_RH, true],
-	"reach": [2048, 1018, Image.FORMAT_R8, false],
 	"noise": [512, 512, Image.FORMAT_RGB8, true],
-	"fields": [1024, 1024, Image.FORMAT_RGB8, true],
-	"ink": [2048, 2048, Image.FORMAT_RGB8, true],
-	"glyphs": [2048, 924, Image.FORMAT_R8, true],
+	"glyphs": [2048, 1168, Image.FORMAT_R8, true],
 }
 const HEAVY := ["index_world", "index_europe", "field_world", "field_europe", "biome_europe"]
-const BLOBS := ["pick_world", "pick_europe", "props", "symbols", "ribbon_vertex", "ribbon_custom", "ribbon_index", "tracks"]
+const BLOBS := ["pick_world", "pick_europe", "props", "ribbon_vertex", "ribbon_custom", "ribbon_index", "tracks"]
 const TABLES := ["atlas", "names", "glyphs", "props", "ribbons", "net"]
 
 var atlas := {}
@@ -52,8 +49,7 @@ func begin(half: bool) -> int:
 		_jobs.append(["blob", n])
 	for n: String in TABLES:
 		_jobs.append(["table", n])
-	if Look.land.has("inks"):
-		tables.inks = JSON.parse_string(FileAccess.get_file_as_string("res://map/data/inks.json"))
+	tables.inks = JSON.parse_string(FileAccess.get_file_as_string("res://map/data/inks.json"))
 	return WorkerThreadPool.add_group_task(_job, _jobs.size(), 4, true)
 
 func begin_heavy(half: bool) -> int:
@@ -73,7 +69,7 @@ func _job(i: int) -> void:
 		"blob":
 			value = _raw(name)
 		"table":
-			value = JSON.parse_string(FileAccess.get_file_as_string(_glyphs(".json") if name == "glyphs" else Updater.map_data + name + ".json"))
+			value = JSON.parse_string(FileAccess.get_file_as_string(Updater.map_data + name + ".json"))
 	_lock.lock()
 	match kind:
 		"image":
@@ -89,9 +85,7 @@ func _raw(name: String) -> PackedByteArray:
 
 func _image(name: String) -> Image:
 	var spec: Array = LAND[name]
-	if name == "glyphs" and Look.plain:
-		spec = [2048, Look.land.glyph_rows, Image.FORMAT_R8, true]
-	var bytes := FileAccess.get_file_as_bytes(_glyphs(".bin") if name == "glyphs" else Updater.map_data + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
+	var bytes := FileAccess.get_file_as_bytes(Updater.map_data + name + ".bin").decompress(_bytes(spec), FileAccess.COMPRESSION_DEFLATE)
 	var im := Image.create_from_data(spec[0], spec[1], false, spec[2], bytes)
 	if name.begins_with("height"):
 		_lock.lock()
@@ -105,9 +99,6 @@ func _image(name: String) -> Image:
 	if spec[3]:
 		im.generate_mipmaps()
 	return im
-
-func _glyphs(kind: String) -> String:
-	return "res://map/data/" + Look.land.glyphs + kind if Look.plain else Updater.map_data + "glyphs" + kind
 
 func _bytes(spec: Array) -> int:
 	var per: int = {Image.FORMAT_RG8: 2, Image.FORMAT_R8: 1, Image.FORMAT_RGBA8: 4, Image.FORMAT_RGB8: 3, Image.FORMAT_RH: 2}[spec[2]]
@@ -194,11 +185,8 @@ func country_name(i: int) -> String:
 	return countries[i][1 if I18n.lang == "pl" else 2]
 
 func fill(c: int) -> Color:
-	var own := Color(countries[c][3] as String)
-	if not Look.land.has("inks"):
-		return own
 	var played: bool = Game.mode() == "play" and Game.country() >= 0
-	var inks: Array = Look.land.mine if played and Game.country() == c else Look.land.inks
+	var inks: Array = Looks.LAND.mine if played and Game.country() == c else Looks.LAND.inks
 	var code: String = countries[c][0]
 	var seen: Dictionary = tables.inks.sight.get(countries[Game.country()][0], {}) if played else {}
 	if tables.inks.states.has(code):

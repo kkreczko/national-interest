@@ -1,7 +1,7 @@
 extends Node
 
 const Watch := preload("res://dev/watch.gd")
-const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds"]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds", "law", "powers", "people", "tech", "intel", "chronicle", "country", "region"]
 const BATCH := 32
 const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
@@ -65,7 +65,7 @@ func _tour(iso: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	_where = iso + " top"
 	_walk(_figures())
-	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS + (["law", "powers", "people", "tech", "intel", "chronicle", "country", "region"] if Look.look == "d" else []))
+	var names := OS.get_environment("NI_PANELS").split(",") if OS.has_environment("NI_PANELS") else PackedStringArray(PANELS)
 	for name in names:
 		var probe: PanelBase = load("res://ui/panels/%s.gd" % name).new()
 		var all: Array = probe.tabs()
@@ -87,7 +87,7 @@ func _tour(iso: String) -> void:
 	_where = ""
 
 func _hud() -> Control:
-	return get_tree().root.find_children("*", "Shell" if Look.look == "d" else "Hud", true, false)[0]
+	return get_tree().root.find_children("*", "Shell", true, false)[0]
 
 func _figures() -> Control:
 	return _hud()._strip._row if _hud() is Shell else _hud()._figures

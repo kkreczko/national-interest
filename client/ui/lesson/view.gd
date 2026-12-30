@@ -4,7 +4,6 @@ signal closed
 
 const TOP := 78.0
 const LEFT := 520.0
-const INKS := {"nothing": Color("5d5b4c"), "mine": Color("284f6b"), "others": [Color("a8701a"), Color("3f6b36"), Color("6b4f86")], "record": [Color("96281b"), Color("b0603a"), Color("6e2a4a")]}
 
 var _now := {}
 var _result := {}
@@ -65,13 +64,7 @@ func _build_top() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	p.custom_minimum_size.y = TOP
-	var s := StyleBoxTexture.new()
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.texture_margin_bottom = 8
-	s.content_margin_left = 18
-	s.content_margin_right = 14
-	s.content_margin_bottom = 7
-	p.add_theme_stylebox_override("panel", Look.over(s, "band"))
+	p.add_theme_stylebox_override("panel", Look.edged("band", 18, 0, 14, 7))
 	var names := Kit.col(-2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for l: Label in [_title, _place]:
@@ -90,15 +83,7 @@ func _build_side() -> void:
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	p.offset_top = TOP
 	p.offset_right = LEFT
-	var s := StyleBoxTexture.new()
-	s.texture_margin_right = 10
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = 24
-	s.content_margin_right = 18
-	s.content_margin_top = 20
-	s.content_margin_bottom = 14
-	p.add_theme_stylebox_override("panel", Look.over(s, "drawer"))
+	p.add_theme_stylebox_override("panel", Look.edged("drawer", 24, 20, 18, 14))
 	p.add_child(Kit.scroll(_text))
 	add_child(p)
 
@@ -109,7 +94,7 @@ func _build_sheet() -> void:
 	p.offset_left = LEFT + 8
 	p.offset_right = -8
 	p.offset_bottom = -8
-	p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 34, 44))
+	p.add_theme_stylebox_override("panel", Look.plate("sheet", 46, 34))
 	p.add_child(Kit.scroll(_sheet))
 	add_child(p)
 
@@ -339,8 +324,6 @@ func _figure(f: Dictionary) -> Control:
 	return Kit.card(c)
 
 func _inks() -> Dictionary:
-	if Look.look == "":
-		return INKS
 	var s := Look.colours(Looks.SERIES)
 	return {"nothing": Look.TEXT_DIM.darkened(0.25), "mine": s[0], "others": [s[1], s[2], s[3]], "record": [Look.RED, s[4], s[3]]}
 

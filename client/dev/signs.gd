@@ -13,7 +13,7 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Game.defs = {"countries": HOMES.map(func(h: String) -> Dictionary: return {"iso3": h, "color": "888888", "continent": "Europe"})}
-	var wrong := _files() + _posts() + _looks()
+	var wrong := _files() + _posts() + _pairs(Portrait.CAST, Portrait.CAST + "signs/")
 	print("signs checked, wrong: ", wrong)
 	if out == "":
 		get_tree().quit(1 if wrong else 0)
@@ -52,16 +52,6 @@ func _posts() -> int:
 	for office in ["", "finance", "speaker", "Minister of Defence"]:
 		if FaceSign.badge_of(office) != "":
 			wrong += 1
-	return wrong
-
-func _looks() -> int:
-	var kept := Look.look
-	var wrong := 0
-	Look.look = ""
-	wrong += _pairs(Portrait.DIR, FaceSign.DIR)
-	Look.look = "d"
-	wrong += _pairs(Portrait.CAST, Portrait.CAST + "signs/")
-	Look.look = kept
 	return wrong
 
 func _pairs(faces: String, signs: String) -> int:

@@ -8,7 +8,7 @@ var _out := VBoxContainer.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
-	add_child(Kit.para(Kit.t("speech.about"), 17, Look.TEXT, Look.ui_medium) if Look.look == "d" else Kit.dim(Kit.t("speech.about"), 15))
+	add_child(Kit.para(Kit.t("speech.about"), 17, Look.TEXT, Look.ui_medium))
 	_input.custom_minimum_size.y = 170
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_input.placeholder_text = Kit.t("speech.placeholder")
@@ -38,10 +38,7 @@ func _read() -> void:
 	_show(r.result)
 
 func _show(r: Dictionary) -> void:
-	if Look.look == "d":
-		CounselPage.speech(_out, r)
-	else:
-		_told(r)
+	CounselPage.speech(_out, r)
 	var given := {"econ": 0.0, "social": 0.0, "auth": 0.0, "foreign": 0.0}
 	given.merge(r.params, true)
 	var form := ActionForm.create("politics.address", given)

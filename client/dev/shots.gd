@@ -265,7 +265,7 @@ func _run() -> void:
 		var name: String = a.get("name", "")
 		a.erase("name")
 		if a.has("size"):
-			Screen.keep("scale", Screen.scales[int(a.size)])
+			Screen.keep("scale", Screen.SCALES[int(a.size)])
 			a.erase("size")
 			await get_tree().create_timer(1.0).timeout
 		var said: String = a.get("say", "")

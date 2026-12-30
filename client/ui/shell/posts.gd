@@ -74,8 +74,6 @@ static func abroad(x: Dictionary) -> int:
 	return int(str(x.asks.ref).get_slice(":", 1)) if x.asks != null and str(x.asks.ref).begins_with("country:") else -1
 
 static func face(who: Dictionary, side: float) -> Control:
-	if Look.look != "d":
-		return Portrait.of(who, side)
 	return plate(who, side) if side >= LARGE else token(who, side)
 
 static func plate(who: Dictionary, side: float, home := -1) -> Control:

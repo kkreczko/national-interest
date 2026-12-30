@@ -27,13 +27,11 @@ func _ready() -> void:
 	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(both)
 	_lines.add_theme_constant_override("separation", 10)
-	if Look.look == "d":
-		_ruled.visible = false
-		talk.add_child(_ruled)
+	_ruled.visible = false
+	talk.add_child(_ruled)
 	_scroll = Kit.scroll(_lines)
-	if Look.look == "d":
-		_scroll.size_flags_vertical = Control.SIZE_FILL
-		_lines.minimum_size_changed.connect(_grow)
+	_scroll.size_flags_vertical = Control.SIZE_FILL
+	_lines.minimum_size_changed.connect(_grow)
 	talk.add_child(_scroll)
 	talk.add_child(_hints)
 	_input.custom_minimum_size.y = 76
@@ -100,7 +98,7 @@ func _said(parts: Array) -> Control:
 	return box
 
 func _bubble(s: String, mine: bool, parts := []) -> void:
-	if Look.look == "d" and parts.is_empty():
+	if parts.is_empty():
 		_lines.add_child(_spoken(s, mine))
 		return
 	var l: Control = Kit.para(s, 16, Look.SAID_TEXT if mine else Look.TEXT, Look.ui if mine else Look.serif) if parts.is_empty() else _said(parts)
@@ -161,10 +159,7 @@ func _say() -> void:
 	await _load()
 	if is_inside_tree() and r.result is Dictionary:
 		if str(r.result.get("by", "")) == "rules" and r.result.get("note") == null:
-			if Look.look == "d":
-				_ruled.visible = true
-			else:
-				_lines.add_child(Kit.dim(Kit.t("talk.rules"), 13))
+			_ruled.visible = true
 		for x in r.result.get("refused", []):
 			_lines.add_child(Kit.para(Kit.t("talk.refused", {"what": str(x.summary), "why": I18n.error(str(x.why))}), 14, Look.AMBER))
 		_down()
