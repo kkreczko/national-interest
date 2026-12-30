@@ -394,13 +394,6 @@
   "shell.draft.months.few": "Pełne wdrożenie około {n} miesięcy po uchwaleniu.",
   "shell.draft.months.many": "Pełne wdrożenie około {n} miesięcy po uchwaleniu.",
   "shell.draft.ceiling": "Urzędy zrealizują z tego najwyżej {n}.",
-  "shell.ties.lead.one": "znane powiązanie tej osoby: {name}",
-  "shell.ties.lead.few": "znane powiązania tej osoby: {name}",
-  "shell.ties.lead.many": "znanych powiązań tej osoby: {name}",
-  "shell.ties.reading": "Pasek to siła powiązania. Pod nazwiskiem są powiązania tej osoby z innymi.",
-  "shell.ties.close": "Razem",
-  "shell.ties.against": "Przeciw sobie",
-  "shell.ties.secret": "ukrywane",
   "shell.economy.lead": "tak szybko rośnie gospodarka w ciągu roku.",
   "shell.economy.line": "PKB w cenach z początku gry.",
   "shell.economy.made": "Z czego żyje kraj",
@@ -630,5 +623,13 @@
   "shell.beside.about.debt": "Dług publiczny jako część PKB, wtedy i teraz.",
   "shell.beside.course": "Miesiąc po miesiącu",
   "shell.beside.course_about": "Wszystkie wykresy mają jedną skalę. Szara linia w tle to {us}.",
-  "shell.beside.card": "Zmiana tego, co kraj wytwarza, w cenach stałych, od pierwszego miesiąca gry."
+  "shell.beside.card": "Zmiana tego, co kraj wytwarza, w cenach stałych, od pierwszego miesiąca gry.",
+  "shell.figure.gdp_head": "PKB na osobę",
+  "shell.figure.debt": "dług do PKB",
+  "shell.beside.about.other": "Wtedy i teraz. Linia, która przecina naszą, zamieniła się z nami miejscem.",
+  "shell.beside.card.gdp_head": "Wartość tego, co kraj wytwarza w ciągu roku, podzielona przez liczbę mieszkańców i przeliczona na dolary po kursie z rynku.",
+  "shell.ranking": "Miejsca",
+  "shell.ranking.world": "Na świecie zajmujemy {now}. miejsce na {all}. Początek ({date}): {then}. miejsce.",
+  "shell.ranking.world_now": "Pod względem wzrostu od początku ({date}) zajmujemy {now}. miejsce na {all}.",
+  "shell.ranking.about": "Od najwyższej liczby do najniższej. Numer to miejsce na całym świecie w danym miesiącu."
 }

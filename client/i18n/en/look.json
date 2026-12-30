@@ -394,13 +394,6 @@
   "shell.draft.months.few": "Full effect about {n} months after it is passed.",
   "shell.draft.months.many": "Full effect about {n} months after it is passed.",
   "shell.draft.ceiling": "The offices can carry out {n} of it at most.",
-  "shell.ties.lead.one": "tie of this person is known: {name}",
-  "shell.ties.lead.few": "ties of this person are known: {name}",
-  "shell.ties.lead.many": "ties of this person are known: {name}",
-  "shell.ties.reading": "The bar is the strength of the tie. Below a name are the ties of that person to others.",
-  "shell.ties.close": "Together",
-  "shell.ties.against": "Against each other",
-  "shell.ties.secret": "kept secret",
   "shell.economy.lead": "is how fast the economy grows in a year.",
   "shell.economy.line": "GDP in prices from the start of the game.",
   "shell.economy.made": "What the country lives from",
@@ -630,5 +623,13 @@
   "shell.beside.about.debt": "Public debt as a share of GDP, then and now.",
   "shell.beside.course": "Month by month",
   "shell.beside.course_about": "All the charts have one scale. The grey line behind each is {us}.",
-  "shell.beside.card": "The change in what the country produces, at constant prices, since the first month of the game."
+  "shell.beside.card": "The change in what the country produces, at constant prices, since the first month of the game.",
+  "shell.figure.gdp_head": "GDP per person",
+  "shell.figure.debt": "debt to GDP",
+  "shell.beside.about.other": "Then and now. A line that crosses ours has changed places with us.",
+  "shell.beside.card.gdp_head": "The value of what the country produces in a year, divided by its inhabitants and turned into dollars at the market rate.",
+  "shell.ranking": "Places",
+  "shell.ranking.world": "We are number {now} of {all} in the world. At the start ({date}) we were number {then}.",
+  "shell.ranking.world_now": "By growth since the start ({date}) we are number {now} of {all} in the world.",
+  "shell.ranking.about": "From the highest figure to the lowest. The number is the place in the whole world in that month."
 }
