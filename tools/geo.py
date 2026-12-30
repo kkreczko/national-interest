@@ -7,6 +7,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import world_regions as WR, world_countries as WC
 STEP = .02; GW, GH = int(360 / STEP), int(180 / STEP)
 SIMPLE = {"MAR": ["SAH"], "SOM": ["SOL"], "PSE": ["PSX"], "SSD": ["SDS"], "KAZ": ["KAB"], "CUB": ["USG"], "NZL": ["COK", "NIU"], "AUS": ["NFK", "CSI", "ATC", "IOA"]}
+def pick(a1, by, iso, u):
+    if len(u) > 4 and u[3] == ".": iso, u = u[:3], u[4:]
+    cand = by.get(iso, [])
+    if u.startswith("r:"): return [n for n in cand if a1[n]["properties"]["region"] == u[2:]]
+    if u.startswith("n:"): return [n for n in cand if a1[n]["properties"]["name"] == u[2:]]
+    return [n for n in cand if (a1[n]["properties"]["iso_3166_2"] or "").split("-", 1)[-1] == u]
 def build():
     a1 = json.load(open(RAW / "ne/ne_10m_admin_1_states_provinces.geojson"))["features"]; a0 = {f["properties"]["ADM0_A3"]: f for f in json.load(open(RAW / "ne/ne_10m_admin_0_countries.geojson"))["features"]}
     by = {}
@@ -23,12 +29,7 @@ def build():
             u = u.strip()
             if u.endswith(".*"):
                 (whole.append(u[:3]) if u[:3] in G0 else ids.extend(by.get(u[:3], []))); used.update(by.get(u[:3], [])); continue
-            iso = r["iso3"]
-            if len(u) > 4 and u[3] == "." : iso, u = u[:3], u[4:]
-            cand = by.get(iso, [])
-            if u.startswith("r:"): hit = [n for n in cand if a1[n]["properties"]["region"] == u[2:]]
-            elif u.startswith("n:"): hit = [n for n in cand if a1[n]["properties"]["name"] == u[2:]]
-            else: hit = [n for n in cand if (a1[n]["properties"]["iso_3166_2"] or "").split("-", 1)[-1] == u]
+            hit = pick(a1, by, r["iso3"], u)
             if not hit: print("MISSING unit", r["id"], u)
             ids += [n for n in hit if n not in used]; used.update(hit)
         geoms.append(unary_union([g1(n) for n in ids] + [G0[k] for k in whole]))
