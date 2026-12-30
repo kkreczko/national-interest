@@ -30,5 +30,13 @@
  [
   "rządy można rozegrać od nowa po pierwszym roku",
   "a rule can be played again after its first year"
+ ],
+ [
+  "nie masz dostępu do danych tego państwa",
+  "no access to the data of this state"
+ ],
+ [
+  "nieznany przepływ {}",
+  "unknown flow {}"
  ]
 ]

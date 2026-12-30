@@ -285,6 +285,9 @@ func _run() -> void:
 			get_child(0).close_modal()
 			a.erase("clear")
 			await get_tree().process_frame
+		if a.has("layer"):
+			Game.show_layer(str(a.layer))
+			a.erase("layer")
 		if parts[0] != "-":
 			Game.open_panel.emit(parts[0], a)
 			await _settled()

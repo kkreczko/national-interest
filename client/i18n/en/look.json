@@ -761,5 +761,20 @@
   "shell.web.told": "talked",
   "shell.web.friend": "well disposed to you",
   "shell.web.foe": "dislikes you",
-  "shell.web.cool": "indifferent to you"
+  "shell.web.cool": "indifferent to you",
+  "layer.flow_trade": "flows: trade",
+  "layer.flow_people": "flows: people moving",
+  "layer.flow_refugees": "flows: refugees",
+  "map.flow.trade.out": "exports of {name}",
+  "map.flow.trade.in": "imports of {name}",
+  "map.flow.trade.to": "we sell them {n} a year",
+  "map.flow.trade.from": "we buy from them {n} a year",
+  "map.flow.people.out": "people leaving {name}",
+  "map.flow.people.in": "people arriving in {name}",
+  "map.flow.people.to": "leaving for there: {n} a year",
+  "map.flow.people.from": "arriving from there: {n} a year",
+  "map.flow.refugees.out": "refugees from {name} abroad",
+  "map.flow.refugees.in": "refugees living in {name}",
+  "map.flow.refugees.to": "our refugees there: {n}",
+  "map.flow.refugees.from": "their refugees here: {n}"
 }

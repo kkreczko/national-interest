@@ -93,3 +93,31 @@ fn approval_and_stability_of_other_states_are_what_the_services_make_of_them() {
     let seen = row(&rows(&s), "DEU");
     assert_eq!((&seen["estimated"], told(&seen)), (&json!(false), exact(&s, "DEU")));
 }
+
+#[test]
+fn flows_agree_with_the_trade_page_and_wealth_adds_up() {
+    let (data, s) = game("flows");
+    let ask = |m: &str, p: Value| handle(&s, 0, m, &p);
+    let (trade, f) = (ask("economy.trade", json!({})).unwrap(), ask("world.flows", json!({"kind": "trade"})).unwrap());
+    let near = |a: &Value, b: &Value| (a.as_f64().unwrap() / b.as_f64().unwrap() - 1.0).abs() < 1e-3;
+    assert!(near(&f["out"], &trade["exports_usd"]) && near(&f["in"], &trade["imports_usd"]) && f["unit"] == "usd");
+    s.with_idle(|g| {
+        let [me, home, haven] = ["POL", "UKR", "CZE"].map(|k| data.find_country(k).unwrap());
+        let refuge = &mut g.engine.world.country_mut(me).society.refuge;
+        (refuge.hosted, refuge.out) = (vec![(home, 40.0)], vec![(haven, 3.0)]);
+        Ok(())
+    }).unwrap();
+    let fled = ask("world.flows", json!({"kind": "refugees"})).unwrap();
+    assert_eq!((fled["in"].as_f64(), fled["out"].as_f64(), fled["list"].as_array().unwrap().len()), (Some(40.0), Some(3.0), 2));
+    for kind in ["people", "refugees"] {
+        let f = ask("world.flows", json!({"kind": kind})).unwrap();
+        let sum = |k: &str| f["list"].as_array().unwrap().iter().map(|x| x[k].as_f64().unwrap()).sum::<f64>();
+        assert!(f["unit"] == "people" && sum("in") > 0.0 && (sum("out") - f["out"].as_f64().unwrap()).abs() < 1e-6, "{kind}");
+    }
+    assert!(ask("world.flows", json!({"kind": "trade", "country": data.find_country("DEU")})).is_err() && ask("world.flows", json!({"kind": "water"})).is_err());
+    let w = &ask("economy.overview", json!({})).unwrap()["wealth"];
+    let t: Vec<f64> = w["tenths"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+    assert!(t.len() == 10 && (t.iter().sum::<f64>() - 1.0).abs() < 1e-6 && t.windows(2).all(|x| x[0] <= x[1] + 1e-9) && t[0] >= 0.0, "{t:?}");
+    let v = |k: &str| w[k].as_f64().unwrap();
+    assert!(v("all") >= v("homes") + v("savings") - v("loans") - 1e-6 && v("loans") > 0.0);
+}

@@ -761,5 +761,20 @@
   "shell.web.told": "to stąd wyszedł przeciek",
   "shell.web.friend": "życzliwość wobec ciebie",
   "shell.web.foe": "niechęć do ciebie",
-  "shell.web.cool": "obojętność wobec ciebie"
+  "shell.web.cool": "obojętność wobec ciebie",
+  "layer.flow_trade": "przepływy: handel",
+  "layer.flow_people": "przepływy: migracja",
+  "layer.flow_refugees": "przepływy: uchodźcy",
+  "map.flow.trade.out": "eksport ({name})",
+  "map.flow.trade.in": "import ({name})",
+  "map.flow.trade.to": "sprzedajemy im za {n} rocznie",
+  "map.flow.trade.from": "kupujemy od nich za {n} rocznie",
+  "map.flow.people.out": "wyjeżdżający ({name})",
+  "map.flow.people.in": "przyjeżdżający ({name})",
+  "map.flow.people.to": "wyjeżdża tam rocznie: {n}",
+  "map.flow.people.from": "przyjeżdża stamtąd rocznie: {n}",
+  "map.flow.refugees.out": "uchodźcy za granicą ({name})",
+  "map.flow.refugees.in": "uchodźcy przyjęci ({name})",
+  "map.flow.refugees.to": "nasi uchodźcy tam: {n}",
+  "map.flow.refugees.from": "ich uchodźcy u nas: {n}"
 }
