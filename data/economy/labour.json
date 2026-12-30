@@ -21,7 +21,7 @@
    "supply.pace": "part of the way the wish to work moves in a month",
    "floor.low": "pay of the least skilled beside the mean of their industry",
    "floor.spread": "standard deviation of the logarithm of pay among the least skilled of one industry",
-   "hours.worth": "power of the working week in output per worker of a firm. Two records stand on both sides of it, read: about 0.3 for the law of 1996 in Portugal, from table 3 and the text of Lopes and Tondini 2022, Firm-Level Effects of Reductions in Working Hours (hours -3.6%, labour input -4.3%, sales -0.1%, a quarter of the gain in sales an hour being prices), and 0.9 in a Dutch call centre, Collewet and Sauermann 2017, Working Hours and Productivity",
+   "hours.worth": "power of the working week in output per worker of a firm. Two records stand on both sides of it, read: roughly 0.1 for the law of 1996 in Portugal, worked out from table 3 and the text of Lopes and Tondini 2022, Firm-Level Effects of Reductions in Working Hours (hours -3.6%, sales -0.1%, workers -0.7%, sales an hour +4.2% of which a quarter is prices, so real output per worker about -0.45%), and 0.9 in a Dutch call centre, Collewet and Sauermann 2017, Working Hours and Productivity",
    "hours.pace": "part of the distance to the output per worker due that a plant closes in a month; one pace for technology, schooling and hours, though a law on hours binds from its first day"
   }
  }
