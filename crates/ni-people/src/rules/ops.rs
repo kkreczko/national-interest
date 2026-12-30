@@ -130,7 +130,6 @@ pub struct OpsRules {
     pub party_money: f64,
     pub party_feel: f64,
     pub feel_funded: f64,
-    pub coup_conspiracy: f64,
     pub coup_plotters: usize,
     pub trace: [f64; 5],
     pub trace_gap: f64,

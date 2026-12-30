@@ -713,9 +713,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             if let Some(l) = w.country(c).politics.parties[n as usize].leader { remember(w.person_mut(l), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_funded, "memory.funded") }, rs); }
         }
         ("support_coup", _) => if ok {
-            let pr = &mut w.country_mut(p.country).services.pressure;
-            pr.backer = Some(a);
-            pr.conspiracy = clamp01(pr.conspiracy + rule.coup_conspiracy);
+            w.country_mut(p.country).services.pressure.backer = Some(a);
             crate::react::recruit_plotters(w, p.country, rule.coup_plotters, Some(a), rs);
             ok = !w.country(p.country).services.pressure.conspirators.is_empty();
         },
