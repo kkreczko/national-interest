@@ -144,9 +144,9 @@ func _gui_input(e: InputEvent) -> void:
 					best = i
 		if best != _at:
 			_at = best
-			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if best >= 0 else Control.CURSOR_ARROW
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if best >= 0 and int(dots[best].id) >= 0 else Control.CURSOR_ARROW
 			queue_redraw()
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _at >= 0:
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _at >= 0 and int(dots[_at].id) >= 0:
 		Game.open_panel.emit("country", {"country": dots[_at].id})
 
 func table() -> Array:
