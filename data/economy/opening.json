@@ -134,7 +134,9 @@
    "bounds.import_part": "most of a home market that imports take: slope on how far the good is traded, constant, most",
    "mine_back": "how fast mines come back to their recorded output when there is room, and the most in one round",
    "tilt_back": "how fast the diet of a farming state comes back to the usual one",
-   "bounds.home_price_least": "a producer may give fuel away at home, not pay for it to be taken"
+   "bounds.home_price_least": "the least the policy heat_price allows: a producer may as good as give gas and coal away at home, not pay for them to be taken",
+   "steps.fuel_use": "how fast what a state burns is turned to its recorded use of gas, coal and oil",
+   "steps.home_price": "part of the way the price of gas and coal at home goes in one round towards the one that closes the accounts of mining"
   }
  }
 }

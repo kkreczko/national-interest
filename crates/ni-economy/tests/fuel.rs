@@ -30,3 +30,23 @@ fn cheap_fuel_is_paid_for_and_dear_fuel_leaves_more_oil_to_sell() {
     assert!(sold[1] > sold[0]);
     assert!(y.price[motor] > 2.0 * x.price[motor]);
 }
+
+#[test]
+fn cheap_gas_is_borne_by_the_wells_until_a_law_lets_its_price_go() {
+    let (d, mut a) = load(2014);
+    let gas = d.good("natural_gas").i();
+    let id = d.find_country("RUS").unwrap();
+    let mut b = Engine::load(d.clone(), vec![Box::new(Economy)], Box::new(Idle), &a.save().unwrap()).unwrap();
+    let rule = d.policy("heat_price").i();
+    let first = a.world.country(id);
+    println!("rule {:.3}, price at home {:.3}", first.policies[rule], first.econ.price[gas]);
+    assert!(first.policies[rule] < 1.0);
+    let cause = b.world.cause(Some(id), "cause.law", ni_core::args! {}, false);
+    ni_core::laws::enact(&mut b.world, &d, id, &[LawOp::SetPolicy { policy: "heat_price".into(), value: 1.0 }], cause);
+    for _ in 0..12 { for e in [&mut a, &mut b] { e.step_month(&[]); } }
+    let (x, y) = (&a.world.country(id).econ, &b.world.country(id).econ);
+    println!("gap of wells {:.1} and budget {:.1} against {:.1} and {:.1}; price {:.3} against {:.3}; use {:.1} against {:.1}", x.x.heat_gap[0], x.x.heat_gap[1], y.x.heat_gap[0], y.x.heat_gap[1], x.price[gas], y.price[gas], x.x.dem[gas], y.x.dem[gas]);
+    assert!(x.x.heat_gap[0] > 0.0 && y.x.heat_gap == [0.0; 2]);
+    assert!(y.price[gas] > 1.5 * x.price[gas]);
+    assert!(y.x.dem[gas] < x.x.dem[gas]);
+}
