@@ -589,6 +589,11 @@ fn levies_and_benefits_reach_wallets() {
     assert!(old(&paid) > 1.04 * old(&calm));
 }
 
+fn stoves(d: &GameData, e: &Engine) -> f64 {
+    let (st, c, coal) = (Stat::new(d), e.world.country(id("POL")), d.good("coal").i());
+    ni_economy::fleet::les(&st, &week::Rules::new(&st, d, c, e.world.date), c).0[coal] * c.econ.x.homes.tilt.get(coal).copied().unwrap_or(1.0)
+}
+
 #[test]
 fn work_and_margin_laws_act_through_the_market() {
     let ops: [(&str, LawOp); 7] = [
@@ -597,7 +602,7 @@ fn work_and_margin_laws_act_through_the_market() {
         ("private_cars", ban("private_cars", 0.9)), ("coal_heating", ban("coal_heating", 0.9)), ("sunday_trade", ban("sunday_trade", 0.9)),
     ];
     let calm = calm_after(8);
-    let look = |e: &Engine| { let c = e.world.country(id("POL")); let d = data(); let home: f64 = c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population(); let rich: f64 = c.regions.iter().map(|r| r.groups[4].income * r.groups[4].size).sum(); [c.econ.price[d.good("retail").i()], rich, home, c.econ.x.dem[d.good("cars").i()], c.econ.x.dem[d.good("coal").i()], c.econ.m.gdp_real, c.econ.plants.iter().map(|p| p.workers).sum::<f64>()] };
+    let look = |e: &Engine| { let c = e.world.country(id("POL")); let d = data(); let home: f64 = c.regions.iter().map(|r| r.econ.home.price * r.pop.total()).sum::<f64>() / c.population(); let rich: f64 = c.regions.iter().map(|r| r.groups[4].income * r.groups[4].size).sum(); [c.econ.price[d.good("retail").i()], rich, home, c.econ.x.dem[d.good("cars").i()], stoves(&d, e), c.econ.m.gdp_real, c.econ.plants.iter().map(|p| p.workers).sum::<f64>()] };
     let base = look(&calm);
     for (name, op) in ops {
         let mut e = engine();
@@ -606,8 +611,8 @@ fn work_and_margin_laws_act_through_the_market() {
         e.world.country(id("POL")).econ.ledger.check().unwrap();
         let now = look(&e);
         let r: Vec<f64> = now.iter().zip(&base).map(|(a, b)| ((a / b - 1.0) * 1000.0).round() / 10.0).collect();
-        println!("{name:<14} retail {} wealthy {} housing {} cars {} coal {} GDP {} jobs {}", r[0], r[1], r[2], r[3], r[4], r[5], r[6]);
-        match name { "margins" => assert!(r[0] < -1.0), "max_income" => assert!(r[1] < -1.0), "homes" => assert!(r[2] < -0.5), "private_cars" => assert!(r[3] < -20.0), "coal_heating" => assert!(r[4] < -3.0), "paid_leave" => assert!(r[6] > 0.0 || r[5] < 0.0), _ => assert!(r[5].abs() < 3.0) }
+        println!("{name:<14} retail {} wealthy {} housing {} cars {} coal of homes {} GDP {} jobs {}", r[0], r[1], r[2], r[3], r[4], r[5], r[6]);
+        match name { "margins" => assert!(r[0] < -1.0), "max_income" => assert!(r[1] < -1.0), "homes" => assert!(r[2] < -0.5), "private_cars" => assert!(r[3] < -20.0), "coal_heating" => assert!(r[4] < -20.0), "paid_leave" => assert!(r[6] > 0.0 || r[5] < 0.0), _ => assert!(r[5].abs() < 3.0) }
     }
 }
 
