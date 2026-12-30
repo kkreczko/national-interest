@@ -252,7 +252,8 @@ def cut(iso, regions, units, census=True):
 
 def save():
     line = lambda k, v: f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}"
-    states = [f'  {json.dumps(k)}: {{"moved": {v["moved"]}, "regions": [\n' + ",\n".join("   " + json.dumps(r, ensure_ascii=False) for r in v["regions"]) + "\n  ]}" for k, v in BOOK["states"].items()]
+    head = lambda v: "".join(f'{json.dumps(k)}: {json.dumps(x)}, ' for k, x in v.items() if k != "regions")
+    states = [f'  {json.dumps(k)}: {{{head(v)}"regions": [\n' + ",\n".join("   " + json.dumps(r, ensure_ascii=False) for r in v["regions"]) + "\n  ]}" for k, v in BOOK["states"].items()]
     names = [line(k, v) for k, v in BOOK["names"].items()]
     (ROOT / "tools/region_cuts.json").write_text('{\n "names": {\n' + ",\n".join(names) + '\n },\n "states": {\n' + ",\n".join(states) + "\n }\n}\n")
 
