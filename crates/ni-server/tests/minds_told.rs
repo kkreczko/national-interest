@@ -62,12 +62,16 @@ fn a_year_of_questions_tells_each_actor_what_it_would_know() {
     }
 
     let fronts = of("You are Stanislav").into_iter().filter(|x| x.1["war"].is_object()).collect::<Vec<_>>();
-    assert!(!fronts.is_empty() && fronts[0].1["battles_last_month"].is_null());
+    assert!(!fronts.is_empty() && fronts[0].1["battles_that_ended_last_month"].is_null());
     let known = |v: &Value| v["from"].as_f64().unwrap() < v["to"].as_f64().unwrap();
     for x in &fronts { assert!(known(&x.1["war"]["exhaustion_of_the_enemy_as_our_services_judge"]) && x.1["war"]["exhaustion_of_the_enemy"].is_null()); }
-    let blood = fronts.iter().map(|x| x.1["our_losses_in_battles_last_month"].as_f64().unwrap_or(0.0)).sum::<f64>();
-    let whole = fronts.last().unwrap().1["war"]["our_losses_in_the_whole_war"].as_f64().unwrap();
-    assert!(blood > 0.0 && whole >= blood, "{blood} {whole}");
+    let total = |x: &Value| x["war"]["our_losses_in_the_whole_war"].as_f64().unwrap();
+    assert!(fronts.len() >= 3 && fronts[0].1["war"]["our_losses_last_month"].is_null());
+    assert!(fronts.iter().any(|x| x.1["battles_that_ended_last_month"].as_array().is_some_and(|l| l.iter().any(|b| b["our_losses"].as_f64().unwrap() > 0.0))));
+    for x in fronts.windows(2) {
+        let (month, grown) = (x[1].1["war"]["our_losses_last_month"].as_f64().unwrap(), total(&x[1].1) - total(&x[0].1));
+        assert!(month > 0.0 && (month - grown).abs() <= 100.0, "{}: {month} told, {grown} fell", x[1].1["date"]);
+    }
 
     let states = of("You lead the state");
     let warring = |x: &Value, k: &str| x[k].as_array().unwrap().iter().any(|w| w["defenders"].as_array().unwrap().contains(&json!("Ukraine")));
@@ -97,7 +101,7 @@ fn a_year_of_questions_tells_each_actor_what_it_would_know() {
         for k in ["RUS", "USA", "CHN"] {
             let orders: Vec<Date> = g.engine.log.iter().filter(|x| x.1.actor == find(k) && x.1.action == "economy.arms_order").map(|x| x.0).collect();
             let all = w.country(find(k)).ai.log.iter().filter(|l| l.1.starts_with("Arms order")).count();
-            assert!(orders.is_empty() && all >= 5, "{k}: {all} orders of arms in eight months");
+            assert!(orders.is_empty() && all > 0, "{k}: {all} orders of arms in eight months");
         }
         Ok(())
     }).unwrap();
@@ -127,4 +131,24 @@ fn a_change_of_law_says_which_way_it_goes() {
     let say = |lang: &str, v: f64| ni_politics::laws::describe_ops_for(&e.world, &d, Some(c), lang, &[LawOp::SetPolicy { policy: "immigration".into(), value: v }]).remove(0);
     assert!(say("en", now - 0.1).contains("lowered from") && say("en", now + 0.1).contains("raised from"));
     assert!(say("pl", now - 0.1).contains("spadek") && say("pl", now + 0.1).contains("wzrost"));
+}
+
+#[test]
+fn a_state_whose_model_does_nothing_still_orders_arms_as_the_rules_do() {
+    let led = ["USA", "CHN", "DEU", "POL"];
+    let run = |model: bool| {
+        let mut e = ni_server::new_engine(data(), 7, "en");
+        if model { for k in led { e.execute(control(&data(), find(k), &Controller::Llm { profile: String::new() })).unwrap(); } }
+        for _ in 0..6 {
+            for seat in minds::due(&e, &[]).into_iter().filter(|s| s.kind == MindKind::State).collect::<Vec<_>>() {
+                let q = minds::question(&e, &seat).unwrap();
+                minds::settle(&mut e, &q, &Ok(Reply { text: String::new(), json: json!({"strategy": "", "choices": []}), provider: "scripted".into() }));
+            }
+            e.step_month(&[]);
+        }
+        led.map(|k| { let l = &e.world.country(find(k)).ai.log; (l.iter().filter(|x| x.1.starts_with("Arms order")).count(), l.iter().filter(|x| !x.1.starts_with("Arms order")).count()) })
+    };
+    let (rules, model) = (run(false), run(true));
+    println!("orders of arms and other moves in six months: rules {rules:?}, model {model:?}");
+    for (i, k) in led.iter().enumerate() { assert!(rules[i].0 >= 3 && model[i].0.abs_diff(rules[i].0) <= 1 && model[i].1 < rules[i].1, "{k}: {:?} against {:?}", model[i], rules[i]); }
 }

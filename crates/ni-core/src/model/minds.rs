@@ -132,6 +132,7 @@ pub struct Minds {
     #[serde(skip_serializing_if = "Vec::is_empty")] pub pens: Vec<Pen>,
     #[serde(skip_serializing_if = "Vec::is_empty")] pub orders: Vec<Directive>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub stands: BTreeMap<PersonId, Resolve>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub tolls: BTreeMap<u32, (Date, [f64; 2])>,
     #[serde(skip)] pub taken: BTreeSet<(CountryId, String)>,
 }
 impl Minds {
