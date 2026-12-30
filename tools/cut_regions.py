@@ -1,5 +1,6 @@
 import argparse, collections, csv, json, math, sqlite3, struct, sys, unicodedata
-import numpy as np, shapely
+import numpy as np, rasterio, shapely
+from rasterio import features
 from shapely.geometry import shape
 import geo, world_regions as WR
 from geo import ROOT, RAW
@@ -169,6 +170,23 @@ def tongues(box, lon, lat):
     return [(r["title"], r["family"]) for r in rows], share
 
 
+def fields(shapes):
+    out = []
+    with rasterio.open(SRC / "cropland/x/hybrid_umd1.tif") as f:
+        for whole in shapes:
+            total = 0.0
+            for part in (p for p in shapely.get_parts(whole) if p.area > .001):
+                w = f.window(*part.bounds).round_offsets().round_lengths()
+                share = f.read(1, window=w, boundless=True, fill_value=0).astype(float)
+                share[share > 100] = 0
+                at = f.window_transform(w)
+                if not share.size: continue
+                mine = features.rasterize([part], out_shape=share.shape, transform=at, dtype="uint8")
+                total += ((share * mine).sum(1) * np.cos(np.radians(at.f + at.e * (np.arange(len(share)) + .5)))).sum()
+            out.append(total)
+    return np.array(out) / max(sum(out), 1e-9)
+
+
 def towns(shapes):
     rows = [f["properties"] for f in json.load(open(SRC / "ne/places.geojson"))["features"]]
     at = inside(shapes, [p["longitude"] for p in rows], [p["latitude"] for p in rows], np.full(len(rows), .05))
@@ -216,7 +234,8 @@ def cut(iso, regions, units, census=True):
         say("output of people", iso, round(count[empty].sum() / count.sum(), 5), "given the mean of the state")
         rate = np.where(empty, np.nansum(rate * count) / count[~empty].sum(), rate)
     names, share = tongues(whole.bounds, lon, lat)
-    place = towns([shapely.union_all([units.shape(n) for n in m]) for m in ids])
+    joined = [shapely.union_all([units.shape(n) for n in m]) for m in ids]
+    place, arable = towns(joined), fields(joined)
     out = []
     for k, r in enumerate(regions):
         here = home == k
@@ -226,9 +245,16 @@ def cut(iso, regions, units, census=True):
         if none > .05: say("language of", r["id"], f"{none:.0%} of the people live in no area of the atlas")
         if k not in place: say("town", r["id"])
         top = place[k][0] if k in place else None
-        out.append(dict(id=r["id"], people=own / count.sum(), count=when if r["id"] in book else None, output=float((rate[here] * count[here]).sum() / (rate * count).sum()), source=source, year=year if source != "modelled" else 2024,
+        out.append(dict(id=r["id"], people=own / count.sum(), count=when if r["id"] in book else None, output=float((rate[here] * count[here]).sum() / (rate * count).sum()), arable=float(arable[k]), source=source, year=year if source != "modelled" else 2024,
                         languages=[[n, f, round(s, 3)] for s, n, f in speak if s >= .02], town=[top["name"], int(top["pop_max"]), round(top["latitude"], 3), round(top["longitude"], 3)] if top else None))
     return out, count.sum(), missed
+
+
+def save():
+    line = lambda k, v: f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}"
+    states = [f'  {json.dumps(k)}: {{"regions": [\n' + ",\n".join("   " + json.dumps(r, ensure_ascii=False) for r in v["regions"]) + "\n  ]}" for k, v in BOOK["states"].items()]
+    names = [line(k, v) for k, v in BOOK["names"].items()]
+    (ROOT / "tools/region_cuts.json").write_text('{\n "names": {\n' + ",\n".join(names) + '\n },\n "states": {\n' + ",\n".join(states) + "\n }\n}\n")
 
 
 def present(iso):
@@ -247,7 +273,7 @@ def proof(iso, units, census):
         d = data[o["id"]]
         p, g = d["population"] / nation, d["gdp_share"]
         head, own = o["output"] / o["people"], g / p
-        for k, x in (("people", o["people"] / p), ("output", o["output"] / g), ("a head", head / own)): gap[k].append((abs(math.log(x)), p, o["id"]))
+        for k, x in (("people", o["people"] / p), ("output", o["output"] / g), ("a head", head / own), ("arable", max(o["arable"], 1e-5) / max(d["arable"], 1e-5))): gap[k].append((abs(math.log(x)), p, o["id"]))
         same = o["town"] and geo.km((o["town"][2], o["town"][3]), (d["city_lat"], d["city_lon"])) < 25
         print(f"{o['id']:9}{o['people']:8.4f}{p:8.4f}{o['people'] / p:7.2f}{o['output']:8.4f}{g:8.4f}{o['output'] / g:7.2f}{head:8.2f}{own:7.2f}  {o['town'][0] if o['town'] else '-'}{'' if same else ' (game: ' + d['city_en'] + ')'}; {', '.join(f'{n} {s:.2f}' for n, _, s in o['languages'][:3])}")
     held = {k for k, d in data.items() if d.get("occupied_by")}
@@ -278,6 +304,7 @@ def main():
     a.add_argument("states", nargs="*")
     a.add_argument("--proof", action="store_true")
     a.add_argument("--grid", action="store_true")
+    a.add_argument("--write", action="store_true")
     a.add_argument("--trial", action="store_true")
     a = a.parse_args()
     units = Units()
@@ -290,9 +317,13 @@ def main():
     for iso in a.states or BOOK["states"]:
         c = BOOK["states"][iso]
         regions = [dict(r, iso3=iso, id=f"{iso}-{r['code']}") for r in c["regions"]]
-        rows, total, missed = cut(iso, regions, units, not a.grid)
+        rows, _, missed = cut(iso, regions, units)
+        home, _, _ = cut(iso, regions, units, False)
+        for r, now, then in zip(c["regions"], rows, home):
+            r["figures"] = {"people": round(now["people"], 5), "output": round(now["output"], 5), "arable": round(now["arable"], 5), "people_at_home": round(then["people"], 5), "output_at_home": round(then["output"], 5)}
         print(json.dumps(rows, ensure_ascii=False, indent=1))
         print("\n".join("not found: " + m for m in missed), file=sys.stderr)
+    if a.write: save()
 
 
 if __name__ == "__main__": main()
