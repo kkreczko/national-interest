@@ -180,13 +180,13 @@ pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f6
     let dead = x.pop.total() * k * 1000.0;
     for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
     x.ward.admit(0, dead);
-    w.warfare.spill(r, dead);
+    w.warfare.spill(r, dead, dead);
     dead
 }
 pub const KILLED: f64 = 0.28;
 pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
     if n <= 0.0 { return; }
-    w.warfare.spill(r, KILLED * n);
+    w.warfare.spill(r, KILLED * n, 0.0);
     let co = w.country_mut(c);
     co.forces.wounded += 0.58 * n;
     co.mourn(h, KILLED * n);

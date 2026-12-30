@@ -52,6 +52,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
     let mut waves: Vec<Wave> = vec![];
     let mut events: Vec<Event> = vec![];
     let blood = std::mem::take(&mut w.warfare.blood);
+    let civil = std::mem::take(&mut w.warfare.civil);
     let dry: Vec<f64> = if w.climate.calm { vec![] } else { w.climate.effects.iter().map(|e| (0.9 - f64::from(e.crops)).clamp(0.0, 0.9)).collect() };
     for (i, c) in w.countries.iter_mut().enumerate() {
         let rot = (collapse(c) - c.society.refuge.rot0).max(0.0);
@@ -82,7 +83,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             let d = c.society.refuge.danger[k];
             let fear = if d < 0.22 { 0.0 } else { (0.04 * d * d).min(0.05) };
             let here = c.regions[k].pop.total().max(1e-9);
-            let terror = (st.flight.fled * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
+            let terror = (st.flight.fled * civil.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here / (1.0 - far)).min(0.08);
             let fields = st.flight.fields * lost[k];
             let flight = fear.max(terror) * spent;
             let rate = flight + fields;

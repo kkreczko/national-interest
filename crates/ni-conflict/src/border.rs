@@ -24,7 +24,7 @@ pub fn incident(rule: &Rules, w: &mut World, h: &HomeRules, i: usize, scale: f64
     let ours = (b / (a + b).max(1e-9)).clamp(rule.border.side[0], rule.border.side[1]);
     let r = place(w, &q);
     let today = w.date;
-    w.warfare.spill(r, dead);
+    w.warfare.spill(r, dead, 0.0);
     loses(rule, w, h, q.by, dead * ours);
     loses(rule, w, h, q.holder, dead * (1.0 - ours));
     ni_nations::shift(w, q.by, q.holder, -(rule.border.shift[0] + rule.border.shift[1] * dead.max(1.0).log10()), rule.border.shift[2]);

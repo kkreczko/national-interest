@@ -1,6 +1,6 @@
 {
- "source": "UNHCR Refugee Data Finder 1993-2025 set against UCDP battle deaths 26.1; rates are a month; host_most and host_year are shares of the host's own people: World Population Prospects 2024, net arrivals of 1950-2023; host_year is the highest year on record outside the Gulf, whose arrivals are admitted to work by its own policy, so it is a ceiling and not a typical year",
- "fled": 52.0,
+ "source": "UNHCR Refugee Data Finder 1993-2025 set against UCDP battle deaths 26.1; rates are a month; host_most and host_year are shares of the host's own people: World Population Prospects 2024, net arrivals of 1950-2023; fled is the number of new moves inside the state for each civilian killed, fitted to 387 years of states 2008-2024 (IDMC against UCDP GED 26.1, 90% range 342 to 620); those who go abroad come on top of it; host_year is the highest year on record outside the Gulf, whose arrivals are admitted to work by its own policy, so it is a ceiling and not a typical year",
+ "fled": 453.0,
  "back": 0.014,
  "stay": 0.0097,
  "amid": 0.0043,

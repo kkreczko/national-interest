@@ -2,6 +2,7 @@ use ni_core::prelude::*;
 use ni_society::*;
 use std::sync::{Arc, OnceLock};
 
+const CIVIL: f64 = 0.18;
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 fn engine(seed: u64) -> Engine {
     let mut e = Engine::new(data(), vec![Box::new(SocietySystem)], Box::new(Idle), seed, "pl");
@@ -129,7 +130,7 @@ fn a_small_neighbour_is_never_buried_under_a_great_exodus() {
     for _ in 0..180 {
         wreck(&mut e, "BGD", 0.9);
         let toll: Vec<(RegionId, f64)> = e.world.country(id("BGD")).regions.iter().map(|r| (r.id, 0.0002 * 1000.0 * r.pop.total())).collect();
-        for (r, dead) in toll { e.world.warfare.spill(r, dead); }
+        for (r, dead) in toll { e.world.warfare.spill(r, dead, CIVIL * dead); }
         months(&mut e, 1);
         for c in &e.world.countries {
             let people = c.population();
@@ -158,7 +159,7 @@ fn killing_moves_people_in_step_with_the_dead() {
         let mut e = engine(37);
         let r = e.world.country(id("SDN")).regions[0].id;
         let before = e.world.country(id("SDN")).society.refuge.displaced + e.world.country(id("SDN")).society.refuge.abroad();
-        for _ in 0..24 { e.world.warfare.spill(r, dead); months(&mut e, 1); }
+        for _ in 0..24 { e.world.warfare.spill(r, dead, CIVIL * dead); months(&mut e, 1); }
         let f = &e.world.country(id("SDN")).society.refuge;
         ((f.displaced + f.abroad() - before) * 1000.0, f.abroad() / (f.displaced + f.abroad()).max(1e-9))
     };
