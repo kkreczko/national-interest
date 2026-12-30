@@ -2,6 +2,7 @@
 pub mod ai;
 pub mod attitude;
 pub mod card;
+pub mod deaths;
 pub mod impact;
 pub mod info;
 pub mod intel;

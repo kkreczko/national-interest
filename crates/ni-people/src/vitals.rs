@@ -44,7 +44,11 @@ pub fn hazard(p: &Person, i: &Illness, now: Date, rs: &'static Rules) -> f64 {
     let drinks = if p.secrets.iter().any(|s| s.key == "addiction") { i.drink } else { 0.0 };
     i.base * ((age.min(rule.ill_age[0]) - rule.ill_age[1]) * i.slope).exp().min(rule.ill_age_most) * (rule.ill_strain + i.stress * p.stress.powi(2) + drinks) * (rule.ill_health[0] - p.health).clamp(rule.ill_health[1], rule.ill_health[2])
 }
-pub fn strain(p: &Person, now: Date, rs: &'static Rules) -> f64 { let rule = &rs.vitals; (rule.death[0] * ((p.age(now) as f64 - rule.death[1]) * rule.death[2]).exp() * (rule.death[3] - p.health) * (1.0 + rule.death[4] * p.stress)).min(rule.death[5]) }
+pub fn fatality(p: &Person, i: &Illness, help: f64, now: Date, rs: &'static Rules) -> f64 {
+    let rule = &rs.vitals;
+    let old = if p.age(now) > rule.fatal_old { rule.fatal_old_more } else { 1.0 };
+    (i.fatal * (i.grade[0] + i.grade[1]) / 2.0 * (rule.fatal_help - help) * old).min(1.0)
+}
 
 pub fn hides(w: &World, ctx: &Ctx, x: PersonId, i: &Illness) -> bool {
     let rule = &rules(ctx.data).vitals;
@@ -64,7 +68,6 @@ pub fn strike(w: &mut World, ctx: &Ctx, x: PersonId, i: &Illness, rng: &mut Rng)
     let top = chief(w, c) == Some(x);
     let help = treat(w, x, top, rs);
     let grade = rng.range(i.grade[0], i.grade[1]);
-    if !i.chronic && rng.chance(i.fatal * grade * (rule.fatal_help - help) * if w.person(x).age(now) > rule.fatal_old { rule.fatal_old_more } else { 1.0 }) { pass_away(w, x, Some(&i.id), rs); return; }
     let hush = hides(w, ctx, x, i);
     let p = w.person_mut(x);
     p.health = (p.health - rule.ill_lost[0] * grade).max(rule.ill_lost[1]);
@@ -141,6 +144,7 @@ pub fn uncover(w: &mut World, ctx: &Ctx, x: PersonId) {
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    crate::deaths::month(w, ctx);
     let rs = rules(ctx.data);
     let rule = &rs.vitals;
     let now = w.date;
@@ -162,17 +166,13 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             if let (true, Some((kind, grade))) = (sick, pick) { v.ills.push(Ill { kind, since: now.plus(rule.known_ill), grade }); v.hush = true; }
         }
         let p = w.person(x);
-        if rng.chance(strain(p, now, rs) / 12.0) { pass_away(w, x, None, rs); continue; }
-        let mut lost = None;
         let mut again = None;
         for z in &p.vitals.ills {
             let Some(i) = of(ctx.data, &z.kind) else { continue };
-            if rng.chance(i.death * z.grade.powi(rule.chronic_power) * (rule.chronic_help - help)) { lost = Some(z.kind.clone()); break; }
             if again.is_none() && p.vitals.away.is_none() && rng.chance(i.relapse * z.grade * (1.0 + p.stress)) { again = Some((z.kind.clone(), 1 + (rule.relapse_months * z.grade * rng.f()).round() as i32)); }
         }
-        if let Some(k) = lost { pass_away(w, x, Some(&k), rs); continue; }
         let mut hit = None;
-        for i in ills { if (!i.chronic || !p.vitals.ills.iter().any(|z| z.kind == i.id)) && rng.chance(hazard(p, i, now, rs) / 12.0) { hit = Some(i); break; } }
+        for i in ills { if (!i.chronic || !p.vitals.ills.iter().any(|z| z.kind == i.id)) && rng.chance(hazard(p, i, now, rs) * if i.chronic { 1.0 } else { 1.0 - fatality(p, i, help, now, rs) } / 12.0) { hit = Some(i); break; } }
         let mut healed = false;
         let p = w.person_mut(x);
         let calm = p.vitals.leave;

@@ -361,28 +361,17 @@ pub fn year(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
     let rule = &rs.react;
     let now = w.date;
-    let mut gone: Vec<(PersonId, bool)> = vec![];
-    let watched: std::collections::HashSet<PersonId> = crate::vitals::notables(w).into_iter().collect();
+    let mut gone: Vec<PersonId> = vec![];
     for p in &mut w.people {
         if !matches!(p.status, LifeStatus::Active | LifeStatus::Arrested | LifeStatus::Exiled | LifeStatus::Retired) { continue; }
         let age = p.age(now) as f64;
         let mut rng = ctx.rng("people.year", p.id.0 as u64);
         p.health = (p.health - rule.aging[0] - rule.aging[1] * (age - rule.aging[2]).max(0.0) - rule.aging[3] * p.stress + rule.aging[4] * rng.f()).clamp(0.02, 1.0);
-        let risk = rule.death[0] * ((age - rule.death[1]) * rule.death[2]).exp() * (rule.death[3] - p.health);
         let lifelong = p.roles.iter().any(|r| matches!(r, Role::Owner | Role::Cleric | Role::Royal | Role::Criminal));
-        if rng.chance(risk.min(rule.death_most)) && !watched.contains(&p.id) { gone.push((p.id, true)); }
-        else if p.active() && age > rule.retire[0] && p.office.is_none() && !lifelong && rng.chance((age - rule.retire[1]) * rule.retire[2]) { gone.push((p.id, false)); }
+        if p.active() && age > rule.retire[0] && p.office.is_none() && !lifelong && rng.chance((age - rule.retire[1]) * rule.retire[2]) { gone.push(p.id); }
         if !p.fortune.ready { p.wealth *= 1.0 + rule.wealth_growth * p.skill(Skill::Economy); }
     }
-    for (id, dead) in gone {
-        let c = w.person(id).country;
-        if dead {
-            let infl = w.person(id).influence;
-            let was = w.person(id).active();
-            die(w, id, None, rs);
-            if was && infl > rule.died_from { let age = w.person(id).age(now); public_event(w, &[c], "people.died", rule.died_loud[0] + rule.died_loud[1] * infl, args! {"who" => E::Person(id), "age" => age}, &[E::Person(id)], None); }
-        } else if !w.country(c).politics.parties.iter().any(|p| p.leader == Some(id)) { w.person_mut(id).status = LifeStatus::Retired; }
-    }
+    for id in gone { if !w.country(w.person(id).country).politics.parties.iter().any(|p| p.leader == Some(id)) { w.person_mut(id).status = LifeStatus::Retired; } }
     let feel: Vec<f64> = w.ties.list.par_iter().map(|t| match (t.kind, t.from) { (TieKind::Friend | TieKind::Patron, E::Person(p)) => w.person(p).opinion_of(t.to), _ => 0.0 }).collect();
     let dead: Vec<bool> = w.people.iter().map(|p| p.status == LifeStatus::Dead).collect();
     let mut feel = feel.into_iter();
