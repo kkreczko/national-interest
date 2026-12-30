@@ -3,8 +3,6 @@
  "effect.votes": "votes for",
  "effect.votes_needed": "votes needed",
  "committees.none": "This country's parliament has no independent committees. The party or the services look into matters quietly.",
- "committees.inquiries": "Committees of inquiry",
- "committees.no_inquiry": "No committee of inquiry has sat in recent years.",
  "committees.rule.minority": "A minority can set up an inquiry: {n} votes of {all} are enough.",
  "committees.rule.majority": "A majority sets up an inquiry: {n} votes of {all} are needed.",
  "committees.rule.quiet": "You alone decide on an inquiry. Nobody outside the authorities hears of it.",

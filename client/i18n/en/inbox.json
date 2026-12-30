@@ -1,11 +1,8 @@
 {
  "ui.inbox.title": "A matter for you",
  "ui.inbox.last": "Before you end the turn",
- "ui.inbox.about": "Everything that waits for your decision comes here: ministers' matters, threats and proposals from abroad, battles, crises, bills held up, rulings and private offers.",
  "ui.inbox.advised": "advised by {who}",
  "ui.inbox.staff": "the ministry",
- "ui.inbox.weighs": "What speaks for it and against it",
- "ui.inbox.why": "What you should know",
  "ui.inbox.talk": "Talk to them",
  "ui.inbox.lapse": "Deadline: {date}. {what}.",
  "ui.inbox.room.crisis": "Enter the crisis room",

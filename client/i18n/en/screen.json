@@ -29,14 +29,10 @@
  "screen.width.classic": "centred, 16:9",
  "screen.width.full": "the whole screen",
  "screen.width.about": "On a very wide monitor the bars and panels stay in the middle, close to the eyes, and the map fills the rest.",
- "screen.panels": "Panels side by side",
  "screen.panels.0": "as many as fit",
  "screen.panels.1": "one",
  "screen.panels.2": "up to two",
  "screen.panels.3": "up to three",
- "screen.panels.about": "A new panel opens beside the others. When there is no room, the oldest one gives way, unless it is pinned.",
  "screen.map": "Map",
- "screen.edge": "Move the map when the pointer touches the edge of the screen",
- "screen.pin": "Pin: this panel stays when another one opens",
- "screen.unpin": "Unpin"
+ "screen.edge": "Move the map when the pointer touches the edge of the screen"
 }

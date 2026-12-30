@@ -46,7 +46,6 @@
  "ui.crisis.wait": "Wait 6 h",
  "ui.delivery.about": "A law begins with a signature but works only once the offices carry it out. Here you see how much of what was enacted is really in force.",
  "ui.delivery.audited": "checked by auditors",
- "ui.delivery.capacity": "Administrative capacity",
  "ui.delivery.ceiling": "as things are it will stop at {p}",
  "ui.delivery.enacted": "enacted",
  "ui.delivery.entrust": "Leave to the regions",
@@ -67,7 +66,6 @@
  "ui.delivery.take_back": "Take back",
  "ui.delivery.theft": "Lost along the way: {p} of the programme",
  "ui.delivery.unpriority": "Drop the priority",
- "ui.delivery.why": "What helps and what holds it back",
  "ui.succession.acting": "Acting leader: {who}",
  "ui.succession.away": "Unable to work until: {date}",
  "ui.succession.back": "Back",
@@ -84,7 +82,6 @@
  "ui.succession.none": "No one has been named.",
  "ui.succession.regency": "Regency council until: {date}",
  "ui.succession.rivals": "If the leader were gone today",
- "ui.succession.rule": "Who takes over",
  "ui.succession.stress": "Strain of office",
  "ui.succession.testament": "Political testament",
  "ui.succession.until": "to be settled: {date}"

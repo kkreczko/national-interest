@@ -58,7 +58,6 @@
  "ui.exchange.orders.none": "Żadne zlecenie nie czeka na wykonanie.",
  "ui.exchange.outlook": "oczekiwania",
  "ui.exchange.pe": "cena/zysk",
- "ui.exchange.portfolio": "Państwowy portfel",
  "ui.exchange.premium": "premia za ryzyko",
  "ui.exchange.price": "cena akcji",
  "ui.exchange.private_orders": "Twoje zlecenia na giełdzie",
@@ -108,7 +107,6 @@
  "ui.exchange.whole_world": "Cały świat",
  "ui.exchange.why": "Co poruszyło ceny w tym miesiącu",
  "ui.exchange.why.none": "Ceny prawie się nie zmieniły.",
- "ui.exchange.world_index": "indeks światowy",
  "ui.exchange.year": "w rok",
  "ui.exchange.yield": "dywidenda"
 }

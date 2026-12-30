@@ -1,13 +1,8 @@
 {
  "tab.offices": "Urzędy",
- "ui.offices.about": "Stan poszczególnych części państwa: jak sprawnie działają, ile w nich korupcji i co je zmienia.",
- "ui.offices.corruption": "Korupcja",
  "ui.offices.graft": "Tracone pieniądze (PKB)",
  "ui.offices.start": "Na początku gry korupcja wynosiła {n}. Przy obecnej polityce zmierza do {to}.",
- "ui.offices.bodies": "Korupcja w urzędach",
  "ui.offices.head.corruption": "Korupcja",
- "ui.offices.head.why": "Co to zmienia",
- "ui.offices.check": "Zlecić kontrolę",
  "ui.offices.checked": "trwa kontrola",
  "ui.offices.affairs": "Ujawnione afery",
  "ui.offices.none": "W tej grze nie wyszła jeszcze na jaw żadna afera.",
@@ -18,10 +13,8 @@
  "ui.offices.permit": "Dni na zezwolenie",
  "ui.offices.strike": "Trwa strajk. Od biurek odeszło {n} urzędników.",
  "ui.offices.frozen": "Płace urzędników są zamrożone jeszcze przez {n} mies.",
- "ui.offices.work": "Praca i ludzie",
  "ui.offices.head.work": "Praca",
  "ui.offices.head.staff": "Ludzie",
  "ui.offices.head.empty": "Wolne stanowiska",
- "ui.offices.work.about": "Praca na początku gry to 100%. Plus oznacza to, co urzędowi pomaga, minus to, co szkodzi.",
  "ui.offices.same": "bez zmian"
 }
