@@ -1,4 +1,4 @@
-use crate::{rules::DriveRules, start::*, stat::*};
+use crate::{rules::DriveRules, start::*, stat::*, theft};
 use ni_core::prelude::*;
 use rayon::prelude::*;
 
@@ -166,15 +166,18 @@ pub fn advance(w: &mut World, ctx: &Ctx) {
             [own * state.min(1.0), own * (1.0 - state.min(1.0)), catch]
         })
     }).collect();
+    let stolen = theft::gather(w, ctx.data);
     let fade = (-1.0f64 / rule.habit_fade).exp();
-    for (c, s) in w.countries.iter_mut().zip(steps) {
+    for ((c, s), taken) in w.countries.iter_mut().zip(steps).zip(stolen) {
         for (f, k) in TECH_FIELDS.iter().enumerate() {
-            *c.tech.level.entry(k.to_string()).or_insert(begin) += s[f].iter().sum::<f64>() / 12.0;
+            *c.tech.level.entry(k.to_string()).or_insert(begin) += s[f].iter().sum::<f64>() / 12.0 + taken.gain[f] - taken.faded[f];
             c.tech.pace.insert(k.to_string(), s[f]);
             if let Some(h) = c.tech.habit.get_mut(*k) { *h *= fade; }
         }
         let mean = |i: usize| s.iter().map(|x| x[i]).sum::<f64>() / N as f64 / 12.0;
         for (i, k) in ["why.tech.public", "why.tech.firms", "why.tech.abroad"].into_iter().enumerate() { c.explain.add("tech", k, mean(i), None); }
+        let mean = |x: &[f64; N]| x.iter().sum::<f64>() / N as f64;
+        for (k, x) in [("why.tech.stolen", mean(&taken.gain)), ("why.tech.stolen_aged", -mean(&taken.faded))] { if x != 0.0 { c.explain.add("tech", k, x, None); } }
         c.tech.prestige *= rule.fame_fade;
         let v = average(c);
         c.history.entry("tech".into()).or_default().push(v as f32);

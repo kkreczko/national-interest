@@ -10,8 +10,8 @@ pub mod theft;
 pub mod venture;
 mod territory;
 
+pub use ai::theft_wish;
 pub use start::levels;
-pub use theft::{Theft, receive, steal};
 
 use ni_core::prelude::*;
 use stat::Stat;

@@ -15,6 +15,8 @@ pub struct Venture {
 pub struct TechControl { pub country: CountryId, pub level: f64, pub since: Date, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Licence { pub from: CountryId, pub field: String, pub until: Date, pub monthly: f64 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Spying { pub from: CountryId, pub field: String, pub since: Date, pub until: Date, pub inflow: f64, pub gained: f64, pub op: Option<OpId> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -31,6 +33,8 @@ pub struct Tech {
     pub ventures: Vec<Venture>,
     pub controls: Vec<TechControl>,
     pub licences: Vec<Licence>,
+    pub spying: Vec<Spying>,
+    pub stolen: BTreeMap<String, f64>,
     pub prestige: f64,
 }
 impl Tech {

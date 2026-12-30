@@ -1,26 +1,67 @@
-use crate::{drive, stat::*, venture};
+use crate::{rules::TheftRules, stat::*};
 use ni_core::prelude::*;
 
-#[derive(Clone, Debug, Default)]
-pub struct Theft { pub field: String, pub gap: f64, pub gain: f64, pub plans: Option<String>, pub progress: f64 }
-impl Theft { pub fn empty(&self) -> bool { self.gain <= 0.0 && self.plans.is_none() } }
+pub fn lead(w: &World, who: CountryId, from: CountryId, name: &str) -> f64 { w.country(from).tech.year(name) - w.country(who).tech.year(name) }
+pub fn output(w: &World, who: CountryId) -> f64 { w.country(who).econ.m.gdp.max(1e-9) / N as f64 }
 
-pub fn steal(w: &World, d: &GameData, who: CountryId, from: CountryId, name: &str) -> Theft {
-    let (Some(f), true) = (field(name), who != from) else { return Theft::default() };
-    let (a, b) = (w.country(who), w.country(from));
-    let st = crate::stat(d);
-    let rule = &st.r.theft;
-    let gap = b.tech.year(name) - a.tech.year(name);
-    let skill = rule.skill[0] + rule.skill[1] * a.society.education.clamp(0.0, 1.0);
-    let guard = 1.0 - rule.guard * (b.tech.year("cyber") - a.tech.year("cyber")).clamp(rule.guard_lead[0], rule.guard_lead[1]) / rule.guard_full;
-    let gain = if gap > 0.0 { (rule.gain * gap.powf(rule.gain_power) * skill * guard).min(rule.gain_most[0] * gap).min(rule.gain_most[1]) } else { 0.0 };
-    let plans = { st.breaks.iter().filter(|x| !a.tech.has(&x.id) && b.tech.has(&x.id) && x.needs.iter().any(|n| n.0 == f) && x.after.iter().all(|k| a.tech.has(k)) && venture::lead(a, &x.needs) > -st.r.venture.early).max_by(|x, y| x.prestige.total_cmp(&y.prestige).then(y.id.cmp(&x.id))).map(|x| x.id.clone()) };
-    let progress = if plans.is_some() { rule.plans * skill * guard } else { 0.0 };
-    Theft { field: name.into(), gap: gap.max(0.0), gain, plans, progress }
+pub fn cost(rule: &TheftRules, output: f64, inflow: f64) -> f64 { inflow * rule.piece * output }
+pub fn inflow(rule: &TheftRules, output: f64, budget: f64) -> f64 { (budget.max(0.0) / (rule.piece * output)).min(most(rule)) }
+pub fn most(rule: &TheftRules) -> f64 { rule.inflow[0] + 2.0 * rule.inflow[1] }
+
+pub fn usual_cost(w: &World, d: &GameData, who: CountryId) -> f64 { let rule = &crate::stat(d).r.theft; cost(rule, output(w, who), rule.inflow[0]) }
+pub fn most_cost(w: &World, d: &GameData, who: CountryId) -> f64 { let rule = &crate::stat(d).r.theft; cost(rule, output(w, who), most(rule)) }
+
+fn use_at(rule: &TheftRules, gap: f64) -> f64 {
+    let v = &rule.near;
+    if gap <= v[0][0] { return v[0][1]; }
+    v.windows(2).find(|p| gap <= p[1][0]).map_or(v[v.len() - 1][1], |p| p[0][1] + (p[1][1] - p[0][1]) * (gap - p[0][0]) / (p[1][0] - p[0][0]))
 }
-pub fn receive(w: &mut World, d: &GameData, who: CountryId, t: &Theft) {
-    if let Some(x) = w.country_mut(who).tech.level.get_mut(&t.field) { *x += t.gain.max(0.0); }
-    if let Some(id) = &t.plans && let Some(v) = w.country_mut(who).tech.ventures.iter_mut().find(|v| !v.mega && v.what == *id) { v.progress = (v.progress + t.progress).min(crate::stat(d).r.venture.keep); }
-    drive::survey(w, d);
-    drive::effects(w, crate::stat(d));
+fn fading(rule: &TheftRules) -> f64 { 1.0 - (1.0 - rule.fade).powf(1.0 / rule.months as f64) }
+pub fn monthly(rule: &TheftRules, gap: f64, inflow: f64) -> f64 {
+    if gap <= 0.0 || inflow <= 0.0 { return 0.0; }
+    let whole = rule.share * inflow / rule.inflow[1] * use_at(rule, gap / rule.gap) * rule.gap;
+    (whole * fading(rule) / rule.fade).min(gap)
+}
+pub fn expected(w: &World, d: &GameData, who: CountryId, from: CountryId, name: &str, budget: f64) -> f64 {
+    let rule = &crate::stat(d).r.theft;
+    let (start, inflow) = (lead(w, who, from, name).max(0.0), inflow(rule, output(w, who), budget));
+    (0..rule.months).fold(0.0, |got, _| got * (1.0 - fading(rule)) + monthly(rule, start - got, inflow))
+}
+
+pub fn send(w: &mut World, d: &GameData, who: CountryId, from: CountryId, name: &str, budget: f64, op: Option<OpId>) {
+    let rule = &crate::stat(d).r.theft;
+    let (since, inflow) = (w.date, inflow(rule, output(w, who), budget));
+    if field(name).is_none() || who == from || inflow <= 0.0 { return; }
+    w.country_mut(who).tech.spying.push(Spying { from, field: name.into(), since, until: since.plus(rule.months), inflow, gained: 0.0, op });
+}
+pub fn found_out(w: &World, h: &Spying) -> bool { h.op.and_then(|o| w.ops.get(o.0 as usize)).is_some_and(|o| o.detected_by.contains(&h.from)) }
+pub fn shown(w: &World, who: CountryId, holder: CountryId, needs: &[(usize, f64)]) -> bool { w.country(who).tech.spying.iter().any(|h| h.from == holder && needs.iter().any(|(f, _)| TECH_FIELDS[*f] == h.field)) }
+
+pub struct Taken { pub gain: [f64; N], pub faded: [f64; N] }
+
+pub fn gather(w: &mut World, d: &GameData) -> Vec<Taken> {
+    let rule = &crate::stat(d).r.theft;
+    let now = w.date;
+    let mut all: Vec<Taken> = w.countries.iter().map(|_| Taken { gain: [0.0; N], faded: [0.0; N] }).collect();
+    for who in w.country_ids() {
+        for (name, kept) in &mut w.country_mut(who).tech.stolen {
+            let Some(f) = field(name) else { continue };
+            all[who.i()].faded[f] = *kept * fading(rule);
+            *kept -= all[who.i()].faded[f];
+        }
+        if w.country(who).tech.spying.is_empty() { continue; }
+        let mut list = std::mem::take(&mut w.country_mut(who).tech.spying);
+        list.retain(|h| h.until >= now && !found_out(w, h));
+        let streams: Vec<(usize, f64)> = list.iter().filter_map(|h| Some((field(&h.field)?, h.inflow))).collect();
+        for h in &mut list {
+            let Some(f) = field(&h.field) else { continue };
+            let total: f64 = streams.iter().filter(|x| x.0 == f).map(|x| x.1).sum();
+            let gain = monthly(rule, lead(w, who, h.from, &h.field), h.inflow * (most(rule) / total).min(1.0));
+            h.gained += gain;
+            all[who.i()].gain[f] += gain;
+            *w.country_mut(who).tech.stolen.entry(h.field.clone()).or_default() += gain;
+        }
+        w.country_mut(who).tech.spying = list;
+    }
+    all
 }

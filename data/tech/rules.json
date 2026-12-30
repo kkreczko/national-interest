@@ -1,13 +1,13 @@
 {
  "theft": {
-  "skill": [0.3, 0.7],
-  "guard": 0.35,
-  "guard_lead": [-5.0, 15.0],
-  "guard_full": 15.0,
-  "gain": 0.6,
-  "gain_power": 0.6,
-  "gain_most": [0.5, 2.5],
-  "plans": 0.25
+  "share": 0.049,
+  "inflow": [1.524, 1.403],
+  "near": [[0.075, 4.021], [0.764, 1.326], [1.236, 0.674], [1.925, 0.332]],
+  "gap": 10.7,
+  "months": 36,
+  "piece": 0.001276,
+  "anger": 8.0,
+  "fade": 0.564
  },
  "venture": {
   "early": 5.0,
@@ -360,9 +360,16 @@
  },
  "sources": {
   "read": {
+   "theft.share": "part of the average gap that one standard deviation more of information closes in three years; Glitz and Meyersson, \"Industrial Espionage and Productivity\", American Economic Review 110(4), 2020, doi 10.1257/aer.20171732, section V",
+   "theft.inflow": "pieces of information in three years for a million euros of output, mean and standard deviation; the same paper, table 1",
+   "theft.months": "months over which one network delivers: the interval of the study",
+   "theft.piece": "cost of one piece, millions of euros of 1995: the whole yearly budget of the East German foreign service, 11.0 million (section V), over 8,624 pieces a year",
+   "theft.fade": "part of an advantage gained that is gone three years later, since own work would have closed that much of the gap: the coefficient of the gap in Glitz and Meyersson, \"Industrial Espionage and Productivity\", American Economic Review 110(4), 2020, doi 10.1257/aer.20171732, table 2, on which their counterfactual of 1989 rests",
    "act.overrun": "mean overrun and share over by more than half: Flyvbjerg, Budzier and Christodoulou, \"Towards a Theory of Modular Natives\", arXiv 2606.15757, CC BY 4.0, table 1"
   },
   "fitted": {
+   "theft.near": "gap against the average one, and gain against the gain there: the effects by quarter of the gap (0.388, 0.128, 0.065, 0.032) in the working paper of the same study, IZA DP 10816, section 5.6, each set at the mean of its quarter of a normal curve with the mean gap 1.033 and deviation 0.752 of its table 1",
+   "theft.gap": "the average gap of the study in years of development: Poland, the nearest state of the bloc in data/tech/levels.json, behind Germany in the eight civil fields from 1971 to 1989 (10.7, 10.8 and 10.3)"
   },
   "physical": {
    "forms.control.level": "the whole of a scale: from none to all, or from one end to the other"
@@ -373,14 +380,6 @@
    "forms.focus.share": "most of the research that one field may take",
    "forms.any.budget": "least and most yearly budget of a programme or a project, share of GDP",
    "act.ventures_most": "programmes and projects a state can run at a time",
-   "theft.skill": "part of a theft a state can use with no education, and what full education adds",
-   "theft.guard": "how much a full lead in cyber takes off the thief's gain",
-   "theft.guard_lead": "bounds of the owner's lead in cyber that counts, years",
-   "theft.guard_full": "lead in cyber at which the guard is full, years",
-   "theft.gain": "years of development one successful theft brings at a gap of one year",
-   "theft.gain_power": "how the gain grows with the gap",
-   "theft.gain_most": "most one theft brings: part of the gap, and years",
-   "theft.plans": "part of a running programme that stolen plans complete",
    "venture.early": "years short of the need at which a programme may still be started",
    "venture.keep": "progress beyond which a programme cannot go while the need is not met",
    "venture.known_score": "relations above which another state's breakthrough shortens the work",
@@ -697,6 +696,7 @@
    "territory.ceded": "times the part of the people counts when knowledge comes with ceded land",
    "territory.ended_fame": "part of the fame of a state that ended which its heir keeps",
    "ai.taste_spread": "liking for a project in a state that spends nothing on its fields, and what is added by the share of its research budget that goes to them (half of it at an even share)",
+   "theft.anger": "relations lost with the victim who finds out, for a wrong of full weight; the same as for a foreign state caught paying a politician (interest/deals.rs of ni-people)",
    "act.overrun_usual": "waste at which the record of each class holds as it stands; no free record gives overruns by kind of state",
    "act.overrun_waste": "how far the waste of a state moves it along the curve of overruns, in standard deviations; no free record says by how much a wasteful state runs further over"
   }

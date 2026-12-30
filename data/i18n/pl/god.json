@@ -108,7 +108,7 @@
  "action.god.tech_give": "Podaruj technologię",
  "action.god.tech_give.desc": "Państwo umie od teraz to, czego inni szukali latami. Korzyści z wynalazku przychodzą stopniowo.",
  "action.god.tech_leak": "Wyciek technologii",
- "action.god.tech_leak.desc": "Tajna wiedza jednego państwa trafia do wybranych. Zyskają tym więcej, im bardziej były w tyle.",
+ "action.god.tech_leak.desc": "Tajna wiedza jednego państwa trafia do wybranych. Płynie przez trzy lata, a najwięcej zyskują ci, którzy są już blisko.",
  "action.god.tech_take": "Odbierz technologię",
  "action.god.tech_take.desc": "Państwo zapomina wynalazku i traci jego korzyści. Może go odkryć jeszcze raz.",
  "action.god.tech_year": "Poziom wiedzy",

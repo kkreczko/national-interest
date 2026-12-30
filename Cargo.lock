@@ -1005,6 +1005,7 @@ name = "ni-people"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-tech",
  "rayon",
  "serde",
  "serde_json",

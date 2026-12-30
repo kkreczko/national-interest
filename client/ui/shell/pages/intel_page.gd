@@ -5,7 +5,7 @@ const Old := preload("res://ui/panels/intel.gd")
 const LABEL := 172.0
 const GROUPS := [["ui.agents", "agents"], ["ui.held", "held"], ["ui.watched", "watched"], ["ui.prisoners", "prisoners"]]
 const KINDS := {
-	"look": ["surveil", "gather", "vet", "plan", "steal_crypto"],
+	"look": ["surveil", "gather", "vet", "plan", "steal_crypto", "steal_tech"],
 	"win": ["recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate"],
 	"words": ["fabricate", "disclose", "disinformation", "fund_party"],
 	"force": ["kidnap", "assassinate", "sabotage", "cyberattack", "support_coup", "trap", "interrogate"],

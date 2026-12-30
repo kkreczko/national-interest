@@ -215,6 +215,7 @@
    {"id": "sabotage", "months": 2, "hard": 0.2, "wrong": 0.55, "axes": [0.0, 0.0, 0.2, 0.4], "covert": 16.0, "capital": 0.0, "money": 1.0, "offices": ["IntelligenceChief"], "agency": 0},
    {"id": "cyberattack", "months": 2, "hard": 0.12, "wrong": 0.45, "axes": [0.0, 0.0, 0.1, 0.4], "covert": 14.0, "capital": 0.0, "money": 0.8, "offices": [], "agency": 5},
    {"id": "steal_crypto", "months": 3, "hard": 0.15, "wrong": 0.5, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 14.0, "capital": 0.0, "money": 0.5, "offices": [], "agency": 5},
+   {"id": "steal_tech", "months": 3, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 10.0, "capital": 0.0, "money": 0.0, "offices": [], "agency": 0},
    {"id": "disinformation", "months": 2, "hard": 0.0, "wrong": 0.4, "axes": [0.0, 0.0, 0.2, 0.3], "covert": 9.0, "capital": 0.0, "money": 0.6, "offices": [], "agency": 0},
    {"id": "fund_party", "months": 1, "hard": 0.0, "wrong": 0.45, "axes": [0.0, 0.0, 0.0, 0.2], "covert": 7.0, "capital": 0.0, "money": 5.0, "offices": ["Foreign"], "agency": 0},
    {"id": "support_coup", "months": 4, "hard": 0.2, "wrong": 0.85, "axes": [0.0, 0.0, 0.4, 0.4], "covert": 28.0, "capital": 0.0, "money": 12.0, "offices": ["IntelligenceChief", "Defense"], "agency": null},

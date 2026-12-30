@@ -54,7 +54,7 @@ static func fields(p: PanelBase) -> void:
 		p.add(changed)
 		p._changed(changed, d)
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("tech.strategy"), Panels.act("tech.share"), Panels.act("tech.license"), Panels.act("tech.control")]))
+		p.add(Poster.actions([Panels.act("tech.strategy"), Panels.act("tech.share"), Panels.act("tech.license"), Panels.act("people.steal_tech"), Panels.act("tech.control")]))
 	if not d.effects.is_empty():
 		p.section(Kit.t("ui.tech.effects"))
 		var list: Array = d.effects.duplicate()
@@ -64,10 +64,12 @@ static func fields(p: PanelBase) -> void:
 		for e in list:
 			var name := Poster.capital(str(e.name))
 			p.add(_told(Poster.line(name, Pull.of(float(e.value) - 1.0, reach, -1 if e.id in LOWER else 1), Kit.signed(e.value - 1.0) + "%"), "effect." + str(e.id), name, Kit.t("shell.tech.effect.about"), float(e.value) - 1.0, "signed"))
-	if not d.licences.is_empty() or not d.given.is_empty() or not d.controls.is_empty() or not d.controlled_by.is_empty():
+	if not d.licences.is_empty() or not d.get("stolen", []).is_empty() or not d.given.is_empty() or not d.controls.is_empty() or not d.controlled_by.is_empty():
 		p.section(Kit.t("ui.tech.exchange"))
 	for l in d.licences:
 		p.add(_deal(l.from, Kit.t("ui.tech.we_learn", {"field": l.name, "date": I18n.date(int(l.until))}), "gate"))
+	for h in d.get("stolen", []):
+		p.add(_deal(h.from, Kit.t("ui.tech.we_steal", {"field": h.name, "n": I18n.num(h.months, 1), "date": I18n.date(int(h.until))}), "eye"))
 	for l in d.given:
 		p.add(_deal(l.to, Kit.t("ui.tech.they_learn", {"field": l.name, "date": I18n.date(int(l.until))}), "gate"))
 	for k in d.controls:

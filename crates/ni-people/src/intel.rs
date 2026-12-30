@@ -1,4 +1,4 @@
-use crate::rules::{Rules, rules};
+use crate::rules::{IntelRules, Rules, rules};
 use crate::{attitude::*, make::*, ops::*};
 use ni_core::prelude::*;
 use rayon::prelude::*;
@@ -58,9 +58,19 @@ pub fn tell(w: &mut World, a: CountryId, x: PersonId, rs: &'static Rules) -> usi
     n
 }
 
+fn trail(rule: &IntelRules, counter: f64, craft: f64) -> f64 { rule.trail[0] * counter * (rule.trail[1] - craft) }
+fn hunt_thieves(w: &mut World, ctx: &Ctx, rule: &IntelRules) {
+    let nets: Vec<(CountryId, CountryId, usize)> = w.countries.iter().flat_map(|c| c.tech.spying.iter().filter_map(|h| Some((c.id, h.from, h.op?.0 as usize)))).filter(|x| !w.ops[x.2].detected_by.contains(&x.1)).collect();
+    for (thief, victim, op) in nets {
+        let odds = trail(rule, w.country(victim).services.counter, w.country(thief).services.foreign);
+        if ctx.rng("people.thiefhunt", op as u64).chance(odds) { uncover(w, ctx, op, victim); }
+    }
+}
+
 pub fn month(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
     let rule = &rs.intel;
+    hunt_thieves(w, ctx, rule);
     let people = by_country(w);
     let upd: Vec<([f64; 3], f64, Vec<f32>)> = (0..w.countries.len()).into_par_iter().map(|i| {
         let c = CountryId(i as u16);
@@ -119,7 +129,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let c = w.person(p).country;
         let s = &w.country(c).services;
         let watched = s.watched.iter().any(|y| y.0 == p);
-        let trail = rule.trail[0] * s.counter * (rule.trail[1] - w.person(p).traits.cunning) + if watched { rule.trail[2] * s.counter } else { 0.0 };
+        let trail = trail(rule, s.counter, w.person(p).traits.cunning) + if watched { rule.trail[2] * s.counter } else { 0.0 };
         if ctx.rng("people.spyhunt", p.0 as u64).chance(trail) {
             reveal(w, c, i, rule.sure[0], rs);
             secret_event(w, c, "people.spy_found", rule.loud_spy[0] + rule.loud_spy[1] * w.person(p).influence, args! {"who" => E::Person(p), "country" => E::Country(x)}, &[E::Person(p), E::Country(x)]);

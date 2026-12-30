@@ -108,7 +108,7 @@
  "action.god.tech_give": "Give a technology",
  "action.god.tech_give.desc": "The state can now do what others spent years looking for. The gains come gradually.",
  "action.god.tech_leak": "Leak of technology",
- "action.god.tech_leak.desc": "Secret knowledge of one state reaches the chosen ones. The further behind they were, the more they gain.",
+ "action.god.tech_leak.desc": "Secret knowledge of one state reaches the chosen ones. It flows for three years, and those already close gain the most.",
  "action.god.tech_take": "Take a technology",
  "action.god.tech_take.desc": "The state forgets an invention and loses its gains. It can discover it again.",
  "action.god.tech_year": "Level of knowledge",

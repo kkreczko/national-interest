@@ -18,9 +18,12 @@ pub fn change(w: &mut World, st: &Stat, ch: &Change) {
     if !ch.ended { return; }
     for v in w.progress.leader.values_mut() { if *v == a { *v = b; } }
     w.country_mut(a).tech.ventures.clear();
+    w.country_mut(a).tech.spying.clear();
+    w.country_mut(a).tech.stolen.clear();
     for c in &mut w.countries {
         c.tech.controls.retain(|x| x.country != a);
         c.tech.licences.retain(|x| x.from != a);
+        c.tech.spying.retain(|x| x.from != a);
         for v in &mut c.tech.ventures { v.partners.retain(|p| p.0 != a); }
     }
 }

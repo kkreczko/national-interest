@@ -24,14 +24,14 @@ impl<'a> Deserialize<'a> for Lean {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TheftRules {
-    pub skill: [f64; 2],
-    pub guard: f64,
-    pub guard_lead: [f64; 2],
-    pub guard_full: f64,
-    pub gain: f64,
-    pub gain_power: f64,
-    pub gain_most: [f64; 2],
-    pub plans: f64,
+    pub share: f64,
+    pub inflow: [f64; 2],
+    pub near: Vec<[f64; 2]>,
+    pub fade: f64,
+    pub gap: f64,
+    pub months: i32,
+    pub piece: f64,
+    pub anger: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

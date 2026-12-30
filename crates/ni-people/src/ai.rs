@@ -135,6 +135,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
             }
             let plotter = !co.politics.regime.democratic() || co.services.foreign > rule.coup_abroad[0] && !it.politics.regime.democratic() && t.integrity < rule.coup_abroad[1];
             if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h), ("security", rule.coup[1] * h)], args.clone()); }
+            if let Some((field, goal, x)) = ni_tech::theft_wish(w, d, a, *r) { put("steal_tech", json!({"country": there, "field": field}), &[(goal, x)], args! {"country" => E::Country(*r), "field" => format!("#tech.field.{field}")}); }
             if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", rule.sabotage[0]), ("power", rule.sabotage[1])], args.clone()); }
         }
         if co.services.cyber > rule.steal_from[0] && co.econ.m.debt > co.econ.m.gdp && (!co.politics.regime.democratic() || t.integrity < rule.steal_from[1]) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", rule.steal[0]), ("power", rule.steal[1])], args); }

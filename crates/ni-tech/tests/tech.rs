@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_tech::{TechSystem, levels, receive, stat, steal, venture};
+use ni_tech::{TechSystem, levels, stat, theft, venture};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -324,8 +324,56 @@ fn a_state_drops_a_project_that_is_no_longer_worth_its_cost() {
     assert!(wishes(&poor, 1.0, 0.25).iter().any(|x| x.0 == "tech.project" && x.1 > 0.00001), "a state pays for the new estimate when it can");
 }
 
+fn behind(gap: f64) -> World {
+    let mut w = world();
+    let (me, them) = (id("POL"), id("DEU"));
+    for f in TECH_FIELDS { let x = w.country(them).tech.year(f) - gap; w.country_mut(me).tech.level.insert(f.into(), x); }
+    w.progress.ready = false;
+    turn(&mut w, 1);
+    w
+}
+fn distance(w: &World) -> f64 { TECH_FIELDS.iter().map(|f| year(w, "DEU", f) - year(w, "POL", f)).sum::<f64>() / 16.0 }
+fn spy(w: &mut World, deviations: f64) {
+    let d = data();
+    let me = id("POL");
+    let rule = &stat(&d).r.theft;
+    let budget = theft::cost(rule, theft::output(w, me), rule.inflow[1] * deviations);
+    for f in TECH_FIELDS { theft::send(w, &d, me, id("DEU"), f, budget, None); }
+}
+
 #[test]
-fn licences_sharing_and_theft_work() {
+fn stolen_knowledge_closes_the_share_of_the_gap_that_was_measured() {
+    let closed = |gap: f64| {
+        let start = behind(gap);
+        let after = |deviations: f64| { let mut w = start.clone(); spy(&mut w, deviations); run(&mut w, 3); distance(&w) };
+        let (without, with) = (after(0.0), after(1.0));
+        println!("gap {gap}: {without:.2} years after three years without spies, {with:.2} with one deviation more: {:.1}% of the gap, {:.2} years", (without - with) / gap * 100.0, without - with);
+        without - with
+    };
+    let share = closed(10.7) / 10.7;
+    assert!((0.026..0.071).contains(&share), "{share}");
+    let list: Vec<f64> = [3.0, 6.0, 10.7, 16.0, 22.0].into_iter().map(closed).collect();
+    assert!(list.windows(2).all(|x| x[0] > x[1]), "the nearer to the frontier the more it brings: {list:?}");
+}
+
+#[test]
+fn eighteen_years_of_spies_leave_a_modest_gain() {
+    let d = data();
+    let rule = &stat(&d).r.theft;
+    let start = behind(10.7);
+    let after = |spies: bool| {
+        let mut w = start.clone();
+        for _ in 0..6 { if spies { spy(&mut w, rule.inflow[0] / rule.inflow[1]); } run(&mut w, 3); }
+        distance(&w)
+    };
+    let (without, with) = (after(false), after(true));
+    let share = (without - with) / 10.7;
+    println!("after 18 years: {without:.2} years behind without spies, {with:.2} with them, {:.1}% of the average gap; the study has 9.6%", share * 100.0);
+    assert!((0.052..0.14).contains(&share), "{share}");
+}
+
+#[test]
+fn licences_and_sharing_work() {
     let mut w = world();
     turn(&mut w, 1);
     act(&mut w, "USA", "tech.share", json!({"country": "POL", "field": "land", "months": 60})).unwrap();
@@ -333,12 +381,6 @@ fn licences_sharing_and_theft_work() {
     run(&mut w, 1);
     assert!(w.country(id("POL")).tech.pace["land"][2] > b);
     assert!(gap(&w, "POL", "land") < a);
-    let t = steal(&w, &data(), id("RUS"), id("USA"), "electronics");
-    assert!(t.gain > 0.3 && t.gain <= 2.5 && !t.empty());
-    assert!(steal(&w, &data(), id("USA"), id("RUS"), "electronics").gain == 0.0);
-    let x = year(&w, "RUS", "electronics");
-    receive(&mut w, &data(), id("RUS"), &t);
-    assert!((year(&w, "RUS", "electronics") - x - t.gain).abs() < 1e-9);
 }
 
 #[test]
