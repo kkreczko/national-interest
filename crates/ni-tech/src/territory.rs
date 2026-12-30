@@ -17,6 +17,11 @@ pub fn change(w: &mut World, st: &Stat, ch: &Change) {
     }
     if !ch.ended { return; }
     for v in w.progress.leader.values_mut() { if *v == a { *v = b; } }
+    for list in w.progress.work.values_mut() {
+        let Some(i) = list.iter().position(|x| x.0 == a) else { continue };
+        let done = list.remove(i).1;
+        match list.iter_mut().find(|x| x.0 == b) { Some(x) => x.1 += done, None => list.push((b, done)) }
+    }
     w.country_mut(a).tech.ventures.clear();
     w.country_mut(a).tech.spying.clear();
     w.country_mut(a).tech.stolen.clear();

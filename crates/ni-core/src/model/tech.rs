@@ -56,4 +56,5 @@ pub struct Progress {
     pub firsts: BTreeMap<String, First>,
     pub races: BTreeMap<String, First>,
     pub ranking: Vec<(CountryId, f64)>,
+    pub work: BTreeMap<String, Vec<(CountryId, f64)>>,
 }
