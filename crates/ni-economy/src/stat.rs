@@ -174,5 +174,5 @@ impl Stat {
         v
     }
     #[inline]
-    pub fn coef(&self, a: f64, g: usize, intensity: &[f64]) -> f64 { if intensity[g] <= 0.0 { 0.0 } else if self.energy[g] && g != self.id.coal { a + (intensity[g] - 1.0) * a.min(0.07) } else { a * intensity[g] } }
+    pub fn coef(&self, a: f64, g: usize, intensity: &[f64]) -> f64 { if intensity[g] <= 0.0 { 0.0 } else if g == self.id.gas && intensity[g] < 1.0 { a * intensity[g] } else if self.energy[g] && g != self.id.coal { a + (intensity[g] - 1.0) * a.min(0.07) } else { a * intensity[g] } }
 }

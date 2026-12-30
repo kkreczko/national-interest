@@ -253,6 +253,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
     let (crude_worth, gas_worth) = (worth(st.id.crude), worth(st.id.gas));
     let record = crate::fuels::fuels(d);
+    let digging: std::collections::BTreeMap<String, f64> = d.extra("economy/digging.json").and_then(|v| serde_json::from_value(v[d.start.to_string()].clone()).ok()).unwrap_or_default();
     let worths = [gas_worth, worth(st.id.coal), crude_worth];
     let world: Vec<(usize, f64)> = world.into_iter().filter(|v| v.0 != st.id.crude && v.0 != st.id.gas).collect();
     let fuel = [st.id.crude, st.id.gas, st.id.coal];
@@ -399,7 +400,10 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, &turns.services);
             let bought = (1.0 - rule.free) * mt / fixed_m.max(1e-9);
             if bound { fix(&mut c.tilt_agr, wanted, 1.0, &turns.farming_taste); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, &turns.farming_taste); } else { c.tilt_agr += (1.0 - c.tilt_agr) * rule.tilt_back; }
-            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility) + (1.0 - asked[ci]) * c.demand[st.id.motor]).max(bounds.mining_least * basic);
+            let rest = (def.ind("va_ind") - def.ind("va_manuf")) * basic;
+            let utilities = va(st, d, c, Sec::Utility);
+            let dug_worth = digging.get(&def.iso3).map_or_else(|| rest - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * utilities, |part| part * rest - utilities);
+            let room = (dug_worth + (1.0 - asked[ci]) * c.demand[st.id.motor]).max(bounds.mining_least * basic);
             let held: f64 = [st.id.gas, st.id.coal].iter().map(|g| (c.q[*g] - c.e[*g]).max(0.0)).sum();
             let mine = va(st, d, c, Sec::Mining);
             let full = mine + (1.0 - c.home) * held;
@@ -496,6 +500,9 @@ pub fn illegal(st: &Stat, d: &GameData, s: &mut [Solved]) {
 pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
     let (refining, petro, chem) = (d.industry("oil_refining").i(), d.industry("petrochemicals").i(), d.good("basic_chemicals").i());
     if s.iter().all(|c| c.mu.iter().all(|m| *m == 0.0)) { for c in s.iter_mut() { for g in 0..st.ng { let t = c.demand[g] + c.e[g]; c.mu[g] = if t > 0.0 { (c.m[g] / t).clamp(0.0, 1.0) } else { 0.0 }; } } }
+    let carriers = [st.id.gas, st.id.coal, st.id.crude];
+    let record = crate::fuels::fuels(d);
+    let dug: Vec<[f64; 3]> = s.iter().map(|c| carriers.map(|g| c.q[g])).collect();
     for _ in 0..rounds {
         let mut e = vec![vec![0.0; st.ng]; s.len()];
         for c in s.iter() { for g in 0..st.ng { for (k, v) in &c.shares[g] { e[k.i()][g] += c.m[g] * *v as f64; } } }
@@ -511,7 +518,9 @@ pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
             }
             for g in 0..st.ng {
                 if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); }
-                c.m[g] = if c.shares[g].is_empty() { 0.0 } else { c.mu[g] * (c.demand[g] + c.e[g]) };
+                let all = c.demand[g] + c.e[g];
+                if let Some(n) = carriers.iter().position(|f| *f == g).filter(|n| record[ci][*n].is_some() && all > 0.0) { c.mu[g] = ((all - dug[ci][n]) / all).clamp(0.0, 1.0); }
+                c.m[g] = if c.shares[g].is_empty() { 0.0 } else { c.mu[g] * all };
                 c.q[g] = (c.demand[g] + c.e[g] - c.m[g]).max(0.0);
             }
             let hidden: Vec<(usize, Vec<f64>)> = (0..st.ni).filter(|i| st.sec[*i] == Sec::Illegal).map(|i| (i, d.industries[i].outputs.iter().map(|(g, _)| c.q[g.i()]).collect())).collect();
