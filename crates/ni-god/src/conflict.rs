@@ -8,7 +8,7 @@ pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
         power("movement", WAR, Regions, vec![pick("band", &BANDS), num("men", "people"), maybe("backer", Kind::State)], |w, a| { let n = by_state(w, &a.aim.regions).len(); if a.state(w, "backer").is_some_and(|b| a.aim.regions.iter().any(|r| w.owner(*r) == b)) { return Err("a state cannot be its own outside supporter".into()); } Ok(guess(&[("states", n as f64)])) }, raise),
-        power("civil_war", WAR, States, vec![share("share")], |_, a| Ok(guess(&[("states", a.aim.states.len() as f64)])), |w, a| { let k = a.n("share"); for c in a.aim.states.clone() { god::civil_war(w, a.ctx, c, k, a.cause)?; } Ok(()) }),
+        power("civil_war", WAR, States, vec![share("share")], |_, a| Ok(guess(&[("states", a.aim.states.len() as f64)])), |w, a| { let k = a.n("share"); for c in a.aim.states.clone() { god::civil_war(w, a.ctx, c, k, None, a.cause)?; } Ok(()) }),
         power("rebel_help", WAR, States, vec![ask("by", Kind::State), pick("side", &["rebels", "state", "nobody"]), num("money", "musd"), num("arms", "musd"), num("men", "people")], rebels, help),
         power("rebel_end", WAR, States, vec![pick("outcome", &OUTCOMES)], rebels, |w, a| { let how = a.s("outcome").to_string(); let mut n = 0; for c in a.aim.states.clone() { n += god::pacify(w, a.ctx, c, &how, a.cause); } a.note("movements", n); if n == 0 { Err("there is no rebellion in these states".into()) } else { Ok(()) } }),
     ]
