@@ -78,7 +78,7 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
             Some((c, media, j)) => {
                 let actor = w.ops[i].actor;
                 w.ops[i].leak = Some((p, now, x.version));
-                press::open(w, c, media, j, E::Country(actor), None, Some(OpId(i as u32)), rule.proof, Some(p));
+                press::open(w, c, media, j, E::Country(actor), None, Some(OpId(i as u32)), rule.proof, Some(p), rs);
             }
             None => if let Some((_, _, j)) = any_journalist(w, p, rs) { tie_between(w, E::Person(p), E::Person(j), TieKind::Friend, rule.contact, true, vec![]); },
         }

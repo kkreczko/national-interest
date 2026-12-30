@@ -228,7 +228,7 @@ fn blame_owner(w: &mut World, d: &GameData, g: usize, r: RegionId, k: IndustryId
     let cause = w.climate.disasters[g].cause;
     w.impact(E::Firm(owner.unwrap_or(FirmId::new(c, 0))), -0.4, 0.0, cause);
     if let Some(s) = w.person(ceo).secrets.iter().position(|s| s.key == "safety_fraud" && !s.public) {
-        if let Some((mc, m, j)) = ni_people::leak::any_journalist(w, ceo, ni_people::rules::rules(d)) { ni_people::press::open(w, mc, m, j, E::Person(ceo), Some(s as u16), None, 0.55, None); }
+        if let Some((mc, m, j)) = ni_people::leak::any_journalist(w, ceo, ni_people::rules::rules(d)) { ni_people::press::open(w, mc, m, j, E::Person(ceo), Some(s as u16), None, 0.55, None, ni_people::rules::rules(d)); }
     }
 }
 

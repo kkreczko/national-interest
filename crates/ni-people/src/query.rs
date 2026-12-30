@@ -61,6 +61,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
 }
 
 fn list(q: &View, country: Option<CountryId>, p: &Value) -> Value {
+    let rule = &rules(q.d).query;
     let w = q.w;
     let search = p["search"].as_str().unwrap_or("").to_lowercase();
     let near = p["near"].as_str().and_then(|s| s.parse::<E>().ok());
@@ -71,7 +72,7 @@ fn list(q: &View, country: Option<CountryId>, p: &Value) -> Value {
         && p["status"].as_str().map_or(x.status != LifeStatus::Dead || !search.is_empty(), |s| s == "any" || format!("{:?}", x.status).to_lowercase() == s)
         && !(p["office"].as_bool() == Some(true) && x.office.is_none()) && linked.as_ref().is_none_or(|l| l.contains(&x.id)) && (search.is_empty() || x.name().to_lowercase().contains(&search))).map(|x| (x, 0.0)).collect();
     let sort = p["sort"].as_str().unwrap_or("influence");
-    for (x, k) in &mut v { *k = match sort { "opinion" => q.known_opinion(x.id), "hostile" => -q.known_opinion(x.id) * (0.3 + x.influence), "age" => -x.born as f64, _ => x.influence }; }
+    for (x, k) in &mut v { *k = match sort { "opinion" => q.known_opinion(x.id), "hostile" => -q.known_opinion(x.id) * (rule.hostile + x.influence), "age" => -x.born as f64, _ => x.influence }; }
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
     let total = v.len();
     let (from, n) = (p["offset"].as_u64().unwrap_or(0) as usize, p["limit"].as_u64().unwrap_or(100).min(500) as usize);
@@ -80,6 +81,7 @@ fn list(q: &View, country: Option<CountryId>, p: &Value) -> Value {
 
 fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     let rs = rules(ctx.data);
+    let rule = &rs.query;
     let w = q.w;
     let x = w.person(p);
     let me = E::Person(p);
@@ -88,11 +90,11 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     let t = seen_traits(w, q.v, p, rs);
     out["traits"] = json!({"ambition": round(t.ambition), "courage": round(t.courage), "greed": round(t.greed), "integrity": round(t.integrity), "loyalty": round(t.loyalty), "cunning": round(t.cunning), "empathy": round(t.empathy), "aggression": round(t.aggression), "competence": round(t.competence)});
     skills(q, p, &mut out);
-    out["traits_certainty"] = json!(round(clamp01(file * 2.0)));
-    let open = file > 0.1 || x.influence > 0.2;
+    out["traits_certainty"] = json!(round(clamp01(file * rs.ops.known_full)));
+    let open = file > rule.views_known[0] || x.influence > rule.views_known[1];
     out["views"] = if open { json!(x.views.map(round)) } else { Value::Null };
-    out["goal"] = if file > 0.25 { json!(q.text(&format!("goal.{}", x.goal))) } else { Value::Null };
-    let inside = q.v.omniscient || file > 0.4;
+    out["goal"] = if file > rule.goal_known { json!(q.text(&format!("goal.{}", x.goal))) } else { Value::Null };
+    let inside = q.v.omniscient || file > rule.inside_known;
     out["wealth"] = if inside { json!(x.wealth) } else { Value::Null };
     out["stress"] = if inside { json!(round(x.stress)) } else { Value::Null };
     out["fear"] = if inside { json!(round(x.fear)) } else { Value::Null };
@@ -103,15 +105,15 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
     out["reasons"] = json!(q.reasons(p, E::Country(x.country)));
     if let Some(c) = q.v.country.filter(|c| *c != x.country) { out["reasons_us"] = json!(q.reasons(p, E::Country(c))); }
     let family = |i: usize, r: &Relative| json!({"index": i, "name": spelled(&r.name, q.lang), "relation": q.text(&format!("relation.{}", r.relation)), "adult": r.adult, "alive": r.alive, "person": r.person.map(E::Person), "closeness": if inside { json!(round(r.closeness)) } else { Value::Null }});
-    out["family"] = json!(x.family.iter().enumerate().filter(|(_, r)| file > 0.15 || r.person.is_some() || q.v.omniscient).map(|(i, r)| family(i, r)).collect::<Vec<_>>());
+    out["family"] = json!(x.family.iter().enumerate().filter(|(_, r)| file > rule.family_known || r.person.is_some() || q.v.omniscient).map(|(i, r)| family(i, r)).collect::<Vec<_>>());
     let ours = |s: &Secret| s.public || q.v.omniscient || q.v.country.is_some_and(|c| s.known_by.contains(&E::Country(c)));
     out["secrets"] = json!(x.secrets.iter().enumerate().filter(|(_, s)| ours(s)).map(|(i, s)| json!({"index": i, "text": q.say(&format!("secret.{}", s.key), &s.args), "severity": round(s.severity), "public": s.public, "fake": s.fake})).collect::<Vec<_>>());
-    out["memories"] = json!(x.memories.iter().rev().filter(|m| memory_known(w, q.v, p, m, rs) && m.key != "memory.impact").take(20).map(|m| json!({"date": m.date, "text": q.say(&m.key, &m.args), "about": m.about, "weight": round(strength(m, w.date, rs)), "cause": m.cause})).collect::<Vec<_>>());
+    out["memories"] = json!(x.memories.iter().rev().filter(|m| memory_known(w, q.v, p, m, rs) && m.key != "memory.impact").take(rule.memories_shown).map(|m| json!({"date": m.date, "text": q.say(&m.key, &m.args), "about": m.about, "weight": round(strength(m, w.date, rs)), "cause": m.cause})).collect::<Vec<_>>());
     let mut ties: Vec<(&Tie, E)> = w.ties.of(me).map(|t| (t, t.to)).chain(w.ties.dependents(me).map(|t| (t, t.from))).filter(|(t, _)| tie_known(t, q.v)).collect();
     ties.sort_by(|a, b| b.0.strength.abs().total_cmp(&a.0.strength.abs()));
     ties.dedup_by(|a, b| a.1 == b.1 && a.0.kind == b.0.kind);
-    out["ties"] = json!(ties.into_iter().take(40).map(|(t, o)| q.tie(t, o)).collect::<Vec<_>>());
-    out["news"] = json!(w.events.iter().rev().filter(|e| e.entities.contains(&me) && (q.v.omniscient || q.v.country.map_or(e.visibility == Visibility::Public, |c| e.visible_to(c)))).take(8).map(|e| json!({"date": e.date, "event": e.id, "title": q.say(&format!("event.{}.title", e.key), &e.args)})).collect::<Vec<_>>());
+    out["ties"] = json!(ties.into_iter().take(rule.ties_shown).map(|(t, o)| q.tie(t, o)).collect::<Vec<_>>());
+    out["news"] = json!(w.events.iter().rev().filter(|e| e.entities.contains(&me) && (q.v.omniscient || q.v.country.map_or(e.visibility == Visibility::Public, |c| e.visible_to(c)))).take(rule.news_shown).map(|e| json!({"date": e.date, "event": e.id, "title": q.say(&format!("event.{}.title", e.key), &e.args)})).collect::<Vec<_>>());
     if let Some(c) = q.v.country {
         out["findings"] = json!(w.country(c).services.findings.iter().filter(|f| f.about == me).map(|f| q.finding(f)).collect::<Vec<_>>());
         out["watched_until"] = json!(w.country(c).services.watched.iter().find(|y| y.0 == p).map(|y| y.1));
@@ -196,10 +198,11 @@ fn conversation(q: &View, ctx: &Ctx, c: CountryId, p: PersonId) -> Value {
 }
 
 fn services(q: &View, c: CountryId) -> Value {
+    let rule = &rules(q.d).query;
     let w = q.w;
     let s = &w.country(c).services;
     let me = E::Country(c);
-    let mut intel: Vec<Value> = w.country_ids().filter(|x| *x != c).map(|x| (x, s.intel.get(x.i()).copied().unwrap_or(0.0))).filter(|x| x.1 > 0.05).map(|(x, v)| json!({"country": x, "name": q.name(E::Country(x)), "value": round(v as f64), "focus": s.focus.contains(&x)})).collect();
+    let mut intel: Vec<Value> = w.country_ids().filter(|x| *x != c).map(|x| (x, s.intel.get(x.i()).copied().unwrap_or(0.0))).filter(|x| x.1 > rule.intel_shown).map(|(x, v)| json!({"country": x, "name": q.name(E::Country(x)), "value": round(v as f64), "focus": s.focus.contains(&x)})).collect();
     intel.sort_by(|a, b| b["value"].as_f64().unwrap_or(0.0).total_cmp(&a["value"].as_f64().unwrap_or(0.0)));
     let agents: Vec<Value> = w.ties.dependents(me).filter(|t| t.kind == TieKind::Agent && tie_known(t, q.v)).filter_map(|t| if let E::Person(p) = t.from { let mut b = q.brief(p); b["strength"] = json!(round(t.strength)); Some(b) } else { None }).collect();
     let held: Vec<Value> = w.ties.dependents(me).filter(|t| matches!(t.kind, TieKind::Leverage | TieKind::Funds) && tie_known(t, q.v)).filter_map(|t| if let E::Person(p) = t.from { let mut b = q.brief(p); b["kind"] = json!(tie_id(t.kind)); b["strength"] = json!(round(t.strength)); Some(b) } else { None }).collect();
@@ -213,9 +216,10 @@ fn services(q: &View, c: CountryId) -> Value {
 
 fn media(q: &View, c: CountryId) -> Value {
     let rs = rules(q.d);
+    let rule = &rs.query;
     let w = q.w;
     let g = gov(w, c, rs);
-    json!(w.country(c).media.iter().enumerate().map(|(i, m)| json!({"id": E::Media(c, i as u8), "name": m.name, "owner": m.owner, "owner_name": m.owner.map(|o| q.name(o)), "views": m.views.map(round), "reach": round(m.reach), "quality": round(m.quality), "independence": round(m.independence), "slant": press::slant_id(press::slant(w, m, &g)),
+    json!(w.country(c).media.iter().enumerate().map(|(i, m)| json!({"id": E::Media(c, i as u8), "name": m.name, "owner": m.owner, "owner_name": m.owner.map(|o| q.name(o)), "views": m.views.map(round), "reach": round(m.reach), "quality": round(m.quality), "independence": round(m.independence), "slant": press::slant_id(press::slant(w, m, &g, rs)),
         "journalists": m.journalists.iter().filter(|j| w.person(**j).active()).map(|j| q.brief(*j)).collect::<Vec<_>>(),
-        "inquiries": m.inquiries.iter().enumerate().filter(|(_, x)| q.v.omniscient || q.v.country.is_some_and(|a| press::knows_inquiry(w, a, c, x))).map(|(n, x)| json!({"story": n, "journalist": E::Person(x.journalist), "about": x.about, "about_name": q.name(x.about), "op": x.op.map(|o| o.0), "since": x.since, "killed": x.killed, "near": x.evidence > 0.7})).collect::<Vec<_>>()})).collect::<Vec<_>>())
+        "inquiries": m.inquiries.iter().enumerate().filter(|(_, x)| q.v.omniscient || q.v.country.is_some_and(|a| press::knows_inquiry(w, a, c, x, rs))).map(|(n, x)| json!({"story": n, "journalist": E::Person(x.journalist), "about": x.about, "about_name": q.name(x.about), "op": x.op.map(|o| o.0), "since": x.since, "killed": x.killed, "near": x.evidence > rule.near})).collect::<Vec<_>>()})).collect::<Vec<_>>())
 }

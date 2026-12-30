@@ -61,7 +61,7 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
         deals::sour(w, g.to, boss, -0.18 - 0.2 * t.integrity, "memory.interest_insulted", rs);
         if t.integrity + 0.35 * t.courage > line && g.via.is_none() {
             let n = w.person(boss).secrets.len() - 1;
-            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to, rs).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
+            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to, rs).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to), rs); }
             return Ok(Outcome { key: "result.people.pay_outrage".into(), args: who, ..Default::default() });
         }
         return Ok(Outcome { key: "result.people.pay_refused".into(), args: who, ..Default::default() });
@@ -88,7 +88,7 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
     match g.what {
         "vote" | "verdict" => { let gap = talk::resist(w, ctx, c, g.to, &g.matter, g.against)?; talk::promise(w, c, g.to, &g.matter, g.against, gap + 0.22); }
         "silence" => hush(w, g.to),
-        "article" => article(w, c, g.to, g.about, cause),
+        "article" => article(w, c, g.to, g.about, cause, rs),
         "loyalty" => loyalty(w, c, g.to, 1.0, rs),
         _ => { let k = 3.0 + 9.0 * w.person(g.to).influence; w.diplomacy.add_score(c, there, k); let v = w.diplomacy.trust_mut(there, c); *v = (*v + 0.02).min(1.0); remember(w.person_mut(g.to), Memory { cause: Some(cause), ..Memory::new(now, E::Country(c), 0.35, "memory.interest_friend") }, rs); }
     }
@@ -100,11 +100,11 @@ fn hush(w: &mut World, p: PersonId) {
     for c in &mut w.countries { for o in &mut c.media { for q in &mut o.inquiries { if q.journalist == p || q.source == Some(p) { q.killed = true; } } } }
     for d in &mut w.interest.deals { if d.leak.is_some_and(|l| l.0 == p) && !d.told { d.leak = None; } }
 }
-fn article(w: &mut World, c: CountryId, j: PersonId, about: Option<PersonId>, cause: CauseId) {
+fn article(w: &mut World, c: CountryId, j: PersonId, about: Option<PersonId>, cause: CauseId, rs: &'static Rules) {
     let Some(E::Media(mc, m)) = w.person(j).employer else { return };
     if let Some(q) = about {
         let n = (0..w.person(q).secrets.len()).filter(|i| !w.person(q).secrets[*i].public).max_by(|a, b| { let s = &w.person(q).secrets; s[*a].severity.total_cmp(&s[*b].severity) });
-        if let Some(n) = n { press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, 0.45, None); return; }
+        if let Some(n) = n { press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, 0.45, None, rs); return; }
         if let Some(i) = w.person(q).party { let r = w.country(mc).media[m as usize].reach; w.impact(E::Party(w.person(q).country, i), -0.25 * r.sqrt(), 0.0, cause); }
     } else if let Some(i) = w.country(c).politics.government.coalition.first().copied() { let r = w.country(mc).media[m as usize].reach; w.impact(E::Party(c, i), 0.3 * r.sqrt(), 0.0, cause); }
 }

@@ -5,26 +5,29 @@ use rayon::prelude::*;
 use EntityRef as E;
 
 #[allow(clippy::too_many_arguments)]
-pub fn open(w: &mut World, c: CountryId, m: u8, journalist: PersonId, about: E, secret: Option<u16>, op: Option<OpId>, evidence: f64, source: Option<PersonId>) {
+pub fn open(w: &mut World, c: CountryId, m: u8, journalist: PersonId, about: E, secret: Option<u16>, op: Option<OpId>, evidence: f64, source: Option<PersonId>, rs: &'static Rules) {
+    let rule = &rs.press;
     let since = w.date;
     let media = &mut w.country_mut(c).media[m as usize];
     if let Some(q) = media.inquiries.iter_mut().find(|q| q.about == about && q.secret == secret && q.op == op) { q.evidence = q.evidence.max(evidence); q.source = q.source.or(source); return; }
     media.inquiries.push(Inquiry { journalist, about, secret, op, evidence, source, since, killed: false });
     if let Some(o) = op.and_then(|o| w.ops.get(o.0 as usize)) {
         let (a, k) = (o.actor, format!("#op.{}", o.kind));
-        secret_event(w, a, "people.press_inquiry", 55.0, args! {"outlet" => E::Media(c, m), "journalist" => E::Person(journalist), "kind" => k}, &[E::Media(c, m), E::Person(journalist)]);
+        secret_event(w, a, "people.press_inquiry", rule.loud_inquiry, args! {"outlet" => E::Media(c, m), "journalist" => E::Person(journalist), "kind" => k}, &[E::Media(c, m), E::Person(journalist)]);
     }
 }
 
-pub fn knows_inquiry(w: &World, a: CountryId, c: CountryId, q: &Inquiry) -> bool {
+pub fn knows_inquiry(w: &World, a: CountryId, c: CountryId, q: &Inquiry, rs: &'static Rules) -> bool {
+    let rule = &rs.press;
     if q.op.and_then(|o| w.ops.get(o.0 as usize)).is_some_and(|o| o.actor == a) { return true; }
     let s = &w.country(a).services;
-    (c == a && q.evidence > 1.0 - 0.6 * s.counter) || s.watched.iter().any(|x| x.0 == q.journalist)
+    (c == a && q.evidence > 1.0 - rule.hear * s.counter) || s.watched.iter().any(|x| x.0 == q.journalist)
 }
 
 #[allow(clippy::too_many_arguments)]
 pub fn kill(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, m: usize, story: usize, method: &str, budget: f64, op: usize) -> (bool, bool) {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let Some(q) = w.country(c).media[m].inquiries.get(story).cloned() else { return (false, false) };
     let j = q.journalist;
     let t = w.person(j).traits;
@@ -32,40 +35,41 @@ pub fn kill(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, m: usize, stor
     let pf = policy(w, ctx.data, c, "press_freedom");
     let margin = match method {
         "money" => bribe_margin(w, a, j, &t, budget, rs),
-        "pressure" => (if c == a { 0.35 + 0.5 * (1.0 - pf) } else { 0.15 }) + if owned { 0.4 } else { 0.0 } - 0.6 * t.courage - 0.25 * t.integrity,
-        _ => 0.35 * w.person(j).opinion_of(E::Country(a)) + 0.4 * t.ambition - 0.7 * t.integrity + 0.15,
+        "pressure" => (if c == a { rule.press_down[0] + rule.press_down[1] * (1.0 - pf) } else { rule.press_down[2] }) + if owned { rule.press_down[3] } else { 0.0 } - rule.press_down[4] * t.courage - rule.press_down[5] * t.integrity,
+        _ => rule.press_favour[0] * w.person(j).opinion_of(E::Country(a)) + rule.press_favour[1] * t.ambition - rule.press_favour[2] * t.integrity + rule.press_favour[3],
     };
     let cause = w.ops[op].cause;
     let date = w.date;
     if margin > 0.0 {
         w.country_mut(c).media[m].inquiries[story].killed = true;
-        if method == "money" { let got = give(w, a, c, budget, GroupKind::MiddleClass, Flow::Bribe); crate::interest::purse::bribe(w, ctx.data, j, got); tie_between(w, E::Person(j), E::Country(a), TieKind::Funds, 0.45, true, vec![a]); }
-        remember(w.person_mut(j), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if method == "pressure" { -0.5 } else { 0.05 }, "memory.silenced") }, rs);
+        if method == "money" { let got = give(w, a, c, budget, GroupKind::MiddleClass, Flow::Bribe); crate::interest::purse::bribe(w, ctx.data, j, got); tie_between(w, E::Person(j), E::Country(a), TieKind::Funds, rule.bought_tie, true, vec![a]); }
+        remember(w.person_mut(j), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if method == "pressure" { rule.feel_silenced[0] } else { rule.feel_silenced[1] }, "memory.silenced") }, rs);
         return (true, false);
     }
-    remember(w.person_mut(j), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.4, "memory.censor_attempt") }, rs);
-    if t.integrity * t.courage < 0.28 { return (false, false); }
-    w.country_mut(c).media[m].inquiries[story].evidence = 1.2;
+    remember(w.person_mut(j), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_censor, "memory.censor_attempt") }, rs);
+    if t.integrity * t.courage < rule.censor_speaks { return (false, false); }
+    w.country_mut(c).media[m].inquiries[story].evidence = rule.censor_proof;
     let pr = &mut w.country_mut(a).services.pressure;
-    pr.scandal = clamp01(pr.scandal + 0.2);
-    public_event(w, &[a, c], "people.censorship_attempt", 46.0, args! {"outlet" => E::Media(c, m as u8), "journalist" => E::Person(j), "actor" => E::Country(a)}, &[E::Media(c, m as u8), E::Person(j)], None);
+    pr.scandal = clamp01(pr.scandal + rule.censor_scandal);
+    public_event(w, &[a, c], "people.censorship_attempt", rule.loud_censor, args! {"outlet" => E::Media(c, m as u8), "journalist" => E::Person(j), "actor" => E::Country(a)}, &[E::Media(c, m as u8), E::Person(j)], None);
     (false, true)
 }
 
 pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option<usize>) {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let (c, infl, date) = (w.person(x).country, w.person(x).influence, w.date);
     let s = w.person(x).secrets[n].clone();
     if s.public { return; }
     if s.fake {
         let check = w.country(c).media.iter().map(|m| m.quality * m.independence).fold(0.0, f64::max);
-        let quality = s.args.get("quality").and_then(Value::as_f64).unwrap_or(0.5);
-        if ctx.rng("people.fake", (x.0 as u64) << 8 | n as u64).chance(chance((check - quality) * 0.9, rs)) {
+        let quality = s.args.get("quality").and_then(Value::as_f64).unwrap_or(rule.fake_none);
+        if ctx.rng("people.fake", (x.0 as u64) << 8 | n as u64).chance(chance((check - quality) * rule.fake_scale, rs)) {
             let p = w.person_mut(x);
             p.secrets[n].public = true;
-            p.secrets[n].severity *= 0.1;
-            p.influence = clamp01(p.influence + 0.06);
-            public_event(w, &[c], "people.fake_exposed", 40.0 + 25.0 * infl, args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key)}, &[E::Person(x)], None);
+            p.secrets[n].severity *= rule.fake_left;
+            p.influence = clamp01(p.influence + rule.fake_influence);
+            public_event(w, &[c], "people.fake_exposed", rule.loud_fake[0] + rule.loud_fake[1] * infl, args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key)}, &[E::Person(x)], None);
             if let Some(i) = by_op { ops::expose(w, ctx, i, "fake"); }
             return;
         }
@@ -74,25 +78,26 @@ pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option
     let sev = s.severity;
     let p = w.person_mut(x);
     p.secrets[n].public = true;
-    p.influence *= 1.0 - 0.35 * sev;
-    p.stress = clamp01(p.stress + 0.5 * sev);
-    remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -0.5 * sev - 0.2, "memory.disgraced") }, rs);
-    for r in p.family.iter_mut().filter(|r| r.adult) { r.closeness = clamp01(r.closeness - 0.3 * sev); }
+    p.influence *= 1.0 - rule.shame_influence * sev;
+    p.stress = clamp01(p.stress + rule.shame_stress * sev);
+    remember(p, Memory { cause: Some(cause), ..Memory::new(date, E::Person(x), -rule.feel_shame[0] * sev - rule.feel_shame[1], "memory.disgraced") }, rs);
+    for r in p.family.iter_mut().filter(|r| r.adult) { r.closeness = clamp01(r.closeness - rule.shame_family * sev); }
     let (party, office) = (p.party, p.office);
-    let left: Vec<E> = p.secrets.iter().filter(|s| !s.public && s.severity > 0.4).flat_map(|s| s.known_by.clone()).collect();
+    let left: Vec<E> = p.secrets.iter().filter(|s| !s.public && s.severity > rule.follow_from).flat_map(|s| s.known_by.clone()).collect();
     w.ties.cut(E::Person(x), |t| t.kind == TieKind::Leverage && !left.contains(&t.to));
-    if let Some(i) = party { w.impact(E::Party(c, i), -0.5 * sev * infl, 0.0, cause); }
-    if let Some(e) = w.person(x).employer { if !matches!(e, E::Agency(..)) { w.impact(e, -0.35 * sev * infl, 0.0, cause); } }
+    if let Some(i) = party { w.impact(E::Party(c, i), -rule.shame_party * sev * infl, 0.0, cause); }
+    if let Some(e) = w.person(x).employer { if !matches!(e, E::Agency(..)) { w.impact(e, -rule.shame_employer * sev * infl, 0.0, cause); } }
     let ruling = office.is_some_and(|o| o != Office::OppositionLeader) || party.is_some_and(|i| w.country(c).politics.governing(i));
-    if ruling { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + 0.7 * sev * infl); }
-    public_event(w, &[c], "people.scandal", 24.0 + 46.0 * sev * (0.4 + infl).min(1.0), args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key), "a_story" => format!("#story.{}", s.key), "year" => s.args.get("year").cloned().unwrap_or(json!(date.year()))}, &[E::Person(x)], Some(cause));
-    let shame = sev * policy(w, ctx.data, c, "press_freedom") - 0.25 * w.person(x).traits.cunning - 0.2 * w.person(x).traits.aggression;
-    if office.is_some() && w.country(c).politics.leader() != x && shame > 0.3 { resign(w, x, Some(cause), false, rs); }
+    if ruling { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + rule.shame_scandal * sev * infl); }
+    public_event(w, &[c], "people.scandal", rule.loud_scandal[0] + rule.loud_scandal[1] * sev * (rule.loud_scandal[2] + infl).min(1.0), args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key), "a_story" => format!("#story.{}", s.key), "year" => s.args.get("year").cloned().unwrap_or(json!(date.year()))}, &[E::Person(x)], Some(cause));
+    let shame = sev * policy(w, ctx.data, c, "press_freedom") - rule.shame[0] * w.person(x).traits.cunning - rule.shame[1] * w.person(x).traits.aggression;
+    if office.is_some() && w.country(c).politics.leader() != x && shame > rule.resign_from { resign(w, x, Some(cause), false, rs); }
 }
 
-pub fn slant(w: &World, m: &MediaOutlet, g: &Gov) -> i8 {
+pub fn slant(w: &World, m: &MediaOutlet, g: &Gov, rs: &'static Rules) -> i8 {
+    let rule = &rs.press;
     let own = E::Country(g.country);
-    let bend = 1.0 - 0.6 * m.independence;
+    let bend = 1.0 - rule.bend * m.independence;
     let owner = match m.owner {
         Some(x) if x == own => 1.0,
         Some(E::Person(p)) => w.person(p).opinion_of(own),
@@ -100,26 +105,27 @@ pub fn slant(w: &World, m: &MediaOutlet, g: &Gov) -> i8 {
         _ => 0.0,
     };
     let staff = m.journalists.iter().map(|j| w.person(*j).opinion_of(own)).sum::<f64>() / m.journalists.len().max(1) as f64;
-    let s = owner * bend * 0.8 + staff * 0.5 + (0.24 - view_distance(&m.views, &g.views)) * 1.4;
-    if s > 0.2 { 1 } else if s < -0.12 { -1 } else { 0 }
+    let s = owner * bend * rule.slant[0] + staff * rule.slant[1] + (rule.slant[3] - view_distance(&m.views, &g.views)) * rule.slant[2];
+    if s > rule.slant_from[0] { 1 } else if s < -rule.slant_from[1] { -1 } else { 0 }
 }
 pub fn slant_id(s: i8) -> &'static str { match s { 1 => "friendly", -1 => "hostile", _ => "neutral" } }
 
 pub fn investigate(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let now = w.date;
     for c in w.country_ids() {
         for m in 0..w.country(c).media.len() {
             let (ind, q) = { let x = &w.country(c).media[m]; (x.independence, x.quality) };
             let idle = !w.country(c).media[m].inquiries.iter().any(|q| q.op.is_none() && !q.killed);
-            if idle && ind > 0.3 && q > 0.5 && w.country(c).full() && (now.0 as usize + m * 5 + c.i()).is_multiple_of(6) { start(w, ctx, c, m); }
+            if idle && ind > rule.inquiry_free[0] && q > rule.inquiry_free[1] && w.country(c).full() && (now.0 as usize + m * rule.inquiry_step + c.i()).is_multiple_of(rule.inquiry_months) { start(w, ctx, c, m); }
             let mut ready = vec![];
             for i in 0..w.country(c).media[m].inquiries.len() {
                 let x = w.country(c).media[m].inquiries[i].clone();
                 let j = w.person(x.journalist);
                 if !j.active() || x.killed { continue; }
                 let sources = match (x.about, x.secret) { (E::Person(p), Some(n)) => w.person(p).secrets.get(n as usize).map_or(0, |s| s.known_by.len()), _ => 1 };
-                let step = if x.source.is_some() { 0.12 + 0.2 * q } else { (0.015 + 0.09 * q * j.skill(Skill::Expertise)) * ind * (1.0 + 0.4 * sources as f64) };
+                let step = if x.source.is_some() { rule.inquiry[0] + rule.inquiry[1] * q } else { (rule.inquiry[2] + rule.inquiry[3] * q * j.skill(Skill::Expertise)) * ind * (1.0 + rule.inquiry[4] * sources as f64) };
                 let ev = x.evidence + step;
                 w.country_mut(c).media[m].inquiries[i].evidence = ev;
                 if ev >= 1.0 { ready.push(i); }
@@ -128,8 +134,8 @@ pub fn investigate(w: &mut World, ctx: &Ctx) {
             for i in ready {
                 let x = w.country(c).media[m].inquiries[i].clone();
                 let own = x.op.map_or(matches!(x.about, E::Person(p) if w.person(p).country == c && w.person(p).office.is_some()), |o| w.ops[o.0 as usize].actor == c);
-                if own && ind < 0.3 {
-                    if let Some((fc, fm, fj)) = leak::any_journalist(w, x.journalist, rs).filter(|z| z.0 != c) { gone.push(i); open(w, fc, fm, fj, x.about, x.secret, x.op, 0.9, x.source); }
+                if own && ind < rule.own_free {
+                    if let Some((fc, fm, fj)) = leak::any_journalist(w, x.journalist, rs).filter(|z| z.0 != c) { gone.push(i); open(w, fc, fm, fj, x.about, x.secret, x.op, rule.handed, x.source, rs); }
                     continue;
                 }
                 gone.push(i);
@@ -137,33 +143,35 @@ pub fn investigate(w: &mut World, ctx: &Ctx) {
             }
             let list = &mut w.country_mut(c).media[m].inquiries;
             let mut i = 0;
-            list.retain(|x| { i += 1; !gone.contains(&(i - 1)) && now.months_since(x.since) < 40 });
+            list.retain(|x| { i += 1; !gone.contains(&(i - 1)) && now.months_since(x.since) < rule.inquiry_most });
         }
     }
 }
 
 fn start(w: &mut World, ctx: &Ctx, c: CountryId, m: usize) {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let own = E::Country(c);
     let media = &w.country(c).media[m];
     let drive = |p: &PersonId| { let t = &w.person(*p).traits; w.person(*p).skill(Skill::Expertise) + t.courage };
     let Some(j) = media.journalists.iter().copied().filter(|j| w.person(*j).active()).max_by(|a, b| drive(a).total_cmp(&drive(b)).then(b.cmp(a))) else { return };
     let mut rng = ctx.rng("people.topic", (c.0 as u64) << 8 | m as u64);
-    let hostile = -(slant(w, media, &gov(w, c, rs)) as f64);
+    let hostile = -(slant(w, media, &gov(w, c, rs), rs) as f64);
     let views = media.views;
-    let mut list: Vec<(E, usize, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && !p.backbench && p.influence > 0.3 && Some(E::Person(p.id)) != media.owner).flat_map(|p| {
-        let side = if p.opinion_of(own) > 0.1 { 1.0 + 0.5 * hostile } else { 1.0 - 0.3 * hostile };
-        let far = 0.6 + view_distance(&views, &p.views);
+    let mut list: Vec<(E, usize, f64)> = w.people.iter().filter(|p| p.country == c && p.active() && !p.backbench && p.influence > rule.topic_influence && Some(E::Person(p.id)) != media.owner).flat_map(|p| {
+        let side = if p.opinion_of(own) > rule.topic_side[0] { 1.0 + rule.topic_side[1] * hostile } else { 1.0 - rule.topic_side[2] * hostile };
+        let far = rule.topic_far + view_distance(&views, &p.views);
         p.secrets.iter().enumerate().filter(|(_, s)| !s.public && !s.fake).map(move |(i, s)| (E::Person(p.id), i, s.severity * p.influence * side * far))
     }).collect();
     list.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
-    list.truncate(12);
+    list.truncate(rule.topics);
     let ws: Vec<f64> = list.iter().map(|x| x.2 * x.2).collect();
-    if let Some(i) = rng.weighted(&ws) { open(w, c, m as u8, j, list[i].0, Some(list[i].1 as u16), None, 0.05, None); }
+    if let Some(i) = rng.weighted(&ws) { open(w, c, m as u8, j, list[i].0, Some(list[i].1 as u16), None, rule.topic_proof, None, rs); }
 }
 
 fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let first = w.events.len();
     match (x.op, x.about, x.secret) {
         (Some(o), ..) => {
@@ -176,9 +184,9 @@ fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
             match leak::source(w, i) {
                 leak::Source::Certain(p) => {
                     crate::intel::finding(w, a, E::Person(p), "finding.people.leaker", args! {"who" => E::Person(p), "op" => i}, 1.0, true, rs);
-                    secret_event(w, a, "people.leak_source_certain", 60.0, args! {"who" => E::Person(p), "kind" => kind}, &[E::Person(p)]);
+                    secret_event(w, a, "people.leak_source_certain", rule.loud_source[0], args! {"who" => E::Person(p), "kind" => kind}, &[E::Person(p)]);
                 }
-                leak::Source::Suspects(v) if !v.is_empty() => { let es: Vec<E> = v.iter().map(|p| E::Person(*p)).collect(); secret_event(w, a, "people.leak_suspects", 55.0, args! {"n" => v.len(), "kind" => kind}, &es); }
+                leak::Source::Suspects(v) if !v.is_empty() => { let es: Vec<E> = v.iter().map(|p| E::Person(*p)).collect(); secret_event(w, a, "people.leak_suspects", rule.loud_source[1], args! {"n" => v.len(), "kind" => kind}, &es); }
                 _ => {}
             }
         }
@@ -187,10 +195,10 @@ fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
     }
     if let Some(e) = w.events[first..].iter().find(|e| e.visibility == Visibility::Public).cloned() {
         let date = w.date;
-        let s = slant(w, &w.country(c).media[m], &gov(w, c, rs)).min(0);
-        w.country_mut(c).media[m].articles.push(Article { date, section: "front".into(), key: format!("event.{}", e.key), args: e.args, slant: s, variant: e.id, author: Some(x.journalist), importance: e.importance + 10.0, event: Some(e.id) });
+        let s = slant(w, &w.country(c).media[m], &gov(w, c, rs), rs).min(0);
+        w.country_mut(c).media[m].articles.push(Article { date, section: "front".into(), key: format!("event.{}", e.key), args: e.args, slant: s, variant: e.id, author: Some(x.journalist), importance: e.importance + rule.front, event: Some(e.id) });
         let j = w.person_mut(x.journalist);
-        j.influence = clamp01(j.influence + 0.05);
+        j.influence = clamp01(j.influence + rule.fame);
     }
 }
 
@@ -204,50 +212,52 @@ fn section(e: &Event) -> &'static str {
 }
 
 pub fn issue(w: &mut World, ctx: &Ctx, govs: &[Gov]) {
+    let rule = &rules(ctx.data).press;
     let now = w.date;
     let from = w.events.iter().rposition(|e| now.months_since(e.date) > 1).map_or(0, |i| i + 1);
     let new: Vec<Vec<(usize, Article)>> = (0..w.countries.len()).into_par_iter().map(|i| if w.countries[i].full() && !w.countries[i].media.is_empty() { compose(w, ctx, &govs[i], from) } else { vec![] }).collect();
     for (co, v) in w.countries.iter_mut().zip(new) {
         for (m, a) in v { co.media[m].articles.push(a); }
-        for m in &mut co.media { m.articles.retain(|a| now.months_since(a.date) < 13); }
+        for m in &mut co.media { m.articles.retain(|a| now.months_since(a.date) < rule.article_months); }
     }
 }
 
 fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> {
     let rs = rules(ctx.data);
+    let rule = &rs.press;
     let c = g.country;
     let co = w.country(c);
     let now = w.date;
     let mut rng = ctx.rng("people.issue", c.0 as u64);
-    let slants: Vec<i8> = co.media.iter().map(|m| slant(w, m, g)).collect();
+    let slants: Vec<i8> = co.media.iter().map(|m| slant(w, m, g, rs)).collect();
     let free = co.policy(ctx.data.policy("press_freedom"));
-    let bold = co.media.iter().any(|m| m.independence > 0.3);
-    let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= 2).filter_map(|a| a.event).collect();
+    let bold = co.media.iter().any(|m| m.independence > rule.bold);
+    let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= rule.again).filter_map(|a| a.event).collect();
     let largest = w.countries.iter().map(|x| x.econ.m.gdp).fold(1e-9, f64::max);
     let near = w.neighbours(c);
     let sources = w.trade.shares.get(c.i());
     let goods = |x: CountryId| sources.map_or(0.0, |v| v.iter().map(|g| g.iter().find(|s| s.0 == x).map_or(0.0, |s| s.1 as f64)).sum::<f64>() / v.len().max(1) as f64);
     let tie = |x: &Country| {
         let size = (x.econ.m.gdp / largest).max(0.0).sqrt();
-        let feeling = 0.8 * w.diplomacy.score(c, x.id).abs() / 100.0;
-        let border = if near.contains(&x.id) { 0.7 } else { 0.0 };
-        let ally = if w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.until.is_none_or(|u| u > now) && t.members.contains(&c) && t.members.contains(&x.id)) { 0.6 } else { 0.0 };
-        size.max(feeling).max(border).max(ally).max((4.0 * goods(x.id)).min(0.8))
+        let feeling = rule.near[0] * w.diplomacy.score(c, x.id).abs() / 100.0;
+        let border = if near.contains(&x.id) { rule.near[1] } else { 0.0 };
+        let ally = if w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.until.is_none_or(|u| u > now) && t.members.contains(&c) && t.members.contains(&x.id)) { rule.near[2] } else { 0.0 };
+        size.max(feeling).max(border).max(ally).max((rule.near[3] * goods(x.id)).min(rule.near[4]))
     };
     let distant = |e: &Event| 1.0 - e.countries.iter().filter_map(|x| w.countries.get(x.i())).map(tie).fold(0.0, f64::max).min(1.0);
     let mut news: Vec<(&Event, f64, bool)> = w.events[from..].iter().filter(|e| e.visibility == Visibility::Public && !done.contains(&e.id)).filter_map(|e| {
         let home = e.countries.contains(&c);
-        if !home && e.importance < if e.key == "people.scandal" || e.key == "people.died" { 62.0 } else { 45.0 } { return None; }
+        if !home && e.importance < if e.key == "people.scandal" || e.key == "people.died" { rule.world_from[0] } else { rule.world_from[1] } { return None; }
         let awkward = home && ["exposed", "leaked", "intercepted", "scandal", "act_"].iter().any(|k| e.key.contains(k));
-        if awkward && free < 0.3 && !bold { return None; }
-        Some((e, e.importance + if home { 22.0 } else { -25.0 * distant(e) }, home))
+        if awkward && free < rule.free_from && !bold { return None; }
+        Some((e, e.importance + if home { rule.home[0] } else { -rule.home[1] * distant(e) }, home))
     }).collect();
     news.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
     let mut out: Vec<(usize, Article)> = vec![];
     let mut used = vec![0usize; co.media.len()];
     let shut: Vec<u8> = w.info.land(c).map(|l| l.revoked.iter().map(|x| x.0).collect()).unwrap_or_default();
     let mut put = |rng: &mut Rng, sec: &str, key: String, args: Args, imp: f64, ev: Option<u32>, want: Option<i8>| {
-        let load = |i: usize| used[i] as f64 - co.media[i].reach - if sec == "economy" && co.media[i].views[0] > 0.5 { 1.5 } else { 0.0 };
+        let load = |i: usize| used[i] as f64 - co.media[i].reach - if sec == "economy" && co.media[i].views[0] > rule.business_from { rule.business } else { 0.0 };
         let Some(m) = (0..co.media.len()).filter(|i| want.is_none_or(|s| slants[*i] == s) && !co.media[*i].journalists.is_empty() && !shut.contains(&(*i as u8))).min_by(|a, b| load(*a).total_cmp(&load(*b))) else { return };
         used[m] += 1;
         let author = rng.pick(&co.media[m].journalists).copied();
@@ -255,40 +265,41 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     };
     let (mut home_n, mut world_n, mut lead) = (0, 0, false);
     for (e, score, home) in news {
-        if home { home_n += 1; if home_n > 7 { continue; } } else { world_n += 1; if world_n > 3 { continue; } }
-        let first = !lead && (home || score > 62.0);
+        if home { home_n += 1; if home_n > rule.home_most { continue; } } else { world_n += 1; if world_n > rule.world_most { continue; } }
+        let first = !lead && (home || score > rule.lead_world);
         lead |= first;
         let sec = if first { "front" } else if home { section(e) } else { "world" };
         put(&mut rng, sec, format!("event.{}", e.key), e.args.clone(), score, Some(e.id), None);
         if let (true, Some(s)) = (first && home, other_side(&slants)) { put(&mut rng, "front", format!("event.{}", e.key), e.args.clone(), score - 1.0, Some(e.id), Some(s)); }
     }
-    for (key, args, size) in economy(co) { put(&mut rng, "economy", key, args, 20.0 + size, None, None); }
-    for (key, sec, args, reach, want) in crate::info::view::headlines(w, ctx.data, c, free, &slants, &mut rng) { put(&mut rng, sec, key, args, 14.0 + 26.0 * reach, None, want); }
-    let turn = rng.below(3);
-    for k in 0..if home_n < 4 { 2 } else { 1 } { if let Some((key, args, want)) = voice(w, g, &mut rng, free, (turn + k) % 3, rs) { put(&mut rng, "politics", key, args, 15.0, None, want.filter(|s| slants.contains(s))); } }
-    if now.0.rem_euclid(3) == (c.0 % 3) as i32 {
-        let hot = w.gangs.iter().filter(|x| x.heat > 0.35 && (x.home == c || x.presence.iter().any(|p| p.0 == c && p.1 > 0.15))).max_by(|a, b| a.heat.total_cmp(&b.heat));
+    for (key, args, size) in economy(co, rs) { put(&mut rng, "economy", key, args, rule.weight_economy + size, None, None); }
+    for (key, sec, args, reach, want) in crate::info::view::headlines(w, ctx.data, c, free, &slants, &mut rng) { put(&mut rng, sec, key, args, rule.weight_claim[0] + rule.weight_claim[1] * reach, None, want); }
+    let turn = rng.below(rule.voices);
+    for k in 0..if home_n < rule.voice_few[0] { rule.voice_few[1] } else { 1 } { if let Some((key, args, want)) = voice(w, g, &mut rng, free, (turn + k) % rule.voices, rs) { put(&mut rng, "politics", key, args, rule.weight_voice, None, want.filter(|s| slants.contains(s))); } }
+    if now.0.rem_euclid(rule.gang_turn) == (c.0 % 3) as i32 {
+        let hot = w.gangs.iter().filter(|x| x.heat > rule.gang_from[0] && (x.home == c || x.presence.iter().any(|p| p.0 == c && p.1 > rule.gang_from[1]))).max_by(|a, b| a.heat.total_cmp(&b.heat));
         match hot {
-            Some(x) => put(&mut rng, "crime", "press.crime.gang".into(), args! {"gang" => E::Gang(x.id)}, 18.0, None, None),
-            None => put(&mut rng, "crime", if co.society.crime > 0.45 { "press.crime.high" } else { "press.crime.low" }.into(), args! {}, 14.0, None, None),
+            Some(x) => put(&mut rng, "crime", "press.crime.gang".into(), args! {"gang" => E::Gang(x.id)}, rule.weight_gang, None, None),
+            None => put(&mut rng, "crime", if co.society.crime > rule.crime_high { "press.crime.high" } else { "press.crime.low" }.into(), args! {}, rule.weight_crime, None, None),
         }
     }
     for s in [-1, 1, 0] {
-        if s == -1 && free < 0.2 { continue; }
-        let mood = if co.politics.approval > 0.5 { "high" } else { "low" };
-        let n = rng.below(4);
+        if s == -1 && free < rule.attack_free { continue; }
+        let mood = if co.politics.approval > rule.approval_high { "high" } else { "low" };
+        let n = rng.below(rule.opinions);
         let kind = if s == 0 { mood } else { slant_id(s) };
-        put(&mut rng, "opinion", format!("press.opinion.{kind}.{n}"), args! {"leader" => g.leader.map_or(E::Country(c), E::Person), "country" => E::Country(c)}, 16.0, None, Some(s));
+        put(&mut rng, "opinion", format!("press.opinion.{kind}.{n}"), args! {"leader" => g.leader.map_or(E::Country(c), E::Person), "country" => E::Country(c)}, rule.weight_opinion, None, Some(s));
     }
     out
 }
 fn voice(w: &World, g: &Gov, rng: &mut Rng, free: f64, n: usize, rs: &'static Rules) -> Option<(String, Args, Option<i8>)> {
+    let rule = &rs.press;
     let own = E::Country(g.country);
-    let pool: Vec<(&Person, f64)> = w.people.iter().filter(|p| p.country == g.country && p.active() && p.influence > 0.25 && g.leader != Some(p.id) && !matches!(p.roles[0], Role::Criminal | Role::Spy | Role::Officer)).map(|p| (p, p.opinion_of(own))).filter(|(p, o)| o.abs() > 0.15 && (*o > 0.0 || free + p.traits.courage > 0.8)).collect();
+    let pool: Vec<(&Person, f64)> = w.people.iter().filter(|p| p.country == g.country && p.active() && p.influence > rule.voice[0] && g.leader != Some(p.id) && !matches!(p.roles[0], Role::Criminal | Role::Spy | Role::Officer)).map(|p| (p, p.opinion_of(own))).filter(|(p, o)| o.abs() > rule.voice[1] && (*o > 0.0 || free + p.traits.courage > rule.voice[2])).collect();
     let i = rng.weighted(&pool.iter().map(|(p, o)| p.influence * o.abs()).collect::<Vec<_>>())?;
     let (p, o) = pool[i];
     let side = if o > 0.0 { "good" } else { "bad" };
-    let why = p.memories.iter().filter(|m| m.about == own && (m.weight > 0.0) == (o > 0.0) && m.weight.abs() > 0.06).filter_map(|m| Some((w.causes.get(m.cause?.i())?, strength(m, w.date, rs).abs()))).filter(|(c, _)| !c.secret).max_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0);
+    let why = p.memories.iter().filter(|m| m.about == own && (m.weight > 0.0) == (o > 0.0) && m.weight.abs() > rule.voice_cause).filter_map(|m| Some((w.causes.get(m.cause?.i())?, strength(m, w.date, rs).abs()))).filter(|(c, _)| !c.secret).max_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0);
     let mut args = args! {"person" => E::Person(p.id), "goal" => format!("#goal.{}", p.goal)};
     let key = match why {
         Some(c) if c.args.keys().all(|k| k != "person" && k != "goal") => { args.extend(c.args.clone()); args.insert("a_why".into(), json!(format!("#{}", c.key))); format!("press.voice.{side}.{n}") }
@@ -298,20 +309,22 @@ fn voice(w: &World, g: &Gov, rng: &mut Rng, free: f64, n: usize, rs: &'static Ru
 }
 fn other_side(s: &[i8]) -> Option<i8> { [-1, 1].into_iter().find(|x| s.contains(x) && s.iter().any(|y| y != x)) }
 
-fn economy(co: &Country) -> Vec<(String, Args, f64)> {
+fn economy(co: &Country, rs: &'static Rules) -> Vec<(String, Args, f64)> {
+    let rule = &rs.press;
     let mut v = vec![];
-    for (id, unit, k) in [("inflation", 100.0, 600.0), ("unemployment", 100.0, 700.0), ("growth", 100.0, 400.0), ("bond_yield", 100.0, 500.0), ("stock_index", 0.0, 60.0), ("fx", 0.0, 90.0)] {
+    for (id, unit) in [("inflation", 100.0), ("unemployment", 100.0), ("growth", 100.0), ("bond_yield", 100.0), ("stock_index", 0.0), ("fx", 0.0)] {
+        let k = rule.moves[id];
         let Some(h) = co.history.get(id).filter(|h| h.len() > 3) else { continue };
         let (now, old) = (h[h.len() - 1] as f64, h[h.len().saturating_sub(13)] as f64);
         let d = if unit > 0.0 { now - old } else if old.abs() > 1e-9 { now / old - 1.0 } else { 0.0 };
-        let size = (d * k).abs().min(30.0);
-        if size < 2.0 || !d.is_finite() { continue; }
+        let size = (d * k).abs().min(rule.size_most);
+        if size < rule.size_least || !d.is_finite() { continue; }
         let round = |x: f64| (x * 10.0).round() / 10.0;
         let args = if unit > 0.0 { args! {"now" => round(now * unit), "before" => round(old * unit)} } else { args! {"now" => round(d.abs() * 100.0)} };
         v.push((format!("press.econ.{id}_{}", if d > 0.0 { "up" } else { "down" }), args, size));
     }
     v.sort_by(|a, b| b.2.total_cmp(&a.2));
-    v.truncate(2);
+    v.truncate(rule.figures);
     v
 }
 
@@ -324,6 +337,7 @@ fn tell(w: &World, d: &GameData, lang: &str, key: &str, args: &Args, linked: boo
 pub fn article_text(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &Article) -> (String, String) { let (t, b, _) = article(w, d, lang, c, m, a, false); (t, b) }
 pub fn article(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &Article, linked: bool) -> (String, String, Option<CountryId>) {
     let rs = rules(d);
+    let rule = &rs.press;
     let outlet = &w.country(c).media[m];
     let (mut title, body) = (say(w, d, lang, &format!("{}.title", a.key), &a.args), tell(w, d, lang, &format!("{}.body", a.key), &a.args, linked));
     if !a.key.starts_with("event.") { return (title, body, None); }
@@ -333,7 +347,7 @@ pub fn article(w: &World, d: &GameData, lang: &str, c: CountryId, m: usize, a: &
     let s = slant_id(a.slant);
     let n = a.variant % 4;
     let more = args! {"title" => title, "outlet" => outlet.name, "leader" => gov(w, c, rs).leader.map_or(E::Country(c), E::Person)};
-    let head = if outlet.quality < 0.4 { format!("press.head.tabloid.{n}") } else if a.importance < 40.0 || a.slant == 0 { "press.head.plain".into() } else { format!("press.head.{s}.{n}") };
+    let head = if outlet.quality < rule.tabloid { format!("press.head.tabloid.{n}") } else if a.importance < rule.plain || a.slant == 0 { "press.head.plain".into() } else { format!("press.head.{s}.{n}") };
     let group = if foreign.is_some() { "world" } else if a.section == "front" { "politics" } else { a.section.as_str() };
     let comment = tell(w, d, lang, &format!("press.comment.{group}.{s}.{}", (a.variant / 7) % 3), &more, linked);
     (say(w, d, lang, &head, &more), format!("{body} {comment}"), abroad)
@@ -362,6 +376,7 @@ pub fn plain(s: &str) -> String {
     out
 }
 fn who(w: &World, d: &GameData, lang: &str, c: CountryId, rich: &str) -> Vec<Value> {
+    let rule = &rules(d).press;
     let from = |x: CountryId| if x == c { String::new() } else { format!(", {}", w.name(d, E::Country(x), lang)) };
     let word = |k: &str| d.text(lang, k).to_string();
     mentions(rich).into_iter().filter_map(|(e, name)| {
@@ -374,7 +389,7 @@ fn who(w: &World, d: &GameData, lang: &str, c: CountryId, rich: &str) -> Vec<Val
             _ => return None,
         };
         Some(json!({"id": e, "name": name, "line": line}))
-    }).take(4).collect()
+    }).take(rule.people_shown).collect()
 }
 
 pub fn first_full(w: &World) -> CountryId { w.countries.iter().find(|c| c.full()).map_or(CountryId(0), |c| c.id) }

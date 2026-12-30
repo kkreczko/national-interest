@@ -149,7 +149,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
             let E::Media(c, i) = target else { return Err("unknown newsroom".into()) };
             let m = &w.country(c).media[i as usize];
             let n = cmd.num("story")? as usize;
-            if !m.inquiries.get(n).is_some_and(|q| !q.killed && press::knows_inquiry(w, a, c, q)) { return Err("we know of no such investigation".into()); }
+            if !m.inquiries.get(n).is_some_and(|q| !q.killed && press::knows_inquiry(w, a, c, q, rs)) { return Err("we know of no such investigation".into()); }
             budget = if cmd.str("method")? == "money" { cmd.opt_num("amount", income_unit(w, c) * 60.0) } else { 0.0 };
         }
         "interrogate" if !(country == a || person.is_some_and(|p| w.person(p).status == LifeStatus::Arrested && country == a)) => return Err("only a person within our reach can be questioned".into()),
@@ -737,7 +737,7 @@ fn caught(w: &mut World, i: usize, by: CountryId, conf: f64, rs: &'static Rules)
 fn victim_speaks(w: &mut World, i: usize, x: PersonId, rs: &'static Rules) {
     let rule = &rs.ops;
     w.ops[i].params["victim_spoke"] = json!(true);
-    if let Some((c, m, j)) = leak::journalist_for(w, x, rs).or_else(|| leak::any_journalist(w, x, rs)) { let about = E::Country(w.ops[i].actor); press::open(w, c, m, j, about, None, Some(OpId(i as u32)), rule.victim_proof, Some(x)); }
+    if let Some((c, m, j)) = leak::journalist_for(w, x, rs).or_else(|| leak::any_journalist(w, x, rs)) { let about = E::Country(w.ops[i].actor); press::open(w, c, m, j, about, None, Some(OpId(i as u32)), rule.victim_proof, Some(x), rs); }
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -102,7 +102,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     }
     let bold = free < rule.bold[0] || t.integrity < rule.bold[1];
     let ours = |q: &Inquiry| bold && (q.op.and_then(|o| w.ops.get(o.0 as usize)).is_some_and(|o| o.actor == a) || match q.about { E::Person(p) => { let x = w.person(p); x.country == a && (x.office.is_some_and(|o| o != Office::OppositionLeader) || x.party.is_some_and(|i| co.politics.governing(i))) } E::Country(c) => c == a, _ => false });
-    for (c, m, n, q) in w.countries.iter().flat_map(|c| c.media.iter().enumerate().flat_map(move |(m, o)| o.inquiries.iter().enumerate().map(move |(n, q)| (c.id, m, n, q)))).filter(|(c, _, _, q)| !q.killed && press::knows_inquiry(w, a, *c, q) && ours(q)).take(rule.stories) {
+    for (c, m, n, q) in w.countries.iter().flat_map(|c| c.media.iter().enumerate().flat_map(move |(m, o)| o.inquiries.iter().enumerate().map(move |(n, q)| (c.id, m, n, q)))).filter(|(c, _, _, q)| !q.killed && press::knows_inquiry(w, a, *c, q, rs) && ours(q)).take(rule.stories) {
         let method = if c == a && free < rule.story_way[0] { "pressure" } else if t.integrity < rule.story_way[1] { "money" } else { "favor" };
         put("kill_story", json!({"media": E::Media(c, m as u8), "story": n, "method": method}), &[("survival", rule.story[0]), ("stability", rule.story[1])], args! {"who" => E::Person(q.journalist)});
     }

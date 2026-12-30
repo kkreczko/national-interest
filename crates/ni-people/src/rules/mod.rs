@@ -1,11 +1,13 @@
 mod attitude;
 mod ops;
 mod person;
+mod press;
 mod talk;
 mod vitals;
 pub use attitude::*;
 pub use ops::*;
 pub use person::*;
+pub use press::*;
 pub use talk::*;
 pub use vitals::*;
 use ni_core::prelude::*;
@@ -26,6 +28,9 @@ pub struct Rules {
     pub react: ReactRules,
     pub talk: TalkRules,
     pub vitals: VitalsRules,
+    pub press: PressRules,
+    pub query: QueryRules,
+    pub card: CardRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -54,7 +59,8 @@ impl Rules {
         let attitude: AttitudeFile = read(d, "attitude");
         let talk: TalkFile = read(d, "talk");
         let vitals: VitalsFile = read(d, "vitals");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals };
+        let press: PressFile = read(d, "press");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card };
         r.check();
         r
     }
@@ -66,6 +72,7 @@ impl Rules {
         same("ops.kinds", self.ops.kinds.iter().map(|k| k.id), &crate::ops::KINDS);
         exact("react.rest", &self.react.rest, ["lobby", "finance", "capital", "strike", "expose", "resign", "defect", "conspire", "speak", "support"]);
         exact("talk.cost", &self.talk.cost, crate::talk::DEALS);
+        exact("press.moves", &self.press.moves, ["inflation", "unemployment", "growth", "bond_yield", "stock_index", "fx"]);
         exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
     }
 }

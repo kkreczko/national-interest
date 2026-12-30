@@ -270,7 +270,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         Act::Expose => {
             let (q, n) = knows_dirt(w, &p)?;
             let (mc, m, j) = leak::journalist_for(w, id, rs).or_else(|| leak::any_journalist(w, id, rs))?;
-            press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, rule.expose_proof, Some(id));
+            press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, rule.expose_proof, Some(id), rs);
             None
         }
         Act::Resign => { let t = trigger(w, &p, rs); resign(w, id, t, false, rs); None }

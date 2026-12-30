@@ -272,7 +272,7 @@ fn refuse_obey(w: &mut World, o: &Approach, rs: &'static Rules) {
     let me = E::Country(x);
     let n = (0..w.person(o.to).secrets.len()).filter(|i| { let s = &w.person(o.to).secrets[*i]; !s.public && s.known_by.contains(&me) }).max_by(|a, b| { let s = &w.person(o.to).secrets; s[*a].severity.total_cmp(&s[*b].severity) });
     let Some(n) = n else { return };
-    if let Some((c, m, j)) = crate::leak::any_journalist(w, o.by, rs).or_else(|| crate::leak::any_journalist(w, o.to, rs)) { press::open(w, c, m, j, E::Person(o.to), Some(n as u16), None, 0.75, Some(o.by)); }
+    if let Some((c, m, j)) = crate::leak::any_journalist(w, o.by, rs).or_else(|| crate::leak::any_journalist(w, o.to, rs)) { press::open(w, c, m, j, E::Person(o.to), Some(n as u16), None, 0.75, Some(o.by), rs); }
 }
 pub fn refuse(w: &mut World, ctx: &Ctx, id: u32, report: bool) -> Result<(), String> {
     let rs = rules(ctx.data);

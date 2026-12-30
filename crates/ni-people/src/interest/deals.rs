@@ -142,7 +142,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let (taker, id) = (about, w.interest.deals[i].id);
         let Some(n) = secret_index(w, taker, id) else { continue };
         match leak::journalist_for(w, p, rs).or_else(|| leak::any_journalist(w, p, rs)) {
-            Some((c, m, j)) => { w.interest.deals[i].leak = Some((p, now)); press::open(w, c, m, j, E::Person(taker), Some(n as u16), None, 0.55, Some(p)); }
+            Some((c, m, j)) => { w.interest.deals[i].leak = Some((p, now)); press::open(w, c, m, j, E::Person(taker), Some(n as u16), None, 0.55, Some(p), rs); }
             None => w.interest.deals[i].leak = Some((p, now)),
         }
     }

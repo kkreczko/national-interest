@@ -4,6 +4,7 @@ use ni_core::prelude::*;
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let rs = rules(ctx.data);
+    let rule = &rs.card;
     let c = w.country(ask.country);
     let s = &c.services;
     let who = || match ask.subject { EntityRef::Person(p) => w.people.get(p.i()), _ => None };
@@ -11,11 +12,11 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "opinion" => {
             let p = who()?;
             let all = attitude::reasons(w, ask.viewer, p.id, rs);
-            let known: Vec<&attitude::Reason> = all.iter().filter(|r| r.known && r.value.abs() > 5e-4).collect();
+            let known: Vec<&attitude::Reason> = all.iter().filter(|r| r.known && r.value.abs() > rule.least).collect();
             let sum: f64 = known.iter().map(|r| r.value).sum();
             let mut card = Card::of(sum.clamp(-1.0, 1.0)).total("card.sum_of_parts", sum);
-            card = card.parts(known.iter().take(8).map(|r| CardPart::new(w.render(ctx.data, ask.lang, &r.key, &r.args), r.value)));
-            if known.len() > 8 { card = card.part("#card.others", known[8..].iter().map(|r| r.value).sum(), ""); }
+            card = card.parts(known.iter().take(rule.parts).map(|r| CardPart::new(w.render(ctx.data, ask.lang, &r.key, &r.args), r.value)));
+            if known.len() > rule.parts { card = card.part("#card.others", known[rule.parts..].iter().map(|r| r.value).sum(), ""); }
             if all.iter().any(|r| !r.known) { card = card.note("card.hidden_reasons"); }
             card
         }
@@ -30,10 +31,10 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             }
             card.note("card.skill_note")
         }
-        "covert" => Card::of(s.points).fact("#concept.covert_gain", s.points_gain * (0.5 + 0.5 * s.loyalty), "gain", "covert_gain").fact("#card.covert_cap", s.points_gain * 14.0, "points", ""),
+        "covert" => Card::of(s.points).fact("#concept.covert_gain", s.points_gain * (rs.intel.points_loyal[0] + rs.intel.points_loyal[1] * s.loyalty), "gain", "covert_gain").fact("#card.covert_cap", s.points_gain * rs.intel.points_months, "points", ""),
         "covert_gain" => {
-            let k = 0.5 + 0.5 * s.loyalty;
-            Card::of(s.points_gain * k).part("#card.covert_base", 4.0 * k, "").part("#card.covert_foreign", 5.0 * s.foreign * k, "").part("#card.covert_counter", 5.0 * s.counter * k, "").fact("#card.covert_loyalty", s.loyalty, "percent", "").note("card.covert_scaled")
+            let k = rs.intel.points_loyal[0] + rs.intel.points_loyal[1] * s.loyalty;
+            Card::of(s.points_gain * k).part("#card.covert_base", rs.intel.points[0] * k, "").part("#card.covert_foreign", rs.intel.points[1] * s.foreign * k, "").part("#card.covert_counter", rs.intel.points[1] * s.counter * k, "").fact("#card.covert_loyalty", s.loyalty, "percent", "").note("card.covert_scaled")
         }
         _ => return None,
     })

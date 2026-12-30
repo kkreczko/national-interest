@@ -65,7 +65,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
     let g = crate::attitude::gov(w, c, rs);
     let voices: Vec<Voice> = co.media.iter().enumerate().map(|(i, m)| {
         let mine = m.owner == Some(E::Country(c));
-        let slant = f64::from(crate::press::slant(w, m, &g));
+        let slant = f64::from(crate::press::slant(w, m, &g, rs));
         let free = clamp01(m.independence * 0.6 + press * 0.6);
         Voice {
             index: i as u8, reach: m.reach, quality: m.quality, independence: m.independence, views: m.views, state: mine,

@@ -98,7 +98,7 @@ fn steal(w: &mut World, d: &GameData, i: usize, p: PersonId, took: f64) {
     let Some(q) = witness else { return };
     let t = w.person(q).traits;
     if t.integrity * t.courage < 0.48 { return; }
-    if let Some((mc, m, j)) = leak::journalist_for(w, q, ni_people::rules::rules(d)).or_else(|| leak::any_journalist(w, q, ni_people::rules::rules(d))) { press::open(w, mc, m, j, E::Person(p), Some(n), None, 0.25, Some(q)); }
+    if let Some((mc, m, j)) = leak::journalist_for(w, q, ni_people::rules::rules(d)).or_else(|| leak::any_journalist(w, q, ni_people::rules::rules(d))) { press::open(w, mc, m, j, E::Person(p), Some(n), None, 0.25, Some(q), ni_people::rules::rules(d)); }
 }
 
 pub fn insurance(w: &mut World, st: &Stat, i: usize) {
