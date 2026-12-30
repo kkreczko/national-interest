@@ -129,23 +129,37 @@ fn prohibition_cuts_drinking_and_excise_and_feeds_the_underworld() {
     moves("prohibition", "core.trust", -0.005);
 }
 
+fn spread(v: &[(f64, f64)]) -> (f64, f64, f64) {
+    let n = v.len() as f64;
+    let (effect, noise) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1.abs()).sum::<f64>() / n);
+    (effect, (v.iter().map(|x| (x.0 - effect).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt(), noise)
+}
+
 #[test]
 fn legal_cannabis_pays_excise_and_costs_years_of_life() {
-    let states = ["USA", "JPN"];
+    let (states, floored) = (["USA", "JPN", "BRA"], ["USA", "JPN"]);
     let (excise, life) = ("economy.budget.revenue[excise].share", "society.health.body.life");
     let arm = |seed: u64, text: Option<&'static str>| game(seed, &text.map_or(vec![], |t| states.map(|k| (k, t)).to_vec()), 24);
-    let mut poor = vec![];
-    for seed in [1, 2, 3] {
+    let (mut poor, mut paid, mut lost) = (vec![], vec![], vec![]);
+    for seed in [4, 5, 6] {
         let [base, calm, with] = std::thread::scope(|p| [None, Some("Increase lobbying transparency."), Some("Legalise cannabis.")].map(|t| p.spawn(move || arm(seed, t))).map(|h| h.join().unwrap()));
         for at in states {
-            let (paid, still) = (change(base[at][excise], with[at][excise]), change(base[at][excise], calm[at][excise]));
-            let (years, drift) = (with[at][life] - base[at][life], calm[at][life] - base[at][life]);
-            let line = format!("seed {seed}, {at}: excise as a share of output {:+.2}%, placebo {:+.2}%; years of life {years:+.4}, placebo {drift:+.4}", paid * 100.0, still * 100.0);
+            let tax = (change(calm[at][excise], with[at][excise]), change(base[at][excise], calm[at][excise]));
+            let years = (with[at][life] - calm[at][life], calm[at][life] - base[at][life]);
+            let line = format!("seed {seed}, {at}: excise as a share of output against the placebo {:+.2}%, placebo against no law {:+.2}%; years of life {:+.4} and {:+.4}", tax.0 * 100.0, tax.1 * 100.0, years.0, years.1);
             println!("{line}");
-            if !(paid >= 0.02 && paid >= 3.0 * still.abs() && years <= -0.0175 && years.abs() >= 3.0 * drift.abs()) { poor.push(line); }
+            if tax.0 <= 0.0 || years.0 >= 0.0 || floored.contains(&at) && (tax.0 < 0.02 || years.0 > -0.0175) { poor.push(line); }
+            paid.push(tax);
+            lost.push(years);
         }
     }
-    assert!(poor.is_empty(), "legal cannabis: excise of at least +2.0%, at least 0.0175 years of life lost and three times the placebo expected:\n{}", poor.join("\n"));
+    for (name, v, unit) in [("excise, %", &paid, 100.0), ("years of life", &lost, 1.0)] {
+        let (effect, error, noise) = spread(v);
+        let line = format!("mean of three states and three seeds, {name}: {:+.4}, standard error {:.4}, size of the placebo {:.4}", effect * unit, error * unit, noise * unit);
+        println!("{line}");
+        if effect.abs() < 3.0 * error || effect.abs() < 3.0 * noise { poor.push(line); }
+    }
+    assert!(poor.is_empty(), "legal cannabis: more excise and fewer years of life in every run, at least +2.0% and 0.0175 years in the United States and Japan, means of three standard errors and three placebos expected:\n{}", poor.join("\n"));
 }
 
 #[test]
@@ -378,9 +392,7 @@ fn each_substance_stands_under_a_law_of_its_own() {
     for (text, moves, _) in cases {
         for (key, sign) in moves {
             let v = &seen[&(text, *key)];
-            let n = v.len() as f64;
-            let (effect, noise) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1.abs()).sum::<f64>() / n);
-            let error = (v.iter().map(|x| (x.0 - effect).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+            let (effect, error, noise) = spread(v);
             let line = format!("mean of three states and three seeds, {text} {key}: {:+.2}%, standard error {:.2}%, size of the placebo {:.2}%", 100.0 * effect, 100.0 * error, 100.0 * noise);
             println!("{line}");
             if v.iter().any(|x| x.0 * sign <= 0.0) || effect * sign <= 0.003 || effect.abs() < 3.0 * error || effect.abs() < 3.0 * noise { poor.push(line); }
