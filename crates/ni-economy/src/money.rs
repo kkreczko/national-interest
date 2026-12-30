@@ -471,9 +471,9 @@ fn reserve_step(st: &Stat, c: &mut Country, bought: f64, hold: f64) {
     let (cb, dealer) = (c.econ.central_bank, c.econ.fx_dealer);
     if bought > 0.0 {
         let q = bought.min(usable(c) * 0.5);
-        c.econ.ledger.retire(dealer, q * fx, Flow::AssetSale);
-        change_reserves(c, -q);
-    } else if bought < 0.0 { c.econ.ledger.issue(dealer, -bought * fx, Flow::AssetSale); change_reserves(c, -bought); }
+        let sent = c.econ.ledger.retire(dealer, q * fx, Flow::AssetSale);
+        change_reserves(c, -sent / fx);
+    } else if bought < 0.0 { let paid = c.econ.ledger.issue(dealer, -bought * fx, Flow::AssetSale); change_reserves(c, paid / fx); }
     let bal = c.econ.ledger.balance(dealer);
     let pegged = fixed(c.econ.x.cur.regime) || c.econ.x.cur.regime == FxRegime::Union && hold >= 1.0;
     let spare = if pegged { 1.0 } else { ((months_of_imports(c) - 2.0) / 3.0).clamp(0.0, 1.0) * ((coverage(c) - 0.35) / 0.4).clamp(0.0, 1.0) * if c.econ.x.cur.cover0 > 0.0 { (coverage(c) / c.econ.x.cur.cover0).min(1.0) } else { 1.0 } };

@@ -304,9 +304,8 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     let i_out = ledger.pay(gov, dealer, x.bonds.foreign * ((1.0 - abroad) * r + abroad * hard), Flow::Interest);
     x.enter("bond_interest_home", -i_bank, Flow::Interest);
     x.enter("bond_interest", -i_out, Flow::Interest);
-    let grown = [x.bonds.bank * roll, x.bonds.foreign * (1.0 - abroad) * roll, x.bonds.domestic * roll];
+    let grown = [ledger.issue(bank, x.bonds.bank * roll, Flow::Interest), x.bonds.foreign * (1.0 - abroad) * roll, x.bonds.domestic * roll];
     x.month_budget.push(("bond_indexation".into(), -grown.iter().sum::<f64>()));
-    ledger.issue(bank, grown[0], Flow::Interest);
     if !frozen {
         for (v, g) in [&mut x.bonds.bank, &mut x.bonds.foreign, &mut x.bonds.domestic].into_iter().zip(grown) { *v += g; }
     }
