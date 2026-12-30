@@ -1,8 +1,8 @@
 {
-"street_left": [0.75, 0.2],
+"street_left": [0.75, 0.217],
 "street_excise": 0.1,
-"street_first": 0.76,
-"street_months": 29.4,
+"street_first": 0.922,
+"street_months": 21.0,
 "still_first": 0.46,
 "still_months": 24.0,
 "cases": {"cocaine": 0.54, "synthetic_drugs": 0.24, "cannabis": 0.12, "opiates": 0.06},
@@ -32,11 +32,10 @@
 "living": "how far organised crime follows its income: a doubling adds half",
 "living_bound": "bounds of that income against the start",
 "living_months": "months over which the income is averaged",
-"street_left": "share of the trade left on the street when only prescriptions are legal; share left on the street in the long run at no excise"
+"street_left.0": "share of the trade left on the street when only prescriptions are legal"
 },
-"second_hand": {
-"street_first": "solved from the same two points as street_months: the part of the trade above the floor that stays on the street in the month the shops open",
-"street_months": "Statistics Canada as quoted by search summaries of its own releases (the pages refused a direct reading): licensed sellers took 22% of the value of cannabis used in the last quarter of 2018 and over 70% in the first half of 2023; with a floor of 0.2 the time and the first step were solved from these two points"
+"fitted": {
+"street_left.1, street_first, street_months": "tools/fit_street.py: least squares on the share of unlicensed sales in the money spent on cannabis for other than medical use, 32 quarters from the opening of the shops in Canada (17 October 2018) to the third quarter of 2026 (data/society/cannabis_record.json), at the opening excise of the game; misses by 1.8 points (root mean square), by 6.3 at most. Fitted on every second quarter it misses the others by 1.8. In turn: the share left on the street in the long run at no excise, the part of the trade above that floor that is still on the street in the month the shops open, the months in which that part falls to 37% of itself"
 }
 }
 }
