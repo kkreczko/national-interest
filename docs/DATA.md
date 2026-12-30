@@ -357,7 +357,7 @@ Every number that is a choice in seven files of `ni-politics`, read by `powers::
 
 ## `data/politics/rules.json`
 
-The numbers that are a choice in the rest of `ni-politics`, read by `rules::rules`, which fails on a missing or unknown key. `votes`: how a party weighs a bill. `liking`: what each kind of law is worth to a party with given views. `passage`: when a law needs a larger majority, and how sure a count of votes is. `regime`: bans of parties, a new form of state, and the terms of its heads. `bargain`: what an offer to a party for its votes is worth and how far it is believed. The words beside each key under `sources` say what it means. All are estimates moved out of the code with their values unchanged.
+The numbers that are a choice in the rest of `ni-politics`, read by `rules::rules`, which fails on a missing or unknown key. `votes`: how a party weighs a bill. `liking`: what each kind of law is worth to a party with given views. `passage`: when a law needs a larger majority, and how sure a count of votes is. `regime`: bans of parties, a new form of state, and the terms of its heads. `bargain`: what an offer to a party for its votes is worth and how far it is believed. `parties`: how strong, united and alive a party is. `founding`: when a new party appears and who founds it. `splits`: when a party breaks. `crossing`: when a member goes over to another party. `alliance`: when parties run on one list. The words beside each key under `sources` say what it means. All are estimates moved out of the code with their values unchanged.
 
 ## `data/politics/cabinets.json`
 

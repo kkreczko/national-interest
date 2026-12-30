@@ -81,7 +81,7 @@ pub fn case(w: &World, data: &GameData, c: CountryId, i: u8, rival: Option<&[u8]
         ("rupture", -k.rupture * if pivotal { 1.0 } else { k.spare }),
         ("temper", k.temper * bold),
     ];
-    if let Some(l) = set.first() { parts.push(("leaders", -k.bond * crate::parties::bond(w, q.leader, p.parties[*l as usize].leader))); }
+    if let Some(l) = set.first() { parts.push(("leaders", -k.bond * crate::parties::bond(w, data, q.leader, p.parties[*l as usize].leader))); }
     match rival { Some(r) if r.contains(&i) => parts.push(("rival", k.rival * (0.25 + far - view_distance(&q.views, &line(p, r))).max(0.0))), _ if pivotal => parts.push(("election", k.fear * gain(p, i) * 0.5)), _ => {} }
     if p.pledges.iter().any(|x| x.to == Some(i) && x.kept.is_none()) { parts.push(("truce", -k.truce)); }
     if let Some(a) = p.tenure.accords.get(&i).filter(|a| a.abs() > 0.01) { parts.push(("accord", k.accord * a)); }

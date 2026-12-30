@@ -61,12 +61,12 @@ fn founding(w: &World, c: CountryId, x: PersonId, secret: bool, b: f64) -> f64 {
     let place = z.party.and_then(|i| w.country(c).politics.parties.get(i as usize)).map_or(0.0, |q| 0.35 * t.loyalty + 0.2 * f64::from(q.leader == Some(x)) - view_distance(&q.views, &z.views));
     0.6 * ours + 0.5 * t.ambition + 0.35 * funds(b) * t.greed.max(0.3) - place - if secret { 0.35 * t.integrity } else { 0.0 } - 0.15
 }
-fn bought(w: &World, c: CountryId, x: PersonId, to: u8, offer: &str, money: f64) -> f64 {
+fn bought(w: &World, data: &GameData, c: CountryId, x: PersonId, to: u8, offer: &str, money: f64) -> f64 {
     let z = w.person(x);
     let t = &z.traits;
     let co = w.country(c);
     let income = co.econ.m.gdp / co.population().max(1.0);
-    parties::temptation(w, c, x, to) + 0.25 * z.opinion_of(E::Country(c)) + match offer {
+    parties::temptation(w, data, c, x, to) + 0.25 * z.opinion_of(E::Country(c)) + match offer {
         "money" => (1.0 + money / (15.0 * income + 0.3 * z.wealth).max(1e-9)).ln().min(2.0) * 0.35 * t.greed * (1.3 - t.integrity),
         "office" => 0.12 + 0.3 * t.ambition,
         _ => 0.12 * (1.0 - t.greed),
@@ -84,7 +84,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let kind = cmd.str("kind")?;
             if !parties::KINDS.contains(&kind) { return Err("unknown type of party".into()); }
             issue_of(cmd, "issue")?;
-            if !parties::room(pol) { return Err("the political scene is already crowded".into()); }
+            if !parties::room(pol, ctx.data) { return Err("the political scene is already crowded".into()); }
             let z = w.person(x);
             if z.country != c || !z.active() { return Err("this person cannot found a party in this country".into()); }
             if pol.government.leader == x { return Err("the head of government already has a party".into()); }
@@ -110,7 +110,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !["merger", "list"].contains(&form) { return Err("unknown form".into()); }
             if form == "list" && !pol.next_election.is_some_and(|n| (0..=12).contains(&n.months_since(date))) { return Err("a joint list can be drawn up at most a year before the election".into()); }
             if form == "list" && pol.parties[b as usize].list.is_some() { return Err("this party is already on a joint list".into()); }
-            let will = parties::affinity(w, c, a, b, form);
+            let will = parties::affinity(w, ctx.data, c, a, b, form);
             p.cost.capital = if form == "list" { 6.0 } else { 14.0 };
             p.success = Some(if will > 0.0 { 1.0 } else { 0.0 });
             p.effects.insert("will".into(), will);
@@ -161,7 +161,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if z.party == Some(i) { return Err("this person is already in the governing party".into()); }
             if pol.parties.iter().any(|q| q.dissolved.is_none() && q.leader == Some(x)) { return Err("a party leader will not leave it for a job".into()); }
             let money = if offer == "money" { cmd.opt_num("budget", 0.0).max(0.0) } else { 0.0 };
-            let will = bought(w, c, x, i, offer, money);
+            let will = bought(w, ctx.data, c, x, i, offer, money);
             p.cost = Cost { capital: if offer == "office" { 9.0 } else { 6.0 }, money, covert: 0.0 };
             p.required = vec![x];
             p.success = Some(if will > 0.0 { 1.0 } else { 0.0 });
@@ -177,7 +177,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if ready(pol, &format!("wedge/{i}"), date, 6).is_err() { return Err("this party is on its guard; wait a while".into()); }
             let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active()).map(|x| x.id).collect();
             let pick = if given(cmd, "person") { Some(cmd.person(w, "person")?) } else { None };
-            let f = parties::faction(w, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
+            let f = parties::faction(w, ctx.data, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
             if pick.is_some_and(|x| x != f.head) { return Err("this person cannot lead a split in this party".into()); }
             let (b, money) = budget(w, cmd, 0.002);
             p.cost = Cost { capital: 3.0, money, covert: 5.0 };
@@ -211,7 +211,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "legalize" => {
             let i = party_of(w, cmd, "party")?;
             if !pol.parties[i as usize].banned { return Err("this party operates legally".into()); }
-            if !parties::room(pol) { return Err("the political scene is already crowded".into()); }
+            if !parties::room(pol, ctx.data) { return Err("the political scene is already crowded".into()); }
             p.cost.capital = if pol.regime.democratic() { 6.0 } else { 14.0 };
             p.effects.insert("polls".into(), pol.parties[i as usize].cells);
             p.effects.insert("legitimacy".into(), 0.02 + 0.2 * pol.parties[i as usize].cells);
@@ -267,7 +267,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let u = appeal::unmet(w, ctx, c);
             let against = if given(cmd, "against") { Some(party_of(w, cmd, "against")?) } else { None };
             let gap = against.map_or(u.views, |i| w.country(c).politics.parties[i as usize].views);
-            let views = parties::platform(&gap, &w.person(x).views, &kind);
+            let views = parties::platform(ctx.data, &gap, &w.person(x).views, &kind);
             let issue = issue_of(cmd, "issue")?.map(|i| format!("issue.{i}"));
             let region = if kind == "regional" { w.person(x).region.or(u.region.map(|r| r.0)) } else { None };
             spend(w, c, money, if secret { Flow::Bribe } else { Flow::Other });
@@ -294,8 +294,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let (a, b) = (mine(w, c)?, party_of(w, cmd, "party")?);
             let form = cmd.str("form")?.to_string();
             let who = E::Party(c, b);
-            if parties::affinity(w, c, a, b, &form) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
-            if form == "list" { parties::join_list(w, c, a, b); return Ok(done(w, c, "party_list", args! {"party" => who})); }
+            if parties::affinity(w, ctx.data, c, a, b, &form) <= 0.0 { return Ok(done(w, c, "party_refuses", args! {"party" => who})); }
+            if form == "list" { parties::join_list(w, ctx.data, c, a, b); return Ok(done(w, c, "party_list", args! {"party" => who})); }
             let keep = parties::merge(w, ctx, c, a, b, None);
             done(w, c, "party_merged", args! {"party" => who, "share" => (keep * 100.0).round()})
         }
@@ -333,7 +333,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "party_leader" => {
             let (i, x) = (mine(w, c)?, cmd.person(w, "person")?);
-            parties::crown(w, c, i, x, "decision");
+            parties::crown(w, ctx.data, c, i, x, "decision");
             done(w, c, "party_leader", args! {"party" => E::Party(c, i), "who" => E::Person(x)})
         }
         "rename_party" => {
@@ -346,7 +346,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let (i, x) = (mine(w, c)?, cmd.person(w, "person")?);
             let offer = cmd.str("offer")?.to_string();
             let money = if offer == "money" { cmd.opt_num("budget", 0.0).max(0.0) } else { 0.0 };
-            if bought(w, c, x, i, &offer, money) <= 0.0 {
+            if bought(w, ctx.data, c, x, i, &offer, money) <= 0.0 {
                 remember(w, c, x, -0.1, "memory.poach_refused", args! {});
                 return Ok(done(w, c, "person_refuses", args! {"who" => E::Person(x)}));
             }
@@ -359,7 +359,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 w.ties.add(Tie { from: E::Person(x), to: home, kind: TieKind::Funds, strength: 0.5, since: date, hidden: true, known_to: vec![c] });
             }
             remember(w, c, x, if offer == "office" { 0.35 } else { 0.2 }, "memory.poached", args! {});
-            parties::cross(w, c, x, i, true);
+            parties::cross(w, ctx.data, c, x, i, true);
             if offer == "office" { w.person_mut(x).influence = (w.person(x).influence + 0.05).min(1.0); }
             done(w, c, "poached", args! {"who" => E::Person(x), "party" => E::Party(c, i)})
         }
@@ -367,7 +367,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let i = party_of(w, cmd, "party")?;
             let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active()).map(|x| x.id).collect();
             let pick = if given(cmd, "person") { Some(cmd.person(w, "person")?) } else { None };
-            let f = parties::faction(w, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
+            let f = parties::faction(w, ctx.data, c, i, &crowd, pick).ok_or("there is nobody in this party to lead a split")?;
             let (b, money) = budget(w, cmd, 0.002);
             let push = wedge(w, &f, b);
             spend(w, c, money, Flow::Bribe);
@@ -435,7 +435,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
             let g = (0..10).max_by(|a, b| e[*a].total_cmp(&e[*b]).then(b.cmp(a))).unwrap_or(0);
             out.push(cand("politics.campaign", json!({"topic": topic, "group": GroupKind::ALL[g].id()}), &[("survival", 0.35), ("power", 0.1 + 0.2 * x)], "why.ai.campaign", args! {"topic" => format!("#{k}")}));
         }
-        if let Some((s, b)) = (0..p.parties.len() as u8).filter(|b| *b != l && p.parties[*b as usize].live() && p.parties[*b as usize].list.is_none() && p.parties[*b as usize].polls < 0.2).map(|b| (parties::affinity(w, c, l, b, "list"), b)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))) {
+        if let Some((s, b)) = (0..p.parties.len() as u8).filter(|b| *b != l && p.parties[*b as usize].live() && p.parties[*b as usize].list.is_none() && p.parties[*b as usize].polls < 0.2).map(|b| (parties::affinity(w, ctx.data, c, l, b, "list"), b)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))) {
             if s > 0.0 && me.list.is_none() { out.push(cand("politics.merge", json!({"party": E::Party(c, b), "form": "list"}), &[("survival", 0.25), ("power", 0.15)], "why.ai.list", args! {"party" => E::Party(c, b)})); }
         }
     }
@@ -448,7 +448,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
     if free && p.regime.needs_majority() && p.forming.is_none() && co.full() {
         let (have, need) = (p.coalition_seats(), government::majority(p));
         if have < need + 3 && have + 6 > need {
-            let pick = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&Role::Mp) && x.party.is_some_and(|i| !p.governing(i)) && !p.parties.iter().any(|q| q.leader == Some(x.id))).map(|x| (bought(w, c, x.id, l, "office", 0.0), x.id)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+            let pick = w.people.iter().filter(|x| x.country == c && x.active() && x.roles.contains(&Role::Mp) && x.party.is_some_and(|i| !p.governing(i)) && !p.parties.iter().any(|q| q.leader == Some(x.id))).map(|x| (bought(w, ctx.data, c, x.id, l, "office", 0.0), x.id)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
             if let Some((s, x)) = pick { if s > 0.0 { out.push(cand("politics.poach", json!({"person": E::Person(x), "offer": "office"}), &[("survival", 0.35), ("stability", 0.2)], "why.ai.majority_slim", args! {"who" => E::Person(x)})); } }
         }
     }
@@ -460,7 +460,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
         if fear > 0.05 && clean < 0.45 && q.rift > 0.45 && ready(p, &format!("wedge/{r}"), date, 6).is_ok() { out.push(cand("politics.provoke_split", json!({"party": E::Party(c, r), "budget": 0.0001}), &[("survival", 0.3 + fear), ("prestige", -0.2)], "why.ai.wedge", args! {"party" => E::Party(c, r)})); }
     }
     let puppets = p.parties.iter().filter(|q| q.dissolved.is_none() && (q.origin.kind == "puppet" || q.origin.front.is_some())).count();
-    if p.regime == Regime::Autocracy && co.full() && p.unmet > 0.6 && puppets == 0 && parties::room(p) {
+    if p.regime == Regime::Autocracy && co.full() && p.unmet > 0.6 && puppets == 0 && parties::room(p, ctx.data) {
         let pick = w.people.iter().filter(|x| x.country == c && x.active() && x.office.is_none() && x.id != p.government.leader && x.influence > 0.25 && !p.parties.iter().any(|q| q.leader == Some(x.id))).map(|x| (founding(w, c, x.id, true, 0.0001) + 0.3 * x.influence, x.id)).filter(|x| x.0 > 0.15).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
         if let (Some((_, x)), Ok(_)) = (pick, chief_of_services(w, c)) { out.push(cand("politics.found_party", json!({"person": E::Person(x), "kind": "puppet", "secret": true, "budget": 0.0001}), &[("survival", 0.4), ("stability", 0.15)], "why.ai.puppet", args! {"who" => E::Person(x)})); }
     }
