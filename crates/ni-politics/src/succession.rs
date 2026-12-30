@@ -113,9 +113,26 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     if gone(w, c, line) { let p = &mut w.country_mut(c).politics; if let Some(r) = &mut p.ruler { r.heir = None; r.clarity *= 0.45; } p.succession.backing *= 0.3; }
     if w.country(c).politics.succession.contest.is_some() { contest(w, ctx, c); return; }
     if ghost(w, ctx, c) { return; }
-    if gone(w, c, boss) || gone(w, c, Some(w.country(c).politics.government.leader)) && w.country(c).politics.forming.is_none() && boss.is_none_or(|b| b == w.country(c).politics.government.leader) { pass(w, ctx, c, boss, false); return; }
+    if vacant(w, c, boss) { pass(w, ctx, c, boss, false); return; }
     state_head(w, ctx, c);
     away(w, ctx, c, boss);
+}
+fn vacant(w: &World, c: CountryId, boss: Option<PersonId>) -> bool {
+    let p = &w.country(c).politics;
+    gone(w, c, boss) || gone(w, c, Some(p.government.leader)) && p.forming.is_none() && boss.is_none_or(|b| b == p.government.leader)
+}
+pub fn vacancies(w: &mut World, ctx: &Ctx) {
+    for c in w.country_ids() {
+        let boss = chief(w, c);
+        if vacant(w, c, boss) {
+            if w.country(c).politics.succession.contest.is_some() { let next = deputy(w, ctx.data, c).0; interim(w, c, next); } else { pass(w, ctx, c, boss, false); }
+        } else if !head_lost(w, c) { continue; } else { state_head(w, ctx, c); }
+        if government::needs_staff(w, c) { government::staff(w, c); }
+    }
+}
+fn head_lost(w: &World, c: CountryId) -> bool {
+    let p = &w.country(c).politics;
+    if p.regime == Regime::ConstitutionalMonarchy { gone(w, c, p.ruler.as_ref().and_then(|r| r.person)) } else { gone(w, c, p.presidency.as_ref().and_then(|x| x.person)) }
 }
 fn ghost(w: &mut World, ctx: &Ctx, c: CountryId) -> bool {
     let date = w.date;
