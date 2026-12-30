@@ -210,7 +210,7 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
     taken.extend(head); taken.extend(president); taken.extend(ruler);
     let mut seat = |o: Office, who: Option<PersonId>, taken: &mut Vec<PersonId>| if let Some(x) = who { offices.push((o, x)); taken.push(x); };
     if let Some(h) = head { seat(Office::HeadOfGovernment, Some(h), &mut taken); }
-    seat(Office::HeadOfState, if pol.regime == Regime::Presidential { head } else { president.or(ruler).or_else(|| valid(w, c, pol.holder(Office::HeadOfState))) }, &mut taken);
+    seat(Office::HeadOfState, if pol.regime == Regime::Presidential { head } else { president.or(ruler).or_else(|| valid(w, c, pol.holder(Office::HeadOfState))).or(head) }, &mut taken);
     let mut in_office: Vec<PersonId> = taken.clone();
     for o in Office::ALL.into_iter().filter(|o| !matches!(o, Office::HeadOfGovernment | Office::HeadOfState)) {
         let party = pol.portfolio.iter().find(|x| x.0 == o).map(|x| x.1);
@@ -304,7 +304,8 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     for q in &mut p.parties { q.relation = q.relation.min(0.0) * 0.3; }
     crate::setup::relations(p);
     share_portfolio(p);
-    p.offices.retain(|x| matches!(x.0, Office::ArmyChief | Office::IntelligenceChief | Office::CentralBankGovernor));
+    let ceremonial = p.regime.democratic() && p.regime != Regime::Presidential && p.holder(Office::HeadOfState) != p.holder(Office::HeadOfGovernment);
+    p.offices.retain(|x| matches!(x.0, Office::ArmyChief | Office::IntelligenceChief | Office::CentralBankGovernor) || x.0 == Office::HeadOfState && ceremonial);
     open_term(co, ctx.data, date);
     staff(w, c);
     let co = w.country(c);
@@ -503,5 +504,5 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
 pub fn needs_staff(w: &World, c: CountryId) -> bool {
     let p = &w.country(c).politics;
     let has = |x: Option<PersonId>| valid(w, c, x).is_some();
-    p.offices.is_empty() || p.offices.iter().any(|o| !has(Some(o.1))) || !has(Some(p.government.leader)) || p.parties.iter().any(|q| q.leader.is_some() && !has(q.leader))
+    p.offices.is_empty() || [Office::HeadOfGovernment, Office::HeadOfState].iter().any(|o| p.holder(*o).is_none()) || p.offices.iter().any(|o| !has(Some(o.1))) || !has(Some(p.government.leader)) || p.parties.iter().any(|q| q.leader.is_some() && !has(q.leader))
 }
