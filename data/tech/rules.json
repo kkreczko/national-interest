@@ -383,8 +383,6 @@
    "venture.early": "years short of the need at which a programme may still be started",
    "venture.keep": "progress beyond which a programme cannot go while the need is not met",
    "venture.known_score": "relations above which another state's breakthrough shortens the work",
-   "venture.copy_cost": "cost of repeating what another state has done, part of the first cost",
-   "venture.copy_time": "time of repeating what another state has done, part of the first time",
    "venture.least_months": "shortest time of any programme",
    "venture.hurdle": "extra cost for each year short of the need",
    "venture.hurdle_over": "years beyond the early bound up to which the extra cost grows",
@@ -697,6 +695,8 @@
    "territory.ended_fame": "part of the fame of a state that ended which its heir keeps",
    "ai.taste_spread": "liking for a project in a state that spends nothing on its fields, and what is added by the share of its research budget that goes to them (half of it at an even share)",
    "theft.anger": "relations lost with the victim who finds out, for a wrong of full weight; the same as for a foreign state caught paying a politician (interest/deals.rs of ni-people)",
+   "venture.copy_cost": "cost of repeating what another state has done, part of the first cost; a review (Kanagawa University repository, record 12103) gives 65% of the cost and 70% of the time from Mansfield, Schwartz and Wagner 1981, seen second hand only, so it is not used",
+   "venture.copy_time": "time of repeating what another state has done, part of the first time; a review (Kanagawa University repository, record 12103) gives 65% of the cost and 70% of the time from Mansfield, Schwartz and Wagner 1981, seen second hand only, so it is not used",
    "act.overrun_usual": "waste at which the record of each class holds as it stands; no free record gives overruns by kind of state",
    "act.overrun_waste": "how far the waste of a state moves it along the curve of overruns, in standard deviations; no free record says by how much a wasteful state runs further over"
   }
