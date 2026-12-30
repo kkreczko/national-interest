@@ -2,7 +2,7 @@
 
 How to install the game, play a first turn, and what every part of the world does. The short introduction is in the [README](../README.md); the rules of the simulation are in [SPEC.md](SPEC.md), the data in [DATA.md](DATA.md) and the protocol in [PROTOCOL.md](PROTOCOL.md).
 
-The pictures on this page show the classic look of the interface. The night look, which the README shows, replaces it panel by panel, and the pictures here are retaken as the panels move.
+The pictures on this page show the night look of the interface. Until it becomes the default, choose it under Settings, Screen, Look, "night print", and start the game again.
 
 ## Contents
 
@@ -103,8 +103,8 @@ Everything is done from the panels on the left edge; the map behind them shows r
 | | |
 |---|---|
 | ![Cabinet](screenshots/cabinet.jpg) The cabinet: every office is held by a simulated person with a party, skills and loyalty. | ![Parliament](screenshots/parliament.jpg) Parliament and the parties, each with its voters and its place on four axes. |
-| ![Economy](screenshots/economy.jpg) Markets, firms and regions of your economy. | ![Finances](screenshots/finances.jpg) The budget, the debt and the central bank. |
-| ![Diplomacy](screenshots/diplomacy.jpg) Relations, treaties and threats, with the war in Ukraine on the map behind. | ![Map layer](screenshots/layer.jpg) One of the map layers: religious practice by region. |
+| ![Economy](screenshots/economy.jpg) The economy at a glance: growth, work and what the country lives from. | ![Finances](screenshots/finances.jpg) The budget, the debt and the central bank. |
+| ![Diplomacy](screenshots/diplomacy.jpg) Relations with every state: allies, sanctions, trade and threat. | ![Map layer](screenshots/layer.jpg) One of the map layers: religious practice by region. |
 
 ## How the world works
 
@@ -148,8 +148,8 @@ Health is counted by cause: heart disease, cancer, diabetes, lung disease, infec
 
 | | |
 |---|---|
-| ![Public health](screenshots/health.jpg) What people die of and where it comes from. | ![A pathogen](screenshots/pathogen.jpg) A new coronavirus released in an editor game, nine months on: how it spreads, whom it kills, how far the race for a cure has come. |
-| ![Society](screenshots/society.jpg) Faiths, public health and generations, next to opinion and social groups. | ![Committees](screenshots/committee.jpg) A committee of inquiry in session: witnesses, members, and what the government can do. |
+| ![Public health](screenshots/health.jpg) How long people live, the epidemics, the restrictions, and what people die of. | ![A pathogen](screenshots/pathogen.jpg) A new coronavirus released in an editor game, nine months on: how it spreads, whom it kills, how far the race for a cure has come. |
+| ![Society](screenshots/society.jpg) Social groups, one figure for every half a million people, and how many of each support the government. | ![Committees](screenshots/committee.jpg) A committee of inquiry in session: witnesses, members, and what the government can do. |
 
 ### Borders
 
@@ -173,7 +173,7 @@ Weather drives harvests and disasters; a flood, a drought or an earthquake opens
 
 In an observer or editor game a toolbar at the bottom of the map holds more than sixty interventions in ten groups: people, diseases, nature, deposits, markets, technology, politics, war, information and the map. Pick one, set its strength and how long it lasts, and paint it on regions or whole states; a preview shows what will be hit before you confirm.
 
-![Choosing who to move: two states painted on the map, with a preview of what is hit](screenshots/god.jpg)
+![Choosing who to move: a drought painted over Spain and Portugal, with a preview of what is hit](screenshots/god.jpg)
 
 An intervention is not an edited number. It enters the simulation where the real thing would, and the rest follows by itself: a released virus spreads by the epidemic model, people who vanish are missing from factories, shops and the tax office, a drought goes through the weather into the harvest and the price of bread, a crash is a wave of selling on the exchange. In the tests, removing a fifth of Romania's working-age people cost 5.9% of output and raised real wages by 4.1% within a year; a drought in Argentina cut its cereals by 41%. Governments, markets and newspapers react as to any event and do not know who did it.
 
