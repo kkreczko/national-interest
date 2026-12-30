@@ -76,6 +76,7 @@ static func forces(p: PanelBase) -> void:
 		p.add(c)
 	if d.extra_cost > 0:
 		p.add(Cards.attach(Kit.para(Kit.t("ui.military.extra_cost", {"amount": I18n.local(d.extra_cost)}), 14, Look.TEXT_DIM), "army_extra_cost"))
+	p.add(share(Kit.t("ui.military.salary"), d.salary, "soldier_pay", float(d.salary) <= 0.95))
 	p.section(Kit.t("ui.military.stores"))
 	p.add(Poster.facts([
 		fact(Kit.t("ui.military.months", {"n": I18n.num(d.ammo, 1)}), "ui.military.ammo", "ammunition"), fact("+" + I18n.percent(d.ammo_made, 1), "ui.military.ammo_made", "ammunition_made"),
