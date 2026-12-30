@@ -156,7 +156,7 @@
   "atrocity_legitimacy": 0.006,
   "legitimacy_least": 0.05,
   "hunt_from": 60.0,
-  "hunt": 0.02,
+  "hunt": 0.00345,
   "hunt_odds": 2.0,
   "hunt_quality": 1.5,
   "hunt_most": 0.05,
@@ -546,6 +546,9 @@
    "forms.strategy.hearts, forms.strategy.effort, forms.militia.level": "the whole of a scale: from none to all, or from one end to the other",
    "abroad.earth_km": "mean radius of the Earth, km"
   },
+  "fitted": {
+   "fight.hunt": "monthly chance that the leader of a movement is removed at even odds and usual quality of the army: scaled so that 20 years of the game remove 4.96% of leaders in a year of a movement, 46 in 928 campaign-years in Johnston, Does Decapitation Work?, International Security 36:4, 2012; leaders captured are counted there with those killed"
+  },
   "estimate": {
    "forms.troops.men": "soldiers that may be sent to a war inside another state",
    "forms.back": "money and arms, million dollars a year, that a state may give to a movement abroad",
@@ -705,7 +708,6 @@
    "fight.atrocity_legitimacy": "legitimacy a government loses by a massacre it did not commit",
    "fight.legitimacy_least": "least legitimacy",
    "fight.hunt_from": "fighters from which the leader of a movement is hunted",
-   "fight.hunt": "monthly chance that the leader is killed at even odds and usual quality of the army",
    "fight.hunt_odds": "most odds that raise that chance",
    "fight.hunt_quality": "most quality of the army that raises that chance",
    "fight.hunt_most": "highest monthly chance",
