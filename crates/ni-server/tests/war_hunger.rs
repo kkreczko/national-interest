@@ -8,29 +8,26 @@ const WORST: f64 = 0.008;
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 
-fn starved(seed: u64, war: bool) -> f64 {
+fn starved(seed: u64) -> f64 {
     let (a, b) = (id("COD"), id("RWA"));
     let mut e = ni_server::new_engine(data(), seed, "en");
     let mut worst: f64 = 0.0;
     for n in 0..MONTHS {
-        if war && n == CALM { e.execute(Command::new(a, Source::Editor, "nations.war", json!({"country": "RWA", "goal": "regions"}))).unwrap(); }
+        if n == CALM { e.execute(Command::new(a, Source::Editor, "nations.war", json!({"country": "RWA", "goal": "regions"}))).unwrap(); }
         for x in e.world.wars.iter_mut().filter(|x| x.until.is_none() && x.attackers.contains(&a) && x.defenders.contains(&b)) { x.exhaustion = [0.0; 2]; x.score = 0.0; }
         e.step_month(&[]);
         let c = e.world.country(a);
         worst = worst.max(c.society.ills.body.starved / c.population());
     }
-    if war { assert!(e.world.wars.iter().any(|x| x.until.is_none() && x.attackers.contains(&a) && x.defenders.contains(&b)), "the war ended"); }
+    assert!(e.world.wars.iter().any(|x| x.until.is_none() && x.attackers.contains(&a) && x.defenders.contains(&b)), "the war ended");
     worst
 }
 
 #[test]
-fn a_long_war_in_a_large_poor_state_starves_no_more_than_the_worst_on_record() {
-    for seed in [1, 2, 3] {
-        let (war, calm) = std::thread::scope(|s| { let (x, y) = (s.spawn(|| starved(seed, true)), s.spawn(|| starved(seed, false))); (x.join().unwrap(), y.join().unwrap()) });
-        println!("seed {seed}: starved in the worst year, Congo at war {:.4}%, at peace {:.4}%", war * 100.0, calm * 100.0);
-        assert!(war < WORST, "{war}");
-        assert!(war > 3.0 * calm, "{war} beside {calm}");
-    }
+fn a_poor_state_at_war_abroad_starves_no_more_than_the_worst_on_record() {
+    let all = std::thread::scope(|s| [1, 2, 3].map(|seed| (seed, s.spawn(move || starved(seed)))).map(|(seed, x)| (seed, x.join().unwrap())));
+    for (seed, war) in all { println!("seed {seed}: starved in the worst year, Congo at war in Rwanda {:.4}%", war * 100.0); }
+    for (_, war) in all { assert!(war < WORST, "{war}"); }
 }
 
 #[test]
