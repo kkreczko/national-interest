@@ -857,16 +857,16 @@ fn sabotage(w: &mut World, a: CountryId, r: RegionId, what: &str, rng: &mut Rng,
     true
 }
 
-fn cyberattack(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, sector: &str, rng: &mut Rng, cause: CauseId) {
+pub fn cyberattack(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, sector: &str, rng: &mut Rng, cause: CauseId) {
     let rs = rules(ctx.data);
     let rule = &rs.ops;
-    let hit = rule.cyber_hit[0] + rule.cyber_hit[1] * rng.f();
+    let hit = if sector == "power" { rule.cyber_dark * 12.0 / (365.25 * 24.0) } else { rule.cyber_hit[0] + rule.cyber_hit[1] * rng.f() };
     match sector {
         "power" => {
             let ids: Vec<u16> = w.country(c).regions.iter().map(|r| r.id.0).collect();
             let mut es: Vec<usize> = (0..w.network.edges.len()).filter(|i| { let e = &w.network.edges[*i]; e.mode == Mode::Power && (ids.contains(&e.a) || ids.contains(&e.b)) }).collect();
             es.sort_by(|x, y| w.network.edges[*y].capacity.total_cmp(&w.network.edges[*x].capacity).then(x.cmp(y)));
-            for e in es.into_iter().take(rule.cyber_lines) { w.strike(Strike { edge: e as u32, hit: hit * rule.cyber_line_hit, kind: Peril::Sabotage, by: Some(E::Country(a)), cause: Some(cause) }); }
+            for e in es.into_iter().take(rule.cyber_lines) { w.strike(Strike { edge: e as u32, hit, kind: Peril::Sabotage, by: Some(E::Country(a)), cause: Some(cause) }); }
         }
         "banks" => w.impact(E::Industry(c, ctx.data.industry("finance_ind")), -hit, 0.0, cause),
         "government" => { let i = &mut w.country_mut(a).services.intel[c.i()]; *i = (*i + rule.cyber_state[0] * hit as f32 + rule.cyber_state[1]).min(1.0); if let Some(p) = w.country(c).politics.holder(Interior) { intel::dig(w, a, p, rng, rs); } }

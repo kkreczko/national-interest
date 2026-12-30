@@ -476,3 +476,26 @@ fn a_staged_suicide_is_reported_as_one_and_doubted_when_there_was_no_reason() {
     println!("carried out in {done} of 8 worlds");
     assert!(done > 0);
 }
+
+#[test]
+fn a_cyberattack_puts_power_lines_out_for_hours() {
+    let mut e = engine(7);
+    let (a, c) = (id("RUS"), id("POL"));
+    let ids: Vec<u16> = e.world.country(c).regions.iter().map(|r| r.id.0).collect();
+    let before: Vec<f64> = e.world.network.edges.iter().map(|x| x.damage).collect();
+    let loss = |seed: &str| {
+        let mut w = e.world.clone();
+        let cause = w.cause(None, "cause.people.op", args! {}, false);
+        ops::cyberattack(&mut w, &e.ctx(), a, c, "power", &mut e.ctx().rng(seed, 0), cause);
+        w.network.edges.iter().zip(&before).map(|(x, b)| (x.damage - b) / (1.0 - b).max(1e-9)).collect::<Vec<f64>>()
+    };
+    let (one, two) = (loss("one"), loss("two"));
+    assert_eq!(one, two);
+    let hit: Vec<(usize, f64)> = one.iter().copied().enumerate().filter(|x| x.1 > 0.0).collect();
+    assert!(!hit.is_empty() && hit.len() <= 3, "{hit:?}");
+    for (i, x) in hit {
+        let edge = &e.world.network.edges[i];
+        assert!(edge.mode == Mode::Power && (ids.contains(&edge.a) || ids.contains(&edge.b)));
+        assert!((x - 3.0 / 730.5).abs() < 1e-9, "{x}");
+    }
+}
