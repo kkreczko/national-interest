@@ -43,7 +43,7 @@ static func say(k: String, v: float) -> String:
 static func states() -> Array:
 	return range(Game.defs.countries.size()).filter(func(i: int) -> bool: return Game.alive(i))
 
-static func read(p: PanelBase, ids: Array, list: Array) -> Dictionary:
+static func read(p: Node, ids: Array, list: Array) -> Dictionary:
 	var h: Variant = await p.get_data("world.histories", {"countries": ids, "metrics": metrics(list)})
 	if h == null:
 		return {}
@@ -64,3 +64,8 @@ static func largest() -> Array:
 	var ids := states().filter(func(i: int) -> bool: return i != Game.me())
 	ids.sort_custom(func(a: int, b: int) -> bool: return Game.defs.countries[a].gdp > Game.defs.countries[b].gdp)
 	return ids
+
+static func compared(step: float, under: int, over: int, all: int) -> String:
+	var ahead := under >= over
+	var key := ("rose_more" if ahead else "rose_less") if step > 0.0 else ("fell_less" if ahead else "fell_more")
+	return Kit.t("shell.compared." + key, {"n": under if ahead else over, "all": all})
