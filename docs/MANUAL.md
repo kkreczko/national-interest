@@ -67,7 +67,7 @@ Whatever you set with your own hand is pinned. Ministers plan around a pin and n
 
 ![Needs you: matters waiting for a decision, with the minister's weighing and the deadline](screenshots/needs_you.jpg)
 
-How well a field is run depends on who holds it. Every person has skills in eight fields that come from their career, education and age and grow in office; a weak minister misjudges and is late. You see an estimate of a candidate's skill with its margin of error, and the less a person is known, the wider the margin. Appointing the loyal over the able is a choice with a price.
+How well a field is run depends on who holds it. Every person has skills in eight fields that come from their career, education and age and grow in office; a weak minister counts little of what his moves do outside his own field, and is late. You see an estimate of a candidate's skill with its margin of error, and the less a person is known, the wider the margin. Appointing the loyal over the able is a choice with a price.
 
 ## Finding out why
 

@@ -45,6 +45,7 @@ pub struct Referral {
     pub value: BTreeMap<String, f64>, pub why: Vec<String>, pub cost: Cost, pub grave: bool,
     pub go: bool,
     #[serde(default)] pub levers: Vec<String>,
+    #[serde(default)] pub missed: BTreeMap<String, f64>,
     #[serde(default)] pub state: ReferralState,
     #[serde(default)] pub closed: Option<Date>,
 }

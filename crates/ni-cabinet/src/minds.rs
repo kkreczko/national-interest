@@ -91,7 +91,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
             b.next += 1;
             b.matters.push(Referral {
                 id, kind: "relief".into(), field: field.into(), who: Some(who), made: date, due: date.plus(1 + b.pace.clamp(rule.desk.answer[0], rule.desk.answer[1])), action: "politics.dismiss".into(), params: json!({"office": office.id()}), key: "cabinet.relief".into(), args,
-                value: BTreeMap::new(), why: vec!["relief".into()], cost: Cost::default(), grave: false, go: t.loyalty < rule.minds.goes_loyal, levers: vec![format!("office:{}", office.id())], state: ReferralState::Open, closed: None,
+                value: BTreeMap::new(), why: vec!["relief".into()], cost: Cost::default(), grave: false, go: t.loyalty < rule.minds.goes_loyal, levers: vec![format!("office:{}", office.id())], missed: BTreeMap::new(), state: ReferralState::Open, closed: None,
             });
             protest(rule, w, c, Protest { date, field: field.into(), who, kind: "relief".into(), lever: String::new(), expect: BTreeMap::new() }, Some(("cabinet.relief_asked", rule.minds.news_relief, false)));
         } else if t.integrity < rule.minds.leak[0] && t.loyalty < rule.minds.leak[1] && !b.protests.iter().any(|p| p.who == who && p.kind == "press" && date.months_since(p.date) < rule.minds.again) {

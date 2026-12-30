@@ -41,7 +41,7 @@ pub fn target(data: &GameData, params: &Value) -> Option<EntityRef> {
     ["country", "person", "firm", "party"].iter().find_map(|k| { let s = params[*k].as_str()?; s.parse().ok().or_else(|| data.find_country(s).map(EntityRef::Country)) })
 }
 
-fn tilt(w: &World, ctx: &Ctx, c: CountryId, field: &str, who: Option<PersonId>, o: &mut Candidate, rng: &mut Rng) {
+fn tilt(w: &World, ctx: &Ctx, c: CountryId, who: Option<PersonId>, o: &mut Candidate) {
     let rule = rules(ctx.data);
     let co = w.country(c);
     let b = &co.politics.cabinet;
@@ -53,10 +53,14 @@ fn tilt(w: &World, ctx: &Ctx, c: CountryId, field: &str, who: Option<PersonId>, 
         let v = warmth(&o.action) * rule.steer.bias * (1.0 - rule.steer.bias_honest * x.traits.integrity) * x.opinion_of(t);
         if v.abs() > 1e-3 { o.value.insert("own_interest".into(), v / rule.steer.scale); }
     }
-    o.value.insert("whim".into(), rng.normal() * rule.steer.whim * (1.0 - skill(w, ctx.data, c, field)) / rule.steer.scale);
 }
 
-pub struct Case { pub field: &'static str, pub who: Option<PersonId>, pub levers: Vec<String>, pub ask: bool }
+pub fn overlook(rule: &Rules, field: &str, skill: f64, value: &mut BTreeMap<String, f64>) -> BTreeMap<String, f64> {
+    let own = rule.steer.own.get(field);
+    value.iter_mut().filter(|(k, _)| !own.is_some_and(|o| o.contains(k))).map(|(k, v)| { let missed = *v * (1.0 - skill); *v -= missed; (k.clone(), missed) }).filter(|x| x.1 != 0.0).collect()
+}
+
+pub struct Case { pub field: &'static str, pub who: Option<PersonId>, pub levers: Vec<String>, pub ask: bool, pub missed: BTreeMap<String, f64> }
 type Barred = BTreeMap<&'static str, (f64, Candidate, String)>;
 pub struct Desk { list: Vec<Candidate>, cases: Vec<(String, Value, Case)>, barred: Barred }
 impl Desk {
@@ -75,10 +79,10 @@ pub fn desk(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Des
     let mut list = vec![];
     let mut cases: Vec<(String, Value, Case)> = vec![];
     let mut barred = BTreeMap::new();
-    let mut rngs: BTreeMap<&'static str, Rng> = BTreeMap::new();
     for mut o in options {
         let Some(field) = fields::of(data, &o.action, &o.params) else { continue };
         if rein_on(b, field, &o.action) == Rein::Mine { continue; }
+        let missed = overlook(rule, field, skill(w, data, me, field), &mut o.value);
         let keys = levers::of(w, data, me, &o.action, &o.params);
         let ops = fields::ops_in(&o.params);
         if let Some(pin) = b.pins.iter().find(|p| levers::touches(&keys, &p.lever)) { best(&mut barred, field, worth(co, &o), &o, &pin.lever); continue; }
@@ -86,9 +90,8 @@ pub fn desk(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Des
         let (stop, ask) = orders::check(co, data, &o.action, &o.params, &ops, &keys);
         if stop.is_some() { best(&mut barred, field, worth(co, &o), &o, "order"); continue; }
         let who = holder(w, me, field);
-        let rng = rngs.entry(field).or_insert_with(|| ctx.rng("cabinet.whim", (me.0 as u64) << 8 | FIELDS.iter().position(|f| f.0 == field).unwrap_or(0) as u64));
-        tilt(w, ctx, me, field, who, &mut o, rng);
-        cases.push((o.action.clone(), o.params.clone(), Case { field, who, levers: keys, ask: ask.is_some() }));
+        tilt(w, ctx, me, who, &mut o);
+        cases.push((o.action.clone(), o.params.clone(), Case { field, who, levers: keys, ask: ask.is_some(), missed }));
         list.push(o);
     }
     Desk { list, cases, barred }
@@ -106,14 +109,13 @@ pub fn choose(w: &World, ctx: &Ctx, me: CountryId, desk: &Desk) -> Vec<(Command,
 pub fn send(w: &World, ctx: &Ctx, me: CountryId, case: &Case, mut cmd: Command, mut o: Candidate, open: &mut usize) -> Option<Command> {
     let rule = rules(ctx.data);
     let b = &w.country(me).politics.cabinet;
-    o.value.remove("whim");
     for k in ["priority", "own_interest"] { if let Some(v) = o.value.get_mut(k) { *v *= rule.steer.scale; } }
     let p = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id())).and_then(|s| s.preview(w, ctx, &cmd).ok())?;
     let mut s = stakes::judge(w, ctx.data, me, case.who, &o.action, &o.params, &p);
     if case.ask { s.why.insert(0, "order".into()); }
     let run = rein_on(b, case.field, &o.action) == Rein::Run;
     let ask = case.ask || s.sole || !run && !s.why.is_empty();
-    let mut story = json!({"key": o.key, "args": o.args, "value": o.value, "field": case.field, "who": case.who, "cost": p.cost, "levers": case.levers});
+    let mut story = json!({"key": o.key, "args": o.args, "value": o.value, "field": case.field, "who": case.who, "cost": p.cost, "levers": case.levers, "missed": case.missed});
     if ask {
         let mailed = matches!(o.action.as_str(), "nations.answer" | "nations.reply");
         if *open >= rule.steer.most_open && !mailed { return None; }

@@ -43,7 +43,6 @@ pub fn effects(w: &World, ctx: &Ctx, me: CountryId, params: &Value, live: &Previ
 pub fn offers(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, most: usize, but: Option<&str>) -> Vec<Candidate> {
     let desk = steer::desk(w, ctx, me, options);
     let mut list: Vec<Candidate> = desk.open(field).filter(|o| but.is_none_or(|l| desk.free_of(o, l))).cloned().collect();
-    for o in &mut list { o.value.remove("whim"); }
     let co = w.country(me);
     list.sort_by(|a, b| ni_nations::worth(co, b).total_cmp(&ni_nations::worth(co, a)));
     list.truncate(most);

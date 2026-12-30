@@ -215,7 +215,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 id, kind: cmd.params["kind"].as_str().unwrap_or("option").into(), field: s["field"].as_str().unwrap_or_default().into(), who: serde_json::from_value(s["who"].clone()).unwrap_or(None), made: date, due: Date(cmd.num("due")? as i32),
                 action: cmd.str("action")?.into(), params: cmd.params["params"].clone(), key: s["key"].as_str().unwrap_or_default().into(), args: read(&s["args"]).unwrap_or_default(),
                 value: serde_json::from_value(s["value"].clone()).unwrap_or_default(), why: serde_json::from_value(cmd.params["why"].clone()).unwrap_or_default(), cost: serde_json::from_value(s["cost"].clone()).unwrap_or_default(),
-                grave: cmd.flag("grave"), go: cmd.flag("go"), levers: serde_json::from_value(s["levers"].clone()).unwrap_or_default(), state: ReferralState::Open, closed: None,
+                grave: cmd.flag("grave"), go: cmd.flag("go"), levers: serde_json::from_value(s["levers"].clone()).unwrap_or_default(), missed: serde_json::from_value(s["missed"].clone()).unwrap_or_default(), state: ReferralState::Open, closed: None,
             };
             let sole = m.why.iter().any(|x| x == "sole");
             let (field, who, due) = (m.field.clone(), m.who, m.due);
