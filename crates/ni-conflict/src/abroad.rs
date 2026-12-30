@@ -41,8 +41,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             let f = &facts[c.i()];
             let co = w.country_mut(c);
             let cost = men * (rule.abroad.field_kit * f.fx + rule.abroad.field_pay * f.income) / 12.0;
-            let (gov, acc) = (co.econ.gov, co.regions[0].groups[GroupKind::PublicServants.i()].acc);
-            let v = co.econ.ledger.pay(gov, acc, cost, Flow::MilitarySpend);
+            let v = co.give(co.econ.gov, GroupKind::PublicServants, cost, Flow::MilitarySpend);
             co.econ.x.enter("conflict", -v, Flow::MilitarySpend);
         }
         let gone: Vec<CountryId> = m.backing.iter().map(|b| b.country).filter(|c| !w.country(*c).alive() || *c == m.home).collect();
