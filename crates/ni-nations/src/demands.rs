@@ -219,7 +219,7 @@ fn judge(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, face: 
     if !crate::pacts::broken(w, me, x) { ways.push(("break_relations", None)); }
     if supplies(w, me, x) { ways.push(("end_aid", None)); }
     let win = odds_of_force(w, d, f, me, x);
-    if risk(w, d, f, me, x) > -0.5 * k.defeat && wars_of(w, me).next().is_none() {
+    if wars_of(w, me).next().is_none() {
         ways.push(("war", Some(0.0)));
         if c.military.mobilization == 0 && c.politics.capital >= crate::actions::MOBILIZE + crate::actions::WARN { ways.push(("war", Some(crate::actions::MOBILIZE))); }
     }
