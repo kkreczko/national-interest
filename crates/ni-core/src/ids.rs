@@ -17,7 +17,17 @@ id!(RegionId, u16);
 id!(GoodId, u16);
 id!(IndustryId, u16);
 id!(PolicyId, u16);
-id!(PersonId, u32);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct PersonId(pub u32);
+impl PersonId {
+    pub const NOBODY: PersonId = PersonId(u32::MAX);
+    #[inline]
+    pub fn i(self) -> usize { self.0 as usize }
+}
+impl Default for PersonId { fn default() -> Self { PersonId::NOBODY } }
+
 id!(CauseId, u32);
 id!(GangId, u16);
 id!(OpId, u32);

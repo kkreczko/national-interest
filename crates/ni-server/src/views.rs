@@ -312,7 +312,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
         "id": id, "iso3": c.iso3, "name": w.name(&g.engine.data, EntityRef::Country(id), &g.meta.lang), "full": c.full(), "controller": c.controller, "blocs": c.blocs, "currency": c.currency, "capital_region": c.capital,
         "macro": m, "population": c.population(), "society": {"mood": c.society.mood, "trust": c.society.trust, "education": c.society.education, "health": c.society.health, "crime": c.society.crime, "issues": c.society.issues, "strikes": c.society.strikes},
         "politics": {"regime": c.politics.regime, "approval": c.politics.approval, "stability": c.politics.stability, "legitimacy": c.politics.legitimacy, "next_election": c.politics.next_election, "since": c.politics.government.since,
-            "leader": c.politics.leader(), "leader_name": w.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang))},
+            "leader": Some(c.politics.leader()).filter(|x| x.i() < w.people.len()), "leader_name": w.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang))},
         "policies": c.policies, "military": {"personnel": c.military.personnel}, "own": v.sees(id),
     });
     if v.sees(id) {

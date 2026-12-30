@@ -15,11 +15,7 @@ pub fn book(d: &GameData) -> &'static [Illness] {
 pub fn of<'a>(d: &GameData, id: &str) -> Option<&'a Illness> { book(d).iter().find(|i| i.id == id) }
 pub fn label(d: &GameData, id: &str, lang: &str) -> String { of(d, id).map_or(id.to_string(), |i| if lang == "pl" { i.pl.clone() } else { i.en.clone() }) }
 
-pub fn chief(w: &World, c: CountryId) -> Option<PersonId> {
-    let p = &w.country(c).politics;
-    let own = |x: PersonId| w.people.get(x.i()).is_some_and(|q| q.country == c);
-    p.ruler.as_ref().filter(|_| p.regime != Regime::ConstitutionalMonarchy).and_then(|r| r.person).filter(|x| own(*x)).or(Some(p.government.leader).filter(|x| own(*x) && w.person(*x).name() == p.government.leader_name)).or_else(|| p.presidency.as_ref().filter(|_| p.regime == Regime::Presidential).and_then(|r| r.person).filter(|x| own(*x)))
-}
+pub fn chief(w: &World, c: CountryId) -> Option<PersonId> { w.chief(c) }
 pub fn notables(w: &World) -> Vec<PersonId> {
     let mut v: Vec<PersonId> = w.people.iter().filter(|p| p.office.is_some() || !p.vitals.ills.is_empty() || p.vitals.away.is_some()).map(|p| p.id).collect();
     for c in &w.countries {

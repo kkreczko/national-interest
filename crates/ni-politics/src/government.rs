@@ -15,7 +15,7 @@ pub fn stand_in(w: &World, c: CountryId, coalition: &[u8]) -> Option<PersonId> {
 }
 pub fn leader_name(w: &World, c: CountryId) -> String {
     let g = &w.country(c).politics.government;
-    let n = valid(w, c, Some(g.leader)).filter(|p| g.leader_name.is_empty() || w.person(*p).name() == g.leader_name).map_or_else(|| g.leader_name.clone(), |p| w.person(p).name());
+    let n = valid(w, c, Some(g.leader)).map_or_else(|| g.leader_name.clone(), |p| w.person(p).name());
     if n.is_empty() { "#politics.unnamed".into() } else { n }
 }
 
@@ -200,7 +200,7 @@ fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
         Regime::Presidential => president,
         r if !r.democratic() => ruler.or(president),
         _ => None,
-    }.or_else(|| valid(w, c, Some(pol.government.leader)).filter(|x| w.person(*x).name() == pol.government.leader_name)).or_else(|| by_name(&pol.government.leader_name)).or(lead_party.and_then(|l| leaders[l as usize]));
+    }.or_else(|| valid(w, c, Some(pol.government.leader))).or_else(|| by_name(&pol.government.leader_name)).or(lead_party.and_then(|l| leaders[l as usize]));
     let boss = head.or(president).or(ruler);
     let merit = taste(w, c, boss);
     let suits = |p: &Person, o: Office| merit * w.first_impression(eye, p.id, o) + (1.0 - merit) * faith(p, boss, c) + 0.25 * p.influence;

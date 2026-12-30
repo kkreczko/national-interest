@@ -318,12 +318,21 @@ fn politicians(w: &mut World, m: &mut Maker) {
         let best = (0..po.parties.len()).filter(|i| !po.government.coalition.contains(&(*i as u8)) && Some(*i as u8) != gov_party).max_by_key(|i| po.parties[*i].seats).and_then(|i| leaders[i]);
         if let Some(p) = best.or_else(|| (!full).then(|| m.person(w, Role::Politician, Spec { influence: rule.opposition[0], wealth: rule.opposition[1], ..Default::default() }))) { put(&mut set, w, Office::OppositionLeader, p); }
     }
+    let first = if po.regime == Regime::Presidential { head } else if one_man { ruler.unwrap_or(chief) } else { chief };
+    let called = |x: PersonId| { let x = w.person(x); (x.name(), x.female, x.born) };
+    let known: Vec<Option<(String, bool, i32)>> = leaders.iter().map(|l| l.map(called)).collect();
+    let (top, throne, office) = (called(first), ruler.map(called), president.map(called));
+    let line = w.country(c).politics.ruler.as_ref().and_then(|r| r.heir.as_ref()).and_then(|h| h.person).map(called);
     let q = &mut w.country_mut(c).politics;
-    for (p, l) in q.parties.iter_mut().zip(leaders) { p.leader = l; }
+    for (p, (l, x)) in q.parties.iter_mut().zip(leaders.into_iter().zip(known)) { p.leader = l; if let Some((name, female, _)) = x { (p.leader_name, p.leader_female) = (name, female); } }
     q.offices = set;
-    q.government.leader = if one_man || po.regime == Regime::Presidential { if po.regime == Regime::Presidential { head } else { ruler.unwrap_or(chief) } } else { chief };
-    if let Some(r) = q.ruler.as_mut() { r.person = ruler; }
-    if let Some(p) = q.presidency.as_mut() { p.person = president; }
+    (q.government.leader, q.government.leader_name) = (first, top.0);
+    if let Some(r) = q.ruler.as_mut() {
+        r.person = ruler;
+        if let Some(x) = throne { (r.name, r.female, r.born) = x; }
+        if let (Some(h), Some(x)) = (r.heir.as_mut(), line) { (h.name, h.female, h.born) = x; }
+    }
+    if let Some(p) = q.presidency.as_mut() { p.person = president; if let Some(x) = office { (p.name, p.female) = (x.0, x.1); } }
 }
 
 fn party_money(w: &mut World, m: &mut Maker) {
