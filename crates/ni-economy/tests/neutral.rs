@@ -1,12 +1,23 @@
 use ni_core::prelude::*;
-use ni_economy::{Economy, money};
+use ni_economy::{Economy, books, money};
 use std::sync::Arc;
 
 fn abroad(e: &Engine, id: CountryId) -> f64 { let m = &e.world.country(id).econ.m; m.gdp / m.fx / m.gdp_real }
 
+fn keep_dollar_loans(c: &mut Country, owed: f64) {
+    let debts = books::debts(c);
+    let extra = owed.min(debts * 0.5);
+    let keep = 1.0 - extra / debts.max(1e-9);
+    for f in c.firms.iter_mut().filter(|f| !f.bankrupt) { f.debt *= keep; }
+    for r in &mut c.regions { r.econ.small_debt *= keep; }
+    c.econ.loans -= extra;
+    (c.econ.x.books.owed, c.econ.x.books.seen) = (owed, debts - extra);
+}
+
 fn double(w: &mut World, id: CountryId) {
     let (fx, x) = { let e = &w.country(id).econ; (e.m.fx, e.x.clone()) };
     money::rescale(w, id, 0.5);
+    keep_dollar_loans(w.country_mut(id), x.books.owed);
     let e = &mut w.country_mut(id).econ;
     e.m.fx = fx;
     (e.x.ext_value, e.x.cpi_months, e.x.core_months, e.x.price_prev) = (x.ext_value, x.cpi_months, x.core_months, x.price_prev);
