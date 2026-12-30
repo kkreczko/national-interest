@@ -713,10 +713,15 @@ pub fn stats(st: &Stat, c: &mut Country, frozen: bool) {
     m.shadow_share = (x.shadow.undeclared / 0.9 + x.own.year[1] / m.gdp.max(1e-9) + x.shadow.value_added * 12.0 / m.gdp.max(1e-9) * 0.5).clamp(0.0, 0.9);
     let gas = &x.fill;
     m.energy_security = ((gas[st.id.electricity] + gas[st.id.gas] + gas[st.id.motor]) / 3.0 * (1.0 - 0.5 * (x.mu[st.id.gas] * 0.4 + x.mu[st.id.crude] * 0.4 + x.mu[st.id.coal] * 0.2))).clamp(0.0, 1.0);
-    let mut inc: Vec<(f64, f64)> = regions.iter().zip(&free).filter(|v| *v.1).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| (g.income + crate::housing::fortune(r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / m.cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();
-    inc.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let inc = incomes(regions.iter().zip(&free).filter(|v| *v.1).map(|v| v.0), x, ledger, m.cpi);
     let (n, s): (f64, f64) = inc.iter().fold((0.0, 0.0), |a, v| (a.0 + v.1, a.1 + v.0 * v.1));
     if n > 0.0 && s > 0.0 { let (mut cum, mut area) = (0.0, 0.0); for (i, k) in &inc { let next = cum + i * k / s; area += (cum + next) * 0.5 * k / n; cum = next; } let g = 1.0 - 2.0 * area; if !x.gini_known { x.index0 = if g > 0.0 { m.gini / g } else { 1.0 }; x.gini_known = !frozen; } let s = (x.top_taken - x.top_taken0).clamp(-0.05, 0.1); m.gini = ((g * x.index0 - s) / (1.0 - s)).clamp(0.15, 0.75); }
+}
+
+pub fn incomes<'a>(regions: impl Iterator<Item = &'a Region>, x: &EconX, ledger: &Ledger, cpi: f64) -> Vec<(f64, f64)> {
+    let mut inc: Vec<(f64, f64)> = regions.flat_map(|r| r.groups.iter().enumerate().map(move |(k, g)| (g.income + crate::housing::fortune(r, k, x, ledger.balance(g.acc)) / g.size.max(1e-9) / cpi * 1000.0 * 0.04 / 12.0, g.size))).filter(|v| v.1 > 0.0).collect();
+    inc.sort_by(|a, b| a.0.total_cmp(&b.0));
+    inc
 }
 
 pub fn explain(st: &Stat, d: &GameData, c: &mut Country, price_before: &[f64]) {

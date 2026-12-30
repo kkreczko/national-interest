@@ -48,6 +48,12 @@ impl Q<'_> {
     fn money(&self) -> Value { let c = self.c(); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
     fn secret(&self, g: usize) -> bool { self.st.illegal[g] && !self.all }
 
+    fn tenths(&self) -> Vec<f64> {
+        let e = &self.c().econ;
+        let inc = crate::state::incomes(self.c().regions.iter().filter(|r| r.occupied_by.is_none()), &e.x, &e.ledger, e.m.cpi);
+        tenths(&inc, e.m.gini)
+    }
+
     fn overview(&self) -> Value {
         let c = self.c();
         let (m, x) = (&c.econ.m, &c.econ.x);
@@ -60,7 +66,7 @@ impl Q<'_> {
         json!({
             "money": self.money(), "gdp": m.gdp, "gdp_usd": m.gdp / m.fx, "gdp_real": m.gdp_real, "per_person_usd": m.gdp / m.fx / pop * 1000.0, "growth": m.growth, "inflation": m.inflation, "expected_inflation": x.expected, "cpi": m.cpi,
             "unemployment": m.unemployment, "natural_unemployment": x.u_natural, "labor_force": x.labor_force, "vacancies": self.flow(x.vacancies), "wage": m.wage, "wages": skills.iter().zip([crate::supply::lowest(x), x.wage[1], x.wage[2]]).map(|(k, v)| json!({"id": k, "name": self.t(&format!("skill.{k}")), "value": v / m.cpi})).collect::<Vec<_>>(),
-            "gini": m.gini, "consumer_confidence": m.consumer_confidence, "business_confidence": m.business_confidence, "productivity_growth": self.l().tfp_trend,
+            "gini": m.gini, "tenths": self.tenths(), "consumer_confidence": m.consumer_confidence, "business_confidence": m.business_confidence, "productivity_growth": self.l().tfp_trend,
             "sectors": SECTORS.iter().enumerate().map(|(k, id)| json!({"id": id, "name": self.t(&format!("why.{id}")), "value": sum(k), "share": sum(k) / total})).collect::<Vec<_>>(),
             "uses": uses,
             "exports": m.exports, "imports": m.imports, "revenue": m.revenue, "spending": m.spending, "balance": m.revenue - m.spending, "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp),
@@ -573,4 +579,27 @@ pub fn used_texts(d: &GameData) -> Vec<String> {
 fn mean_rate(c: &Country) -> f64 {
     let (a, b) = c.regions.iter().fold((0.0, 0.0), |v, r| { let n: f64 = r.econ.home.loans.iter().sum(); (v.0 + n * r.econ.home.contract, v.1 + n) });
     if b > 0.0 { a / b } else { c.econ.m.loan_rate }
+}
+
+pub fn tenths(inc: &[(f64, f64)], gini: f64) -> Vec<f64> {
+    let people: f64 = inc.iter().map(|v| v.1).sum();
+    let most = inc.last().map_or(0.0, |v| v.0);
+    if people <= 0.0 || most <= 0.0 { return vec![]; }
+    let spread = |p: f64| {
+        let all: f64 = inc.iter().map(|v| (v.0.max(0.0) / most).powf(p) * v.1).sum();
+        let (mut out, mut at, mut taken, mut area) = (vec![0.0; 10], 0.0, 0.0, 0.0);
+        for (income, size) in inc {
+            let (end, share) = (at + size / people, (income.max(0.0) / most).powf(p) * size / all);
+            for (k, t) in out.iter_mut().enumerate() { *t += (end.min((k + 1) as f64 / 10.0) - at.max(k as f64 / 10.0)).max(0.0) / (end - at).max(1e-12) * share; }
+            area += (2.0 * taken + share) * (end - at);
+            (at, taken) = (end, taken + share);
+        }
+        (1.0 - area, out)
+    };
+    let (own, plain) = spread(1.0);
+    if own >= gini { return plain.iter().map(|t| 0.1 + (t - 0.1) * gini / own.max(1e-9)).collect(); }
+    let (mut low, mut high) = (0.0, 1.0);
+    while spread(high).0 < gini && high < 64.0 { high *= 2.0; }
+    for _ in 0..40 { let p = (low + high) / 2.0; if spread(p).0 < gini { low = p } else { high = p } }
+    spread(high).1
 }

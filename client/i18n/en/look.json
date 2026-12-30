@@ -674,5 +674,10 @@
   "shell.export.age": "age",
   "shell.export.men": "men, thousands",
   "shell.export.women": "women, thousands",
-  "shell.export.monthly": "month by month"
+  "shell.export.monthly": "month by month",
+  "shell.tenths": "Who earns how much",
+  "shell.tenths.about": "The people stand here in ten equal groups, from the poorest to the richest. Of every 100 coins earned in the country the richest tenth takes {top} and the poorest {low}.",
+  "shell.tenths.first": "The poorest tenth",
+  "shell.tenths.last": "The richest tenth",
+  "shell.tenths.one": "Tenth no. {n}"
 }
