@@ -358,10 +358,11 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     for (key, v) in list {
         if key == "audit_found" || v == 0.0 { continue; }
         let side = if v > 0.0 { rev += v; &mut x.budget.revenue } else { exp -= v; &mut x.budget.spending };
-        match side.iter_mut().find(|i| i.key == key) { Some(i) => i.month += v.abs(), None => side.push(BudgetItem { key, month: v.abs(), year: if first || frozen { v.abs() * 12.0 } else { 0.0 }, parts: vec![], past: vec![0.0; played] }) }
+        match side.iter_mut().find(|i| i.key == key) { Some(i) => i.month += v.abs(), None => side.push(BudgetItem { key, month: v.abs(), year: if first || frozen { v.abs() * 12.0 } else { 0.0 }, parts: vec![], past: vec![0.0; played], ..Default::default() }) }
     }
     for i in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { let parts = split.iter().find(|p| p.0 == i.key).map(|p| &p.1[..]); i.close(parts, frozen); }
-    if frozen { m.revenue = rev * 12.0; m.spending = exp * 12.0; } else { m.revenue += rev - m.revenue / 12.0; m.spending += exp - m.spending / 12.0; }
+    let year = |v: &[BudgetItem]| v.iter().map(|i| i.year).sum::<f64>();
+    (m.revenue, m.spending) = (year(&x.budget.revenue), year(&x.budget.spending));
     m.debt = x.debt(m.fx);
     if !frozen { x.owing.close(m.debt, ledger.balance(gov), exp - rev); }
 }
