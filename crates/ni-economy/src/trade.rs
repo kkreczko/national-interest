@@ -357,6 +357,27 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     s
 }
 
+pub fn able(st: &Stat, c: &Country) -> Vec<f64> {
+    let x = &c.econ.x;
+    crate::month::capacity(st, c).iter().enumerate().map(|(g, cap)| {
+        let home = x.dem[g] + x.dem_ex[g];
+        let store = if st.storable[g] { (c.regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() - home * (1.0 + st.cover[g])).max(0.0) } else { 0.0 };
+        (cap - home * (1.0 - x.mu[g])).max(0.0).max(x.ex_out[g]) + store
+    }).collect()
+}
+
+pub fn split(wish: &[f64], most: &[f64]) -> Vec<f64> {
+    let mut full = vec![false; wish.len()];
+    loop {
+        let left = 1.0 - most.iter().zip(&full).filter(|v| *v.1).map(|v| v.0).sum::<f64>();
+        let sum: f64 = wish.iter().zip(&full).filter(|v| !*v.1).map(|v| v.0).sum();
+        let part = |i: usize| if full[i] { most[i] } else if sum > 0.0 { wish[i] / sum * left.max(0.0) } else { 0.0 };
+        let over: Vec<usize> = (0..wish.len()).filter(|i| !full[*i] && part(*i) > most[*i]).collect();
+        if over.is_empty() { return (0..wish.len()).map(part).collect(); }
+        for i in over { full[i] = true; }
+    }
+}
+
 fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     let n = w.countries.len();
     let top: Vec<Vec<(usize, f64)>> = (0..st.ng).into_par_iter().map(|g| {
@@ -369,6 +390,7 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
     }).collect();
     let (tariff, habit) = (d.policy("tariff_general"), habit(d));
     let wr = &*w;
+    let shown: Vec<Vec<f64>> = wr.countries.par_iter().map(|c| able(st, c)).collect();
     type Out = (Vec<Vec<(CountryId, f32)>>, Vec<Vec<(CountryId, f32)>>, bool);
     let new: Vec<Out> = (0..n).into_par_iter().map(|c| {
         let me = &wr.countries[c];
@@ -397,7 +419,8 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
             }
             if sum <= 0.0 { continue; }
             let speed = if st.sigma[g] >= 3.5 { habit.pace_raw } else { habit.pace };
-            for (s, t) in shares[g].iter_mut().zip(&tgt) { let to = t / sum; let k = if to < habit.leave_below * s.1 as f64 { habit.leave } else { speed }; s.1 += ((to - s.1 as f64) * k) as f32; }
+            let most: Vec<f64> = shares[g].iter().map(|s| { let (asked, able) = (wr.country(s.0).econ.x.ex_order[g], shown[s.0.i()][g]); if asked > able { s.1 as f64 * able / asked } else { f64::INFINITY } }).collect();
+            for (s, to) in shares[g].iter_mut().zip(split(&tgt, &most)) { let k = if to < habit.leave_below * s.1 as f64 { habit.leave } else { speed }; s.1 += ((to - s.1 as f64) * k) as f32; }
             let z: f32 = shares[g].iter().map(|s| s.1).sum();
             if z > 0.0 { shares[g].iter_mut().for_each(|s| s.1 /= z); }
             for (p, s) in prefs[g].iter_mut().zip(&shares[g]) { p.1 += ((s.1 as f64 * base * 0.5 + p.1 as f64 * 0.5 - p.1 as f64) * 0.01) as f32; }
