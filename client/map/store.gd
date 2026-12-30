@@ -49,7 +49,7 @@ func begin(half: bool) -> int:
 		_jobs.append(["blob", n])
 	for n: String in TABLES:
 		_jobs.append(["table", n])
-	tables.inks = JSON.parse_string(FileAccess.get_file_as_string("res://map/data/inks.json"))
+	tables.inks = JSON.parse_string(FileAccess.get_file_as_string(Updater.map_data + "inks.json"))
 	return WorkerThreadPool.add_group_task(_job, _jobs.size(), 4, true)
 
 func begin_heavy(half: bool) -> int:
