@@ -1137,3 +1137,22 @@ The owner's words: he wants to be able to have very strong services, for instanc
 
 **Order.** (1) An audit of the 23 kinds against the record: what each moves, how often it succeeds here, how often it is exposed. (2) Movements and armed groups as targets of support. (3) Opposition, protests and elections. (4) Standing campaigns and cyber. (5) Consequences and the service as an institution. (6) The same orders for the states the game runs, chosen by interest and not by a draw, so that the player is also a target.
 
+## Wars at home and real regions for one-region states (found on 30.12.2026)
+
+**What was found.** A test claimed that a long war starves a large poor state. It passed only because a cut power line to Rwanda darkened all of DR Congo; the war in it is Congo's invasion of Rwanda, the front never enters Congo, and with the rebuilt start data nobody starves on one seed. The claim is withdrawn. Raised from the 2022 start, Sudan's war of April 2023 (100,000 fighters) is won by the rebels in its seventh month, kills about a tenth of the 11,710 the UCDP counts for 2023 and displaces under 1% of the people where the record has 13%.
+
+**The audit of civil wars against the UCDP's record (20 years, two seeds).** Active conflicts a year 33 and 36 against 45; dead a year 22,500 and 31,800 against 69,000 (the game counts all sides and civilians, the record battle deaths only, so the gap is wider); the spread of dead by conflict and the largest conflict's share are close to the record, and so are the lengths; rebel victories are 11 of 105 against 13 of 277, every one of them in a one-region state; moves inside the state per dead 33 against 85; new conflicts stay small (3% reach a thousand dead within five years against 20%).
+
+**The cause under most of it.** 144 of the 197 states are one region. In such a state a war, an occupation, hunger and flight apply to all its people at once: holding 0.4 of Sudan counts as holding its capital, nobody can flee to a quiet part, and no part can secede. The branch `homewar` mends what can be mended without regions (the victory rule, how fighting kills, what drives flight, how a new movement grows).
+
+**Real regions, in steps that each leave the game running** (the full plan, with every file and line that assumes one region, is kept with the work notes and is to be copied here step by step as it is done):
+
+1. Part the tier of a state from its number of regions in the tools and the validator, and hand money and people to regions by their people instead of to the first region (a fault today for the 53 states that have several). Worlds of the 144 unchanged month by month.
+2. A tool that joins first-level units into regions from a list and fills people, output, languages and the chief town from free sources: Natural Earth (public domain) for borders, Kontur and WorldPop (CC BY 4.0) for people, DOSE and Kummu and others (CC BY 4.0) for output, Glottography (CC BY 4.0) for languages as a stand-in for peoples, UCDP events (CC BY 4.0) for where a movement fights. Proved on Poland, Iran and Ukraine, whose figures are known.
+3. Sudan alone (six regions), with inner roads, terrain, climate, its movements, the five starts and the map; the war of April 2023 must leave the east quiet and move people there.
+4. Syria and DR Congo; then measure the time of a month and the size of a save.
+5. The rules that wait for regions: the capital as a place, the spread of a war, flight between regions, secession and autonomy; judged against events by region on unseen seeds.
+6. Ethiopia, Nigeria, Pakistan, Myanmar, Yemen, Iraq, Afghanistan (57 regions in place of 10 with the first three); then the Sahel and the states with one fought-over corner (Karabakh, Abkhazia, Mindanao); then the large quiet states.
+
+Not shipped, yardsticks only: Ethnic Power Relations (non-commercial licence). No free source was found for faith by region. Largest risks: the hand work on inner roads and on the four older starts, and the calibration of small regions with few firms. A save from before a split of regions cannot be read after it and needs a plain message.
+
