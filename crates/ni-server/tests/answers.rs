@@ -108,7 +108,7 @@ fn a_dispute_ends_when_the_other_side_gives_way() {
     assert!(e.execute(act("CHN", "nations.demand", json!({"country": "BRA", "demand": "yield_dispute", "means": "sanctions", "months": 3}))).is_err());
     e.execute(act("CHN", "nations.demand", json!({"country": "PHL", "demand": "yield_dispute", "means": "sanctions", "months": 3}))).unwrap();
     let i = e.world.diplomacy.threats.len() - 1;
-    ni_nations::diplomacy::comply(&mut e.world, i);
+    ni_nations::diplomacy::comply(&mut e.world, &data(), i);
     assert_eq!(open(&e, "PHL"), 0.0);
     assert!(open(&e, "JPN") > 0.0, "the other disputes stay");
 }
@@ -202,7 +202,7 @@ fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_trut
     let field = menace::Field::new(w, &d);
     let mut rows = vec![];
     for from in w.country_ids() {
-        for to in w.country_ids().filter(|x| *x != from && w.country(*x).alive() && (w.diplomacy.score(from, *x) < -20.0 || demands::quarrel(w, from, *x) > 0.0)) {
+        for to in w.country_ids().filter(|x| *x != from && w.country(*x).alive() && (w.diplomacy.score(from, *x) < -20.0 || demands::quarrel(w, &d, from, *x) > 0.0)) {
             let Some(best) = weigh(w, &d, &field, from, to).into_iter().max_by(|a, b| a.ask.worth.total_cmp(&b.ask.worth)) else { continue };
             let (q, p) = (best.ask.demand, best.ask.extra);
             let fear = next(w, &d, &field, from, to, q).map_or(0.0, |x| x.fear);
@@ -234,7 +234,7 @@ fn the_fear_of_an_answer_is_a_price_of_a_threat_and_not_a_bar_to_it() {
     let field = menace::Field::new(&e.world, &d);
     let (mut weighed, mut feared, mut weak) = (0, 0, 0);
     for me in e.world.country_ids().filter(|c| power::wars_of(&e.world, *c).next().is_none()) {
-        for x in e.world.country_ids().filter(|x| *x != me && (e.world.diplomacy.score(me, *x) < -20.0 || demands::quarrel(&e.world, me, *x) > 0.0)) {
+        for x in e.world.country_ids().filter(|x| *x != me && (e.world.diplomacy.score(me, *x) < -20.0 || demands::quarrel(&e.world, &d, me, *x) > 0.0)) {
             let list = demands::weigh(&e.world, &d, &field, me, x);
             if list.is_empty() { continue; }
             assert!(list.iter().any(|z| z.ask.means == "war"), "{} never weighs force against {}", e.world.country(me).iso3, e.world.country(x).iso3);
