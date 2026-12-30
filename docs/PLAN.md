@@ -1156,3 +1156,36 @@ The owner's words: he wants to be able to have very strong services, for instanc
 
 Not shipped, yardsticks only: Ethnic Power Relations (non-commercial licence). No free source was found for faith by region. Largest risks: the hand work on inner roads and on the four older starts, and the calibration of small regions with few firms. A save from before a split of regions cannot be read after it and needs a plain message.
 
+## Found on 30.12.2026 and queued (the tenth batch closed, the eleventh opened)
+
+The tenth batch was closed for new work on the evening of 30.12.2026: only mends of red tests enter it, so that a full set can pass and an installer follow. Everything below goes into the eleventh batch or later, in roughly this order.
+
+**The start of the world against the record.**
+
+- *Energy use held to the record.* The calibration derives the demand for a fuel from money output and not from recorded use: Ukraine burns 15.8 TWh of gas in 2000 where the record has 763; 23 of 66 larger users of gas are more than 0.25 off in the imported part in 2000 and 16 of 81 in 2027; Germany, France, Italy and Poland come out nearly independent of imported gas. States that do not give way dig about 1.3 times their recorded crude and gas while Russia digs 0.55. Recorded use, output, imports and exports by fuel for the five starts are gathered (branch `use`); the calibration then takes them, and the price of heat at home becomes a policy whose start follows from the accounts (branch `fuels`). For some producers no price at or above nought closes the accounts; each is to be named with what gives.
+- *Recorded pairs of trade.* Bilateral trade has no recorded pairs; 27 importers of the 2027 start are pulled towards shares written from general knowledge. Against the CEPII's BACI a quarter of world goods trade sits on the wrong pair (Poland and Ireland trade 19 bn USD of goods where the record has 3.5). Planned (branch `pairs`): a table of recorded pairs for each start, goods exports held to the customs record apart from services, and the profits of foreign firms as income, not exports.
+- *A long contract of supply between states* (price, volume, term, arrears) does not exist, so a supplier has nothing to demand of a friendly buyer; needed for a supplier's pressure.
+- *Refugees at the start.* The table of refugees starts empty in every state and start (Poland hosts 31 thousand Ukrainians in 2027).
+- *Unemployment at the start* is the count of jobless over the game's own labour force; eight states and Liberia still carry a modelled series that misses the national survey by a factor of two.
+- *Students* have no income in 35 states and nobody pays for their plate; the clipped figure is read by poverty, moves and mood.
+- *Foreign lenders never stop:* in one test the debt of Rwanda's firms abroad grows from 2.9 to 54 bn USD.
+
+**Diplomacy, services and war.**
+
+- *Threats of force* are now made about as often as on record and obeyed 93% of the time (25 to 60% asked). A target believes every threat: missing are its estimate that the threat is carried out, what yielding costs at home and invites later, and the protector who stands behind it. A game-run China has the conditions for a war on Taiwan from the first day of 2027.
+- *A supplier's pressure* never happens: the rule asks for open hostility where the record shows cuts between friends in support of a demand; and a buyer loses 0.34% of a year's output for a whole dependence, which waits for the energy mend.
+- *Covert operations:* 6 to 8 cyberattacks a year against about 50 on record, held down by two limits without a cause (no order repeats within nine months, two targets a state); to be replaced by the capacity of the service. An author is to count the answers a victim is known to give. Iran does not act. Support for movements abroad with politicians as targets is next.
+- *Wars at home:* see the section above. Still missing after the mends: the sudden end of a movement by capture and dispersal (its one number has no source yet), the great wars (fighters killed a year 14,600 to 20,400 against 52,500), and one rule of losses for wars at home and between states.
+- *North Korea* is not a full state (no politics files, provinces or culture entry); needed for the January 2027 scenario.
+
+**Politics and persons.**
+
+- 47 of 197 states start 2027 without a leader (party leaders are made without the name by which a chief is looked up); an office that falls vacant is filled a month late.
+- 81 to 87 governments at every start opened with a promise that was already the law; after the mend 65 open 2027 with no promise at all.
+- Officials named in open affairs are given high office (34 in two games of five years); the draw that starts the trails of affairs makes 13% of their count and is to be replaced by the age of the state's order.
+- Parties in government stand 0.27 to 0.46 of the range away from their voters on immigration, and the norm follows policy with a memory of 140 months.
+
+**Models in decisions** (measured with a small real model through a local endpoint, 684 questions): no invalid answer in three years of play, about 0.13 USD a month for five states; laws in plain words read right in 21 of 24 held-apart texts with the model and 40 of 60 without. Mended: central banks asked before their last decision was in force (30 of 36), arms orders stopping under a model, the general's report of losses. Open: a state decides on figures two months old and chooses moves that no longer exist; a threatened state is not told who would stand by it; decisions not yet open to a model (covert operations, the answer to a sanction, a campaign plan, a programme, talks in rounds).
+
+**Tests whose bounds were read off a run.** Three bounds of the shorter-week test (output, investment, share prices) came in one commit without a source and looked loosened from one run; two were withdrawn and one restated from the mechanism. Two tests of war were met by artefacts (a collapsing grid, a darkened state). Owed: an audit of every bound in the standing tests for a source or a mechanism, starting with the commit that brought those five tests.
+
