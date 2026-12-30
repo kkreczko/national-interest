@@ -47,7 +47,8 @@ fn good_intelligence_sees_through_a_nuclear_bluff() {
         nuke_belief(&e.world, &data(), id("KOR"), id("PRK"))
     };
     let (blind, sharp) = (ask(&mut e, 0.05), ask(&mut e, 0.95));
-    assert!(blind > 0.7 && sharp < 0.2, "weak intelligence {blind:.2}, good {sharp:.2}");
+    println!("belief in the bluff: weak intelligence {blind:.3}, good {sharp:.3}");
+    assert!(blind > 0.8 && sharp < 0.2, "weak intelligence {blind:.2}, good {sharp:.2}");
     let p = |e: &Engine| e.preview(&play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
     assert!(p(&e).effects["belief_ability"] < 0.2);
     e.execute(play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
