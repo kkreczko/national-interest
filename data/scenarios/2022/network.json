@@ -149,7 +149,7 @@
  "CHN-SD|CHN-JS|pipeline_gas|China-Russia Eastern Route": 160,
  "CHN-JS|CHN-SH|pipeline_gas|China-Russia Eastern Route": 160,
  "TKM-00|IRN-KHO|pipeline_gas|Dauletabad-Sarakhs": 0,
- "RUS-ORE|KAZ-00|pipeline_gas|Central Asia-Centre (reverse)": 0,
+ "RUS-ORE|KAZ-00|pipeline_gas|Central Asia-Centre (reverse)": 60,
  "CHN-XJ|CHN-GS|pipeline_gas|West-East Pipeline": 700,
  "CHN-GS|CHN-NX|pipeline_gas|West-East Pipeline": 700,
  "CHN-NX|CHN-SN|pipeline_gas|West-East Pipeline": 700,

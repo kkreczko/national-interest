@@ -261,7 +261,7 @@ PIPES = {
     "Hermanowice": (50, 50, 50, 50), "Langeled": (0, 260, 260, 260), "Europipe and Norpipe": (450, 540, 540, 540), "BBL": (0, 150, 150, 150), "South Caucasus Pipeline (SCP)": (0, 80, 80, 240), "TANAP": (0, 0, 0, 160), "Trans Adriatic Pipeline (TAP)": (0, 0, 0, 100),
     "IGB": (0, 0, 0, 0), "BRUA": (0, 0, 0, 18), "Iași-Chișinău": (0, 0, 0, 18), "Tiraspol": (200, 200, 200, 60), "Arad-Szeged": (0, 0, 20, 28), "Krk-Hungary": (0, 0, 60, 60), "Bulgaria-Serbia Interconnector": (0, 0, 0, 0),
     "Greenstream": (0, 110, 90, 70), "Medgaz": (0, 0, 85, 105), "Tabriz-Ankara": (0, 95, 95, 95), "Iran-Armenia": (0, 5, 23, 23), "Kilis-Aleppo": (0, 0, 0, 0), "BOTAŞ (Trabzon)": (0, 5, 20, 20),
-    "Power of Siberia": (0, 0, 0, 160), "Kovykta-Chayanda": (0, 0, 0, 0), "Sakhalin-Vladivostok": (0, 10, 60, 80), "China-Russia Eastern Route": (0, 0, 0, 160), "Central Asia-China": (0, 0, 350, 540), "Central Asia-Centre": (450, 480, 130, 60), "Central Asia-Centre (reverse)": (0, 0, 0, 0), "Dauletabad-Sarakhs": (0, 80, 120, 0),
+    "Power of Siberia": (0, 0, 0, 160), "Kovykta-Chayanda": (0, 0, 0, 0), "Sakhalin-Vladivostok": (0, 10, 60, 80), "China-Russia Eastern Route": (0, 0, 0, 160), "Central Asia-China": (0, 0, 350, 540), "Central Asia-Centre": (450, 480, 130, 60), "Central Asia-Centre (reverse)": (450, 480, 130, 60), "Dauletabad-Sarakhs": (0, 80, 120, 0),
     "West-East Pipeline": (0, 120, 450, 700), "West-East II": (0, 0, 300, 300), "Sichuan-East": (0, 0, 250, 250), "Shaan-Jing": (30, 150, 350, 500), "Zhejiang-Fujian": (0, 0, 40, 100), "Shaan-Jing (Inner Mongolia)": (0, 30, 100, 150), "Myanmar-China": (0, 0, 120, 120), "Hong Kong link": (0, 10, 40, 40), "Beijing network": (30, 100, 250, 400),
     "Dolphin": (0, 100, 200, 200), "Dolphin (Oman)": (0, 10, 20, 20), "Iran-Iraq": (0, 0, 0, 180), "Leviathan-Jordan": (0, 0, 0, 40), "EMG": (0, 0, 0, 60), "INGL": (0, 60, 90, 100), "INGL (north)": (0, 0, 100, 120), "INGL (Jerusalem)": (0, 0, 20, 40), "INGL (Galilee)": (0, 0, 20, 40), "Arab Gas Pipeline": (0, 60, 30, 30),
     "West African Gas Pipeline": (0, 0, 50, 50), "Sasol (ROMPCO)": (0, 60, 70, 80), "Gasbol": (120, 300, 300, 300), "Juana Azurduy": (20, 70, 200, 180), "Antonio Ricaurte": (0, 50, 50, 0), "GASENE": (60, 80, 200, 200), "Sur de Texas-Tuxpan and others": (60, 130, 280, 750), "Rockies Express": (60, 120, 400, 400),
@@ -270,7 +270,7 @@ PIPES = {
 }
 SEGMENTS = {
     ("ROU-SM", "BGR-NC", "BRUA"): (180, 180, 180, None), ("BGR-SE", "BGR-NC", "Balkan Stream"): (180, 180, 180, None), ("BGR-NC", "BGR-NW", "Balkan Stream"): (10, 10, 10, None),
-    ("TUR-TR2", "BGR-SE", "TurkStream (European leg)"): (150, 150, 150, None), ("SRB-JI", "SRB-BG", "Balkan Stream"): (30, 30, 30, None), ("SRB-BG", "SRB-VO", "Balkan Stream"): (45, 45, 45, None),
+    ("TUR-TR2", "BGR-SE", "TurkStream (European leg)"): (150, 150, 150, None), ("TUR-TR1", "TUR-TR2", "TurkStream (European leg)"): (150, 150, 150, None), ("SRB-JI", "SRB-BG", "Balkan Stream"): (30, 30, 30, None), ("SRB-BG", "SRB-VO", "Balkan Stream"): (45, 45, 45, None),
     ("SRB-VO", "HUN-DA", "Balkan Stream"): (45, 45, 45, None), ("ROU-CE", "ROU-NE", "Iași-Chișinău"): (45, 45, 45, 45), ("ROU-NE", "MDA-CE", "Iași-Chișinău"): (45, 45, 45, 45),
     ("ROU-CE", "ROU-SM", "Transgaz"): (260, 260, 260, None), ("ROU-SM", "ROU-BI", "Transgaz"): (260, 260, 260, None), ("ROU-BI", "ROU-SE", "Transgaz"): (260, 260, 260, None),
 }

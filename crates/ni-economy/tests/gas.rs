@@ -36,3 +36,20 @@ fn a_state_without_pipe_or_coast_uses_the_gas_of_its_own_field_and_no_other() {
         assert!((output(a) / output(b) - 1.0).abs() < 0.05, "a field of a thousandth of output moved the output of {k}");
     }
 }
+
+fn started(year: i32) -> (Arc<GameData>, Engine) {
+    let d = Arc::new(GameData::load_start(&GameData::locate(), year).unwrap());
+    (d.clone(), Engine::new(d, vec![Box::new(Economy)], Box::new(Idle), 1, "en"))
+}
+
+fn joined(e: &Engine, a: CountryId, b: CountryId) -> bool {
+    e.world.trade.routes.iter().any(|r| r.from == a && r.to == b && r.cargo == Cargo::PipeGas && r.open > 0.0 && !r.edges.is_empty())
+}
+
+#[test]
+fn gas_reaches_its_old_buyers_by_pipe() {
+    for year in [2000, 2008] {
+        let (d, e) = started(year);
+        for (a, b) in [("TKM", "RUS"), ("TKM", "UKR"), ("RUS", "TUR")] { assert!(joined(&e, d.find_country(a).unwrap(), d.find_country(b).unwrap()), "{year}: no pipe from {a} to {b}"); }
+    }
+}
