@@ -76,7 +76,8 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
         let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
         (score > 0.05).then_some((score, bill, o))
     }).collect();
-    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let reply = |o: &Candidate| o.action == "nations.trade_answer";
+    scored.sort_by(|a, b| reply(&b.2).cmp(&reply(&a.2)).then(b.0.total_cmp(&a.0)));
     let (mut capital, mut covert, mut money) = (purse.capital, purse.covert, gdp * if urgent { 0.01 } else { 0.004 });
     let most = if urgent { purse.most * 2 } else { purse.most };
     let mut out: Vec<(Command, Candidate)> = vec![];
