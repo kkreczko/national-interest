@@ -12,6 +12,7 @@ const BAND := 7.0
 static var _held := {}
 static var _known := {}
 static var _when := ""
+static var _leader := {}
 
 static func _stamp() -> String:
 	return "%s/%d/%d" % [Game.status.get("meta", {}).get("name", ""), Game.me(), Game.date()]
@@ -26,9 +27,17 @@ static func learn() -> void:
 		_known = {}
 		for x in g.result.people:
 			_known[_id(x)] = x
+	var s: Dictionary = await Net.ask("people.skin", {"country": Game.me()})
+	Office.skin = str(s.result.skin) if s.ok else ""
 	if r.ok:
 		take(r.result)
 		_when = now
+
+static func leads(who: Dictionary) -> bool:
+	return not _leader.is_empty() and _id(who) == _id(_leader)
+
+static func leader() -> Dictionary:
+	return _settled(_leader, Game.me()) if not _leader.is_empty() and known(_leader) else {}
 
 static func known(who: Dictionary) -> bool:
 	return who.get("face") != null or _known.has(_id(who))
@@ -38,6 +47,7 @@ static func _id(who: Dictionary) -> int:
 
 static func take(government: Dictionary) -> void:
 	_held = {}
+	_leader = government.leader if government.get("leader") is Dictionary else {}
 	for o in government.offices:
 		if o.person != null and not _held.has(int(o.person.id)):
 			_held[int(o.person.id)] = {"office": str(o.id), "name": str(o.name), "colour": str(o.party.color) if o.party != null else ""}
@@ -73,14 +83,14 @@ static func token(who: Dictionary, side: float, home := -1) -> FaceSign:
 static func abroad(x: Dictionary) -> int:
 	return int(str(x.asks.ref).get_slice(":", 1)) if x.asks != null and str(x.asks.ref).begins_with("country:") else -1
 
-static func face(who: Dictionary, side: float) -> Control:
-	return plate(who, side) if side >= LARGE else token(who, side)
+static func face(who: Dictionary, side: float, room := "") -> Control:
+	return plate(who, side, -1, room) if side >= LARGE else token(who, side)
 
-static func plate(who: Dictionary, side: float, home := -1) -> Control:
+static func plate(who: Dictionary, side: float, home := -1, room := "") -> Control:
 	var c := Kit.col(0)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	c.add_child(Portrait.of(_settled(who, home), int(side)))
+	c.add_child(Portrait.of(_settled(who, home), int(side), room))
 	var band := ColorRect.new()
 	var ink: Variant = tone(who, home)
 	band.color = Look.lift(ink, Look.SHEET) if ink != null else Look.RULE

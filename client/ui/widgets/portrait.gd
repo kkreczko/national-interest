@@ -24,8 +24,9 @@ const VEIL := {"IRN": 1.0, "AFG": 1.0, "SAU": 0.95, "YEM": 0.95, "QAT": 0.8, "KW
 var _image: Texture2D
 var _ground := Color(Looks.FORM.faces)
 var _flip := false
+var _seated := false
 
-static func of(p: Dictionary, side := 64) -> Portrait:
+static func of(p: Dictionary, side := 64, room := "", printed := false) -> Portrait:
 	var w := Portrait.new()
 	var seed := int(p.get("face", 0))
 	var iso := "POL"
@@ -39,7 +40,19 @@ static func of(p: Dictionary, side := 64) -> Portrait:
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	w.clip_contents = true
+	if Office.has(room):
+		w.seat(Office.paint(w._image, room, w._flip, true, printed))
 	return w
+
+func seat(m: ShaderMaterial) -> void:
+	material = m
+	_seated = m != null
+
+func image() -> Texture2D:
+	return _image
+
+func turned() -> bool:
+	return _flip
 
 static func sign(p: Dictionary, side := 40.0, colour: Variant = null, office := "", ring: Variant = null) -> FaceSign:
 	return FaceSign.of(p, side, colour, office, ring)
@@ -102,7 +115,8 @@ func _draw() -> void:
 	var o := (size - s) / 2.0
 	var all := Rect2(Vector2.ZERO, s)
 	draw_set_transform(o)
-	draw_rect(all, _ground)
+	if not _seated:
+		draw_rect(all, _ground)
 	if _image:
 		var part := Rect2(0, 0, _image.get_width(), _image.get_height())
 		if s.x < 56:

@@ -28,6 +28,9 @@ static func fortune(p: PanelBase) -> void:
 	var x: Variant = await _open(p)
 	if x == null:
 		return
+	Office.skin = str(x.skin)
+	if Office.has(Office.skin) and not Posts.leader().is_empty():
+		p.add(Office.band(Posts.leader(), Office.skin))
 	p.add(Cards.attach(Poster.lead(I18n.local(x.total), Kit.t("shell.purse.lead")), "purse"))
 	p.add(Poster.note(Kit.t("ui.interest.about")))
 	p.add(Poster.facts([_fact(I18n.local(x.free), "purse_free", "purse_free"), _fact(I18n.local(x.hidden), "purse_hidden", "purse_hidden")], 2))
