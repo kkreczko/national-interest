@@ -119,10 +119,12 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
             LawOp::SetPolicy { policy, value } => if let Some(p) = data.find_policy(policy) {
                 undo.push(LawOp::SetPolicy { policy: policy.clone(), value: co.enacted(data, p) });
                 co.politics.delivery.forget(policy);
-                co.institutions.phases.retain(|x| x.policy != *policy);
                 match slow.iter().find(|x| x.0 == *policy) {
-                    Some((_, months)) => co.institutions.phases.push(Phase { policy: policy.clone(), from: co.policies[p.i()], to: *value, since: date, months: *months, cause }),
-                    None => co.policies[p.i()] = *value,
+                    Some((_, months)) => {
+                        let from = co.institutions.phases.iter().rev().find(|x| x.policy == *policy).map_or(co.policies[p.i()], |x| x.to);
+                        co.institutions.phases.push(Phase { policy: policy.clone(), from, to: *value, since: date, months: *months, cause });
+                    }
+                    None => { co.institutions.phases.retain(|x| x.policy != *policy); co.policies[p.i()] = *value; }
                 }
             },
             LawOp::Institution { institution, months, .. } => if let Some(i) = co.institutions.list.get_mut(institution) {

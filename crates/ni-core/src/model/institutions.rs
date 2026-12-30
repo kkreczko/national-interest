@@ -72,6 +72,19 @@ impl Institution {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Phase { pub policy: String, pub from: f64, pub to: f64, pub since: Date, pub months: i32, pub cause: CauseId }
+impl Phase {
+    pub fn done(&self, date: Date) -> f64 { (date.months_since(self.since) as f64 / self.months.max(1) as f64).clamp(0.0, 1.0) }
+    pub fn walk(phases: &mut Vec<Phase>, date: Date) -> Vec<(String, f64)> {
+        let mut now: Vec<(String, f64)> = vec![];
+        for f in phases.iter() {
+            let step = (f.to - f.from) * f.done(date);
+            match now.iter_mut().find(|x| x.0 == f.policy) { Some(x) => x.1 += step, None => now.push((f.policy.clone(), f.from + step)) }
+        }
+        let mut running: Vec<String> = vec![];
+        phases.retain(|f| { if f.done(date) < 1.0 && !running.contains(&f.policy) { running.push(f.policy.clone()); } running.contains(&f.policy) });
+        now
+    }
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Payout { pub weights: [f64; 10], pub monthly: f64, pub until: Date, pub cause: CauseId, pub institution: String }

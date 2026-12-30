@@ -206,7 +206,8 @@ System `market`, right after `economy`. State: `Country.market` (`Floor`: listin
 
 ### What a reform disturbs (`ReformRules`, `data/politics/reform_rules.json`)
 - A law on an institution brings disruption as it is carried out: `Institution.awaits` holds what is still to come and `hand_over` gives each month its part of the time that is left, so a change spread over two years disturbs little in the first months. Disruption fades by 6% a month and takes up to 35% of the service; both are estimates. Hospitals follow a measured loss of their own instead (see "Health insurance").
-- Only the morale of the staff falls on the day of the law.
+- A law that gives no time disturbs at once, and the morale of the staff falls on the day of the law in either case.
+- Two laws that move the same policy run side by side, each on its own timetable (`Phase::walk`): the order in which they were passed changes neither where the policy ends nor when.
 
 ### Health insurance
 - `ni-society/src/insurers.rs`, `Society.insurers`. The market is open while the health institution is paid for by private insurance; elsewhere it holds nothing. The bill for care is what public and private money pay together at the start, as a share of GDP, and stays that share.

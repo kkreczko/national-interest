@@ -314,11 +314,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country_mut(c);
     if co.institutions.list.is_empty() { co.institutions = statute::start(data, &co.iso3, &co.policies, start); }
     let mut phases = std::mem::take(&mut co.institutions.phases);
-    phases.retain(|f| {
-        let t = (date.months_since(f.since) as f64 / f.months.max(1) as f64).clamp(0.0, 1.0);
-        if let Some(p) = data.find_policy(&f.policy) { co.policies[p.i()] = f.from + (f.to - f.from) * t; }
-        t < 1.0
-    });
+    for (policy, value) in Phase::walk(&mut phases, date) { if let Some(p) = data.find_policy(&policy) { co.policies[p.i()] = value; } }
     co.institutions.phases = phases;
     let x = Crowd::of(co);
     let mut total = Part::default();
@@ -470,7 +466,7 @@ pub fn enacted(w: &mut World, ctx: &Ctx, c: CountryId, before: &BTreeMap<String,
                 let shift = ((new.market() - old.now.market()).abs() + (new.presence() - old.now.presence()).abs()).min(1.6);
                 let calm = 1.0 / (1.0 + *months as f64 / r.spread);
                 let i = co.institutions.list.get_mut(institution).expect("checked above");
-                i.awaits[0] += r.upset * shift;
+                if *months > 0 { i.awaits[0] += r.upset * shift; } else { i.disorder = (i.disorder + r.upset * shift).min(1.0); }
                 if new.provider != old.now.provider { i.awaits[1] = 1.0; }
                 i.morale = (i.morale - r.shock * shift * calm).max(0.0);
                 let owed = if *compensation > 0.0 { claim(co, data, d, old.now, new, &x) * compensation } else { 0.0 };

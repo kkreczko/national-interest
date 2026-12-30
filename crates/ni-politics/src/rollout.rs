@@ -124,7 +124,7 @@ pub fn start(w: &mut World, data: &GameData, c: CountryId, title: &str, ops: &[L
     r.done = r.total();
     r.told = r.done;
     let co = w.country_mut(c);
-    for s in &r.steps { if let RollStep::Institution { institution, need } = s { stretch(co, data, institution, date, (need / speed.max(0.1)).ceil() as i32); } }
+    for s in &r.steps { if let RollStep::Institution { institution, need } = s { stretch(co, data, institution, (date, r.law), (need / speed.max(0.1)).ceil() as i32); } }
     settle(co, data, &mut r);
     if !finished(&r, co) { co.politics.delivery.list.push(r); }
 }
@@ -144,10 +144,10 @@ fn alike(a: &LawOp, b: &LawOp) -> bool {
         _ => false,
     }
 }
-fn stretch(co: &mut Country, data: &GameData, id: &str, date: Date, months: i32) {
+fn stretch(co: &mut Country, data: &GameData, id: &str, (date, law): (Date, CauseId), months: i32) {
     let linked = data.book.institution(id).map(statute::linked).unwrap_or_default();
     if let Some(i) = co.institutions.list.get_mut(id) { if i.until.is_none() && i.before.is_some() && months > 1 { i.until = Some(date.plus(months)); } }
-    for f in co.institutions.phases.iter_mut().filter(|f| f.since == date && linked.contains(&f.policy)) { f.months = f.months.max(months); }
+    for f in co.institutions.phases.iter_mut().filter(|f| f.since == date && f.cause == law && linked.contains(&f.policy)) { f.months = f.months.max(months); }
 }
 fn settle(co: &mut Country, data: &GameData, r: &mut Rollout) {
     let (work, ceiling, law, theft) = (r.work, r.ceiling, r.law, r.theft);
