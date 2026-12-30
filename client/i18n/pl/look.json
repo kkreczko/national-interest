@@ -674,5 +674,10 @@
   "shell.export.age": "wiek",
   "shell.export.men": "mężczyźni, tys.",
   "shell.export.women": "kobiety, tys.",
-  "shell.export.monthly": "miesiąc po miesiącu"
+  "shell.export.monthly": "miesiąc po miesiącu",
+  "shell.tenths": "Kto ile zarabia",
+  "shell.tenths.about": "Ludzie stoją tu w dziesięciu równych grupach, od najbiedniejszych do najbogatszych. Z każdych 100 monet zarobionych w kraju najbogatsza dziesiąta część bierze {top}, a najbiedniejsza {low}.",
+  "shell.tenths.first": "Najbiedniejsi",
+  "shell.tenths.last": "Najbogatsi",
+  "shell.tenths.one": "Grupa {n}."
 }

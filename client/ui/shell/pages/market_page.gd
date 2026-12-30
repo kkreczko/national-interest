@@ -104,6 +104,11 @@ static func overview(p: PanelBase) -> void:
 	p.section(Kit.t("eco.mood"))
 	p.add(Poster.share(Poster.capital(Kit.t("eco.consumers")), clampf(x.consumer_confidence, 0, 1), Look.TEXT, "consumers"))
 	p.add(Poster.share(Poster.capital(Kit.t("eco.business")), clampf(x.business_confidence, 0, 1), Look.TEXT, "business"))
+	if not x.tenths.is_empty():
+		p.section(Kit.t("shell.tenths"), "gini")
+		p.add(Poster.note(Kit.t("shell.tenths.about", {"top": I18n.num(float(x.tenths[9]) * 100.0, 0), "low": I18n.num(float(x.tenths[0]) * 100.0, 0 if float(x.tenths[0]) >= 0.01 else 1)})))
+		for i in 10:
+			p.add(Cards.skip(Poster.line(Kit.t("shell.tenths.first" if i == 0 else "shell.tenths.last" if i == 9 else "shell.tenths.one", {"n": i + 1}), Count.of([["coin", ink if i == 9 else Look.TEXT, maxf(float(x.tenths[i]) * 100.0, 0.0)]], 15.0, 15.0, 20), I18n.percent(x.tenths[i], 1))))
 	p.add(Poster.share(Poster.capital(Kit.t("eco.gini")), x.gini, Look.TEXT, "gini"))
 
 static func goods(p: PanelBase) -> void:

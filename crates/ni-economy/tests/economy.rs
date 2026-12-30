@@ -757,3 +757,16 @@ fn ruined_and_occupied_countries_keep_finite_numbers() {
     for k in hurt { let c = e.world.country_mut(id(k)); c.econ.plants.clear(); for r in &mut c.regions { r.damage = 0.0; for g in &mut r.groups { g.size *= 1e-3; } } }
     for _ in 0..4 { e.step_month(&[]); sound(&e, "ruin"); }
 }
+
+#[test]
+fn incomes_by_tenths_give_the_gini_of_the_state_and_nobody_less_than_nothing() {
+    let people: Vec<(f64, f64)> = (1..=200).map(|i| (f64::from(i), 1.0)).collect();
+    for gini in [0.2, 0.33, 0.6] {
+        let t = ni_economy::view::tenths(&people, gini);
+        assert!((t.iter().sum::<f64>() - 1.0).abs() < 1e-9 && t[0] > 0.0 && t.windows(2).all(|x| x[0] < x[1]), "{t:?}");
+        let mut below = 0.0;
+        let area: f64 = t.iter().map(|x| { let a = (2.0 * below + x) * 0.1; below += x; a }).sum();
+        assert!((1.0 - area - gini).abs() < 0.02, "{gini}: {}", 1.0 - area);
+    }
+    assert!(ni_economy::view::tenths(&[], 0.3).is_empty());
+}
