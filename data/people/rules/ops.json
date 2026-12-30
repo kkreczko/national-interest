@@ -177,7 +177,7 @@
   "sabotage_feel": 0.3,
   "cyber_hit": [0.3, 0.4],
   "cyber_lines": 3,
-  "cyber_line_hit": 0.7,
+  "cyber_dark": 3.0,
   "cyber_state": [0.25, 0.05],
   "cyber_media": 0.3,
   "cyber_army": 0.4,
@@ -373,6 +373,9 @@
   "steal": [0.45, 0.1]
  },
  "sources": {
+  "read": {
+   "ops.cyber_dark": "hours for which a cyberattack puts a power line out of use: Kyivoblenergo, 23 December 2015, thirty substations off for three hours; E-ISAC and SANS, Analysis of the Cyber Attack on the Ukrainian Power Grid, 2016"
+  },
   "estimate": {
    "ops.known_full": "how well a person must be known for their traits to be seen exactly, as the factor on the dossier",
    "ops.trait_unknown": "trait shown for a person nothing is known about",
@@ -535,9 +538,8 @@
    "ops.loud_sabotage": "weight of the news of sabotage",
    "ops.line_idle": "worth of an idle line as a target, to which its load is added",
    "ops.sabotage_feel": "what sabotage does to the mood of the region",
-   "ops.cyber_hit": "strength of a cyberattack: least, and most added by chance",
+   "ops.cyber_hit": "strength of a cyberattack on anything but power: least, and most added by chance",
    "ops.cyber_lines": "power lines struck",
-   "ops.cyber_line_hit": "part of the strength that each line suffers",
    "ops.cyber_state": "knowledge gained by breaking into a government: by strength, and base",
    "ops.cyber_media": "what an attack does to an outlet",
    "ops.cyber_army": "what an attack does to the army",

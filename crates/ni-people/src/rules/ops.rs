@@ -167,7 +167,7 @@ pub struct OpsRules {
     pub sabotage_feel: f64,
     pub cyber_hit: [f64; 2],
     pub cyber_lines: usize,
-    pub cyber_line_hit: f64,
+    pub cyber_dark: f64,
     pub cyber_state: [f32; 2],
     pub cyber_media: f64,
     pub cyber_army: f64,
