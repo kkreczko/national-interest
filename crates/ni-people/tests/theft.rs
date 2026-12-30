@@ -83,3 +83,20 @@ fn good_counter_intelligence_finds_more_networks() {
     println!("networks found in thirty months on six seeds: {weak} by a blind service, {strong} by a good one");
     assert!(strong > weak);
 }
+
+#[test]
+fn a_state_steals_from_those_who_will_not_sell() {
+    let d = data();
+    let mut w = lab(1).world;
+    let mut seen = 0;
+    for c in w.country_ids().collect::<Vec<_>>() {
+        let Some(x) = ni_tech::theft_wish(&w, &d, c) else { continue };
+        let f = TECH_FIELDS.iter().position(|k| *k == x.field).unwrap();
+        assert!(ni_tech::theft::lead(&w, c, x.from, x.field) > 0.0 && !ni_tech::agrees_license(&w, ni_tech::stat(&d), x.from, c, f));
+        seen += 1;
+    }
+    println!("{seen} states have something to steal");
+    let (me, first) = (id("POL"), ni_tech::theft_wish(&w, &d, id("POL")).unwrap());
+    for o in w.country_ids().filter(|o| *o != me).collect::<Vec<_>>() { let s = w.diplomacy.score(o, me); w.diplomacy.add_score(o, me, 100.0 - s); w.country_mut(o).tech.controls.clear(); }
+    assert!(ni_tech::theft_wish(&w, &d, me).is_none_or(|x| x.from != first.from || x.field != first.field), "what can be bought is not stolen");
+}
