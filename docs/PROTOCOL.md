@@ -493,7 +493,7 @@ Commands: `politics.inquiry_open {person}`, `inquiry_conduct {inquiry, way: coop
 `source.kind`: `none`, `certain` (one person knew this version), `suspects`, `interception` (foreign intelligence, the insiders are innocent), `victim`, `service`.
 
 Open actions: `people.arrest {person}`, `release {person}`, `reward {person, amount?}`, `punish {person, how: reprimand|dismiss}`, `talk {person, text}`, `confirm {talk, index, reject?}`, `close_talk {talk}`, `deal {person, demand: support|silence|information|resign, amount?}`, `focus {country, on}`.
-Operations (each takes `insiders[]` and `versions: true`, that is a different version for every insider): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; for an operation under way: `inform {op, person, text?}`, `abort {op}`. The forecast returns `required` (who has to know), `success` computed from what we know, and `warnings`. Without `insiders` only the indispensable persons know. Editor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
+Operations (each takes `insiders[]` and `versions: true`, that is a different version for every insider): `plan`, `trap`, `surveil`, `bribe`, `threaten`, `blackmail`, `gather`, `fabricate`, `disclose`, `intimidate`, `kidnap`, `assassinate`, `recruit`, `turn_officer`, `sabotage`, `cyberattack`, `steal_crypto`, `steal_tech {country, field, budget?}`, `disinformation`, `fund_party`, `support_coup`, `kill_story`, `interrogate`; for an operation under way: `inform {op, person, text?}`, `abort {op}`. The forecast returns `required` (who has to know), `success` computed from what we know, and `warnings`. Without `insiders` only the indispensable persons know. Editor: `edit_opinion {person, about, value}`, `edit_tie {from, to, kind, strength, hidden}`.
 Information (`people.info_*`): `campaign {story, country?, subject?, budget?, months?}` (`budget` per month), `rebut {story, how: facts|deny|admit|blame, country?}`, `censor {tool: platforms|shutdown|licence|arrest|lift, level?, region?, media?, months?}`, `checkers {level}`, `trolls {level}`, `amplify {story, country?, budget?, months?}`, `trace {story}`, `expose {story}`, `outlet {media, how: fund|warn|stop, budget?}`. In `campaign` the `story` is a kind (`prices`, `enemy_gates`, …), elsewhere it is the `id` from `people.narratives`. `disinformation {country, story?, about?, metric?, level?, subject?, budget?}` plants a hidden story; without `story` the service picks the one that resonates best, and `metric` with `level` additionally feeds the other side's estimates.
 Text keys for options: `demand.people.*`, `metric.*`, `sabotage.*`, `sector.*`, `method.*`, `secret.*`.
 
@@ -553,7 +553,7 @@ The level of a field is a year of development (2012.4 = the level of the world f
 
 | Method | Parameters | Response |
 |---|---|---|
-| `tech.overview` | `country?` | `fields[{id, name, about, military, year, frontier, gap, leader, focus, funds, pace{public, firms, abroad, all}, source}]`, `rank`, `score`, `prestige`, `average`, `world`, `funding{public, firms, army, policy, gdp}`, `talent`, `institutions`, `openness`, `effects[{id, name, value}]`, `licences[]`, `given[]`, `controls[]`, `controlled_by[]`, `ventures[]`; for others `funding`, `focus`, `funds`, `pace` and `source` are empty |
+| `tech.overview` | `country?` | `fields[{id, name, about, military, year, frontier, gap, leader, focus, funds, pace{public, firms, abroad, all}, source}]`, `rank`, `score`, `prestige`, `average`, `world`, `funding{public, firms, army, policy, gdp}`, `talent`, `institutions`, `openness`, `effects[{id, name, value}]`, `licences[]`, `given[]`, `stolen[{from, field, name, until, months}]` (our running thefts, `months` of development gained so far; empty for others), `controls[]`, `controlled_by[]`, `ventures[]`; for others `funding`, `focus`, `funds`, `pace` and `source` are empty |
 | `tech.breakthroughs` | `country?` | `list[{id, name, about, year, stage: done|running|ready|locked, date, kind, secret, first{country, date}, holders, needs[{field, name, year, have}], after[{id, name, done}], margin, cost, months, chance, suggested, effects[], prestige, race, why}]`, `early`, `max_budget` |
 | `tech.projects` | `country?` | `list[]` (megaprojects: as above and `boost[{field, name, years}]`), `running[{id, kind: program|project, name, since, progress, budget, monthly, spent, cost, months_left, setbacks, chance, margin, partners[]}]`, `limit` |
 | `tech.races` | `country?` | `list[{id, name, goal, goal_name, winner, stages[{id, name, first}], runners[{country, done, firsts, running, progress, margin}], can_join, why, prestige}]` |
@@ -579,7 +579,7 @@ Text keys: `tech.field.*`, `tech.break.*`, `tech.mega.*` (with `.about`), `tech.
 
 `c.tech.has("atomic_bomb")` says whether a country has mastered a breakthrough; `World.progress.firsts` who was first, `World.progress.races` who won a race, `World.progress.ranking` the order of countries.
 
-`ni_tech::steal(w, d, who, from, field) -> Theft{field, gap, gain, plans, progress}` changes nothing; `ni_tech::receive(w, d, who, &theft)` books the gain.
+`ni_tech::theft::send(w, d, who, from, field, budget, op)` starts a theft of three years, `theft::expected(w, d, who, from, field, budget)` gives its gain in years of development and changes nothing. The operation `people.steal_tech` and the power `god.tech_leak` use them; a theft whose operation the victim has found out ends.
 
 ## Armed movements and disputes (`conflict.*`)
 
@@ -715,7 +715,7 @@ An intervention is an ordinary command with an editor action `god.<power>`. It i
 | nature | the weather of the zones (`Zone::step`), `ni_climate::disaster` and `loss::toll`, `climate.warming`; plant capacity for harvests and soil |
 | resources, prices | plant capacity and stocks; a price is reached through supply: capacity starts at `(1 + change)^-0.4`, then every month capacity and stocks are adjusted until the price people pay is the one asked for |
 | money | the pressure on the currency (`cur.jolt`), bonds, ledger `issue` and `retire`, bank capital, share prices |
-| technology | `ni_tech::venture::grant`, field levels, `theft::steal` and `receive` |
+| technology | `ni_tech::venture::grant`, field levels, `theft::send` |
 | politics, persons | `ni_politics::god` (regime, coup, revolution, election, ruler, polls), `ni_people::vitals`, `ops::die`, `press::secret_out` |
 | war | `ni_nations::war` and `ni_nations::god`, `borders::impose`, formations and stocks, `nuclear::publish` |
 | routes and plants | `World::strike` (`sever`: pipelines, ports, rail, roads, power lines), `World::endanger` (`peril`: a danger on the seas by the regions; with the optional `whose` it falls only on cargo to and from that state), `ni_economy::ruin::wreck` (`ruin`: the makers of one good) |

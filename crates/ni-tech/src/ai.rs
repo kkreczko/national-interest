@@ -1,4 +1,4 @@
-use crate::{act, rules::AiRules, start, stat::*, venture::*};
+use crate::{act, rules::AiRules, start, stat::*, theft, venture::*};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -167,6 +167,14 @@ fn deals(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut 
         let mate = w.country_ids().filter(|o| *o != me && act::agrees_partner(w, d, me, *o, v, rule.partner_share)).max_by(|a, b| w.diplomacy.score(me, *a).total_cmp(&w.diplomacy.score(me, *b)).then(b.cmp(a)));
         if let Some(o) = mate { add("partner", json!({"venture": v.what, "country": w.country(o).iso3, "share": rule.partner_share}), args! {"what" => title(&v.what, v.mega), "country" => E::Country(o)}, &[("wealth", rule.partner_worth[0]), ("prestige", rule.partner_worth[1])]); break; }
     }
+}
+
+pub fn theft_wish(w: &World, d: &GameData, me: CountryId, from: CountryId) -> Option<(&'static str, &'static str, f64)> {
+    let rule = &crate::stat(d).r.ai;
+    let taken = |k: &str| w.country(me).tech.spying.iter().any(|h| h.field == k) || w.ops.iter().any(|o| o.actor == me && o.kind == "steal_tech" && matches!(o.status, OpStatus::Preparing | OpStatus::Running) && o.params["field"] == k);
+    let budget = theft::usual_cost(w, d, me);
+    let (f, gain) = (0..N).filter(|f| !taken(TECH_FIELDS[*f])).map(|f| (f, theft::expected(w, d, me, from, TECH_FIELDS[f], budget))).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
+    (gain > 0.0).then(|| (TECH_FIELDS[f], if MILITARY.contains(&f) { "security" } else { "growth" }, (rule.license_worth[0] + rule.license_worth[1] * gain).min(rule.license_worth[2])))
 }
 
 fn rivals(w: &World, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {

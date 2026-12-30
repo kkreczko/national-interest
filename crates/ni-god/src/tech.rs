@@ -46,7 +46,7 @@ fn ahead(w: &World, a: &Cast) -> Result<Guess, String> {
 }
 fn leak(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let Some(from) = a.state(w, "from") else { return Ok(()) };
-    for c in a.aim.states.clone() { let t = theft::steal(w, a.ctx.data, c, from, a.s("field")); theft::receive(w, a.ctx.data, c, &t); }
+    for c in a.aim.states.clone() { let budget = theft::usual_cost(w, a.ctx.data, c); theft::send(w, a.ctx.data, c, from, a.s("field"), budget, None); }
     refresh(w, a.ctx.data);
     Ok(())
 }

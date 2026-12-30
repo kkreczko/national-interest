@@ -86,6 +86,7 @@ impl Q<'_> {
             "talent": r2(labs.minds), "institutions": r2(labs.state), "openness": r2(labs.open), "effects": effects, "strategies": act::STRATEGIES,
             "licences": if own { json!(t.licences.iter().map(|l| json!({"from": self.country(l.from), "field": l.field, "name": self.t(&format!("tech.field.{}", l.field)), "until": l.until.0, "monthly": l.monthly * x.econ.m.fx})).collect::<Vec<_>>()) } else { json!([]) },
             "given": if own { json!(w.countries.iter().flat_map(|o| o.tech.licences.iter().filter(|l| l.from == c).map(|l| json!({"to": self.country(o.id), "field": l.field, "name": self.t(&format!("tech.field.{}", l.field)), "until": l.until.0, "monthly": l.monthly * x.econ.m.fx}))).collect::<Vec<_>>()) } else { json!([]) },
+            "stolen": if own { json!(t.spying.iter().map(|h| json!({"from": self.country(h.from), "field": h.field, "name": self.t(&format!("tech.field.{}", h.field)), "until": h.until.0, "months": r1(h.gained * 12.0)})).collect::<Vec<_>>()) } else { json!([]) },
             "controls": t.controls.iter().map(|k| json!({"country": self.country(k.country), "level": r2(k.level)})).collect::<Vec<_>>(),
             "controlled_by": w.countries.iter().flat_map(|o| o.tech.controls.iter().filter(|k| k.country == c).map(|k| json!({"country": self.country(o.id), "level": r2(k.level)}))).collect::<Vec<_>>(),
             "ventures": t.ventures.iter().filter(|v| self.knows(c, v.secret)).map(|v| self.venture(c, v)).collect::<Vec<_>>(),

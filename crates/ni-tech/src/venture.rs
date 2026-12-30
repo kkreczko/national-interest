@@ -1,4 +1,4 @@
-use crate::{drive, rules::VentureRules, start::*, stat::*};
+use crate::{drive, theft, rules::VentureRules, start::*, stat::*};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -13,7 +13,7 @@ pub fn level(c: &Country) -> [f64; N] { TECH_FIELDS.map(|k| c.tech.year(k)) }
 pub fn lead(c: &Country, needs: &[(usize, f64)]) -> f64 { let l = level(c); needs.iter().map(|(f, y)| l[*f] - y).fold(f64::MAX, f64::min) }
 pub fn known(w: &World, st: &Stat, c: CountryId, id: &str) -> bool {
     let Some(b) = st.find(id) else { return false };
-    w.countries.iter().any(|x| x.id != c && x.tech.has(id) && if b.secret { shown(w, c, x.id, b) } else { w.diplomacy.score(c, x.id) > st.r.venture.known_score })
+    w.countries.iter().any(|x| x.id != c && x.tech.has(id) && if b.secret { shown(w, c, x.id, b) || theft::shown(w, c, x.id, &b.needs) } else { w.diplomacy.score(c, x.id) > st.r.venture.known_score })
 }
 fn shown(w: &World, c: CountryId, holder: CountryId, b: &Break) -> bool { w.country(c).tech.licences.iter().any(|l| l.from == holder && l.until >= w.date && b.needs.iter().any(|(f, _)| TECH_FIELDS[*f] == l.field)) }
 pub fn terms(st: &Stat, id: &str, mega: bool) -> Option<(f64, f64, f64, Vec<(usize, f64)>, f64)> {

@@ -1,0 +1,85 @@
+mod common;
+use common::*;
+use ni_core::prelude::*;
+use ni_people::*;
+use ni_tech::TechSystem;
+
+fn lab(seed: u64) -> Engine {
+    let mut list = systems();
+    list.push(Box::new(TechSystem));
+    Engine::new(data(), list, Box::new(Idle), seed, "en")
+}
+fn order(field: &str) -> Value { json!({"country": "DEU", "field": field}) }
+fn placed(seed: u64, counter: f64) -> Engine {
+    let mut e = lab(seed);
+    let (thief, victim) = (id("POL"), id("DEU"));
+    rich(&mut e, thief);
+    let hold = |e: &mut Engine| {
+        e.world.country_mut(thief).services.foreign = 1.0;
+        for c in &mut e.world.countries { if c.id != thief { c.services.foreign = 0.0; c.services.counter = 0.0; } }
+        e.world.country_mut(victim).services.counter = counter;
+    };
+    for field in ["machinery", "materials", "electronics", "energy", "biotech", "computing", "transport", "sensors"] { if e.execute(cmd(thief, "people.steal_tech", order(field))).is_err() { continue; } }
+    for _ in 0..4 { hold(&mut e); e.step_month(&[]); }
+    e
+}
+
+#[test]
+fn a_state_orders_the_theft_of_technology() {
+    let e = placed(3, 0.0);
+    let (thief, victim) = (id("POL"), id("DEU"));
+    let list = &e.world.country(thief).tech.spying;
+    println!("networks in place: {}, gained {:?}", list.len(), list.iter().map(|x| format!("{} {:.2}", x.field, x.gained)).collect::<Vec<_>>());
+    assert!(!list.is_empty() && list.iter().all(|x| x.from == victim && x.op.is_some()));
+    let mut next = e.world.clone();
+    let ctx = Ctx { data: &data(), seed: 3, tick: next.date.0 as u64 * 4, systems: &[] };
+    ni_tech::drive::advance(&mut next, &ctx);
+    assert!(next.country(thief).tech.spying.iter().map(|x| x.gained).sum::<f64>() > list.iter().map(|x| x.gained).sum::<f64>());
+}
+
+#[test]
+fn a_network_found_out_stops_and_costs_relations() {
+    let mut e = placed(3, 0.0);
+    let (thief, victim) = (id("POL"), id("DEU"));
+    let d = data();
+    let net = e.world.country(thief).tech.spying.iter().find(|x| x.op.is_some_and(|o| !e.world.ops[o.0 as usize].detected_by.contains(&victim))).unwrap().clone();
+    let op = net.op.unwrap().0 as usize;
+    let before = e.world.diplomacy.score(thief, victim);
+    let ctx = Ctx { data: &d, seed: 3, tick: e.world.date.0 as u64 * 4, systems: &[] };
+    ops::uncover(&mut e.world, &ctx, op, victim);
+    let lost = before - e.world.diplomacy.score(thief, victim);
+    let rule = &ni_tech::stat(&d).r.theft;
+    assert!((lost - rule.anger * ops::kind("steal_tech", rules::rules(&d)).unwrap().wrong).abs() < 1e-9, "{lost}");
+    assert!(e.world.country(victim).services.findings.iter().any(|f| f.key == "finding.people.foreign_op"));
+    ops::uncover(&mut e.world, &ctx, op, victim);
+    assert!((before - e.world.diplomacy.score(thief, victim) - lost).abs() < 1e-9, "one theft is resented once");
+    ni_tech::drive::advance(&mut e.world, &ctx);
+    assert!(!e.world.country(thief).tech.spying.iter().any(|x| x.op == net.op));
+}
+
+#[test]
+fn a_state_without_a_lead_has_nothing_to_steal() {
+    let mut e = lab(1);
+    rich(&mut e, id("DEU"));
+    let field = TECH_FIELDS.into_iter().find(|f| ni_tech::theft::lead(&e.world, id("DEU"), id("POL"), f) < 0.0).unwrap();
+    assert!(e.execute(cmd(id("DEU"), "people.steal_tech", json!({"country": "POL", "field": field}))).is_err());
+    assert!(e.execute(cmd(id("DEU"), "people.steal_tech", json!({"country": "DEU", "field": field}))).is_err());
+    assert!(e.execute(cmd(id("DEU"), "people.steal_tech", json!({"country": "USA", "field": "poetry"}))).is_err());
+}
+
+#[test]
+fn good_counter_intelligence_finds_more_networks() {
+    let found = |counter: f64| (1..=6).map(|seed| {
+        let mut e = placed(seed, 0.0);
+        let (thief, victim) = (id("POL"), id("DEU"));
+        for _ in 0..30 {
+            e.world.country_mut(victim).services.counter = counter;
+            e.world.country_mut(thief).services.foreign = 0.5;
+            e.step_month(&[]);
+        }
+        e.world.ops.iter().filter(|o| o.kind == "steal_tech" && o.status == OpStatus::Succeeded && o.detected_by.contains(&victim)).count()
+    }).sum::<usize>();
+    let (weak, strong) = (found(0.0), found(1.0));
+    println!("networks found in thirty months on six seeds: {weak} by a blind service, {strong} by a good one");
+    assert!(strong > weak);
+}
