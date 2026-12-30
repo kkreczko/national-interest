@@ -719,6 +719,8 @@
  "concept.policy.spend_police.about": "Money for police and courts.",
  "concept.policy.spend_research.about": "Money for science. It raises [[productivity|productivity]], but slowly.",
  "concept.policy.state_media.about": "How firmly the government steers public media.",
+ "card.heat_wells": "Borne by the mines and wells, a week",
+ "concept.policy.heat_price.about": "What part of the price abroad households and works pay for gas and coal. When it is less than all of it, the difference is borne by the mines and wells, and by the state for what is brought from abroad. Cheap gas and coal are burnt faster and less is left to sell.",
  "concept.policy.fuel_price.about": "What part of the price abroad is asked at the pump. When it is less than all of it, the difference is paid by the oil producers, and by the state for what is brought from abroad. Cheap fuel is burnt faster and less oil is left to sell.",
  "concept.policy.subsidy_energy.about": "The state pays part of power and fuel bills to make them cheaper.",
  "concept.policy.subsidy_farming.about": "Payments to farms.",

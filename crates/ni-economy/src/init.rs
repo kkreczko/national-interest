@@ -250,10 +250,10 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         wage: [1.0; 3], cap_scale: s.cap_scale * scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], rivals0: Some(c.policies[st.p.antitrust]), pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: foreseen(ind("inflation").clamp(0.0, 0.6), c.policies[st.p.inflation_target], c.policies[st.p.cb_independence]), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, grip: [1.0; 4], policy_ref_corporate: c.policies[st.p.corporate_tax],
         capex_plan: s.inv.iter().map(|v| v / WEEKS_PER_YEAR).collect(), gov_plan: vec![0.0; ng], cpi_now: 1.0, u_natural: ind("unemployment"), depreciation: 0.06,
-        swing: d.extra("economy/makers.json").and_then(|v| v["spare_pumping"][&c.iso3].as_f64()).unwrap_or(0.0), policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, fuel_rule: c.policies[st.p.fuel_price], lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
+        swing: d.extra("economy/makers.json").and_then(|v| v["spare_pumping"][&c.iso3].as_f64()).unwrap_or(0.0), policy_prev: c.policies.clone(), policy_cause: vec![None; c.policies.len()], logistics0: 1.0, haul: 1.0, fund: 0.0, energy_sub0: 0.0, fuel_rule: c.policies[st.p.fuel_price], heat_rule: c.policies[st.p.heat_price], lng_in: 1e15, lng_out: 1e15, invest_tilt: tilt, norm: vec![], run0: vec![], plan_gdp: 0.0, plan_k: 1.0, mood0: [0.0; 2], busy: vec![1.0; ni], drive0: 0.0, calm0: 1.0, rate_gap: 0.0, mil0: ind("mil_personnel"), program_goods: vec![0.0; ng], gdp0: gdp,
         ..Default::default()
     };
-    for g in 0..ng { let q = if g == st.id.retail { 0.0 } else { per_adult(g) }; x.gamma.push(q * if st.illegal[g] { 0.5 } else { st.need[g] }); x.beta.push(q * (1.0 - if st.illegal[g] { 0.5 } else { st.need[g] }) * (if g == st.id.motor { x.fuel_rule } else { 1.0 } + st.margin[g] + street(g))); }
+    for g in 0..ng { let q = if g == st.id.retail { 0.0 } else { per_adult(g) }; x.gamma.push(q * if st.illegal[g] { 0.5 } else { st.need[g] }); x.beta.push(q * (1.0 - if st.illegal[g] { 0.5 } else { st.need[g] }) * (week::ruled(st, &x, g) + st.margin[g] + street(g))); }
     let sum: f64 = x.beta.iter().sum::<f64>().max(1e-12);
     x.beta.iter_mut().for_each(|b| *b /= sum);
     x.shadow = Shadow { undeclared, undeclared0: undeclared, interdiction: 0.0, markup: (0..ng).map(street).collect(), transit: shadow("transit"), organized: shadow("organized_crime"), black_market: vec![0.0; ng], ..Default::default() };
@@ -394,6 +394,8 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     calib::illegal(st, d, &mut s);
     trade::bilateral(st, d, w, &mut s);
     calib::refine(st, d, &mut s, 40);
+    let heat = &d.policies[st.p.heat_price];
+    for (c, s) in w.countries.iter_mut().zip(&s) { c.policies[st.p.heat_price] = s.home.clamp(heat.min, heat.max); }
     let names = Names::load(d);
     let lang = w.settings.lang.clone();
     w.countries.par_iter_mut().zip(&s).for_each(|(c, s)| { let mut rng = ctx.rng("economy.genesis", c.id.0 as u64); build(st, d, c, s, &names, &lang, &mut rng); });

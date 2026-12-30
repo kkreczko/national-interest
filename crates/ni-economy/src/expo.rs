@@ -185,6 +185,12 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         let full = x.dem[st.id.motor] * c.econ.price[st.id.motor] / week::ruled(st, x, st.id.motor) * WEEKS_PER_YEAR;
         s.price(st.id.motor, dv / week::ruled(st, x, st.id.motor), "why.dearer_fuel");
         s.industry(d.industry("oil_extraction").i(), dv * full, "why.price_cap");
+    } else if p == q.heat_price {
+        for (g, digger) in [(st.id.gas, "gas_extraction"), (st.id.coal, "coal_mining")] {
+            let rule = week::ruled(st, x, g);
+            s.price(g, dv / rule, "why.dearer_fuel");
+            s.industry(d.industry(digger).i(), dv * x.dem[g] * c.econ.price[g] / rule * WEEKS_PER_YEAR, "why.price_cap");
+        }
     } else if p == q.excise_alcohol_tobacco {
         s.price(st.id.alcohol, dv * 0.5, "why.dearer_shopping");
         s.price(st.id.cigarettes, dv * 0.5, "why.dearer_shopping");

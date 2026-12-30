@@ -80,7 +80,10 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
     }
 }
 
-pub fn ruled(st: &Stat, x: &EconX, g: usize) -> f64 { if g == st.id.motor && x.fuel_rule > 0.0 { x.fuel_rule } else { 1.0 } }
+pub fn ruled(st: &Stat, x: &EconX, g: usize) -> f64 {
+    let rule = if g == st.id.motor { x.fuel_rule } else if g == st.id.gas || g == st.id.coal { x.heat_rule } else { 0.0 };
+    if rule > 0.0 { rule } else { 1.0 }
+}
 
 pub fn mark(x: &EconX, g: usize, price: f64) -> f64 { (0.02 * (1.0 - x.pool[g] / (2.0 * (x.dem[g] + x.dem_ex[g]) * price).max(1e-9))).clamp(-0.02, 0.04) }
 
@@ -91,7 +94,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let pw = c.policies[st.p.public_wages];
     let strikes = 1.0 - 0.06 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
     let energy_sub = c.policies[st.p.subsidy_energy];
-    let fuel_rule = c.policies[st.p.fuel_price];
+    let (fuel_rule, heat_rule) = (c.policies[st.p.fuel_price], c.policies[st.p.heat_price]);
     let kr = c.policies[st.p.corporate_tax];
     let Country { regions, firms, econ, .. } = c;
     let Econ { ledger, gov, fx_dealer, plants, price, x, m, supply, demand, imports, exports, loans, .. } = econ;
@@ -99,12 +102,13 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let (Some(merchant), Some(crime), Some(capex)) = (x.merchant, x.crime, x.capex) else { return };
     let (nr, ng, ni) = (regions.len(), st.ng, st.ni);
     let id = &st.id;
-    if fuel_rule != ruled(st, x, id.motor) {
-        let k = fuel_rule / ruled(st, x, id.motor);
-        price[id.motor] *= k;
-        for r in regions.iter_mut() { r.econ.price[id.motor] *= k; }
+    for (g, rule) in [(id.motor, fuel_rule), (id.gas, heat_rule), (id.coal, heat_rule)] {
+        let k = rule / ruled(st, x, g);
+        if k == 1.0 { continue; }
+        price[g] *= k;
+        for r in regions.iter_mut() { r.econ.price[g] *= k; }
     }
-    x.fuel_rule = fuel_rule;
+    (x.fuel_rule, x.heat_rule) = (fuel_rule, heat_rule);
     x.capped = rules.cap.iter().map(|v| v.is_finite()).collect();
 
     let mut coef = coefs(st, d, x);
@@ -542,22 +546,27 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.energy_sub = (v / turnover).min(0.8);
     }
     if frozen { x.energy_sub0 = x.energy_sub; }
-    x.fuel_gap = [0.0; 2];
-    if fuel_rule < 1.0 {
-        let gap = x.dem[id.motor] * price[id.motor] * (1.0 / fuel_rule - 1.0);
-        let wells = d.industry("oil_extraction").i();
-        let own = (x.output[wells] / (x.dem[id.motor] + x.dem_ex[id.motor]).max(1e-12)).min(1.0);
-        let all: f64 = plants.iter().filter(|p| p.industry.i() == wells).map(|p| p.capacity * p.utilization).sum();
-        for p in plants.iter().filter(|p| p.industry.i() == wells && all > 0.0) {
+    (x.fuel_gap, x.heat_gap) = ([0.0; 2], [0.0; 2]);
+    for (g, digger) in [(id.motor, "oil_extraction"), (id.gas, "gas_extraction"), (id.coal, "coal_mining")] {
+        let rule = ruled(st, x, g);
+        if rule >= 1.0 { continue; }
+        let gap = x.dem[g] * price[g] * (1.0 / rule - 1.0);
+        let pits = d.industry(digger).i();
+        let own = if g == id.motor { x.output[pits] / (x.dem[g] + x.dem_ex[g]).max(1e-12) } else { (x.output[pits] - x.dem_ex[g]) / x.dem[g].max(1e-12) }.clamp(0.0, 1.0);
+        let all: f64 = plants.iter().filter(|p| p.industry.i() == pits).map(|p| p.capacity * p.utilization).sum();
+        let mut borne = 0.0;
+        for p in plants.iter().filter(|p| p.industry.i() == pits && all > 0.0) {
             let paid = ledger.pay(owner_acc(st, p, regions, firms, crime), merchant, gap * own * p.capacity * p.utilization / all, Flow::Subsidy);
-            match p.owner { Some(f) => firms[f.idx()].pnl.other += paid, None => { let e = &mut regions[p.region as usize].econ; e.small_pnl.other += paid; e.small_by[st.sec[wells] as usize] -= paid; } }
-            x.ind_pnl[wells].other += paid;
-            x.fuel_gap[0] += paid;
+            match p.owner { Some(f) => firms[f.idx()].pnl.other += paid, None => { let e = &mut regions[p.region as usize].econ; e.small_pnl.other += paid; e.small_by[st.sec[pits] as usize] -= paid; } }
+            x.ind_pnl[pits].other += paid;
+            borne += paid;
         }
-        x.fuel_gap[1] = ledger.pay(gov, merchant, gap * (1.0 - own), Flow::Subsidy);
-        let paid = x.fuel_gap[0] + x.fuel_gap[1];
-        x.pool[id.motor] += paid;
-        x.product_tax -= paid;
+        let state = ledger.pay(gov, merchant, gap * (1.0 - own), Flow::Subsidy);
+        let total = if g == id.motor { &mut x.fuel_gap } else { &mut x.heat_gap };
+        total[0] += borne;
+        total[1] += state;
+        x.pool[g] += borne + state;
+        x.product_tax -= borne + state;
     }
     x.freight_fill = 0.0;
     for g in 0..ng {

@@ -269,6 +269,9 @@ impl Look<'_> {
             "price" => {
                 let mut card = Card::of(e.price[g]).fact("#concept.good.world_price", of("world_price"), "index", &link("world_price")).fact("#card.made_at", x.pd[g], "index", "").fact("#concept.good.shortage", 1.0 - x.fill[g], "percent", &link("shortage")).fact("#concept.good.import_share", of("import_share"), "percent", &link("import_share"));
                 if v["capped"] == true { card = card.told("#card.now", "#concept.price_cap", "price_cap"); }
+                if (g == self.st.id.gas || g == self.st.id.coal) && x.heat_rule > 0.0 && x.heat_rule < 1.0 {
+                    card = card.fact("#concept.policy.heat_price", x.heat_rule, "percent", "policy:heat_price").fact("#card.heat_wells", x.heat_gap[0], "money", "").fact("#card.fuel_state", x.heat_gap[1], "money", "budget.subsidies");
+                }
                 if g == self.st.id.motor && x.fuel_rule > 0.0 && x.fuel_rule < 1.0 {
                     card = card.fact("#concept.policy.fuel_price", x.fuel_rule, "percent", "policy:fuel_price").fact("#card.fuel_wells", x.fuel_gap[0], "money", "").fact("#card.fuel_state", x.fuel_gap[1], "money", "budget.subsidies");
                 }

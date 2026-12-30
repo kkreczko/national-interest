@@ -213,6 +213,7 @@
   "spend_housing": "budown spolecz|mieszkan spolecz|mieszkan komunal|budow mieszkan|council hous|social hous|wydat mieszkan|budow mieszkan komunal|mieszkan socjal|housing spend|spend housing|spend homes|council flat|council home|social home|social flat|public housing|housing budget|nakl mieszkan",
   "spend_foreign_aid": "pomoc zagran|foreign aid|pomoc rozwoj|development aid|aid abroad|aid foreign|overseas aid",
   "subsidy_farming": "doplat rolnic|dotac rolnic|farm subsid|doplat rolnik|doplat rolnict|doplat gospodarstw roln|subsid farm|agricultur subsid|farming subsid|farm support",
+  "heat_price": "cen gazu|cena gazu|cen węgla|cena węgla|taryf gaz|taryfy gaz|price of gas|gas price|price of coal|coal price|gas tariff",
   "fuel_price": "cen paliw|cena paliw|cen benzyn|paliwo po cen|price of fuel|fuel price|petrol price|gasoline price|price at the pump",
   "subsidy_energy": "doplat energ|doplat prad|energy subsid|subsid energy|subsid electric|doplat energi|doplat rachunk|energy bill support",
   "subsidy_industry": "wspar przemys|industry support|dotac przemysl|industrial support|industrial subsid|subsid industr",

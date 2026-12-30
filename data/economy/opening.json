@@ -113,7 +113,7 @@
    0.02,
    0.98
   ],
-  "home_price_least": 0.0
+  "home_price_least": 0.01
  },
  "mine_back": [
   0.1,

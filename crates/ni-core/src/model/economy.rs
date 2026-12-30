@@ -422,6 +422,10 @@ pub struct EconX {
     pub fuel_rule: f64,
     #[serde(default)]
     pub fuel_gap: [f64; 2],
+    #[serde(default)]
+    pub heat_rule: f64,
+    #[serde(default)]
+    pub heat_gap: [f64; 2],
     pub lng_need: [f64; 2],
     pub gwh: f64,
     pub crime: Option<Acc>,

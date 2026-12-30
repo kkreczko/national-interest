@@ -719,6 +719,8 @@
  "concept.policy.spend_police.about": "Pieniądze na policję i sądy.",
  "concept.policy.spend_research.about": "Pieniądze na naukę. Podnoszą [[productivity|wydajność]], ale powoli.",
  "concept.policy.state_media.about": "Jak mocno rząd steruje mediami publicznymi.",
+ "card.heat_wells": "Dopłacają kopalnie i odwierty, na tydzień",
+ "concept.policy.heat_price.about": "Jaką część ceny zagranicznej płacą domy i zakłady za gaz i węgiel. Jeśli nie całą, różnicę pokrywają kopalnie i odwierty, a za surowiec z zagranicy państwo. Tani gaz i węgiel szybciej się zużywa i mniej zostaje na sprzedaż.",
  "concept.policy.fuel_price.about": "Jaką część ceny zagranicznej płaci się na stacji. Jeśli nie całą, różnicę pokrywają producenci ropy, a za paliwo z zagranicy państwo. Tanie paliwo szybciej się zużywa i mniej ropy zostaje na sprzedaż.",
  "concept.policy.subsidy_energy.about": "Państwo dopłaca do prądu i paliw, żeby były tańsze dla ludzi i firm.",
  "concept.policy.subsidy_farming.about": "Dopłaty dla gospodarstw rolnych.",
