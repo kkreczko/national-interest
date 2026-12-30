@@ -46,8 +46,19 @@ fn good_intelligence_sees_through_a_nuclear_bluff() {
         e.world.country_mut(id("PRK")).military.nuke_reliability = 0.1;
         nuke_belief(&e.world, &data(), id("KOR"), id("PRK"))
     };
-    let (blind, sharp) = (ask(&mut e, 0.05), ask(&mut e, 0.95));
-    assert!(blind > 0.7 && sharp < 0.2, "weak intelligence {blind:.2}, good {sharp:.2}");
+    let rule = &ni_people::rules::rules(&data()).intel;
+    for seen in [0.05, 0.95] {
+        let sure = f64::from(seen).min(rule.sure_most);
+        let due = rule.prior[0] * (1.0 - sure) + 0.1 * sure;
+        let held: Vec<f64> = (11..=40).map(|seed| ask(&mut engine(seed), seen)).collect();
+        let n = held.len() as f64;
+        let mean = held.iter().sum::<f64>() / n;
+        let error = (held.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+        println!("a bluff with a reliability of 0.1 seen by intelligence of {seen}: believed at {mean:.4} on the mean of {n} games, standard error {error:.4}, the rule gives {due:.4}");
+        assert!((mean - due).abs() < 3.0 * error, "intelligence of {seen}: {mean:.4}, the rule gives {due:.4}");
+    }
+    assert!(ask(&mut e, 0.95) < ask(&mut e, 0.05));
+    ask(&mut e, 0.95);
     let p = |e: &Engine| e.preview(&play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
     assert!(p(&e).effects["belief_ability"] < 0.2);
     e.execute(play("PRK", "nations.demand", json!({"country": "KOR", "demand": "tribute", "means": "nuclear", "months": 2}))).unwrap();
