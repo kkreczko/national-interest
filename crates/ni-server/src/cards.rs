@@ -281,8 +281,8 @@ impl Desk<'_> {
                 let regime = ni_politics::laws::regime_id(p.regime);
                 about = self.t(&format!("regime.{regime}"));
                 let lead = p.government.leader;
-                let known = w.people.get(lead.i()).filter(|x| x.country == c && x.name() == p.government.leader_name);
-                let mut x = Card::default().told("#concept.regime", format!("#regime.{regime}"), &format!("regime.{regime}")).told("#card.leader", if p.government.leader_name.is_empty() { self.t("politics.unnamed") } else { spelled(&p.government.leader_name, self.lang).to_string() }, &known.map(|x| EntityRef::Person(x.id).to_string()).unwrap_or_default());
+                let known = w.people.get(lead.i()).filter(|x| x.country == c);
+                let mut x = Card::default().told("#concept.regime", format!("#regime.{regime}"), &format!("regime.{regime}")).told("#card.leader", known.map_or_else(|| self.t("politics.unnamed"), |x| x.called(self.lang)), &known.map(|x| EntityRef::Person(x.id).to_string()).unwrap_or_default());
                 x = x.fact("#card.population", co.population(), "people", "").fact("#concept.gdp", co.econ.m.gdp / co.econ.m.fx, "usd", "gdp").fact("#concept.gdp_pc", co.econ.m.gdp / co.econ.m.fx / co.population().max(1e-9) * 1000.0, "dollars", "gdp_pc").fact("#concept.approval", p.approval, "percent", "approval").fact("#concept.stability", p.stability, "percent", "stability");
                 if let Some(me) = self.v.country.filter(|m| *m != c) { x = x.fact("#concept.relation", w.diplomacy.score(me, c) / 100.0, "opinion", "relation"); }
                 x

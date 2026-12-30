@@ -258,6 +258,12 @@ impl World {
     pub fn region(&self, id: RegionId) -> &Region { let (c, i) = self.region_loc[id.i()]; &self.countries[c.i()].regions[i as usize] }
     pub fn region_mut(&mut self, id: RegionId) -> &mut Region { let (c, i) = self.region_loc[id.i()]; &mut self.countries[c.i()].regions[i as usize] }
     pub fn person(&self, id: PersonId) -> &Person { &self.people[id.i()] }
+    pub fn chief(&self, c: CountryId) -> Option<PersonId> {
+        let p = &self.country(c).politics;
+        let own = |x: &PersonId| self.people.get(x.i()).is_some_and(|q| q.country == c);
+        let ruler = p.ruler.as_ref().filter(|_| p.regime != Regime::ConstitutionalMonarchy).and_then(|r| r.person).filter(own);
+        ruler.or(Some(p.government.leader).filter(own)).or_else(|| p.presidency.as_ref().filter(|_| p.regime == Regime::Presidential).and_then(|r| r.person).filter(own))
+    }
     pub fn person_mut(&mut self, id: PersonId) -> &mut Person { &mut self.people[id.i()] }
     pub fn firm(&self, id: FirmId) -> &Firm { &self.countries[id.country().i()].firms[id.idx()] }
     pub fn firm_mut(&mut self, id: FirmId) -> &mut Firm { &mut self.countries[id.country().i()].firms[id.idx()] }
