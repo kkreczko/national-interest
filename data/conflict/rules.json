@@ -44,7 +44,7 @@
   "toll_odds": [0.1, 4.0],
   "toll_state": 0.0055,
   "toll_press": [0.6, 0.4],
-  "toll_people": 0.0065,
+  "toll_people": 0.0034,
   "toll_people_by": [0.4, 2.0, 1.5],
   "anchor_free": 0.01,
   "anchor_tilt": [0.02, 50.0],
@@ -547,6 +547,7 @@
    "abroad.earth_km": "mean radius of the Earth, km"
   },
   "fitted": {
+   "fight.toll_people": "civilians killed a month for each fighter, before the general level: fitted on seeds 1 and 2 to the part of civilians among the dead of civil conflicts and one-sided killing, 27% in UCDP GED 26.1, 2005-2025",
    "onset.born": "part of those ready to join a new movement who are in it from the first day: fitted with unlisted (onset.json) to two figures of UCDP 1989-2025 together, 5.6 conflicts a year after three quiet years and one in five of them with 1000 dead a year within five years",
    "fight.hunt": "monthly chance that the leader of a movement is removed at even odds and usual quality of the army: scaled so that 20 years of the game remove 4.96% of leaders in a year of a movement, 46 in 928 campaign-years in Johnston, Does Decapitation Work?, International Security 36:4, 2012; leaders captured are counted there with those killed"
   },
@@ -597,7 +598,6 @@
    "fight.toll_odds": "bounds of the odds that change the losses of fighters",
    "fight.toll_state": "soldiers killed a month for each fighter of full worth, before the general level",
    "fight.toll_press": "losses of the state with no pressure from it, and what even odds add",
-   "fight.toll_people": "civilians killed a month for each fighter, before the general level",
    "fight.toll_people_by": "civilian deaths: base, by cruelty of the movement, by violence of the state",
    "fight.anchor_free": "control of the ground below which the odds at the start are not fitted",
    "fight.anchor_tilt": "bounds of the correction that makes the odds at the start agree with the control",
