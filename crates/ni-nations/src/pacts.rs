@@ -123,7 +123,7 @@ pub fn against(w: &World, bloc: &str, topic: &str, change: Option<(CountryId, bo
     no / f64::max(all, 1e-9)
 }
 fn feel(w: &mut World, me: CountryId, k: f64, cause: CauseId) {
-    let v: Vec<f64> = w.country(me).regions.first().map(|r| r.groups.iter().map(|g| g.views[3]).collect()).unwrap_or_default();
+    let v: Vec<f64> = w.country(me).group_views().into_iter().map(|v| v[3]).collect();
     for (i, x) in v.iter().enumerate() { w.impact(EntityRef::Group(me, i as u8), (x * k).clamp(-0.3, 0.3), 0.0, cause); }
 }
 pub fn sever(w: &mut World, me: CountryId, t: CountryId) -> CauseId {
