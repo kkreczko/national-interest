@@ -323,8 +323,8 @@ const ROOMS := {
 static func kept() -> String:
 	var cfg := ConfigFile.new()
 	cfg.load("user://settings.cfg")
-	var name: Variant = cfg.get_value("ui", "look", "classic")
-	return name if name is String and KEPT.has(name) else "classic"
+	var name: Variant = cfg.get_value("ui", "look", "night")
+	return name if name is String and KEPT.has(name) else "night"
 
 static func keep(name: String) -> void:
 	var cfg := ConfigFile.new()
@@ -336,4 +336,4 @@ static func chosen() -> String:
 	if not OS.has_environment("NI_LOOK"):
 		return KEPT[kept()]
 	var asked := OS.get_environment("NI_LOOK")
-	return asked if TONES.has(asked) else ""
+	return asked if TONES.has(asked) else "d"
