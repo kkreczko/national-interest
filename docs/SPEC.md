@@ -220,6 +220,7 @@ System `market`, right after `economy`. State: `Country.market` (`Floor`: listin
 - `Tie { from, to, kind, strength, hidden, since }` links any `EntityRef`: a person, firm, party, media outlet, service, social group, criminal group, state.
 - `Impact { target, magnitude, money, cause }` is the effect of a decision on an entity. The people system spreads it along ties, and each person records a memory and changes their attitude to the one responsible.
 - A secret plan has a list of insiders that the player can see. A leak needs a motive and access to a journalist. With a single insider the source is certain.
+- A service that digs into a person learns their secrets through those who know them: the secret whose knowers talk most readily (`vitals::loose`: little loyalty, little fear, no liking of the person) comes out first. Only for a secret that nobody ready to talk knows does a draw say which is found.
 - A cyberattack on power puts up to three lines out of use for three hours of the month and breaks nothing for good (`ops.cyber_dark`).
 
 ### Personal interest

@@ -499,3 +499,31 @@ fn a_cyberattack_puts_power_lines_out_for_hours() {
         assert!((x - 3.0 / 730.5).abs() < 1e-9, "{x}");
     }
 }
+
+#[test]
+fn a_secret_comes_out_through_those_ready_to_talk() {
+    let mut e = engine(7);
+    let c = id("POL");
+    let p = adult_staff(&e, c, 3);
+    let (x, friend, foe) = (p[0], p[1], p[2]);
+    let date = e.world.date;
+    for (q, loyalty, opinion) in [(friend, 0.95, 0.9), (foe, 0.05, -0.9)] {
+        let y = e.world.person_mut(q);
+        y.traits.loyalty = loyalty;
+        y.fear = 0.0;
+        y.memories = vec![Memory::new(date, E::Person(x), opinion, "memory.rewarded")];
+    }
+    let secret = |key: &str, severity: f64, by: Vec<E>| Secret { key: key.into(), args: args! {"year" => 2020}, severity, known_by: by, public: false, fake: false };
+    e.world.person_mut(x).secrets = vec![secret("covered_crime", 0.9, vec![E::Person(friend)]), secret("affair", 0.2, vec![E::Person(foe)])];
+    let rs = ni_people::rules::rules(&e.data);
+    let found = |w: &World, seed: u64| {
+        let mut w = w.clone();
+        assert!(intel::dig(&mut w, c, x, &mut e.ctx().rng("dig", seed), rs));
+        w.person(x).secrets.iter().position(|s| s.known_by.contains(&E::Country(c))).unwrap()
+    };
+    for seed in 0..12 { assert_eq!(found(&e.world, seed), 1); }
+    let mut alone = e.world.clone();
+    for s in &mut alone.person_mut(x).secrets { s.known_by.clear(); }
+    let seen: Vec<usize> = (0..40).map(|s| found(&alone, s)).collect();
+    assert!(seen.contains(&0) && seen.contains(&1), "{seen:?}");
+}
