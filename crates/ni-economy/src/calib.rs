@@ -252,11 +252,10 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let world: Vec<(usize, f64)> = WORLD.iter().map(|(k, v)| (d.good(k).i(), *v)).chain(commodities(d).into_iter().map(|(k, v)| (d.good(&k).i(), v))).collect();
     let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
     let (crude_worth, gas_worth) = (worth(st.id.crude), worth(st.id.gas));
+    let record = crate::fuels::fuels(d);
+    let worths = [gas_worth, worth(st.id.coal), crude_worth];
     let world: Vec<(usize, f64)> = world.into_iter().filter(|v| v.0 != st.id.crude && v.0 != st.id.gas).collect();
     let fuel = [st.id.crude, st.id.gas, st.id.coal];
-    let record = crate::fuels::fuels(d);
-    let coal_worth = worth(st.id.coal);
-    let worths = [gas_worth, coal_worth, crude_worth];
     let dug = |c: &Solved, ci: usize, g: usize| {
         let whole = anchor[ci][g];
         if agr_good[g] { return whole * c.k_agr; }
