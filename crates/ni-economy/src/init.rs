@@ -97,7 +97,7 @@ fn region_weights(st: &Stat, d: &GameData, c: &Country, s: &Solved) -> Vec<Vec<f
         norm(&mut w[i]);
     }
     let total: f64 = share.iter().sum();
-    let va: Vec<f64> = (0..st.ni).map(|i| s.x[i] * (1.0 - st.recipe(d, i, &s.intensity).iter().map(|v| v.1).sum::<f64>())).collect();
+    let va: Vec<f64> = (0..st.ni).map(|i| s.x[i] * (1.0 - st.recipe(d, i, &s.intensity, s.gasless).iter().map(|v| v.1).sum::<f64>())).collect();
     let all: f64 = va.iter().sum();
     let mut pull = vec![1.0; nr];
     for _ in 0..30 {
@@ -245,7 +245,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
         dem: dem.clone(), dem_ex: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), dem0: dem.clone(), pool: vec![0.0; ng], payout: vec![1.0; ng],
         import_bill: vec![0.0; ng], import_duty: vec![0.0; ng], import_freight: vec![0.0; ng], import_qty: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(), order: s.m.iter().map(|v| v / WEEKS_PER_YEAR).collect(),
         ex_order: s.e.iter().map(|v| v / WEEKS_PER_YEAR).collect(), ex_out: vec![0.0; ng], ex_fill: vec![1.0; ng], ex_paid: vec![0.0; ng], import_ref: vec![1.0; ng], mu: s.mu.clone(), mu0: s.mu.clone(), range: 1.0, rivals: vec![1.0; ng], force0: 0.0,
-        intensity: s.intensity.clone(), intensity0: s.intensity.clone(), fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
+        intensity: s.intensity.clone(), intensity0: s.intensity.clone(), gasless: s.gasless, fill: vec![1.0; ng], cost: vec![1.0; ni], cost0: vec![1.0; ni], mix: s.mix.clone(), mix0: s.mix.clone(), crew, pay, margin0: vec![0.0; ni], margin: vec![0.0; ni], outlook: vec![0.0; ni],
         output: x_week.clone(), output0: x_week.clone(), knowhow: vec![1.0; ni], ind_pnl: vec![Pnl::default(); ni], ind_avg: vec![Pnl::default(); ni], infeed: vec![1.0; ni], va_base: vec![0.0; ni], cpi_base: vec![1.0; ng],
         wage: [1.0; 3], cap_scale: s.cap_scale * scale, labor_force: lf, participation: part, retire0: c.policies[st.p.retirement_age], hours0: c.policies[st.p.working_week], rivals0: Some(c.policies[st.p.antitrust]), pw0: c.policies[st.p.public_wages], employed0: jobs,
         expected: foreseen(ind("inflation").clamp(0.0, 0.6), c.policies[st.p.inflation_target], c.policies[st.p.cb_independence]), credit: 1.0, funding: 1.0, trust_bank: 0.8, logistics: 1.0, gwh: s.gwh, tax_effort: 0.8, welfare_cov: 1.0, dispatch: POWER_LOAD, grip: [1.0; 4], policy_ref_corporate: c.policies[st.p.corporate_tax],

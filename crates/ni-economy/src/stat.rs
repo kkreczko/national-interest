@@ -162,9 +162,9 @@ impl Stat {
         for (g, x) in &self.build { f(*g, x * b); }
         for (g, x) in &self.equip[i] { f(*g, x * (1.0 - b)); }
     }
-    pub fn recipe(&self, d: &GameData, i: usize, intensity: &[f64]) -> Vec<(usize, f64)> {
+    pub fn recipe(&self, d: &GameData, i: usize, intensity: &[f64], gasless: f64) -> Vec<(usize, f64)> {
         let n = &d.industries[i];
-        let mut v: Vec<(usize, f64)> = n.inputs.iter().map(|(g, a)| (g.i(), self.coef(*a, g.i(), intensity))).collect();
+        let mut v: Vec<(usize, f64)> = n.inputs.iter().map(|(g, a)| (g.i(), self.coef(*a, g.i(), intensity) * if g.i() == self.id.gas && i != self.id.power[1] { 1.0 - gasless } else { 1.0 })).collect();
         let total: f64 = v.iter().map(|x| x.1).sum::<f64>() + n.labor;
         let more: f64 = v.iter().zip(&n.inputs).map(|(x, y)| (x.1 - y.1).max(0.0)).sum();
         if total > 0.94 && more > 0.0 {

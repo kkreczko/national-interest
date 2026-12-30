@@ -42,7 +42,7 @@ impl Rules {
 pub fn consumer_price(st: &Stat, r: &Rules, price: f64, retail: f64, g: usize, street: f64) -> f64 { (price * (1.0 + street) + st.margin[g] * retail) * (1.0 + r.vat[g]) + price * r.excise[g] }
 
 pub fn coefs(st: &Stat, d: &GameData, x: &EconX) -> Vec<Vec<(usize, f64)>> {
-    (0..st.ni).map(|i| { let (land, maker) = (if st.sec[i] == Sec::Agr { growth::gain(x, Gain::Yield).sqrt() } else { 1.0 }, d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()])); st.recipe(d, i, &x.intensity).into_iter().map(|(g, a)| (g, a / land * if g == st.id.freight { x.logistics * growth::gain(x, Gain::Haul) } else if st.energy[g] && !maker { 1.0 / growth::gain(x, Gain::Thrift) } else { 1.0 })).collect() }).collect()
+    (0..st.ni).map(|i| { let (land, maker) = (if st.sec[i] == Sec::Agr { growth::gain(x, Gain::Yield).sqrt() } else { 1.0 }, d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()])); st.recipe(d, i, &x.intensity, x.gasless).into_iter().map(|(g, a)| (g, a / land * if g == st.id.freight { x.logistics * growth::gain(x, Gain::Haul) } else if st.energy[g] && !maker { 1.0 / growth::gain(x, Gain::Thrift) } else { 1.0 })).collect() }).collect()
 }
 
 pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime: Acc) -> Acc {

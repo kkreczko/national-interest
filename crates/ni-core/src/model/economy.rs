@@ -379,7 +379,7 @@ pub struct EconX {
     pub rivals: Vec<f64>,
     #[serde(default)]
     pub force0: f64,
-    pub intensity: Vec<f64>, pub intensity0: Vec<f64>,
+    pub intensity: Vec<f64>, pub intensity0: Vec<f64>, #[serde(default)] pub gasless: f64,
     pub gamma: Vec<f64>, pub beta: Vec<f64>,
     pub fill: Vec<f64>,
     pub book: GoodsBook,
