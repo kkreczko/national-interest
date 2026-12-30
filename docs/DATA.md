@@ -18,6 +18,16 @@ A data file whose numbers are choices says for each where it comes from, in one 
 - A path is made of keys and, in a list, positions counted from 0, joined by dots. It covers everything beneath it, and a longer path wins over a shorter one: above, the first litre figure is second-hand and the other seven are estimates.
 - `python3 tools/census.py` counts the numbers of every such file by mark, those without a mark, and lists marks that name no number.
 
+## Forms of orders
+The least and most of every number that an order takes stand in the rules file of its crate, in the group `forms`, read as `Forms` (`ni-core/src/forms.rs`):
+```
+"forms": { "any": { "budget": [0.0, 1000000.0] }, "purge": { "share": [0.02, 0.6] } }
+```
+- The first key is the order without the name of its system (`state.purge` is `purge`), the second the number of its form. `any` holds what several orders of one crate share; the order's own entry comes first.
+- `act.rs` names a number and its unit only (`ParamKind::number("share")`); `System::actions` fills the bounds with `rules(d).forms.fill(...)`, which stops the game when a number has no bounds or when bounds belong to no form. The number of an entry on a list is `ParamKind::index`.
+- A rule that holds a value within its form reads the same entry: `forms.held(order, number, value)`.
+- Done in `ni-god`, `ni-tech`, `ni-cabinet`, `ni-state`, `ni-people` (`data/people/rules/forms.json`), `ni-conflict` and `ni-market`; the other crates still name bounds in code.
+
 ## `Full` states (59)
 Europe: ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR.
 World: USA CHN IND JPN KOR TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN.
@@ -210,7 +220,7 @@ Every number that is a choice in the bodies of the state, read by `bureau_rules`
 The numbers of the cabinet of a player, read by `rules` in `ni-cabinet/src/rules.rs` and marked under `sources`: `desk` (what waits for the leader and for how long), `orders` (figures of the ready instructions), `minds` (how ministers take a refusal and when they go), `purse` (the ministry of finance), `stakes` (what is too large to decide alone), `steer` (what ministers prefer) and `view`. `steer.scale` has to equal the weight that `ni-nations` gives to a value without a goal.
 
 ## `data/god/rules.json`
-The numbers that the powers of an observer use when they are carried out, read by `rules` in `ni-god/src/rules.rs` and marked under `sources`, one group for each family of powers. How strong a power may be and what is offered when nothing is given stay in `powers()` of each file: a system lists its actions without the data. `nature.near_*` repeat the reach of an earthquake in `ni-climate`.
+The numbers that the powers of an observer use when they are carried out, read by `rules` in `ni-god/src/rules.rs` and marked under `sources`, one group for each family of powers. How strong a power may be and what is offered when nothing is given is `forms`: for each power and each number of its form `[least, most, offered]`; `powers()` of each file names the fields and their units only. `nature.near_*` repeat the reach of an earthquake in `ni-climate`.
 
 ## `data/society/`
 
@@ -350,7 +360,7 @@ All numbers in this directory except historical dates are **the author's estimat
 - `megaprojects.json` — 18 constructions, fields as above; `boost` is the jump of a field's level in years.
 - `races.json` — 12 races and their stages (breakthroughs); `opens` is the year from which a race is visible.
 - `industries.json` — for each industry: `mix` which fields it draws on, `research` what part of output it spends on research, `gain` how much productivity grows per year of lead over ordinary progress.
-- `rules.json` — every number of the mechanisms of `crates/ni-tech` that is a choice, one group for each file of the crate (`rank` for the ranking in `lib.rs`). `sources` says in plain words what each stands for; all of them are estimates. Read by `crates/ni-tech/src/rules.rs`, which fails when a key is missing or unknown. A list is one mechanism, its words name the places in order. The bounds of the forms (budget of a programme, share of a partner, share of a field, months of a licence, programmes at a time) are named constants in `act.rs`, because `System::actions` is given no data.
+- `rules.json` — every number of the mechanisms of `crates/ni-tech` that is a choice, one group for each file of the crate (`rank` for the ranking in `lib.rs`). `sources` says in plain words what each stands for; all of them are estimates. Read by `crates/ni-tech/src/rules.rs`, which fails when a key is missing or unknown. A list is one mechanism, its words name the places in order.
 
 ## `data/conflict/`
 
