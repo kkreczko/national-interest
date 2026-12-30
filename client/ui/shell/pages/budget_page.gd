@@ -89,9 +89,15 @@ static func _debt(p: PanelBase, x: Dictionary, ink: Color) -> void:
 		if absf(v) > absf(float(w.start)) * 0.0002:
 			steps.append({"name": Kit.t("shell.debt." + k), "value": v})
 	steps.append({"name": Kit.t("shell.debt.now"), "value": now, "whole": true, "tone": ink})
-	p.section(Kit.t("shell.debt.year") if int(w.months) >= 12 else Kit.t("shell.debt.since", {"date": I18n.date(int(w.since)), "n": I18n.count("shell.months", int(w.months), {"n": int(w.months)})}), "debt")
-	p.add(Cards.attach(Fall.of(steps, func(v: float) -> String: return p._cash(v)), "debt"))
-	p.add(Poster.note(Kit.t("shell.debt.reading")))
+	var fall := Fall.of(steps, func(v: float) -> String: return p._cash(v))
+	var words := [Kit.t("shell.debt.reading")]
+	if int(w.months) < 12:
+		words.push_front(Kit.t("shell.debt.since", {"date": I18n.date(int(w.since)), "n": I18n.count("shell.months", int(w.months), {"n": int(w.months)})}))
+	if fall._low > 0.0:
+		words.append(Kit.t("shell.debt.cut"))
+	p.section(Kit.t("shell.debt.year" if int(w.months) >= 12 else "shell.debt.moves"), "debt")
+	p.add(Cards.attach(fall, "debt"))
+	p.add(Poster.note(" ".join(words)))
 
 static func hundred(p: PanelBase, side: String) -> void:
 	var x: Variant = await p.get_data("economy.budget")
