@@ -41,3 +41,36 @@ fn two_treaties_of_one_bloc_have_two_names() {
         }
     }
 }
+
+#[test]
+fn histories_give_one_row_for_each_state_and_keep_the_secrets_of_others() {
+    let (data, s) = game("histories");
+    let id = |k: &str| data.find_country(k).unwrap();
+    let ask = |m: &str, p: Value| handle(&s, 0, m, &p);
+    let all = ask("world.histories", json!({"metrics": ["gdp_real", "inflation", "no_such_figure"]})).unwrap();
+    let states = all["states"].as_array().unwrap();
+    let months = all["months"].as_u64().unwrap() as usize;
+    assert!(states.len() > 150 && months > 0, "{} states, {months} months", states.len());
+    for k in ["gdp_real", "inflation", "no_such_figure"] {
+        let rows = all["series"][k].as_array().unwrap();
+        assert_eq!(rows.len(), states.len(), "{k}");
+        assert!(rows.iter().all(|r| r.as_array().is_some_and(|r| r.len() == months && r.iter().all(|x| x.is_number() == (k != "no_such_figure")))), "{k}");
+    }
+    let two = ask("world.histories", json!({"countries": ["DEU", id("POL")], "metrics": ["gdp_real"]})).unwrap();
+    assert_eq!(two["states"], json!([id("DEU"), id("POL")]));
+    let one = ask("world.history", json!({"country": "DEU", "metrics": ["gdp_real"]})).unwrap();
+    let (whole, short) = (one["series"]["gdp_real"][0].as_f64().unwrap(), two["series"]["gdp_real"][0][0].as_f64().unwrap());
+    assert!((whole / short - 1.0).abs() <= 5e-6 && one["start"] == two["start"], "{whole} against {short}");
+    let later = ask("world.histories", json!({"countries": ["DEU"], "metrics": ["gdp_real"], "from": two["start"].as_i64().unwrap() + months as i64})).unwrap();
+    assert_eq!((later["months"].as_u64(), later["series"]["gdp_real"][0].as_array().map(Vec::len)), (Some(0), Some(0)));
+    for k in ["approval", "stability", "legitimacy", "coup_risk"] {
+        for (m, p) in [("world.history", json!({"country": "DEU", "metrics": ["gdp_real", k]})), ("world.histories", json!({"metrics": [k]})), ("world.histories", json!({"countries": ["POL", "DEU"], "metrics": [k]}))] {
+            assert_eq!(ask(m, p).unwrap_err(), format!("“{k}” of another state is known only as an estimate"), "{m}");
+        }
+        assert!(ask("world.history", json!({"country": "POL", "metrics": [k]})).unwrap()["series"][k][0].is_number(), "{k}");
+        assert!(ask("world.histories", json!({"countries": ["POL"], "metrics": [k]})).unwrap()["series"][k][0][0].is_number(), "{k}");
+    }
+    s.new_game(&json!({"mode": "observer", "lang": "en", "seed": 7, "name": "histories"})).unwrap();
+    assert!(ask("world.histories", json!({"metrics": ["coup_risk"]})).unwrap()["series"]["coup_risk"][0][0].is_number());
+    assert!(ask("world.history", json!({"country": "DEU", "metrics": ["approval"]})).unwrap()["series"]["approval"][0].is_number());
+}
