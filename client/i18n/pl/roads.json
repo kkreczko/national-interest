@@ -1,3 +1,14 @@
 {
- "ui.roads": "Na drogach"
+ "ui.roads": "Na drogach",
+ "ui.roads.rate": "Zabici na 100 tys.",
+ "ui.roads.killed": "Zabici w ciągu roku",
+ "ui.roads.injured": "Ciężko ranni",
+ "ui.roads.about": "Jak każda z przyczyn zmieniła ryzyko śmierci na drodze od początku gry.",
+ "road_risk.traffic": "ruch na drogach",
+ "road_risk.speed": "prędkość",
+ "road_risk.drink": "alkohol",
+ "road_risk.safety": "pasy, kaski i przeglądy",
+ "road_risk.fleet": "bezpieczniejsze samochody i nawyki",
+ "road_risk.roads": "stan dróg",
+ "road_risk.walkers": "piesi i motocykle w ruchu"
 }

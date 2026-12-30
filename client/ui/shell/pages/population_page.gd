@@ -32,6 +32,7 @@ static func fill(p: PanelBase) -> void:
 	crowd.resized.connect(tell)
 	tell.call_deferred()
 	p.add(told)
+	_graduates(p, d.graduates, ink)
 	p.section(Kit.t("shell.population.burden"), "old_burden")
 	var old := 10.0 * float(d.burden_old)
 	p.add(Cards.attach(Count.of([["worker", ink, 10], ["pensioner", Look.TEXT_DIM, old]], 48.0, 36.0), "old_burden"))
@@ -43,6 +44,7 @@ static func fill(p: PanelBase) -> void:
 		Poster.fact(Kit.t("ui.society.life_years", {"n": I18n.num(float(d.life_women), 1)}), Kit.t("ui.people.life_women"), "life_women"),
 		Poster.fact(Poster.short(float(d.army_age)), Kit.t("ui.people.army"), "army_age"),
 	]))
+	_births(p, d.why_births)
 	if not d.forecast.is_empty():
 		p.section(Kit.t("ui.people.forecast"))
 		p.add(Poster.note(Kit.t("ui.people.forecast.about")))
@@ -57,6 +59,7 @@ static func fill(p: PanelBase) -> void:
 	var worst: float = d.causes.map(func(x: Dictionary) -> float: return float(x.dead)).max()
 	for x in d.causes:
 		p.add(Poster.apart(Kit.t("cause_of_death." + str(x.cause)), ScaleBar.of([[x.dead, Look.TEXT_DIM]], worst, [], 14.0), Poster.short(float(x.dead)), "death_cause." + str(x.cause)))
+	_towns(p, d.towns)
 	p._moves(d)
 	var r: Variant = await p.get_data("society.refuge")
 	if r == null:
@@ -75,3 +78,37 @@ static func fill(p: PanelBase) -> void:
 			var id := int(str(x.country).get_slice(":", 1))
 			p.add(Cards.attach(Kit.row([Kit.fixed(Panels.country(id, 15), 170), Kit.wide(Count.of([["refugee", side[2], float(x.people) / one]], 24.0)), Kit.fixed(Kit.number(Poster.short(float(x.people)), Look.TEXT, 16), Poster.VALUE)], 12), side[3] + str(id)))
 	p._shelter(r, false)
+
+static func _reasons(p: PanelBase, why: Dictionary, words: String, least: float) -> bool:
+	var keys: Array = why.keys().filter(func(k: String) -> bool: return absf(float(why[k])) >= least)
+	keys.sort_custom(func(a: String, b: String) -> bool: return float(why[a]) > float(why[b]))
+	if keys.is_empty():
+		return false
+	var reach := Pull.most(keys.map(func(k: String) -> float: return float(why[k])))
+	for k: String in keys:
+		p.add(Cards.skip(Poster.line(Poster.capital(Kit.t(words + k)), Pull.of(float(why[k]), reach, 0), I18n.percent(float(why[k]), 1) if float(why[k]) < 0.0 else "+" + I18n.percent(float(why[k]), 1))))
+	p.add(Poster.note(Kit.t("shell.pull", {"n": I18n.percent(reach, 0)})))
+	return true
+
+static func _births(p: PanelBase, why: Dictionary) -> void:
+	p.section(Kit.t("ui.people.why"), "births_per_woman")
+	var moved := {}
+	for k: String in why:
+		moved[k] = exp(float(why[k])) - 1.0
+	if not _reasons(p, moved, "ui.people.why.", 0.005):
+		p.add(Poster.note(Kit.t("ui.people.why.none")))
+
+static func _towns(p: PanelBase, t: Dictionary) -> void:
+	var moved := float(t.moved)
+	p.section(Kit.t("ui.people.towns"), "town_share")
+	p.add(Poster.facts([
+		Poster.fact(I18n.percent(t.urban, 1), Kit.t("ui.people.towns.share"), "town_share"),
+		Poster.fact(I18n.percent(t.slums, 1), Kit.t("ui.people.towns.slums"), "slum_share"),
+	]))
+	p.add(Cards.attach(Kit.para(Kit.t("ui.people.towns.moved" if moved >= 0.0 else "ui.people.towns.left", {"n": Poster.people(absf(moved))}), 15), "town_share"))
+	_reasons(p, t.why, "ui.people.towns.why.", 0.0005)
+
+static func _graduates(p: PanelBase, parts: Dictionary, ink: Color) -> void:
+	p.section(Kit.t("ui.graduates"), "graduates")
+	for k: String in parts:
+		p.add(Poster.share(Poster.capital(Kit.t("graduates." + k)), float(parts[k]), ink, "graduates/" + k))

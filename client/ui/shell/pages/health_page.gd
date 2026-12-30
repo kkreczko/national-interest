@@ -13,6 +13,7 @@ static func fill(p: PanelBase) -> void:
 	_plagues(p, h, ink)
 	if h.body != null:
 		_causes(p, h.body)
+		await _roads(p)
 		_people(p, h.body, ink)
 		_food(p, h.body.food)
 		_care(p, h.body, ink)
@@ -122,6 +123,27 @@ static func _causes(p: PanelBase, b: Dictionary) -> void:
 	var reach := Pull.most(risks.map(func(r: Array) -> float: return float(r[1]) - 1.0))
 	for r in risks:
 		p.add(Poster.line(Poster.capital(Kit.t("health_risk." + str(r[0]))), Pull.of(float(r[1]) - 1.0, reach, -1), _shift(float(r[1]) - 1.0), "health_risk." + str(r[0])))
+	p.add(Poster.note(Kit.t("shell.pull", {"n": I18n.percent(reach, 0)})))
+
+static func _roads(p: PanelBase) -> void:
+	var s: Variant = await p.get_data("society.roads")
+	if s == null:
+		return
+	p.section(Kit.t("ui.roads"), "road_deaths")
+	p.add(Poster.facts([
+		Poster.fact(I18n.num(float(s.rate), 1), Kit.t("ui.roads.rate"), "road_deaths"),
+		Poster.fact(I18n.num(float(s.killed) * 1000.0, 0), Kit.t("ui.roads.killed"), "road_deaths"),
+		Poster.fact(I18n.num(float(s.injured) * 1000.0, 0), Kit.t("ui.roads.injured"), "road_deaths"),
+	]))
+	p.add(Poster.note(Kit.t("ui.roads.about")))
+	var parts: Array = s.parts.filter(func(x: Dictionary) -> bool: return absf(float(x.change)) >= 0.005)
+	if parts.is_empty():
+		p.add(Poster.note(Kit.t("shell.health.roads.still")))
+		return
+	parts.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.change) > float(y.change))
+	var reach := Pull.most(parts.map(func(x: Dictionary) -> float: return float(x.change)))
+	for x in parts:
+		p.add(Poster.line(Poster.capital(Kit.t("road_risk." + str(x.risk))), Pull.of(float(x.change), reach, -1), _shift(float(x.change)), "road_deaths"))
 	p.add(Poster.note(Kit.t("shell.pull", {"n": I18n.percent(reach, 0)})))
 
 static func _people(p: PanelBase, b: Dictionary, ink: Color) -> void:
