@@ -1,0 +1,14 @@
+{
+ "parts": ["Chandelier_03", "Lantern_01", "ammo_box", "brass_vase_01", "fancy_picture_frame_01", "fancy_picture_frame_02", "folding_wooden_stool", "mantel_clock_01", "marble_bust_01", "metal_jerrycan_green", "old_bed_frame", "old_military_crate", "ornate_mirror_01", "vintage_radio_transceiver", "wooden_military_crate", "wooden_stool_01",
+  "concrete_floor_worn_001", "dirty_concrete", "herringbone_parquet", "marble_01", "plywood", "quatrefoil_jacquard_fabric", "rough_linen", "velour_velvet", "white_plaster_02"],
+ "samples": 256,
+ "camera": {"size": [2400, 1000], "height": 1.3, "focus": 1.6, "stop": 9.0},
+ "cut": {"same": 0.022, "sides": 0.63, "rim": 4, "steps": 32},
+ "finish": {"size": [1920, 800], "quality": 86, "bloom": 0.06, "colour": 0.82, "soft": 0.35, "sharpen": 0.2},
+ "rooms": {
+  "gilded": {"horizon": 0.6, "angle": 74, "level": 0.12},
+  "marble": {"horizon": 0.58, "angle": 74, "level": 0.13},
+  "tent": {"horizon": 0.55, "angle": 74, "level": 0.13},
+  "cell": {"horizon": 0.54, "angle": 80, "level": 0.2}
+ }
+}
