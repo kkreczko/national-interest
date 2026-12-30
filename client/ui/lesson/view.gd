@@ -4,8 +4,7 @@ signal closed
 
 const TOP := 78.0
 const LEFT := 520.0
-const INKS := {"nothing": Color("5d5b4c"), "mine": Color("284f6b"), "record": [Color("96281b"), Color("b0603a"), Color("6e2a4a")]}
-const OTHERS := [Color("a8701a"), Color("3f6b36"), Color("6b4f86")]
+const INKS := {"nothing": Color("5d5b4c"), "mine": Color("284f6b"), "others": [Color("a8701a"), Color("3f6b36"), Color("6b4f86")], "record": [Color("96281b"), Color("b0603a"), Color("6e2a4a")]}
 
 var _now := {}
 var _result := {}
@@ -299,6 +298,7 @@ func _figure(f: Dictionary) -> Control:
 	var share: bool = f.unit == "index" or f.unit == "level" and laid
 	var whole := 100.0 if share and not f.log else 1.0
 	var other := 0
+	var inks := _inks()
 	for i in rows.size():
 		if _result.branches[i].placebo:
 			continue
@@ -307,11 +307,11 @@ func _figure(f: Dictionary) -> Control:
 		var base := float(curve[0]) if share and absf(float(curve[0])) > 1e-9 else 1.0
 		series[name] = curve.map(func(x: float) -> float: return whole * x / base)
 		if i == 0:
-			paints[name] = INKS.nothing
+			paints[name] = inks.nothing
 		elif name == Kit.t("lesson.mine"):
-			paints[name] = INKS.mine
+			paints[name] = inks.mine
 		else:
-			paints[name] = OTHERS[other % OTHERS.size()]
+			paints[name] = inks.others[other % inks.others.size()]
 			other += 1
 	var c := Kit.col(6)
 	c.add_child(Kit.row([_name_of(f), Kit.text(Kit.t("lesson.hundred") if whole > 1.0 else "", 14, Look.TEXT_DIM), Kit.fill()]))
@@ -327,7 +327,7 @@ func _figure(f: Dictionary) -> Control:
 			if l.figure == f.key:
 				var name := I18n.pick(l.name)
 				chart.guests[name] = l.points.map(func(p: Array) -> Array: return [p[0], whole * float(p[1])]) if share else l.points
-				chart.paints[name] = INKS.record[sources.size() % INKS.record.size()]
+				chart.paints[name] = inks.record[sources.size() % inks.record.size()]
 				sources.append(l)
 	chart.show_series(series, int(_result.start), f.unit == "rate")
 	c.add_child(chart)
@@ -337,6 +337,12 @@ func _figure(f: Dictionary) -> Control:
 	for l in sources:
 		c.add_child(_source(l, chart.paints[I18n.pick(l.name)]))
 	return Kit.card(c)
+
+func _inks() -> Dictionary:
+	if Look.look == "":
+		return INKS
+	var s := Look.colours(Looks.SERIES)
+	return {"nothing": Look.TEXT_DIM.darkened(0.25), "mine": s[0], "others": [s[1], s[2], s[3]], "record": [Look.RED, s[4], s[3]]}
 
 func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 	var e: Dictionary = row.effect
