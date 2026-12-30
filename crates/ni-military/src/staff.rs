@@ -217,7 +217,7 @@ pub fn allowed(w: &World, q: &Sector, s: usize) -> Vec<Posture> {
     Posture::ALL.into_iter().filter(|p| match p { Posture::Hold => true, Posture::Attack => fed && !tame(w, x), Posture::Limited => fed && !coast, Posture::Withdraw => !coast }).collect()
 }
 
-pub struct Station { pub sector: u32, pub ours: RegionId, pub theirs: RegionId, pub sea: bool, pub odds: f64, pub reasons: Vec<(&'static str, f64)>, pub men: f64, pub supply: f64, pub recon: f64, pub losses: f64, pub now: Posture, pub usual: Posture, pub allowed: Vec<Posture> }
+pub struct Station { pub sector: u32, pub ours: RegionId, pub theirs: RegionId, pub sea: bool, pub odds: f64, pub reasons: Vec<(&'static str, f64)>, pub men: f64, pub supply: f64, pub recon: f64, pub now: Posture, pub usual: Posture, pub allowed: Vec<Posture> }
 pub struct Theatre { pub war: usize, pub side: usize, pub chief: PersonId, pub ammo: f64, pub tame: bool, pub posts: Vec<Station> }
 
 pub fn commanded(w: &World, c: CountryId) -> Vec<u32> { if chief(w, c).is_none() { return vec![]; } fights(w, c).filter(|(i, x)| side_of(x, c).is_some_and(|s| members(x, s)[0] == c && w.warfare.sectors.iter().any(|q| q.war == *i as u32 && allowed(w, q, s).len() > 1))).map(|x| x.0 as u32).collect() }
@@ -231,7 +231,7 @@ pub fn theatre(w: &World, data: &GameData, c: CountryId, war: u32) -> Option<The
         let allowed = allowed(w, q, s);
         let mut reasons = battle::forecast(w, &b, q, s);
         reasons.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
-        (allowed.len() > 1).then(|| Station { sector: l.sector, ours: q.ends[s], theirs: front::field(w, q, s), sea: q.sea, odds: l.odds, reasons, men: q.men[s], supply: q.supply[s], recon: q.recon[s], losses: q.losses[s], now: q.posture[s], usual: l.posture, allowed })
+        (allowed.len() > 1).then(|| Station { sector: l.sector, ours: q.ends[s], theirs: front::field(w, q, s), sea: q.sea, odds: l.odds, reasons, men: q.men[s], supply: q.supply[s], recon: q.recon[s], now: q.posture[s], usual: l.posture, allowed })
     }).collect();
     Some(Theatre { war: war as usize, side: s, chief: chief(w, c)?, ammo: shells(w, c), tame: tame(w, x), posts })
 }
