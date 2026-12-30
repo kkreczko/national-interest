@@ -481,6 +481,7 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
 fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
     let n = s.len();
     (0..st.ng).into_par_iter().map(|g| {
+        let carried = [st.id.gas, st.id.coal, st.id.crude].contains(&g);
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
@@ -503,12 +504,12 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
                     let mut v: Vec<usize> = (0..n).filter(|e| a[c][*e] > 0.0).collect();
                     v.sort_by(|x, y| a[c][*y].total_cmp(&a[c][*x]).then(x.cmp(y)));
                     let sum: f64 = a[c].iter().sum();
-                    for (k, e) in v.into_iter().enumerate().take(12) { if k == 0 || a[c][e] > 0.004 * sum { keep[c * n + e] = true; } }
+                    for (k, e) in v.into_iter().enumerate().take(if carried { n } else { 12 }) { if k == 0 || a[c][e] > 0.004 * sum { keep[c * n + e] = true; } }
                 }
                 for e in 0..n {
                     let mut v: Vec<usize> = (0..n).filter(|c| a[*c][e] > 0.0).collect();
                     v.sort_by(|x, y| a[*y][e].total_cmp(&a[*x][e]).then(x.cmp(y)));
-                    for c in v.into_iter().take(7) { keep[c * n + e] = true; }
+                    for c in v.into_iter().take(if carried { n } else { 7 }) { keep[c * n + e] = true; }
                 }
                 for c in 0..n { for e in 0..n { if !keep[c * n + e] { a[c][e] = 0.0; } } }
             }

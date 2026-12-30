@@ -401,12 +401,12 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let bought = (1.0 - rule.free) * mt / fixed_m.max(1e-9);
             if bound { fix(&mut c.tilt_agr, wanted, 1.0, &turns.farming_taste); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, &turns.farming_taste); } else { c.tilt_agr += (1.0 - c.tilt_agr) * rule.tilt_back; }
             let rest = (def.ind("va_ind") - def.ind("va_manuf")) * basic;
-            let utilities = va(st, d, c, Sec::Utility);
+            let utilities = valued(st, d, c, Sec::Utility, 1.0);
             let dug_worth = digging.get(&def.iso3).map_or_else(|| rest - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * utilities, |part| part * rest - utilities);
             let room = (dug_worth + (1.0 - asked[ci]) * c.demand[st.id.motor]).max(bounds.mining_least * basic);
             let held: f64 = [st.id.gas, st.id.coal].iter().map(|g| (c.q[*g] - c.e[*g]).max(0.0)).sum();
             let mine = va(st, d, c, Sec::Mining);
-            let full = mine + (1.0 - c.home) * held;
+            let full = valued(st, d, c, Sec::Mining, 1.0);
             let price = if held > 0.0 { (1.0 - (full - room) / held).clamp(bounds.home_price_least, 1.0) } else { 1.0 };
             c.home += (price - c.home) * turns.home_price;
             let ores: f64 = (0..st.ni).filter(|i| st.sec[*i] == Sec::Mining && !d.industries[*i].outputs.iter().any(|o| fuel.contains(&o.0.i()))).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity, c.gasless).iter().map(|v| v.1).sum::<f64>())).sum();
@@ -464,14 +464,17 @@ fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: 
     }
 }
 
-pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 {
-    let gap = [st.id.gas, st.id.coal].map(|g| (g, cheap(c, g)));
+pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 { valued(st, d, c, sec, c.home) }
+
+fn valued(st: &Stat, d: &GameData, c: &Solved, sec: Sec, home: f64) -> f64 {
+    let gap = [st.id.gas, st.id.coal].map(|g| (g, (1.0 - home) * kept_at_home(c, g)));
     let less = |g: usize| gap.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1);
-    let given = if sec == Sec::Mining { (1.0 - c.home) * gap.iter().map(|v| (c.q[v.0] - c.e[v.0]).max(0.0)).sum::<f64>() } else { 0.0 };
+    let given = if sec == Sec::Mining { (1.0 - home) * gap.iter().map(|v| (c.q[v.0] - c.e[v.0]).max(0.0)).sum::<f64>() } else { 0.0 };
     (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity, c.gasless).iter().map(|v| v.1 * (1.0 - less(v.0))).sum::<f64>())).sum::<f64>() - given
 }
 
-pub fn cheap(c: &Solved, g: usize) -> f64 { (1.0 - c.home) * if c.demand[g] > 0.0 { ((c.q[g] - c.e[g]) / c.demand[g]).clamp(0.0, 1.0) } else { 0.0 } }
+pub fn cheap(c: &Solved, g: usize) -> f64 { (1.0 - c.home) * kept_at_home(c, g) }
+fn kept_at_home(c: &Solved, g: usize) -> f64 { if c.demand[g] > 0.0 { ((c.q[g] - c.e[g]) / c.demand[g]).clamp(0.0, 1.0) } else { 0.0 } }
 impl Solved { pub fn multipliers(&self) -> [f64; 7] { [self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man, self.k_agr, self.tilt_agr] } }
 
 const ILLEGAL: &[(&str, f64)] = &[("opiates", 0.0005), ("cocaine", 0.0008), ("cannabis", 0.0011), ("synthetic_drugs", 0.0007), ("illicit_arms", 0.0001), ("contraband", 0.0026), ("counterfeits", 0.0034)];
