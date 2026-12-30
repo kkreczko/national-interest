@@ -22,6 +22,11 @@ fn every_figure_with_a_card_is_written_down_once_a_month() {
     assert!(o.lines.values().all(|v| v.len() <= 3) && o.lines["balance_gdp"].len() == 3);
     let m = &e.world.country(me.unwrap()).econ.m;
     assert!((f64::from(o.lines["balance_gdp"][2]) - (m.revenue - m.spending) / m.gdp).abs() < 0.05);
+    let own = e.world.country(me.unwrap());
+    assert_eq!(o.regions.len(), own.regions.len());
+    assert!(o.regions.values().all(|r| office::PLACES.iter().all(|k| r[*k].len() == 3 && r[*k].iter().all(|v| v.is_finite()))));
+    let share = own.regions.iter().map(|r| f64::from(o.regions[&r.id.0]["output"][2]) * r.pop.total()).sum::<f64>() / own.population();
+    assert!((share - 1.0).abs() < 0.02, "the regions make the average of the state, {share}");
     let before = o.clone();
     e.world.country_mut(me.unwrap()).history.get_mut("wage").unwrap().iter_mut().for_each(|x| *x /= 4.0);
     o.take(&e, me);
