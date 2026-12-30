@@ -38,7 +38,7 @@ pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Item> {
     let all = ctx.calls(w, c);
     let known: Vec<String> = all.iter().map(|k| k.id.clone()).collect();
     let folded: Vec<(String, Referral)> = b.open().filter_map(|m| source(m).filter(|s| known.contains(s)).map(|s| (s, m.clone()))).collect();
-    let soon = w.date.plus(b.pace.clamp(1, 12));
+    let soon = w.date.plus(rules(ctx.data).forms.held("pace", "months", b.pace as f64) as i32);
     let mut out: Vec<Item> = all.into_iter().filter(|k| !b.settled.iter().any(|s| s.call == k.id) && !folded.iter().any(|f| k.id == format!("matter:{}", f.1.id))).map(|mut call| {
         let advice = folded.iter().find(|f| f.0 == call.id).map(|f| f.1.clone());
         if let Some(m) = &advice { call.due = call.due.min(m.due); if m.go { call.lapse = "cabinet.default.go".into(); } }
