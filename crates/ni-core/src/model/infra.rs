@@ -21,6 +21,8 @@ pub struct Edge {
     pub dues: f64,
     #[serde(default)]
     pub keeper: Option<RegionId>,
+    #[serde(default)]
+    pub shoal: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProjectKind { Road, Rail, Port, PipelineOil, PipelineGas, PowerLine, PowerPlant(IndustryId), Factory(IndustryId), Housing, Digital, Hospital, University, MilitaryBase, Lng }

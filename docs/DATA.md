@@ -90,6 +90,8 @@ Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `coun
 
 In `data/world/network.json` a canal may carry `dues` (dollars a tonne) and `keeper` (the region whose state collects them).
 
+A sea link through locks carries `draught`: the deepest ship in metres its locks take (Volga-Don 3.6, White Sea-Baltic 4.0, St Lawrence 8.08). `gas_ship_draught` in the same file is what a loaded gas ship draws (12.0). A link shallower than that, and every link of a sea joined to the ocean only through such links (the Caspian, the Great Lakes), is marked `shoal` in the network of a game: no liquefied gas sails there, no gas terminal can be built there, and states on both sides do not count as reaching each other by gas ship. Goods and oil in small ships still pass, within the capacity of the canal.
+
 `data/economy/suppliers.json`: how buyers change sellers. `pace` and `pace_raw` are the part of the way to the share a seller's offer earns that it goes in a month (finished and raw goods), `leave` the same for a seller who earns less than `leave_below` of the share it holds, `doubt` the part of its offer lost by a seller who delivered nothing.
 
 `data/economy/makers.json`: `{start year: {good: {state: share of world output}}, spare_pumping: {state: share of oil capacity kept idle}}` – goods whose makers are taken from data and not from specialisation (chips and memory, leading-edge chips, chipmaking equipment). `plants: {good: {start year: [state]}}` names the only states that make a good at the start (nuclear fuel: a plant for enrichment or fuel); among them the shares follow output and specialisation as for other goods, everyone else imports all it uses. Sources and estimates are in `data/SOURCES.md`.

@@ -131,9 +131,10 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     }
     let nr = data.regions.len();
     let node = |k: &str| data.find_region(k).map(|r| r.0).or_else(|| data.network.basins.iter().position(|b| b.id == k).map(|i| (nr + i) as u16));
+    let shoal = shoals(data);
     let edges = data.network.edges.iter().enumerate().filter_map(|(i, e)| {
         let mode = match e.mode.as_str() { "road" => Mode::Road, "rail" => Mode::Rail, "sea" => Mode::Sea, "pipeline_oil" => Mode::PipelineOil, "pipeline_gas" => Mode::PipelineGas, "power" => Mode::Power, _ => return None };
-        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32), narrow: e.narrow, hold: 0.0, dues: e.dues, keeper: e.keeper.as_deref().and_then(|k| data.find_region(k)) })
+        Some(Edge { a: node(&e.a)?, b: node(&e.b)?, mode, km: e.km, capacity: e.capacity, load: 0.0, damage: 0.0, closed: e.capacity <= 0.0, def: Some(i as u32), narrow: e.narrow, hold: 0.0, dues: e.dues, keeper: e.keeper.as_deref().and_then(|k| data.find_region(k)), shoal: shoal[i] })
     }).collect();
     let mut w = World {
         seed, date: start, week: 0, settings: Settings { lang: lang.into(), edited: false, start, minds: MindSettings::default() }, countries, region_loc, people: vec![], ties: Ties::default(),
@@ -143,6 +144,17 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
     if let Some(x) = data.extra("nations/setup.json") { nations(&mut w, data, &x); }
     for k in data.dormant.iter().filter(|k| k.autonomy > 0.0) { for r in k.regions.iter().filter_map(|r| data.find_region(r)) { w.territory.rule.insert(r, Selfrule { autonomy: k.autonomy, since: start, ..Default::default() }); } }
     w
+}
+fn shoals(data: &GameData) -> Vec<bool> {
+    let net = &data.network;
+    let basin = |k: &str| net.basins.iter().position(|b| b.id == k);
+    let passes = |e: &EdgeDef| e.draught.is_none_or(|x| x >= net.gas_ship_draught);
+    let mut sea: Vec<usize> = (0..net.basins.len()).collect();
+    for e in net.edges.iter().filter(|e| e.mode == "sea" && passes(e)) {
+        if let (Some(a), Some(b)) = (basin(&e.a), basin(&e.b)) { let (a, b) = (sea[a], sea[b]); for x in &mut sea { if *x == a { *x = b; } } }
+    }
+    let ocean = sea.iter().copied().max_by_key(|x| sea.iter().filter(|y| *y == x).count());
+    net.edges.iter().map(|e| e.mode == "sea" && (!passes(e) || [&e.a, &e.b].into_iter().filter_map(|k| basin(k)).any(|b| Some(sea[b]) != ocean))).collect()
 }
 fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
     let id = |v: &serde_json::Value| v.as_str().and_then(|k| data.find_country(k));

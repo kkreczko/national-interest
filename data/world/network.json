@@ -1,4 +1,5 @@
-{"basins":[
+{"gas_ship_draught": 12.0,
+"basins":[
 {"id": "caspian", "name_pl": "Morze Kaspijskie", "name_en": "Caspian Sea", "lat": 42.0, "lon": 50.5},
 {"id": "azov", "name_pl": "Morze Azowskie", "name_en": "Sea of Azov", "lat": 46.0, "lon": 36.5},
 {"id": "marmara", "name_pl": "Morze Marmara", "name_en": "Sea of Marmara", "lat": 40.7, "lon": 28.0},
@@ -102,7 +103,7 @@
 {"a": "canary", "b": "guiana", "mode": "sea", "km": 3300, "capacity": 3000.0},
 {"a": "canary", "b": "guinea", "mode": "sea", "km": 4075, "capacity": 2500.0},
 {"a": "useast", "b": "stlawrence", "mode": "sea", "km": 1522, "capacity": 300.0, "name_pl": "Cieśnina Cabota", "name_en": "Cabot Strait"},
-{"a": "stlawrence", "b": "greatlakes", "mode": "sea", "km": 2300, "capacity": 45.0, "name_pl": "Droga Wodna Świętego Wawrzyńca", "name_en": "St Lawrence Seaway", "narrow": true},
+{"a": "stlawrence", "b": "greatlakes", "mode": "sea", "km": 2300, "capacity": 45.0, "name_pl": "Droga Wodna Świętego Wawrzyńca", "name_en": "St Lawrence Seaway", "narrow": true, "draught": 8.08},
 {"a": "stlawrence", "b": "labrador", "mode": "sea", "km": 1229, "capacity": 50.0, "name_pl": "Cieśnina Belle Isle", "name_en": "Strait of Belle Isle"},
 {"a": "useast", "b": "labrador", "mode": "sea", "km": 2744, "capacity": 100.0},
 {"a": "useast", "b": "gom", "mode": "sea", "km": 2811, "capacity": 1500.0, "name_pl": "Cieśnina Florydzka", "name_en": "Straits of Florida"},
@@ -162,8 +163,8 @@
 {"a": "tasman", "b": "spac", "mode": "sea", "km": 3692, "capacity": 500.0},
 {"a": "spac", "b": "sepac", "mode": "sea", "km": 10202, "capacity": 600.0},
 {"a": "spac", "b": "camerica", "mode": "sea", "km": 9804, "capacity": 600.0},
-{"a": "caspian", "b": "azov", "mode": "sea", "km": 1600, "capacity": 17.0, "name_pl": "Kanał Wołga-Don", "name_en": "Volga-Don Canal", "narrow": true},
-{"a": "barents", "b": "bothnia", "mode": "sea", "km": 2300, "capacity": 6.0, "name_pl": "Kanał Białomorsko-Bałtycki", "name_en": "White Sea-Baltic Canal", "narrow": true},
+{"a": "caspian", "b": "azov", "mode": "sea", "km": 1600, "capacity": 17.0, "name_pl": "Kanał Wołga-Don", "name_en": "Volga-Don Canal", "narrow": true, "draught": 3.6},
+{"a": "barents", "b": "bothnia", "mode": "sea", "km": 2300, "capacity": 6.0, "name_pl": "Kanał Białomorsko-Bałtycki", "name_en": "White Sea-Baltic Canal", "narrow": true, "draught": 4.0},
 {"a": "ALB-NO", "b": "adriatic", "mode": "sea", "km": 362, "capacity": 7.5},
 {"a": "ALB-SO", "b": "adriatic", "mode": "sea", "km": 428, "capacity": 2.5},
 {"a": "ALB-TR", "b": "adriatic", "mode": "sea", "km": 391, "capacity": 1.25},
