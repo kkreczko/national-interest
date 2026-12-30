@@ -267,7 +267,7 @@ pub fn aid(c: &mut Country) {
     if market.aid.left > 0 && market.closed <= 0 {
         let v = market.aid.monthly;
         if v > 0.0 {
-            if market.aid.bank { let q = econ.ledger.issue(acc, v, Flow::Other); econ.x.printed += q; } else { econ.ledger.pay(econ.gov, acc, v, Flow::AssetSale); econ.x.enter("shares", -v, Flow::AssetSale); }
+            if market.aid.bank { let q = econ.ledger.issue(acc, v, Flow::Other); econ.x.printed += q; econ.x.books.shares += q; } else { econ.ledger.pay(econ.gov, acc, v, Flow::AssetSale); econ.x.enter("shares", -v, Flow::AssetSale); }
             for l in &mut market.list { l.base[k] += v / total; }
             market.bought += v;
         } else {

@@ -45,8 +45,8 @@ pub fn month(rule: &Rules, st: &Stat, c: &mut Country) {
         if k == Holder::Sovereign.i() {
             let due: f64 = if aid.left > 0 && aid.monthly > 0.0 { list.iter().map(|l| (l.base[k] - l.own[k]).max(0.0) * l.last).sum() } else { 0.0 };
             let v = cash - due;
-            if v > 0.0 { if aid.bank { let q = ledger.retire(acc, v, Flow::Other); x.printed -= q; } else { let q = ledger.pay(acc, gov, v, Flow::AssetSale); x.enter("shares", q, Flow::AssetSale); } }
-            else if cash < 0.0 { if aid.bank { x.printed += ledger.issue(acc, -cash, Flow::Other); } else { let q = ledger.pay(gov, acc, -cash, Flow::AssetSale); x.enter("shares", -q, Flow::AssetSale); } }
+            if v > 0.0 { if aid.bank { let q = ledger.retire(acc, v, Flow::Other); x.printed -= q; x.books.shares -= q; } else { let q = ledger.pay(acc, gov, v, Flow::AssetSale); x.enter("shares", q, Flow::AssetSale); } }
+            else if cash < 0.0 { if aid.bank { let q = ledger.issue(acc, -cash, Flow::Other); x.printed += q; x.books.shares += q; } else { let q = ledger.pay(gov, acc, -cash, Flow::AssetSale); x.enter("shares", -q, Flow::AssetSale); } }
             continue;
         }
         let keep = if k == 0 { 0.0 } else { rule.funds.cash * wealth[k] };

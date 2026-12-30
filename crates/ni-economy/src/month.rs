@@ -439,6 +439,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::housing::month(st, d, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
+        crate::books::close(&mut c.econ);
         crate::fiscal::month(st, c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);

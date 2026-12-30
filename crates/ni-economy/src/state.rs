@@ -459,7 +459,9 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
             let cut = (1.0 - 0.22 / burden).clamp(0.3, 0.85);
             x.avg_yield = x.avg_yield.min(0.03 + x.expected.clamp(0.0, 1.0));
             x.owing.hard = x.owing.hard.min(st.debt.restructured);
-            ledger.retire(bank, x.bonds.bank * cut, Flow::Repayment);
+            let hit = ledger.retire(bank, x.bonds.bank * cut, Flow::Repayment);
+            x.books.run.unpaid -= x.bonds.bank * cut - hit;
+            x.books.run.relief -= x.bonds.central * cut;
             let lost = m.debt * cut;
             let before = m.debt;
             let owed = [m.debt / y, hard, burden, m.inflation].map(|v| (v * 100.0).round() as i64);
@@ -477,6 +479,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let saved: f64 = regions.iter().flat_map(|r| r.groups.iter()).map(|g| ledger.balance(g.acc)).sum();
     let idle = (saved - *loans - x.bonds.bank).max(0.0);
     x.reserve_pay = ledger.issue(bank, idle * ((m.policy_rate - 0.01) * 0.65).max(0.0) / 12.0, Flow::Interest);
+    x.books.run.reserves -= x.reserve_pay;
     let assets = *loans + 0.15 * x.bonds.bank;
     let need = (capital.max(0.04) * assets).max(1e-6);
     x.weak_bank = if ledger.balance(bank) < 0.05 * need { x.weak_bank + 1 } else { 0 };
