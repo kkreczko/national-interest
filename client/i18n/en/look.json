@@ -758,6 +758,7 @@
   "shell.web.private.about": "Each deal you took part in and the people who know of it. Red are those who dislike you or have already talked.",
   "shell.web.none": "No secret is shared with anybody, so nothing can leak.",
   "shell.web.dead": "dead",
+  "shell.web.sure": "certain source",
   "shell.web.told": "talked",
   "shell.web.friend": "well disposed to you",
   "shell.web.foe": "dislikes you",

@@ -48,6 +48,7 @@ static func _affair(p: PanelBase, o: Dictionary) -> void:
 		first = _paper(papers, str(o.printed.outlet), str(o.printed.outlet_name), o.printed.journalist, o.printed.name)
 	var who: Array = []
 	var suspects: Array = o.source.people.map(func(x: Variant) -> String: return str(x)) if o.version_out != null else []
+	var sure: bool = o.source.kind == "certain"
 	for x: Dictionary in o.insiders:
 		var hot: bool = str(x.id) in suspects
 		var to: Array = []
@@ -56,8 +57,8 @@ static func _affair(p: PanelBase, o: Dictionary) -> void:
 			if not (hot and at == first):
 				to.append({"paper": at, "leak": false, "doubt": 0.0})
 		if hot and first >= 0:
-			to.append({"paper": first, "leak": true, "doubt": float(x.suspicion)})
-		var about := Kit.t("shell.web.doubt", {"n": I18n.percent(x.suspicion, 0)}) if hot else str(x.get("position", ""))
+			to.append({"paper": first, "leak": true, "doubt": 1.0 if sure else float(x.suspicion)})
+		var about := Kit.t("shell.web.sure") if hot and sure else Kit.t("shell.web.doubt", {"n": I18n.percent(x.suspicion, 0)}) if hot else str(x.get("position", ""))
 		who.append({"ref": str(x.id), "who": x, "name": x.name, "about": about, "hot": hot, "band": int(x.version), "to": to, "doubt": float(x.get("suspicion", 0.0))})
 	var words := Kit.t("shell.web.quiet", {"date": I18n.date(int(o.started))})
 	if o.published != null:
