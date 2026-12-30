@@ -6,7 +6,7 @@ func title() -> String:
 	return Kit.t("panel.intel")
 
 func tabs() -> Array:
-	return ["agencies", "information", "operations", "new_operation", "findings"]
+	return ["agencies", "information", "operations", "web", "new_operation", "findings"]
 
 func _mood(d: Dictionary) -> void:
 	if d.pressure == null:

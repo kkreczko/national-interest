@@ -41,7 +41,7 @@ pub fn motive(w: &World, o: &Operation, p: PersonId, rs: &'static Rules) -> Moti
     }
 }
 
-fn outlet_of(w: &World, j: PersonId) -> Option<(CountryId, u8, PersonId)> {
+pub(crate) fn outlet_of(w: &World, j: PersonId) -> Option<(CountryId, u8, PersonId)> {
     let p = w.people.get(j.i())?;
     if !p.active() || !matches!(p.roles[0], Role::Journalist | Role::Editor) { return None; }
     match p.employer { Some(E::Media(c, i)) if w.country(c).media.len() > i as usize => Some((c, i, j)), _ => None }

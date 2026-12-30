@@ -157,12 +157,24 @@ fn network(q: &View, root: E, depth: usize, limit: usize) -> Value {
         "edges": edges.iter().map(|t| json!({"from": t.from, "to": t.to, "kind": tie_id(t.kind), "text": q.text(&format!("tie.{}", tie_id(t.kind))), "strength": round(t.strength), "secret": t.hidden})).collect::<Vec<_>>()})
 }
 
+fn papers(q: &View, p: PersonId) -> Vec<Value> {
+    let ties = q.w.ties.of(E::Person(p)).filter(|t| t.strength > 0.0 && tie_known(t, q.v));
+    ties.filter_map(|t| { let E::Person(j) = t.to else { return None }; let (c, m, _) = leak::outlet_of(q.w, j)?; Some(json!({"journalist": t.to, "name": q.name(t.to), "outlet": E::Media(c, m), "outlet_name": q.name(E::Media(c, m)), "kind": q.text(&format!("tie.{}", tie_id(t.kind))), "strength": round(t.strength)})) }).collect()
+}
+
+fn printed(q: &View, o: &Operation) -> Value {
+    if o.published.is_none() { return Value::Null; }
+    let own: BTreeSet<u32> = q.w.events.iter().filter(|e| e.cause == Some(o.cause) && e.visibility == Visibility::Public).map(|e| e.id).collect();
+    let first = q.w.countries.iter().flat_map(|c| c.media.iter().enumerate().flat_map(move |(m, x)| x.articles.iter().map(move |a| (c.id, m as u8, a)))).filter(|(.., a)| a.section == "front" && a.event == Some(a.variant) && a.event.is_some_and(|e| own.contains(&e))).min_by_key(|(c, m, a)| (a.date, *c, *m));
+    first.map_or(Value::Null, |(c, m, a)| json!({"outlet": E::Media(c, m), "outlet_name": q.name(E::Media(c, m)), "journalist": a.author.map(E::Person), "name": a.author.map(|j| q.name(E::Person(j))), "date": a.date}))
+}
+
 fn operation(q: &View, i: usize) -> Value {
     let rs = rules(q.d);
     let w = q.w;
     let o = &w.ops[i];
     let a = E::Country(o.actor);
-    let insiders: Vec<Value> = o.insiders.iter().map(|x| { let mut b = q.brief(x.person); b["version"] = json!(x.version); b["told"] = json!(o.versions.get(x.version as usize)); b["since"] = json!(x.since); b["risky"] = json!(leak::seems_risky(w, q.v, x.person, rs)); if o.published.is_some() { b["suspicion"] = json!(round(leak::suspicion(w, q.v, i, x.person, rs))); } b }).collect();
+    let insiders: Vec<Value> = o.insiders.iter().map(|x| { let mut b = q.brief(x.person); b["version"] = json!(x.version); b["told"] = json!(o.versions.get(x.version as usize)); b["since"] = json!(x.since); b["risky"] = json!(leak::seems_risky(w, q.v, x.person, rs)); if o.published.is_some() { b["suspicion"] = json!(round(leak::suspicion(w, q.v, i, x.person, rs))); } b["press"] = json!(papers(q, x.person)); b }).collect();
     let (source, who): (&str, Vec<PersonId>) = match leak::source(w, i) {
         leak::Source::Unpublished => ("none", vec![]),
         leak::Source::Interception(_) => ("interception", vec![]),
@@ -174,6 +186,7 @@ fn operation(q: &View, i: usize) -> Value {
     let args = args! {"n" => who.len(), "who" => who.first().map_or(a, |p| E::Person(*p)), "by" => o.intercepted.map_or(a, |x| E::Country(x.0))};
     json!({"op": o.id.0, "actor": o.actor, "kind": o.kind, "text": q.text(&format!("op.{}", o.kind)), "title": o.params.get("title"), "words": o.params.get("text"), "target": o.target, "target_name": q.name(o.target), "status": o.status, "started": o.started, "progress": round(o.progress), "budget": o.budget,
         "note": o.params.get("note").and_then(Value::as_str).map(|k| q.text(k)), "stolen": o.params.get("stolen"), "insiders": insiders, "published": o.published,
+        "printed": printed(q, o), "version_out": if matches!(source, "certain" | "suspects") { json!(o.leak.map(|l| l.2)) } else { Value::Null },
         "source": {"kind": source, "text": q.say(&format!("source.people.{source}"), &args), "people": who.into_iter().map(E::Person).collect::<Vec<_>>()},
         "leaker": if q.v.omniscient { json!(o.leak.map(|l| E::Person(l.0))) } else { Value::Null }})
 }
