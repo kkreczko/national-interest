@@ -27,7 +27,7 @@ pub fn settle(w: &mut World, d: &GameData) {
     let n = w.countries.len();
     let ids: Vec<CountryId> = w.country_ids().collect();
     let friends: BTreeMap<CountryId, Vec<CountryId>> = ids.iter().map(|a| (*a, ids.iter().copied().filter(|b| b != a && allied(w, *a, *b)).collect())).collect();
-    let force: BTreeMap<CountryId, f64> = ids.iter().map(|a| (*a, ni_people::ops::service(w, d, *a))).collect();
+    let force: BTreeMap<CountryId, f64> = ids.iter().map(|a| (*a, ni_people::crew::size(w, d, *a))).collect();
     let foes: BTreeMap<CountryId, Vec<CountryId>> = ids.iter().map(|a| (*a, wars_of(w, *a).flat_map(|x| if x.attackers.contains(a) { x.defenders.clone() } else { x.attackers.clone() }).collect())).collect();
     let mut out = vec![[0.0f32; 3]; n * n];
     for a in &ids {

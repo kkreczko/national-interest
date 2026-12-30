@@ -24,7 +24,7 @@ fn main() {
         for a in w.countries.iter().filter(|c| c.full()) {
             let mut v: Vec<(f64, f64, &str)> = w.countries.iter().filter(|x| x.id != a.id && x.full()).map(|x| { let k = w.diplomacy.design(a.id, x.id); (k[0], k[1], x.iso3.as_str()) }).collect();
             v.sort_by(|x, y| y.0.total_cmp(&x.0));
-            println!("{} money {:.2} means {:.2}: {}", a.iso3, ni_people::ops::service(w, d, a.id), ni_people::ops::means(w, d, a.id), v.iter().take(5).map(|x| format!("{} {:.2}/{:.2}", x.2, x.0, x.1)).collect::<Vec<_>>().join(", "));
+            println!("{} money {:.2} means {:.2}: {}", a.iso3, ni_people::crew::share(w, d, a.id), ni_people::ops::means(w, d, a.id), v.iter().take(5).map(|x| format!("{} {:.2}/{:.2}", x.2, x.0, x.1)).collect::<Vec<_>>().join(", "));
             for o in e.candidates(a.id).iter().filter(|o| o.action == "people.cyberattack" || o.action == "people.recruit") {
                 let Ok(p) = e.preview(&Command::new(a.id, Source::Algorithm, &o.action, o.params.clone())) else { continue };
                 let gain = ni_nations::worth(a, o);
@@ -130,6 +130,15 @@ fn main() {
         let mut v = BTreeMap::<(String, String), usize>::new();
         for x in orders.iter().filter(|x| &x.kind == k) { *v.entry((iso(w, x.actor), iso(w, x.target))).or_default() += 1; }
         println!("pairs {k}: {}", v.iter().map(|(p, n)| format!("{}>{} {n}", p.0, p.1)).collect::<Vec<_>>().join(", "));
+    }
+    for k in kinds.keys() {
+        let (mut most, mut out, mut by) = (BTreeMap::<(CountryId, CountryId, i32), usize>::new(), BTreeMap::<i32, usize>::new(), BTreeMap::<String, usize>::new());
+        for x in orders.iter().filter(|x| &x.kind == k) {
+            *most.entry((x.actor, x.target, x.date.year())).or_default() += 1;
+            if let Some(p) = w.ops[x.id].published { *out.entry(p.year()).or_default() += 1; *by.entry(iso(w, x.actor)).or_default() += 1; }
+        }
+        let top = most.iter().max_by_key(|x| x.1).map_or(String::new(), |(p, n)| format!("{}>{} {} in {}", iso(w, p.0), iso(w, p.1), n, p.2));
+        println!("YEARS {k}: published a year {out:?}, by {by:?}, most by one on another {top}");
     }
     println!("full states {}, of them never an actor: {}", full.len(), full.iter().filter(|c| !table.keys().any(|k| k.0 == c.iso3)).map(|c| c.iso3.clone()).collect::<Vec<_>>().join(" "));
     println!("targets: {}", sum(false).into_iter().take(30).map(|x| format!("{} {}", x.0, x.1)).collect::<Vec<_>>().join(", "));
