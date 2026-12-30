@@ -110,6 +110,7 @@ pub struct VentureRules {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActRules {
+    pub ventures_most: usize,
     pub strategies: BTreeMap<String, Lean>,
     pub partner_need: [f64; 5],
     pub partner_price: f64,
@@ -408,6 +409,7 @@ pub struct Rules {
     pub start: StartRules,
     pub rank: RankRules,
     pub territory: TerritoryRules,
+    pub forms: Forms,
 }
 impl Rules {
     pub fn load(d: &GameData) -> Rules {

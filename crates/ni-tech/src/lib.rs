@@ -45,7 +45,7 @@ impl System for TechSystem {
         drive::effects(w, stat(ctx.data));
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, stat(ctx.data), change); }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> { act::actions() }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { stat(d).r.forms.fill(act::actions()) }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
     fn candidates(&self, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> { ai::candidates(w, ctx, me) }
