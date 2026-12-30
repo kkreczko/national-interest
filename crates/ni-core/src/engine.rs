@@ -14,7 +14,7 @@ const FALLBACK: &str = "engine.fallback";
 const VERDICT: &str = "engine.verdict";
 pub const SAVE_VERSION: u32 = 1;
 #[derive(Serialize, Deserialize)]
-pub struct Save { pub version: u32, pub world: World, pub log: Vec<(Date, Command)> }
+pub struct Save { pub version: u32, #[serde(default)] pub regions: Vec<String>, pub world: World, pub log: Vec<(Date, Command)> }
 
 pub struct Engine {
     pub data: Arc<GameData>,
@@ -340,8 +340,8 @@ impl Engine {
     pub fn pack(raw: &[u8]) -> Result<Vec<u8>, String> { zstd::encode_all(raw, 3).map_err(|e| e.to_string()) }
     pub fn raw(&self) -> Result<Vec<u8>, String> {
         #[derive(Serialize)]
-        struct SaveRef<'a> { version: u32, world: &'a World, log: &'a [(Date, Command)] }
-        rmp_serde::to_vec_named(&SaveRef { version: SAVE_VERSION, world: &self.world, log: &self.log }).map_err(|e| e.to_string())
+        struct SaveRef<'a> { version: u32, regions: Vec<&'a str>, world: &'a World, log: &'a [(Date, Command)] }
+        rmp_serde::to_vec_named(&SaveRef { version: SAVE_VERSION, regions: self.data.regions.iter().map(|r| r.id.as_str()).collect(), world: &self.world, log: &self.log }).map_err(|e| e.to_string())
     }
     pub fn load(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, bytes: &[u8]) -> Result<Self, String> {
         let raw = zstd::decode_all(bytes).map_err(|e| format!("damaged save: {e}"))?;
@@ -349,6 +349,8 @@ impl Engine {
         if s.version != SAVE_VERSION { return Err(format!("the save has version {}, the game supports {SAVE_VERSION}", s.version)); }
         let mut data = data;
         crate::territory::restore(&s.world, &mut data);
+        let same = if s.regions.is_empty() { s.world.region_loc.len() == data.regions.len() } else { s.regions.iter().eq(data.regions.iter().map(|r| &r.id)) };
+        if !same { return Err("this game was saved on another map of the world, with other regions, and cannot be played on this one; open it in the version of the game it was saved in or begin a new game".into()); }
         if s.world.countries.len() != data.countries.len() || s.world.region_loc.len() != data.regions.len() { return Err("the save was made with a different version of the world data".into()); }
         s.world.ties.reindex();
         for c in &mut s.world.countries {
