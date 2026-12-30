@@ -45,7 +45,7 @@ fn dangerous_waters_raise_the_premium_and_send_ships_the_long_way() {
     let (sea, cape) = (node(&e, "redsea"), gate(&e, "satl", "swindian") as u32);
     for _ in 0..4 {
         let since = e.world.date;
-        e.world.endanger(Danger { hits: 16.0, loss: 0.05, days: 30.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
+        e.world.endanger(Danger { hits: 11.0, loss: 0.05, days: 30.0, ..Danger::new(LaneSpot::Node(sea), Peril::Raid, None, since) });
         e.step_month(&[]);
     }
     let a = load(calm());
