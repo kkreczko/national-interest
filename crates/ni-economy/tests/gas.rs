@@ -16,7 +16,7 @@ fn world(fields: bool) -> (Arc<GameData>, Engine) {
 fn a_state_without_pipe_or_coast_uses_the_gas_of_its_own_field_and_no_other() {
     let ((d, mut with), (_, mut without)) = (world(true), world(false));
     let g = d.good("natural_gas").i();
-    let twh = |units: f64| units * WEEKS_PER_YEAR * ni_economy::calib::GWH_GAS / 1e3;
+    let twh = |units: f64| units * WEEKS_PER_YEAR * ni_economy::calib::gwh_gas(&d) / 1e3;
     let start: Vec<f64> = ALONE.iter().map(|k| with.world.country(d.find_country(k).unwrap()).econ.price[g]).collect();
     for k in ALONE {
         let c = with.world.country(d.find_country(k).unwrap());
