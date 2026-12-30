@@ -318,7 +318,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
             let per = regions[r].econ.plan[k].min(ledger.balance(regions[r].groups[k].acc)).max(0.0) / n + gift;
             let mut dish: Vec<[f64; 2]> = Vec::with_capacity(nb);
             for (b, g) in buys.iter().enumerate() {
-                let habit = x.homes.tilt.get(*g).copied().unwrap_or(1.0);
+                let habit = x.homes.tilt.get(*g).copied().unwrap_or(1.0) * if *g == id.healthcare { (1.0 - x.care_covered).max(0.0) } else { 1.0 };
                 let need = x.gamma[*g] * warm(r, *g);
                 let one = if per >= gamma_cost { need + beta[*g] * (per - gamma_cost) / pc[r * nb + b].max(1e-9) }
                     else if st.food[*g] { need * (per / food_cost.max(1e-12)).min(1.0) }

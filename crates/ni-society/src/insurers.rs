@@ -43,7 +43,7 @@ pub(crate) fn init(c: &mut Country, d: &GameData, p: &P, private: f64) {
     let open = market(c);
     let bill = public(c, p).max(r.public_least) / (1.0 - private).max(r.state_least);
     let acc = c.society.insurers.acc;
-    c.society.insurers = Insurers { ready: true, open, acc, bill, pocket: bill * private * if open { r.pocket } else { 1.0 }, ..Default::default() };
+    c.society.insurers = Insurers { ready: true, open, acc, bill, pocket: bill * private, own: bill * private, first: bill * private, ..Default::default() };
     if !open { return; }
     let (size, money) = body::groups(c);
     let room = room(c, p, r, &size, &money);
@@ -58,6 +58,8 @@ pub(crate) fn init(c: &mut Country, d: &GameData, p: &P, private: f64) {
     (x.state, x.holds, x.price) = (room.state, holds, price);
     x.claims = (0..10).map(|g| size[g] * (1.0 - room.state[g]) * holds[g] * room.cost[g]).sum::<f64>() / 1000.0 * (1.0 - r.pocket) * risk(r, &size, &room, &holds);
     x.usual = x.claims / c.econ.m.gdp.max(1e-9);
+    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket);
+    x.first = x.pocket;
 }
 
 pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
@@ -76,6 +78,8 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
         for (a, k) in to { c.econ.ledger.pay(acc, a, left * k, Flow::Fee); }
         let x = &mut c.society.insurers;
         (x.holds, x.state, x.claims, x.premiums, x.costs, x.price, x.balance) = ([0.0; 10], [0.0; 10], 0.0, 0.0, 0.0, 0.0, 0.0);
+        x.pocket = x.own;
+        c.econ.x.care_covered = 1.0 - x.pocket / x.first.max(1e-9);
         return;
     }
     let room = room(c, p, r, &size, &money);
@@ -125,6 +129,8 @@ pub(crate) fn month(c: &mut Country, d: &GameData, p: &P) {
     for (y, v) in [(&mut x.premiums, paid * 12.0), (&mut x.claims, (out + bought) * 12.0), (&mut x.costs, run * 12.0)] { *y += (v - *y) / r.books; }
     x.unpaid = if due > 1e-12 { 1.0 - (out + order) / due } else { 0.0 };
     x.balance = left;
+    x.pocket = x.out_of_pocket(&std::array::from_fn(|g| size[g] * room.cost[g]), r.pocket);
+    c.econ.x.care_covered = 1.0 - x.pocket / x.first.max(1e-9);
 }
 
 pub fn view(w: &World, d: &GameData, c: &Country) -> Value {
