@@ -301,99 +301,11 @@ def main():
             ok = ground.coast(qx, qy) > .05
             out.add(PYLON, qx[ok], qy[ok], .15, .15, -math.atan2(way[1], way[0]) + np.pi / 2, NODE[e["a"]], 0, 0)
     out.save()
-    symbols(ground)
     owner = collections.defaultdict(list)
     regions = [[r["id"], r["iso3"], r["name_pl"], r["name_en"], r["city_pl"], r["city_en"], *(round(v, 2) for v in town[i]), int(r["population"]), round(r["area_km2"]), r.get("occupied_by") or ""] for i, r in enumerate(REGIONS)]
     save_json("atlas.json", {"size": [WORLD_W, WORLD_H], "europe": RECT, "regions": regions, "countries": [[c["iso3"], c["name_pl"], c["name_en"], c["color"], NODE.get(c["capital_region"], 0)] for c in COUNTRIES],
         "region_labels": [[l["x"], l["y"], l["r"]] for l in MAP["region_labels"]], "country_labels": [[l["x"], l["y"], l["r"], l["w"]] for l in MAP["country_labels"]], "cities": cities, "sites": table,
         "seas": [[b["name_pl"], b["name_en"], *(round(float(v), 1) for v in world_xy(b["lon"], b["lat"]))] for b in NETWORK["basins"]]})
-
-
-class Scatter:
-    def __init__(self):
-        self.rows, self.grid = [], {}
-
-    def free(self, x, y, r):
-        k = 40
-        for a in range(int((x - r) // k) - 1, int((x + r) // k) + 2):
-            for b in range(int((y - r) // k) - 1, int((y + r) // k) + 2):
-                for q in self.grid.get((a, b), ()):
-                    if math.hypot((x - q[0]) * .8, (y - q[1]) * 1.25) < r + q[2]:
-                        return False
-        return True
-
-    def take(self, x, y, r):
-        self.grid.setdefault((int(x // 40), int(y // 40)), []).append((x, y, r))
-
-
-def symbols(ground):
-    q = 4
-    h = nd.zoom(ground.height, (WORLD_H / q / 3052, WORLD_W / q / 6144), order=1)
-    land = np.maximum(h, 0)
-    rough = nd.uniform_filter(nd.maximum_filter(land, 9) - nd.minimum_filter(land, 9), 5)
-    top = nd.gaussian_filter(land, 1.5)
-    table = json.load(open(OUT / "names.json"))
-    names, seas = table["countries"], table["seas"]
-    rows = []
-    for cell, lon, lat, s in MONSTERS:
-        x, y = (float(v) for v in world_xy(lon, lat))
-        rows.append([x, y, 330 * s, cell, 2])
-    for level, unit, count in ((0, 74., 260000), (1, 25., 700000)):
-        grid = Scatter()
-        lines = []
-        for n in names:
-            for x, y, a, t, s, length in n.values():
-                if s > unit * .45:
-                    m = max(2, int(length / unit * 3))
-                    for u in np.linspace(-.5, .5, m):
-                        grid.take(x + math.cos(a) * u * length, y + math.sin(a) * u * length, min(s, unit * 2.4) * .3)
-        for n in seas:
-            for x, y, size, lines in n.values():
-                for i, text in enumerate(lines):
-                    m = len(text) + 1
-                    for u in np.linspace(-.5, .5, m):
-                        grid.take((x + u * m * size * .62) % WORLD_W, y + (i - (len(lines) - 1) / 2) * size * 1.05, size * .5)
-        for r in rows:
-            grid.take(r[0], r[1], r[2] * .34)
-        x, y = RNG.uniform(0, WORLD_W, count), RNG.uniform(10, WORLD_H - 10, count)
-        coast = ground.coast(x, y)
-        ix, iy = np.minimum((x / q).astype(int), h.shape[1] - 1), np.minimum((y / q).astype(int), h.shape[0] - 1)
-        ro, el, nat = rough[iy, ix], top[iy, ix], ground.nature(x, y)
-        _, lat = lonlat(x, y)
-        peak = (ro > (1.05 if level == 0 else .8)) & (coast > unit * .22)
-        order = np.flatnonzero(peak)
-        order = order[np.argsort(-(ro + el * .35)[order])]
-        for i in order:
-            s = unit * float(np.clip(.62 + ro[i] * .16 + el[i] * .05, .6, 1.35))
-            if grid.free(x[i], y[i], s * .3):
-                grid.take(x[i], y[i], s * .3)
-                rows.append([x[i], y[i], s, RNG.integers(0, 8), level])
-        rest = np.flatnonzero((coast > unit * .3) & ~peak)
-        for i in rest:
-            a, f, ice, _ = nat[i]
-            if ice > .4:
-                continue
-            if f > .55 and RNG.uniform() < f:
-                kind, s = (24 if abs(lat[i]) < 17 else 16 if lat[i] > 53 or (lat[i] > 46 and RNG.uniform() < .4) else 20) + RNG.integers(0, 4), unit * RNG.uniform(.5, .66)
-            elif .32 < ro[i]:
-                kind, s = 8 + RNG.integers(0, 4), unit * RNG.uniform(.55, .75)
-            elif a > .82:
-                kind, s = 12 + RNG.integers(0, 4), unit * RNG.uniform(.7, .95)
-            else:
-                continue
-            gap = s * (.36 if kind >= 16 else .46 if kind < 12 else .85)
-            if grid.free(x[i], y[i], gap):
-                grid.take(x[i], y[i], gap)
-                rows.append([x[i], y[i], s, kind, level])
-        for i in np.flatnonzero(coast < -min(unit * .8, 34)):
-            s = unit * RNG.uniform(.7, 1.05)
-            if grid.free(x[i], y[i], s * 1.05):
-                grid.take(x[i], y[i], s * 1.05)
-                rows.append([x[i], y[i], s, 28 + RNG.integers(0, 4), level])
-    a = np.array(rows, np.float32)
-    a = a[np.lexsort((a[:, 1], a[:, 4]))]
-    save_bin("symbols.bin", a)
-    print("symbols", len(a), np.bincount(a[:, 4].astype(int)), np.bincount(a[:, 3].astype(int)))
 
 
 if __name__ == "__main__":

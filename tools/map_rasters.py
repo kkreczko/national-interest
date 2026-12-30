@@ -185,18 +185,12 @@ def halve(a):
     return ((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2] + 2) >> 2).astype(np.uint8)
 
 
-def reach(world):
-    land = np.pad(world[::4, ::4] > 0, ((0, 0), (128, 128)), mode="wrap")
-    save_bin("reach.bin", np.clip(distance(land, 4)[:, 128:-128], 0, 255).astype(np.uint8))
-
-
 def main(parts):
     world, europe = read_index("regions.png"), read_index("regions_europe.png")
     whole = [0, 0, WORLD_W, WORLD_H]
     if "index" in parts:
         save_bin("index_world.bin", np.dstack([world & 255, world >> 8]).astype(np.uint8))
         save_bin("index_europe.bin", np.dstack([europe & 255, europe >> 8]).astype(np.uint8))
-        reach(world)
         runs(world, "world")
         runs(europe, "europe")
     if "height" in parts:
