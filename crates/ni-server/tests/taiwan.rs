@@ -72,5 +72,9 @@ fn only_what_exceeds_the_placebo_counts_as_an_effect() {
     let r = lab::summary(&lab::Report { plan, start: 0, months: 2, runs, cancelled: false });
     let real = |b: usize| r["table"]["world"]["output"][b]["effect"]["average"]["real"].as_bool().unwrap();
     assert_eq!([0, 1, 2, 3, 4].map(real), [false, false, true, false, false]);
-    assert!((r["table"]["world"]["output"][2]["effect"]["average"]["value"].as_f64().unwrap() + 0.1).abs() < 1e-9);
+    let of = |b: usize, k: &str| r["table"]["world"]["output"][b]["effect"]["average"][k].as_f64().unwrap();
+    assert!((of(2, "value") + 0.1).abs() < 1e-9);
+    let mean = 305.0 / 3.0;
+    let spread = ([100.0, 110.0, 95.0].iter().map(|x: &f64| (x - mean).powi(2)).sum::<f64>() / 2.0).sqrt() / mean;
+    assert!((of(2, "chance") - spread).abs() < 1e-9 && (of(2, "noise") - 0.01).abs() < 1e-9, "replays differ by {}, the placebo moves {}", of(2, "chance"), of(2, "noise"));
 }

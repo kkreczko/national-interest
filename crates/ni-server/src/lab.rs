@@ -191,13 +191,18 @@ fn effects(r: &Report, area: &str, m: &str) -> Vec<Value> {
             if points { Some(now - was) } else { (was.abs() > 1e-9).then(|| now / was - 1.0) }
         }).collect()
     };
+    let chance = |take: &dyn Fn(&[f64]) -> f64| {
+        let left: Vec<f64> = r.runs.iter().filter(|x| x.branch == 0).filter_map(|x| Some(take(find(0, x.seed)?))).collect();
+        let (mean, spread) = stats(&left);
+        if points || mean.abs() <= 1e-9 { spread } else { spread / mean.abs() }
+    };
     let judge = |b: usize, take: &dyn Fn(&[f64]) -> f64| {
         let (v, still) = (gaps(b, take), gaps(placebo, take));
         let noise = (still.iter().map(|x| x * x).sum::<f64>() / still.len().max(1) as f64).sqrt();
         let mean = v.iter().sum::<f64>() / v.len().max(1) as f64;
         let agree = v.iter().all(|x| *x > 0.0) || v.iter().all(|x| *x < 0.0);
         let least = if points { 0.0005 } else { 0.001 };
-        json!({"value": mean, "noise": noise, "real": b != 0 && b != placebo && v.len() >= ENOUGH && still.len() >= ENOUGH && agree && mean.abs() > least && mean.abs() > TIMES * noise})
+        json!({"value": mean, "noise": noise, "chance": chance(take), "real": b != 0 && b != placebo && v.len() >= ENOUGH && still.len() >= ENOUGH && agree && mean.abs() > least && mean.abs() > TIMES * noise})
     };
     (0..r.plan.branches.len()).map(|b| json!({"points": points, "average": judge(b, &whole), "end": judge(b, &last)})).collect()
 }
