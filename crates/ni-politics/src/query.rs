@@ -60,9 +60,9 @@ impl Q<'_> {
         let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == self.c && x.active()).map(|x| x.id).collect();
         let s = &co.services;
         let known = |x: PersonId| 0.5 * s.counter + s.dossiers.get(&x).copied().unwrap_or(0.0) as f64 + 0.6 * w.person(x).influence;
-        let who: Vec<Value> = parties::founder(w, self.c, &crowd, &u).into_iter().take(6).filter(|x| x.0 > 0.3 && known(x.1) > 0.45).take(4).map(|(s, x)| json!({"person": self.person(Some(x), ""), "ready": s > parties::RESOLVE, "readiness": (s / parties::RESOLVE).min(1.5), "confidence": known(x).min(1.0)})).collect();
+        let who: Vec<Value> = parties::founder(w, self.ctx.data, self.c, &crowd, &u).into_iter().take(6).filter(|x| x.0 > 0.3 && known(x.1) > 0.45).take(4).map(|(s, x)| json!({"person": self.person(Some(x), ""), "ready": s > crate::rules::rules(self.ctx.data).founding.resolve, "readiness": (s / crate::rules::rules(self.ctx.data).founding.resolve).min(1.5), "confidence": known(x).min(1.0)})).collect();
         json!({
-            "value": p.unmet, "level": u.level, "barrier": u.barrier, "rising": u.level > u.barrier, "room": parties::room(p), "threshold": p.chamber.threshold,
+            "value": p.unmet, "level": u.level, "barrier": u.barrier, "rising": u.level > u.barrier, "room": parties::room(p, self.ctx.data), "threshold": p.chamber.threshold,
             "parts": u.parts.iter().map(|(k, v)| json!({"text": self.t(k), "value": v})).collect::<Vec<_>>(),
             "groups": u.groups.iter().take(5).map(|(k, x, s)| { let g = group(*k); json!({"group": g.0, "name": g.1, "unmet": x, "share": s}) }).collect::<Vec<_>>(),
             "region": u.region.filter(|x| x.1 > 1.1).map(|x| json!({"ref": EntityRef::Region(x.0), "name": self.name(EntityRef::Region(x.0)), "ratio": x.1})),

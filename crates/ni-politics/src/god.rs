@@ -58,7 +58,7 @@ pub fn crown(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, heir: Option
     else { enthrone(w, ctx, c, who); }
 }
 
-pub fn has_room(c: &Country) -> bool { parties::room(&c.politics) }
+pub fn has_room(c: &Country, data: &GameData) -> bool { parties::room(&c.politics, data) }
 pub fn free_name(d: &GameData, c: &Country, name: &str) -> bool { brand::allowed(d, name) && !c.politics.parties.iter().any(|p| p.live() && [&p.name_pl, &p.name_en].iter().any(|n| n.eq_ignore_ascii_case(name.trim()))) }
 pub fn kinds() -> &'static [&'static str] { &parties::KINDS }
 

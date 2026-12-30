@@ -114,14 +114,14 @@ fn leaving(w: &World, c: CountryId) -> Option<Petition> {
     Some(out)
 }
 
-fn motion(w: &World, c: CountryId, crowd: &[PersonId]) -> Option<Petition> {
+fn motion(w: &World, ctx: &Ctx, c: CountryId, crowd: &[PersonId]) -> Option<Petition> {
     let p = &w.country(c).politics;
     if !p.regime.democratic() || p.forming.is_some() || p.audience.heard("congress", None, w.date.plus(-CALM)) { return None; }
     let l = government::lead(p)?;
     let q = &p.parties[l as usize];
     let heat = q.rift + 0.6 * p.anchors.get("leader_pressure").copied().unwrap_or(0.0);
     if heat < 0.3 || q.seats < 4 { return None; }
-    let f = parties::faction(w, c, l, crowd, None)?;
+    let f = parties::faction(w, ctx.data, c, l, crowd, None)?;
     let h = w.person(f.head);
     let axis = (0..4).max_by(|a, b| (h.views[*a] - q.views[*a]).abs().total_cmp(&(h.views[*b] - q.views[*b]).abs()).then(b.cmp(a)))?;
     let up = h.views[axis] > q.views[axis];
@@ -526,7 +526,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], heads: 
     list.extend(suitor(w, ctx, c));
     list.extend(short(w, ctx, c, heads));
     list.extend(leaving(w, c));
-    list.extend(motion(w, c, crowd));
+    list.extend(motion(w, ctx, c, crowd));
     list.extend(delegation(w, ctx, c));
     list.extend(guard(w, c));
     list.extend(reporters(w, c));
