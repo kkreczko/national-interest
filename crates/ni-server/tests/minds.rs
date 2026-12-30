@@ -1125,6 +1125,30 @@ fn a_head_of_state_signs_or_refuses_as_decided() {
     }
 }
 
+fn stated_number(text: &str, key: &str) -> Option<f64> {
+    let at = text.split_once(&format!("\"{key}\":"))?.1.trim_start();
+    at[..at.find(|c: char| !matches!(c, '-' | '.' | '0'..='9'))?].parse().ok()
+}
+
+#[test]
+fn a_head_of_state_is_told_the_score_and_the_line_the_rules_use() {
+    let mut e = world(Some("POL"), &[]);
+    let f = by_post(&mut e, 8, "sign", &[], None);
+    let (mut seen, mut between, limit) = (0, 0, ni_politics::signs_from(&e.data));
+    for a in f.asked.lock().unwrap().iter().filter(|a| a.field.starts_with("bill.")) {
+        let text = &a.request.turns[0].text;
+        let (score, from) = (stated_number(text, "score_of_the_rules").unwrap(), stated_number(text, "sign_from").unwrap());
+        let signs = text.rsplit("\"usual\":").nth(1).unwrap().trim_start().starts_with("true") == (a.moves[0].1["sign"] == true);
+        assert_eq!(from, limit);
+        if (score - from).abs() < 0.011 { continue; }
+        assert_eq!(signs, score >= from, "{score} {from}: {text}");
+        seen += 1;
+        between += usize::from((score >= from) != (score - from >= from));
+    }
+    println!("{seen} questions, {between} where a score counted from the line would have told the wrong thing");
+    assert!(seen > 0 && between > 0);
+}
+
 #[test]
 fn a_general_departs_from_the_plan_of_the_staff() {
     let mut e = world(Some("POL"), &[]);
