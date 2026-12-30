@@ -98,7 +98,7 @@ fn a_plant_idle_for_a_year_answers_within_the_week() {
         rivers(&mut e, who, 1.35);
         months(&mut e, 12);
         let idle = gas(&e, who);
-        let x = &econ(&e, who).x;
+        let (x, stat) = (&econ(&e, who).x, ni_economy::stat::Stat::new(&data()));
         let (book, people) = (x.ind_avg[i], idle[2] / x.labor_force);
         let wages = book.wages * 12.0 / econ(&e, who).m.gdp;
         rivers(&mut e, who, 0.55);
@@ -166,8 +166,31 @@ fn a_state_that_loses_its_plants_orders_the_missing_power_abroad() {
         let before = econ(&e, who).x.order[lit];
         for p in e.world.country_mut(id(who)).econ.plants.iter_mut().filter(|p| p.industry == kind) { p.capacity *= 0.4; }
         months(&mut e, 3);
-        let x = &econ(&e, who).x;
+        let (x, stat) = (&econ(&e, who).x, ni_economy::stat::Stat::new(&data()));
         println!("{who}: orders {before:.5} to {:.5}, missing {:.4}", x.order[lit], x.short[lit]);
         assert!(x.order[lit] > 2.0 * before && x.short[lit] < 0.02);
+    }
+}
+
+#[test]
+fn saved_energy_is_paid_once_and_not_gained_twice() {
+    let rules = data().extra("economy/fleet.json").unwrap()["thrift"].clone();
+    let paid = rules["payback"].as_f64().unwrap() / rules["life"].as_f64().unwrap();
+    let mut e = engine();
+    months(&mut e, 24);
+    for who in ["DEU", "USA", "POL", "IND"] {
+        let v = &econ(&e, who).x.fleet;
+        let (saved, held) = (1.0 - v.frugal, v.held[0]);
+        println!("{who} saved {saved:.4}, paid {paid:.3} of it, out of productivity {held:.5}");
+        assert!(saved > 0.0 && held > 0.0 && held < saved, "{who}");
+        let (x, stat) = (&econ(&e, who).x, ni_economy::stat::Stat::new(&data()));
+        let (steel, gear) = (data().industry("steelmaking").i(), good("machinery"));
+        let part = |r: &[(usize, f64)], g: usize| r.iter().filter(|e| e.0 == g).map(|e| e.1).sum::<f64>();
+        let before = stat.recipe(&data(), steel, &x.intensity, x.gasless);
+        let mut after = before.clone();
+        ni_economy::fleet::mend(&stat, &data(), x, steel, &mut after);
+        let fuel: f64 = before.iter().filter(|e| stat.energy[e.0]).map(|e| e.1).sum();
+        let bought = part(&after, gear) - part(&before, gear);
+        assert!((bought - paid * saved * fuel).abs() < 1e-9 && bought > 0.0, "{who}: {bought} against {}", paid * saved * fuel);
     }
 }

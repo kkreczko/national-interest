@@ -624,7 +624,7 @@ pub struct Motors {
     pub heat: [f64; 3], pub heat0: [f64; 3], pub warm: [f64; 3], pub flame: [f64; 4],
     pub base: [f64; 3], pub cost0: [f64; 4], pub cost: [f64; 4],
     pub swap: [f64; 3], pub feed: [f64; 2], pub cells: f64, pub paid: [f64; 2], pub load: f64,
-    pub frugal: f64, pub school: f64,
+    pub frugal: f64, pub school: f64, pub held: [f64; 2],
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Cargo { General, Liquid, PipeGas, Lng, Power }

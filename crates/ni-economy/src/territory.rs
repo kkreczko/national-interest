@@ -78,7 +78,7 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Dem, false; &mut x.own.part, &mut x.own.part0);
     cells!(o, By::Out, false; &mut x.adopt, one(&mut x.crowd), one(&mut x.arms.level), one(&mut x.arms.shift));
     let v = &mut x.fleet;
-    cells!(o, By::Pop, false; &mut v.cars, &mut v.cars0, &mut v.sold, one(&mut v.share), one(&mut v.goal), one(&mut v.bonus), one(&mut v.thirst), one(&mut v.frugal), &mut v.lorry, one(&mut v.lorry0), &mut v.heat, &mut v.heat0, &mut v.warm, &mut v.base);
+    cells!(o, By::Pop, false; &mut v.cars, &mut v.cars0, &mut v.sold, one(&mut v.share), one(&mut v.goal), one(&mut v.bonus), one(&mut v.thirst), one(&mut v.frugal), &mut v.held, &mut v.lorry, one(&mut v.lorry0), &mut v.heat, &mut v.heat0, &mut v.warm, &mut v.base);
     cells!(o, By::Pop, true; &mut v.cost0, &mut v.cost, one(&mut v.money));
     cells!(o, By::Work, false; one(&mut x.u_base));
     cells!(o, By::Work, false; one(&mut x.u_natural), one(&mut x.friction), one(&mut x.participation));

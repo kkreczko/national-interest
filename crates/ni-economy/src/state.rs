@@ -576,8 +576,8 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     let hours = rule.made(p(st.p.working_week), x.hours0);
     let saving = x.tfp_trend * (1.0 - draw);
     x.own.drawn += x.tfp_trend * draw / 12.0;
-    let k = 1.0 + saving / 12.0;
-    let step = x.tfp_index * (-x.own.drawn).exp() * hours * c.society.folk.taught_output(d);
+    let k = 1.0 + saving / 12.0 - x.fleet.held[1];
+    let step = x.tfp_index * (-x.own.drawn - x.fleet.held[0]).exp() * hours * c.society.folk.taught_output(d);
     for q in &mut c.econ.plants { q.tfp *= k; let to = step * skill[q.industry.i()]; q.tfp += (to - q.tfp) * rule.pace; }
     for i in 0..st.ni {
         if x.outlook.is_empty() { break; }

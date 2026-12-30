@@ -11,7 +11,8 @@ struct Heat { life: f64, need: f64, boiler: f64, cop: f64, price: [f64; 2], year
 #[derive(serde::Deserialize)]
 struct Choice { net: f64, base: f64, slope: f64, pace: f64, seed: f64, room: f64, most: f64 }
 #[derive(serde::Deserialize)]
-struct Thrift { pace: f64, price: f64, plant: f64, life: f64 }
+struct Thrift { pace: f64, price: f64, plant: f64, life: f64, payback: f64 }
+impl Thrift { fn paid(&self) -> f64 { (self.payback / self.life).min(1.0) } }
 #[derive(serde::Deserialize)]
 struct Answer { motor: f64, gas: f64, coal: f64 }
 #[derive(serde::Deserialize)]
@@ -114,6 +115,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, f: &Fuels, date: Date, ou
         c.econ.x.fleet = Motors { known: true, money: c.econ.m.fx / c.econ.m.cpi.max(1e-9), cars: two, cars0: two, sold: [cars * t.car.scrap * (1.0 - sold), cars * t.car.scrap * sold], share: sold, thirst: 1.0, heat, heat0: heat, warm: [pumps.max(t.heat.sold), 0.0, 0.0], frugal: 1.0, school: growth::learned(c), base: [home[id.motor] / heads, home[id.gas] / heads, home[id.coal] / heads], cost0: real, cost: real, swap: [1.0; 3], ..Default::default() };
     }
     let mut v = c.econ.x.fleet;
+    let bill = bill(st, d, &c.econ.x);
     let first = v.goal <= 0.0;
     let per = [f.gwh[2], f.gwh[1], f.gwh[0], c.econ.x.gwh];
     let usd: [f64; 4] = std::array::from_fn(|k| real[k] / v.money.max(1e-12) / dollar / per[k].max(1e-9));
@@ -178,7 +180,10 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, f: &Fuels, date: Date, ou
     v.heat = [old - gone[0] + coal, dry - gone[1] + gas, v.heat[2] - gone[2] + new - coal - gas];
 
     let newest = (-t.thrift.plant * (t.thrift.life + (growth::learned(c) - v.school).max(0.0))).exp();
-    v.frugal += (newest.min(v.frugal) - v.frugal) / (12.0 * t.thrift.life);
+    let less = (v.frugal - newest.min(v.frugal)) / (12.0 * t.thrift.life);
+    v.frugal -= less;
+    v.held[1] = less * (1.0 - t.thrift.paid()) * bill;
+    v.held[0] += v.held[1];
     for k in 0..4 { v.cost[k] += (real[k] - v.cost[k]) * if first { 1.0 } else { 0.25 }; }
     let dear = |k: usize, e: f64| (v.cost[k] / v.cost0[k].max(1e-12)).clamp(0.1, 10.0).powf(-e);
     let thrift = growth::gain(&c.econ.x, Gain::Thrift);
@@ -234,12 +239,22 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, f: &Fuels, date: Date, ou
     c.econ.x.fleet = v;
 }
 
+fn spends(st: &Stat, d: &GameData, i: usize) -> bool { !d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()]) }
+
+fn bill(st: &Stat, d: &GameData, x: &EconX) -> f64 {
+    let (fuel, pay) = d.industries.iter().enumerate().fold((0.0, 0.0), |s, (i, n)| {
+        let fuel: f64 = if spends(st, d, i) { st.recipe(d, i, &x.intensity, x.gasless).iter().filter(|e| st.energy[e.0]).map(|e| e.1).sum() } else { 0.0 };
+        (s.0 + x.output[i] * fuel, s.1 + x.output[i] * n.labor)
+    });
+    if pay > 0.0 { fuel / pay } else { 0.0 }
+}
+
 pub fn mend(st: &Stat, d: &GameData, x: &EconX, i: usize, recipe: &mut Vec<(usize, f64)>) {
     let v = &x.fleet;
     if !v.known { return; }
     let t = table(d);
     let id = &st.id;
-    let maker = d.industries[i].outputs.iter().any(|o| st.energy[o.0.i()]);
+    let maker = !spends(st, d, i);
     let service = st.sec[i] == Sec::Service;
     let name = d.industries[i].id.as_str();
     let wheels = if service && name != "freight_ind" { v.swap[0] } else { v.swap[1] };
@@ -247,6 +262,7 @@ pub fn mend(st: &Stat, d: &GameData, x: &EconX, i: usize, recipe: &mut Vec<(usiz
     if !maker {
         let mut saved = 0.0;
         for e in recipe.iter_mut().filter(|e| st.energy[e.0]) { saved += e.1 * (1.0 - v.frugal); e.1 *= v.frugal; }
+        saved *= t.thrift.paid();
         let gear = d.good("machinery").i();
         if saved > 0.0 { match recipe.iter_mut().find(|e| e.0 == gear) { Some(e) => e.1 += saved, None => recipe.push((gear, saved)) } }
     }
