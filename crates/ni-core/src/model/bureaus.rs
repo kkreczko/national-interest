@@ -113,6 +113,8 @@ pub struct BureauRules {
     pub law_level: [f64; 5],
     pub law_sums: Vec<f64>,
     pub law_step: f64,
+    pub law_months: Vec<f64>,
+    pub law_usual: f64,
     pub loud_affair: [f64; 3],
     pub scandal_press: [f64; 2],
     pub anger_rank: f64,
