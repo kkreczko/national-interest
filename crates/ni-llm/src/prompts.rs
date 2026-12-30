@@ -172,7 +172,7 @@ pub fn nation(lang: &str, country: &str, months: i32, briefing: &Value, options:
     decision(format!("You lead a state in a realistic political strategy game; which one, stands above the report. You care about its interest and about the survival and the programme of its government, not about the player's interest and not about spectacle.\n\n\
 Rules:\n\
 - Choose at most {max} moves from the list and give their numbers in order of importance. You may choose none; doing nothing is often best.\n\
-- Your decision holds for the months named above the report. Until then the government makes no other move of its own, unless war or an ultimatum comes; its ordinary administration goes on.\n\
+- Your decision holds for the months named above the report. Until then the government makes no other move of its own, unless war or an ultimatum comes; its ordinary administration goes on, and with it the monthly orders of arms within the plan of the armed forces.\n\
 - capital and covert are paid from political_capital and covert_points in the report, and together the moves have to fit into them. Money adds to the deficit.\n\
 - {SHOWN}\n\
 - {SCALE}\n\

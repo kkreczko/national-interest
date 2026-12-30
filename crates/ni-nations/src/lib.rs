@@ -23,7 +23,7 @@ pub use brain::Strategist;
 pub use diplomacy::{belief, harm, shift, willing};
 pub use power::{aggression, at_war, known_strength, nuke_belief, reach, strength, trade_share, umbrella};
 pub use view::briefing;
-pub use brain::{Purse, pick, pressed, worth};
+pub use brain::{Purse, ROUTINE, pick, pressed, worth};
 pub use war::peace_value;
 use ni_core::prelude::*;
 
