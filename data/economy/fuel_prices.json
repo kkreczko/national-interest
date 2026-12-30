@@ -1,0 +1,707 @@
+{
+ "thrift": 0.3,
+ "2000": {
+  "AGO": {
+   "home": 0.482,
+   "cost": 0.0195
+  },
+  "ALB": {
+   "home": 0.831,
+   "cost": 0.0105
+  },
+  "ARE": {
+   "home": 0.681,
+   "cost": 0.0065
+  },
+  "ARM": {
+   "home": 0.957,
+   "cost": 0.0024
+  },
+  "AZE": {
+   "home": 0.714,
+   "cost": 0.0197
+  },
+  "BGD": {
+   "home": 0.809,
+   "cost": 0.0021
+  },
+  "BHR": {
+   "home": 0.689,
+   "cost": 0.0074
+  },
+  "BLR": {
+   "home": 0.968,
+   "cost": 0.0026
+  },
+  "BRA": {
+   "home": 0.934,
+   "cost": 0.0018
+  },
+  "BRN": {
+   "home": 0.696,
+   "cost": 0.0062
+  },
+  "COG": {
+   "home": 0.871,
+   "cost": 0.0021
+  },
+  "COL": {
+   "home": 0.973,
+   "cost": 0.0008
+  },
+  "CYP": {
+   "home": 0.63,
+   "cost": 0.0108
+  },
+  "DZA": {
+   "home": 0.522,
+   "cost": 0.0195
+  },
+  "ECU": {
+   "home": 0.638,
+   "cost": 0.0243
+  },
+  "EGY": {
+   "home": 0.379,
+   "cost": 0.0247
+  },
+  "ERI": {
+   "home": 0.886,
+   "cost": 0.0073
+  },
+  "ETH": {
+   "home": 0.777,
+   "cost": 0.0072
+  },
+  "GAB": {
+   "home": 0.978,
+   "cost": 0.0004
+  },
+  "GHA": {
+   "home": 0.519,
+   "cost": 0.038
+  },
+  "GUY": {
+   "home": 0.981,
+   "cost": 0.0035
+  },
+  "HTI": {
+   "home": 0.947,
+   "cost": 0.0013
+  },
+  "IDN": {
+   "home": 0.27,
+   "cost": 0.0552
+  },
+  "IRN": {
+   "home": 0.084,
+   "cost": 0.0945
+  },
+  "JOR": {
+   "home": 0.625,
+   "cost": 0.0296
+  },
+  "KAZ": {
+   "home": 0.871,
+   "cost": 0.014
+  },
+  "KGZ": {
+   "home": 0.95,
+   "cost": 0.0041
+  },
+  "KWT": {
+   "home": 0.547,
+   "cost": 0.0122
+  },
+  "LAO": {
+   "home": 0.894,
+   "cost": 0.0065
+  },
+  "LBN": {
+   "home": 0.914,
+   "cost": 0.0049
+  },
+  "LBY": {
+   "home": 0.512,
+   "cost": 0.0276
+  },
+  "LKA": {
+   "home": 0.748,
+   "cost": 0.0112
+  },
+  "MMR": {
+   "home": 0.473,
+   "cost": 0.0323
+  },
+  "MYS": {
+   "home": 0.586,
+   "cost": 0.0253
+  },
+  "NGA": {
+   "home": 0.725,
+   "cost": 0.0123
+  },
+  "NPL": {
+   "home": 0.978,
+   "cost": 0.0005
+  },
+  "NZL": {
+   "home": 0.953,
+   "cost": 0.0014
+  },
+  "OMN": {
+   "home": 0.802,
+   "cost": 0.006
+  },
+  "PAK": {
+   "home": 0.755,
+   "cost": 0.0093
+  },
+  "PHL": {
+   "home": 0.828,
+   "cost": 0.0061
+  },
+  "PNG": {
+   "home": 0.911,
+   "cost": 0.0053
+  },
+  "PRK": {
+   "home": 0.953,
+   "cost": 0.0008
+  },
+  "PRY": {
+   "home": 0.917,
+   "cost": 0.003
+  },
+  "ROU": {
+   "home": 0.952,
+   "cost": 0.0021
+  },
+  "RUS": {
+   "home": 0.831,
+   "cost": 0.0138
+  },
+  "SAU": {
+   "home": 0.417,
+   "cost": 0.0354
+  },
+  "SDN": {
+   "home": 0.659,
+   "cost": 0.0134
+  },
+  "SYR": {
+   "home": 0.459,
+   "cost": 0.0623
+  },
+  "THA": {
+   "home": 0.946,
+   "cost": 0.0028
+  },
+  "TKM": {
+   "home": 0.053,
+   "cost": 0.2321
+  },
+  "TTO": {
+   "home": 0.718,
+   "cost": 0.0134
+  },
+  "TUN": {
+   "home": 0.816,
+   "cost": 0.0061
+  },
+  "UKR": {
+   "home": 0.893,
+   "cost": 0.0108
+  },
+  "UZB": {
+   "home": 0.315,
+   "cost": 0.0569
+  },
+  "VEN": {
+   "home": 0.278,
+   "cost": 0.0353
+  },
+  "VNM": {
+   "home": 0.804,
+   "cost": 0.0119
+  },
+  "YEM": {
+   "home": 0.339,
+   "cost": 0.0706
+  }
+ },
+ "2008": {
+  "AGO": {
+   "home": 0.678,
+   "cost": 0.0101
+  },
+  "ARE": {
+   "home": 0.94,
+   "cost": 0.002
+  },
+  "ARG": {
+   "home": 0.891,
+   "cost": 0.0059
+  },
+  "AZE": {
+   "home": 0.912,
+   "cost": 0.0044
+  },
+  "BHR": {
+   "home": 0.343,
+   "cost": 0.0291
+  },
+  "BLZ": {
+   "home": 0.885,
+   "cost": 0.0066
+  },
+  "BOL": {
+   "home": 0.859,
+   "cost": 0.0173
+  },
+  "BRN": {
+   "home": 0.569,
+   "cost": 0.0136
+  },
+  "COG": {
+   "home": 0.885,
+   "cost": 0.0042
+  },
+  "DZA": {
+   "home": 0.397,
+   "cost": 0.0375
+  },
+  "ECU": {
+   "home": 0.63,
+   "cost": 0.0399
+  },
+  "EGY": {
+   "home": 0.495,
+   "cost": 0.0568
+  },
+  "IDN": {
+   "home": 0.776,
+   "cost": 0.02
+  },
+  "IRN": {
+   "home": 0.11,
+   "cost": 0.1155
+  },
+  "JOR": {
+   "home": 0.935,
+   "cost": 0.0079
+  },
+  "KWT": {
+   "home": 0.4,
+   "cost": 0.0249
+  },
+  "LBY": {
+   "home": 0.226,
+   "cost": 0.0769
+  },
+  "MEX": {
+   "home": 0.92,
+   "cost": 0.004
+  },
+  "MMR": {
+   "home": 0.82,
+   "cost": 0.0085
+  },
+  "MYS": {
+   "home": 0.88,
+   "cost": 0.0105
+  },
+  "OMN": {
+   "home": 0.613,
+   "cost": 0.0239
+  },
+  "QAT": {
+   "home": 0.478,
+   "cost": 0.0057
+  },
+  "SAU": {
+   "home": 0.21,
+   "cost": 0.0808
+  },
+  "SDN": {
+   "home": 0.731,
+   "cost": 0.0185
+  },
+  "SYR": {
+   "home": 0.815,
+   "cost": 0.0411
+  },
+  "THA": {
+   "home": 0.956,
+   "cost": 0.0034
+  },
+  "TKM": {
+   "home": 0.38,
+   "cost": 0.087
+  },
+  "TTO": {
+   "home": 0.783,
+   "cost": 0.0045
+  },
+  "VEN": {
+   "home": 0.031,
+   "cost": 0.0773
+  },
+  "YEM": {
+   "home": 0.382,
+   "cost": 0.1178
+  }
+ },
+ "2014": {
+  "AGO": {
+   "home": 0.689,
+   "cost": 0.0107
+  },
+  "ARE": {
+   "home": 0.721,
+   "cost": 0.009
+  },
+  "AZE": {
+   "home": 0.945,
+   "cost": 0.0022
+  },
+  "BOL": {
+   "home": 0.77,
+   "cost": 0.0206
+  },
+  "BRN": {
+   "home": 0.621,
+   "cost": 0.0065
+  },
+  "BTN": {
+   "home": 0.972,
+   "cost": 0.0019
+  },
+  "DZA": {
+   "home": 0.251,
+   "cost": 0.0495
+  },
+  "ECU": {
+   "home": 0.579,
+   "cost": 0.0365
+  },
+  "EGY": {
+   "home": 0.517,
+   "cost": 0.0357
+  },
+  "IDN": {
+   "home": 0.836,
+   "cost": 0.0114
+  },
+  "IRN": {
+   "home": 0.35,
+   "cost": 0.0735
+  },
+  "IRQ": {
+   "home": 0.652,
+   "cost": 0.009
+  },
+  "JOR": {
+   "home": 0.958,
+   "cost": 0.0053
+  },
+  "KAZ": {
+   "home": 0.87,
+   "cost": 0.0048
+  },
+  "KGZ": {
+   "home": 0.949,
+   "cost": 0.0093
+  },
+  "KWT": {
+   "home": 0.269,
+   "cost": 0.0318
+  },
+  "LBN": {
+   "home": 0.896,
+   "cost": 0.0118
+  },
+  "MYS": {
+   "home": 0.881,
+   "cost": 0.0091
+  },
+  "NGA": {
+   "home": 0.87,
+   "cost": 0.0042
+  },
+  "OMN": {
+   "home": 0.454,
+   "cost": 0.0344
+  },
+  "PAN": {
+   "home": 0.985,
+   "cost": 0.0008
+  },
+  "PHL": {
+   "home": 0.96,
+   "cost": 0.0015
+  },
+  "QAT": {
+   "home": 0.418,
+   "cost": 0.0123
+  },
+  "RUS": {
+   "home": 0.929,
+   "cost": 0.0027
+  },
+  "SAU": {
+   "home": 0.143,
+   "cost": 0.0713
+  },
+  "SDN": {
+   "home": 0.725,
+   "cost": 0.0217
+  },
+  "SYR": {
+   "home": 0.657,
+   "cost": 0.0646
+  },
+  "TKM": {
+   "home": 0.274,
+   "cost": 0.0691
+  },
+  "TUN": {
+   "home": 0.833,
+   "cost": 0.0086
+  },
+  "VEN": {
+   "home": 0.016,
+   "cost": 0.1088
+  },
+  "YEM": {
+   "home": 0.875,
+   "cost": 0.0153
+  }
+ },
+ "2022": {
+  "ARE": {
+   "home": 0.849,
+   "cost": 0.005
+  },
+  "AZE": {
+   "home": 0.767,
+   "cost": 0.0159
+  },
+  "BHR": {
+   "home": 0.673,
+   "cost": 0.0127
+  },
+  "BLR": {
+   "home": 0.996,
+   "cost": 0.0003
+  },
+  "BRN": {
+   "home": 0.503,
+   "cost": 0.0233
+  },
+  "DZA": {
+   "home": 0.344,
+   "cost": 0.0614
+  },
+  "ECU": {
+   "home": 0.719,
+   "cost": 0.0301
+  },
+  "EGY": {
+   "home": 0.398,
+   "cost": 0.0437
+  },
+  "IRN": {
+   "home": 0.51,
+   "cost": 0.1003
+  },
+  "KAZ": {
+   "home": 0.711,
+   "cost": 0.021
+  },
+  "KGZ": {
+   "home": 0.903,
+   "cost": 0.0145
+  },
+  "KWT": {
+   "home": 0.569,
+   "cost": 0.0238
+  },
+  "LBN": {
+   "home": 0.91,
+   "cost": 0.0258
+  },
+  "LBY": {
+   "home": 0.189,
+   "cost": 0.2412
+  },
+  "MMR": {
+   "home": 0.912,
+   "cost": 0.0093
+  },
+  "MYS": {
+   "home": 0.765,
+   "cost": 0.0188
+  },
+  "NGA": {
+   "home": 0.809,
+   "cost": 0.0081
+  },
+  "OMN": {
+   "home": 0.81,
+   "cost": 0.0149
+  },
+  "PRK": {
+   "home": 0.979,
+   "cost": 0.0008
+  },
+  "QAT": {
+   "home": 0.675,
+   "cost": 0.008
+  },
+  "RUS": {
+   "home": 0.987,
+   "cost": 0.0008
+  },
+  "SAU": {
+   "home": 0.289,
+   "cost": 0.0454
+  },
+  "SSD": {
+   "home": 0.503,
+   "cost": 0.0785
+  },
+  "TKM": {
+   "home": 0.485,
+   "cost": 0.0725
+  },
+  "TTO": {
+   "home": 0.703,
+   "cost": 0.0152
+  },
+  "VEN": {
+   "home": 0.0,
+   "cost": 0.0695
+  }
+ },
+ "2027": {
+  "ARE": {
+   "home": 0.846,
+   "cost": 0.0027
+  },
+  "AZE": {
+   "home": 0.768,
+   "cost": 0.0101
+  },
+  "BHR": {
+   "home": 0.676,
+   "cost": 0.0085
+  },
+  "BLR": {
+   "home": 0.996,
+   "cost": 0.0002
+  },
+  "BRN": {
+   "home": 0.51,
+   "cost": 0.018
+  },
+  "DZA": {
+   "home": 0.346,
+   "cost": 0.0321
+  },
+  "ECU": {
+   "home": 0.717,
+   "cost": 0.0174
+  },
+  "EGY": {
+   "home": 0.395,
+   "cost": 0.035
+  },
+  "IRN": {
+   "home": 0.507,
+   "cost": 0.0606
+  },
+  "KAZ": {
+   "home": 0.708,
+   "cost": 0.0093
+  },
+  "KGZ": {
+   "home": 0.903,
+   "cost": 0.0052
+  },
+  "KWT": {
+   "home": 0.57,
+   "cost": 0.0175
+  },
+  "LBN": {
+   "home": 0.919,
+   "cost": 0.0089
+  },
+  "LBY": {
+   "home": 0.191,
+   "cost": 0.1824
+  },
+  "MMR": {
+   "home": 0.913,
+   "cost": 0.0054
+  },
+  "MYS": {
+   "home": 0.767,
+   "cost": 0.0111
+  },
+  "NGA": {
+   "home": 0.818,
+   "cost": 0.0112
+  },
+  "OMN": {
+   "home": 0.806,
+   "cost": 0.0093
+  },
+  "PRK": {
+   "home": 0.978,
+   "cost": 0.0003
+  },
+  "QAT": {
+   "home": 0.671,
+   "cost": 0.0055
+  },
+  "RUS": {
+   "home": 0.986,
+   "cost": 0.0005
+  },
+  "SAU": {
+   "home": 0.291,
+   "cost": 0.0295
+  },
+  "SSD": {
+   "home": 0.505,
+   "cost": 0.0347
+  },
+  "TKM": {
+   "home": 0.484,
+   "cost": 0.0341
+  },
+  "TTO": {
+   "home": 0.707,
+   "cost": 0.0099
+  },
+  "VEN": {
+   "home": 0.0,
+   "cost": 0.0373
+  }
+ },
+ "sources": {
+  "read": {
+   "2000": "World Bank, World Development Indicators, archived edition of April 2021, EP.PMP.SGAS.CD and EP.PMP.DESL.CD (survey of GIZ); EIA, International Energy Statistics, use of petrol and distillate; EIA, retail prices of petrol and diesel in the United States",
+   "2008": "World Bank, World Development Indicators, archived edition of April 2021, EP.PMP.SGAS.CD and EP.PMP.DESL.CD (survey of GIZ); EIA, International Energy Statistics, use of petrol and distillate; EIA, retail prices of petrol and diesel in the United States",
+   "2014": "World Bank, World Development Indicators, archived edition of April 2021, EP.PMP.SGAS.CD and EP.PMP.DESL.CD (survey of GIZ); EIA, International Energy Statistics, use of petrol and distillate; EIA, retail prices of petrol and diesel in the United States"
+  },
+  "second_hand": {
+   "2022": "price at home over the price abroad as in the last survey of the source, November 2016; litres and the price abroad of the start's own year, 2025 for 2027",
+   "2027": "price at home over the price abroad as in the last survey of the source, November 2016; litres and the price abroad of the start's own year, 2025 for 2027"
+  },
+  "fitted": {
+   "thrift": "use a head on the price at the pump and on income, petrol and diesel, surveys of 2000 to 2016, standard error by state 0.05"
+  }
+ }
+}

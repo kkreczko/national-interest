@@ -80,6 +80,8 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
     }
 }
 
+pub fn ruled(st: &Stat, x: &EconX, g: usize) -> f64 { if g == st.id.motor && x.fuel_rule > 0.0 { x.fuel_rule } else { 1.0 } }
+
 pub fn mark(x: &EconX, g: usize, price: f64) -> f64 { (0.02 * (1.0 - x.pool[g] / (2.0 * (x.dem[g] + x.dem_ex[g]) * price).max(1e-9))).clamp(-0.02, 0.04) }
 
 pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::climate::Effects], date: Date, frozen: bool) {
@@ -89,6 +91,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let pw = c.policies[st.p.public_wages];
     let strikes = 1.0 - 0.06 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
     let energy_sub = c.policies[st.p.subsidy_energy];
+    let fuel_rule = c.policies[st.p.fuel_price];
     let kr = c.policies[st.p.corporate_tax];
     let Country { regions, firms, econ, .. } = c;
     let Econ { ledger, gov, fx_dealer, plants, price, x, m, supply, demand, imports, exports, loans, .. } = econ;
@@ -96,6 +99,12 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let (Some(merchant), Some(crime), Some(capex)) = (x.merchant, x.crime, x.capex) else { return };
     let (nr, ng, ni) = (regions.len(), st.ng, st.ni);
     let id = &st.id;
+    if fuel_rule != ruled(st, x, id.motor) {
+        let k = fuel_rule / ruled(st, x, id.motor);
+        price[id.motor] *= k;
+        for r in regions.iter_mut() { r.econ.price[id.motor] *= k; }
+    }
+    x.fuel_rule = fuel_rule;
     x.capped = rules.cap.iter().map(|v| v.is_finite()).collect();
 
     let mut coef = coefs(st, d, x);
@@ -533,6 +542,23 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         x.energy_sub = (v / turnover).min(0.8);
     }
     if frozen { x.energy_sub0 = x.energy_sub; }
+    x.fuel_gap = [0.0; 2];
+    if fuel_rule < 1.0 {
+        let gap = x.dem[id.motor] * price[id.motor] * (1.0 / fuel_rule - 1.0);
+        let wells = d.industry("oil_extraction").i();
+        let own = (x.output[wells] / (x.dem[id.motor] + x.dem_ex[id.motor]).max(1e-12)).min(1.0);
+        let all: f64 = plants.iter().filter(|p| p.industry.i() == wells).map(|p| p.capacity * p.utilization).sum();
+        for p in plants.iter().filter(|p| p.industry.i() == wells && all > 0.0) {
+            let paid = ledger.pay(owner_acc(st, p, regions, firms, crime), merchant, gap * own * p.capacity * p.utilization / all, Flow::Subsidy);
+            match p.owner { Some(f) => firms[f.idx()].pnl.other += paid, None => { let e = &mut regions[p.region as usize].econ; e.small_pnl.other += paid; e.small_by[st.sec[wells] as usize] -= paid; } }
+            x.ind_pnl[wells].other += paid;
+            x.fuel_gap[0] += paid;
+        }
+        x.fuel_gap[1] = ledger.pay(gov, merchant, gap * (1.0 - own), Flow::Subsidy);
+        let paid = x.fuel_gap[0] + x.fuel_gap[1];
+        x.pool[id.motor] += paid;
+        x.product_tax -= paid;
+    }
     x.freight_fill = 0.0;
     for g in 0..ng {
         let all: f64 = (0..nr).map(|r| dm.publ[r * ng + g]).sum();
@@ -768,7 +794,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let mu = if x.landed[g] > 0.0 && imports[g] > 1e-12 { (imports[g] / supply[g].max(1e-12)).min(1.0) } else { 0.0 };
         let mut to = ((1.0 - mu) * if cap_g[g] <= 1e-9 * dem { inland } else { base } + mu * inland) * lift.max(mu * rise + (1.0 - mu) * lift).exp();
         if powered.contains(&g) { to *= (1.0 - x.energy_sub) / (1.0 - x.energy_sub0); }
-        to *= 1.0 + mark(x, g, price[g]);
+        to *= ruled(st, x, g) * (1.0 + mark(x, g, price[g]));
         let was = price[g] * drift.exp();
         price[g] = (was + (to - was) * 0.35).min(rules.cap[g]).max(1e-5 * x.price0[g] * m.cpi);
     }

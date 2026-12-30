@@ -1,4 +1,4 @@
-use crate::{calib, stat::*, state::tax_rate};
+use crate::{calib, stat::*, state::tax_rate, week};
 use ni_core::prelude::*;
 
 use ni_core::tail::{Base, RICH};
@@ -181,6 +181,10 @@ fn lever(s: &mut Sum, p: usize, old: &[f64], new: &[f64]) {
         if food { for k in ["food_processing", "meat_dairy_ind"] { s.industry(d.industry(k).i(), -v * 0.4, "why.weaker_demand"); } } else { s.industry(d.industry("retail_ind").i(), -v * 0.5, "why.weaker_demand"); s.industry(d.industry("hospitality_ind").i(), -v * 0.3, "why.weaker_demand"); }
     } else if p == q.excise_fuel {
         s.price(st.id.motor, dv * 0.6, "why.dearer_fuel");
+    } else if p == q.fuel_price {
+        let full = x.dem[st.id.motor] * c.econ.price[st.id.motor] / week::ruled(st, x, st.id.motor) * WEEKS_PER_YEAR;
+        s.price(st.id.motor, dv / week::ruled(st, x, st.id.motor), "why.dearer_fuel");
+        s.industry(d.industry("oil_extraction").i(), dv * full, "why.price_cap");
     } else if p == q.excise_alcohol_tobacco {
         s.price(st.id.alcohol, dv * 0.5, "why.dearer_shopping");
         s.price(st.id.cigarettes, dv * 0.5, "why.dearer_shopping");
