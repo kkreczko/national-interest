@@ -152,6 +152,7 @@ pub struct WorkSupply { pub gain0: f64, pub free0: f64, pub old0: f64, pub will:
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct OwnTrades {
+    pub away: f64,
     pub unit: Vec<f64>, pub weight: Vec<f64>, pub feed: Vec<f64>, pub out: Vec<f64>, pub table: Vec<f64>, pub part: Vec<f64>, pub part0: Vec<f64>,
     pub edge: f64, pub loose: f64, pub sellers: f64, pub idle: [f64; 2], pub market: Vec<f64>, pub room: Vec<f64>, pub plate: [f64; 2], pub drawn: f64, pub path: [f64; 2], pub value: [f64; 2], pub year: [f64; 2],
 }

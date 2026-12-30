@@ -101,6 +101,25 @@ fn students_without_money_of_their_own_eat_at_the_table_of_their_families() {
 }
 
 #[test]
+fn people_driven_from_their_fields_go_hungry_and_relief_reaches_them() {
+    let k = id("COD");
+    let run = |away: f64, relief: f64| {
+        let mut e = engine(4);
+        months(&mut e, 9);
+        e.world.plagues.accord.members.remove(&k);
+        years(&mut e, 1, |w| {
+            let c = w.country_mut(k);
+            c.society.refuge.displaced = away * c.population();
+            for r in &mut c.regions { r.econ.fed = r.econ.fed0.map(|x| x * (1.0 + relief)); r.econ.own.fed = 0.7 * r.econ.fed0[GroupKind::Farmers.i()]; }
+        });
+        c(&e, "COD").society.ills.body.starved_all / c(&e, "COD").population()
+    };
+    let (home, away, helped) = (run(0.0, 0.0), run(0.1, 0.0), run(0.1, 0.25));
+    println!("dead of hunger in a year: all at home {home:.6}, a tenth driven out {away:.6}, with a quarter more food bought {helped:.6}");
+    assert!(away > home + 1e-5 && helped < away);
+}
+
+#[test]
 fn hunger_kills_the_weakest_first_and_foreign_aid_saves_lives() {
     let k = id("ETH");
     let farmers = GroupKind::Farmers.i();
