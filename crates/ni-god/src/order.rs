@@ -1,18 +1,18 @@
-use crate::{politics::regime_of, power::*};
+use crate::{politics::regime_of, power::*, rules::{Rules, rules}};
 use ni_core::prelude::*;
 use ni_nations::god as nations;
 use ni_people::make::{self, Maker, Spec};
 use ni_politics::god;
 
 const PERSONAL: [&str; 6] = ["constitutional_monarchy", "absolute_monarchy", "one_party", "theocracy", "junta", "autocracy"];
-const CLARITY: [(&str, f64); 3] = [("clear", 0.8), ("disputed", 0.25), ("none", 0.05)];
+const HEIRS: [&str; 3] = ["clear", "disputed", "none"];
 const SCOPES: [&str; 4] = ["everything", "technology", "energy", "finance"];
 
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     let view = |id| num(id, -1.0, 1.0, "signed", 0.0);
     vec![
-        power("throne", POLITICS, States, vec![pick("regime", &PERSONAL), pick("ruler", &["new", "present"]), maybe("name", Kind::Text), num("age", 21.0, 95.0, "years", 55.0), flag("female", false), pick("heir", &CLARITY.map(|x| x.0))], thrones, throne),
+        power("throne", POLITICS, States, vec![pick("regime", &PERSONAL), pick("ruler", &["new", "present"]), maybe("name", Kind::Text), num("age", 21.0, 95.0, "years", 55.0), flag("female", false), pick("heir", &HEIRS)], thrones, throne),
         power("party_new", POLITICS, States, vec![maybe("name_pl", Kind::Text), ask("name_en", Kind::Text), pick("kind", god::kinds()), view("econ"), view("social"), view("auth"), view("foreign"), share("support", 0.0, 0.95, 0.1), maybe("leader", Kind::Text), flag("governs", false)], new_party, make_party),
         power("party_ban", POLITICS, States, vec![ask("party", Kind::Text), flag("on", true)], |w, a| { let (c, i) = named(w, a)?; let p = &w.country(c).politics; let on = a.on("on"); if p.parties[i].banned == on { return Err(if on { "this party is already banned" } else { "this party is legal" }.into()); } if on && p.governing(i as u8) { return Err("the governing party cannot be banned; change the government first".into()); } Ok(Guess::new()) }, |w, a| { let (c, i) = named(w, a)?; let on = a.on("on"); god::outlaw(w, a.ctx, c, i as u8, on); a.note("party", EntityRef::Party(c, i as u8).to_string()); Ok(()) }),
         power("ballot", POLITICS, States, vec![num("after", 1.0, 120.0, "months", 6.0)], |w, a| if a.aim.states.iter().any(|c| votes(w, *c)) { Ok(Guess::new()) } else { Err("no elections are held under this regime".into()) }, |w, a| { let m = a.n("after").round() as i32; for c in a.aim.states.clone() { if votes(w, c) { god::call(w, c, m); } } Ok(()) }),
@@ -22,7 +22,7 @@ pub fn powers() -> Vec<Power> {
         power("bloc_found", WAR, States, vec![ask("name", Kind::Text), pick("kind", &["alliance", "union"]), maybe("led_by", Kind::State)], |w, a| { let name = title(a)?; if nations::blocs(w).iter().any(|b| b.eq_ignore_ascii_case(&name)) { return Err("a bloc of this name already exists".into()); } let n = club(w, a).len(); if n < 2 { Err("a bloc needs at least two states".into()) } else { Ok(guess(&[("states", n as f64)])) } }, |w, a| { let list = club(w, a); let name = title(a)?; nations::found(w, &list, &name, a.s("kind") == "union"); Ok(()) }),
         power("bloc_join", WAR, States, vec![ask("bloc", Kind::Bloc)], |w, a| moving(w, a, false), |w, a| { let b = bloc(w, a)?; for c in a.aim.states.clone() { nations::join(w, c, &b); } Ok(()) }),
         power("bloc_leave", WAR, States, vec![ask("bloc", Kind::Bloc)], |w, a| moving(w, a, true), |w, a| { let b = bloc(w, a)?; for c in a.aim.states.clone() { if w.country(c).in_bloc(&b) { nations::leave(w, c, &b); } } Ok(()) }),
-        power("bloc_end", WAR, World, vec![ask("bloc", Kind::Bloc)], |w, a| { let b = bloc(w, a)?; let n = w.countries.iter().filter(|c| c.alive() && c.in_bloc(&b)).count(); if n == 0 { Err("this bloc has no members".into()) } else { Ok(guess(&[("states", n as f64)])) } }, |w, a| { let b = bloc(w, a)?; let n = nations::dissolve(w, &b); let args = args! {"bloc" => b, "count" => n}; let cause = natural(w, "dissolved", args.clone()); seen(w, "dissolved", 88.0, None, None, cause, args); Ok(()) }),
+        power("bloc_end", WAR, World, vec![ask("bloc", Kind::Bloc)], |w, a| { let b = bloc(w, a)?; let n = w.countries.iter().filter(|c| c.alive() && c.in_bloc(&b)).count(); if n == 0 { Err("this bloc has no members".into()) } else { Ok(guess(&[("states", n as f64)])) } }, |w, a| { let b = bloc(w, a)?; let n = nations::dissolve(w, &b); let args = args! {"bloc" => b, "count" => n}; let cause = natural(w, "dissolved", args.clone()); seen(w, "dissolved", rules(a.ctx.data).order.news, None, None, cause, args); Ok(()) }),
         power("sanctions", WAR, States, vec![ask("by", Kind::Place), pick("scope", &SCOPES), flag("on", true)], |w, a| { let n = bans(w, a).len(); if n == 0 { Err("nothing would change between these states".into()) } else { Ok(guess(&[("states", a.aim.states.len() as f64)])) } }, |w, a| { let (on, scope) = (a.on("on"), a.s("scope").to_string()); for (x, y) in bans(w, a) { if on { nations::sanction(w, a.ctx, x, y, &scope); } else { nations::lift(w, x, y); } } Ok(()) }),
         power("join_war", WAR, States, vec![ask("side", Kind::State)], |w, a| { let side = a.state(w, "side").ok_or("name the states")?; if !w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&side) || x.defenders.contains(&side))) { return Err("these states are not at war".into()); } if a.aim.states.iter().all(|c| *c == side) { Err("choose another country".into()) } else { Ok(Guess::new()) } }, |w, a| { let side = a.state(w, "side").unwrap_or_default(); let mut n = 0; for c in a.aim.states.clone() { if c != side { n += nations::enlist(w, c, side); } } let stands = |c: &CountryId| *c != side && w.wars.iter().any(|x| x.until.is_none() && [&x.attackers, &x.defenders].iter().any(|s| s.contains(c) && s.contains(&side))); if n == 0 && !a.aim.states.iter().any(stands) { return Err("these states are already at war".into()); } Ok(()) }),
         power("occupy", WAR, Regions, vec![ask("by", Kind::State)], |w, a| { let by = a.state(w, "by").ok_or("name the states")?; taken(w, a, by).map(|v| guess(&[("living_there", v.iter().map(|r| w.region(*r).pop.total()).sum::<f64>() * 1000.0)])) }, |w, a| { let by = a.state(w, "by").unwrap_or_default(); let list = taken(w, a, by)?; a.note("regions", list.len()); for r in list { hold(w, r, Some(by)); } Ok(()) }),
@@ -64,9 +64,10 @@ fn thrones(w: &World, a: &Cast) -> Result<Guess, String> {
     if !a.s("name").trim().is_empty() && a.aim.states.len() > 1 { return Err("one name fits one state only".into()); }
     Ok(guess(&[("states", a.aim.states.len() as f64)]))
 }
-fn clarity(a: &Cast) -> f64 { CLARITY.iter().find(|x| x.0 == a.s("heir")).map_or(0.0, |x| x.1) }
+fn clarity(a: &Cast) -> f64 { HEIRS.iter().position(|x| *x == a.s("heir")).map_or(0.0, |i| rules(a.ctx.data).order.clarity[i]) }
 fn role(r: Regime) -> Role { match r { Regime::AbsoluteMonarchy | Regime::ConstitutionalMonarchy => Role::Royal, Regime::Theocracy => Role::Cleric, Regime::Junta => Role::Officer, _ => Role::Politician } }
 fn throne(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let Some(now) = regime_of(a.s("regime")) else { return Ok(()) };
     let (fresh, age, female) = (a.s("ruler") == "new", a.n("age").round() as i32, a.params.get("female").and_then(Value::as_bool));
     let name = a.s("name").trim().to_string();
@@ -82,20 +83,20 @@ fn throne(w: &mut World, a: &mut Cast) -> Result<(), String> {
             Some(x) => x,
             None => {
                 let old = if a.aim.states.len() > 1 { None } else { Some(year - age) };
-                let who = m.person(w, role, Spec { party, name: Some(name.clone()), female, born: old, influence: 0.8, wealth: 60.0, ..Default::default() });
+                let who = m.person(w, role, Spec { party, name: Some(name.clone()), female, born: old, influence: rule.order.ruler_influence, wealth: rule.order.ruler_wealth, ..Default::default() });
                 a.note("ruler", EntityRef::Person(who).to_string());
                 who
             }
         };
         let clarity = clarity(a);
-        let heir = (a.s("heir") != "none").then(|| follow(w, &mut m, who, role, party));
-        if a.s("heir") == "disputed" && matches!(now, Regime::AbsoluteMonarchy) { follow(w, &mut m, who, role, party); }
+        let heir = (a.s("heir") != "none").then(|| follow(rule, w, &mut m, who, role, party));
+        if a.s("heir") == "disputed" && matches!(now, Regime::AbsoluteMonarchy) { follow(rule, w, &mut m, who, role, party); }
         god::crown(w, a.ctx, c, who, heir, clarity);
         if let Some(h) = heir { a.note("heir", EntityRef::Person(h).to_string()); }
     }
     Ok(())
 }
-fn follow(w: &mut World, m: &mut Maker, who: PersonId, role: Role, party: Option<u8>) -> PersonId {
+fn follow(rule: &Rules, w: &mut World, m: &mut Maker, who: PersonId, role: Role, party: Option<u8>) -> PersonId {
     let q = w.person(who).clone();
     let kin = matches!(role, Role::Royal | Role::Politician);
     let child = q.family.iter().position(|r| kin && r.alive && r.person.is_none() && matches!(r.relation.as_str(), "son" | "daughter"));
@@ -103,17 +104,17 @@ fn follow(w: &mut World, m: &mut Maker, who: PersonId, role: Role, party: Option
     let year = w.date.year();
     let adult = child.is_some_and(|i| q.family[i].adult);
     let (i, born) = match (child, side) {
-        (Some(i), _) if adult || year - q.born < 45 || side.is_none() => (Some(i), q.born + (year - q.born - 20).clamp(22, 30)),
-        (_, Some(i)) => (Some(i), q.born + 4),
-        _ => (None, if kin { q.born + 26 } else { (q.born + 8).min(year - 40) }),
+        (Some(i), _) if adult || year - q.born < rule.order.child_from || side.is_none() => (Some(i), q.born + (year - q.born - rule.order.child_now).clamp(rule.order.child_gap[0], rule.order.child_gap[1])),
+        (_, Some(i)) => (Some(i), q.born + rule.order.sibling_gap),
+        _ => (None, if kin { q.born + rule.order.heir_gap } else { (q.born + rule.order.successor_gap).min(year - rule.order.successor_age) }),
     };
     let sex = i.map(|i| matches!(q.family[i].relation.as_str(), "daughter" | "sister")).or(kin.then_some(q.female));
-    let h = m.person(w, role, Spec { party, name: i.map(|i| q.family[i].name.clone()), female: sex, born: Some(born), influence: 0.45, wealth: 25.0, ..Default::default() });
+    let h = m.person(w, role, Spec { party, name: i.map(|i| q.family[i].name.clone()), female: sex, born: Some(born), influence: rule.order.heir_influence, wealth: rule.order.heir_wealth, ..Default::default() });
     if i.is_none() && role == Role::Royal { w.person_mut(h).last = q.last.clone(); }
     if let Some(i) = i {
         let r = &mut w.person_mut(who).family[i];
         r.person = Some(h);
-        r.adult = year - born >= 18;
+        r.adult = year - born >= rule.order.adult;
         let back = match r.relation.as_str() { "son" | "daughter" => if q.female { "mother" } else { "father" }, _ => if q.female { "sister" } else { "brother" } };
         let near = r.closeness;
         let f = &mut w.person_mut(h).family;
@@ -136,11 +137,12 @@ fn new_party(w: &World, a: &Cast) -> Result<Guess, String> {
     Ok(guess(&[("states", a.aim.states.len() as f64)]))
 }
 fn make_party(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let views = ["econ", "social", "auth", "foreign"].map(|k| a.n(k));
-    let (kind, share, governs) = (a.s("kind").to_string(), a.n("support").max(0.002), a.on("governs"));
+    let (kind, share, governs) = (a.s("kind").to_string(), a.n("support").max(rule.order.support_least), a.on("governs"));
     for c in a.aim.states.clone() {
         let mut m = Maker::new(w, a.ctx.data, c, a.ctx.rng("god.party", (a.id as u64) << 16 | c.0 as u64));
-        let founder = m.person(w, Role::Politician, Spec { views: Some(views), name: Some(a.s("leader").to_string()), influence: 0.6, wealth: 4.0, ..Default::default() });
+        let founder = m.person(w, Role::Politician, Spec { views: Some(views), name: Some(a.s("leader").to_string()), influence: rule.order.leader_influence, wealth: rule.order.leader_wealth, ..Default::default() });
         let i = god::party(w, a.ctx, c, &god::Club { kind: kind.clone(), views, founder, names: party_names(a), share });
         if governs { god::govern(w, a.ctx, c, i as u8); }
         a.note("party", EntityRef::Party(c, i as u8).to_string());

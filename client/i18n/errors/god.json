@@ -44,7 +44,7 @@
  ["te państwa nie prowadzą wojny", "these states are not at war"],
  ["nic by się między tymi państwami nie zmieniło", "nothing would change between these states"],
  ["państwo nie może uderzyć we własną ziemię", "a state cannot strike its own land"],
- ["naraz można uderzyć najwyżej w 60 regionów", "no more than 60 regions can be struck at once"],
+ ["naraz można uderzyć najwyżej w {} regionów", "no more than {} regions can be struck at once"],
  ["model informacji nie działa w tym świecie", "the news model is not running in this world"],
  ["ta opowieść nie ma tam bohatera; wskaż, o kim jest", "this story has no subject there; name whom it is about"],
  ["ta osoba nie ma już sekretów", "this person has no secrets left"],

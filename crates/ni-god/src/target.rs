@@ -17,8 +17,6 @@ pub struct Target {
 pub struct Aim { pub regions: Vec<RegionId>, pub states: Vec<CountryId>, pub subject: Option<EntityRef>, pub whole: bool }
 
 pub const GROUPS: [&str; 10] = ["bloc", "continent", "regime", "income", "neighbours", "allies", "enemies", "nuclear", "at_war", "coast"];
-const RICH: f64 = 14_005.0;
-const POOR: f64 = 1_145.0;
 
 pub fn income(c: &Country) -> f64 { c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0 }
 
@@ -95,7 +93,7 @@ fn members(w: &World, d: &GameData, s: &str) -> Result<Vec<CountryId>, String> {
         "bloc" => all.filter(|c| w.country(*c).in_bloc(k)).collect(),
         "continent" => all.filter(|c| d.countries[c.i()].continent == k).collect(),
         "regime" => all.filter(|c| w.country(*c).politics.regime.democratic() == (k == "democratic")).collect(),
-        "income" => all.filter(|c| { let y = income(w.country(*c)); match k { "low" => y < POOR, "high" => y > RICH, _ => (POOR..=RICH).contains(&y) } }).collect(),
+        "income" => { let r = &crate::rules::rules(d).income; all.filter(|c| { let y = income(w.country(*c)); match k { "low" => y < r.poor, "high" => y > r.rich, _ => (r.poor..=r.rich).contains(&y) } }).collect() },
         "nuclear" => all.filter(|c| w.country(*c).military.nukes > 0).collect(),
         "at_war" => all.filter(|c| fighting(*c).next().is_some()).collect(),
         "neighbours" => { let c = state(w, d, k)?; all.filter(|x| *x != c && w.crossings(c, *x).next().is_some()).collect() }

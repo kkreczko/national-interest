@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::{Rules, rules}};
 use ni_core::prelude::*;
 use ni_people::{info::{self, book, facts, rise}, press};
 
@@ -12,8 +12,9 @@ pub fn powers() -> Vec<Power> {
     ]
 }
 pub fn hush(w: &mut World, d: &GameData, states: &[CountryId], k: f64) { info::fit(w, d); for c in states { let l = &mut w.info.lands[c.i()]; l.silenced = l.silenced.max(k); } }
-pub fn free(w: &mut World, s: &Spell) { for c in &s.states { if let Some(l) = w.info.lands.get_mut(c.i()) { l.silenced *= 0.2; } } }
+pub fn free(w: &mut World, rule: &Rules, s: &Spell) { for c in &s.states { if let Some(l) = w.info.lands.get_mut(c.i()) { l.silenced *= rule.news.kept_silence; } } }
 fn plant(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let d = a.ctx.data;
     info::fit(w, d);
     let k = book::book(d).kind(a.s("story"));
@@ -25,8 +26,8 @@ fn plant(w: &mut World, a: &mut Cast) -> Result<(), String> {
         let h = &here[c.i()];
         let theme = match (rise::theme(w, d, k, h, c), about) { (Some(t), Some(e)) => rise::Theme { subject: e, ..t }, (Some(t), None) => t, (None, Some(e)) => rise::Theme { subject: e, other: None, faith: None }, _ => continue };
         let truth = rise::truth(w, k, h, &theme, ni_people::rules::rules(a.ctx.data));
-        let id = rise::born(w, rise::Birth { kind: k.id.clone(), home: c, theme, truth, origin: EntityRef::Country(c), hidden: false, claim: 0.6, event: None, against: None, denial: false }, ni_people::rules::rules(a.ctx.data));
-        if let Some(s) = w.info.find_mut(id).and_then(|n| n.spot_mut(c)) { s.belief.iter_mut().for_each(|b| *b = b.max(belief)); s.reach = s.reach.max((1.6 * belief).min(0.95)); }
+        let id = rise::born(w, rise::Birth { kind: k.id.clone(), home: c, theme, truth, origin: EntityRef::Country(c), hidden: false, claim: rule.news.claim, event: None, against: None, denial: false }, ni_people::rules::rules(a.ctx.data));
+        if let Some(s) = w.info.find_mut(id).and_then(|n| n.spot_mut(c)) { s.belief.iter_mut().for_each(|b| *b = b.max(belief)); s.reach = s.reach.max((rule.news.reach * belief).min(rule.news.reach_most)); }
         n += 1;
     }
     a.note("states", n);

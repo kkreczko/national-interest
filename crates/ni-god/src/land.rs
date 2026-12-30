@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::rules};
 use ni_core::prelude::*;
 use ni_nations::territory;
 use std::collections::BTreeMap;
@@ -23,6 +23,7 @@ fn hand(w: &mut World, a: &mut Cast, list: Vec<RegionId>, to: CountryId) {
     a.until = Some(w.date.plus(1));
 }
 fn found(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let list = a.aim.regions.clone();
     let from = w.owner(list[0]);
     let main = largest(w, &list);
@@ -33,7 +34,7 @@ fn found(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let regime = crate::politics::regime_of(a.s("regime")).or(Some(w.country(from).politics.regime));
     let share = list.iter().map(|r| w.region(*r).pop.total()).sum::<f64>() / w.country(from).population().max(1e-9);
     let cause = natural(w, "independence", args! {"region" => EntityRef::Region(main), "country" => EntityRef::Country(from)});
-    territory::queue(w, Handover { kind: Passing::Secession, basis: Basis::Consent, from, to: None, state, regions: list, debt: 1.0, army: 0.5 * share.min(1.0), regime, support: 0.7, cause, ..Default::default() });
+    territory::queue(w, Handover { kind: Passing::Secession, basis: Basis::Consent, from, to: None, state, regions: list, debt: rule.land.debt, army: rule.land.army * share.min(1.0), regime, support: rule.land.support, cause, ..Default::default() });
     a.until = Some(w.date.plus(1));
     Ok(())
 }

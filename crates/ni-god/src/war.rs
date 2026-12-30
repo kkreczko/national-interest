@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::rules};
 use ni_core::prelude::*;
 use ni_nations::{god, war};
 
@@ -56,6 +56,7 @@ fn peace(w: &mut World, a: &mut Cast) -> Result<(), String> {
     Ok(())
 }
 fn army(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let k = a.n("factor");
     for c in a.aim.states.clone() {
         let co = w.country_mut(c);
@@ -76,40 +77,42 @@ fn army(w: &mut World, a: &mut Cast) -> Result<(), String> {
         f.other *= k.min(1.0);
         f.pool *= k.min(1.0);
         f.reservists += (home + spare).max(0.0);
-        co.military.regular *= k.max(0.02);
-        co.military.equipment *= k.clamp(0.02, 1.5);
+        co.military.regular *= k.max(rule.war.kept);
+        co.military.equipment *= k.clamp(rule.war.kept, rule.war.kit_most);
         let args = args! {"country" => EntityRef::Country(c), "factor" => (100.0 * k).round()};
         let key = if k < 1.0 { "disarmed" } else { "armed" };
         let cause = natural(w, key, args.clone());
-        seen(w, key, 60.0, Some(c), None, cause, args);
+        seen(w, key, rule.war.news_army, Some(c), None, cause, args);
     }
     Ok(())
 }
 fn warheads(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let n = a.n("count").round() as u32;
     for c in a.aim.states.clone() {
         let co = w.country_mut(c);
         let was = co.military.nukes;
         co.military.nukes = n;
         if n > 0 {
-            if co.military.nuke_reliability <= 0.0 { co.military.nuke_reliability = 0.85; }
-            if co.forces.arsenal.legs.iter().sum::<f64>() <= 0.0 { co.forces.arsenal.legs = [0.5, 0.0, 0.4, 0.1]; }
+            if co.military.nuke_reliability <= 0.0 { co.military.nuke_reliability = rule.war.reliability; }
+            if co.forces.arsenal.legs.iter().sum::<f64>() <= 0.0 { co.forces.arsenal.legs = rule.war.legs; }
         } else { co.forces.arsenal.material = 0.0; co.military.nuke_program = 0.0; }
         ni_military::nuclear::publish(co);
         if (was > 0) == (n > 0) { continue; }
         let args = args! {"country" => EntityRef::Country(c), "count" => n};
         let key = if n > 0 { "bomb" } else { "no_bomb" };
         let cause = natural(w, key, args.clone());
-        seen(w, key, 85.0, Some(c), None, cause, args);
+        seen(w, key, rule.war.news_heads, Some(c), None, cause, args);
     }
     Ok(())
 }
 fn armed(w: &World, a: &Cast) -> Result<Guess, String> {
+    let rule = rules(a.ctx.data);
     let by = a.state(w, "by").ok_or("name the states")?;
     if w.country(by).military.nukes == 0 { return Err("this country has no nuclear weapons".into()); }
     let hit: Vec<RegionId> = a.aim.regions.iter().copied().filter(|r| w.owner(*r) != by).collect();
     if hit.is_empty() { return Err("a state cannot strike its own land".into()); }
-    if hit.len() > 60 { return Err("no more than 60 regions can be struck at once".into()); }
+    if hit.len() > rule.war.strikes { return Err(format!("no more than {} regions can be struck at once", rule.war.strikes)); }
     Ok(guess(&[("strikes", hit.len() as f64), ("living_there", hit.iter().map(|r| w.region(*r).pop.total()).sum::<f64>() * 1000.0)]))
 }
 fn launch(w: &mut World, a: &mut Cast) -> Result<(), String> {
@@ -128,8 +131,9 @@ fn launch(w: &mut World, a: &mut Cast) -> Result<(), String> {
     Ok(())
 }
 fn shut(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let (l, m) = (lane(a), a.n("months").round() as i32);
-    for (by, on) in pairs(w, a, "by") { if let Err(e) = god::shut(w, a.ctx, by, on, l, bar(l), m) && a.aim.states.len() < 3 { return Err(e); } }
+    for (by, on) in pairs(w, a, "by") { if let Err(e) = god::shut(w, a.ctx, by, on, l, bar(l), m) && a.aim.states.len() < rule.war.alone { return Err(e); } }
     a.until = a.last(w);
     Ok(())
 }

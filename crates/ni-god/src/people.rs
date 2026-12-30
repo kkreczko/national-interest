@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::{Rules, rules}};
 use ni_core::prelude::*;
 
 pub const AGES: [&str; 4] = ["all", "children", "working", "old"];
@@ -27,8 +27,9 @@ pub fn powers() -> Vec<Power> {
 }
 
 fn part(r: &Region, a: &Cast) -> f64 {
+    let rule = rules(a.ctx.data);
     let k = a.n("share");
-    match group(a) { Some(g) => (r.groups[g.i()].size * k).min(0.95 * r.pop.ages[home(g)].iter().flatten().sum::<f64>()), None => k * r.pop.ages[bands(a.s("ages"))].iter().flatten().sum::<f64>() }
+    match group(a) { Some(g) => (r.groups[g.i()].size * k).min(rule.people.crowd * r.pop.ages[home(g)].iter().flatten().sum::<f64>()), None => k * r.pop.ages[bands(a.s("ages"))].iter().flatten().sum::<f64>() }
 }
 fn headcount(w: &World, a: &Cast) -> Result<Guess, String> {
     let n: f64 = a.aim.regions.iter().map(|r| part(w.region(*r), a)).sum();
@@ -75,13 +76,14 @@ fn settle(w: &mut World, r: RegionId, wave: &Wave, k: f64) {
     for i in 0..AGE_BANDS { for e in 0..3 { x.pop.ages[i][e] += wave[i][e] * k; } }
     rescale(w, r, &was);
 }
-fn upset(w: &mut World, r: RegionId, k: f64, cause: CauseId) {
-    for g in &mut w.region_mut(r).groups { g.fear = (g.fear + 0.8 * k).min(0.9); g.shock = (g.shock - 0.6 * k).max(-0.6); }
-    w.impact(EntityRef::Region(r), -(1.5 * k).min(0.8), 0.0, cause);
+fn upset(rule: &Rules, w: &mut World, r: RegionId, k: f64, cause: CauseId) {
+    for g in &mut w.region_mut(r).groups { g.fear = (g.fear + rule.people.lost_fear * k).min(rule.people.lost_fear_most); g.shock = (g.shock - rule.people.lost_shock * k).max(rule.people.lost_shock_most); }
+    w.impact(EntityRef::Region(r), -(rule.people.lost_mood * k).min(rule.people.lost_mood_most), 0.0, cause);
 }
-fn weight(n: f64) -> f64 { (30.0 + 9.0 * (1.0 + n).log10()).min(95.0) }
+fn weight(rule: &Rules, n: f64) -> f64 { (rule.people.news_base + rule.people.news_grow * (1.0 + n).log10()).min(rule.people.news_most) }
 
 fn remove(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     for (c, list) in by_state(w, &a.aim.regions) {
         let worst = largest(w, &list);
         let (mut n, mut first) = (0.0, None);
@@ -90,14 +92,15 @@ fn remove(w: &mut World, a: &mut Cast) -> Result<(), String> {
             let (_, gone) = take(w, *r, a);
             n += gone;
             let cause = *first.get_or_insert_with(|| natural(w, "vanished", args! {"region" => EntityRef::Region(worst), "country" => EntityRef::Country(c)}));
-            upset(w, *r, gone / all.max(1e-9), cause);
+            upset(rule, w, *r, gone / all.max(1e-9), cause);
         }
-        if let Some(cause) = first { seen(w, "vanished", weight(n), Some(c), Some(worst), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(worst), "people" => (n * 1000.0).round(), "regions" => list.len()}); }
+        if let Some(cause) = first { seen(w, "vanished", weight(rule, n), Some(c), Some(worst), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(worst), "people" => (n * 1000.0).round(), "regions" => list.len()}); }
         a.add("people", (n * 1000.0).round());
     }
     Ok(())
 }
 fn add(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let all: f64 = a.aim.regions.iter().map(|r| w.region(*r).pop.total()).sum::<f64>().max(1e-9);
     let n = a.n("people");
     for (c, list) in by_state(w, &a.aim.regions) {
@@ -114,10 +117,10 @@ fn add(w: &mut World, a: &mut Cast) -> Result<(), String> {
         let pop = w.country(c).population();
         let s = &mut w.country_mut(c).society;
         s.foreign_born = ((s.foreign_born * (pop - here) + here) / pop.max(1e-9)).clamp(0.0, 1.0);
-        s.cohesion = (s.cohesion - 0.3 * here / pop.max(1e-9)).max(0.05);
+        s.cohesion = (s.cohesion - rule.people.cohesion * here / pop.max(1e-9)).max(rule.people.cohesion_least);
         let top = largest(w, &list);
         let cause = natural(w, "arrived", args! {"region" => EntityRef::Region(top), "country" => EntityRef::Country(c)});
-        seen(w, "arrived", weight(here) - 8.0, Some(c), Some(top), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(top), "people" => (here * 1000.0).round(), "regions" => list.len()});
+        seen(w, "arrived", weight(rule, here) - rule.people.news_arrived, Some(c), Some(top), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(top), "people" => (here * 1000.0).round(), "regions" => list.len()});
         a.add("people", (here * 1000.0).round());
     }
     Ok(())
@@ -141,6 +144,7 @@ fn carry(w: &mut World, from: RegionId, share: &[f64; 10], to: &[(RegionId, f64)
     }
 }
 fn relocate(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let goal: Vec<RegionId> = a.place(w, "to").regions.into_iter().filter(|r| !a.aim.regions.contains(r)).collect();
     let all: f64 = goal.iter().map(|r| w.region(*r).pop.total()).sum::<f64>().max(1e-9);
     let to: Vec<(RegionId, f64)> = goal.iter().map(|r| (*r, w.region(*r).pop.total() / all)).collect();
@@ -157,10 +161,10 @@ fn relocate(w: &mut World, a: &mut Cast) -> Result<(), String> {
             carry(w, *r, &gone, &to);
             for (q, s) in &to { settle(w, *q, &wave, *s); }
             w.region_mut(*r).pop.migration_y -= k;
-            upset(w, *r, 0.4 * k / (w.region(*r).pop.total() + k).max(1e-9), cause);
+            upset(rule, w, *r, rule.people.taken * k / (w.region(*r).pop.total() + k).max(1e-9), cause);
             n += k;
         }
-        seen(w, "moved", weight(n) - 5.0, Some(c), Some(worst), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(worst), "to" => EntityRef::Region(top), "people" => (n * 1000.0).round()});
+        seen(w, "moved", weight(rule, n) - rule.people.news_moved, Some(c), Some(worst), cause, args! {"country" => EntityRef::Country(c), "region" => EntityRef::Region(worst), "to" => EntityRef::Region(top), "people" => (n * 1000.0).round()});
         total += n;
     }
     for (q, s) in &to { w.region_mut(*q).pop.migration_y += total * s; }
@@ -168,7 +172,7 @@ fn relocate(w: &mut World, a: &mut Cast) -> Result<(), String> {
         let came: f64 = to.iter().filter(|x| list.contains(&x.0)).map(|x| x.1).sum::<f64>() * total;
         let pop = w.country(c).population().max(1e-9);
         let s = &mut w.country_mut(c).society;
-        s.cohesion = (s.cohesion - 0.3 * came / pop).max(0.05);
+        s.cohesion = (s.cohesion - rule.people.cohesion * came / pop).max(rule.people.cohesion_least);
         if a.aim.states != [c] { s.foreign_born = ((s.foreign_born * (pop - came) + came) / pop).clamp(0.0, 1.0); }
     }
     a.add("people", (total * 1000.0).round());
@@ -184,20 +188,21 @@ fn rate(w: &mut World, a: &mut Cast, what: &str) -> Result<(), String> {
 }
 
 fn feeling(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let (mood, k, only) = (a.s("mood").to_string(), a.n("strength"), group(a));
     for r in a.aim.regions.clone() {
         let x = w.region_mut(r);
         for (i, g) in x.groups.iter_mut().enumerate() {
             if only.is_some_and(|o| o.i() != i) { continue; }
             match mood.as_str() {
-                "anger" => { g.radicalism = (g.radicalism + 0.8 * k).min(1.0); g.shock = (g.shock - 0.6 * k).max(-0.6); g.fear *= 1.0 - 0.8 * k; g.approval *= 1.0 - 0.7 * k; g.mood *= 1.0 - 0.6 * k; }
+                "anger" => { g.radicalism = (g.radicalism + rule.people.anger[0] * k).min(1.0); g.shock = (g.shock - rule.people.anger[1] * k).max(rule.people.lost_shock_most); g.fear *= 1.0 - rule.people.anger[2] * k; g.approval *= 1.0 - rule.people.anger[3] * k; g.mood *= 1.0 - rule.people.anger[4] * k; }
                 "calm" => { g.radicalism *= 1.0 - k; g.fear *= 1.0 - k; }
-                "fear" => { g.fear = (g.fear + 0.9 * k).min(1.0); g.radicalism *= 1.0 - 0.5 * k; }
-                _ => { g.shock = (g.shock + 0.4 * k).min(0.4); g.mood += (1.0 - g.mood) * 0.6 * k; g.approval += (1.0 - g.approval) * 0.4 * k; g.radicalism *= 1.0 - 0.6 * k; }
+                "fear" => { g.fear = (g.fear + rule.people.fear[0] * k).min(1.0); g.radicalism *= 1.0 - rule.people.fear[1] * k; }
+                _ => { g.shock = (g.shock + rule.people.hope[0] * k).min(rule.people.hope_most); g.mood += (1.0 - g.mood) * rule.people.hope[1] * k; g.approval += (1.0 - g.approval) * rule.people.hope[2] * k; g.radicalism *= 1.0 - rule.people.hope[3] * k; }
             }
         }
         let part = only.map_or(1.0, |o| x.groups[o.i()].size / x.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9));
-        let to = match mood.as_str() { "anger" => Some((x.unrest + 0.7 * k * part).min(1.0)), "calm" => Some(x.unrest * (1.0 - k * part)), _ => None };
+        let to = match mood.as_str() { "anger" => Some((x.unrest + rule.people.anger[5] * k * part).min(1.0)), "calm" => Some(x.unrest * (1.0 - k * part)), _ => None };
         if let Some(to) = to { w.stir(r, to, "why.unrest.power", None); }
     }
     a.note("regions", a.aim.regions.len());
