@@ -95,7 +95,7 @@ impl<'a> Maker<'a> {
         w.people.push(Person {
             id, country: self.c, first, last, female, born, face: rng.next_u64() as u32, roles, office: s.office, party: s.party, employer: s.employer, region, status: LifeStatus::Active, views, traits,
             opinion: Default::default(), memories: vec![], secrets, family,
-            influence: clamp01(s.influence * (rule.influence_talent[0] + rule.influence_talent[1] * (t[0] + t[8]) / 2.0) + rng.normal() * rule.influence_spread), wealth: self.unit * s.wealth * (rule.wealth_spread * rng.normal()).exp(), stress: rng.range(rule.stress_start[0], rule.stress_start[1]), fear: 0.0, health: (1.0 - (age - rule.health_from).max(0) as f64 * rule.health_age + rng.normal() * rule.health_spread).clamp(rule.health_least, 1.0), goal, last_act: None, vitals: Default::default(), fortune: Default::default(), backbench: false, skills: None,
+            influence: clamp01(s.influence * (rule.influence_talent[0] + rule.influence_talent[1] * (t[0] + t[8]) / 2.0) + rng.normal() * rule.influence_spread), wealth: self.unit * s.wealth * (rule.wealth_spread * rng.normal()).exp(), stress: rng.range(rule.stress_start[0], rule.stress_start[1]), fear: 0.0, health: (1.0 - (age - rule.health_from).max(0) as f64 * rule.health_age + rng.normal() * rule.health_spread).clamp(rule.health_least, 1.0), goal, last_act: None, vitals: Default::default(), fortune: Default::default(), backbench: false, served: false, skills: None,
         });
         let now = w.date;
         w.person_mut(id).settle_skills(now);

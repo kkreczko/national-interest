@@ -7,6 +7,8 @@
   "ill_strain": 0.55,
   "ill_health": [1.5, 0.4, 1.5],
   "frailty": [1.6, 0.6],
+  "standing": {"AUS": 0.69, "AUT": 0.75, "CAN": 0.74, "FRA": 0.69, "DEU": 0.64, "ITA": 0.45, "NLD": 0.70, "NZL": 0.82, "CHE": 0.84, "GBR": 0.73, "USA": 0.56},
+  "standing_else": 0.70,
   "hides": [0.25, 0.6, 0.35, 0.2, 0.35, -0.12, 0.18],
   "hides_from": 0.5,
   "fatal_help": 1.6,
@@ -79,6 +81,9 @@
   "loud_open": 48.0
  },
  "sources": {
+  "read": {
+   "vitals.standing": "deaths of members of the national parliament over those expected at the same age, sex and year, latest value in figure 2 of Clarke et al. 2022, European Journal of Epidemiology"
+  },
   "estimate": {
    "vitals.clinic": "quality of treatment in one's own clinic",
    "vitals.top_care": "treatment of those at the top: least quality of the health service assumed, scale, base",
@@ -87,6 +92,7 @@
    "vitals.ill_strain": "what multiplies the risk: base, to which stress and drink are added",
    "vitals.ill_health": "how health multiplies the risk: the bound it is taken from, least, most",
    "vitals.frailty": "who of those of one age dies, not how many, which the life table says: the bound health is taken from, and by stress",
+   "vitals.standing_else": "the middle of the eleven states of the same paper, for all others: the paper covers rich states only",
    "vitals.hides": "what makes a leader hide an illness: base, by a closed press, by a lack of integrity, by ambition, less by how visible it is, in a democracy, in any other state",
    "vitals.hides_from": "level from which it is hidden",
    "vitals.fatal_help": "bound from which treatment is taken in the risk of a sudden death",

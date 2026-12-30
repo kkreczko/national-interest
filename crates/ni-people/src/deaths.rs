@@ -22,6 +22,12 @@ pub fn table(w: &World, d: &GameData, p: &Person) -> f64 {
     read(start.unwrap_or_else(|| &book.best[&book.near(year)][sex]), 1e-6)
 }
 
+pub fn standing(d: &GameData, p: &Person) -> f64 {
+    if !p.served && !p.governs() { return 1.0; }
+    let rule = &rules(d).vitals;
+    rule.standing.get(&d.countries[p.country.i()].iso3).copied().unwrap_or(rule.standing_else)
+}
+
 fn illnesses(w: &World, d: &GameData, p: &Person, usual: f64, rs: &'static Rules) -> Vec<(String, f64)> {
     let rule = &rs.vitals;
     let top = p.office.is_some() || chief(w, p.country) == Some(p.id);
@@ -42,7 +48,7 @@ fn cases(w: &World, d: &GameData, rs: &'static Rules) -> Vec<Case> {
             who: p.id,
             group: Folk::age(p.age(w.date).max(0) as usize + 1, 0.0)[0].0,
             followed,
-            table: table(w, d, p),
+            table: table(w, d, p) * standing(d, p),
             frail: (frailty[0] - p.health) * (1.0 + frailty[1] * p.stress),
             ills: if followed { illnesses(w, d, p, usual, rs) } else { vec![] },
         }
@@ -74,6 +80,7 @@ fn part(w: &mut World, x: PersonId, rs: &'static Rules) {
 
 pub fn month(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
+    for p in &mut w.people { p.served |= p.governs(); }
     let followed: std::collections::HashSet<PersonId> = notables(w).into_iter().collect();
     for (x, yearly, parts) in risks(w, ctx.data) {
         let mut rng = ctx.rng("people.death", x.0 as u64);

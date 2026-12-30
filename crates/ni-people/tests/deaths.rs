@@ -18,7 +18,7 @@ fn risks_of_one_age_add_up_to_the_life_table() {
         let group = Folk::age(p.age(e.world.date).max(0) as usize + 1, 0.0)[0].0;
         let sum = groups.entry((followed.contains(&x), group)).or_default();
         sum[0] += yearly;
-        sum[1] += deaths::table(&e.world, &e.data, p);
+        sum[1] += deaths::table(&e.world, &e.data, p) * deaths::standing(&e.data, p);
     }
     assert!(groups.len() > 10, "{}", groups.len());
     for (k, [risk, table]) in groups { assert!((risk / table - 1.0).abs() < 1e-9, "{k:?}: {risk} against {table}"); }
@@ -58,4 +58,21 @@ fn a_state_with_a_heavier_table_loses_more_people() {
     let (japan, nigeria) = (mean("JPN"), mean("NGA"));
     println!("men aged 66: Japan {japan:.4}, Nigeria {nigeria:.4}");
     assert!(nigeria > 2.0 * japan);
+}
+
+#[test]
+fn national_office_lowers_the_risk_for_life() {
+    let mut e = engine(24);
+    let year = e.world.date.year();
+    for p in &mut e.world.people { (p.born, p.female) = (year - 66, false); }
+    let member = |e: &Engine, iso: &str| e.world.people.iter().find(|p| p.country == id(iso) && p.active() && p.roles.contains(&Role::Mp)).unwrap().id;
+    let (italian, pole) = (member(&e, "ITA"), member(&e, "POL"));
+    let ordinary = e.world.people.iter().find(|p| p.country == id("ITA") && p.active() && !p.governs()).unwrap().id;
+    let factor = |e: &Engine, x: PersonId| deaths::standing(&e.data, e.world.person(x));
+    assert_eq!((factor(&e, italian), factor(&e, pole), factor(&e, ordinary)), (0.45, 0.70, 1.0));
+    e.step_month(&[]);
+    let p = e.world.person_mut(italian);
+    (p.roles, p.office, p.status) = (vec![Role::Politician], None, LifeStatus::Retired);
+    assert!(p.served && !p.governs());
+    assert_eq!(factor(&e, italian), 0.45);
 }

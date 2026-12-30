@@ -9,6 +9,8 @@ pub struct VitalsRules {
     pub ill_strain: f64,
     pub ill_health: [f64; 3],
     pub frailty: [f64; 2],
+    pub standing: std::collections::BTreeMap<String, f64>,
+    pub standing_else: f64,
     pub hides: [f64; 7],
     pub hides_from: f64,
     pub fatal_help: f64,
