@@ -218,6 +218,12 @@ Built by `python3 -I tools/build_state.py [directory with the raw files]`; missi
 - The first five compare the answers of firms in the Enterprise Surveys with the line fitted over all surveys (`fits`), shrink the difference by how well one survey foretells the next (`repeat`: 0.59 for the tax office, 0.20 for customs) and centre it for each state. States without a survey have zeros and are listed in `filled`.
 - `staff` = share of public employment x its part in public administration x people at work, from the Worldwide Bureaucracy Indicators. A missing public share is read from the line on government effectiveness, a missing part is the median 0.32; `filled.staff` lists 128 states.
 
+### `administrations.json`
+Built by `python3 -B tools/build_administrations.py [directory with the raw files]`; missing editions are fetched, `--show` prints the texts beside the dates.
+- `since`: for each state the date `[year, month]` from which its administration stands: independence, as the CIA World Factbook tells it. The constitution is not read, since officials and papers outlive it. The month is 7 where the text gives only a year. A state without a date before the start (`administration_since` in `ni-core/src/model/bureaus.rs`) has trails that begin empty.
+- `took_over`: states that took over a standing administration from the state they came out of, with the date of that one and the reason, by hand. The question is put only for states independent since 1985; older ones are past fifteen years at every start. Edit here, then run the tool.
+- `given`: by hand as well: states whose offices were built anew (Eritrea, Kosovo, Palestine, South Sudan, Timor-Leste), which count from their own beginning, and three the texts do not settle.
+
 ### `rules.json`
 Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. From `politics_swap` on stand the numbers of the actions, of affairs, of the limits put on staff and of what a government without a player wishes for; they came out of the code of `ni-state` and are estimates, except the scale of severity and the months of prison that weigh an affair (`law_*`, without `law_usual`) and the time in which a deed can be charged (`buried`), which are read from American law. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep` for corruption, and on `craft`, `gap`, `quit_pay`, `fill` and `raw` for effectiveness.
 

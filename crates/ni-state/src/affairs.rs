@@ -32,7 +32,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let eye = who_can_know(w, ctx.data, c);
     let now = w.date;
     let begin = w.country(c).bureaus.months == r.settle;
-    let mut rng = ctx.rng("state.trails", c.0 as u64);
+    let stood = administration_since(ctx.data, &w.country(c).iso3, now).map_or(0.0, |d| now.months_since(d) as f64);
     let mut ripe = vec![];
     for (k, x) in w.country_mut(c).bureaus.desks.iter_mut().enumerate() {
         let looked = if x.inquiry.is_some_and(|q| q > now) { 1.0 + r.inquiry[1] / r.looked } else { 1.0 };
@@ -40,13 +40,18 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         let deeds = r.affair / 12.0 * r.affair_weight[k] * (1.0 - x.honest);
         for (i, (t, seen)) in x.trails.iter_mut().zip(by_body(r, eye, k)).enumerate() {
             let step = deeds * seen;
-            if begin { t.seen = rng.f(); t.months = t.seen / step.max(1e-9); continue; }
+            if begin { *t = standing(step, stood); continue; }
             t.seen += step * still * if i == PROSECUTORS { looked } else { 1.0 };
             t.months += 1.0;
             if t.seen >= 1.0 { ripe.push((k, i, t.months.min(r.buried as f64))); *t = Trail::default(); x.hit = Some(now); }
         }
     }
     for (k, i, months) in ripe { break_out(w, ctx, c, k, WAYS[i], months); }
+}
+
+pub fn standing(step: f64, months: f64) -> Trail {
+    let seen = (step * months).fract();
+    Trail { seen, months: if step > 0.0 { seen / step } else { 0.0 } }
 }
 
 pub fn part(r: &BureauRules, staff: f64, rank: f64) -> f64 {

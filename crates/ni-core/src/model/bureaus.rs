@@ -202,6 +202,12 @@ pub fn bureau_rules(d: &GameData) -> &'static BureauRules {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 struct DeskData { fields: Vec<String>, states: BTreeMap<String, Vec<f64>> }
+#[derive(Default, Deserialize)]
+struct Administrations { since: BTreeMap<String, (i32, u32)> }
+pub fn administration_since(d: &GameData, iso3: &str, now: Date) -> Option<Date> {
+    let all: &Administrations = d.table(|d| d.extra("state/administrations.json").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default());
+    all.since.get(iso3).map(|(y, m)| Date::new(*y, *m)).filter(|x| *x <= now)
+}
 fn desk_data(d: &GameData) -> &'static DeskData { d.table(|d| d.extra("state/desks.json").and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()) }
 
 pub fn logit(x: f64) -> f64 { let x = x.clamp(FLOOR, 1.0 - FLOOR); (x / (1.0 - x)).ln() }

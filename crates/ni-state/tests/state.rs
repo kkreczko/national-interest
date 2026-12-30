@@ -94,6 +94,22 @@ fn the_gravity_of_an_affair_follows_from_the_sum_and_the_office() {
 }
 
 #[test]
+fn a_trail_starts_from_the_age_of_the_administration_and_not_from_a_draw() {
+    let d = data();
+    let at = |k: &str, y: i32| administration_since(&d, k, Date::new(y, 1)).map(|x| (x.year(), x.month()));
+    assert!(at("POL", 2027) == Some((1918, 11)) && at("IRQ", 2027) == Some((1932, 10)) && at("UKR", 2000) == Some((1922, 12)) && at("MNE", 2000) == Some((1918, 12)));
+    assert!(at("TLS", 2000).is_none() && at("TLS", 2008) == Some((2002, 5)) && at("SSD", 2008).is_none() && at("KOS", 2014) == Some((2008, 2)));
+    for x in &d.countries { assert!(administration_since(&d, &x.iso3, Date::new(d.start, 1)).is_some(), "{}", x.iso3); }
+    let (young, old) = (affairs::standing(0.001, 120.0), affairs::standing(0.001, 480.0));
+    assert!((old.seen / young.seen - 4.0).abs() < 1e-9 && (old.months - 480.0).abs() < 1e-6);
+    assert!((affairs::standing(0.01, 250.0).seen - 0.5).abs() < 1e-9 && affairs::standing(0.0, 400.0).months == 0.0);
+    let (mut a, mut b) = (engine(3), engine(4));
+    for e in [&mut a, &mut b] { months(e, 4); }
+    let trails = |e: &Engine| e.world.countries.iter().flat_map(|c| c.bureaus.desks.iter().flat_map(|x| x.trails.map(|t| t.seen))).collect::<Vec<_>>();
+    assert_eq!(trails(&a), trails(&b));
+}
+
+#[test]
 fn a_large_affair_weighs_more_than_a_small_one() {
     let e = engine(1);
     let d = data();
