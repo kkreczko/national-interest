@@ -9,7 +9,7 @@ pub fn basis(w: &World, d: &Dossier) -> Option<&'static str> {
     if w.orgs.member("court", d.country) { return Some("party"); }
     d.victim.filter(|v| w.orgs.member("court", *v) || w.orgs.accepted.contains(v)).map(|_| "territory")
 }
-fn facts(w: &World, d: &Dossier) -> Why {
+fn facts(w: &World, data: &GameData, d: &Dossier) -> Why {
     let (c, now) = (d.country, w.date);
     let mut v: Why = vec![];
     let mut put = |k: &str, x: f64| if x > 0.01 { v.push((format!("why.court.{k}"), x)); };
@@ -25,7 +25,7 @@ fn facts(w: &World, d: &Dossier) -> Why {
         match e.key.as_str() { "nuke_strike" => put("nuclear", 0.8), "military.repression" => riots += 1, _ => {} }
     }
     if riots > 0 { put("repression", (0.1 * riots as f64).min(0.4)); }
-    let plots = w.ops.iter().filter(|o| o.actor == c && o.published.is_some_and(|p| now.months_since(p) < 60) && ni_people::ops::gravity(o) > 0.65 && ni_people::ops::target_country(w, o.target).is_some_and(|t| d.victim.is_none_or(|v| v == t) && t != c)).count();
+    let plots = w.ops.iter().filter(|o| o.actor == c && o.published.is_some_and(|p| now.months_since(p) < 60) && ni_people::ops::gravity(o, ni_people::rules::rules(data)) > 0.65 && ni_people::ops::target_country(w, o.target).is_some_and(|t| d.victim.is_none_or(|v| v == t) && t != c)).count();
     if plots > 0 { put("operations", (0.12 * plots as f64).min(0.35)); }
     let given: f64 = d.supplied.iter().map(|x| x.1).sum::<f64>().min(0.3);
     if v.iter().any(|x| x.1 > 0.0) || !d.facts.is_empty() && d.indicted.is_some() { if given > 0.01 { v.push(("why.court.supplied".into(), given)); } }
@@ -65,7 +65,7 @@ pub fn month(w: &mut World, _ctx: &Ctx) {
         let d = w.orgs.dossiers[i].clone();
         if d.stage == Trial::Closed { continue; }
         if d.stage < Trial::Indicted {
-            let f = facts(w, &d);
+            let f = facts(w, _ctx.data, &d);
             let limit = proof(&f);
             let pace = (0.03 + 0.05 * cooperation(w, &d)) * (0.6 + 0.6 * head_skill(w, "court", Skill::Law));
             let e = d.evidence + (limit - d.evidence) * pace;
@@ -189,7 +189,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
     let (i, k, x) = suspect(w, cmd)?;
     let cause = w.cause(Some(me), "cause.surrendered", args! {"country" => cref(me), "person" => entity(x)}, false);
-    ni_people::ops::arrest(w, x, cause);
+    ni_people::ops::arrest(w, x, cause, ni_people::rules::rules(ctx.data));
     w.person_mut(x).status = LifeStatus::Arrested;
     let now = w.date;
     let s = &mut w.orgs.dossiers[i].suspects[k];

@@ -110,7 +110,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let now = w.diplomacy.threat(me, b);
     let mut card = Card::of(now);
     for (name, x) in [("hostility", m.hostility * k), ("habit", m.habit * k), ("claim", m.claim * k), ("record", m.record * k), ("war", m.war)] { if x > 0.002 { card = card.part(&format!("#card.threat_{name}"), x, ""); } }
-    let guess = known_strength(w, ask.viewer.country.unwrap_or(me), b) / strength(w.country(me)).max(1e-6);
+    let guess = known_strength(w, ctx.data, ask.viewer.country.unwrap_or(me), b) / strength(w.country(me)).max(1e-6);
     card = card.fact("#card.army_ratio", guess, "percent0", "").fact("#card.threat_arrives", f.arrival(w, book(ctx.data), b, me), "percent0", "");
     card = if f.near[me.i()].contains(&b) { card.told("#card.threat_way", ctx.data.text(ask.lang, "card.threat_border").to_string(), "") } else { card.fact("#card.threat_km", (f.gap(me, b) / 10.0).round() * 10.0, "number", "") };
     card = card.fact("#card.threat_credibility", w.diplomacy.resolve[b.i()], "percent0", "").fact("#card.intel_quality", intel(w, me, b), "percent0", "");

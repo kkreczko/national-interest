@@ -204,7 +204,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("demand", p, &format!("demand_{}", a.demand), Some(x), &a.value(c));
         }
         if s < -35.0 && !fighting {
-            let ratio = mine * reach(w, near, me, x) / known_strength(w, me, x).max(1e-6);
+            let ratio = mine * reach(w, near, me, x) / known_strength(w, ctx.data, me, x).max(1e-6);
             let shield = ni_military::nuclear::fear(w, me, x) > 0.3;
             let greed = hawk * c.ai.goals.get("power").copied().unwrap_or(0.3);
             if near[me.i()].contains(&x) && !shield && ratio > 3.0 && s < -65.0 && greed > 0.3 && c.politics.stability > 0.45 {

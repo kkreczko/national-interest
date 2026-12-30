@@ -10,7 +10,7 @@ fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
 fn months(e: &mut Engine, n: i32) { for _ in 0..n { e.step_month(&[]); } }
 fn events(e: &Engine, c: CountryId, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key && x.countries.contains(&c)).count() }
 fn chief(e: &Engine, c: CountryId) -> PersonId { ni_people::vitals::chief(&e.world, c).expect("leader") }
-fn kill(e: &mut Engine, c: CountryId) -> PersonId { let x = chief(e, c); ni_people::vitals::pass_away(&mut e.world, x, Some("stroke")); x }
+fn kill(e: &mut Engine, c: CountryId) -> PersonId { let x = chief(e, c); ni_people::vitals::pass_away(&mut e.world, x, Some("stroke"), ni_people::rules::rules(&e.data)); x }
 fn play(e: &mut Engine, c: CountryId) { let w = e.world.country_mut(c); w.controller = Controller::Player { player: 1 }; w.politics.capital = 100.0; }
 fn act(e: &mut Engine, c: CountryId, action: &str, params: Value) { e.world.country_mut(c).politics.capital = 100.0; e.world.country_mut(c).services.points = 100.0; e.execute(Command::new(c, Source::Player, action, params.clone())).unwrap_or_else(|x| panic!("{action} {params}: {x}")); }
 

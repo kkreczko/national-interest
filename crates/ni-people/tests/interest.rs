@@ -2,7 +2,7 @@ mod common;
 use EntityRef as E;
 use common::*;
 use ni_core::prelude::*;
-use ni_people::{interest::{self, deals, giving, offers, purse, risk, shop}, make::income_unit, vitals};
+use ni_people::{rules, interest::{self, deals, giving, offers, purse, risk, shop}, make::income_unit, vitals};
 use std::collections::BTreeSet;
 
 fn begin(seed: u64) -> Engine { let mut e = engine(seed); e.step_month(&[]); assert!(e.world.interest.on()); e }
@@ -48,7 +48,7 @@ fn the_only_person_who_knew_is_the_leaker() {
         let i = w.interest.deals.iter().position(|d| d.id == n).unwrap();
         assert_eq!(w.interest.deals[i].knows, vec![owner]);
         deals::month(w, ctx);
-        assert!(w.interest.deals[i].leak.is_none() || deals::motive(w, &w.interest.deals[i], owner).margin() > ni_people::leak::THRESHOLD);
+        assert!(w.interest.deals[i].leak.is_none() || deals::motive(w, &w.interest.deals[i], owner).margin() > rules::rules(&data()).leak.threshold);
         deals::renege(w, ctx, i);
         for _ in 0..6 { deals::sour(w, owner, b, -0.6, "memory.interest_cheated"); }
         w.date = w.date.plus(5);
@@ -138,11 +138,11 @@ fn purchases_change_what_they_claim_to_change() {
     play(&mut e, c);
     let b = boss(&e, c);
     endow(&mut e, b, 90000.0);
-    let base = ni_people::ops::protection(&e.world, b);
+    let base = ni_people::ops::protection(&e.world, b, ni_people::rules::rules(&data()));
     let own = |e: &mut Engine, g: &str, t: Value| e.execute(cmd(c, "people.buy_private", json!({"good": g, "target": t}))).unwrap_or_else(|x| panic!("{g} {x}"));
     own(&mut e, "guard", json!(null));
     own(&mut e, "bunker", json!(null));
-    assert!(ni_people::ops::protection(&e.world, b) > base + 0.1);
+    assert!(ni_people::ops::protection(&e.world, b, ni_people::rules::rules(&data())) > base + 0.1);
     let before = risk::odds(&e.world, &e.ctx(), c, b, None, true).escape;
     let care = vitals::treat(&e.world, b, true);
     for g in ["passport", "refuge", "clinic", "double"] { own(&mut e, g, json!(null)); }

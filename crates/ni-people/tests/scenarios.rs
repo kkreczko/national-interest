@@ -319,16 +319,16 @@ fn planted_data_distorts_foreign_estimates() {
     e.world.country_mut(c).military.nukes = 40;
     e.world.country_mut(c).military.nuke_reliability = 0.2;
     e.world.country_mut(spy).services.intel[c.i()] = 0.9;
-    let honest = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    let honest = estimate(&e.world, spy, c, "nuke_reliability", ni_people::rules::rules(&data())).unwrap();
     assert!(honest.low <= 0.35 && honest.value < 0.5, "{honest:?}");
     e.world.country_mut(spy).services.intel[c.i()] = 0.1;
-    let blind = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    let blind = estimate(&e.world, spy, c, "nuke_reliability", ni_people::rules::rules(&data())).unwrap();
     assert!(blind.high - blind.low > honest.high - honest.low && blind.confidence < honest.confidence);
     e.world.country_mut(spy).services.intel[c.i()] = 0.6;
-    let unsure = estimate(&e.world, spy, c, "nuke_reliability").unwrap();
+    let unsure = estimate(&e.world, spy, c, "nuke_reliability", ni_people::rules::rules(&data())).unwrap();
     let args = args! {"metric" => "#metric.nuke_reliability", "id" => "nuke_reliability", "value" => 1.0};
-    intel::finding(&mut e.world, spy, E::Country(c), "finding.people.metric", args, 0.9, false);
-    assert!(estimate(&e.world, spy, c, "nuke_reliability").unwrap().value > unsure.value + 0.1);
+    intel::finding(&mut e.world, spy, E::Country(c), "finding.people.metric", args, 0.9, false, ni_people::rules::rules(&data()));
+    assert!(estimate(&e.world, spy, c, "nuke_reliability", ni_people::rules::rules(&data())).unwrap().value > unsure.value + 0.1);
 }
 
 #[test]

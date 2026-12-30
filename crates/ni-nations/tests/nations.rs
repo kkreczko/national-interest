@@ -44,7 +44,7 @@ fn good_intelligence_sees_through_a_nuclear_bluff() {
     let ask = |e: &mut Engine, seen: f32| {
         intel(e, "KOR", "PRK", seen);
         e.world.country_mut(id("PRK")).military.nuke_reliability = 0.1;
-        nuke_belief(&e.world, id("KOR"), id("PRK"))
+        nuke_belief(&e.world, &data(), id("KOR"), id("PRK"))
     };
     let (blind, sharp) = (ask(&mut e, 0.05), ask(&mut e, 0.95));
     assert!(blind > 0.7 && sharp < 0.2, "weak intelligence {blind:.2}, good {sharp:.2}");

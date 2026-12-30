@@ -63,7 +63,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         for m in o.mandates.iter().filter(|m| m.kind == "force" && m.target != me && !at_war(w, me, m.target)) {
             if !m.backers.contains(&me) || allied(w, me, m.target) || umbrella(w, m.target) { continue; }
             let near = neighbors(w);
-            let ratio = strength(c) * reach(w, &near, me, m.target) / known_strength(w, me, m.target).max(1e-6);
+            let ratio = strength(c) * reach(w, &near, me, m.target) / known_strength(w, ctx.data, me, m.target).max(1e-6);
             if ratio > 1.8 && w.diplomacy.score(me, m.target) < -20.0 { add(&mut out, "war", json!({"country": iso(m.target), "goal": "punish"}), "un_war", Some(m.target), &[("prestige", 0.5), ("security", 0.5 * w.diplomacy.threat(me, m.target) + 0.1 * ratio.min(4.0)), ("ideology", 0.3), ("growth", -0.35), ("survival", -0.2)]); }
         }
     }

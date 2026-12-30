@@ -104,7 +104,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("we are still waiting for an answer to the previous ultimatum".into()); }
             let field = crate::menace::Field::new(w, ctx.data);
             let b = belief(w, ctx.data, &field, me, t, m, crate::demands::gain(w, ctx.data, &field, me, t, d, &params(ctx, cmd)));
-            let pain = harm(w, &field.near, me, t, m);
+            let pain = harm(w, ctx.data, &field.near, me, t, m);
             let price = demand_cost(w, ctx.data, me, t, d, &params(ctx, cmd));
             let known = intel(w, me, t);
             if foreseen(w, cmd, t) { p.success = Some(yields(b.iter().product::<f64>() * pain - price, known)); }
@@ -133,7 +133,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if at_war(w, me, t) { return Err("we are already at war".into()); }
             if allied(w, me, t) { return Err("this is our ally; the alliance must be broken first".into()); }
             let near = neighbors(w);
-            let odds = strength(c) * reach(w, &near, me, t) / (known_strength(w, me, t) * 1.55).max(1e-6);
+            let odds = strength(c) * reach(w, &near, me, t) / (known_strength(w, ctx.data, me, t) * 1.55).max(1e-6);
             p.success = Some(odds / (1.0 + odds));
             let friends = w.country_ids().filter(|x| *x != me && *x != t && allied(w, *x, t)).count();
             p.effects.insert("their_allies".into(), friends as f64);

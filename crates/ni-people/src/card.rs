@@ -1,3 +1,4 @@
+use crate::rules::Rules;
 use crate::{attitude, intel};
 use ni_core::prelude::*;
 
@@ -37,4 +38,4 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     })
 }
 
-pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str) -> Option<(f64, f64, f64)> { intel::estimate(w, viewer, subject, metric).map(|e| (e.value, e.low, e.high)) }
+pub fn estimate(w: &World, viewer: CountryId, subject: CountryId, metric: &str, rs: &'static Rules) -> Option<(f64, f64, f64)> { intel::estimate(w, viewer, subject, metric, rs).map(|e| (e.value, e.low, e.high)) }

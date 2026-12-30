@@ -93,7 +93,7 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             for yes in [true, false] { out.add(ANSWER, json!({"threat": id, "accept": yes}), if yes { "minds.person.yield" } else { "minds.person.defy" }, a.clone(), yes == (score > 0.0), Value::Null); }
             if full {
                 let sure = trusted(w, d, &field, t);
-                let mut x = json!({"from": w.name(d, EntityRef::Country(t.from), lang), "demand": d.text(lang, &format!("demand.{}", t.demand)), "what_they_threaten_with": d.text(lang, &format!("means.{}", t.action)), "months_left": t.deadline.months_since(w.date), "chance_they_act_0_to_1": round(sure), "harm_if_they_act": round(ni_nations::harm(w, &field.near, t.from, t.to, &t.action)), "price_of_giving_way": round(demand_cost(w, d, t.from, t.to, &t.demand, &t.params)), "what_they_stand_to_gain": t.why.iter().take(3).map(|k| d.text(lang, &k.0).to_string()).collect::<Vec<_>>()});
+                let mut x = json!({"from": w.name(d, EntityRef::Country(t.from), lang), "demand": d.text(lang, &format!("demand.{}", t.demand)), "what_they_threaten_with": d.text(lang, &format!("means.{}", t.action)), "months_left": t.deadline.months_since(w.date), "chance_they_act_0_to_1": round(sure), "harm_if_they_act": round(ni_nations::harm(w, &e.data, &field.near, t.from, t.to, &t.action)), "price_of_giving_way": round(demand_cost(w, d, t.from, t.to, &t.demand, &t.params)), "what_they_stand_to_gain": t.why.iter().take(3).map(|k| d.text(lang, &k.0).to_string()).collect::<Vec<_>>()});
                 if let Some(r) = t.params["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()) { x["region"] = json!(w.name(d, r, lang)); }
                 if let Some(k) = t.params["third"].as_str().and_then(|k| d.find_country(k)) { x["third_state"] = json!(w.name(d, EntityRef::Country(k), lang)); }
                 if let Some(s) = t.params["object"].as_str() { x["object"] = json!(s); }
@@ -136,7 +136,7 @@ fn bond(e: &Engine, me: CountryId, them: CountryId) -> Value {
     let near = ni_nations::power::neighbors(w)[me.i()].contains(&them);
     json!({
         "relations": w.diplomacy.score(me, them).round(), "trust_0_to_1": round(w.diplomacy.trust(me, them)), "danger_you_see_in_them": round(w.diplomacy.threat(me, them)),
-        "their_military_strength_against_yours": round(ni_nations::known_strength(w, me, them) / ni_nations::strength(w.country(me)).max(1e-6)), "share_of_your_trade": round(ni_nations::trade_share(w, me, them)),
+        "their_military_strength_against_yours": round(ni_nations::known_strength(w, &e.data, me, them) / ni_nations::strength(w.country(me)).max(1e-6)), "share_of_your_trade": round(ni_nations::trade_share(w, me, them)),
         "neighbours": near, "at_war_with_each_other": ni_nations::at_war(w, me, them),
         "treaties_in_force": w.diplomacy.treaties.iter().filter(|t| t.members.contains(&me) && t.members.contains(&them)).map(|t| t.name.clone().unwrap_or_else(|| d.text(lang, &format!("treaty.{}", kind_id(t.kind))).to_string())).collect::<std::collections::BTreeSet<_>>(),
         "wars_they_fight": w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| if x.attackers.contains(&them) { Some(&x.defenders) } else if x.defenders.contains(&them) { Some(&x.attackers) } else { None }).flatten().map(|c| name(*c)).collect::<Vec<_>>(),

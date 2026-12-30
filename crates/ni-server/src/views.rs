@@ -262,7 +262,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     } else if let Some(me) = v.country {
         out["relation"] = json!(w.diplomacy.score(me, id));
         out["intel"] = json!(w.country(me).services.intel.get(id.i()));
-        for k in ["approval", "stability", "legitimacy"] { out["politics"][k] = json!(ni_people::intel::estimate(w, me, id, k).map(|e| e.value)); }
+        for k in ["approval", "stability", "legitimacy"] { out["politics"][k] = json!(ni_people::intel::estimate(w, me, id, k, ni_people::rules::rules(&g.engine.data)).map(|e| e.value)); }
         out["politics"]["estimated"] = json!(true);
     }
     Ok(out)

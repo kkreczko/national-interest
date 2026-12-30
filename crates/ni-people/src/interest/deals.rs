@@ -132,16 +132,16 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let seen = |p: PersonId| secret_index(w, p, d.id).is_some_and(|n| w.person(p).secrets[n].public);
         if !d.told && (seen(d.taker) || matches!(d.payer, E::Person(g) if seen(g))) { loud.push(i); continue; }
         if d.leak.is_some() || d.state == DealState::Out || now.months_since(d.since) > 60 { continue; }
-        let best = d.knows.iter().filter(|p| matches!(w.person(**p).status, LifeStatus::Active | LifeStatus::Retired)).map(|p| (*p, motive(w, d, *p).margin())).filter(|x| x.1 > leak::THRESHOLD).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+        let best = d.knows.iter().filter(|p| matches!(w.person(**p).status, LifeStatus::Active | LifeStatus::Retired)).map(|p| (*p, motive(w, d, *p).margin())).filter(|x| x.1 > rs.leak.threshold).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
         let giver = if let E::Person(g) = d.payer { Some(g).filter(|g| Some(*g) != d.by && w.person(*g).status != LifeStatus::Dead) } else { None };
-        let back = giver.filter(|_| d.via.is_none() && matches!(taker.status, LifeStatus::Active | LifeStatus::Retired)).map(|g| (d.taker, motive_about(w, d, d.taker, g).margin(), g)).filter(|x| x.1 > leak::THRESHOLD);
+        let back = giver.filter(|_| d.via.is_none() && matches!(taker.status, LifeStatus::Active | LifeStatus::Retired)).map(|g| (d.taker, motive_about(w, d, d.taker, g).margin(), g)).filter(|x| x.1 > rs.leak.threshold);
         let pick = match (best, back) { (Some(a), Some(b)) if b.1 > a.1 => Some((b.0, b.1, b.2)), (Some(a), _) => Some((a.0, a.1, giver.filter(|_| Some(a.0) == d.via).unwrap_or(d.taker))), (None, b) => b };
         if let Some((p, m, about)) = pick { if now.months_since(d.since) as f64 >= 3.0 * (1.0 - m / 0.6) { talk.push((i, p, about)); } }
     }
     for (i, p, about) in talk {
         let (taker, id) = (about, w.interest.deals[i].id);
         let Some(n) = secret_index(w, taker, id) else { continue };
-        match leak::journalist_for(w, p).or_else(|| leak::any_journalist(w, p, rs)) {
+        match leak::journalist_for(w, p, rs).or_else(|| leak::any_journalist(w, p, rs)) {
             Some((c, m, j)) => { w.interest.deals[i].leak = Some((p, now)); press::open(w, c, m, j, E::Person(taker), Some(n as u16), None, 0.55, Some(p)); }
             None => w.interest.deals[i].leak = Some((p, now)),
         }
@@ -153,6 +153,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
 }
 
 pub fn come_out(w: &mut World, ctx: &Ctx, i: usize) {
+    let rs = rules(ctx.data);
     let d = w.interest.deals[i].clone();
     if d.told { return; }
     { let x = &mut w.interest.deals[i]; x.told = true; x.state = DealState::Out; x.rest = 0.0; }
@@ -171,7 +172,7 @@ pub fn come_out(w: &mut World, ctx: &Ctx, i: usize) {
     let who = format!("#interest.what.{}", d.what);
     match d.knows.as_slice() {
         [p] => {
-            crate::intel::finding(w, home, E::Person(*p), "finding.people.interest_leaker", args! {"who" => E::Person(*p), "what" => who.clone()}, 1.0, true);
+            crate::intel::finding(w, home, E::Person(*p), "finding.people.interest_leaker", args! {"who" => E::Person(*p), "what" => who.clone()}, 1.0, true, rs);
             secret_event(w, home, "people.interest_source", 58.0, args! {"who" => E::Person(*p), "what" => who}, &[E::Person(*p)]);
         }
         [] => {}

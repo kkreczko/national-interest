@@ -60,7 +60,7 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, g: Gift) -> Result<Outcome, 
         deals::sour(w, g.to, boss, -0.18 - 0.2 * t.integrity, "memory.interest_insulted");
         if t.integrity + 0.35 * t.courage > line && g.via.is_none() {
             let n = w.person(boss).secrets.len() - 1;
-            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
+            if let Some((pc, pm, j)) = crate::leak::journalist_for(w, g.to, rs).or_else(|| crate::leak::any_journalist(w, g.to, rs)) { press::open(w, pc, pm, j, me, Some(n as u16), None, 0.7, Some(g.to)); }
             return Ok(Outcome { key: "result.people.pay_outrage".into(), args: who, ..Default::default() });
         }
         return Ok(Outcome { key: "result.people.pay_refused".into(), args: who, ..Default::default() });

@@ -27,7 +27,7 @@ fn every_text_exists_in_both_languages() {
         need(format!("action.{}", a.id));
         need(format!("action.{}.desc", a.id));
     }
-    for k in ops::KINDS { for t in ["op.", "cause.people."] { need(format!("{t}{}", k.id)); } for r in ["ok", "fail"] { need(format!("opres.{}.{r}", k.id)); } need(format!("why.ai.people.{}", if ["plan", "trap", "surveil", "bribe", "threaten", "fabricate", "kidnap", "interrogate"].contains(&k.id) { "deal" } else { k.id })); }
+    for k in ops::KINDS { for t in ["op.", "cause.people."] { need(format!("{t}{}", k)); } for r in ["ok", "fail"] { need(format!("opres.{}.{r}", k)); } need(format!("why.ai.people.{}", if ["plan", "trap", "surveil", "bribe", "threaten", "fabricate", "kidnap", "interrogate"].contains(&k) { "deal" } else { k })); }
     for a in ["lobby", "support", "finance", "capital", "strike", "speak", "defect", "flee"] { need(format!("event.people.act_{a}.title")); need(format!("event.people.act_{a}.body")); }
     for m in ops::METRICS { need(format!("metric.{m}")); }
     for m in ops::DEMANDS { need(format!("demand.people.{m}")); }

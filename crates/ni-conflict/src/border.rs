@@ -104,7 +104,7 @@ fn contests(w: &mut World) {
 }
 
 pub struct Motive { pub worth: f64, pub win: f64, pub goal: &'static str, pub region: Option<RegionId>, pub parts: Vec<(&'static str, f64)> }
-pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId, q: &Quarrel) -> Option<Motive> {
+pub fn motive(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId, q: &Quarrel) -> Option<Motive> {
     if fighting(w, me, foe) || ni_military::nuclear::fear(w, me, foe) > 0.3 { return None; }
     let ally = |a: CountryId, b: CountryId| w.diplomacy.treaty(a, b, TreatyKind::Alliance) || w.diplomacy.treaty(a, b, TreatyKind::DefensePact);
     if ally(me, foe) { return None; }
@@ -113,7 +113,7 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
     let blood = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == foe && !b.state)).map_or(0.0, |m| (m.toll() / 2000.0).min(1.0));
     let defied = w.diplomacy.threats.iter().any(|t| t.from == me && t.to == foe && !t.resolved && w.date >= t.deadline.plus(-1));
     if !fresh && blood < 0.2 && !defied { return None; }
-    let foes = known(w, me, foe) + ni_nations::power::guardians(w, near, me, foe).0;
+    let foes = known(w, d, me, foe) + ni_nations::power::guardians(w, d, near, me, foe).0;
     let friend = w.country_ids().filter(|x| *x != me && *x != foe && w.country(*x).military.nukes > 0 && !ally(*x, me)).map(|x| ((w.diplomacy.score(x, foe) - 25.0) / 40.0).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0)).fold(0.0, f64::max);
     let last = w.wars.iter().filter(|x| x.attackers.contains(&me) && x.defenders.contains(&foe) || x.attackers.contains(&foe) && x.defenders.contains(&me)).filter_map(|x| x.until).max();
     let weary = last.map_or(0.0, |d| 0.8 * (-f64::from(w.date.months_since(d)) / 180.0).exp());
@@ -132,4 +132,4 @@ pub fn motive(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: Count
     let region = q.region.filter(|r| w.owner(*r) == foe && w.country(foe).regions.len() > 1 && w.country(foe).capital != *r);
     Some(Motive { worth, win, goal: if region.is_some() { "regions" } else if blood > 0.5 && win > 0.8 { "regime" } else { "punish" }, region, parts })
 }
-fn known(w: &World, me: CountryId, x: CountryId) -> f64 { ni_nations::known_strength(w, me, x) }
+fn known(w: &World, d: &GameData, me: CountryId, x: CountryId) -> f64 { ni_nations::known_strength(w, d, me, x) }

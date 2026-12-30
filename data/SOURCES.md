@@ -219,6 +219,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/society/school_rules.json` | mixed | the numbers of closed schools, each marked under `sources` | made for the game |
 | `data/society/plagues.json` | estimate | templates of diseases: contagion, lethality by age and frequency from general knowledge | made for the game |
 | `data/people/rules/person.json` | estimate | the numbers of the making of people, of the seats they take and of their move with a territory, each marked under `sources`; all are estimates, none was read at a source | made for the game |
+| `data/people/rules/ops.json` | estimate | the numbers of operations, intelligence, leaks and the choices of leaders without a player, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/tech/rules.json` | estimate | the numbers of the mechanisms of technology, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/tech/breakthroughs.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/tech/industries.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |

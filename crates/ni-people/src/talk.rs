@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use crate::{attitude::*, intel, leak, make::*, ops::*};
 use ni_core::prelude::*;
 use EntityRef as E;
@@ -116,6 +117,7 @@ fn inner_preview(w: &World, ctx: &Ctx, c: &Command) -> Result<Preview, String> {
 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    let rs = rules(ctx.data);
     match cmd.action.as_str() {
         "people.talk" => {
             let p = cmd.person(w, "person")?;
@@ -137,14 +139,14 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let pay = cmd.opt_num("amount", 0.0).max(0.0);
             if pay > w.country(cmd.actor).econ.m.gdp.max(1.0) * 0.01 { return Err("this is beyond the operational fund".into()); }
             let v = Viewer { country: Some(cmd.actor), omniscient: false };
-            let seen = seen_traits(w, v, p);
+            let seen = seen_traits(w, v, p, rs);
             let margin = if demand == "vote" {
                 let m = cmd.str("matter")?;
                 let gap = resist(w, ctx, cmd.actor, p, m, cmd.flag("against"))?;
                 if w.country(cmd.actor).politics.bills.iter().any(|b| m == format!("bill:{}", b.id) && b.promises.iter().any(|q| q.0 == p)) { return Err("this person has already made a promise on this matter".into()); }
                 vote_margin(w, cmd.actor, p, &seen, gap, pay)
             } else { deal_margin(w, cmd.actor, p, &seen, demand, pay) };
-            let mut out = Preview { success: Some(chance(margin + 0.1)), ..Default::default() };
+            let mut out = Preview { success: Some(chance(margin + 0.1, rs)), ..Default::default() };
             if demand == "vote" && cmd.str("matter")?.starts_with("case:") { out.warnings.push("warn.people.judge_may_talk".into()); }
             out.cost = if pay > 0.0 { Cost { money: pay, covert: 1.0, capital: 0.0 } } else { Cost { capital: 2.0, ..Default::default() } };
             Ok(out)
@@ -160,6 +162,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 }
 
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     let a = cmd.actor;
     let date = w.date;
     match cmd.action.as_str() {
@@ -204,7 +207,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"));
                 refresh(w, p);
             }
-            let offer = if offered > 0.0 { offer_heard(w, a, p, offered) } else { Value::Null };
+            let offer = if offered > 0.0 { offer_heard(w, a, p, offered, rs) } else { Value::Null };
             Ok(Outcome { cause: None, key: "result.people.talk".into(), args: args! {"who" => E::Person(p)}, data: json!({"talk": id, "reply": reply, "pending": added, "offer": offer}) })
         }
         "people.deal" => {
@@ -226,9 +229,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             let mut note = Value::Null;
             match demand.as_str() {
-                "information" => { let n = intel::tell(w, a, p); note = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
+                "information" => { let n = intel::tell(w, a, p, rs); note = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
                 "silence" => for c in &mut w.countries { for o in &mut c.media { for q in &mut o.inquiries { if q.journalist == p || q.source == Some(p) { q.killed = true; } } } },
-                "resign" => resign(w, p, Some(cause), true),
+                "resign" => resign(w, p, Some(cause), true, rs),
                 "vote" => promise(w, a, p, &matter, against, gap + 0.22),
                 _ => {}
             }
@@ -247,12 +250,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     }
 }
 
-fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64) -> Value {
+fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'static Rules) -> Value {
     let date = w.date;
     let me = E::Person(p);
     if w.ops.iter().any(|o| o.kind == "bribe" && o.actor == a && o.target == me && o.started == date && o.params["spoken"] == true) { return Value::Null; }
     let traits = w.person(p).traits;
-    let taken = bribe_margin(w, a, p, &traits, amount) > 0.0;
+    let taken = bribe_margin(w, a, p, &traits, amount, rs) > 0.0;
     let cause = w.cause(Some(a), "cause.people.bribe", args! {"target" => me}, true);
     let id = OpId(w.ops.len() as u32);
     w.ops.push(Operation {
@@ -301,6 +304,7 @@ fn treaty_option(ctx: &Ctx, text: &str) -> Option<String> {
 fn speaks_for_state(w: &World, p: PersonId) -> bool { let x = w.person(p); w.country(x.country).politics.leader() == p || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment | Office::Foreign)) }
 
 fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &str) -> (String, f64, Vec<Value>) {
+    let rs = rules(ctx.data);
     let lang = w.settings.lang.as_str();
     let d = ctx.data;
     let x = w.person(p);
@@ -318,8 +322,8 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let mut change = 0.0;
     let key = match kind {
         Intent::Threat => {
-            let sev = menace(if text.to_lowercase().contains("rodzin") || text.to_lowercase().contains("family") { "relative" } else { "person" }, text);
-            let scared = threat_margin(sev, if x.country == a { 0.8 } else { 0.5 }, t, "support") > 0.0;
+            let sev = menace(if text.to_lowercase().contains("rodzin") || text.to_lowercase().contains("family") { "relative" } else { "person" }, text, rs);
+            let scared = threat_margin(sev, if x.country == a { 0.8 } else { 0.5 }, t, "support", rs) > 0.0;
             change = -0.12;
             pending.push(item("people.threaten", json!({"person": me, "text": text, "against": "person", "demand": "support"}), "pending.people.threaten"));
             format!("talk.threat.{}.{n}", if scared { "scared" } else { "defiant" })
@@ -365,7 +369,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
         }
         Intent::Agent => {
             let pay = amount(text) / rate;
-            let ok = x.country != a && recruit_margin(w, a, p, t, pay) > 0.0;
+            let ok = x.country != a && recruit_margin(w, a, p, t, pay, rs) > 0.0;
             if ok { pending.push(item("people.recruit", json!({"person": me, "budget": pay}), "pending.people.recruit")); } else { change = -0.05; }
             format!("talk.agent.{}.{n}", if ok { "agree" } else { "refuse" })
         }
@@ -441,6 +445,7 @@ fn describe(k: &ParamKind, optional: bool) -> Value {
 }
 
 pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
+    let rs = rules(ctx.data);
     let d = ctx.data;
     let lang = w.settings.lang.as_str();
     let x = w.person(p);
@@ -455,7 +460,7 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
     let t = &x.traits;
     let axis = |v: f64, lo: &str, hi: &str| if v.abs() < 0.15 { "centre".to_string() } else { format!("{}{}", if v.abs() > 0.55 { "strongly " } else { "" }, if v < 0.0 { lo } else { hi }) };
     let ties: Vec<String> = { let mut v: Vec<&Tie> = w.ties.of(me).filter(|t| !matches!((t.kind, t.to), (TieKind::Leverage, E::Country(_)))).collect(); v.sort_by(|a, b| b.strength.abs().total_cmp(&a.strength.abs())); v.iter().take(12).map(|t| format!("{}: {}{}", text(&format!("tie.{}", tie_id(t.kind))), name(t.to), if t.hidden { " [secret]" } else { "" })).collect() };
-    let plans: Vec<Value> = w.ops.iter().filter(|o| matches!(o.status, OpStatus::Preparing | OpStatus::Running) || w.date.months_since(o.started) < 24).filter_map(|o| o.insiders.iter().find(|i| i.person == p).map(|i| json!({"kind": text(&format!("op.{}", o.kind)), "target": name(o.target), "told": o.versions.get(i.version as usize), "disapproval": round(leak::opposition(w, o, p)), "public": o.published.is_some()}))).collect();
+    let plans: Vec<Value> = w.ops.iter().filter(|o| matches!(o.status, OpStatus::Preparing | OpStatus::Running) || w.date.months_since(o.started) < 24).filter_map(|o| o.insiders.iter().find(|i| i.person == p).map(|i| json!({"kind": text(&format!("op.{}", o.kind)), "target": name(o.target), "told": o.versions.get(i.version as usize), "disapproval": round(leak::opposition(w, o, p, rs)), "public": o.published.is_some()}))).collect();
     let news: Vec<String> = w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 4).filter(|e| e.visibility == Visibility::Public && (e.entities.contains(&me) || e.countries.contains(&x.country) && e.importance > 30.0 || e.importance > 65.0)).take(10).map(|e| w.render(d, lang, &format!("event.{}.title", e.key), &e.args)).collect();
     let co = w.country(x.country);
     let talk_country = viewer.country.map(E::Country).unwrap_or(own);

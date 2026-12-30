@@ -106,7 +106,7 @@ fn exposure_cuts_the_story_and_is_public() {
     assert_eq!(seen["origin"]["known"], json!(false));
     assert!(seen["origin"]["entity"].is_null() && !seen.to_string().contains(&E::Country(id("RUS")).to_string()));
     let i = e.world.info.campaigns.iter().position(|x| x.id == c).unwrap();
-    ni_people::info::moves::trace(&mut e.world, i);
+    ni_people::info::moves::trace(&mut e.world, i, ni_people::rules::rules(&data()));
     e.execute(order).unwrap();
     let after = reach(&e, n, "POL");
     assert!(after < 0.8 * before, "{before} {after}");

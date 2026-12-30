@@ -69,7 +69,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
             Call::new(format!("threat:{}", t.id), "threat", "call.threat", a, t.made, t.deadline.plus(-1).max(w.date))
                 .from(cref(t.from), leader(w, t.from))
                 .because("call.why.belief", args! {"n" => (sure * 100.0).round()})
-                .because("call.why.strength", args! {"from" => cref(t.from), "n" => (known_strength(w, me, t.from) / strength(w.country(me)).max(1e-6) * 100.0).round()})
+                .because("call.why.strength", args! {"from" => cref(t.from), "n" => (known_strength(w, ctx.data, me, t.from) / strength(w.country(me)).max(1e-6) * 100.0).round()})
                 .reply(ni_core::calls::accept(true, "reply.yield", "nations.answer", "threat", t.id).worth(&[("security", v), ("prestige", -0.4)]))
                 .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
                 .lapses("lapse.threat")

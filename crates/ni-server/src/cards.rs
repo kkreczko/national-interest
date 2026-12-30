@@ -134,7 +134,7 @@ impl Desk<'_> {
         if self.g.meta.mode == Mode::Play && self.v.country == Some(country) { v["levers"] = json!(c.levers.iter().filter_map(|x| self.lever(x, &item)).collect::<Vec<_>>()); if id == "policy.*" { v["levers"] = json!(self.lever(&format!("policy:{item}"), "").into_iter().collect::<Vec<_>>()); } }
         if hidden {
             let Some(me) = self.v.country.filter(|_| !c.intel.is_empty()) else { return Ok(v) };
-            let Some((now, low, high)) = ni_people::card::estimate(self.w(), me, country, &c.intel) else { return Ok(v) };
+            let Some((now, low, high)) = ni_people::card::estimate(self.w(), me, country, &c.intel, ni_people::rules::rules(self.d())) else { return Ok(v) };
             v["value"] = json!({"now": now});
             v["range"] = json!([low, high]);
             v["knowledge"] = json!("estimate");

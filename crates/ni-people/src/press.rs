@@ -24,13 +24,14 @@ pub fn knows_inquiry(w: &World, a: CountryId, c: CountryId, q: &Inquiry) -> bool
 
 #[allow(clippy::too_many_arguments)]
 pub fn kill(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, m: usize, story: usize, method: &str, budget: f64, op: usize) -> (bool, bool) {
+    let rs = rules(ctx.data);
     let Some(q) = w.country(c).media[m].inquiries.get(story).cloned() else { return (false, false) };
     let j = q.journalist;
     let t = w.person(j).traits;
     let owned = w.country(c).media[m].owner == Some(E::Country(a));
     let pf = policy(w, ctx.data, c, "press_freedom");
     let margin = match method {
-        "money" => bribe_margin(w, a, j, &t, budget),
+        "money" => bribe_margin(w, a, j, &t, budget, rs),
         "pressure" => (if c == a { 0.35 + 0.5 * (1.0 - pf) } else { 0.15 }) + if owned { 0.4 } else { 0.0 } - 0.6 * t.courage - 0.25 * t.integrity,
         _ => 0.35 * w.person(j).opinion_of(E::Country(a)) + 0.4 * t.ambition - 0.7 * t.integrity + 0.15,
     };
@@ -52,13 +53,14 @@ pub fn kill(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, m: usize, stor
 }
 
 pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option<usize>) {
+    let rs = rules(ctx.data);
     let (c, infl, date) = (w.person(x).country, w.person(x).influence, w.date);
     let s = w.person(x).secrets[n].clone();
     if s.public { return; }
     if s.fake {
         let check = w.country(c).media.iter().map(|m| m.quality * m.independence).fold(0.0, f64::max);
         let quality = s.args.get("quality").and_then(Value::as_f64).unwrap_or(0.5);
-        if ctx.rng("people.fake", (x.0 as u64) << 8 | n as u64).chance(chance((check - quality) * 0.9)) {
+        if ctx.rng("people.fake", (x.0 as u64) << 8 | n as u64).chance(chance((check - quality) * 0.9, rs)) {
             let p = w.person_mut(x);
             p.secrets[n].public = true;
             p.secrets[n].severity *= 0.1;
@@ -85,7 +87,7 @@ pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option
     if ruling { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + 0.7 * sev * infl); }
     public_event(w, &[c], "people.scandal", 24.0 + 46.0 * sev * (0.4 + infl).min(1.0), args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key), "a_story" => format!("#story.{}", s.key), "year" => s.args.get("year").cloned().unwrap_or(json!(date.year()))}, &[E::Person(x)], Some(cause));
     let shame = sev * policy(w, ctx.data, c, "press_freedom") - 0.25 * w.person(x).traits.cunning - 0.2 * w.person(x).traits.aggression;
-    if office.is_some() && w.country(c).politics.leader() != x && shame > 0.3 { resign(w, x, Some(cause), false); }
+    if office.is_some() && w.country(c).politics.leader() != x && shame > 0.3 { resign(w, x, Some(cause), false, rs); }
 }
 
 pub fn slant(w: &World, m: &MediaOutlet, g: &Gov) -> i8 {
@@ -160,6 +162,7 @@ fn start(w: &mut World, ctx: &Ctx, c: CountryId, m: usize) {
 }
 
 fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
+    let rs = rules(ctx.data);
     let first = w.events.len();
     match (x.op, x.about, x.secret) {
         (Some(o), ..) => {
@@ -171,7 +174,7 @@ fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
             let kind = format!("#op.{}", w.ops[i].kind);
             match leak::source(w, i) {
                 leak::Source::Certain(p) => {
-                    crate::intel::finding(w, a, E::Person(p), "finding.people.leaker", args! {"who" => E::Person(p), "op" => i}, 1.0, true);
+                    crate::intel::finding(w, a, E::Person(p), "finding.people.leaker", args! {"who" => E::Person(p), "op" => i}, 1.0, true, rs);
                     secret_event(w, a, "people.leak_source_certain", 60.0, args! {"who" => E::Person(p), "kind" => kind}, &[E::Person(p)]);
                 }
                 leak::Source::Suspects(v) if !v.is_empty() => { let es: Vec<E> = v.iter().map(|p| E::Person(*p)).collect(); secret_event(w, a, "people.leak_suspects", 55.0, args! {"n" => v.len(), "kind" => kind}, &es); }

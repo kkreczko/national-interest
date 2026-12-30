@@ -43,24 +43,24 @@ pub fn supplies(w: &World, from: CountryId, to: CountryId) -> bool { w.diplomacy
 pub fn umbrella(w: &World, c: CountryId) -> bool { w.countries.iter().any(|x| x.military.nukes > 0 && (x.id == c || allied(w, c, x.id))) }
 
 pub fn intel(w: &World, me: CountryId, about: CountryId) -> f64 { if me == about { 1.0 } else { w.country(me).services.intel.get(about.i()).copied().unwrap_or(0.2) as f64 } }
-pub fn known_strength(w: &World, me: CountryId, about: CountryId) -> f64 { ni_people::estimate(w, me, about, "military").map_or(0.0, |e| e.value) }
-pub fn nuke_belief(w: &World, me: CountryId, about: CountryId) -> f64 {
+pub fn known_strength(w: &World, d: &GameData, me: CountryId, about: CountryId) -> f64 { ni_people::estimate(w, me, about, "military", ni_people::rules::rules(d)).map_or(0.0, |e| e.value) }
+pub fn nuke_belief(w: &World, d: &GameData, me: CountryId, about: CountryId) -> f64 {
     let m = &w.country(about).military;
     let i = intel(w, me, about);
-    let told = ni_people::estimate(w, me, about, "nuke_reliability").map_or(0.0, |e| e.value);
+    let told = ni_people::estimate(w, me, about, "nuke_reliability", ni_people::rules::rules(d)).map_or(0.0, |e| e.value);
     let proof = m.tested.is_some_and(|d| w.date.months_since(d) < 36);
     if m.nukes == 0 { return if proof { 0.9 } else { (0.5 * m.nuke_program * (1.0 - i)).max(told) }; }
     let guess = told;
     if proof { guess.max(0.95) } else { guess }
 }
-pub fn guardians(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId) -> (f64, f64) {
+pub fn guardians(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId) -> (f64, f64) {
     let ally = |a: CountryId, b: CountryId| w.diplomacy.treaty(a, b, TreatyKind::Alliance) || w.diplomacy.treaty(a, b, TreatyKind::DefensePact);
     let (mut force, mut dread) = (0.0, 0.0f64);
     for x in w.country_ids().filter(|x| *x != me && *x != foe) {
-        if ally(x, foe) { force += 0.7 * known_strength(w, me, x) * reach(w, near, x, foe); continue; }
+        if ally(x, foe) { force += 0.7 * known_strength(w, d, me, x) * reach(w, near, x, foe); continue; }
         if ally(x, me) || w.diplomacy.score(x, me) >= 0.0 { continue; }
         let k = 0.4 * ((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0);
-        if k > 0.0 { force += k * known_strength(w, me, x) * reach(w, near, x, foe); dread = dread.max(k * ni_military::nuclear::fear(w, me, x)); }
+        if k > 0.0 { force += k * known_strength(w, d, me, x) * reach(w, near, x, foe); dread = dread.max(k * ni_military::nuclear::fear(w, me, x)); }
     }
     (force, dread)
 }

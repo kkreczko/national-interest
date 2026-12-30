@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{book::*, facts, moves::{self, Launch, launch}, rise, spread};
 use super::view::known;
 use crate::{make::*, ops::{self, agency_head}};
@@ -63,6 +64,7 @@ fn theme(w: &World, ctx: &Ctx, cmd: &Command, h: &facts::Here, k: &Kind, c: Coun
 pub fn hand(w: &World, a: CountryId) -> Option<PersonId> { agency_head(w, a, 0).filter(|p| *p != w.country(a).politics.leader()) }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    let rs = rules(ctx.data);
     let a = cmd.actor;
     let d = ctx.data;
     let b = book(d);
@@ -154,8 +156,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let (c, i) = outlet(w, cmd)?;
             let m = &w.country(c).media[i as usize];
             match cmd.str("how")? {
-                "fund" => { if o.budget <= 0.0 { return Err("give an amount".into()); } out.cost.money = o.budget; out.cost.covert = if c == a { 1.0 } else { 6.0 }; out.success = Some(ops::chance(offer(w, a, c, m, o.budget))); }
-                "warn" => { if c != a { return Err("we can only put pressure on newsrooms in our own country".into()); } out.cost.capital = 1.0 + 6.0 * free; out.success = Some(ops::chance(0.55 - 0.9 * m.independence * (0.4 + 0.8 * free))); out.warnings.push("warn.people.info_backlash".into()); }
+                "fund" => { if o.budget <= 0.0 { return Err("give an amount".into()); } out.cost.money = o.budget; out.cost.covert = if c == a { 1.0 } else { 6.0 }; out.success = Some(ops::chance(offer(w, a, c, m, o.budget), rs)); }
+                "warn" => { if c != a { return Err("we can only put pressure on newsrooms in our own country".into()); } out.cost.capital = 1.0 + 6.0 * free; out.success = Some(ops::chance(0.55 - 0.9 * m.independence * (0.4 + 0.8 * free), rs)); out.warnings.push("warn.people.info_backlash".into()); }
                 "stop" => { if !w.ties.of(E::Media(c, i)).any(|t| t.kind == TieKind::Funds && t.to == E::Country(a)) { return Err("we do not pay this newsroom".into()); } }
                 _ => return Err("unknown reply".into()),
             }
@@ -175,6 +177,7 @@ fn statement(w: &mut World, d: &GameData, a: CountryId) {
 }
 
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     super::fit(w, ctx.data);
     let a = cmd.actor;
     let now = w.date;
@@ -246,7 +249,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             args.insert("subject".into(), json!(entity));
             let out = done(w, if tool == "lift" { "lift" } else { "censor" }, args.clone(), false);
             let free = policy(w, d, a, "press_freedom");
-            if let (Some(j), Some(cause)) = (jailed, out.cause) { ops::arrest(w, j, cause); }
+            if let (Some(j), Some(cause)) = (jailed, out.cause) { ops::arrest(w, j, cause, rs); }
             if let (E::Media(..), Some(cause)) = (entity, out.cause) { w.impact(entity, -0.9, 0.0, cause); }
             ops::public_event(w, &[a], if tool == "lift" { "people.info_lifted" } else { "people.info_censored" }, if tool == "lift" { 26.0 } else { 34.0 + 22.0 * free }, args, &[entity], out.cause);
             Ok(out)
@@ -272,7 +275,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let skill = 0.25 + 0.9 * w.country(a).services.counter;
             let found: Vec<usize> = (0..w.info.campaigns.len()).filter(|i| { let c = &w.info.campaigns[*i]; c.story == n.id && c.target == a && c.actor != a && c.traced.is_none() && !matches!(c.mode.as_str(), "open" | "state") }).collect();
             let mut hit = false;
-            for i in found { w.info.campaigns[i].hazard += skill * 0.8; if w.info.campaigns[i].hazard >= w.info.campaigns[i].limit { moves::trace(w, i); hit = true; } }
+            for i in found { w.info.campaigns[i].hazard += skill * 0.8; if w.info.campaigns[i].hazard >= w.info.campaigns[i].limit { moves::trace(w, i, rs); hit = true; } }
             Ok(done(w, if hit { "trace" } else { "trace_none" }, rise::args(&n), true))
         }
         "expose" => {
@@ -291,8 +294,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let m = w.country(c).media[i as usize].clone();
             let mut rng = ctx.rng("people.info.outlet", (c.0 as u64) << 8 | i as u64);
             let ok = match how.as_str() {
-                "fund" => { let ok = rng.chance(ops::chance(offer(w, a, c, &m, o.budget))); if ok { ops::give(w, a, c, o.budget, GroupKind::MiddleClass, Flow::Other); w.ties.cut(media, |t| t.kind == TieKind::Funds && t.to == E::Country(a)); w.ties.add(Tie { from: media, to: E::Country(a), kind: TieKind::Funds, strength: 0.6, since: now, hidden: true, known_to: vec![a] }); } ok }
-                "warn" => { let ok = rng.chance(ops::chance(0.55 - 0.9 * m.independence * (0.4 + 0.8 * policy(w, d, a, "press_freedom")))); if ok { let x = &mut w.country_mut(c).media[i as usize]; x.independence = (x.independence - 0.12).max(0.02); } else { ops::public_event(w, &[a], "people.info_pressure_out", 40.0, args.clone(), &[media], None); } ok }
+                "fund" => { let ok = rng.chance(ops::chance(offer(w, a, c, &m, o.budget), rs)); if ok { ops::give(w, a, c, o.budget, GroupKind::MiddleClass, Flow::Other); w.ties.cut(media, |t| t.kind == TieKind::Funds && t.to == E::Country(a)); w.ties.add(Tie { from: media, to: E::Country(a), kind: TieKind::Funds, strength: 0.6, since: now, hidden: true, known_to: vec![a] }); } ok }
+                "warn" => { let ok = rng.chance(ops::chance(0.55 - 0.9 * m.independence * (0.4 + 0.8 * policy(w, d, a, "press_freedom")), rs)); if ok { let x = &mut w.country_mut(c).media[i as usize]; x.independence = (x.independence - 0.12).max(0.02); } else { ops::public_event(w, &[a], "people.info_pressure_out", 40.0, args.clone(), &[media], None); } ok }
                 _ => { w.ties.cut(media, |t| t.kind == TieKind::Funds && t.to == E::Country(a)); true }
             };
             Ok(done(w, &format!("outlet_{how}{}", if ok { "" } else { "_no" }), args, how != "warn"))

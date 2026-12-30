@@ -86,7 +86,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
 fn quarrel(l: &Look, q: &Quarrel) -> Value {
     let w = l.w;
     let near = neighbours(w);
-    let war = l.v.country.filter(|c| *c == q.by || *c == q.holder).and_then(|me| border::motive(w, &near, me, if me == q.by { q.holder } else { q.by }, q)).map(|m| json!({"win": r(m.win, 2), "worth": r(m.worth, 2), "goal": m.goal, "why": m.parts.iter().filter(|x| x.1.abs() > 0.02).map(|x| json!({"text": l.text(x.0), "value": r(x.1, 2)})).collect::<Vec<_>>()}));
+    let war = l.v.country.filter(|c| *c == q.by || *c == q.holder).and_then(|me| border::motive(w, l.ctx.data, &near, me, if me == q.by { q.holder } else { q.by }, q)).map(|m| json!({"win": r(m.win, 2), "worth": r(m.worth, 2), "goal": m.goal, "why": m.parts.iter().filter(|x| x.1.abs() > 0.02).map(|x| json!({"text": l.text(x.0), "value": r(x.1, 2)})).collect::<Vec<_>>()}));
     json!({"by": q.by, "holder": q.holder, "region": q.region, "kind": q.kind, "kind_text": l.text(&format!("conflict.quarrel.{}", q.kind)), "weight": r(q.weight, 2), "heat": r(q.heat, 2), "clashes": q.clashes, "dead": tidy(q.dead), "year": tidy(q.year), "last": q.last.map(|d| d.0), "crisis": q.crisis.map(|d| d.0), "fighting": border::fighting(w, q.by, q.holder), "war": war})
 }
 

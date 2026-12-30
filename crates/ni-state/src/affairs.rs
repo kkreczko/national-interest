@@ -82,7 +82,7 @@ pub fn break_out(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, by: &str, rng
     let minister = w.person(who).office.is_some() && leader != Some(who);
     if minister && free {
         let fond = leader.map_or(0.0, |l| w.person(l).opinion_of(me));
-        if w.country(c).services.pressure.scandal * press + 0.3 * severity - 0.25 * fond > r.step_down { resign(w, who, Some(cause), true); }
+        if w.country(c).services.pressure.scandal * press + 0.3 * severity - 0.25 * fond > r.step_down { resign(w, who, Some(cause), true, ni_people::rules::rules(ctx.data)); }
     }
     who
 }

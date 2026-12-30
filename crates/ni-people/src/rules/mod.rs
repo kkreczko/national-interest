@@ -1,4 +1,6 @@
+mod ops;
 mod person;
+pub use ops::*;
 pub use person::*;
 use ni_core::prelude::*;
 use serde::de::DeserializeOwned;
@@ -9,6 +11,10 @@ pub struct Rules {
     pub make: MakeRules,
     pub seats: SeatsRules,
     pub territory: TerritoryRules,
+    pub ops: OpsRules,
+    pub intel: IntelRules,
+    pub leak: LeakRules,
+    pub ai: AiRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -25,10 +31,16 @@ fn exact<'a, T>(what: &str, table: &BTreeMap<String, T>, keys: impl IntoIterator
     assert!(have == want, "data/people/rules: {what} holds {have:?} and the game asks for {want:?}");
 }
 
+fn same<'a>(what: &str, have: impl Iterator<Item = &'a str>, want: &[&str]) {
+    let have: Vec<&str> = have.collect();
+    assert!(have == want, "data/people/rules: {what} holds {have:?} and the game asks for {want:?}");
+}
+
 impl Rules {
     pub fn load(d: &GameData) -> Rules {
         let person: PersonFile = read(d, "person");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory };
+        let ops: OpsFile = read(d, "ops");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai };
         r.check();
         r
     }
@@ -36,5 +48,8 @@ impl Rules {
         exact("make.traits", &self.make.traits, crate::make::ROLES.map(crate::make::role_id));
         exact("make.views", &self.make.views, crate::make::ROLES.map(crate::make::role_id));
         exact("make.secrets", &self.make.secrets, crate::make::secret_keys());
+        exact("ops.demand", &self.ops.demand, crate::ops::DEMANDS);
+        same("ops.kinds", self.ops.kinds.iter().map(|k| k.id), &crate::ops::KINDS);
+        exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
     }
 }

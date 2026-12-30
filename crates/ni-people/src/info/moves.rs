@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use super::{book::{Kind, *}, facts::*, rise, spread::{self, Pushes}};
 use crate::{intel, make::clamp01, ops::*};
 use ni_core::prelude::*;
@@ -68,6 +69,7 @@ pub fn best(w: &World, d: &GameData, h: &Here, actor: CountryId, target: Country
 }
 
 pub fn month(w: &mut World, ctx: &Ctx, here: &[Here]) -> Pushes {
+    let rs = rules(ctx.data);
     let now = w.date;
     let mut push: Pushes = BTreeMap::new();
     for i in 0..w.info.campaigns.len() {
@@ -90,7 +92,7 @@ pub fn month(w: &mut World, ctx: &Ctx, here: &[Here]) -> Pushes {
         w.info.campaigns[i].hazard += gain;
         if leaked { expose(w, ctx, c.story, c.actor, None); continue; }
         let z = &w.info.campaigns[i];
-        if z.hazard >= z.limit && z.traced.is_none() { trace(w, i); }
+        if z.hazard >= z.limit && z.traced.is_none() { trace(w, i, rs); }
         let z = &w.info.campaigns[i];
         if z.traced.is_some_and(|t| now.months_since(t) > 2) && z.hazard > z.limit + 0.35 / (0.2 + h.press * h.check * 2.0) { expose(w, ctx, c.story, c.actor, None); }
     }
@@ -99,7 +101,7 @@ pub fn month(w: &mut World, ctx: &Ctx, here: &[Here]) -> Pushes {
     push
 }
 
-pub fn trace(w: &mut World, i: usize) {
+pub fn trace(w: &mut World, i: usize, rs: &'static Rules) {
     let now = w.date;
     let c = w.info.campaigns[i].clone();
     w.info.campaigns[i].traced = Some(now);
@@ -108,7 +110,7 @@ pub fn trace(w: &mut World, i: usize) {
     let mut a = rise::args(n);
     a.insert("actor".into(), json!(E::Country(c.actor)));
     let conf = clamp01(0.55 + 0.4 * w.country(c.target).services.counter);
-    intel::finding(w, c.target, E::Country(c.actor), "finding.people.info_source", a.clone(), conf, true);
+    intel::finding(w, c.target, E::Country(c.actor), "finding.people.info_source", a.clone(), conf, true, rs);
     if let Some(o) = c.op.and_then(|o| w.ops.get_mut(o.0 as usize)) { if !o.detected_by.contains(&c.target) { o.detected_by.push(c.target); } }
     secret_event(w, c.target, "people.info_traced", 46.0, a, &[E::Country(c.actor)]);
 }

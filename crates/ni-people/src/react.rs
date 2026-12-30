@@ -259,11 +259,11 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         }
         Act::Expose => {
             let (q, n) = knows_dirt(w, &p)?;
-            let (mc, m, j) = leak::journalist_for(w, id).or_else(|| leak::any_journalist(w, id, rs))?;
+            let (mc, m, j) = leak::journalist_for(w, id, rs).or_else(|| leak::any_journalist(w, id, rs))?;
             press::open(w, mc, m, j, E::Person(q), Some(n as u16), None, 0.7, Some(id));
             None
         }
-        Act::Resign => { let t = trigger(w, &p); resign(w, id, t, false); None }
+        Act::Resign => { let t = trigger(w, &p); resign(w, id, t, false, rs); None }
         Act::Defect if p.roles.contains(&Role::Mp) => {
             let old = E::Party(c, p.party?);
             w.person_mut(id).party = None;
@@ -276,7 +276,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
             w.person_mut(id).status = LifeStatus::Exiled;
             let s = &mut w.country_mut(to).services.intel[c.i()];
             *s = (*s + 0.08 + 0.15 * p.influence as f32).min(1.0);
-            intel::tell(w, to, id);
+            intel::tell(w, to, id, rs);
             Some((args! {"haven" => E::Country(to)}, vec![E::Country(to)], 1.4))
         }
         Act::Conspire => {
@@ -305,6 +305,7 @@ pub fn recruit_plotters(w: &mut World, c: CountryId, n: usize, backer: Option<Co
 }
 
 fn plots(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     for c in w.country_ids() {
         if w.country(c).services.pressure.conspirators.is_empty() {
             let p = &mut w.country_mut(c).services.pressure;
@@ -334,7 +335,7 @@ fn plots(w: &mut World, ctx: &Ctx) {
         }
         if seen {
             let known: Vec<PersonId> = members.iter().copied().take(if informer.is_some() { 2 } else { 1 }).collect();
-            for q in &known { intel::finding(w, c, E::Person(*q), "finding.people.conspirator", args! {"who" => E::Person(*q), "country" => E::Country(c)}, 0.8, true); }
+            for q in &known { intel::finding(w, c, E::Person(*q), "finding.people.conspirator", args! {"who" => E::Person(*q), "country" => E::Country(c)}, 0.8, true, rs); }
             if let Some(q) = known.first() { secret_event(w, c, "people.plot_uncovered", 66.0, args! {"who" => E::Person(*q), "source" => informer.map_or("#plot.source_service".to_string(), |x| E::Person(x).to_string())}, &[E::Person(*q)]); }
         }
         let p = &mut w.country_mut(c).services.pressure;
@@ -345,6 +346,7 @@ fn plots(w: &mut World, ctx: &Ctx) {
 }
 
 pub fn year(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     let now = w.date;
     let mut gone: Vec<(PersonId, bool)> = vec![];
     let watched: std::collections::HashSet<PersonId> = crate::vitals::notables(w).into_iter().collect();
@@ -364,7 +366,7 @@ pub fn year(w: &mut World, ctx: &Ctx) {
         if dead {
             let infl = w.person(id).influence;
             let was = w.person(id).active();
-            die(w, id, None);
+            die(w, id, None, rs);
             if was && infl > 0.45 { let age = w.person(id).age(now); public_event(w, &[c], "people.died", 20.0 + 45.0 * infl, args! {"who" => E::Person(id), "age" => age}, &[E::Person(id)], None); }
         } else if !w.country(c).politics.parties.iter().any(|p| p.leader == Some(id)) { w.person_mut(id).status = LifeStatus::Retired; }
     }

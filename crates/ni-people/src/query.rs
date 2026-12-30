@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use crate::{attitude::*, intel, leak, make::*, ops::*, press, talk};
 use ni_core::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,6 +33,7 @@ pub fn amount(metric: &str, x: f64, lang: &str) -> String {
 }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
+    let rs = rules(ctx.data);
     let method = method.strip_prefix("people.").unwrap_or(method);
     let lang = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(&w.settings.lang);
     let q = View { w, d: ctx.data, v, lang };
@@ -51,7 +53,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
         "conversations" => need().map(|c| json!(w.talks.iter().rev().filter(|t| t.country == c && v.sees(c)).take(50).map(|t| json!({"talk": t.id, "person": q.brief(t.with), "closed": t.closed, "last": t.lines.last(), "pending": t.pending.len()})).collect::<Vec<_>>())),
         "services" => need().and_then(|c| if v.sees(c) { Ok(services(&q, c)) } else { Err("these are another country's services".into()) }),
         "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
-        "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
+        "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m, rs).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
         "insider" => person().map(|x| insider(&q, x)),
         _ => return crate::interest::view::query(w, ctx, v, method, p, country, lang).or_else(|| crate::info::view::query(w, ctx, v, method, country, lang)),
     })
@@ -76,12 +78,13 @@ fn list(q: &View, country: Option<CountryId>, p: &Value) -> Value {
 }
 
 fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
+    let rs = rules(ctx.data);
     let w = q.w;
     let x = w.person(p);
     let me = E::Person(p);
     let file = dossier(w, q.v, p);
     let mut out = q.brief(p);
-    let t = seen_traits(w, q.v, p);
+    let t = seen_traits(w, q.v, p, rs);
     out["traits"] = json!({"ambition": round(t.ambition), "courage": round(t.courage), "greed": round(t.greed), "integrity": round(t.integrity), "loyalty": round(t.loyalty), "cunning": round(t.cunning), "empathy": round(t.empathy), "aggression": round(t.aggression), "competence": round(t.competence)});
     skills(q, p, &mut out);
     out["traits_certainty"] = json!(round(clamp01(file * 2.0)));
@@ -112,7 +115,7 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
         out["findings"] = json!(w.country(c).services.findings.iter().filter(|f| f.about == me).map(|f| q.finding(f)).collect::<Vec<_>>());
         out["watched_until"] = json!(w.country(c).services.watched.iter().find(|y| y.0 == p).map(|y| y.1));
         out["suggestions"] = json!(talk::suggestions(w, ctx, c, p));
-        out["evidence"] = if x.country == c { json!(round(evidence(w, c, p))) } else { Value::Null };
+        out["evidence"] = if x.country == c { json!(round(evidence(w, c, p, rs))) } else { Value::Null };
     }
     out
 }
@@ -152,10 +155,11 @@ fn network(q: &View, root: E, depth: usize, limit: usize) -> Value {
 }
 
 fn operation(q: &View, i: usize) -> Value {
+    let rs = rules(q.d);
     let w = q.w;
     let o = &w.ops[i];
     let a = E::Country(o.actor);
-    let insiders: Vec<Value> = o.insiders.iter().map(|x| { let mut b = q.brief(x.person); b["version"] = json!(x.version); b["told"] = json!(o.versions.get(x.version as usize)); b["since"] = json!(x.since); b["risky"] = json!(leak::seems_risky(w, q.v, x.person)); if o.published.is_some() { b["suspicion"] = json!(round(leak::suspicion(w, q.v, i, x.person))); } b }).collect();
+    let insiders: Vec<Value> = o.insiders.iter().map(|x| { let mut b = q.brief(x.person); b["version"] = json!(x.version); b["told"] = json!(o.versions.get(x.version as usize)); b["since"] = json!(x.since); b["risky"] = json!(leak::seems_risky(w, q.v, x.person, rs)); if o.published.is_some() { b["suspicion"] = json!(round(leak::suspicion(w, q.v, i, x.person, rs))); } b }).collect();
     let (source, who): (&str, Vec<PersonId>) = match leak::source(w, i) {
         leak::Source::Unpublished => ("none", vec![]),
         leak::Source::Interception(_) => ("interception", vec![]),
@@ -172,12 +176,13 @@ fn operation(q: &View, i: usize) -> Value {
 }
 
 fn insider(q: &View, p: PersonId) -> Value {
+    let rs = rules(q.d);
     let mut o = q.brief(p);
-    let t = seen_traits(q.w, q.v, p);
+    let t = seen_traits(q.w, q.v, p, rs);
     o["loyalty"] = json!(round(t.loyalty));
     o["integrity"] = json!(round(t.integrity));
     o["greed"] = json!(round(t.greed));
-    o["risky"] = json!(leak::seems_risky(q.w, q.v, p));
+    o["risky"] = json!(leak::seems_risky(q.w, q.v, p, rs));
     o["reasons"] = json!(q.reasons(p, E::Country(q.w.person(p).country)));
     o
 }

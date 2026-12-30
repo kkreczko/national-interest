@@ -42,7 +42,7 @@ pub struct Tally {
 fn side(x: &War, c: CountryId) -> Option<usize> { if x.attackers.contains(&c) { Some(0) } else if x.defenders.contains(&c) { Some(1) } else { None } }
 fn entity(e: &Event, k: &str) -> Option<EntityRef> { e.args.get(k).and_then(|v| serde_json::from_value(v.clone()).ok()) }
 fn is(e: &Event, k: &str, c: CountryId) -> bool { entity(e, k) == Some(EntityRef::Country(c)) }
-fn operation(action: &str) -> bool { action.strip_prefix("people.").is_some_and(|k| ni_people::ops::kind(k).is_some()) }
+fn operation(action: &str) -> bool { action.strip_prefix("people.").is_some_and(|k| ni_people::ops::KINDS.contains(&k)) }
 fn shared(action: &str) -> Option<&'static str> {
     Some(match action { "politics.bill" => "bills", "politics.decree" => "decrees", "politics.appoint" => "appointed", "politics.dismiss" => "dismissed", x if operation(x) => "operations", _ => return None })
 }

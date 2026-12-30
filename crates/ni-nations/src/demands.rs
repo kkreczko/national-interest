@@ -70,13 +70,13 @@ pub fn why(stake: &Stake) -> Vec<(String, f64)> {
     out
 }
 fn odds_of_force(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> f64 {
-    let theirs = known_strength(w, me, x) + guardians(w, &f.near, me, x).0;
+    let theirs = known_strength(w, d, me, x) + guardians(w, d, &f.near, me, x).0;
     let r = f.power(me) * f.arrival(w, crate::menace::book(d), me, x) / theirs.max(1e-6);
     r / (1.0 + r)
 }
 pub fn risk(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> f64 {
     let k = rules(d);
-    -k.defeat * (1.0 - odds_of_force(w, d, f, me, x)) - k.atom * ni_military::nuclear::fear(w, me, x).max(guardians(w, &f.near, me, x).1)
+    -k.defeat * (1.0 - odds_of_force(w, d, f, me, x)) - k.atom * ni_military::nuclear::fear(w, me, x).max(guardians(w, d, &f.near, me, x).1)
 }
 fn wish(c: &Country, g: &str) -> f64 { c.ai.goals.get(g).copied().unwrap_or(0.4) }
 pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, gain: f64) -> f64 {
@@ -136,7 +136,7 @@ pub fn weigh(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) ->
     let mut out = vec![];
     for means in ways {
         let toll = wish(c, "security") * if means == "war" { k.toll[0] * (1.0 - win) + k.toll[1] } else { k.toll[1] };
-        let pain = harm(w, &f.near, me, x, means);
+        let pain = harm(w, d, &f.near, me, x, means);
         for (q, p, s, gain) in &list {
             let press = belief(w, d, f, me, x, means, *gain).iter().product::<f64>() * pain;
             let price = demand_cost(w, d, me, x, q, p);

@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use super::{deals, giving, leader, offers, play, purse, risk, shop, strength};
 use crate::{make::{clamp01, income_unit, policy}, ops::{chance, seen_traits, public_event}};
 use ni_core::prelude::*;
@@ -52,6 +53,7 @@ fn gift<'a>(w: &World, cmd: &'a Command) -> Result<giving::Gift<'a>, String> {
 pub fn target(cmd: &Command) -> Option<E> { cmd.entity("target").ok() }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
+    let rs = rules(ctx.data);
     let c = cmd.actor;
     let me = boss(w, c)?;
     let mut p = Preview::default();
@@ -69,8 +71,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "renege" => { let id = cmd.num("deal")? as u32; w.interest.deals.iter().find(|d| d.id == id && d.taker == me && d.state == DealState::Pending).ok_or("there is no such deal to break")?; p.warnings.push("warn.people.interest_break".into()); }
         "pay" => {
             let g = gift(w, cmd)?;
-            let seen = seen_traits(w, Viewer { country: Some(c), omniscient: false }, g.to);
-            p.success = Some(chance(giving::margin(w, ctx, c, g.to, &seen, g.what, &g.matter, g.against, g.amount)? + 0.05));
+            let seen = seen_traits(w, Viewer { country: Some(c), omniscient: false }, g.to, rs);
+            p.success = Some(chance(giving::margin(w, ctx, c, g.to, &seen, g.what, &g.matter, g.against, g.amount)? + 0.05, rs));
             if g.source == "patron" { p.required = vec![giving::patron(w, c, me, g.amount).ok_or("no patron is ready to pay this for you")?]; p.warnings.push("warn.people.interest_patron".into()); } else { afford(g.amount)?; private(&mut p, g.amount); }
             p.warnings.push(if g.via.is_some() { "warn.people.interest_via" } else if g.what == "verdict" { "warn.people.judge_may_talk" } else { "warn.people.interest_direct" }.into());
         }
@@ -91,6 +93,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 fn known_works(w: &World, c: CountryId, f: FirmId) -> bool { w.interest.deals.iter().any(|d| d.country == c && d.firm == Some(f) && d.state == DealState::Pending && matches!(d.what.as_str(), "contract" | "law")) }
 
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
+    let rs = rules(ctx.data);
     let c = cmd.actor;
     let me = boss(w, c)?;
     let said = |key: &str, args: Args| Outcome { key: key.into(), args, ..Default::default() };
@@ -140,7 +143,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "buy_private" => shop::buy(w, ctx, c, cmd.str("good")?, target(cmd)),
         "probe" => {
             let x = cmd.person(w, "person")?;
-            let fair = crate::ops::evidence(w, c, x);
+            let fair = crate::ops::evidence(w, c, x, rs);
             let ind = policy(w, ctx.data, c, "judicial_independence");
             risk::open(w, ctx, c, x, "order", 0.25 + 0.4 * fair);
             let cause = w.cause(Some(c), "cause.people.interest_probe", args! {"who" => E::Person(x)}, false);

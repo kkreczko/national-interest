@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use crate::{make::clamp01, ops::{die, protection, public_event, secret_event}, press};
 use EntityRef as E;
 use ni_core::prelude::*;
@@ -54,12 +55,13 @@ pub fn hides(w: &World, ctx: &Ctx, x: PersonId, i: &Illness) -> bool {
 }
 
 pub fn strike(w: &mut World, ctx: &Ctx, x: PersonId, i: &Illness, rng: &mut Rng) {
+    let rs = rules(ctx.data);
     let now = w.date;
     let c = w.person(x).country;
     let top = chief(w, c) == Some(x);
     let help = treat(w, x, top);
     let grade = rng.range(i.grade[0], i.grade[1]);
-    if !i.chronic && rng.chance(i.fatal * grade * (1.6 - help) * if w.person(x).age(now) > 75 { 1.4 } else { 1.0 }) { pass_away(w, x, Some(&i.id)); return; }
+    if !i.chronic && rng.chance(i.fatal * grade * (1.6 - help) * if w.person(x).age(now) > 75 { 1.4 } else { 1.0 }) { pass_away(w, x, Some(&i.id), rs); return; }
     let hush = hides(w, ctx, x, i);
     let p = w.person_mut(x);
     p.health = (p.health - 0.12 * grade).max(0.02);
@@ -106,14 +108,14 @@ pub fn fell(w: &mut World, _ctx: &Ctx, x: PersonId, months: i32, ill: &str, hush
     else if hush { secret_event(w, c, "people.down_secret", 18.0 + 20.0 * infl, a, &[E::Person(x)]); }
     else if infl > 0.4 || w.person(x).office.is_some() { public_event(w, &[c], "people.down", 18.0 + 26.0 * infl, a, &[E::Person(x)], None); }
 }
-pub fn pass_away(w: &mut World, x: PersonId, ill: Option<&str>) {
+pub fn pass_away(w: &mut World, x: PersonId, ill: Option<&str>, rs: &'static Rules) {
     let now = w.date;
     let (c, infl, was) = (w.person(x).country, w.person(x).influence, w.person(x).active());
     let top = chief(w, c) == Some(x);
     let why = ill.map_or(if w.person(x).age(now) < 75 { "#illness.unnamed" } else { "#illness.age" }.to_string(), |i| format!("#illness.{i}"));
     let shock = if w.person(x).vitals.hush { 0.03 } else { 0.0 };
     let cause = w.cause(None, "cause.people.death", args! {"who" => E::Person(x)}, false);
-    die(w, x, Some(cause));
+    die(w, x, Some(cause), rs);
     if shock > 0.0 && top { let co = w.country_mut(c); co.politics.legitimacy = (co.politics.legitimacy - shock).max(0.0); co.explain.add("legitimacy", "why.legitimacy.hidden_illness", -shock, Some(cause)); }
     if was && (infl > 0.45 || top) { public_event(w, &[c], "people.died_of", if top { 66.0 } else { 20.0 + 45.0 * infl }, args! {"who" => E::Person(x), "age" => w.person(x).age(now), "ill" => why}, &[E::Person(x)], Some(cause)); }
 }
@@ -130,6 +132,7 @@ pub fn uncover(w: &mut World, ctx: &Ctx, x: PersonId) {
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     let now = w.date;
     let list = notables(w);
     let ills = book(ctx.data);
@@ -149,7 +152,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             if let (true, Some((kind, grade))) = (sick, pick) { v.ills.push(Ill { kind, since: now.plus(-12), grade }); v.hush = true; }
         }
         let p = w.person(x);
-        if rng.chance(strain(p, now) / 12.0) { pass_away(w, x, None); continue; }
+        if rng.chance(strain(p, now) / 12.0) { pass_away(w, x, None, rs); continue; }
         let mut lost = None;
         let mut again = None;
         for z in &p.vitals.ills {
@@ -157,7 +160,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             if rng.chance(i.death * z.grade.powi(2) * (1.7 - help)) { lost = Some(z.kind.clone()); break; }
             if again.is_none() && p.vitals.away.is_none() && rng.chance(i.relapse * z.grade * (1.0 + p.stress)) { again = Some((z.kind.clone(), 1 + (3.0 * z.grade * rng.f()).round() as i32)); }
         }
-        if let Some(k) = lost { pass_away(w, x, Some(&k)); continue; }
+        if let Some(k) = lost { pass_away(w, x, Some(&k), rs); continue; }
         let mut hit = None;
         for i in ills { if (!i.chronic || !p.vitals.ills.iter().any(|z| z.kind == i.id)) && rng.chance(hazard(p, i, now) / 12.0) { hit = Some(i); break; } }
         let mut healed = false;
@@ -192,13 +195,14 @@ pub fn month(w: &mut World, ctx: &Ctx) {
 }
 pub fn hatred(w: &World, c: CountryId, x: PersonId) -> f64 { let p = w.person(x); let boss = chief(w, c); (-p.opinion_of(E::Country(c))).max(boss.map_or(0.0, |b| -p.opinion_of(E::Person(b)))).max(0.0) }
 fn assassins(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let rs = rules(ctx.data);
     let co = w.country(c);
     let p = &co.politics;
     let (Some(plot), Some(boss)) = (&p.plot, chief(w, c)) else { return };
     if plot.strength < 0.5 || p.pillars[0] < 0.4 || !w.person(boss).active() { return; }
     let nerve = |x: PersonId| { let q = w.person(x); 0.45 * q.traits.courage + 0.35 * q.traits.cunning + 0.4 * hatred(w, c, x) + if q.office.is_some() { 0.25 } else { 0.0 } - 0.5 * q.fear - 0.25 * q.traits.empathy };
     let Some(hand) = plot.members.iter().copied().filter(|x| w.people.get(x.i()).is_some_and(|q| q.active()) && *x != boss).max_by(|a, b| nerve(*a).total_cmp(&nerve(*b)).then(b.cmp(a))) else { return };
-    let guard = protection(w, boss) * (0.35 + 0.4 * co.services.counter + 0.25 * p.pillars[1]);
+    let guard = protection(w, boss, rs) * (0.35 + 0.4 * co.services.counter + 0.25 * p.pillars[1]);
     let odds = 0.45 * plot.strength.min(1.0) + nerve(hand) - guard - w.person(boss).fortune.goods.iter().filter(|g| g.id == "bunker").count() as f64 * 0.05;
     if odds < 0.42 { return; }
     let mut rng = ctx.rng("people.assassins", c.0 as u64);
@@ -213,7 +217,7 @@ fn assassins(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
     if roll > 0.78 {
         public_event(w, &[c], "people.leader_murdered", 78.0, args! {"who" => me}, &[me], Some(cause));
-        die(w, boss, Some(cause));
+        die(w, boss, Some(cause), rs);
         return;
     }
     let hurt = roll > 0.55;

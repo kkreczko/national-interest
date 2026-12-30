@@ -1,3 +1,4 @@
+use crate::rules::{Rules, rules};
 use super::{deals, lawless, leader, played, purse, strength};
 use crate::{intel, make::*, ops::*, press, talk::money};
 use ni_core::prelude::*;
@@ -26,7 +27,7 @@ pub fn whisper(w: &mut World, _ctx: &Ctx) {
     let bankers: Vec<Vec<PersonId>> = { let mut v = vec![vec![]; w.countries.len()]; for p in w.people.iter().filter(|p| p.active() && p.roles[0] == Role::Banker) { v[p.country.i()].push(p.id); } v };
     for p in all { if hides_much(w, p) < 0.6 { continue; } let l = &bankers[w.person(p).country.i()]; let k = l.get(p.i() % l.len().max(1)).map(|q| E::Person(*q)); note_wealth(w, p, k); }
 }
-pub fn audit(w: &mut World, a: CountryId, p: PersonId) -> f64 {
+pub fn audit(w: &mut World, a: CountryId, p: PersonId, rs: &'static Rules) -> f64 {
     let c = w.person(p).country;
     let power = if a == c { 0.4 + 0.4 * w.country(a).services.counter } else { 0.5 * w.country(a).services.foreign };
     let sum = purse::found(w, p, power);
@@ -35,7 +36,7 @@ pub fn audit(w: &mut World, a: CountryId, p: PersonId) -> f64 {
     let abroad = w.person(p).fortune.assets.iter().filter(|x| !x.declared && x.place != c).max_by(|x, y| x.value.total_cmp(&y.value)).map(|x| x.place);
     let mut args = args! {"who" => E::Person(p), "amount" => money(deals::round2(if a == c { sum } else { fx(w, c, a, sum) }))};
     if let Some(x) = abroad { args.insert("country".into(), json!(E::Country(x))); }
-    intel::finding(w, a, E::Person(p), if abroad.is_some() { "finding.people.fortune_abroad" } else { "finding.people.fortune" }, args, 0.85, true);
+    intel::finding(w, a, E::Person(p), if abroad.is_some() { "finding.people.fortune_abroad" } else { "finding.people.fortune" }, args, 0.85, true, rs);
     sum
 }
 
@@ -96,6 +97,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
 }
 
 fn step(w: &mut World, ctx: &Ctx, i: usize) {
+    let rs = rules(ctx.data);
     let p = w.interest.probes[i].clone();
     let (c, d, now) = (p.country, ctx.data, w.date);
     let who = p.who;
@@ -113,7 +115,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
     let title = args! {"who" => me, "country" => E::Country(c)};
     if p.stage == ProbeStage::Inquiry {
         let found = purse::found(w, who, s);
-        let trail = 0.5 * found / (found + 20.0 * income_unit(w, c)) + 0.35 * evidence(w, c, who);
+        let trail = 0.5 * found / (found + 20.0 * income_unit(w, c)) + 0.35 * evidence(w, c, who, rs);
         let e = p.evidence + 0.015 + 0.075 * s + 0.09 * trail + 0.12 * hunted - 0.22 * shield - 0.03 * lawyers(w, who);
         w.interest.probes[i].evidence = e;
         if e <= 0.0 || now.months_since(p.since) > 40 { let q = &mut w.interest.probes[i]; q.stage = ProbeStage::Dropped; q.moved = now; return; }
@@ -142,7 +144,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
     let jail = g > 0.45 || hunted > 0.3;
     let mut a = title;
     a.insert("amount".into(), json!(money(deals::round2(got))));
-    if jail { arrest(w, who, cause); intel::tell(w, c, who); } else if w.person(who).office.is_some() { resign(w, who, Some(cause), true); }
+    if jail { arrest(w, who, cause, rs); intel::tell(w, c, who, rs); } else if w.person(who).office.is_some() { resign(w, who, Some(cause), true, rs); }
     public_event(w, &[c], if jail { "people.interest_jailed" } else { "people.interest_fined" }, 20.0 + 38.0 * infl, a, &[me], Some(cause));
     let others: Vec<PersonId> = w.interest.deals.iter().filter(|x| x.taker == who && x.country == c && now.months_since(x.since) < 48).filter_map(|x| x.by).collect::<BTreeSet<_>>().into_iter().take(2).collect();
     for o in others { open(w, ctx, c, o, "testimony", 0.35); }
@@ -250,9 +252,10 @@ fn shop_style(w: &World, p: PersonId) -> Option<String> { w.person(p).fortune.go
 #[derive(Clone, Copy, Debug)]
 pub struct Odds { pub threat: f64, pub escape: f64 }
 pub fn odds(w: &World, ctx: &Ctx, c: CountryId, old: PersonId, new: Option<PersonId>, violent: bool) -> Odds {
+    let rs = rules(ctx.data);
     let me = E::Person(old);
     let d = ctx.data;
-    let known = evidence(w, c, old);
+    let known = evidence(w, c, old, rs);
     let ind = policy(w, d, c, "judicial_independence");
     let hate = new.map_or(0.2, |n| (-w.person(n).opinion_of(me)).max(0.0));
     let x = w.person(old);
@@ -264,6 +267,7 @@ pub fn odds(w: &World, ctx: &Ctx, c: CountryId, old: PersonId, new: Option<Perso
     Odds { threat, escape }
 }
 pub fn fate(w: &mut World, ctx: &Ctx, c: CountryId, old: PersonId, new: PersonId) {
+    let rs = rules(ctx.data);
     let fall = w.country(c).politics.past.last().and_then(|g| g.fall.clone()).unwrap_or_default();
     let violent = matches!(fall.as_str(), "coup" | "revolution");
     let o = odds(w, ctx, c, old, Some(new), violent);
@@ -291,7 +295,7 @@ pub fn fate(w: &mut World, ctx: &Ctx, c: CountryId, old: PersonId, new: PersonId
         }
     }
     open(w, ctx, c, old, "successor", 0.55 + 0.4 * o.threat);
-    if violent && o.threat > 0.6 { arrest(w, old, cause); let got = purse::found(w, old, 0.7); let got = purse::seize(w, old, got, c); public_event(w, &[c], "people.interest_fate_jail", loud + 8.0, args! {"who" => me, "country" => E::Country(c), "amount" => money(deals::round2(got))}, &[me], Some(cause)); return; }
+    if violent && o.threat > 0.6 { arrest(w, old, cause, rs); let got = purse::found(w, old, 0.7); let got = purse::seize(w, old, got, c); public_event(w, &[c], "people.interest_fate_jail", loud + 8.0, args! {"who" => me, "country" => E::Country(c), "amount" => money(deals::round2(got))}, &[me], Some(cause)); return; }
     public_event(w, &[c], "people.interest_fate_trial", loud, args! {"who" => me, "country" => E::Country(c)}, &[me], Some(cause));
 }
 
