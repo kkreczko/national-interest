@@ -153,6 +153,47 @@ fn every_state_at_every_start_is_led_by_a_living_person() {
 }
 
 #[test]
+fn newspapers_talks_and_minds_know_the_leader_of_every_state() {
+    use ni_server::{dialogue, editorial, minds::{self, Seat}};
+    for y in [2000, START_YEAR] {
+        let mut e = ni_server::new_engine(load(y), 3, "en");
+        let before: Vec<Option<PersonId>> = e.world.country_ids().map(|c| e.world.chief(c)).collect();
+        e.step_month(&[]);
+        let (w, d) = (&e.world, &e.data);
+        let rs = ni_people::rules::rules(d);
+        let (mut opinions, mut asked, mut sheets) = (0, 0, 0);
+        for c in w.country_ids() {
+            let iso = &w.country(c).iso3;
+            let chief = w.chief(c).unwrap_or_else(|| panic!("{y} {iso}: nobody leads"));
+            let name = w.person(chief).called("en");
+            assert_eq!(ni_people::attitude::gov(w, c, rs).leader, Some(chief), "{y} {iso}: the government people judge");
+
+            let issue = ni_people::press::paper(w, d, c, w.date.plus(-1), "en");
+            for x in editorial::sheets(&e, c, "en", &issue).1 { assert_eq!(x["background"]["leader"], json!(name), "{y} {iso}: the background of the newspaper"); sheets += 1; }
+            if before[c.i()] == Some(chief) {
+                for a in w.country(c).media.iter().flat_map(|m| &m.articles).filter(|a| a.key.starts_with("press.opinion.")) {
+                    assert_eq!(a.args.get("leader"), Some(&json!(EntityRef::Person(chief))), "{y} {iso}: the leader in a column");
+                    opinions += 1;
+                }
+            }
+
+            let other = CountryId(if c.0 == 0 { 1 } else { 0 });
+            assert!(dialogue::speaks_for_state(w, other, chief), "{y} {iso}: the leader does not speak for the state");
+            let talk = ni_people::talk::persona(w, &e.ctx(), Viewer { country: Some(c), omniscient: false }, w.chief(other).unwrap());
+            assert_eq!(talk["talks_to"]["leader"], json!(name), "{y} {iso}: the one who talks");
+
+            let seat = Seat { country: c, kind: MindKind::State, field: String::new(), profile: None };
+            if let Some(q) = minds::question(&e, &seat) {
+                assert_eq!(q.actor, EntityRef::Person(chief), "{y} {iso}: the mind of the state");
+                asked += 1;
+            }
+        }
+        println!("{y}: {opinions} columns, {sheets} sheets, {asked} minds of states");
+        assert!(opinions > 0 && asked > 0, "{y}: {opinions} columns, {sheets} sheets, {asked} minds of states");
+    }
+}
+
+#[test]
 fn an_office_is_filled_in_the_month_it_falls_vacant() {
     let mut deaths = 0;
     for seed in [7, 11] {
