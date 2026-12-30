@@ -46,8 +46,18 @@ func _ready() -> void:
 		right.add_child(_ink(Kit.t("finale.quiet"), 15, Look.serif_italic))
 	for x in list:
 		right.add_child(Kit.row([Kit.fixed(Kit.text(I18n.date(int(x.date)), 14, Look.INK, Look.serif_italic), 118), _ink(x.title, 15, Look.serif)], 8))
-	var columns := Kit.row([Kit.wide(left), Kit.wide(right)], 34)
-	add_child(Kit.scroll(columns))
+	var body := Kit.col(18)
+	body.add_child(Kit.row([Kit.wide(left), Kit.wide(right)], 34))
+	body.add_child(_rule(1))
+	body.add_child(_ink(Kit.t("finale.charts"), 19, Look.caps_bold))
+	var reign := Reign.new()
+	var taken := {}
+	for x: Dictionary in list:
+		if not taken.has(int(x.date)):
+			taken[int(x.date)] = {"date": int(x.date), "sign": RecordPage.sign_for(str(x.key))}
+	reign.marks = taken.values()
+	body.add_child(Kit.card(reign, Look.NIGHT))
+	add_child(Kit.scroll(body))
 	add_child(_rule(1))
 	var foot := Kit.row([Kit.fill(), Kit.button(Kit.t("finale.stay"), func() -> void: stay.emit()), Kit.button(Kit.t("finale.leave"), func() -> void: leave.emit(), true)], 10)
 	add_child(foot)
