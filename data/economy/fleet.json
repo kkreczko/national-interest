@@ -69,7 +69,7 @@
 "pace": 0.01,
 "price": 0.3,
 "plant": 0.016,
-"life": 14,
+"life": 16,
 "payback": 2.5
 },
 "answer": {
@@ -791,7 +791,8 @@
 "heat.known": "IEA, The Future of Heat Pumps 2022: 60% of the heating of buildings in Norway, over 40% in Sweden and Finland",
 "dollar": "US Bureau of Labor Statistics, CPI-U, yearly mean against 2023; 2027 carried on at the target of 2.5%",
 "thrift.plant": "fall of the world's primary energy for a unit of output, 1.6% a year in 2000-2022, from the tables of Our World in Data (Energy Institute, Maddison Project)",
-"thrift.payback": "SRI International for the US Department of Energy, Industrial Assessment Centers Impacts, March 2015, p. 37: manufacturers look for measures that pay back in 2-3 years; the middle"
+"thrift.payback": "SRI International for the US Department of Energy, Industrial Assessment Centers Impacts, March 2015, p. 37: manufacturers look for measures that pay back in 2-3 years; the middle",
+"thrift.life": "Bureau of Economic Analysis, BEA Depreciation Estimates, service life of general industrial equipment outside manufacturing, 16 years (12-27 in the branches of manufacturing)"
 },
 "second_hand": {
 "pack.start.2022.cost": "the figure of the Department of Energy for 2022 as quoted by the trade press",
