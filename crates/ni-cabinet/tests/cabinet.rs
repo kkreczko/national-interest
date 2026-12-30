@@ -71,6 +71,32 @@ fn ministers_run_what_they_are_given_and_say_why() {
 }
 
 #[test]
+fn a_weak_minister_overlooks_what_lies_outside_his_field() {
+    let d = data();
+    let rule = ni_cabinet::rules::rules(&d);
+    let full: BTreeMap<String, f64> = [("growth", 0.4), ("security", -0.6), ("survival", 0.2)].map(|(k, v)| (k.to_string(), v)).into();
+    let seen = |skill: f64| { let mut v = full.clone(); let missed = ni_cabinet::steer::overlook(rule, "economy", skill, &mut v); (v, missed) };
+    assert!(seen(1.0).0 == full && seen(1.0).1.is_empty());
+    let (v, missed) = seen(0.25);
+    assert!(v["growth"] == 0.4 && v["survival"] == 0.2 && (v["security"] + 0.15).abs() < 1e-12 && (missed["security"] + 0.45).abs() < 1e-12 && missed.len() == 1);
+    assert_eq!(seen(0.0).0["security"], 0.0);
+    for f in FIELDS { assert!(rule.steer.own.contains_key(f.0), "{}", f.0); }
+    for x in rule.steer.own.values().flatten() { assert!(d.has_text(&format!("goalname.{x}")), "{x}"); }
+}
+
+#[test]
+fn ministers_judge_the_same_move_the_same_way_whatever_the_seed() {
+    let (e, c) = engine(4, "POL", "run");
+    let worths = |seed: u64| {
+        let ctx = Ctx { seed, ..e.ctx() };
+        let desk = ni_cabinet::steer::desk(&e.world, &ctx, c, e.candidates(c));
+        FIELDS.iter().flat_map(|f| desk.open(f.0).map(|o| o.value.clone()).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    let (a, b) = (worths(1), worths(2));
+    assert!(a.len() > 3 && a == b);
+}
+
+#[test]
 fn large_matters_wait_for_the_leader_and_then_take_their_default() {
     let w = two_years();
     assert!(w.asked >= 3 && w.late == 0, "{} asked, {} late", w.asked, w.late);

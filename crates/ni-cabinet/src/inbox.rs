@@ -12,7 +12,13 @@ fn source(m: &Referral) -> Option<String> {
     match m.action.as_str() { "nations.reply" => n("offer").map(|x| format!("offer:{x}")), "nations.answer" => n("threat").map(|x| format!("threat:{x}")), "nations.follow_through" => n("threat").map(|x| format!("ours:{x}")), _ => None }
 }
 
-pub fn referrals(w: &World, c: CountryId) -> Vec<Call> {
+fn left_out(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Option<Args> {
+    let (goals, rule) = (&w.country(c).ai.goals, rules(data));
+    let heavy = |k: &str, v: f64| (goals.get(k).copied().unwrap_or(rule.steer.scale) * v).abs();
+    m.missed.iter().map(|(k, v)| (heavy(k, *v), k)).filter(|x| x.0 > rule.view.least).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, k)| args! {"what" => format!("#goalname.{k}")})
+}
+
+pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
     w.country(c).politics.cabinet.open().map(|m| {
         let answer = |yes: bool| Answer::new(if yes { "yes" } else { "no" }, if yes { "reply.agree" } else { "reply.disagree" }, "cabinet.answer", json!({"matter": m.id, "accept": yes}));
         let mut yes = answer(true);
@@ -23,6 +29,7 @@ pub fn referrals(w: &World, c: CountryId) -> Vec<Call> {
         k.grave = m.grave;
         k.sole = m.why.iter().any(|x| x == "sole");
         for x in &m.why { k = k.because(&format!("cabinet.why.{x}"), Args::new()); }
+        if let Some(a) = left_out(w, data, c, m) { k = k.because("cabinet.missed", a); }
         k
     }).collect()
 }
