@@ -1,4 +1,4 @@
-use super::{panels, president::{self, LIMIT}};
+use super::{panels, president};
 use crate::{laws, parliament::{self, Sponsor}};
 use ni_core::prelude::*;
 
@@ -19,7 +19,7 @@ pub fn case(w: &World, ctx: &Ctx, c: CountryId, bill: u32) -> Option<(PersonId, 
     let ex = ctx.exposure(w, c, &ops);
     let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::of(b), &b.support, &ex);
     let s = f.president.as_ref()?;
-    Some((who, Case { score: s.score - LIMIT, signs: s.signs, reasons: s.reasons.iter().map(|r| (r.key.clone(), r.value)).collect(), yes: f.yes, needed: f.needed, override_needed: f.override_needed, constitutional: parliament::constitutional(co, ctx.data, &ops), size: laws::size(co, ctx.data, &ops), amended, ops }))
+    Some((who, Case { score: s.score - president::signs_from(ctx.data), signs: s.signs, reasons: s.reasons.iter().map(|r| (r.key.clone(), r.value)).collect(), yes: f.yes, needed: f.needed, override_needed: f.override_needed, constitutional: parliament::constitutional(co, ctx.data, &ops), size: laws::size(co, ctx.data, &ops), amended, ops }))
 }
 
 pub fn choosing(w: &World, ctx: &Ctx, c: CountryId, on: Date) -> Vec<u32> {

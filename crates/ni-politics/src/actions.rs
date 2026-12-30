@@ -213,7 +213,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.effects.insert("competence".into(), w.shown_ability(own, who, o) - pol.holder(o).filter(|h| h.i() < w.people.len()).map_or(0.4, |h| w.shown_ability(own, h, o)));
             if pol.portfolio.iter().any(|t| t.0 == o && Some(t.1) != x.party) { warn(&mut p, "coalition_office"); }
             if x.traits.loyalty < 0.35 { warn(&mut p, "disloyal"); }
-            if let Some(s) = president::objection(w, c, o, who) { p.success = Some(0.0); p.effects.insert("consent".into(), s); warn(&mut p, "nominee_blocked"); }
+            if let Some(s) = president::objection(w, ctx.data, c, o, who) { p.success = Some(0.0); p.effects.insert("consent".into(), s); warn(&mut p, "nominee_blocked"); }
         }
         "dismiss" => {
             let o = office_of(cmd)?;
@@ -456,7 +456,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let (o, who) = (office_of(cmd)?, cmd.person(w, "person")?);
             let old = w.country(c).politics.holder(o);
             let office = format!("#office.{}", o.id());
-            if president::objection(w, c, o, who).is_some() {
+            if president::objection(w, ctx.data, c, o, who).is_some() {
                 president::quarrel(w, c, 0.06);
                 w.country_mut(c).politics.powers.refused.push((who, o, date));
                 w.emit(Event::new("politics.nominee_blocked", 38.0 * k).country(c).entity(EntityRef::Person(who)).args(args! {"country" => home, "who" => EntityRef::Person(who), "office" => office.clone()}));

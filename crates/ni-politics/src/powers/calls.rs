@@ -1,8 +1,8 @@
-use crate::{amend, parliament::{self, Sponsor}, powers::{court, president}};
+use crate::{amend, parliament::{self, Sponsor}, powers::{court, president, rules::rules}};
 use ni_core::prelude::*;
 
-const WHOLE: f64 = 0.3;
 pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
+    let set = &rules(ctx.data).desk;
     let co = w.country(c);
     let p = &co.politics;
     let home = EntityRef::Country(c);
@@ -27,20 +27,20 @@ pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
             if let Some(s) = f.president {
                 for r in s.reasons.iter().filter(|r| r.value < 0.0).take(3) { k = k.because("call.why.speaks_against", args! {"what" => format!("#{}", r.key)}); }
             }
-            k = k.reply(Answer::new("persuade", "reply.persuade", "politics.persuade", json!({"bill": b.id})).worth(&[("ideology", WHOLE), ("survival", 0.1)]));
+            k = k.reply(Answer::new("persuade", "reply.persuade", "politics.persuade", json!({"bill": b.id})).worth(&[("ideology", set.signed_worth[0]), ("survival", set.signed_worth[1])]));
             if let Some((_, kept)) = amend::milder(w, ctx, c, b) {
                 k.args.insert("share".into(), json!((kept * 100.0).round()));
-                k = k.reply(Answer::new("soften", "reply.soften", "politics.soften", json!({"bill": b.id})).worth(&[("ideology", WHOLE * kept)]));
+                k = k.reply(Answer::new("soften", "reply.soften", "politics.soften", json!({"bill": b.id})).worth(&[("ideology", set.signed_worth[0] * kept)]));
             }
             if over { stand = "reply.insist"; }
         } else if let Some((yes, _, needed)) = b.path.upper { k = k.because("call.why.votes", args! {"yes" => yes, "needed" => needed}); }
-        out.push(k.reply(Answer::quiet("stand", stand)).reply(Answer::new("withdraw", "reply.withdraw", "politics.withdraw", json!({"bill": b.id})).worth(&[("ideology", -0.2)])));
+        out.push(k.reply(Answer::quiet("stand", stand)).reply(Answer::new("withdraw", "reply.withdraw", "politics.withdraw", json!({"bill": b.id})).worth(&[("ideology", set.withdrawn_worth)])));
     }
     for x in p.powers.court.iter().flat_map(|k| &k.cases).filter(|x| x.state == CaseState::Struck) {
-        let (legit, mood) = court::defy_cost(co);
+        let (legit, mood) = court::defy_cost(co, ctx.data);
         let mut k = Call::new(format!("case:{}", x.id), "court", "call.court", args! {"country" => home, "title" => x.title.clone(), "by" => x.by}, x.ruled.unwrap_or(x.filed), x.due.plus(-1).max(w.date)).from(x.by, None)
-            .reply(Answer::new("yes", "reply.comply_court", "politics.verdict", json!({"case": x.id, "comply": true})).worth(&[("ideology", -0.2), ("survival", 0.1)]))
-            .reply(Answer::new("no", "reply.defy_court", "politics.verdict", json!({"case": x.id, "comply": false})).worth(&[("ideology", 0.2), ("survival", -3.0 * (legit + mood)), ("stability", -3.0 * legit)]))
+            .reply(Answer::new("yes", "reply.comply_court", "politics.verdict", json!({"case": x.id, "comply": true})).worth(&[("ideology", set.obeyed_worth[0]), ("survival", set.obeyed_worth[1])]))
+            .reply(Answer::new("no", "reply.defy_court", "politics.verdict", json!({"case": x.id, "comply": false})).worth(&[("ideology", set.defied_worth[0]), ("survival", set.defied_worth[1] * (legit + mood)), ("stability", set.defied_worth[1] * legit)]))
             .lapses("lapse.court");
         k.grave = true;
         out.push(k);

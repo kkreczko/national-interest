@@ -8,6 +8,7 @@ pub mod panels;
 pub mod pens;
 pub mod president;
 pub mod regions;
+pub mod rules;
 pub mod view;
 
 use ni_core::prelude::*;

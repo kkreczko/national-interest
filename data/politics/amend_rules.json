@@ -3,12 +3,14 @@
 "backing": 0.8,
 "trust": 0.3,
 "part": 0.5,
+"loud": 30.0,
 "sources": {
 "estimate": {
 "capital": "political capital spent on talks about somebody else's bill; taking a position costs 2",
 "backing": "weight of the government for a bill it has changed, the same as when it takes a position for it",
 "trust": "relation at which a party changes its bill for the government even when it has the votes without it",
-"part": "share of the change that stays where a bill moves a setting the government holds"
+"part": "share of the change that stays where a bill moves a setting the government holds",
+"loud": "weight in the news of a bill changed in talks"
 }
 }
 }
