@@ -11,12 +11,7 @@ pub const IDS: [&str; 4] = ["anoint", "testament", "build_base", "back_rival"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }
 
 pub fn calling(q: &Person) -> &'static str { match q.roles.first() { Some(Role::Officer) => "officer", Some(Role::Cleric) => "cleric", _ => "civilian" } }
-pub fn chief(w: &World, c: CountryId) -> Option<PersonId> {
-    let p = &w.country(c).politics;
-    let own = |x: PersonId| w.people.get(x.i()).is_some_and(|q| q.country == c);
-    if personal(p) { if let Some(x) = p.ruler.as_ref().and_then(|r| r.person).filter(|x| own(*x)) { return Some(x); } }
-    Some(p.government.leader).filter(|x| own(*x) && w.person(*x).name() == p.government.leader_name).or_else(|| p.presidency.as_ref().filter(|_| p.regime == Regime::Presidential).and_then(|r| r.person).filter(|x| own(*x)))
-}
+pub fn chief(w: &World, c: CountryId) -> Option<PersonId> { w.chief(c) }
 pub fn personal(p: &Politics) -> bool { p.ruler.is_some() && p.regime != Regime::ConstitutionalMonarchy }
 pub fn gone(w: &World, c: CountryId, x: Option<PersonId>) -> bool { x.and_then(|x| w.people.get(x.i())).is_some_and(|x| x.country == c && matches!(x.status, LifeStatus::Dead | LifeStatus::Missing | LifeStatus::Exiled | LifeStatus::Retired)) }
 pub fn rule(d: &GameData, co: &Country) -> &'static str {

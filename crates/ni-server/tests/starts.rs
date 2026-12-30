@@ -130,3 +130,24 @@ fn the_first_month_leaves_every_chamber_as_it_was_unless_an_event_says_why() {
         assert!(!e.world.events.iter().any(|x| matches!(x.key.as_str(), "politics.party_merged" | "politics.party_dissolved") && x.countries.contains(&c.id)), "{}: a party is gone in the first month", c.iso3);
     }
 }
+
+fn unled(e: &Engine) -> Vec<String> {
+    let w = &e.world;
+    let there = |x: Option<PersonId>, c: CountryId| x.and_then(|x| w.people.get(x.i())).is_some_and(|x| x.country == c && matches!(x.status, LifeStatus::Active | LifeStatus::Arrested) && !x.name().is_empty());
+    w.country_ids().filter_map(|c| {
+        let p = &w.country(c).politics;
+        let seats = [("ruler", w.chief(c)), ("head of government", p.holder(Office::HeadOfGovernment)), ("head of state", p.holder(Office::HeadOfState))];
+        let empty: Vec<&str> = seats.iter().filter(|x| !there(x.1, c)).map(|x| x.0).collect();
+        (!empty.is_empty()).then(|| format!("{} {}: {}", w.date.0, w.country(c).iso3, empty.join(", ")))
+    }).collect()
+}
+
+#[test]
+fn every_state_at_every_start_is_led_by_a_living_person() {
+    for y in GameData::starts(&load(START_YEAR).root) {
+        let e = ni_server::new_engine(load(y), 3, "pl");
+        let none = unled(&e);
+        assert!(none.is_empty(), "{y}: {} states without a head: {}", none.len(), none.join("; "));
+        for c in e.world.country_ids() { let p = &e.world.country(c).politics; assert_eq!(e.world.person(p.government.leader).name(), p.government.leader_name, "{y} {}", e.world.country(c).iso3); }
+    }
+}
