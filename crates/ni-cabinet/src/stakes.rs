@@ -1,16 +1,12 @@
-use crate::fields;
+use crate::{fields, rules::rules};
 use ni_core::prelude::*;
 
-pub const MONEY: f64 = 0.0015;
-pub const BUDGET: f64 = 0.0025;
-pub const CAPITAL: f64 = 12.0;
-pub const REFORM: f64 = 0.25;
-pub const ODDS: f64 = 0.5;
 
 #[derive(Default)]
 pub struct Stake { pub why: Vec<String>, pub grave: bool, pub sole: bool, pub never: bool }
 
 pub fn judge(w: &World, data: &GameData, c: CountryId, who: Option<PersonId>, action: &str, params: &Value, p: &Preview) -> Stake {
+    let rule = rules(data);
     let co = w.country(c);
     let gdp = co.econ.m.gdp.max(1e-9);
     let text = |k: &str| params[k].as_str().unwrap_or_default();
@@ -33,15 +29,15 @@ pub fn judge(w: &World, data: &GameData, c: CountryId, who: Option<PersonId>, ac
         || action == "nations.mobilize" && text("level") == "full" || action == "nations.reply" && letter;
     s.grave = s.sole || matches!(action, "nations.treaty" | "nations.demand" | "nations.mobilize" | "nations.diplomatic_ties" | "nations.sanction" | "nations.nuclear_program" | "nations.arms" | "people.arrest" | "people.blackmail" | "people.sabotage" | "people.cyberattack" | "people.intimidate" | "economy.print_money" | "economy.war_economy" | "market.close" | "military.escalate" | "military.strait" | "cabinet.pact" | "conflict.strategy" | "conflict.militia" | "conflict.amnesty" | "conflict.offer" | "conflict.hire" | "conflict.back" | "conflict.expose");
     if s.sole { s.why.push("sole".into()); } else if s.grave { s.why.push("grave".into()); }
-    if p.cost.money / gdp > MONEY { s.why.push("money".into()); }
+    if p.cost.money / gdp > rule.stakes.money { s.why.push("money".into()); }
     let deal = ops.is_empty() || !matches!(action, "politics.bill" | "politics.decree");
     if !deal {
-        if ni_politics::laws::fiscal(co, data, &ops).abs() > BUDGET { s.why.push("budget".into()); }
-        if ni_politics::laws::size(co, data, &ops) > REFORM { s.why.push("reform".into()); }
+        if ni_politics::laws::fiscal(co, data, &ops).abs() > rule.stakes.budget { s.why.push("budget".into()); }
+        if ni_politics::laws::size(co, data, &ops) > rule.stakes.reform { s.why.push("reform".into()); }
         if ops.iter().any(|o| matches!(o, LawOp::Institution { .. } | LawOp::Nationalize { .. } | LawOp::Privatize { .. } | LawOp::Ban { .. } | LawOp::Embargo { .. })) { s.why.push("lasting".into()); }
     }
-    if p.cost.capital > CAPITAL { s.why.push("capital".into()); }
-    if p.success.is_some_and(|x| x < ODDS) { s.why.push("odds".into()); }
-    if let Some(x) = who.map(|x| w.person(x)) { if s.why.is_empty() && x.traits.courage < 0.3 && p.success.is_some_and(|x| x < 0.75) { s.why.push("timid".into()); } }
+    if p.cost.capital > rule.stakes.capital { s.why.push("capital".into()); }
+    if p.success.is_some_and(|x| x < rule.stakes.odds) { s.why.push("odds".into()); }
+    if let Some(x) = who.map(|x| w.person(x)) { if s.why.is_empty() && x.traits.courage < rule.stakes.timid[0] && p.success.is_some_and(|x| x < rule.stakes.timid[1]) { s.why.push("timid".into()); } }
     s
 }

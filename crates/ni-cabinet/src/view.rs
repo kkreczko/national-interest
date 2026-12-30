@@ -1,4 +1,4 @@
-use crate::{inbox, minds, orders, steer};
+use crate::{inbox, orders, rules::rules, steer};
 use ni_core::{calls::CLASSES, card::CardPart, prelude::*};
 use std::collections::BTreeMap;
 use EntityRef as E;
@@ -38,8 +38,8 @@ impl Q<'_> {
         if linked { self.line(&key, &k.args) } else { self.w.render(self.ctx.data, self.lang, &key, &k.args) }
     }
     pub fn worth(&self, v: &BTreeMap<String, f64>) -> Vec<(String, f64)> {
-        let g = &self.co().ai.goals;
-        let mut out: Vec<(String, f64)> = v.iter().filter(|(k, _)| self.all || k.as_str() != "own_interest").map(|(k, x)| (k.clone(), if matches!(k.as_str(), "priority" | "own_interest") { *x } else { g.get(k).copied().unwrap_or(0.4) * x })).filter(|x| x.1.abs() > 0.004).collect();
+        let (g, rule) = (&self.co().ai.goals, rules(self.ctx.data));
+        let mut out: Vec<(String, f64)> = v.iter().filter(|(k, _)| self.all || k.as_str() != "own_interest").map(|(k, x)| (k.clone(), if matches!(k.as_str(), "priority" | "own_interest") { *x } else { g.get(k).copied().unwrap_or(rule.steer.scale) * x })).filter(|x| x.1.abs() > rule.view.least).collect();
         out.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
         out
     }
@@ -55,14 +55,15 @@ impl Q<'_> {
     }
     pub fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
         let co = self.co();
+        let rule = rules(self.ctx.data);
         let mut out = vec![];
         let ops = crate::fields::ops_in(params);
         let budget = if ops.is_empty() { 0.0 } else { -ni_politics::laws::fiscal(co, self.ctx.data, &ops) };
-        if budget.abs() > 0.00005 {
+        if budget.abs() > rule.view.budget {
             out.push(json!({"key": "budget", "name": self.t("cabinet.effect.budget"), "value": budget * co.econ.m.gdp, "unit": "money"}));
             out.push(json!({"key": "budget_share", "name": self.t("cabinet.effect.budget_share"), "value": budget, "unit": "gdp"}));
         }
-        for (k, v) in live.iter().flat_map(|p| &p.effects).filter(|(k, v)| FIGURES.contains(&k.as_str()) && v.abs() > 0.0005) { out.push(json!({"key": k, "name": self.t(&format!("cabinet.effect.{k}")), "value": v, "unit": "points"})); }
+        for (k, v) in live.iter().flat_map(|p| &p.effects).filter(|(k, v)| FIGURES.contains(&k.as_str()) && v.abs() > rule.view.figure) { out.push(json!({"key": k, "name": self.t(&format!("cabinet.effect.{k}")), "value": v, "unit": "points"})); }
         out
     }
     pub fn deed(&self, d: &Errand) -> Value {
@@ -78,7 +79,7 @@ impl Q<'_> {
             "default": if m.go { "go" } else { "drop" }, "default_text": self.t(if m.go { "cabinet.default.go" } else { "cabinet.default.drop" }), "state": m.state, "state_name": self.t(&format!("cabinet.state.{}", serde_json::to_value(m.state).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default())), "closed": m.closed,
         })
     }
-    pub fn mood(&self, s: f64) -> &'static str { if s > minds::RELIEF { "breaking" } else if s > minds::PRESS { "angry" } else if s > minds::WARN { "uneasy" } else { "calm" } }
+    pub fn mood(&self, s: f64) -> &'static str { let rule = &rules(self.ctx.data).minds; if s > rule.relief { "breaking" } else if s > rule.press { "angry" } else if s > rule.warn { "uneasy" } else { "calm" } }
     fn setting(&self, p: &Pin) -> String {
         let data = self.ctx.data;
         if let Some(i) = p.lever.strip_prefix("policy:").and_then(|k| data.find_policy(k)) { return ni_politics::laws::format_value(data, self.lang, &data.policies[i.i()], self.co().enacted(data, i)); }
@@ -91,6 +92,7 @@ impl Q<'_> {
     }
     pub fn overview(&self) -> Value {
         let (w, b, data) = (self.w, self.b(), self.ctx.data);
+        let rule = rules(data);
         let of = |lever: &str| b.pins.iter().find(|p| p.lever == lever).and_then(|p| crate::fields::of(data, &p.action, &p.params));
         let fields: Vec<Value> = FIELDS.iter().map(|(f, o)| {
             let who = steer::holder(w, self.c, f);
@@ -107,7 +109,7 @@ impl Q<'_> {
             "played": self.co().played(), "fields": fields, "reins": Rein::ALL.iter().map(|r| json!({"id": r.id(), "name": self.t(&format!("cabinet.rein.{}", r.id())), "about": self.t(&format!("cabinet.rein.{}.about", r.id()))})).collect::<Vec<_>>(),
             "priorities": b.priorities, "ranks": steer::PRIORITIES.iter().map(|p| json!({"id": p, "name": self.t(&format!("cabinet.priority.{p}"))})).collect::<Vec<_>>(),
             "orders": b.orders.iter().map(|x| self.order(x)).collect::<Vec<_>>(),
-            "presets": orders::PRESETS.iter().map(|p| json!({"id": p.id, "field": p.field, "text": self.t(&format!("cabinet.order.{}", p.id)).replace("{value}", &pct(p.value, self.lang)), "value": p.value, "scaled": matches!(p.bound, Bound::Floor | Bound::Ceiling), "on": b.orders.iter().any(|o| o.preset == p.id)})).collect::<Vec<_>>(),
+            "presets": orders::PRESETS.iter().map(|p| json!({"id": p.id, "field": p.field, "text": self.t(&format!("cabinet.order.{}", p.id)).replace("{value}", &pct(orders::level(rule, p.id), self.lang)), "value": orders::level(rule, p.id), "scaled": matches!(p.bound, Bound::Floor | Bound::Ceiling), "on": b.orders.iter().any(|o| o.preset == p.id)})).collect::<Vec<_>>(),
             "reserve": b.reserve, "capital": self.co().politics.capital, "open": b.open().count(),
         })
     }
@@ -240,7 +242,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "government_priorities" => { let mut card = Card::default(); for (k, p) in b.priorities.iter().enumerate() { card = card.told(&format!("{}.", k + 1), format!("#cabinet.priority.{p}"), ""); } card }
         "cabinet_orders" => Card::of(b.orders.len() as f64),
         "cabinet_reserve" => Card::of(b.reserve),
-        "cabinet_strain" => { let all: Vec<(PersonId, f64)> = b.strain.iter().map(|x| (*x.0, *x.1)).collect(); let mut card = Card::default(); for (p, s) in all.into_iter().filter(|x| x.1 > minds::WARN) { card = card.told(&format!("@{}", E::Person(p)), format!("#cabinet.mood.{}", q.mood(s)), ""); } card }
+        "cabinet_strain" => { let all: Vec<(PersonId, f64)> = b.strain.iter().map(|x| (*x.0, *x.1)).collect(); let mut card = Card::default(); for (p, s) in all.into_iter().filter(|x| x.1 > rules(ctx.data).minds.warn) { card = card.told(&format!("@{}", E::Person(p)), format!("#cabinet.mood.{}", q.mood(s)), ""); } card }
         _ => return None,
     })
 }

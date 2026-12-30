@@ -1,27 +1,28 @@
-use crate::levers;
+use crate::{levers, rules::Rules};
 use ni_core::prelude::*;
 
-pub struct Preset { pub id: &'static str, pub lever: &'static str, pub bound: Bound, pub value: f64, pub field: &'static str }
-const fn p(id: &'static str, lever: &'static str, bound: Bound, value: f64, field: &'static str) -> Preset { Preset { id, lever, bound, value, field } }
+pub struct Preset { pub id: &'static str, pub lever: &'static str, pub bound: Bound, pub field: &'static str }
+const fn p(id: &'static str, lever: &'static str, bound: Bound, field: &'static str) -> Preset { Preset { id, lever, bound, field } }
 pub const PRESETS: [Preset; 16] = [
-    p("no_new_taxes", "domain:tax", Bound::NoRise, 0.0, "finance"),
-    p("no_welfare_cuts", "domain:welfare", Bound::NoCut, 0.0, "economy"),
-    p("deficit_cap", "deficit", Bound::Ceiling, 0.03, "finance"),
-    p("no_printing", "action:economy.print_money", Bound::Forbid, 0.0, "bank"),
-    p("no_sell_off", "op:privatize", Bound::Forbid, 0.0, "finance"),
-    p("ask_unions", "domain:labor", Bound::Ask, 0.0, "economy"),
-    p("ask_rights", "domain:rights", Bound::Ask, 0.0, "interior"),
-    p("no_decrees", "action:politics.decree", Bound::Forbid, 0.0, "chamber"),
-    p("defence_floor", "policy:spend_military", Bound::Floor, 0.02, "defence"),
-    p("no_arms_abroad", "action:nations.arms", Bound::Forbid, 0.0, "defence"),
-    p("no_new_sanctions", "action:nations.sanction", Bound::Forbid, 0.0, "foreign"),
-    p("ask_treaties", "action:nations.treaty", Bound::Ask, 0.0, "foreign"),
-    p("health_floor", "policy:spend_health", Bound::NoCut, 0.0, "health"),
-    p("schools_floor", "policy:spend_education", Bound::NoCut, 0.0, "education"),
-    p("no_dirty_work", "action:people.*", Bound::Forbid, 0.0, "services"),
-    p("no_force", "op:force", Bound::Forbid, 0.0, "interior"),
+    p("no_new_taxes", "domain:tax", Bound::NoRise, "finance"),
+    p("no_welfare_cuts", "domain:welfare", Bound::NoCut, "economy"),
+    p("deficit_cap", "deficit", Bound::Ceiling, "finance"),
+    p("no_printing", "action:economy.print_money", Bound::Forbid, "bank"),
+    p("no_sell_off", "op:privatize", Bound::Forbid, "finance"),
+    p("ask_unions", "domain:labor", Bound::Ask, "economy"),
+    p("ask_rights", "domain:rights", Bound::Ask, "interior"),
+    p("no_decrees", "action:politics.decree", Bound::Forbid, "chamber"),
+    p("defence_floor", "policy:spend_military", Bound::Floor, "defence"),
+    p("no_arms_abroad", "action:nations.arms", Bound::Forbid, "defence"),
+    p("no_new_sanctions", "action:nations.sanction", Bound::Forbid, "foreign"),
+    p("ask_treaties", "action:nations.treaty", Bound::Ask, "foreign"),
+    p("health_floor", "policy:spend_health", Bound::NoCut, "health"),
+    p("schools_floor", "policy:spend_education", Bound::NoCut, "education"),
+    p("no_dirty_work", "action:people.*", Bound::Forbid, "services"),
+    p("no_force", "op:force", Bound::Forbid, "interior"),
 ];
 
+pub fn level(rule: &Rules, id: &str) -> f64 { match id { "deficit_cap" => rule.orders.deficit_cap, "defence_floor" => rule.orders.defence_floor, _ => 0.0 } }
 fn levy(ops: &[LawOp]) -> bool { ops.iter().any(|x| matches!(x, LawOp::Levy { rate, amount, .. } if *rate > 0.0 || *amount > 0.0)) }
 fn acts(lever: &str, action: &str) -> bool { lever.strip_prefix("action:").is_some_and(|a| a.strip_suffix('*').map_or(a == action, |head| action.starts_with(head))) }
 
