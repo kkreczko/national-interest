@@ -701,5 +701,20 @@
   "shell.compared.rose_more": "wzrost większy niż w {n} z {all} państw.",
   "shell.compared.rose_less": "wzrost mniejszy niż w {n} z {all} państw.",
   "shell.compared.fell_less": "spadek mniejszy niż w {n} z {all} państw.",
-  "shell.compared.fell_more": "spadek większy niż w {n} z {all} państw."
+  "shell.compared.fell_more": "spadek większy niż w {n} z {all} państw.",
+  "shell.trial": "Sprawdź to",
+  "shell.trial.about": "Urząd rozgrywa nasze państwo w {worlds} innych światach, w każdym przez {years} lata: raz bez żadnej zmiany, raz tylko z nowym świętem, raz z jedną zmienioną ustawą. Święto pokazuje, jak bardzo wielkości pływają same z siebie.",
+  "shell.trial.way": "{a} → {b}",
+  "shell.trial.lever": "{name}: z {from} na {to}",
+  "shell.trial.none": "Żadna pojedyncza ustawa nie porusza tego wprost: {a}. Spróbuj w drugą stronę.",
+  "shell.trial.both": "Ta ustawa sama działa też na drugą wielkość, więc próba nie rozróżni tych dwóch dróg.",
+  "shell.trial.start": "Przeprowadź próbę",
+  "shell.trial.running": "Rozgrywam inne światy: {percent}",
+  "shell.trial.silent": "Ta ustawa nie ruszyła wyraźnie pierwszej wielkości, więc próba nic nie mówi o związku.",
+  "shell.trial.follows": "{a}: ruszyło się. {b}: ruszyło się za tym. Albo jedno prowadzi do drugiego, albo ta ustawa działa na oba. Rozstrzygnie inna ustawa.",
+  "shell.trial.apart": "{a}: ruszyło się. {b}: nie poszło za tym. W ciągu {years} lat jedno nie prowadzi tu do drugiego.",
+  "shell.trial.clear": "Ten sam kierunek w każdym świecie i dużo więcej niż po samym święcie ({noise}).",
+  "shell.trial.unclear": "Tego nie da się odróżnić od przypadku: samo święto dało {noise} albo światy się nie zgadzały.",
+  "shell.trial.points": "{n} pkt",
+  "shell.trial.reading": "Duża liczba to średnia różnica między światem ze zmienioną ustawą a tym samym światem bez niej, przez cały czas. Linie to średnie ze wszystkich światów."
 }
