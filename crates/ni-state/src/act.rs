@@ -40,12 +40,13 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     match cmd.action.as_str() {
         "state.inquiry" => {
-            let x = &co.bureaus.desks[body(cmd)?];
+            let k = body(cmd)?;
+            let x = &co.bureaus.desks[k];
             if x.inquiry.is_some_and(|q| q > w.date) { return Err("an inquiry into this body is already under way".into()); }
             p.cost.capital = r.inquiry_cost;
             p.effects.insert("state_honest_before".into(), x.honest);
             p.effects.insert("state_honest_after".into(), logistic(logit(x.honest) + r.inquiry[0] * (1.0 - (-r.inquiry[1] / r.pace).exp())));
-            if affairs::eyes(w, ctx.data, c).iter().sum::<f64>() * (1.0 - x.honest) > r.inquiry_loud { p.warnings.push("warn.state.scandal".into()); }
+            if affairs::eyes(w, ctx.data, c, k).iter().sum::<f64>() * (1.0 - x.honest) > r.inquiry_loud { p.warnings.push("warn.state.scandal".into()); }
         }
         "state.purge" => {
             let list = staffed(cmd)?;

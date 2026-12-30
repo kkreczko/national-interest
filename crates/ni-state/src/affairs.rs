@@ -3,67 +3,96 @@ use ni_core::prelude::*;
 use ni_people::{interest::risk::open, make::{Maker, Spec, clamp01}, ops::{public_event, resign}, talk::money};
 use EntityRef as E;
 
-pub const WAYS: [&str; 3] = ["press", "prosecutors", "insider"];
+pub const WAYS: [&str; 5] = ["press", "prosecutors", "insider", "firm", "abroad"];
+const PROSECUTORS: usize = 1;
+const LAW_HOME: &str = "USA";
 
-pub fn eyes(w: &World, d: &GameData, c: CountryId) -> [f64; 3] {
+fn sought_abroad(w: &World, d: &GameData, c: CountryId) -> f64 {
+    let r = bureau_rules(d);
+    let co = w.country(c);
+    let bought = w.trade.flow.get(c.i()).map_or(0.0, |row| row.iter().zip(&w.countries).filter(|(v, _)| **v > 0.0).map(|(v, from)| *v as f64 * risk(from, d, r)).sum());
+    bought / (co.econ.m.gdp / co.econ.m.fx.max(1e-9)).max(1e-9)
+}
+pub fn eyes(w: &World, d: &GameData, c: CountryId, k: usize) -> [f64; 5] { by_body(bureau_rules(d), who_can_know(w, d, c), k) }
+fn by_body(r: &BureauRules, mut eye: [f64; 5], k: usize) -> [f64; 5] { for x in &mut eye[3..] { *x *= r.payer[k]; } eye }
+fn who_can_know(w: &World, d: &GameData, c: CountryId) -> [f64; 5] {
     let (co, r) = (w.country(c), bureau_rules(d));
     let press = policy(co, d, "press_freedom");
     let voice = if co.media.is_empty() { r.no_media } else { 1.0 };
     let sour = co.regions.iter().map(|x| x.groups[GroupKind::PublicServants.i()].approval * x.pop.total()).sum::<f64>() / co.population().max(1e-9);
-    [r.eye[0] * press.powf(r.press_power) * voice, r.eye[1] * risk(co, d, r), r.eye[2] * press * ((1.0 - sour).clamp(0.0, 1.0).powi(2) + r.leak * co.bureaus.strain.min(1.0))]
+    let law = risk(co, d, r);
+    [r.eye[0] * press.powf(r.press_power) * voice, r.eye[1] * law, r.eye[2] * press * ((1.0 - sour).clamp(0.0, 1.0).powi(2) + r.leak * co.bureaus.strain.min(1.0)), r.eye[3] * law, r.eye[4] * sought_abroad(w, d, c)]
 }
 fn ruling(w: &World, p: PersonId) -> bool { let x = w.person(p); x.office.is_some_and(|o| o != Office::OppositionLeader) || x.party.is_some_and(|i| w.country(x.country).politics.governing(i)) }
 
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let r = bureau_rules(ctx.data);
-    follow(w, r, c);
+    follow(w, ctx, c);
     if w.country(c).bureaus.months < r.settle { return; }
-    if w.country(c).bureaus.months == r.settle { let mut rng = ctx.rng("state.trails", c.0 as u64); for x in &mut w.country_mut(c).bureaus.desks { x.trail = rng.f(); } return; }
-    let eye = eyes(w, ctx.data, c);
+    let eye = who_can_know(w, ctx.data, c);
     let now = w.date;
-    let mut rng = ctx.rng("state.affairs", c.0 as u64);
-    let sum: f64 = eye.iter().sum();
-    let mut ripe = None;
-    let b = &mut w.country_mut(c).bureaus;
-    for (k, x) in b.desks.iter_mut().enumerate() {
+    let begin = w.country(c).bureaus.months == r.settle;
+    let mut rng = ctx.rng("state.trails", c.0 as u64);
+    let mut ripe = vec![];
+    for (k, x) in w.country_mut(c).bureaus.desks.iter_mut().enumerate() {
         let looked = if x.inquiry.is_some_and(|q| q > now) { 1.0 + r.inquiry[1] / r.looked } else { 1.0 };
         let still = x.hit.map_or(1.0, |h| (now.months_since(h) as f64 / r.quiet).min(1.0));
-        x.trail += r.affair / 12.0 * r.affair_weight[k] * (1.0 - x.honest) * sum * looked * still * (1.0 + r.spread * rng.range(-1.0, 1.0));
-        if x.trail >= 1.0 && ripe.is_none() { x.trail = 0.0; x.hit = Some(now); ripe = Some(k); }
+        let deeds = r.affair / 12.0 * r.affair_weight[k] * (1.0 - x.honest);
+        for (i, (t, seen)) in x.trails.iter_mut().zip(by_body(r, eye, k)).enumerate() {
+            let step = deeds * seen;
+            if begin { t.seen = rng.f(); t.months = t.seen / step.max(1e-9); continue; }
+            t.seen += step * still * if i == PROSECUTORS { looked } else { 1.0 };
+            t.months += 1.0;
+            if t.seen >= 1.0 { ripe.push((k, i, t.months.min(r.buried as f64))); *t = Trail::default(); x.hit = Some(now); }
+        }
     }
-    let Some(k) = ripe else { return };
-    let by = WAYS[rng.weighted(&eye).unwrap_or(0)];
-    break_out(w, ctx, c, k, by, &mut rng);
+    for (k, i, months) in ripe { break_out(w, ctx, c, k, WAYS[i], months); }
 }
 
-fn suspect(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, rng: &mut Rng) -> PersonId {
+pub fn part(r: &BureauRules, staff: f64, rank: f64) -> f64 {
+    (staff * 1000.0 / r.span).max(1.0).powf(rank.clamp(0.0, 1.0) - 1.0)
+}
+fn income(gdp: f64, people: f64) -> f64 { gdp / people.max(1e-9) }
+pub fn severity(d: &GameData, co: &Country, usd: f64, high: bool) -> f64 {
+    let r = bureau_rules(d);
+    let home = d.find_country(LAW_HOME).map_or(1.0, |h| { let h = &d.countries[h.i()]; income(h.ind("gdp_musd") * 1e6, h.ind("population")) });
+    let here = income(co.econ.m.gdp / co.econ.m.fx.max(1e-9) * 1e6, co.population() * 1000.0);
+    let sum = usd * 1e6 * home / here.max(1e-9);
+    let [base, again, office, least, top] = r.law_level;
+    let level = base + again + r.law_step * r.law_sums.iter().filter(|x| sum > **x).count() as f64;
+    (if high { (level + office).max(least) } else { level }).min(top) / top
+}
+
+fn suspect(w: &mut World, ctx: &Ctx, c: CountryId, k: usize) -> PersonId {
     let r = bureau_rules(ctx.data);
     let fresh = |w: &World, p: PersonId| !w.country(c).bureaus.affairs.iter().any(|a| a.who == p) && !w.interest.probes.iter().any(|q| q.who == p && q.stage.open());
     let fits = |x: &Person| match k { REGIONS => x.roles[0] == Role::Governor, COURTS => x.roles[0] == Role::Judge, MINISTRIES | TENDERS => x.office.is_some_and(|o| Office::CABINET.contains(&o)), _ => false };
     let found = w.people.iter().filter(|x| x.country == c && x.active() && !x.backbench && fits(x) && x.traits.integrity < r.weak).min_by(|a, b| a.traits.integrity.total_cmp(&b.traits.integrity).then(a.id.cmp(&b.id))).map(|x| x.id).filter(|p| fresh(w, *p));
     if let Some(p) = found { return p; }
     let role = match k { CUSTOMS | POLICE => Role::Officer, COURTS => Role::Judge, _ => Role::Politician };
-    let influence = rng.range(r.nobody[0], r.nobody[1]);
     let party = if matches!(k, MINISTRIES | REGIONS | TENDERS) { let g = &w.country(c).politics.government; g.coalition.first().copied() } else { None };
-    let seed = Rng::derive(w.seed, w.date.0 as u64, "state.suspect", (c.0 as u64) << 8 | k as u64);
+    let mut seed = Rng::derive(w.seed, w.date.0 as u64, "state.suspect", (c.0 as u64) << 24 | (w.country(c).bureaus.affairs.len() as u64) << 8 | k as u64);
+    let influence = seed.range(r.nobody[0], r.nobody[1]);
     let p = Maker::new(w, ctx.data, c, seed).person(w, role, Spec { influence, party, wealth: r.nobody_wealth, ..Default::default() });
     let x = &mut w.person_mut(p).traits;
     x.integrity = x.integrity.min(r.weak);
     p
 }
 
-pub fn break_out(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, by: &str, rng: &mut Rng) -> PersonId {
+pub fn break_out(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, by: &str, months: f64) -> PersonId {
     let r = bureau_rules(ctx.data);
-    let who = suspect(w, ctx, c, k, rng);
+    let who = suspect(w, ctx, c, k);
     let me = E::Person(who);
     let co = w.country(c);
     let press = policy(co, ctx.data, "press_freedom");
-    let amount = (co.econ.m.gdp * co.bureaus.desks[k].taken * (rng.normal() * r.amount[0] - r.amount[1]).exp()).max(co.econ.m.gdp * 1e-7);
+    let rank = w.person(who).influence;
+    let staff = co.bureaus.desks[if k == TENDERS { MINISTRIES } else { k }].staff;
+    let amount = (co.econ.m.gdp * co.bureaus.desks[k].taken * months / 12.0 * part(r, staff, rank)).max(co.econ.m.gdp * 1e-12);
+    let high = w.person(who).office.is_some() || w.person(who).roles[0] == Role::Governor;
+    let severity = severity(ctx.data, co, amount / co.econ.m.fx.max(1e-9), high);
     let free = co.politics.regime.democratic();
     let rules = ruling(w, who);
-    let rank = w.person(who).influence;
-    let severity = (r.severity[0] + r.severity[1] * rng.f() + r.severity[2] * (1.0 - co.bureaus.desks[k].honest)).min(r.severity[3]);
-    let amount = { let m = 10f64.powf(amount.max(1e-6).log10().floor() - 1.0); (amount / m).round() * m };
+    let amount = { let m = 10f64.powf(amount.log10().floor() - 1.0); (amount / m).round() * m };
     let year = w.date.year();
     w.person_mut(who).secrets.push(Secret { key: "bribe_taken".into(), args: args! {"year" => year}, severity, known_by: vec![], public: true, fake: false });
     let desk = format!("#desk.{}", DESKS[k]);
@@ -75,7 +104,7 @@ pub fn break_out(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, by: &str, rng
     pr.scandal = clamp01(pr.scandal + (r.scandal[0] + if rules { r.scandal[1] * rank } else { 0.0 }) * (r.scandal_press[0] + r.scandal_press[1] * press));
     for g in GroupKind::ALL { w.impact(E::Group(c, g.i() as u8), -r.anger * (r.anger_rank + rank) * press, 0.0, cause); }
     if let Some(p) = w.person(who).party { w.impact(E::Party(c, p), -r.party * (r.party_rank + rank), 0.0, cause); }
-    let probe = open(w, ctx, c, who, if by == "press" { "press" } else { "reported" }, r.evidence[0] + r.evidence[1] * risk(w.country(c), ctx.data, r));
+    let probe = proceed(w, ctx, c, who, by);
     let date = w.date;
     w.country_mut(c).bureaus.affairs.push(Affair { date, desk: k as u8, who, amount, by: by.into(), end: "open".into(), probe });
     let leader = ni_people::interest::leader(w, c);
@@ -87,12 +116,21 @@ pub fn break_out(w: &mut World, ctx: &Ctx, c: CountryId, k: usize, by: &str, rng
     who
 }
 
-fn follow(w: &mut World, r: &BureauRules, c: CountryId) {
+fn proceed(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, by: &str) -> Option<u32> {
+    let r = bureau_rules(ctx.data);
+    open(w, ctx, c, who, if by == "press" { "press" } else { "reported" }, r.evidence[0] + r.evidence[1] * risk(w.country(c), ctx.data, r))
+}
+
+fn within_reach(w: &World, c: CountryId, who: PersonId) -> bool { let x = w.person(who); x.country == c && matches!(x.status, LifeStatus::Active | LifeStatus::Retired) }
+fn follow(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let r = bureau_rules(ctx.data);
     let now = w.date;
+    let waiting: Vec<(usize, PersonId, String)> = w.country(c).bureaus.affairs.iter().enumerate().filter(|a| a.1.end == "open" && a.1.probe.is_none()).map(|(i, a)| (i, a.who, a.by.clone())).collect();
+    for (i, who, by) in waiting { let probe = proceed(w, ctx, c, who, &by); w.country_mut(c).bureaus.affairs[i].probe = probe; }
     let ends: Vec<(usize, &'static str)> = w.country(c).bureaus.affairs.iter().enumerate().filter(|a| a.1.end == "open").filter_map(|(i, a)| {
         let end = match a.probe.and_then(|p| w.interest.probes.iter().find(|q| q.id == p)) {
             Some(q) => match q.stage { ProbeStage::Convicted => "convicted", ProbeStage::Acquitted => "acquitted", ProbeStage::Dropped => "dropped", _ => return None },
-            None => if now.months_since(a.date) >= r.buried { "buried" } else { return None },
+            None => if now.months_since(a.date) >= r.buried || !within_reach(w, c, a.who) { "buried" } else { return None },
         };
         Some((i, end))
     }).collect();

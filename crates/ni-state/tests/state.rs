@@ -59,6 +59,58 @@ fn an_affair_has_a_person_a_sum_and_an_end() {
 }
 
 #[test]
+fn an_affair_is_found_by_those_who_can_know() {
+    let mut e = engine(1);
+    months(&mut e, 60);
+    let d = data();
+    let r = bureau_rules(&d);
+    let all: Vec<Affair> = e.world.countries.iter().flat_map(|c| c.bureaus.affairs.clone()).collect();
+    for way in affairs::WAYS { println!("{way} {}", all.iter().filter(|a| a.by == way).count()); }
+    let paid = |a: &Affair| matches!(a.by.as_str(), "firm" | "abroad");
+    assert!(all.iter().any(paid) && all.iter().all(|a| !paid(a) || r.payer[a.desk as usize] > 0.0));
+    let press = d.policy("press_freedom").i();
+    let eyes = |e: &Engine| affairs::eyes(&e.world, &d, id("POL"), TENDERS);
+    let before = eyes(&e);
+    e.world.country_mut(id("POL")).policies[press] = 0.0;
+    let after = eyes(&e);
+    assert!(after[0] == 0.0 && after[2] == 0.0 && after[1] == before[1] && after[3] == before[3] && after[4] == before[4]);
+}
+
+#[test]
+fn the_gravity_of_an_affair_follows_from_the_sum_and_the_office() {
+    let e = engine(1);
+    let d = data();
+    let of = |k: &str, usd: f64, high: bool| affairs::severity(&d, c(&e, k), usd, high);
+    let sums = [0.0, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0];
+    for k in ["USA", "POL", "NGA"] {
+        println!("{k} {:?}", sums.map(|x| (of(k, x, false) * 43.0).round()));
+        assert!(sums.windows(2).all(|x| of(k, x[0], false) <= of(k, x[1], false)));
+        assert!(sums.iter().all(|x| of(k, *x, true) >= of(k, *x, false) && of(k, *x, true) >= 18.0 / 43.0));
+    }
+    assert!((of("USA", 0.0, false) * 43.0 - 16.0).abs() < 1e-9 && (of("USA", 1.0, false) * 43.0 - 30.0).abs() < 1e-9);
+    assert!(of("NGA", 0.1, false) > of("USA", 0.1, false));
+    let r = bureau_rules(&d);
+    assert!(affairs::part(r, 100.0, 0.9) > affairs::part(r, 100.0, 0.2) && affairs::part(r, 100.0, 0.2) > affairs::part(r, 1000.0, 0.2));
+}
+
+#[test]
+fn an_affair_without_a_proceeding_waits_for_a_prosecution() {
+    let mut e = engine(2);
+    let weak = |e: &mut Engine, v: f64| for k in ["anticorruption", "judicial_independence", "press_freedom"] { rule(e, "NGA", k, v); };
+    weak(&mut e, 0.0);
+    e.world.country_mut(id("NGA")).bureaus.able = 0.0;
+    months(&mut e, 4);
+    let who = { let c = id("NGA"); let d = data(); let mut w = e.world.clone(); let who = { let ctx = Ctx { data: &d, seed: 2, tick: 0, systems: &[] }; affairs::break_out(&mut w, &ctx, c, POLICE, "press", 12.0) }; e.world = w; who };
+    let mine = |e: &Engine| c(e, "NGA").bureaus.affairs.iter().find(|a| a.who == who).cloned().unwrap();
+    assert!(mine(&e).probe.is_none(), "the prosecution is too weak to open a case");
+    months(&mut e, 12);
+    assert!(mine(&e).probe.is_none() && mine(&e).end == "open");
+    weak(&mut e, 1.0);
+    months(&mut e, 2);
+    assert!(mine(&e).probe.is_some());
+}
+
+#[test]
 fn an_inquiry_cleans_one_body_and_can_be_ordered_once() {
     let mut e = engine(3);
     months(&mut e, 4);

@@ -49,8 +49,8 @@ pub struct BureauRules {
     pub order: [f64; 2],
     pub affair: f64,
     pub affair_weight: [f64; 7],
-    pub eye: [f64; 3],
-    pub spread: f64,
+    pub eye: [f64; 5],
+    pub payer: [f64; 7],
     pub quiet: f64,
     pub weak: f64,
     pub evidence: [f64; 2],
@@ -109,8 +109,10 @@ pub struct BureauRules {
     pub looked: f64,
     pub nobody: [f64; 2],
     pub nobody_wealth: f64,
-    pub amount: [f64; 2],
-    pub severity: [f64; 4],
+    pub span: f64,
+    pub law_level: [f64; 5],
+    pub law_sums: Vec<f64>,
+    pub law_step: f64,
     pub loud_affair: [f64; 3],
     pub scandal_press: [f64; 2],
     pub anger_rank: f64,
@@ -203,13 +205,17 @@ fn desk_data(d: &GameData) -> &'static DeskData { d.table(|d| d.extra("state/des
 pub fn logit(x: f64) -> f64 { let x = x.clamp(FLOOR, 1.0 - FLOOR); (x / (1.0 - x)).ln() }
 pub fn logistic(x: f64) -> f64 { (1.0 / (1.0 + (-x).exp())).clamp(FLOOR, 1.0 - FLOOR) }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Trail { pub seen: f64, pub months: f64 }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Desk {
     pub honest: f64,
     pub custom: f64,
     pub root: f64,
-    pub trail: f64,
+    pub trails: [Trail; 5],
     pub taken: f64,
     pub hit: Option<Date>,
     pub inquiry: Option<Date>,
