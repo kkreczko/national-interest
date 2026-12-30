@@ -77,13 +77,19 @@ fn each_actor_takes_the_scripted_choice_and_a_record_can_be_played_again() {
 
 #[test]
 fn a_bad_or_missing_answer_leaves_it_to_the_rules() {
-    let run = |f: Fake| { let mut e = world(Some("POL"), &["DEU"]); minds::adopt(&mut e, &on(Reach::None, &MindKind::ALL)).unwrap(); months(&mut e, &f, 2); e };
-    let invalid = run(Fake::new(|_| Ok(pick(999))));
-    let silent = run(Fake::new(|_| Err(LlmError::Timeout)));
-    for (e, by) in [(&invalid, Decider::Invalid), (&silent, Decider::Silent)] {
-        let kinds: BTreeSet<MindKind> = e.world.minds.record.iter().map(|d| d.kind).collect();
-        assert_eq!(kinds.len(), 4);
-        assert!(e.world.minds.record.iter().all(|d| d.by == by && !d.note.is_empty() && !d.differs() && d.provider.is_empty()));
+    let run = |f: Fake| { let mut e = world(Some("POL"), &["DEU"]); minds::adopt(&mut e, &on(Reach::None, &MindKind::ALL)).unwrap(); months(&mut e, &f, 2); (e, f.asked.into_inner().unwrap()) };
+    let (invalid, wrong) = run(Fake::new(|_| Ok(pick(999))));
+    let (silent, unheard) = run(Fake::new(|_| Err(LlmError::Timeout)));
+    for (e, asked, by) in [(&invalid, &wrong, Decider::Invalid), (&silent, &unheard, Decider::Silent)] {
+        let record = &e.world.minds.record;
+        let put: BTreeSet<_> = asked.iter().map(|a| (a.date, a.country.as_str(), format!("{:?}", a.task), a.field.as_str())).collect();
+        let left: BTreeSet<_> = record.iter().map(|d| (d.date.0, e.world.country(d.country).iso3.as_str(), format!("{:?}", minds::task(d.kind)), d.field.as_str())).collect();
+        assert_eq!(put, left);
+        for (kind, iso, why) in [(MindKind::State, "DEU", "a model runs the state"), (MindKind::Cabinet, "POL", "the ministers run their fields"), (MindKind::Bank, "POL", "the bank sets the rate of its own currency"), (MindKind::Firm, "POL", "the state has a company large enough to be asked")] {
+            let dates: BTreeSet<Date> = record.iter().filter(|d| d.kind == kind && d.country == find(iso)).map(|d| d.date).collect();
+            assert_eq!(dates.len(), 2, "{} of {iso} was not asked in both months, though {why}", kind.id());
+        }
+        assert!(record.iter().all(|d| d.by == by && !d.note.is_empty() && !d.differs() && d.provider.is_empty()));
     }
     let mut plain = world(Some("POL"), &["DEU"]);
     for _ in 0..2 { plain.step_month(&[]); }
