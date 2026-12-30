@@ -599,6 +599,7 @@ pub struct Rules {
     pub ends: EndsRules,
     pub god: GodRules,
     pub view: ViewRules,
+    pub forms: Forms,
 }
 impl Rules {
     fn load(d: &GameData) -> Rules {

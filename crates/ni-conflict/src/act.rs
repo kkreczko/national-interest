@@ -2,26 +2,21 @@ use crate::{rules::{Rules, rules}, abroad, border, ends, facts::*, onset};
 use ni_core::prelude::*;
 use EntityRef as E;
 
-const AMNESTY: [f64; 2] = [3.0, 36.0];
-const HIRED: [f64; 2] = [300.0, 20_000.0];
-const HELP_MOST: f64 = 5000.0;
-const TROOPS_MOST: f64 = 200_000.0;
-
 pub fn defs() -> Vec<ActionDef> {
     let choice = |o: &[&str]| ParamKind::Choice { options: o.iter().map(|s| s.to_string()).collect() };
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
-    let which = || param("movement", num(0.0, 4e9, "index"));
+    let num = ParamKind::number;
+    let which = || param("movement", ParamKind::index("index"));
     let act = |id: &str, domain: &str, secret: bool, p: Vec<ParamDef>| action(&format!("conflict.{id}"), domain, secret, p);
     vec![
-        act("strategy", "security", false, vec![param("approach", choice(&["contain", "force", "hearts"])), optional("hearts", num(0.0, 1.0, "level")), optional("effort", num(0.0, 1.0, "level"))]),
-        act("militia", "security", false, vec![param("level", num(0.0, 1.0, "level"))]),
-        act("amnesty", "security", false, vec![param("months", num(AMNESTY[0], AMNESTY[1], "months"))]),
+        act("strategy", "security", false, vec![param("approach", choice(&["contain", "force", "hearts"])), optional("hearts", num("level")), optional("effort", num("level"))]),
+        act("militia", "security", false, vec![param("level", num("level"))]),
+        act("amnesty", "security", false, vec![param("months", num("months"))]),
         act("offer", "security", false, vec![which(), param("terms", choice(&ends::TERMS))]),
-        act("hire", "security", false, vec![param("men", num(HIRED[0], HIRED[1], "people"))]),
+        act("hire", "security", false, vec![param("men", num("people"))]),
         act("dismiss", "security", false, vec![which()]),
-        act("back", "people", true, vec![which(), optional("money", num(0.0, HELP_MOST, "musd")), optional("arms", num(0.0, HELP_MOST, "musd")), optional("training", ParamKind::Bool), optional("haven", ParamKind::Bool)]),
+        act("back", "people", true, vec![which(), optional("money", num("musd")), optional("arms", num("musd")), optional("training", ParamKind::Bool), optional("haven", ParamKind::Bool)]),
         act("cut", "people", true, vec![which()]),
-        act("troops", "defense", false, vec![which(), param("men", num(0.0, TROOPS_MOST, "people"))]),
+        act("troops", "defense", false, vec![which(), param("men", num("people"))]),
         act("expose", "foreign", false, vec![which(), param("country", ParamKind::Country)]),
         act("clash", "defense", false, vec![param("country", ParamKind::Country), param("scale", choice(&["probe", "strike"]))]),
         act("calm", "foreign", false, vec![param("country", ParamKind::Country)]),
@@ -67,7 +62,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost.capital = match t { "ceasefire" => rule.act.price_offer[0], "independence" => rule.act.price_offer[1], _ => rule.act.price_offer[2] };
             if t == "independence" { p.warnings.push("warn.conflict.partition".into()); }
         }
-        "conflict.hire" => { let men = cmd.num("men")?.clamp(HIRED[0], HIRED[1]); p.cost.capital = rule.act.price_hire; p.cost.money = men * rule.fight.hired_pay * gdp / (c.population() * 1000.0).max(1.0) / 12.0; if c.politics.regime.democratic() { p.warnings.push("warn.conflict.hired".into()); } }
+        "conflict.hire" => { let men = rule.forms.held("hire", "men", cmd.num("men")?); p.cost.capital = rule.act.price_hire; p.cost.money = men * rule.fight.hired_pay * gdp / (c.population() * 1000.0).max(1.0) / 12.0; if c.politics.regime.democratic() { p.warnings.push("warn.conflict.hired".into()); } }
         "conflict.dismiss" => { let m = &w.conflict.movements[index(w, cmd)?]; if m.home != me || !matches!(m.band, Band::Mercenary | Band::Militia) || m.foe.is_some() { return Err("this force does not serve us".into()); } p.cost.capital = rule.act.price_dismiss; }
         "conflict.back" => {
             let m = &w.conflict.movements[index(w, cmd)?];
@@ -160,7 +155,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 w.emit(Event::new("conflict.militia_formed", rule.act.loud_militia).country(me).entity(E::Region(r)).cause(cause).args(args! {"name" => name, "country" => cref(me), "region" => E::Region(r)}));
             }
         }
-        "amnesty" => { let m = cmd.num("months")?.clamp(AMNESTY[0], AMNESTY[1]) as i32; w.conflict.stances.entry(me).or_default().amnesty = Some(today.plus(m)); w.emit(Event::new("conflict.amnesty", rule.act.loud_amnesty).country(me).cause(cause).args(args! {"country" => cref(me), "months" => m})); }
+        "amnesty" => { let m = rule.forms.held("amnesty", "months", cmd.num("months")?) as i32; w.conflict.stances.entry(me).or_default().amnesty = Some(today.plus(m)); w.emit(Event::new("conflict.amnesty", rule.act.loud_amnesty).country(me).cause(cause).args(args! {"country" => cref(me), "months" => m})); }
         "offer" => {
             let i = index(w, cmd)?;
             let t = cmd.str("terms")?.to_string();
@@ -172,7 +167,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             out.args = args! {"name" => name, "terms" => format!("#conflict.terms.{t}")};
         }
         "hire" => {
-            let men = cmd.num("men")?.clamp(HIRED[0], HIRED[1]);
+            let men = rule.forms.held("hire", "men", cmd.num("men")?);
             let home = w.country(me).capital;
             let id = onset::found(w, ctx, Band::Mercenary, me, vec![home], men, rule.act.hire_arms, cause, &mut rng);
             let (acc, name) = { let m = w.conflict.get(id).unwrap(); (m.acc, m.name.clone()) };
