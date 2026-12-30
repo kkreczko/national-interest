@@ -78,7 +78,7 @@
 },
 "ban": {
 "wait": 0.4,
-"sweep": 0.9
+"sweep": 0.5
 },
 "cells": {
 "add": 2.3,
