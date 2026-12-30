@@ -2,8 +2,6 @@
 
 How to install the game, play a first turn, and what every part of the world does. The short introduction is in the [README](../README.md); the rules of the simulation are in [SPEC.md](SPEC.md), the data in [DATA.md](DATA.md) and the protocol in [PROTOCOL.md](PROTOCOL.md).
 
-The pictures on this page show the night look of the interface. Until it becomes the default, choose it under Settings, Screen, Look, "night print", and start the game again.
-
 ## Contents
 
 - [Installing](#installing)
