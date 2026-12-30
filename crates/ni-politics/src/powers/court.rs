@@ -194,7 +194,7 @@ pub fn defy(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) -> Result<CauseId, 
     if let Some(k) = &mut p.powers.court { k.authority = (k.authority - set.defy_authority).max(set.authority_least); }
     p.legitimacy = (p.legitimacy - legit).max(0.0);
     co.explain.add("legitimacy", "why.legitimacy.defied_court", -legit, Some(cause));
-    let views: Vec<Views> = w.country(c).regions.first().map(|r| r.groups.iter().map(|g| g.views).collect()).unwrap_or_default();
+    let views: Vec<Views> = w.country(c).group_views();
     for (i, v) in views.iter().enumerate() { w.impact(EntityRef::Group(c, i as u8), -mood * (set.defy_views[0] - set.defy_views[1] * v[2]).clamp(set.defy_views_bounds[0], set.defy_views_bounds[1]), 0.0, cause); }
     let judges: Vec<PersonId> = w.country(c).politics.powers.court.iter().flat_map(|k| k.judges.iter().filter_map(|j| j.person)).collect();
     for j in judges { let x = w.person_mut(j); let v = set.defy_judges * x.traits.integrity; x.memories.push(Memory { cause: Some(cause), args: args! {"title" => case.title.clone()}, ..Memory::new(date, EntityRef::Country(c), v, "memory.court_defied") }); }
