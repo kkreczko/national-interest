@@ -104,16 +104,16 @@ contraband|przemyt akcyzowy|contraband|illegal|50|1|1
 counterfeits|podróbki|counterfeits|illegal|40|1|1
 """.strip().splitlines()
 I = """
-oil_extraction|wydobycie ropy|oil extraction|mining|crude_oil:1|machinery:.05,electricity:.02,motor_fuels:.02,business_services:.05,steel:.03|.14|2.6|20/55/25
-gas_extraction|wydobycie gazu|gas extraction|mining|natural_gas:1|machinery:.05,electricity:.02,business_services:.05,steel:.03|.14|2.6|20/55/25
-coal_mining|górnictwo węgla|coal mining|mining|coal:1|machinery:.09,electricity:.06,motor_fuels:.05,steel:.03,freight:.03|.42|1.5|45/45/10
-uranium_mining|wydobycie uranu|uranium mining|mining|uranium:1|machinery:.09,electricity:.05,basic_chemicals:.08,motor_fuels:.03|.28|2|30/50/20
-iron_mining|wydobycie rud żelaza|iron ore mining|mining|iron_ore:1|machinery:.08,electricity:.05,motor_fuels:.07,freight:.04|.2|1.8|45/43/12
-nonferrous_mining|wydobycie metali kolorowych|non-ferrous mining|mining|copper_ore:.55,nickel_zinc_ore:.35,titanium:.1|machinery:.09,electricity:.08,motor_fuels:.06,basic_chemicals:.03,freight:.03|.24|2|45/43/12
-bauxite_mining|wydobycie boksytu|bauxite mining|mining|bauxite:1|machinery:.08,electricity:.05,motor_fuels:.08,freight:.05|.25|1.5|50/40/10
-critical_minerals|wydobycie metali krytycznych|critical minerals mining|mining|lithium:.45,cobalt:.25,rare_earths:.3|machinery:.09,electricity:.08,basic_chemicals:.1,motor_fuels:.05|.25|2|45/40/15
-gold_mining|wydobycie metali szlachetnych|precious metals mining|mining|precious_metals:1|machinery:.08,electricity:.08,motor_fuels:.07,basic_chemicals:.04|.27|1.8|50/40/10
-salts_quarrying|kamieniołomy i sole|quarrying and salts|mining|aggregates:.75,mineral_salts:.25|machinery:.07,electricity:.05,motor_fuels:.09,freight:.08|.3|1.2|55/38/7
+oil_extraction|wydobycie ropy|oil extraction|mining|crude_oil:1|business_services:.0866,construction:.0559,machinery:.0353,freight:.0299,finance:.0214,steel:.0179,basic_chemicals:.0174,motor_fuels:.012,electricity:.0115,software:.0112,water_waste:.0068|.14|2.6|20/55/25
+gas_extraction|wydobycie gazu|gas extraction|mining|natural_gas:1|business_services:.0866,construction:.0559,machinery:.0353,freight:.0299,finance:.0214,steel:.0179,basic_chemicals:.0174,motor_fuels:.012,electricity:.0115,software:.0112,water_waste:.0068|.14|2.6|20/55/25
+coal_mining|górnictwo węgla|coal mining|mining|coal:1|business_services:.0892,finance:.0316,machinery:.0308,freight:.0283,construction:.0271,motor_fuels:.0248,electricity:.0207,vehicle_parts:.02,steel:.0104,basic_chemicals:.0097,fertilizers:.0071,cement:.0065|.42|1.5|45/45/10
+uranium_mining|wydobycie uranu|uranium mining|mining|uranium:1|electricity:.0915,business_services:.0888,machinery:.0561,motor_fuels:.0533,vehicle_parts:.0421,freight:.0314,steel:.0311,basic_chemicals:.0298,construction:.0247,finance:.022,lumber:.0122|.28|2|30/50/20
+iron_mining|wydobycie rud żelaza|iron ore mining|mining|iron_ore:1|electricity:.0915,business_services:.0888,machinery:.0561,motor_fuels:.0533,vehicle_parts:.0421,freight:.0314,steel:.0311,basic_chemicals:.0298,construction:.0247,finance:.022,lumber:.0122|.2|1.8|45/43/12
+nonferrous_mining|wydobycie metali kolorowych|non-ferrous mining|mining|copper_ore:.55,nickel_zinc_ore:.35,titanium:.1|construction:.0885,business_services:.0745,software:.0721,motor_fuels:.056,freight:.0556,electricity:.0456,machinery:.0383,finance:.0279,basic_chemicals:.014,vehicle_parts:.0105|.24|2|45/43/12
+bauxite_mining|wydobycie boksytu|bauxite mining|mining|bauxite:1|electricity:.0915,business_services:.0888,machinery:.0561,motor_fuels:.0533,vehicle_parts:.0421,freight:.0314,steel:.0311,basic_chemicals:.0298,construction:.0247,finance:.022,lumber:.0122|.25|1.5|50/40/10
+critical_minerals|wydobycie metali krytycznych|critical minerals mining|mining|lithium:.45,cobalt:.25,rare_earths:.3|business_services:.0843,electricity:.0757,motor_fuels:.0546,machinery:.0501,construction:.0477,freight:.0402,vehicle_parts:.0311,software:.027,basic_chemicals:.0244,finance:.0243,steel:.0236|.25|2|45/40/15
+gold_mining|wydobycie metali szlachetnych|precious metals mining|mining|precious_metals:1|electricity:.0915,business_services:.0888,machinery:.0561,motor_fuels:.0533,vehicle_parts:.0421,freight:.0314,steel:.0311,basic_chemicals:.0298,construction:.0247,finance:.022,lumber:.0122|.27|1.8|50/40/10
+salts_quarrying|kamieniołomy i sole|quarrying and salts|mining|aggregates:.75,mineral_salts:.25|business_services:.1606,construction:.0589,electricity:.0426,finance:.0418,machinery:.0415,motor_fuels:.036,freight:.032,basic_chemicals:.0269,vehicle_parts:.025,steel:.0179|.3|1.2|55/38/7
 grain_farming|uprawa zbóż|grain farming|agri|cereals:.62,oilseeds:.38|fertilizers:.13,motor_fuels:.07,machinery:.06,basic_chemicals:.05,business_services:.03|.32|1.8|60/33/7
 rice_farming|uprawa ryżu|rice farming|agri|rice:1|fertilizers:.12,motor_fuels:.05,machinery:.03,basic_chemicals:.04|.5|1|75/22/3
 horticulture|ogrodnictwo|horticulture|agri|fruit_veg:1|fertilizers:.06,motor_fuels:.05,electricity:.03,plastics:.03,machinery:.03,basic_chemicals:.03|.45|1.2|65/29/6

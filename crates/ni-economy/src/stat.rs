@@ -33,7 +33,7 @@ pub struct Stat {
     pub laws: crate::laws::Table, pub rivalry: f64, pub tails: ni_core::tail::Tails, pub programmes: crate::programmes::Programmes,
     pub cash: Cash,
     pub public: Vec<usize>,
-    pub inputs: Vec<Vec<(usize, f64)>>,
+    pub inputs: Vec<Vec<(usize, f64)>>, pub mine: Vec<Option<usize>>,
 }
 
 pub fn by_income(b: &[f64; 3], kusd: f64) -> f64 {
@@ -140,10 +140,11 @@ impl Stat {
         let inputs = d.industries.iter().map(|x| x.inputs.iter().map(|(g, a)| (g.i(), *a)).collect()).collect();
         let sky = d.industries.iter().map(|x| match x.id.as_str() { "grain_farming" | "rice_farming" | "horticulture" | "cash_crops" => 1, "livestock_farming" => 2, "power_coal" | "power_gas" => 3, "power_nuclear" => 4, "power_renewable" => 5, _ => 0 }).collect();
         let contact = d.industries.iter().map(|x| matches!(x.id.as_str(), "hospitality_ind" | "passenger_ind" | "media_ind" | "retail_ind")).collect();
+        let mine = d.industries.iter().map(|x| (x.sector == "mining").then(|| usize::from(!x.outputs.iter().any(|o| matches!(d.goods[o.0.i()].id.as_str(), "crude_oil" | "natural_gas" | "coal"))))).collect();
         let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {
             laws: crate::laws::Table::load(d), cash: Cash::load(d), rivalry: d.extra("economy/rivalry.json").and_then(|v| v["markup"].as_f64()).expect("data/economy/rivalry.json"), tails: ni_core::tail::Tails::load(d), programmes: crate::programmes::Programmes::load(d), public,
-            inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
+            inputs, mine, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             staple: vec![g("cereals"), g("rice")],
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), debt: *d.table(|d| crate::tables::read::<Debt>(d, "debt")), makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),
@@ -162,9 +163,10 @@ impl Stat {
         for (g, x) in &self.build { f(*g, x * b); }
         for (g, x) in &self.equip[i] { f(*g, x * (1.0 - b)); }
     }
-    pub fn recipe(&self, d: &GameData, i: usize, intensity: &[f64], gasless: f64) -> Vec<(usize, f64)> {
+    pub fn recipe(&self, d: &GameData, i: usize, intensity: &[f64], gasless: f64, dig: &[f64; 2]) -> Vec<(usize, f64)> {
         let n = &d.industries[i];
-        let mut v: Vec<(usize, f64)> = n.inputs.iter().map(|(g, a)| (g.i(), self.coef(*a, g.i(), intensity) * if g.i() == self.id.gas && i != self.id.power[1] { 1.0 - gasless } else { 1.0 })).collect();
+        let buys = self.mine[i].map_or(1.0, |k| dig[k]);
+        let mut v: Vec<(usize, f64)> = n.inputs.iter().map(|(g, a)| (g.i(), buys * self.coef(*a, g.i(), intensity) * if g.i() == self.id.gas && i != self.id.power[1] { 1.0 - gasless } else { 1.0 })).collect();
         let total: f64 = v.iter().map(|x| x.1).sum::<f64>() + n.labor;
         let more: f64 = v.iter().zip(&n.inputs).map(|(x, y)| (x.1 - y.1).max(0.0)).sum();
         if total > 0.94 && more > 0.0 {

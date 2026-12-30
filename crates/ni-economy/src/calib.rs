@@ -27,6 +27,11 @@ fn weight(d: &GameData, good: &str, output: impl Fn(&CountryDef) -> f64) -> f64 
 }
 pub fn gwh_gas(d: &GameData) -> f64 { *d.table(|d| weight(d, "natural_gas", |c| c.production.natural_gas_twh * 1e3)) }
 pub fn tonnes_crude(d: &GameData) -> f64 { *d.table(|d| weight(d, "crude_oil", |c| c.production.crude_oil_twh * 1e6 / MWH_TONNE_CRUDE)) }
+pub fn digs(d: &GameData) -> Vec<[f64; 2]> {
+    let book = d.extra("economy/mining.json").unwrap_or_default();
+    let spent = |v: &serde_json::Value, k: &str| v[k].as_f64().map(|kept| 1.0 - kept);
+    d.countries.iter().map(|c| ["fuel", "ore"].map(|k| match (spent(&book[d.start.to_string()][&c.iso3], k), spent(&book["keeps"], k)) { (Some(own), Some(usual)) => own / usual, _ => 1.0 })).collect()
+}
 pub const GWH_CRUDE: f64 = 21.5;
 
 pub struct Solved {
@@ -36,7 +41,7 @@ pub struct Solved {
     pub cap_scale: f64, pub growth: f64,
     pub shares: Vec<Vec<(CountryId, f32)>>,
     k_m: f64, k_x: f64, k_man: f64, k_agr: f64, k_srv: f64, tilt_man: f64, tilt_agr: f64, k_mine: f64,
-    pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>, pub gasless: f64,
+    pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>, pub gasless: f64, pub dig: [f64; 2],
 }
 
 pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], army: &crate::army::Basket, mut cons: impl FnMut(usize, f64, &'static str), mut inv: impl FnMut(usize, f64, &'static str)) {
@@ -230,13 +235,14 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let plants: Vec<Option<Vec<String>>> = (0..st.ni).map(|i| d.industries[i].outputs.iter().find_map(|(g, _)| serde_json::from_value(places["plants"][&d.goods[g.i()].id][d.start.to_string()].clone()).ok())).collect();
     let spec = |c: &CountryDef, i: usize| if plants[i].as_ref().is_some_and(|v| !v.contains(&c.iso3)) { 0.0 } else { c.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0) };
 
-    let mut s: Vec<Solved> = d.countries.iter().map(|c| {
+    let digs = digs(d);
+    let mut s: Vec<Solved> = d.countries.iter().enumerate().map(|(ci, c)| {
         let gdp = c.ind("gdp_musd");
         let growth = c.ind("growth").clamp(-0.02, 0.06);
         Solved {
             gdp, product_tax: (0.32 * budget(c)[0]).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
             intensity: vec![1.0; st.ng], cons: vec![0.0; st.ng], gov: vec![0.0; st.ng], inv_pub: vec![0.0; st.ng], inv: vec![0.0; st.ng], demand: vec![0.0; st.ng], m: vec![0.0; st.ng], e: vec![0.0; st.ng],
-            cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng], gasless: 0.0,
+            cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng], gasless: 0.0, dig: digs[ci],
         }
     }).collect();
     let mut gl = Glob { theta: vec![1.0; st.ng], fuel: 1.0, gas: 1.0, man: 1.0, agr: 1.0, pool: vec![0.0; st.ng], wx: vec![1.0; st.ng], world: vec![world_gdp * 0.01; st.ng], anchor_sum: vec![1.0; st.ng] };
@@ -318,7 +324,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let k = total / c.inv.iter().sum::<f64>().max(1e-9);
             c.inv.iter_mut().for_each(|x| *x *= k);
             for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g]; }
-            for i in 0..st.ni { if st.sec[i] != Sec::Illegal && c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity, c.gasless) { c.demand[g] += a * c.x[i]; } } }
+            for i in 0..st.ni { if st.sec[i] != Sec::Illegal && c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity, c.gasless, &c.dig) { c.demand[g] += a * c.x[i]; } } }
             for g in 0..st.ng { if st.storable[g] { c.demand[g] *= 1.0 + st.cover[g] * (1.0 - st.keep[g]); } }
             let phys = def.production.electricity_twh * 1e3 / GWH_ELECTRICITY;
             let el = if phys > 0.05 * c.gdp { 0.05 * c.gdp * (phys / (0.05 * c.gdp)).powf(0.4) } else { phys };
@@ -440,7 +446,7 @@ fn outputs(st: &Stat, d: &GameData, c: &mut Solved, def: &CountryDef, refining: 
 }
 
 pub fn va(st: &Stat, d: &GameData, c: &Solved, sec: Sec) -> f64 {
-    (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity, c.gasless).iter().map(|v| v.1).sum::<f64>())).sum()
+    (0..st.ni).filter(|i| st.sec[*i] == sec).map(|i| c.x[i] * (1.0 - st.recipe(d, i, &c.intensity, c.gasless, &c.dig).iter().map(|v| v.1).sum::<f64>())).sum()
 }
 impl Solved { pub fn multipliers(&self) -> [f64; 7] { [self.k_m, self.k_x, self.k_man, self.k_mine, self.tilt_man, self.k_agr, self.tilt_agr] } }
 
@@ -476,7 +482,7 @@ pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
         s.par_iter_mut().zip(e).enumerate().for_each(|(ci, (c, e))| {
             c.e = e;
             for g in 0..st.ng { c.demand[g] = c.cons[g] + c.gov[g] + c.inv_pub[g] + c.inv[g] + c.extra[g]; }
-            for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity, c.gasless) { c.demand[g] += a * c.x[i]; } } }
+            for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity, c.gasless, &c.dig) { c.demand[g] += a * c.x[i]; } } }
             if c.gasless > 0.0 && c.gasless < 1.0 {
                 let (gas, was) = (st.id.gas, c.gasless);
                 c.gasless = 1.0 - served(d.countries[ci].production.natural_gas_twh / gwh_gas(d) * 1e3, c.demand[gas] * (1.0 + st.cover[gas] * (1.0 - st.keep[gas])), 1.0 - was);

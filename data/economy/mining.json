@@ -1,0 +1,1533 @@
+{
+ "keeps": {
+  "fuel": 0.694,
+  "ore": 0.517
+ },
+ "inputs": {
+  "oil_extraction": {
+   "business_services": 0.0866,
+   "construction": 0.0559,
+   "machinery": 0.0353,
+   "freight": 0.0299,
+   "finance": 0.0214,
+   "steel": 0.0179,
+   "basic_chemicals": 0.0174,
+   "motor_fuels": 0.012,
+   "electricity": 0.0115,
+   "software": 0.0112,
+   "water_waste": 0.0068
+  },
+  "gas_extraction": {
+   "business_services": 0.0866,
+   "construction": 0.0559,
+   "machinery": 0.0353,
+   "freight": 0.0299,
+   "finance": 0.0214,
+   "steel": 0.0179,
+   "basic_chemicals": 0.0174,
+   "motor_fuels": 0.012,
+   "electricity": 0.0115,
+   "software": 0.0112,
+   "water_waste": 0.0068
+  },
+  "coal_mining": {
+   "business_services": 0.0892,
+   "finance": 0.0316,
+   "machinery": 0.0308,
+   "freight": 0.0283,
+   "construction": 0.0271,
+   "motor_fuels": 0.0248,
+   "electricity": 0.0207,
+   "vehicle_parts": 0.02,
+   "steel": 0.0104,
+   "basic_chemicals": 0.0097,
+   "fertilizers": 0.0071,
+   "cement": 0.0065
+  },
+  "uranium_mining": {
+   "electricity": 0.0915,
+   "business_services": 0.0888,
+   "machinery": 0.0561,
+   "motor_fuels": 0.0533,
+   "vehicle_parts": 0.0421,
+   "freight": 0.0314,
+   "steel": 0.0311,
+   "basic_chemicals": 0.0298,
+   "construction": 0.0247,
+   "finance": 0.022,
+   "lumber": 0.0122
+  },
+  "iron_mining": {
+   "electricity": 0.0915,
+   "business_services": 0.0888,
+   "machinery": 0.0561,
+   "motor_fuels": 0.0533,
+   "vehicle_parts": 0.0421,
+   "freight": 0.0314,
+   "steel": 0.0311,
+   "basic_chemicals": 0.0298,
+   "construction": 0.0247,
+   "finance": 0.022,
+   "lumber": 0.0122
+  },
+  "nonferrous_mining": {
+   "construction": 0.0885,
+   "business_services": 0.0745,
+   "software": 0.0721,
+   "motor_fuels": 0.056,
+   "freight": 0.0556,
+   "electricity": 0.0456,
+   "machinery": 0.0383,
+   "finance": 0.0279,
+   "basic_chemicals": 0.014,
+   "vehicle_parts": 0.0105
+  },
+  "bauxite_mining": {
+   "electricity": 0.0915,
+   "business_services": 0.0888,
+   "machinery": 0.0561,
+   "motor_fuels": 0.0533,
+   "vehicle_parts": 0.0421,
+   "freight": 0.0314,
+   "steel": 0.0311,
+   "basic_chemicals": 0.0298,
+   "construction": 0.0247,
+   "finance": 0.022,
+   "lumber": 0.0122
+  },
+  "critical_minerals": {
+   "business_services": 0.0843,
+   "electricity": 0.0757,
+   "motor_fuels": 0.0546,
+   "machinery": 0.0501,
+   "construction": 0.0477,
+   "freight": 0.0402,
+   "vehicle_parts": 0.0311,
+   "software": 0.027,
+   "basic_chemicals": 0.0244,
+   "finance": 0.0243,
+   "steel": 0.0236
+  },
+  "gold_mining": {
+   "electricity": 0.0915,
+   "business_services": 0.0888,
+   "machinery": 0.0561,
+   "motor_fuels": 0.0533,
+   "vehicle_parts": 0.0421,
+   "freight": 0.0314,
+   "steel": 0.0311,
+   "basic_chemicals": 0.0298,
+   "construction": 0.0247,
+   "finance": 0.022,
+   "lumber": 0.0122
+  },
+  "salts_quarrying": {
+   "business_services": 0.1606,
+   "construction": 0.0589,
+   "electricity": 0.0426,
+   "finance": 0.0418,
+   "machinery": 0.0415,
+   "motor_fuels": 0.036,
+   "freight": 0.032,
+   "basic_chemicals": 0.0269,
+   "vehicle_parts": 0.025,
+   "steel": 0.0179
+  }
+ },
+ "2000": {
+  "USA": {
+   "fuel": 0.537,
+   "ore": 0.548
+  },
+  "ALB": {
+   "fuel": 0.499,
+   "ore": 0.499
+  },
+  "AUT": {
+   "fuel": 0.5,
+   "ore": 0.5
+  },
+  "BEL": {
+   "fuel": 0.489,
+   "ore": 0.489
+  },
+  "BGR": {
+   "fuel": 0.491,
+   "ore": 0.491
+  },
+  "BIH": {
+   "fuel": 0.549,
+   "ore": 0.548
+  },
+  "BRA": {
+   "fuel": 0.437,
+   "ore": 0.335
+  },
+  "CHE": {
+   "fuel": 0.377,
+   "ore": 0.376
+  },
+  "CMR": {
+   "fuel": 0.72,
+   "ore": 0.661
+  },
+  "CRI": {
+   "fuel": 0.694,
+   "ore": 0.694
+  },
+  "CYP": {
+   "fuel": 0.646,
+   "ore": 0.645
+  },
+  "CZE": {
+   "fuel": 0.57,
+   "ore": 0.382
+  },
+  "DEU": {
+   "fuel": 0.437,
+   "ore": 0.437
+  },
+  "DNK": {
+   "fuel": 0.918,
+   "ore": 0.918
+  },
+  "ESP": {
+   "fuel": 0.487,
+   "ore": 0.487
+  },
+  "EST": {
+   "fuel": 0.545,
+   "ore": 0.545
+  },
+  "FIN": {
+   "fuel": 0.371,
+   "ore": 0.371
+  },
+  "FRA": {
+   "fuel": 0.432,
+   "ore": 0.431
+  },
+  "GBR": {
+   "fuel": 0.702,
+   "ore": 0.701
+  },
+  "GRC": {
+   "fuel": 0.604,
+   "ore": 0.604
+  },
+  "HRV": {
+   "fuel": 0.499,
+   "ore": 0.317
+  },
+  "HUN": {
+   "fuel": 0.427,
+   "ore": 0.426
+  },
+  "IRL": {
+   "fuel": 0.464,
+   "ore": 0.464
+  },
+  "ISL": {
+   "fuel": 0.397,
+   "ore": 0.396
+  },
+  "ITA": {
+   "fuel": 0.666,
+   "ore": 0.665
+  },
+  "JPN": {
+   "fuel": 0.474,
+   "ore": 0.474
+  },
+  "KOR": {
+   "fuel": 0.641,
+   "ore": 0.641
+  },
+  "LTU": {
+   "fuel": 0.641,
+   "ore": 0.641
+  },
+  "LUX": {
+   "fuel": 0.528,
+   "ore": 0.528
+  },
+  "LVA": {
+   "fuel": 0.687,
+   "ore": 0.421
+  },
+  "MEX": {
+   "fuel": 0.907,
+   "ore": 0.68
+  },
+  "MKD": {
+   "fuel": 0.528,
+   "ore": 0.527
+  },
+  "NLD": {
+   "fuel": 0.842,
+   "ore": 0.842
+  },
+  "NOR": {
+   "fuel": 0.921,
+   "ore": 0.921
+  },
+  "NZL": {
+   "fuel": 0.566,
+   "ore": 0.565
+  },
+  "POL": {
+   "fuel": 0.64,
+   "ore": 0.64
+  },
+  "PRT": {
+   "fuel": 0.61,
+   "ore": 0.61
+  },
+  "ROU": {
+   "fuel": 0.515,
+   "ore": 0.376
+  },
+  "SEN": {
+   "fuel": 0.094,
+   "ore": 0.094
+  },
+  "SRB": {
+   "fuel": 0.486,
+   "ore": 0.486
+  },
+  "SVK": {
+   "fuel": 0.528,
+   "ore": 0.528
+  },
+  "SVN": {
+   "fuel": 0.599,
+   "ore": 0.598
+  },
+  "SWE": {
+   "fuel": 0.384,
+   "ore": 0.383
+  },
+  "UKR": {
+   "fuel": 0.378,
+   "ore": 0.377
+  }
+ },
+ "2008": {
+  "USA": {
+   "fuel": 0.795,
+   "ore": 0.57
+  },
+  "ALB": {
+   "fuel": 0.448,
+   "ore": 0.448
+  },
+  "AUT": {
+   "fuel": 0.609,
+   "ore": 0.609
+  },
+  "BEL": {
+   "fuel": 0.385,
+   "ore": 0.385
+  },
+  "BGR": {
+   "fuel": 0.52,
+   "ore": 0.52
+  },
+  "BIH": {
+   "fuel": 0.575,
+   "ore": 0.575
+  },
+  "BRA": {
+   "fuel": 0.622,
+   "ore": 0.56
+  },
+  "CAN": {
+   "fuel": 0.779,
+   "ore": 0.724
+  },
+  "CHE": {
+   "fuel": 0.363,
+   "ore": 0.363
+  },
+  "CMR": {
+   "fuel": 0.718,
+   "ore": 0.645
+  },
+  "COL": {
+   "fuel": 0.783,
+   "ore": 0.715
+  },
+  "CPV": {
+   "fuel": 0.624,
+   "ore": 0.624
+  },
+  "CRI": {
+   "fuel": 0.663,
+   "ore": 0.663
+  },
+  "CYP": {
+   "fuel": 0.642,
+   "ore": 0.606
+  },
+  "CZE": {
+   "fuel": 0.57,
+   "ore": 0.455
+  },
+  "DEU": {
+   "fuel": 0.511,
+   "ore": 0.51
+  },
+  "DNK": {
+   "fuel": 0.91,
+   "ore": 0.909
+  },
+  "ESP": {
+   "fuel": 0.485,
+   "ore": 0.484
+  },
+  "EST": {
+   "fuel": 0.553,
+   "ore": 0.552
+  },
+  "FIN": {
+   "fuel": 0.45,
+   "ore": 0.45
+  },
+  "FRA": {
+   "fuel": 0.417,
+   "ore": 0.417
+  },
+  "GBR": {
+   "fuel": 0.682,
+   "ore": 0.681
+  },
+  "GEO": {
+   "fuel": 0.563,
+   "ore": 0.562
+  },
+  "GRC": {
+   "fuel": 0.635,
+   "ore": 0.635
+  },
+  "HRV": {
+   "fuel": 0.279,
+   "ore": 0.378
+  },
+  "HUN": {
+   "fuel": 0.441,
+   "ore": 0.441
+  },
+  "IRL": {
+   "fuel": 0.366,
+   "ore": 0.366
+  },
+  "ISL": {
+   "fuel": 0.934,
+   "ore": 0.491
+  },
+  "ITA": {
+   "fuel": 0.647,
+   "ore": 0.646
+  },
+  "JPN": {
+   "fuel": 0.497,
+   "ore": 0.497
+  },
+  "KOR": {
+   "fuel": 0.562,
+   "ore": 0.561
+  },
+  "LTU": {
+   "fuel": 0.628,
+   "ore": 0.628
+  },
+  "LUX": {
+   "fuel": 0.452,
+   "ore": 0.451
+  },
+  "LVA": {
+   "fuel": 0.461,
+   "ore": 0.482
+  },
+  "MEX": {
+   "fuel": 0.94,
+   "ore": 0.655
+  },
+  "MKD": {
+   "fuel": 0.377,
+   "ore": 0.376
+  },
+  "MNE": {
+   "fuel": 0.45,
+   "ore": 0.449
+  },
+  "NLD": {
+   "fuel": 0.878,
+   "ore": 0.878
+  },
+  "NOR": {
+   "fuel": 0.893,
+   "ore": 0.892
+  },
+  "NZL": {
+   "fuel": 0.524,
+   "ore": 0.524
+  },
+  "POL": {
+   "fuel": 0.638,
+   "ore": 0.638
+  },
+  "PRT": {
+   "fuel": 0.488,
+   "ore": 0.487
+  },
+  "ROU": {
+   "fuel": 0.448,
+   "ore": 0.373
+  },
+  "SEN": {
+   "fuel": 0.781,
+   "ore": 0.78
+  },
+  "SRB": {
+   "fuel": 0.545,
+   "ore": 0.544
+  },
+  "SVK": {
+   "fuel": 0.598,
+   "ore": 0.597
+  },
+  "SVN": {
+   "fuel": 0.529,
+   "ore": 0.529
+  },
+  "SWE": {
+   "fuel": 0.602,
+   "ore": 0.602
+  },
+  "UKR": {
+   "fuel": 0.623,
+   "ore": 0.623
+  }
+ },
+ "2014": {
+  "USA": {
+   "fuel": 0.665,
+   "ore": 0.525
+  },
+  "ALB": {
+   "fuel": 0.458,
+   "ore": 0.457
+  },
+  "AUT": {
+   "fuel": 0.632,
+   "ore": 0.632
+  },
+  "BEL": {
+   "fuel": 0.399,
+   "ore": 0.398
+  },
+  "BGR": {
+   "fuel": 0.679,
+   "ore": 0.679
+  },
+  "BIH": {
+   "fuel": 0.634,
+   "ore": 0.633
+  },
+  "BRA": {
+   "fuel": 0.634,
+   "ore": 0.607
+  },
+  "CAN": {
+   "fuel": 0.692,
+   "ore": 0.668
+  },
+  "CHE": {
+   "fuel": 0.381,
+   "ore": 0.38
+  },
+  "CMR": {
+   "fuel": 0.72,
+   "ore": 0.679
+  },
+  "COL": {
+   "fuel": 0.704,
+   "ore": 0.672
+  },
+  "CPV": {
+   "fuel": 0.741,
+   "ore": 0.74
+  },
+  "CRI": {
+   "fuel": 0.472,
+   "ore": 0.471
+  },
+  "CYP": {
+   "fuel": 0.289,
+   "ore": 0.431
+  },
+  "CZE": {
+   "fuel": 0.617,
+   "ore": 0.478
+  },
+  "DEU": {
+   "fuel": 0.461,
+   "ore": 0.461
+  },
+  "DNK": {
+   "fuel": 0.784,
+   "ore": 0.783
+  },
+  "ESP": {
+   "fuel": 0.473,
+   "ore": 0.473
+  },
+  "EST": {
+   "fuel": 0.625,
+   "ore": 0.624
+  },
+  "FIN": {
+   "fuel": 0.332,
+   "ore": 0.332
+  },
+  "FRA": {
+   "fuel": 0.448,
+   "ore": 0.448
+  },
+  "GBR": {
+   "fuel": 0.529,
+   "ore": 0.529
+  },
+  "GEO": {
+   "fuel": 0.417,
+   "ore": 0.417
+  },
+  "GRC": {
+   "fuel": 0.619,
+   "ore": 0.619
+  },
+  "HRV": {
+   "fuel": 0.882,
+   "ore": 0.507
+  },
+  "HUN": {
+   "fuel": 0.516,
+   "ore": 0.516
+  },
+  "IRL": {
+   "fuel": 0.754,
+   "ore": 0.754
+  },
+  "ISL": {
+   "fuel": 0.471,
+   "ore": 0.506
+  },
+  "ITA": {
+   "fuel": 0.585,
+   "ore": 0.584
+  },
+  "JPN": {
+   "fuel": 0.54,
+   "ore": 0.539
+  },
+  "KOR": {
+   "fuel": 0.523,
+   "ore": 0.522
+  },
+  "LIE": {
+   "fuel": 0.536,
+   "ore": 0.536
+  },
+  "LTU": {
+   "fuel": 0.592,
+   "ore": 0.591
+  },
+  "LUX": {
+   "fuel": 0.47,
+   "ore": 0.47
+  },
+  "LVA": {
+   "fuel": 0.72,
+   "ore": 0.443
+  },
+  "MEX": {
+   "fuel": 0.897,
+   "ore": 0.641
+  },
+  "MKD": {
+   "fuel": 0.568,
+   "ore": 0.568
+  },
+  "MNE": {
+   "fuel": 0.65,
+   "ore": 0.65
+  },
+  "NLD": {
+   "fuel": 0.772,
+   "ore": 0.771
+  },
+  "NOR": {
+   "fuel": 0.828,
+   "ore": 0.827
+  },
+  "NZL": {
+   "fuel": 0.486,
+   "ore": 0.486
+  },
+  "POL": {
+   "fuel": 0.588,
+   "ore": 0.587
+  },
+  "PRT": {
+   "fuel": 0.526,
+   "ore": 0.525
+  },
+  "ROU": {
+   "fuel": 0.444,
+   "ore": 0.415
+  },
+  "RUS": {
+   "fuel": 0.698,
+   "ore": 0.698
+  },
+  "SEN": {
+   "fuel": 0.645,
+   "ore": 0.569
+  },
+  "SRB": {
+   "fuel": 0.631,
+   "ore": 0.63
+  },
+  "SVK": {
+   "fuel": 0.501,
+   "ore": 0.501
+  },
+  "SVN": {
+   "fuel": 0.509,
+   "ore": 0.508
+  },
+  "SWE": {
+   "fuel": 0.487,
+   "ore": 0.487
+  },
+  "UKR": {
+   "fuel": 0.556,
+   "ore": 0.556
+  }
+ },
+ "2022": {
+  "USA": {
+   "fuel": 0.535,
+   "ore": 0.616
+  },
+  "ALB": {
+   "fuel": 0.349,
+   "ore": 0.349
+  },
+  "AUT": {
+   "fuel": 0.605,
+   "ore": 0.605
+  },
+  "BEL": {
+   "fuel": 0.364,
+   "ore": 0.364
+  },
+  "BGR": {
+   "fuel": 0.368,
+   "ore": 0.368
+  },
+  "BIH": {
+   "fuel": 0.629,
+   "ore": 0.629
+  },
+  "CAN": {
+   "fuel": 0.682,
+   "ore": 0.723
+  },
+  "CHE": {
+   "fuel": 0.358,
+   "ore": 0.358
+  },
+  "CHL": {
+   "fuel": 0.637,
+   "ore": 0.636
+  },
+  "CMR": {
+   "fuel": 0.832,
+   "ore": 0.714
+  },
+  "COL": {
+   "fuel": 0.623,
+   "ore": 0.746
+  },
+  "CPV": {
+   "fuel": 0.701,
+   "ore": 0.7
+  },
+  "CRI": {
+   "fuel": 0.531,
+   "ore": 0.53
+  },
+  "CYP": {
+   "fuel": 0.321,
+   "ore": 0.483
+  },
+  "CZE": {
+   "fuel": 0.605,
+   "ore": 0.468
+  },
+  "DEU": {
+   "fuel": 0.522,
+   "ore": 0.521
+  },
+  "DNK": {
+   "fuel": 0.67,
+   "ore": 0.67
+  },
+  "ESP": {
+   "fuel": 0.679,
+   "ore": 0.678
+  },
+  "EST": {
+   "fuel": 0.496,
+   "ore": 0.495
+  },
+  "FIN": {
+   "fuel": 0.422,
+   "ore": 0.421
+  },
+  "FRA": {
+   "fuel": 0.406,
+   "ore": 0.406
+  },
+  "GBR": {
+   "fuel": 0.714,
+   "ore": 0.714
+  },
+  "GEO": {
+   "fuel": 0.527,
+   "ore": 0.527
+  },
+  "GRC": {
+   "fuel": 0.599,
+   "ore": 0.599
+  },
+  "HRV": {
+   "fuel": 0.694,
+   "ore": 0.447
+  },
+  "HUN": {
+   "fuel": 0.667,
+   "ore": 0.667
+  },
+  "IRL": {
+   "fuel": 0.741,
+   "ore": 0.741
+  },
+  "ISL": {
+   "fuel": 0.696,
+   "ore": 0.407
+  },
+  "ITA": {
+   "fuel": 0.383,
+   "ore": 0.383
+  },
+  "JPN": {
+   "fuel": 0.607,
+   "ore": 0.607
+  },
+  "KOR": {
+   "fuel": 0.41,
+   "ore": 0.409
+  },
+  "LIE": {
+   "fuel": 0.405,
+   "ore": 0.404
+  },
+  "LTU": {
+   "fuel": 0.482,
+   "ore": 0.482
+  },
+  "LUX": {
+   "fuel": 0.457,
+   "ore": 0.456
+  },
+  "LVA": {
+   "fuel": 0.508,
+   "ore": 0.455
+  },
+  "MEX": {
+   "fuel": 0.734,
+   "ore": 0.682
+  },
+  "MKD": {
+   "fuel": 0.589,
+   "ore": 0.588
+  },
+  "MNE": {
+   "fuel": 0.595,
+   "ore": 0.595
+  },
+  "NLD": {
+   "fuel": 0.869,
+   "ore": 0.297
+  },
+  "NOR": {
+   "fuel": 0.932,
+   "ore": 0.932
+  },
+  "NZL": {
+   "fuel": 0.564,
+   "ore": 0.563
+  },
+  "POL": {
+   "fuel": 0.624,
+   "ore": 0.624
+  },
+  "PRT": {
+   "fuel": 0.446,
+   "ore": 0.446
+  },
+  "ROU": {
+   "fuel": 0.863,
+   "ore": 0.441
+  },
+  "RUS": {
+   "fuel": 0.715,
+   "ore": 0.714
+  },
+  "SAU": {
+   "fuel": 0.941,
+   "ore": 0.71
+  },
+  "SEN": {
+   "fuel": 0.515,
+   "ore": 0.702
+  },
+  "SRB": {
+   "fuel": 0.678,
+   "ore": 0.678
+  },
+  "SVK": {
+   "fuel": 0.396,
+   "ore": 0.395
+  },
+  "SVN": {
+   "fuel": 0.479,
+   "ore": 0.479
+  },
+  "SWE": {
+   "fuel": 0.577,
+   "ore": 0.576
+  },
+  "TUR": {
+   "fuel": 0.539,
+   "ore": 0.538
+  },
+  "UKR": {
+   "fuel": 0.515,
+   "ore": 0.514
+  }
+ },
+ "2027": {
+  "USA": {
+   "fuel": 0.562,
+   "ore": 0.646
+  },
+  "ALB": {
+   "fuel": 0.424,
+   "ore": 0.424
+  },
+  "AUT": {
+   "fuel": 0.529,
+   "ore": 0.529
+  },
+  "BEL": {
+   "fuel": 0.407,
+   "ore": 0.407
+  },
+  "BGR": {
+   "fuel": 0.587,
+   "ore": 0.587
+  },
+  "BIH": {
+   "fuel": 0.588,
+   "ore": 0.588
+  },
+  "CAN": {
+   "fuel": 0.637,
+   "ore": 0.674
+  },
+  "CHE": {
+   "fuel": 0.377,
+   "ore": 0.376
+  },
+  "CHL": {
+   "fuel": 0.595,
+   "ore": 0.595
+  },
+  "CMR": {
+   "fuel": 0.786,
+   "ore": 0.712
+  },
+  "COL": {
+   "fuel": 0.619,
+   "ore": 0.747
+  },
+  "CPV": {
+   "fuel": 0.638,
+   "ore": 0.638
+  },
+  "CRI": {
+   "fuel": 0.549,
+   "ore": 0.548
+  },
+  "CYP": {
+   "fuel": 0.312,
+   "ore": 0.483
+  },
+  "CZE": {
+   "fuel": 0.546,
+   "ore": 0.523
+  },
+  "DEU": {
+   "fuel": 0.516,
+   "ore": 0.516
+  },
+  "DNK": {
+   "fuel": 0.617,
+   "ore": 0.617
+  },
+  "ESP": {
+   "fuel": 0.6,
+   "ore": 0.6
+  },
+  "EST": {
+   "fuel": 0.514,
+   "ore": 0.514
+  },
+  "FIN": {
+   "fuel": 0.417,
+   "ore": 0.416
+  },
+  "FRA": {
+   "fuel": 0.406,
+   "ore": 0.405
+  },
+  "GBR": {
+   "fuel": 0.582,
+   "ore": 0.582
+  },
+  "GEO": {
+   "fuel": 0.365,
+   "ore": 0.365
+  },
+  "GRC": {
+   "fuel": 0.592,
+   "ore": 0.591
+  },
+  "HRV": {
+   "fuel": 0.808,
+   "ore": 0.5
+  },
+  "HUN": {
+   "fuel": 0.609,
+   "ore": 0.609
+  },
+  "IRL": {
+   "fuel": 0.599,
+   "ore": 0.599
+  },
+  "ISL": {
+   "fuel": 0.696,
+   "ore": 0.441
+  },
+  "ITA": {
+   "fuel": 0.421,
+   "ore": 0.421
+  },
+  "JPN": {
+   "fuel": 0.617,
+   "ore": 0.616
+  },
+  "KOR": {
+   "fuel": 0.455,
+   "ore": 0.454
+  },
+  "LIE": {
+   "fuel": 0.405,
+   "ore": 0.404
+  },
+  "LTU": {
+   "fuel": 0.609,
+   "ore": 0.608
+  },
+  "LUX": {
+   "fuel": 0.455,
+   "ore": 0.455
+  },
+  "LVA": {
+   "fuel": 0.301,
+   "ore": 0.511
+  },
+  "MEX": {
+   "fuel": 0.772,
+   "ore": 0.681
+  },
+  "MKD": {
+   "fuel": 0.589,
+   "ore": 0.588
+  },
+  "MNE": {
+   "fuel": 0.573,
+   "ore": 0.572
+  },
+  "NLD": {
+   "fuel": 0.696,
+   "ore": 0.319
+  },
+  "NOR": {
+   "fuel": 0.887,
+   "ore": 0.887
+  },
+  "NZL": {
+   "fuel": 0.548,
+   "ore": 0.548
+  },
+  "POL": {
+   "fuel": 0.561,
+   "ore": 0.56
+  },
+  "PRT": {
+   "fuel": 0.466,
+   "ore": 0.466
+  },
+  "ROU": {
+   "fuel": 0.874,
+   "ore": 0.457
+  },
+  "SAU": {
+   "fuel": 0.926,
+   "ore": 0.72
+  },
+  "SEN": {
+   "fuel": 0.52,
+   "ore": 0.695
+  },
+  "SRB": {
+   "fuel": 0.687,
+   "ore": 0.686
+  },
+  "SVK": {
+   "fuel": 0.468,
+   "ore": 0.468
+  },
+  "SVN": {
+   "fuel": 0.411,
+   "ore": 0.41
+  },
+  "SWE": {
+   "fuel": 0.537,
+   "ore": 0.536
+  },
+  "TUR": {
+   "fuel": 0.539,
+   "ore": 0.538
+  },
+  "UKR": {
+   "fuel": 0.528,
+   "ore": 0.528
+  }
+ },
+ "sources": {
+  "read": {
+   "2000": "value added over output of mining less what mines buy of each other, the year of the start or the nearest at most two away, 2023 for 2027: annual national accounts of the OECD (table 6), oil, gas and coal apart from ores; the United States from the yearly use tables of the U.S. Bureau of Economic Analysis",
+   "2008": "value added over output of mining less what mines buy of each other, the year of the start or the nearest at most two away, 2023 for 2027: annual national accounts of the OECD (table 6), oil, gas and coal apart from ores; the United States from the yearly use tables of the U.S. Bureau of Economic Analysis",
+   "2014": "value added over output of mining less what mines buy of each other, the year of the start or the nearest at most two away, 2023 for 2027: annual national accounts of the OECD (table 6), oil, gas and coal apart from ores; the United States from the yearly use tables of the U.S. Bureau of Economic Analysis",
+   "2022": "value added over output of mining less what mines buy of each other, the year of the start or the nearest at most two away, 2023 for 2027: annual national accounts of the OECD (table 6), oil, gas and coal apart from ores; the United States from the yearly use tables of the U.S. Bureau of Economic Analysis",
+   "2027": "value added over output of mining less what mines buy of each other, the year of the start or the nearest at most two away, 2023 for 2027: annual national accounts of the OECD (table 6), oil, gas and coal apart from ores; the United States from the yearly use tables of the U.S. Bureau of Economic Analysis"
+  },
+  "second_hand": {
+   "inputs": "what each kind of mine buys: use table of the United States of 2017, U.S. Bureau of Economic Analysis, taken for every state",
+   "2000.ALB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ALB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.AUT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.AUT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BEL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BEL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BGR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BGR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BIH.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.BIH.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.CHE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.CHE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.CYP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.CYP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.DEU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.DEU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.DNK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.DNK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ESP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ESP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.EST.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.EST.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.FIN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.FIN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.FRA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.FRA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.GRC.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.GRC.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.HUN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.HUN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.IRL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.IRL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ISL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ITA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.ITA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.LTU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.LTU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.LUX.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.LUX.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.MKD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.MKD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.NLD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.NLD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.NOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.NOR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.POL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.POL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.PRT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.PRT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SRB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SRB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SVK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SVK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SVN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SVN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SWE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.SWE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.UKR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.UKR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2000.CRI.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.GBR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.GBR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.JPN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.JPN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.KOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.KOR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.NZL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.NZL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.SEN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2000.SEN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.ALB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.ALB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.AUT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.AUT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BEL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BEL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BGR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BGR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BIH.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.BIH.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.CHE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.CHE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.CYP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.DEU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.DEU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.DNK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.DNK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.ESP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.ESP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.EST.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.EST.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.FIN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.FIN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.FRA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.FRA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.GRC.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.GRC.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.HUN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.HUN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.IRL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.IRL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.ITA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.ITA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.LTU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.LTU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.LUX.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.LUX.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.MKD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.MKD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.MNE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.MNE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.NLD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.NLD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.NOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.NOR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.POL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.POL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.PRT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.PRT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SRB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SRB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SVK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SVK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SVN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SVN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SWE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.SWE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.UKR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.UKR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2008.CPV.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.CPV.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.CRI.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.GBR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.GBR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.GEO.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.GEO.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.JPN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.JPN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.KOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.KOR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.NZL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.NZL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.SEN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2008.SEN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.ALB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ALB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.AUT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.AUT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BEL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BEL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BGR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BGR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BIH.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.BIH.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.CHE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.CHE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.CYP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.DEU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.DEU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.DNK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.DNK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ESP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ESP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.EST.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.EST.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.FIN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.FIN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.FRA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.FRA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.GRC.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.GRC.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.HUN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.HUN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.IRL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.IRL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ISL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ITA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.ITA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LIE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LIE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LTU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LTU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LUX.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.LUX.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.MKD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.MKD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.MNE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.MNE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.NLD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.NLD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.NOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.NOR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.POL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.POL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.PRT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.PRT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SRB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SRB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SVK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SVK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SVN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SVN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SWE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.SWE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.UKR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.UKR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2014.CPV.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.CPV.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.CRI.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.GBR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.GBR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.GEO.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.GEO.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.JPN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.JPN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.KOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.KOR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.NZL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.NZL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.RUS.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2014.RUS.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.ALB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.ALB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.AUT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.AUT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BEL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BEL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BGR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BGR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BIH.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.BIH.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.CHE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.CHE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.CYP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.DEU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.DEU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.DNK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.DNK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.ESP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.ESP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.EST.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.EST.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.FIN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.FIN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.FRA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.FRA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.GRC.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.GRC.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.HUN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.HUN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.IRL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.IRL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.ITA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.ITA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LIE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LIE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LTU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LTU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LUX.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.LUX.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.MKD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.MKD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.MNE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.MNE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.NOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.NOR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.POL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.POL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.PRT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.PRT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SRB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SRB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SVK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SVK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SVN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SVN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SWE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.SWE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.TUR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.TUR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.UKR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.UKR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2022.CHL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.CHL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.CPV.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.CPV.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.CRI.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.GBR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.GBR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.GEO.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.GEO.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.JPN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.JPN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.KOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.KOR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.NZL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.NZL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.RUS.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2022.RUS.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.ALB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.ALB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.AUT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.AUT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BEL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BEL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BGR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BGR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BIH.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.BIH.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.CHE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.CHE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.CYP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.DEU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.DEU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.DNK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.DNK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.ESP.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.ESP.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.EST.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.EST.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.FIN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.FIN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.FRA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.FRA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.GRC.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.GRC.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.HUN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.HUN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.IRL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.IRL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.ITA.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.ITA.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LIE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LIE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LTU.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LTU.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LUX.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.LUX.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.MKD.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.MKD.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.MNE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.MNE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.NOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.NOR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.POL.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.POL.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.PRT.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.PRT.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SRB.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SRB.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SVK.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SVK.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SVN.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SVN.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SWE.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.SWE.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.TUR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.TUR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.UKR.fuel": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.UKR.ore": "mining as a whole with its support services, taken for both kinds of mine: Eurostat nama_10_a64",
+   "2027.CHL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.CHL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.CPV.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.CPV.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.CRI.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.GBR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.GBR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.GEO.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.GEO.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.JPN.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.JPN.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.KOR.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.KOR.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.NZL.fuel": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6",
+   "2027.NZL.ore": "mining as a whole with its support services, taken for both kinds of mine: OECD table 6"
+  },
+  "estimate": {
+   "keeps": "median of the states and starts whose accounts tell oil, gas and coal from ores (OECD table 6), taken for every state not listed under a start"
+  }
+ }
+}
