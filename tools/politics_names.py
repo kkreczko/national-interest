@@ -10,6 +10,7 @@ UKR Ostap Lewczuk|Ostap Levchuk,Roman Hnatiuk,Bohdan Kowtun|Bohdan Kovtun,Serhij
 TUR Kemal Arslantürk,Hakan Yıldırım,Orhan Çelikkaya,Baran Demirtepe,Serkan Aydoğmuş,Yusuf Karahanlı,Levent Soyer,Cemal Kıratlı
 IND Rajesh Bhandarkar,Vikram Malhotrani,Suresh Tiwary,Arun Selvanathan,Prakash Reddiyar,Dinesh Prasadin,Mohan Kuriakose,Ashok Mishran;Anjali Sengupta
 JPN Kenji Morikawa,Daisuke Hayasaka,Shinji Okabayashi,Takumi Fujinami,Hiroshi Kurosaki;Naoko Shiraishi,Emi Takahara
+PRK Ryang Sung-hyok,Paek Kwang-rim,Tae Hyon-u,Ok Chang-min;Hwang Un-gyong,Ryang So-rim
 KOR Kang Min-seok,Seo Dong-hyun,Yoon Tae-ho,Han Ji-woon,Baek Seung-min;Nam Hye-rin
 TWN Tseng Po-han,Shen Kuo-liang,Fan Yao-ting,Kao Ming-hsun;Liao Shu-chuan,Yeh Pei-ling
 CAN Andrew Colborne,Scott Haverford,Étienne Lacasse;Megan Prescott,Claire Westbrook

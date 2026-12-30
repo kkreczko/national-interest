@@ -1,0 +1,139 @@
+{
+ "parties": [
+  {
+   "short": "CTR",
+   "name_pl": "Centrum Partii Pracy",
+   "name_en": "Centre of the Workers' Party",
+   "color": "#c8102e",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.95,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "seats": 330,
+   "vote": 1.0,
+   "polls": 1.0,
+   "lead": true,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "MIL",
+   "name_pl": "Komisja Wojskowa",
+   "name_en": "Military Commission",
+   "color": "#5a6b2f",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.8,
+    0.5,
+    1.0,
+    1.0
+   ],
+   "seats": 130,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SEC",
+   "name_pl": "Organy bezpieczeństwa",
+   "name_en": "Security Organs",
+   "color": "#3b1f2b",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.9,
+    0.5,
+    1.0,
+    0.95
+   ],
+   "seats": 70,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "CAB",
+   "name_pl": "Kadry gospodarcze rządu",
+   "name_en": "Economic Cadres of the Cabinet",
+   "color": "#d9902f",
+   "leader": "",
+   "female": false,
+   "views": [
+    -0.45,
+    0.25,
+    0.8,
+    0.6
+   ],
+   "seats": 77,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  },
+  {
+   "short": "SAT",
+   "name_pl": "Partie sojusznicze",
+   "name_en": "Allied Parties",
+   "color": "#7f8c8d",
+   "leader": "",
+   "female": true,
+   "views": [
+    -0.7,
+    0.25,
+    0.75,
+    0.75
+   ],
+   "seats": 80,
+   "vote": 0.0,
+   "polls": 0.0,
+   "lead": false,
+   "gov": true,
+   "support": false,
+   "outcast": false,
+   "regional": false,
+   "strongholds": {}
+  }
+ ],
+ "next_election": "2026-02",
+ "ruler": {
+  "name": "",
+  "born": 1984,
+  "heir": null,
+  "clarity": 0.4,
+  "house": true,
+  "kin": [
+   {
+    "name": "",
+    "born": 1987,
+    "female": true
+   },
+   {
+    "name": "",
+    "born": 1981,
+    "female": false
+   }
+  ]
+ }
+}

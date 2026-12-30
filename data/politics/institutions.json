@@ -167,6 +167,7 @@
    0
   ],
   "countries": {
+   "PRK": {"funding": "taxes", "access": "all"},
    "GBR": {
     "funding": "taxes",
     "access": "all"

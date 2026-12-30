@@ -3,5 +3,14 @@
   "IRN": {"Razavi Khorasan": "Khorasan Razavi", "Sistan and Baluchestan": "Sistan and Baluchistan", "Kohgiluyeh and Buyer Ahmad": "Kohgiloyeh Boyerahmad"},
   "UKR": {"Kiev City": "Kyiv City", "Khmel'nyts'kyy": "Khmelnytskiy"}
  },
- "states": {}
+ "states": {
+  "PRK": {"moved": 2000, "regions": [
+   {"code": "PYO", "name_pl": "Pjongjang", "name_en": "Pyongyang", "units": ["01"], "figures": {"people": 0.12957, "output": 0.22334, "arable": 0.04175, "people_at_home": 0.14649, "output_at_home": 0.24905}},
+   {"code": "SPY", "name_pl": "Pjongan Południowy i Nampo", "name_en": "South Pyongan and Nampo", "units": ["02"], "also": ["Nampo"], "figures": {"people": 0.17407, "output": 0.1624, "arable": 0.12651, "people_at_home": 0.16716, "output_at_home": 0.15381}},
+   {"code": "NPY", "name_pl": "Pjongan Północny i Czagang", "name_en": "North Pyongan and Chagang", "units": ["03", "04"], "figures": {"people": 0.17359, "output": 0.15257, "arable": 0.19093, "people_at_home": 0.17261, "output_at_home": 0.14964}},
+   {"code": "HWA", "name_pl": "Hwanghe i Kesong", "name_en": "Hwanghae and Kaesong", "units": ["05", "06"], "figures": {"people": 0.19667, "output": 0.17446, "arable": 0.30532, "people_at_home": 0.19356, "output_at_home": 0.16937}},
+   {"code": "HAM", "name_pl": "Hamgjong Południowy i Kangwon", "name_en": "South Hamgyong and Kangwon", "units": ["07", "08"], "figures": {"people": 0.19521, "output": 0.17415, "arable": 0.18004, "people_at_home": 0.19099, "output_at_home": 0.16805}},
+   {"code": "NHA", "name_pl": "Hamgjong Północny i Rjanggang", "name_en": "North Hamgyong and Ryanggang", "units": ["09", "10", "13"], "within": ["Rasŏn"], "figures": {"people": 0.13089, "output": 0.11308, "arable": 0.15545, "people_at_home": 0.12918, "output_at_home": 0.11007}}
+  ]}
+ }
 }

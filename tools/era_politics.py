@@ -379,6 +379,10 @@ BLR 2000 2000-10 1954 - .2
 BLR 2008 2008-09 1954 - .2
 BLR 2014 2016-09 1954 - .2
 BLR 2022 2024-02 1954 - .2
+PRK 2000 - 1942 1971 .45
+PRK 2008 2010-09 1942 1981 .25
+PRK 2014 2016-05 1984 - .35
+PRK 2022 2026-02 1984 - .4
 IRN 2000 = 1939 - .35
 IRN 2008 = 1939 - .35
 IRN 2014 = 1939 - .35
@@ -387,6 +391,13 @@ RUS 2008 = 1952 1965 .6
 RUS 2014 = 1952 - .2
 RUS 2022 = 1952 - .2
 SRB 2000 = 1941 - .2
+"""
+KIN = {("PRK", 2000): [(1981, False)], ("PRK", 2008): [(1971, False), (1984, False)], ("PRK", 2014): [(1987, True), (1981, False)], ("PRK", 2022): [(1987, True), (1981, False)]}
+PILLARS = """
+PRK 2000 .8 .85 .6 .7;.95 .9 .1 .6
+PRK 2008 .8 .85 .6 .7;.95 .9 .1 .6
+PRK 2014 .7 .75 .6 .8;.8 .9 .1 .85
+PRK 2022 .8 .85 .6 .8;.75 .9 .1 .95
 """
 BLR_PRESIDENT = {2000: "2001-09", 2008: "2010-12", 2014: "2015-10", 2022: "2025-01"}
 
@@ -797,6 +808,7 @@ ISL .3 .18 .2 .2;.245 .245 .255 .24;.45 .36 .46 .46;0 0 0 0
 ISR .36 .27 .265 .23;.17 .155 .18 .17;.5 .47 .5 .5;.95 .95 .95 .95
 ITA .41 .314 .314 .28;.2 .2 .22 .22;.46 .43 .43 .43;.5 0 0 0
 JPN .42 .41 .38 .3;.05 .05 .05 .1;.5 .5 .5 .5;0 0 0 0
+PRK .25 .25 .25 .25;.15 .15 .15 .15;0 0 0 0;1 1 1 1
 KOR .308 .275 .242 .275;.1 .1 .1 .1;.44 .385 .418 .45;.95 .9 .9 .85
 TWN .25 .25 .17 .2;.05 .05 .05 .05;.4 .4 .4 .4;.9 .75 .4 .1
 KOS .2 .2 .1 .1;.15 .15 .16 .18;.2 .2 .1 .1;0 0 0 0
@@ -923,6 +935,10 @@ TWN abortion_access .75 .75 .75 .75
 LTU nuclear_power 1 1 .5 .3
 SAU gender_equality .03 .05 .1 .25
 SAU foreign_ownership .15 .35 .4 .55
+PRK retirement_age 60 60 60 60
+PRK education_compulsory 16 16 16 17
+PRK foreign_ownership .05 .15 .15 .02
+PRK business_regulation 1 .85 .8 .95
 IRN capital_controls .7 .6 .8 .85
 IRN press_freedom .25 .1 .08 .05
 IRN internet_control .2 .5 .75 .85
@@ -1025,10 +1041,14 @@ def full(iso, y, line, court):
         nxt, born, heir, clarity = court
         if nxt != "=": o["next_election"] = None if nxt == "-" else nxt
         o["ruler"] = dict(name="", born=int(born), heir=None if heir == "-" else dict(name="", born=int(heir)), clarity=float(clarity))
+        if (iso, y) in KIN: o["ruler"] |= dict(house=True, kin=[dict(name="", born=k, female=f) for k, f in KIN[iso, y]])
     elif b.get("ruler"): o["ruler"] = None
     if (iso, y) in REGIME: o["regime"] = REGIME[iso, y]
     if (iso, y) in TERMS: o["term_months"] = TERMS[iso, y]
     if (iso, y) in REGIME or iso in ("UKR", "SRB", "TUR", "POL", "HUN"): o |= dict(pillars=None, pillar_power=None)
+    for l in PILLARS.strip().splitlines():
+        k, year, v = l.split(" ", 2)
+        if (k, year) == (iso, str(y)): o["pillars"], o["pillar_power"] = ([float(x) for x in part.split()] for part in v.split(";"))
     o["policies"] = policies(iso, y, b["policies"])
     return {k: v for k, v in o.items() if v is None or b.get(k) != v}
 

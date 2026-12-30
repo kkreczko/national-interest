@@ -55,6 +55,13 @@ SEC|Frakcja bezpieczeństwa|Security Faction|#5b1010|Zhao Kunpeng|-30 60 100 80|
 PRV|Kadry prowincji|Provincial Cadres|#b8860b|Wang Deshan|-10 30 65 25|300|0|0|G|SC:.4,HA:.3,HN:.3
 SAT|Partie sojusznicze|Allied Parties|#7f8c8d|Chen Yulan|-5 5 45 5|220|0|0|G,F|
 RULER|Shen Jianguo|1953||0|.15"""
+D["PRK"] = """OneParty|Najwyższe Zgromadzenie Ludowe/Supreme People's Assembly|687|M|0|2031-02|60|.667
+CTR|Centrum Partii Pracy|Centre of the Workers' Party|#c8102e|Ryang Sung-hyok|-95 40 100 100|330|100|100|L|
+MIL|Komisja Wojskowa|Military Commission|#5a6b2f|Paek Kwang-rim|-80 50 100 100|130|0|0|G|
+SEC|Organy bezpieczeństwa|Security Organs|#3b1f2b|Tae Hyon-u|-90 50 100 95|70|0|0|G|
+CAB|Kadry gospodarcze rządu|Economic Cadres of the Cabinet|#d9902f|Ok Chang-min|-45 25 80 60|77|0|0|G|
+SAT|Partie sojusznicze|Allied Parties|#7f8c8d|Hwang Un-gyong|-70 25 75 75|80|0|0|G,F|
+RULER|Ryang Sung-hyok|1984|||.4|Ryang So-rim 1987 f"""
 D["RUS"] = """Autocracy|Duma Państwowa/State Duma|450|X|.05|2031-09|60|.667
 JRO|Jedność Rosji|Unity of Russia|#2f6fb7|Dmitrij Medwin|10 65 85 80|349|57.8|55|L|CAU:.6,TA:.4,BA:.3,MOW:-.2,SPE:-.2,ARK:-.3,KHA:-.3,SA:-.4
 KOM|Partia Komunistyczna Ludu|People's Communist Party|#b22222|Giennadij Ziubrow|-85 55 50 70|37|10|10||IRK:.4,ORE:.2,OMS:.2,SA:.3
@@ -511,6 +518,7 @@ CHE .148 .081 .026 .05 .14 .38 .14 65 .45 .75 .85 .95 .7 1 0 .3 1 .45
 UKR .18 .20 .20 .18 .23 .23 .22 61.5 .40 1 .85 .2 .35 1 0 .3 .55 .25
 GBR .25 .20 0 .10 .20 .45 .23 66.3 .57 0 .85 1 .1 1 0 .25 .5 .4
 USA .26 .066 .01 .10 .20 .37 .15 66.8 .25 .02 .5 .9 1 1 0 .35 .85 .3
+PRK .25 .15 .15 0 0 0 .07 60 .1 1 .25 0 0 1 0 0 .05 0
 CHN .25 .13 .09 .03 .12 .45 .35 62 .33 .25 .85 .1 .02 1 0 .02 .3 .08
 IND .25 .14 .02 0 .12 .39 .22 60 .30 0 .75 .3 .15 1 0 .5 .55 .15
 JPN .30 .10 .08 .10 .20 .50 .30 65 .45 0 .7 .4 .03 1 0 .1 .4 .15
@@ -535,6 +543,7 @@ FRA union_rights .65,labor_protection .75,working_week 35,wealth_tax .002,proper
 GBR tuition_fees .9,property_tax .013,cb_independence .9,surveillance .4,private_healthcare .12,carbon_tax .4
 USA tuition_fees .85,private_healthcare .65,labor_protection .15,union_rights .3,unemployment_benefit .2,child_benefit .02,gender_equality .35,capital_gains_tax .2,property_tax .011,party_funding_limits .1,sentencing .8,working_week 40,tariff_general .16,crypto_policy .85,surveillance .4,executive_power .65
 CHN capital_controls .8,internet_control .95,surveillance .95,party_restrictions 1,election_fairness .02,state_media .95,propaganda .9,foreign_ownership .4,union_rights .1,sentencing .8,drug_policy .95,crypto_policy .02,engineering_focus .7,judicial_independence .1,cb_independence .2,working_week 46,subsidy_hightech .012,subsidy_industry .012,wealth_tax 0,property_tax .001,export_controls .5
+PRK capital_controls 1,export_conversion 1,fx_intervention 1,foreign_ownership .02,export_controls .9,tariff_general .15,internet_control 1,surveillance 1,party_restrictions 1,election_fairness 0,press_freedom 0,assembly_rights 0,state_media 1,propaganda 1,union_rights 0,judicial_independence 0,cb_independence 0,executive_power 1,police_powers 1,sentencing 1,border_control 1,drug_policy .6,crypto_policy 0,private_healthcare 0,tuition_fees 0,education_compulsory 17,engineering_focus .6,business_regulation .95,open_tenders 0,merit_service .1,media_transparency 0,lobbying_transparency 0,digital_currency 0,deposit_guarantee 0,wealth_tax 0,property_tax 0,capital_gains_tax 0,income_tax_low 0,working_week 48,integration_programs 0,spend_police .015,spend_intelligence .0035
 RUS election_fairness .1,party_restrictions .85,press_freedom .05,propaganda .9,state_media .95,internet_control .8,surveillance .8,capital_controls .4,resource_royalty .4,judicial_independence .1,executive_power .95,foreign_ownership .25,assembly_rights .05,crypto_policy .4
 UKR executive_power .7,state_media .5,capital_controls .4,deposit_guarantee .9,anticorruption .5,propaganda .35,border_control .7
 TUR election_fairness .5,press_freedom .15,judicial_independence .25,state_media .75,cb_independence .35,executive_power .85,propaganda .55,inflation_target .05,union_rights .25
@@ -581,6 +590,7 @@ FOURTH_CLERGY = set("POL ITA GRC CYP MLT IRN SAU TUR ISR ARE QAT KWT BHR OMN GEO
 PIL = """
 RUS .7 .82 .66 .72;.7 .95 .55 .5
 CHN .74 .78 .6 .72;.75 .85 .45 .95
+PRK .8 .85 .6 .8;.75 .9 .1 .95
 IRN .72 .74 .5 .66;.95 .85 .4 .9
 SAU .78 .82 .62 .55;.6 .8 .6 .6
 ARE .82 .86 .85 .65;.55 .8 .7 .3
@@ -603,6 +613,27 @@ TWN .62 .55 .66 .62;.35 .3 .85 .3
 FRA .62 .6 .6 .55;.35 .4 .7 .5
 GRC .66 .62 .66 .6;.35 .4 .6 .45"""
 
+FACTBOOK, STUDY = "CIA World Factbook", "Library of Congress, North Korea: A Country Study (2009)"
+MARKS = {"PRK": {
+    "read": {
+        "chamber.seats": f"{FACTBOOK}, legislative branch: 687 seats",
+        "chamber.constitutional": f"{FACTBOOK}, constitution: more than two thirds of the assembly",
+        "term_months": f"{FACTBOOK}, legislative branch: term of 5 years",
+        "parties.4.seats": f"{FACTBOOK}, edition of January 2022: Social Democratic Party 50, Chondoist Chongu 22, Chongryon 5, religious associations 3",
+        "parties.0.vote": f"{FACTBOOK}: the ruling party approves a list of candidates who are elected without opposition", "parties.1.vote": "as above", "parties.2.vote": "as above", "parties.3.vote": "as above", "parties.4.vote": "as above",
+        "parties.0.polls": "as the vote", "parties.1.polls": "as the vote", "parties.2.polls": "as the vote", "parties.3.polls": "as the vote", "parties.4.polls": "as the vote",
+        "policies.income_tax_low": f"{STUDY}, p. 152: taxes on persons abolished in 1974", "policies.income_tax_mid": "as above", "policies.income_tax_high": "as above", "policies.property_tax": "as above", "policies.wealth_tax": "as above", "policies.capital_gains_tax": "as above",
+        "policies.conscription": f"{FACTBOOK}, military service: compulsory for men and women; {STUDY}, p. 264: universal since before 1993",
+        "policies.retirement_age": f"{STUDY}, ch. 2: women work until retirement at 60",
+        "policies.election_fairness": f"{FACTBOOK}: elected without opposition", "policies.party_restrictions": f"{FACTBOOK}: minor parties under the control of the ruling one",
+        "policies.press_freedom": f"{FACTBOOK}, broadcast media: no independent media", "policies.state_media": "as above", "policies.internet_control": f"{FACTBOOK}: receivers fixed to state stations, foreign broadcasts forbidden and jammed",
+        "policies.cb_independence": f"{STUDY}, p. 153: the central bank carries out the state plan"},
+    "second_hand": {"ruler.born": "year given for the leader in reports on the state; the person here is invented", "ruler.kin": "year given for the sister who holds office; the person here is invented"},
+    "fitted": {
+        "policies.spend_police": f"{STUDY}, p. 276: about 130,000 employees of the ministry against 1,106,000 soldiers, at half the cost of a soldier in this state's own budget; by hand, no run",
+        "policies.spend_intelligence": f"{STUDY}, p. 277: more than 30,000 agents, by the same reckoning"},
+    "estimate": {"chamber.threshold": "", "parties": "views, and how the 607 seats of the ruling party fall to its centre, the army, the security organs and the cabinet", "ruler.clarity": "", "pillars": "", "pillar_power": f"the order follows {STUDY}, ch. 4: party and army above all, no business of its own", "policies": ""}}}
+
 def pol():
     out = {}
     for l in T.strip().splitlines():
@@ -611,6 +642,10 @@ def pol():
     for l in X.strip().splitlines():
         k, v = l.split(" ", 1); out[k].update({a.split()[0]: float(a.split()[1]) for a in v.split(",") if a.split()[0] != "shadow"})
     return out
+
+def house(kin, person):
+    rows = [x.rsplit(" ", 2) for x in kin.split(",")]
+    return {"house": True, "kin": [{"name": person(n, sex == "f"), "born": int(born), "female": sex == "f"} for n, born, sex in rows]}
 
 def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../data")
@@ -629,7 +664,7 @@ def main():
              "term_months": int(h[6]), "next_election": h[5] or None, "parties": []}
         for r in L[1:]:
             if r[0] == "PRES": o["president"] = {"name": person(r[1], iso == "SRB" or iso == "MDA"), "female": iso in ("SRB", "MDA"), "party": r[2], "next": r[3], "term_months": int(r[4]), "powers": float(r[5]), "veto_override": float(r[6])}; continue
-            if r[0] == "RULER": o["ruler"] = {"name": person(r[1], False), "born": int(r[2]), "heir": {"name": person(r[3], False), "born": int(r[4])} if r[3] else None, "clarity": float(r[5])}; continue
+            if r[0] == "RULER": o["ruler"] = {"name": person(r[1], False), "born": int(r[2]), "heir": {"name": person(r[3], False), "born": int(r[4])} if r[3] else None, "clarity": float(r[5])} | (house(r[6], person) if len(r) > 6 else {}); continue
             assert len(r) == 11, (iso, r)
             f = set(r[9].split(",")) - {""}
             assert f <= set("LGSXRF"), (iso, f)
@@ -648,6 +683,7 @@ def main():
         o["fourth"] = "clergy" if iso in FOURTH_CLERGY else "apparatus"
         if iso in pil: o["pillars"], o["pillar_power"] = pil[iso]
         o["policies"] = {**policies[iso], "election_threshold": float(h[4])}
+        if iso in MARKS: o["sources"] = MARKS[iso]
         json.dump(o, open(f"{root}/politics/{iso}.json", "w"), ensure_ascii=False, indent=1)
     miss = set(policies) ^ set(D); print(len(D), "countries", "missing:", miss, "parties:", sum(len(json.load(open(f"{root}/politics/{k}.json"))["parties"]) for k in D))
 
@@ -748,7 +784,6 @@ PER Presidential 2031-04 60 40 45 40 5 .3
 PHL Presidential 2028-05 72 20 35 25 -10 .35
 PLW Presidential 2028-11 48 20 20 0 -40 .55
 PNG ConstitutionalMonarchy 2027-06 60 10 50 10 0 .35
-PRK OneParty 2031-02 60 -100 40 100 100 .95
 PRY Presidential 2028-04 60 40 70 35 0 .48
 PSE Autocracy 2027-11 48 -10 35 60 20 .3
 RWA Autocracy 2031-07 60 35 10 85 0 .85

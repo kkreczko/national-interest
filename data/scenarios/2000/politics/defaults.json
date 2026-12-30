@@ -1151,18 +1151,6 @@
   ],
   "power": 0.35
  },
- "PRK": {
-  "regime": "OneParty",
-  "next_election": "2001-02",
-  "term_months": 60,
-  "views": [
-   -1.0,
-   0.4,
-   1.0,
-   1.0
-  ],
-  "power": 0.95
- },
  "PRY": {
   "regime": "Presidential",
   "next_election": "2003-04",

@@ -524,6 +524,14 @@ GSB|Tegu i Gyeongsang Północny|Daegu and North Gyeongsang|27,47|Tegu/Daegu:236
 BUS|Pusan, Ulsan i Gyeongsang Południowy|Busan, Ulsan and South Gyeongsang|26,31,48|Pusan/Busan:3250|7500,94|tre 5,car 2.6,parts 2,refi 2.6,petro 2.4,aero 5,adva 2.6,mach 1.9,freight 1.7,fish 2,metal 2.6|
 JEJ|Czedżu|Jeju|49|Jeju:490|668,74|hosp 3.2,hort 4.6,fish 3,car .05,steel .05|
 """
+R["PRK"] = """
+PYO|Pjongjang|Pyongyang|01|Pjongjang/Pyongyang:3100|3458,172|steel .05,cem .05,fert .05,metal .05|coal .128
+SPY|Pjongan Południowy i Nampo|South Pyongan and Nampo|02|Nampo:407|4646,93|steel .75,cem 2.25,fert 2.8,metal .05|coal .523,ni .061
+NPY|Pjongan Północny i Czagang|North Pyongan and Chagang|03,04|Sinujdżu/Sinuiju:399|4633,88|steel .75,cem .05,fert .05,metal .05|coal .085,iron .116,gold .7
+HWA|Hwanghe i Kesong|Hwanghae and Kaesong|05,06|Kesong/Kaesong:342|5249,89|steel 1.4,cem 1.4,fert .05,metal .05|iron .186,ni .133
+HAM|Hamgjong Południowy i Kangwon|South Hamgyong and Kangwon|07,08|Hamhung:853|5210,89|steel .05,cem .84,fert 3.1,metal 5.7|coal .106,ni .806
+NHA|Hamgjong Północny i Rjanggang|North Hamgyong and Ryanggang|09,10,13|Czongdzin/Chongjin:741|3493,86|steel 4.6,cem 2.16,fert .05,metal .05|coal .158,iron .698,cu 1,gold .3
+"""
 R["TWN"] = """
 TPE|Tajpej i północ|Taipei and the North|TPE,TPQ,KEE|Tajpej/Taipei:6820|6820,125|fin 2,soft 2,media 2,biz 1.7,re 1.15,retail 1.4,tele 1.6,freight 1.4,pass 1.6,pub 1.2,hosp 1,elec .95,chip .15,edu 1.1,pharma 1.2,refi .05,steel .3,petro .1,mach .6|agg .1,gold 1
 HSQ|Hsinchu, Taoyuan i Miaoli|Hsinchu, Taoyuan and Miaoli|TAO,HSQ,HSZ,MIA|Hsinchu:1050|3941,121|chip 2,elec 2,advm 2.2,res 2,eleq 1.5,bat 1.6,refi 1.4,petro .8,parts 1.6,car 1.6,text 1.8,glass 1.6,arms 2.4,mach 1,pass 1.4,freight 1.2,pharma 1.4,steel .6,pgas 1.6|agg .15,oil .7,gas .9
