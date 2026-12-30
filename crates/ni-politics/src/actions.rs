@@ -130,7 +130,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !edited { busy()?; }
             let cost = if edited { 0.0 } else { laws::decree_cost(co, data, date, &ops).ok_or("this requires a law")? };
             sides(&mut p, &ctx.exposure(w, c, &ops));
-            p.cost.capital = (agenda::bill_cost(co, data, &ops) * 0.7).round();
+            p.cost.capital = laws::decree_capital(co, data, &ops);
             p.effects.insert("legitimacy".into(), -cost);
             p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
             if cost > 0.0 { warn(&mut p, "bypass"); }

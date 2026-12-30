@@ -377,6 +377,7 @@
   "shell.draft.capital": "kapitału politycznego za ustawę",
   "shell.draft.decree": "kapitału politycznego za dekret",
   "shell.draft.no_decree": "tego nie da się zrobić dekretem",
+  "shell.draft.bypass": "To sprawa na ustawę. Dekret zamiast niej odbierze władzy {n} legitymacji.",
   "shell.draft.court.law": "Taką ustawę można zaskarżyć do sądu: {why}.",
   "shell.draft.court.decree": "Taki dekret można zaskarżyć do sądu: {why}.",
   "shell.draft.issue": "Wydaj dekret",

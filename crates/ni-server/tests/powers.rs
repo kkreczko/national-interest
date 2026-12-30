@@ -181,6 +181,8 @@ fn a_decree_is_open_to_challenge_only_where_a_law_is_required() {
     let told = |e: &Engine, ops: &Vec<LawOp>| ask(e, c, "forecast", json!({"ops": ops}))["court"]["decree"].clone();
     assert!(told(&e, &pay).is_null(), "{}", told(&e, &pay));
     assert_eq!(told(&e, &tax), json!([d.text("pl", "ground.decree")]));
+    let priced = e.preview(&Command::new(c, Source::Player, "politics.decree", json!({"title": "Order", "ops": tax}))).unwrap().cost.capital;
+    assert!(priced > 0.0 && ask(&e, c, "forecast", json!({"ops": tax}))["decree_capital"] == json!(priced));
     let warned = |e: &Engine, ops: &Vec<LawOp>| e.preview(&Command::new(c, Source::Player, "politics.decree", json!({"title": "Order", "ops": ops}))).unwrap().warnings.iter().any(|x| x == "warn.politics.court_decree");
     assert!(!warned(&e, &pay) && warned(&e, &tax));
     for q in 0..e.world.country(c).politics.parties.len() { if !e.world.country(c).politics.governing(q as u8) { e.world.country_mut(c).politics.parties[q].views[0] = 1.0; } }
