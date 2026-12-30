@@ -8,6 +8,7 @@ fn main() {
     let (seed, months) = (a[0].parse::<u64>().unwrap(), a[1].parse::<usize>().unwrap());
     let states: Vec<&str> = a[2].split(',').collect();
     let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
+    let arms: Vec<usize> = a.get(4).map_or((0..ARMS.len()).collect(), |v| v.split(',').map(|x| x.parse().unwrap()).collect());
     let start = || { let mut e = ni_server::new_engine(d.clone(), seed, "en"); for _ in 0..3 { e.step_month(&[]); } e };
     let ids: Vec<CountryId> = states.iter().map(|k| d.find_country(k).unwrap()).collect();
     let lead = |e: &mut Engine| for id in &ids {
@@ -16,7 +17,7 @@ fn main() {
     };
     let quiet = |e: &mut Engine| for id in &ids { for q in &mut e.world.country_mut(*id).politics.parties { q.initiative = 0.0; } };
     let mut base = start();
-    let mut worlds: Vec<_> = ARMS.iter().map(|_| { let mut e = start(); for id in &ids { ni_server::programme::enact(&mut e, *id, &a[3]).unwrap(); } lead(&mut e); e }).collect();
+    let mut worlds: Vec<_> = arms.iter().map(|_| { let mut e = start(); for id in &ids { ni_server::programme::enact(&mut e, *id, &a[3]).unwrap(); } lead(&mut e); e }).collect();
     lead(&mut base);
     for month in 1..=months {
         quiet(&mut base);
@@ -25,7 +26,7 @@ fn main() {
         for id in &ids {
             let own = base.world.country(*id);
             let from = &own.society.hospitals;
-            for (n, e) in worlds.iter_mut().enumerate() {
+            for (&n, e) in arms.iter().zip(worlds.iter_mut()) {
                 let c = e.world.country_mut(*id);
                 let hold = |k: usize| n == k || n == 8 || n == 5 && k < 5;
                 let h = &mut c.society.hospitals;
@@ -42,7 +43,7 @@ fn main() {
             let x = base.world.country(*id);
             let h = &x.society.hospitals;
             println!("{seed} {iso} {month} untouched: life {:.3}, open {:.3}, money {:.3}, doctors {:.3}, avoidable {:.1}, wait {:.1}, medicines {:.3}, jobs {:.3}, working doctors {:.3}", x.society.ills.body.life, h.open, h.at("money_now"), h.pool[0] / x.population(), h.lost() / x.population() * 1e5, h.wait, h.drugs, h.work, h.working[0] / x.population());
-            for (arm, e) in ARMS.iter().zip(&worlds) {
+            for (arm, e) in arms.iter().map(|n| ARMS[*n]).zip(&worlds) {
                 let c = e.world.country(*id);
                 let h = &c.society.hospitals;
                 println!("{seed} {iso} {month} {arm}: life {:+.3}, open {:.3}, money {:.3}, doctors {:.3}, avoidable {:.1}, wait {:.1}, work lost {:.3}, public {:.4}, medicines {:.3}, jobs {:.3}, working doctors {:.3}", c.society.ills.body.life - x.society.ills.body.life, h.open, h.at("money_now"), h.pool[0] / c.population(), h.lost() / c.population() * 1e5, h.wait, h.upset, c.policy(d.policy("spend_health")), h.drugs, h.work, h.working[0] / c.population());
