@@ -3,6 +3,7 @@ pub mod ai;
 pub mod attitude;
 pub mod card;
 pub mod deaths;
+pub mod house;
 pub mod impact;
 pub mod info;
 pub mod intel;
@@ -110,6 +111,7 @@ impl System for PeopleSystem {
         let rs = rules(ctx.data);
         let now = w.date;
         for p in w.people.iter_mut().filter(|p| p.active()) { p.learn(now); }
+        house::month(w, ctx);
         vitals::month(w, ctx);
         seats::month(w, ctx);
         impact::drain(w, rs);

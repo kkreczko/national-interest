@@ -10,9 +10,9 @@ struct RawChamber { name_pl: String, name_en: String, seats: u32, voting: Voting
 #[derive(Deserialize)]
 struct RawPresident { name: String, female: bool, party: String, next: String, term_months: i32, powers: f64, veto_override: f64 }
 #[derive(Deserialize)]
-struct RawHeir { name: String, born: i32 }
+struct RawHeir { name: String, born: i32, #[serde(default)] female: bool }
 #[derive(Deserialize)]
-struct RawRuler { name: String, born: i32, heir: Option<RawHeir>, clarity: f64 }
+struct RawRuler { name: String, born: i32, heir: Option<RawHeir>, clarity: f64, #[serde(default)] house: bool, #[serde(default)] kin: Vec<RawHeir> }
 #[derive(Deserialize)]
 struct Raw { regime: Regime, chamber: RawChamber, term_months: i32, next_election: Option<String>, parties: Vec<RawParty>, president: Option<RawPresident>, ruler: Option<RawRuler>, fourth: String, pillars: Option<[f64; 4]>, pillar_power: Option<[f64; 4]>, #[serde(default)] emergency: Option<String> }
 #[derive(Deserialize)]
@@ -92,7 +92,8 @@ fn full(c: &mut Country, data: &GameData, r: Raw, start: Date) {
     if let Some(x) = r.pillar_power { p.pillar_power = x; }
     let find = |s: &str| r.parties.iter().position(|q| q.short == s).map(|i| i as u8);
     p.presidency = r.president.map(|x| Presidency { person: None, name: x.name, female: x.female, party: find(&x.party), next: date(&x.next).unwrap_or(start.plus(48)), term_months: x.term_months, powers: x.powers, veto_override: x.veto_override });
-    p.ruler = r.ruler.map(|x| Ruler { person: None, name: x.name, female: false, born: x.born, heir: x.heir.map(|h| Heir { person: None, name: h.name, female: false, born: h.born }), clarity: x.clarity });
+    let relative = |h: RawHeir| Heir { person: None, name: h.name, female: h.female, born: h.born };
+    p.ruler = r.ruler.map(|x| Ruler { person: None, name: x.name, female: false, born: x.born, heir: x.heir.map(relative), clarity: x.clarity, house: x.house, kin: x.kin.into_iter().map(relative).collect() });
     let mut coalition: Vec<(bool, u32, u8)> = r.parties.iter().enumerate().filter(|(_, q)| q.gov).map(|(i, q)| (q.lead, q.seats, i as u8)).collect();
     coalition.sort_by(|a, b| (b.0, b.1).cmp(&(a.0, a.1)).then(a.2.cmp(&b.2)));
     p.government.coalition = coalition.iter().map(|x| x.2).collect();

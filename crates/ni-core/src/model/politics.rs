@@ -125,7 +125,7 @@ pub struct Presidency {
 pub struct Heir { pub person: Option<PersonId>, pub name: String, pub female: bool, pub born: i32 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Ruler { pub person: Option<PersonId>, pub name: String, pub female: bool, pub born: i32, pub heir: Option<Heir>,
-    pub clarity: f64 }
+    pub clarity: f64, #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub house: bool, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub kin: Vec<Heir> }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]

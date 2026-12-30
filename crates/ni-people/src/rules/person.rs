@@ -40,6 +40,8 @@ pub struct MakeRules {
     pub girl: f64,
     pub child_adult: usize,
     pub close_child: f64,
+    pub house_early: i32,
+    pub house_gap: i32,
     pub sibling: f64,
     pub close_sibling: f64,
     pub parent_until: i32,

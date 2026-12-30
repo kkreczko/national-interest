@@ -44,7 +44,7 @@ pub fn back(c: &mut Country, party: usize, share: f64) {
 fn monarch(w: &World, x: PersonId, heir: Option<PersonId>, clarity: f64) -> Ruler {
     let q = w.person(x);
     let heir = heir.map(|h| { let h = w.person(h); Heir { person: Some(h.id), name: h.name(), female: h.female, born: h.born } });
-    Ruler { person: Some(x), name: q.name(), female: q.female, born: q.born, heir, clarity }
+    Ruler { person: Some(x), name: q.name(), female: q.female, born: q.born, heir, clarity, ..Default::default() }
 }
 pub fn crown(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, heir: Option<PersonId>, clarity: f64) {
     let r = monarch(w, who, heir, clarity);
@@ -79,7 +79,7 @@ pub fn govern(w: &mut World, ctx: &Ctx, c: CountryId, party: u8) {
     let year = w.date.year();
     let p = &mut w.country_mut(c).politics;
     if let Some(x) = &mut p.presidency { (x.person, x.name, x.female, x.party) = (who, name.clone(), face.is_some_and(|f| f.0), Some(party)); }
-    if let Some(r) = p.ruler.as_mut().filter(|_| matches!(p.regime, Regime::OneParty | Regime::Junta | Regime::Autocracy)) { *r = Ruler { person: who, name: name.clone(), female: face.is_some_and(|f| f.0), born: face.map_or(year - 55, |f| f.1), heir: None, clarity: 0.2 }; }
+    if let Some(r) = p.ruler.as_mut().filter(|_| matches!(p.regime, Regime::OneParty | Regime::Junta | Regime::Autocracy)) { *r = Ruler { person: who, name: name.clone(), female: face.is_some_and(|f| f.0), born: face.map_or(year - 55, |f| f.1), heir: None, clarity: 0.2, ..Default::default() }; }
     government::change(w, ctx, c, vec![party], Some((who, name)), "election", None);
 }
 pub fn outlaw(w: &mut World, ctx: &Ctx, c: CountryId, party: u8, on: bool) { parties::ban(w, ctx, c, party, on); }

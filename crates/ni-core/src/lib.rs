@@ -6,6 +6,7 @@ pub mod engine;
 pub mod explain;
 pub mod forms;
 pub mod genesis;
+pub mod house;
 pub mod ids;
 pub mod laws;
 pub mod ledger;

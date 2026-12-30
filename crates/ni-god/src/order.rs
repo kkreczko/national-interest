@@ -108,20 +108,10 @@ fn follow(rule: &Rules, w: &mut World, m: &mut Maker, who: PersonId, role: Role,
         (_, Some(i)) => (Some(i), q.born + rule.order.sibling_gap),
         _ => (None, if kin { q.born + rule.order.heir_gap } else { (q.born + rule.order.successor_gap).min(year - rule.order.successor_age) }),
     };
-    let sex = i.map(|i| matches!(q.family[i].relation.as_str(), "daughter" | "sister")).or(kin.then_some(q.female));
-    let h = m.person(w, role, Spec { party, name: i.map(|i| q.family[i].name.clone()), female: sex, born: Some(born), influence: rule.order.heir_influence, wealth: rule.order.heir_wealth, ..Default::default() });
-    if i.is_none() && role == Role::Royal { w.person_mut(h).last = q.last.clone(); }
-    if let Some(i) = i {
-        let r = &mut w.person_mut(who).family[i];
-        r.person = Some(h);
-        r.adult = year - born >= rule.order.adult;
-        let back = match r.relation.as_str() { "son" | "daughter" => if q.female { "mother" } else { "father" }, _ => if q.female { "sister" } else { "brother" } };
-        let near = r.closeness;
-        let f = &mut w.person_mut(h).family;
-        f.retain(|x| x.relation != back);
-        f.push(Relative { name: q.name(), relation: back.into(), adult: true, closeness: near, alive: true, person: Some(who) });
-        for (x, y) in [(who, h), (h, who)] { m.tie(w, EntityRef::Person(x), EntityRef::Person(y), TieKind::Family, near, 0.0); }
-    }
+    let spec = Spec { party, born: Some(born), influence: rule.order.heir_influence, wealth: rule.order.heir_wealth, ..Default::default() };
+    if let Some(i) = i { return ni_people::house::embody(w, m, who, i, role, spec, rule.order.adult); }
+    let h = m.person(w, role, Spec { female: kin.then_some(q.female), ..spec });
+    if role == Role::Royal { w.person_mut(h).last = q.last.clone(); }
     h
 }
 

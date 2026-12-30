@@ -1,4 +1,5 @@
 use crate::{crisis, government, parliament, support};
+use ni_core::house;
 use ni_core::prelude::*;
 
 pub const PILLARS: [&str; 4] = ["army", "services", "elites", "fourth"];
@@ -270,13 +271,14 @@ pub(crate) fn regime(w: &mut World, ctx: &Ctx, c: CountryId, now: Regime, title:
 pub fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, reason: &str, lead: usize, cause: CauseId) {
     let date = w.date;
     let who = boss.map(|b| { let x = w.person(b); (x.name(), x.female, x.born, x.party) });
+    let house = house::keeps(w, c, boss);
     let p = &mut w.country_mut(c).politics;
     p.plot = None;
     p.revolt *= 0.5;
     p.emergency = (!p.regime.democratic()).then(|| date.plus(12));
     p.presidency = None;
     let (name, female, born) = who.clone().map_or((String::new(), false, date.year() - 55), |x| (x.0, x.1, x.2));
-    if let Some(r) = &mut p.ruler { r.person = boss; r.name = name.clone(); r.female = female; r.born = born; if p.regime != Regime::AbsoluteMonarchy { r.heir = None; } r.clarity = r.clarity.min(0.3); }
+    if let Some(r) = &mut p.ruler { r.person = boss; r.name = name.clone(); r.female = female; r.born = born; if p.regime != Regime::AbsoluteMonarchy { r.heir = None; } r.clarity = r.clarity.min(0.3); r.house = house; }
     let party = who.and_then(|x| x.3).or_else(|| if p.regime == Regime::OneParty { government::lead(p) } else { (0..p.parties.len()).filter(|i| p.parties[*i].live()).max_by(|a, b| p.parties[*a].views[2].total_cmp(&p.parties[*b].views[2]).then(b.cmp(a))).map(|i| i as u8) });
     p.next_election = Some(date.plus(if p.regime == Regime::Junta { 24 } else { p.term_months.max(48) }));
     rebase(p, "pillar.");

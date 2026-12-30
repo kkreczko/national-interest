@@ -1,4 +1,5 @@
 use crate::{actions::warn, government, power};
+use ni_core::house;
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -38,6 +39,7 @@ pub fn clarity(p: &Politics) -> f64 {
 fn top<'a>(w: &'a World, c: CountryId, not: &[PersonId], f: impl Fn(&Person) -> bool, k: impl Fn(&Person) -> f64) -> Option<&'a Person> {
     w.people.iter().filter(|x| x.country == c && x.active() && !not.contains(&x.id) && f(x)).max_by(|a, b| k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)))
 }
+fn related(w: &World, p: &Politics) -> Vec<PersonId> { p.ruler.as_ref().filter(|r| r.house).and_then(|r| r.person).map_or(vec![], |x| house::kin(w, x)) }
 fn political(x: &Person) -> bool { x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister | Role::Senator | Role::Governor)) }
 fn pull(x: &Person) -> f64 { x.influence + 0.4 * x.traits.ambition + 0.25 * x.skill(Skill::Organisation) }
 
@@ -52,7 +54,7 @@ pub fn deputy(w: &World, d: &GameData, c: CountryId) -> (Option<PersonId>, &'sta
         "speaker" => (ok(p.holder(Office::Speaker)).or_else(senior), "speaker"),
         "party" => (ok(p.succession.blessed.filter(|x| w.people.get(x.i()).is_some_and(|q| q.office.is_some()))).or_else(senior), "deputy_premier"),
         "line" => (ok(heir(p)).filter(|x| w.person(*x).age(w.date) >= 18).or_else(|| top(w, c, &not, |x| x.roles.contains(&Role::Royal) && x.age(w.date) >= 21, pull).map(|x| x.id)).or_else(senior), "heir"),
-        "politburo" => (ok(heir(p)).or_else(|| top(w, c, &not, |x| political(x) && x.party == lead, pull).map(|x| x.id)), "politburo"),
+        "politburo" => (ok(heir(p)).or_else(|| { let kin = related(w, p); top(w, c, &not, |x| kin.contains(&x.id), pull).map(|x| x.id) }).or_else(|| top(w, c, &not, |x| political(x) && x.party == lead, pull).map(|x| x.id)), "politburo"),
         "council" => (ok(heir(p)).or_else(|| top(w, c, &not, |x| x.roles.contains(&Role::Cleric), pull).map(|x| x.id)).or_else(senior), "council"),
         "junta" => (ok(p.holder(Office::ArmyChief)).or_else(|| top(w, c, &not, |x| x.roles.contains(&Role::Officer), pull).map(|x| x.id)), "junta"),
         _ => (ok(heir(p)).or_else(senior), "clan"),
@@ -77,7 +79,8 @@ pub fn rivals(w: &World, d: &GameData, c: CountryId) -> Vec<Rival> {
         let lead = government::lead(p);
         let fourth = if p.fourth == "clergy" { top(w, c, &not, |x| x.roles.contains(&Role::Cleric), pull) } else { top(w, c, &not, |x| political(x) && x.party == lead, pull) };
         if let Some(x) = fourth { add(x.id, if p.fourth == "clergy" { "clergy" } else { "apparatus" }, force(3, x.id) * if p.regime == Regime::OneParty || p.regime == Regime::Theocracy { 1.5 } else { 1.0 }); }
-        if p.regime == Regime::AbsoluteMonarchy { if let Some(x) = top(w, c, &not, |x| x.roles.contains(&Role::Royal) && Some(x.id) != heir(p) && x.age(w.date) > 24, pull) { add(x.id, "family", 0.1 + 0.25 * x.influence + 0.2 * x.traits.ambition); } }
+        let kin = related(w, p);
+        if p.regime == Regime::AbsoluteMonarchy || !kin.is_empty() { if let Some(x) = top(w, c, &not, |x| (kin.contains(&x.id) || kin.is_empty() && x.roles.contains(&Role::Royal)) && Some(x.id) != heir(p) && x.age(w.date) > 24, pull) { add(x.id, "family", 0.1 + 0.25 * x.influence + 0.2 * x.traits.ambition); } }
     } else {
         let Some(l) = government::lead(p) else { return out };
         let q = &p.parties[l as usize];
@@ -262,11 +265,12 @@ fn crown(w: &mut World, ctx: &Ctx, c: CountryId, next: Heir, cause: CauseId) {
     let young = next.person.is_some() && date.year() - next.born < 18;
     let council: Vec<PersonId> = if young { let p = &w.country(c).politics; [p.holder(Office::HeadOfGovernment), p.holder(Office::ArmyChief), p.holder(Office::Foreign)].into_iter().filter_map(|x| government::valid(w, c, x)).filter(|x| Some(*x) != next.person).collect() } else { vec![] };
     let k = government::weight(w.country(c));
+    let house = house::keeps(w, c, next.person);
     let p = &mut w.country_mut(c).politics;
     let still = p.succession.testament.is_some() && p.succession.testament == next.person;
     p.succession = Succession { strain: 0.0, ..Default::default() };
     if still { p.legitimacy = (p.legitimacy + 0.03).min(1.0); }
-    if let Some(x) = &mut p.ruler { x.person = next.person; x.name = next.name.clone(); x.female = next.female; x.born = next.born; x.heir = None; x.clarity = (x.clarity * 0.8).clamp(0.12, 0.7); }
+    if let Some(x) = &mut p.ruler { x.person = next.person; x.name = next.name.clone(); x.female = next.female; x.born = next.born; x.heir = None; x.clarity = (x.clarity * 0.8).clamp(0.12, 0.7); x.house = house; }
     if let Some(x) = &mut p.presidency { x.person = next.person; x.name = next.name.clone(); x.female = next.female; }
     if young { p.succession.regency = Some(Regency { council: council.clone(), until: date.plus((18 - (date.year() - next.born)) * 12) }); }
     let coalition = p.government.coalition.clone();
@@ -463,7 +467,8 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
     let dread = 0.5 * boss.traits.ambition + 0.5 * p.coup_risk - 0.3 * boss.traits.empathy;
     if worry < 0.3 + 0.4 * dread { return out; }
     let lead = government::lead(p);
-    let fits = |x: &Person| match p.regime { Regime::AbsoluteMonarchy => x.roles.contains(&Role::Royal), Regime::Theocracy => x.roles.contains(&Role::Cleric), Regime::Junta => x.roles.contains(&Role::Officer), _ => political(x) && x.party == lead };
+    let kin = related(w, p);
+    let fits = |x: &Person| if !kin.is_empty() { kin.contains(&x.id) } else { match p.regime { Regime::AbsoluteMonarchy => x.roles.contains(&Role::Royal), Regime::Theocracy => x.roles.contains(&Role::Cleric), Regime::Junta => x.roles.contains(&Role::Officer), _ => political(x) && x.party == lead } };
     if let Some(x) = top(w, c, &[b], |x| fits(x) && x.age(w.date) > 28 && x.age(w.date) < 68, |x| 0.5 * x.influence + 0.4 * x.opinion_of(E::Person(b)) + 0.4 * x.opinion_of(E::Country(c)) + 0.4 * x.traits.loyalty + 0.3 * x.skill(Skill::Organisation)) {
         out.push(cand("politics.anoint", json!({"person": E::Person(x.id)}), &[("survival", 0.25 + 0.4 * worry), ("stability", 0.3)], "why.ai.succession", args! {"who" => E::Person(x.id)}));
     }

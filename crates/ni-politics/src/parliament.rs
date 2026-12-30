@@ -441,7 +441,7 @@ pub fn transition(w: &mut World, ctx: &Ctx, c: CountryId, was: Regime, now: Regi
         else if p.next_election.is_none() { p.next_election = Some(date.plus(12)); }
         parties::revive(w, ctx, c);
     } else {
-        if p.ruler.is_none() { p.ruler = Some(Ruler { person, name, female: false, born, heir: None, clarity: match now { Regime::AbsoluteMonarchy => 0.5, Regime::OneParty | Regime::Theocracy => 0.45, _ => 0.15 } }); }
+        if p.ruler.is_none() { p.ruler = Some(Ruler { person, name, female: false, born, heir: None, clarity: match now { Regime::AbsoluteMonarchy => 0.5, Regime::OneParty | Regime::Theocracy => 0.45, _ => 0.15 }, ..Default::default() }); }
         if was.democratic() { p.legitimacy = (p.legitimacy - 0.25).max(0.0); p.revolt = (p.revolt + 0.25).min(0.95); }
         if matches!(now, Regime::AbsoluteMonarchy | Regime::Theocracy) { p.fourth = "clergy".into(); } else if now == Regime::OneParty { p.fourth = "apparatus".into(); }
         p.forming = None;

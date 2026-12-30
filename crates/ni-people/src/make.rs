@@ -101,6 +101,12 @@ impl<'a> Maker<'a> {
         w.person_mut(id).settle_skills(now);
         id
     }
+    pub fn namesake(&mut self, w: &World, who: PersonId, female: bool) -> String {
+        let culture = self.names.culture(&self.d.countries[self.c.i()], &mut self.rng).to_string();
+        let first = self.names.first(&culture, female, &mut self.rng);
+        let q = w.person(who);
+        both(|l| format!("{} {}", spelled(&first, l), spelled(&q.last, l)))
+    }
     pub fn tie(&mut self, w: &mut World, from: E, to: E, kind: TieKind, strength: f64, hidden: f64) {
         let rule = &rules(self.d).make;
         if from == to || w.ties.of(from).any(|t| t.to == to && t.kind == kind) { return; }
@@ -270,7 +276,11 @@ fn politicians(w: &mut World, m: &mut Maker) {
         let known = !r.name.is_empty();
         let party = (!royal).then_some(gov_party).flatten();
         ruler = Some(m.person(w, role, Spec { party, views: gov_views, name: Some(r.name), female: known.then_some(r.female), born: (r.born > 0).then_some(r.born), influence: if one_man { 1.0 } else { rule.ruler_influence }, wealth: if royal { rule.ruler_wealth[0] } else { rule.ruler_wealth[1] }, ..Default::default() }));
-        if let Some(h) = r.heir.filter(|h| h.person.is_none()) {
+        if r.house {
+            let spec = Spec { party, views: gov_views, influence: rule.heir_influence, wealth: rule.heir_wealth[usize::from(!royal)], ..Default::default() };
+            let next = ruler.and_then(|who| crate::house::found(w, m, who, role, spec, r.heir, r.kin));
+            if let Some(x) = w.country_mut(c).politics.ruler.as_mut() { x.kin.clear(); if let Some(h) = x.heir.as_mut() { h.person = next; } }
+        } else if let Some(h) = r.heir.filter(|h| h.person.is_none()) {
             let known = !h.name.is_empty();
             let p = m.person(w, role, Spec { views: gov_views, name: Some(h.name), female: known.then_some(h.female), born: (h.born > 0).then_some(h.born), influence: rule.heir_influence, wealth: if royal { rule.heir_wealth[0] } else { rule.heir_wealth[1] }, ..Default::default() });
             if let Some(x) = w.country_mut(c).politics.ruler.as_mut().and_then(|r| r.heir.as_mut()) { x.person = Some(p); }
