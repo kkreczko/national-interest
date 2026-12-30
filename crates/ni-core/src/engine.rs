@@ -133,6 +133,7 @@ impl Engine {
         let (every, kept) = (d.hold.unwrap_or_else(|| self.world.settings.minds.every(&self.data, d.kind)), MindRules::of(&self.data).kept);
         let club = (d.kind == MindKind::Club && d.by == Decider::Model).then(|| self.whip(&d)).flatten();
         let own = (d.kind == MindKind::Person && d.by == Decider::Model).then(|| d.clone());
+        if let Some((war, x)) = d.field.strip_prefix("war.").and_then(|n| n.parse::<u32>().ok()).and_then(|n| Some((n, self.world.wars.get(n as usize)?))) { self.world.minds.tolls.insert(war, (d.date, x.losses)); }
         self.world.minds.file(d, every, kept);
         if let Some(d) = own { self.post(&d); }
         if let Some(mut x) = club {
