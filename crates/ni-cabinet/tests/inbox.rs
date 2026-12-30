@@ -234,6 +234,51 @@ fn the_president_can_be_talked_round_for_a_price() {
 }
 
 #[test]
+fn a_bill_sent_back_can_be_softened_until_it_is_signed_or_pressed_with_the_votes_to_override() {
+    let (mut e, c) = game(3, "POL", "mine");
+    let data = data();
+    let vat = data.find_policy("vat").unwrap();
+    let p = &mut e.world.country_mut(c).politics;
+    let rival = (0..p.parties.len() as u8).filter(|i| !p.governing(*i) && p.parties[*i as usize].dissolved.is_none()).max_by_key(|i| p.parties[*i as usize].seats).expect("an opposition");
+    let x = p.presidency.as_mut().unwrap();
+    (x.veto_override, x.party) = (1.1, Some(rival));
+    let who = x.person.expect("a president");
+    e.world.person_mut(who).fear = 0.0;
+    let b = stuck(&mut e, c, Step::Signature);
+    let bill = |e: &Engine| e.world.country(c).politics.bills.iter().find(|x| x.id == b).unwrap().clone();
+    let old = e.world.country(c).enacted(&data, vat);
+    let full = 0.27;
+    e.world.country_mut(c).politics.bills.iter_mut().find(|x| x.id == b).unwrap().ops = vec![LawOp::SetPolicy { policy: "vat".into(), value: full }];
+    let ask = |e: &Engine| e.preview(&Command::new(c, Source::Player, "politics.soften", json!({"bill": b})));
+    let mut asked = vec![];
+    let kept = (0..=20).find_map(|n| {
+        e.world.country_mut(c).politics.powers.feud = 0.05 * n as f64;
+        e.world.person_mut(who).opinion.insert(EntityRef::Country(c), -0.05 * n as f64);
+        let x = ask(&e).map(|p| p.effects["change_kept"]);
+        asked.push(x.clone());
+        x.ok()
+    });
+    let kept = kept.unwrap_or_else(|| panic!("{asked:?}"));
+    assert!(kept > 0.0 && kept < 1.0);
+    let desk = format!("bill:{b}:desk");
+    let replies = |e: &Engine| item(e, c, &desk).call.replies.into_iter().map(|r| (r.id, r.key)).collect::<Vec<_>>();
+    assert!(replies(&e).iter().any(|r| r.0 == "soften") && replies(&e).iter().any(|r| r.1 == "reply.stand"));
+    e.world.country_mut(c).politics.presidency.as_mut().unwrap().veto_override = 0.01;
+    let k = item(&e, c, &desk).call;
+    assert!(k.key == "call.bill_back" && k.replies.iter().any(|r| r.key == "reply.insist"));
+    e.world.country_mut(c).politics.presidency.as_mut().unwrap().veto_override = 1.1;
+    act(&mut e, c, "cabinet.decide", json!({"call": desk, "reply": "soften"}));
+    let soft = bill(&e);
+    let LawOp::SetPolicy { value, .. } = soft.ops[0] else { panic!() };
+    assert!((value - (old + kept * (full - old))).abs() < 1e-3, "{old} {value} {kept}");
+    assert!(soft.path.step == Step::Lower && !soft.path.waited);
+    assert!(ask(&e).is_err());
+    months(&mut e, 2);
+    let x = bill(&e);
+    assert!(x.stage == BillStage::Passed && x.path.signed == Some(true), "{:?} {:?}", x.stage, x.path);
+}
+
+#[test]
 fn a_member_of_a_coalition_is_told_what_a_separate_peace_means() {
     let (mut e, c) = game(9, "BGR", "mine");
     let (foe, lead) = (id("TUR"), id("GRC"));
