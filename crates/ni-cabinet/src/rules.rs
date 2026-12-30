@@ -135,6 +135,7 @@ pub struct Rules {
     pub stakes: StakesRules,
     pub steer: SteerRules,
     pub view: ViewRules,
+    pub forms: Forms,
 }
 impl Rules {
     fn load(d: &GameData) -> Rules {

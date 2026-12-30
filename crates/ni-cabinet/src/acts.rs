@@ -8,27 +8,27 @@ fn field_param() -> ParamDef { param("field", ids(FIELDS.iter().map(|f| f.0))) }
 
 pub fn defs() -> Vec<ActionDef> {
     let act = |id: &str, p: Vec<ParamDef>| action(&format!("cabinet.{id}"), "power", false, p);
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
+    let num = ParamKind::number;
     let ranks = || ids(steer::PRIORITIES.iter().copied());
     vec![
         act("field", vec![field_param(), param("rein", ids(Rein::ALL.iter().map(|r| r.id())))]),
         act("all", vec![param("rein", ids(["mine", "ask", "run", "usual"].into_iter()))]),
         act("release", vec![param("lever", ParamKind::Text)]),
         act("priorities", vec![optional("first", ranks()), optional("second", ranks()), optional("third", ranks())]),
-        act("instruct", vec![param("order", ids(orders::PRESETS.iter().map(|p| p.id))), optional("value", num(0.0, 1.0, "share"))]),
-        act("limit", vec![param("lever", ParamKind::Text), param("bound", ids(Bound::ALL.iter().map(|b| b.id()))), optional("value", num(-1e6, 1e6, "number"))]),
-        act("lift", vec![param("id", num(0.0, 4e9, "id"))]),
-        act("answer", vec![param("matter", num(0.0, 4e9, "id")), param("accept", ParamKind::Bool)]),
+        act("instruct", vec![param("order", ids(orders::PRESETS.iter().map(|p| p.id))), optional("value", num("share"))]),
+        act("limit", vec![param("lever", ParamKind::Text), param("bound", ids(Bound::ALL.iter().map(|b| b.id()))), optional("value", num("number"))]),
+        act("lift", vec![param("id", ParamKind::index("id"))]),
+        act("answer", vec![param("matter", ParamKind::index("id")), param("accept", ParamKind::Bool)]),
         act("decide", vec![param("call", ParamKind::Text), param("reply", ParamKind::Text)]),
         act("leave", vec![param("class", ids(classes())), param("on", ParamKind::Bool)]),
         act("interrupt", vec![param("class", ids(CLASSES.iter().map(|c| c.0))), param("level", ids(["usual"].into_iter().chain(Press::ALL.iter().map(|p| p.id()))))]),
-        act("reserve", vec![param("value", num(0.0, 80.0, "points"))]),
+        act("reserve", vec![param("value", num("points"))]),
         act("pact", vec![]),
         act("study", vec![field_param()]),
-        act("pace", vec![param("months", num(1.0, 12.0, "months"))]),
-        act("raise", vec![param("action", ParamKind::Text), param("due", num(-1e6, 1e6, "months"))]),
+        act("pace", vec![param("months", num("months"))]),
+        act("raise", vec![param("action", ParamKind::Text), param("due", num("months"))]),
         act("hold", vec![param("action", ParamKind::Text)]),
-        act("object", vec![param("action", ParamKind::Text), param("lever", ParamKind::Text), param("weight", num(0.0, 1e3, "number"))]),
+        act("object", vec![param("action", ParamKind::Text), param("lever", ParamKind::Text), param("weight", num("number"))]),
     ]
 }
 
@@ -167,8 +167,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             told("instruct", args! {})
         }
         "cabinet.lift" => { let id = cmd.num("id")? as u32; b.orders.retain(|o| o.id != id); told("lift", args! {}) }
-        "cabinet.reserve" => { b.reserve = cmd.num("value")?.clamp(0.0, 80.0); told("reserve", args! {"value" => b.reserve.round()}) }
-        "cabinet.pace" => { b.pace = cmd.num("months")?.clamp(1.0, 12.0) as i32; told("pace", args! {}) }
+        "cabinet.reserve" => { b.reserve = rules(ctx.data).forms.held("reserve", "value", cmd.num("value")?); told("reserve", args! {"value" => b.reserve.round()}) }
+        "cabinet.pace" => { b.pace = rules(ctx.data).forms.held("pace", "months", cmd.num("months")?) as i32; told("pace", args! {}) }
         "cabinet.answer" => {
             let m = matter(w, cmd)?.clone();
             if matches!(m.action.as_str(), "nations.reply" | "nations.answer") {
