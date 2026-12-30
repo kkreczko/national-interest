@@ -740,5 +740,8 @@
   "shell.compared.rose_less": "wzrost mniejszy niż w {n} z {all} państw.",
   "shell.compared.fell_less": "spadek mniejszy niż w {n} z {all} państw.",
   "shell.compared.fell_more": "spadek większy niż w {n} z {all} państw.",
-  "finale.alone.small": "Za twoich rządów średnio {n} pkt wobec samych ministrów. Tyle daje sam przypadek."
+  "finale.alone.small": "Za twoich rządów średnio {n} pkt wobec samych ministrów. Tyle daje sam przypadek.",
+  "shell.wealth": "Kto ile ma",
+  "shell.wealth.about": "Po odjęciu długów gospodarstwa mają {all}, tyle, ile kraj wytwarza przez {years} roku: domy warte {homes} i oszczędności {savings}, minus kredyty {loans}. Z każdych 100 domków niżej tyle przypada na kolejne dziesiąte części ludzi, od najmniej do najbardziej zamożnych.",
+  "shell.wealth.within": "Wewnątrz grupy społecznej jednego regionu wszyscy liczą się tak samo, więc prawdziwe różnice są większe. Nie wliczamy obligacji państwa ani udziałów w firmach."
 }
