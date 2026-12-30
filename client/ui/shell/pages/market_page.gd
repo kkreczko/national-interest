@@ -220,6 +220,11 @@ static func trade(p: PanelBase) -> void:
 		for d in x.dependencies.slice(0, 10):
 			var from: Dictionary = {"id": d.supplier.get("id"), "name": d.supplier.get("name", "")} if d.supplier is Dictionary else {"id": d.supplier, "name": str(d.supplier)}
 			p.add(Kit.row([cut(good_link(p, d)), cut(p._nation(from)), Kit.fixed(bar(float(d.share), "good.dependency/" + str(d.id), I18n.percent(d.share, 0), "", Look.fill(Look.RED) if float(d.relation) < 0.0 else ink, 170.0), 170)], 12))
+	p.section(Kit.t("shell.trade.goods"))
+	p.add(Poster.note(Kit.t("shell.trade.areas")))
+	for way: Array in [["exports", ink], ["imports", Look.TEXT]]:
+		p.add(Cards.skip(Kit.text(Poster.capital(Kit.t("eco." + way[0])), 16, Look.TEXT, Look.ui_bold)))
+		p.add(_goods(p, x, way[0], way[1]))
 	p.section(Kit.t("eco.partners"))
 	var top: float = x.partners.reduce(func(n: float, y: Dictionary) -> float: return maxf(n, maxf(float(y.imports_usd), float(y.exports_usd))), 1e-9)
 	var rows: Array = []
@@ -236,6 +241,15 @@ static func trade(p: PanelBase) -> void:
 		var id := str(g.id)
 		rows.append({"cells": [cut(good_link(p, g)), figure(p._usd(g.imports_usd), "trade.good_imports/" + id), figure(p._usd(g.exports_usd), "trade.good_exports/" + id), figure(I18n.percent(g.import_share, 0), "good.import_share/" + id)], "by": [str(g.name), float(g.imports_usd), float(g.exports_usd), float(g.import_share)]})
 	p.add(Ledger.of([{"name": Kit.t("eco.good")}, {"name": Kit.t("eco.imports"), "wide": 100.0, "figure": true, "topic": "trade.good_imports"}, {"name": Kit.t("eco.exports"), "wide": 100.0, "figure": true, "topic": "trade.good_exports"}, {"name": Kit.t("eco.imported"), "wide": 66.0, "figure": true, "topic": "good.import_share"}], rows, 1))
+
+static func _goods(p: PanelBase, x: Dictionary, way: String, ink: Color) -> Control:
+	var key := way + "_usd"
+	var list: Array = x.goods.map(func(g: Dictionary) -> Dictionary: return {"name": Poster.capital(str(g.name)), "value": float(g[key]), "topic": "trade.good_%s/%s" % [way, g.id]})
+	var rest: float = float(x[key]) - list.reduce(func(n: float, g: Dictionary) -> float: return n + g.value, 0.0)
+	list.append({"name": Kit.t("shell.trade.rest"), "value": maxf(rest, 1e-6), "rest": true, "topic": "trade." + way})
+	var a := Areas.of(list, ink, func(v: float) -> String: return p._usd(v))
+	a.set_meta("called", Kit.t("shell.trade.goods") + ", " + Kit.t("eco." + way))
+	return a
 
 static func two(share: float, words: String, topic: String, ink: Color) -> Control:
 	var b := ScaleBar.of([[share, ink]], 1.0, [], 12.0)

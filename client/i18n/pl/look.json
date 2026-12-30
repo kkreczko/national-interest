@@ -679,5 +679,9 @@
   "shell.tenths.about": "Ludzie stoją tu w dziesięciu równych grupach, od najbiedniejszych do najbogatszych. Z każdych 100 monet zarobionych w kraju najbogatsza dziesiąta część bierze {top}, a najbiedniejsza {low}.",
   "shell.tenths.first": "Najbiedniejsi",
   "shell.tenths.last": "Najbogatsi",
-  "shell.tenths.one": "Grupa {n}."
+  "shell.tenths.one": "Grupa {n}.",
+  "shell.export.name": "nazwa",
+  "shell.trade.goods": "Co sprzedajemy i co kupujemy",
+  "shell.trade.areas": "Im większe pole, tym więcej pieniędzy idzie w roku na ten towar. Towary zbyt małe na pole z nazwą są razem w szarym; wszystkie są w tabeli niżej. Po wskazaniu pola bez nazwy widać, co to jest.",
+  "shell.trade.rest": "Wszystko inne"
 }
