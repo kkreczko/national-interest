@@ -327,6 +327,7 @@ pub struct Rules {
     pub corporate: CorporateRules,
     pub funds: FundsRules,
     pub view: ViewRules,
+    pub forms: Forms,
 }
 impl Rules {
     fn load(d: &GameData) -> Rules {

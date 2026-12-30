@@ -23,7 +23,7 @@ impl System for MarketSystem {
         exchange::week(w, ctx);
     }
     fn month(&self, w: &mut World, ctx: &Ctx) { month::month(&Stat::new(ctx.data), w, ctx); }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> { act::defs() }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { rules::rules(d).forms.fill(act::defs()) }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(&Stat::new(ctx.data), ctx.data, w, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(&Stat::new(ctx.data), w, ctx, cmd) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { act::candidates(&Stat::new(ctx.data), ctx.data, w, actor) }
