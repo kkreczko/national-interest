@@ -3,6 +3,7 @@ use ni_core::prelude::*;
 
 pub const IDS: [&str; 4] = ["diplomatic_ties", "found_bloc", "bloc_stance", "pledge"];
 pub const TOPICS: [&str; 5] = ["green_deal", "treaty", "common_army", "primacy", "migration"];
+pub const EXPEL: f64 = 14.0;
 pub const VOWS: [&str; 1] = ["no_troops"];
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("nations.")) }
 
@@ -57,7 +58,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                     if allied(w, me, t) { p.warnings.push("warn.trust".into()); }
                     p.losers.push((cref(t), -0.4, "why.relations".into()));
                 }
-                "expel" => { if cut { return Err("ties are already severed".into()); } p.cost.capital = 3.0; p.effects.insert("relations".into(), -14.0); }
+                "expel" => { if cut { return Err("ties are already severed".into()); } p.cost.capital = 3.0; p.effects.insert("relations".into(), -EXPEL); }
                 "restore" => {
                     if !cut { return Err("ties are not severed".into()); }
                     if at_war(w, me, t) { return Err("peace first".into()); }
@@ -153,7 +154,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             match cmd.str("step")? {
                 "break" => { let cause = sever(w, me, t); done("result.ties_broken", cause, named) }
                 "expel" => {
-                    shift(w, me, t, -14.0, 0.5);
+                    shift(w, me, t, -EXPEL, 0.5);
+                    crate::answers::strike(w, ctx.data, me, t, SlightKind::Expelled);
                     let cause = w.cause(Some(me), "cause.envoy_expelled", args! {"from" => cref(me), "to" => cref(t)}, false);
                     w.emit(Event::new("envoy_expelled", 40.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t)}));
                     done("result.envoy_expelled", cause, named)

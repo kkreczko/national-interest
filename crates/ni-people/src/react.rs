@@ -282,7 +282,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         }
         Act::Defect => {
             let f = |x: CountryId| rule.refuge[0] * w.country(x).services.foreign + w.country(x).society.health * rule.refuge[1] - w.diplomacy.score(c, x) / rule.refuge[2] - view_distance(&p.views, &gov(w, x, rs).views);
-            let to = w.country_ids().filter(|x| *x != c && w.country(*x).full()).map(|x| (x, f(x))).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?.0;
+            let to = w.country_ids().filter(|x| *x != c && w.country(*x).full() && !w.diplomacy.marked(*x, me, NamedKind::Charged)).map(|x| (x, f(x))).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?.0;
             w.person_mut(id).status = LifeStatus::Exiled;
             let s = &mut w.country_mut(to).services.intel[c.i()];
             *s = (*s + rule.brings[0] + rule.brings[1] * p.influence as f32).min(1.0);

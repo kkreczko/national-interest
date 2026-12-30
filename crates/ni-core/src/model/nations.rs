@@ -74,7 +74,20 @@ pub struct Diplomacy {
     #[serde(default)] pub scanned: Option<Date>,
     #[serde(default)] pub guards: Vec<Guard>,
     #[serde(default)] pub designs: Vec<[f32; 3]>,
+    #[serde(default)] pub marks: Vec<Named>,
+    #[serde(default)] pub silences: Vec<(CountryId, CountryId, Date)>,
+    #[serde(default)] pub blows: Vec<Slight>,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NamedKind { Listed, Charged }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Named { pub by: CountryId, pub on: CountryId, pub who: EntityRef, pub kind: NamedKind, pub since: Date, pub cause: CauseId }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlightKind { Expelled, Listed }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Slight { pub by: CountryId, pub on: CountryId, pub kind: SlightKind, pub date: Date, pub settled: bool }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Guard { pub usual: f64, pub want: f64, pub danger: f64, pub before: f64, pub share: f64, pub last: f64, pub foe: Option<CountryId> }
@@ -96,6 +109,8 @@ impl Diplomacy {
     pub fn trust(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).trust[usize::from(a > b)] }
     pub fn trust_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).trust[usize::from(a > b)] }
     pub fn design(&self, a: CountryId, b: CountryId) -> [f64; 3] { self.designs.get(a.i() * self.n + b.i()).map_or([0.0; 3], |x| x.map(f64::from)) }
+    pub fn marked(&self, by: CountryId, who: EntityRef, kind: NamedKind) -> bool { self.marks.iter().any(|m| m.by == by && m.who == who && m.kind == kind) }
+    pub fn silent(&self, a: CountryId, b: CountryId) -> bool { self.silences.iter().any(|x| (x.0, x.1) == (a, b) || (x.0, x.1) == (b, a)) }
     pub fn threat(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).threat[usize::from(a > b)] }
     pub fn threat_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).threat[usize::from(a > b)] }
     pub fn treaty(&self, a: CountryId, b: CountryId, k: TreatyKind) -> bool { a != b && self.treaties.iter().any(|t| t.kind == k && t.members.contains(&a) && t.members.contains(&b)) }

@@ -56,6 +56,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let t = other(w, ctx, cmd)?;
             let k = parse_kind(cmd.str("kind")?).ok_or("unknown type of treaty")?;
             if at_war(w, me, t) { return Err("peace first".into()); }
+            if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
             if crate::pacts::broken(w, me, t) { return Err("diplomatic ties must be restored first".into()); }
             if w.diplomacy.treaty(me, t, k) { return Err("such a treaty is already in force".into()); }
             let v = willing(w, t, me, k);
@@ -72,6 +73,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "nations.contract" => {
             let t = other(w, ctx, cmd)?;
+            if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
             let g = ctx.data.find_good(cmd.str("good")?).ok_or("unknown good")?;
             let sell = cmd.str("side")? == "sell";
             let v = contract_value(w, t, me, g, cmd.num("price")?, !sell);
