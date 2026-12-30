@@ -6,12 +6,12 @@ pub fn policy(c: &Country, d: &GameData, k: &str) -> f64 { c.policy(d.policy(k))
 pub fn pay(c: &Country, d: &GameData) -> f64 { let f = c.econ.x.funding; policy(c, d, "public_wages") * if f > 0.0 { f.min(1.0) } else { 1.0 } }
 pub fn paybill(c: &Country, d: &GameData) -> f64 { (policy(c, d, "spend_administration") + policy(c, d, "spend_police")) * c.econ.m.gdp / 12.0 * pay(c, d) }
 pub fn risk(c: &Country, d: &GameData, r: &BureauRules) -> f64 { (r.risk[0] + r.risk[1] * policy(c, d, "anticorruption")) * (r.risk[2] + r.risk[3] * policy(c, d, "judicial_independence")) }
-pub fn tone(w: &World, c: CountryId) -> f64 { (1.0 + w.interest.lands.get(c.i()).map_or(0.0, |l| l.kickback) / 0.01).ln() }
+pub fn tone(w: &World, c: CountryId, r: &BureauRules) -> f64 { (1.0 + w.interest.lands.get(c.i()).map_or(0.0, |l| l.kickback) / r.tone_base).ln() }
 
 fn now(w: &World, d: &GameData, c: CountryId, r: &BureauRules) -> [(&'static str, f64); 11] {
     let co = w.country(c);
     let b = &co.bureaus;
-    [("pay", pay(co, d).max(0.05)), ("press", policy(co, d, "press_freedom")), ("courts", policy(co, d, "judicial_independence")), ("risk", risk(co, d, r)), ("merit", d.find_policy("merit_service").map_or(0.0, |p| co.policy(p))), ("tone", tone(w, c)), ("digital", co.politics.delivery.digital),
+    [("pay", pay(co, d).max(r.least)), ("press", policy(co, d, "press_freedom")), ("courts", policy(co, d, "judicial_independence")), ("risk", risk(co, d, r)), ("merit", d.find_policy("merit_service").map_or(0.0, |p| co.policy(p))), ("tone", tone(w, c, r)), ("digital", co.politics.delivery.digital),
         ("offers", b.offered / paybill(co, d).max(1e-9)), ("contracts", b.contracts), ("open", policy(co, d, "open_tenders")), ("graft", b.overprice(r))]
 }
 
@@ -25,7 +25,7 @@ pub fn levers(w: &World, d: &GameData, c: CountryId, k: usize) -> Why {
     let more = |k: &str| at(k) - b.at(k);
     let grown = |k: &str, base: f64| ((at(k) + base) / (b.at(k) + base).max(1e-9)).max(1e-6).ln();
     let mut out: Why = vec![
-        ("pay", r.pay * grown("pay", 0.0)), ("press", r.press * more("press")), ("courts", r.courts * more("courts") * if k == COURTS { 1.5 } else { 1.0 }), ("caught", r.caught * (grown("risk", 0.0) + b.bite)),
+        ("pay", r.pay * grown("pay", 0.0)), ("press", r.press * more("press")), ("courts", r.courts * more("courts") * if k == COURTS { r.courts_own } else { 1.0 }), ("caught", r.caught * (grown("risk", 0.0) + b.bite)),
         ("merit", r.merit * more("merit")), ("tone", -r.tone * more("tone")), ("law", -r.law * co.institutions.effect("corruption")),
     ];
     if matches!(k, TAX | CUSTOMS | REGIONS) { out.push(("digital", r.digital * more("digital"))); }
@@ -66,10 +66,10 @@ pub fn month(w: &mut World, d: &GameData, c: CountryId) {
     for (x, v) in b.desks.iter_mut().zip(taken) { x.taken = v; }
     b.graft = b.desks.iter().map(|x| x.taken).sum();
     let cases = &co.society.prisons;
-    let late = if cases.ready && cases.at("backlog") > 0.0 { (cases.backlog() / cases.at("backlog")).max(0.01).ln().clamp(-1.5, 1.5) } else { 0.0 };
+    let late = if cases.ready && cases.at("backlog") > 0.0 { (cases.backlog() / cases.at("backlog")).max(r.late_least).ln().clamp(-r.late_most, r.late_most) } else { 0.0 };
     b.fair = logistic(logit(b.fair0) + r.fair[0] * (logit(b.desks[COURTS].honest) - logit(b.desks[COURTS].root)) + r.fair[2] * -late + if b.months > r.settle { r.fair[1] * (co.policies[d.policy("judicial_independence").i()] - b.at("courts")) } else { 0.0 });
     b.trend.push((b.clean as f32, b.able as f32));
-    let extra = b.trend.len().saturating_sub(24);
+    let extra = b.trend.len().saturating_sub(r.trend);
     b.trend.drain(..extra);
     let more = if b.months > r.settle { (over - b.at("graft")) * r.procurement * year / 12.0 } else { 0.0 };
     overpay(co, more);

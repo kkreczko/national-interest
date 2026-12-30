@@ -17,9 +17,9 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> O
     let desks: Vec<Value> = (0..7).map(|k| {
         let x = &b.desks[k];
         let mut why = if sees { honest::levers(w, ctx.data, c, k) } else { vec![] };
-        why.retain(|x| x.1.abs() > 0.02);
+        why.retain(|x| x.1.abs() > r.shown_least[0]);
         why.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
-        json!({"id": DESKS[k], "name": t(&format!("desk.{}", DESKS[k])), "honest": round(x.honest, 3), "honest_start": round(x.root, 3), "taken": round(x.taken, 5), "able": round(x.able, 3), "work": round(x.work, 3), "staff": x.staff.round(), "empty": if k < staff::STAFFED { round((1.0 - x.staff / x.posts.max(1e-9)).max(0.0), 3) } else { 0.0 }, "left": x.left.round(), "hired": x.hired.round(), "parts": if sees { staff::parts(co, ctx.data, k).iter().filter(|x| x.1.abs() > 0.004).map(|(k, v)| json!({"id": k, "text": t(&format!("why.able.{k}")), "value": round(*v, 3)})).collect::<Vec<_>>() } else { vec![] }, "inquiry": x.inquiry.filter(|q| *q > w.date).map(|q| q.0), "why": why.iter().map(|(k, v)| json!({"id": k, "text": t(&format!("why.honest.{k}")), "value": round(*v, 2)})).collect::<Vec<_>>()})
+        json!({"id": DESKS[k], "name": t(&format!("desk.{}", DESKS[k])), "honest": round(x.honest, 3), "honest_start": round(x.root, 3), "taken": round(x.taken, 5), "able": round(x.able, 3), "work": round(x.work, 3), "staff": x.staff.round(), "empty": if k < staff::STAFFED { round((1.0 - x.staff / x.posts.max(1e-9)).max(0.0), 3) } else { 0.0 }, "left": x.left.round(), "hired": x.hired.round(), "parts": if sees { staff::parts(co, ctx.data, k).iter().filter(|x| x.1.abs() > r.shown_least[1]).map(|(k, v)| json!({"id": k, "text": t(&format!("why.able.{k}")), "value": round(*v, 3)})).collect::<Vec<_>>() } else { vec![] }, "inquiry": x.inquiry.filter(|q| *q > w.date).map(|q| q.0), "why": why.iter().map(|(k, v)| json!({"id": k, "text": t(&format!("why.honest.{k}")), "value": round(*v, 2)})).collect::<Vec<_>>()})
     }).collect();
     let affairs: Vec<Value> = b.affairs.iter().rev().take(12).map(|a| json!({"date": a.date.0, "desk": DESKS[a.desk as usize], "body": t(&format!("desk.{}", DESKS[a.desk as usize])), "who": E::Person(a.who), "name": w.person(a.who).called(&lang), "amount": a.amount, "by": t(&format!("affair.by.{}", a.by)), "end": a.end, "end_text": t(&format!("affair.end.{}", a.end))})).collect();
     let gap = staff::gap(b, r);
@@ -34,7 +34,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     let co = w.country(c);
     let b = &*staff::shown(co, ctx.data);
     let r = bureau_rules(ctx.data);
-    let parts = |card: Card, k: usize| { let mut card = card; for (id, v) in honest::levers(w, ctx.data, c, k) { if v.abs() > 0.02 { card = card.fact(&format!("#why.honest.{id}"), v, "score", ""); } } card };
+    let parts = |card: Card, k: usize| { let mut card = card; for (id, v) in honest::levers(w, ctx.data, c, k) { if v.abs() > r.shown_least[0] { card = card.fact(&format!("#why.honest.{id}"), v, "score", ""); } } card };
     match ask.concept {
         "corruption" => {
             let mut card = Card::of(1.0 - b.clean).fact("#card.state_start", 1.0 - b.clean0, "percent", "");
@@ -54,7 +54,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
             let k = DESKS.iter().position(|x| *x == ask.item).filter(|k| *k < staff::STAFFED)?;
             let x = &b.desks[k];
             let mut card = Card::of(x.work);
-            for (id, v) in staff::parts(co, ctx.data, k) { if v.abs() > 0.004 { card = card.fact(&format!("#why.able.{id}"), v, "score", ""); } }
+            for (id, v) in staff::parts(co, ctx.data, k) { if v.abs() > r.shown_least[1] { card = card.fact(&format!("#why.able.{id}"), v, "score", ""); } }
             Some(card.fact("#card.empty_offices", vacant(x), "percent", &format!("office_empty/{}", ask.item)).fact("#card.officials_left", x.left.round(), "number", "").fact("#card.officials_hired", x.hired.round(), "number", ""))
         }
         "office_staff" => {

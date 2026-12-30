@@ -43,19 +43,19 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "state.inquiry" => {
             let x = &co.bureaus.desks[body(cmd)?];
             if x.inquiry.is_some_and(|q| q > w.date) { return Err("an inquiry into this body is already under way".into()); }
-            p.cost.capital = 6.0;
+            p.cost.capital = r.inquiry_cost;
             p.effects.insert("state_honest_before".into(), x.honest);
             p.effects.insert("state_honest_after".into(), logistic(logit(x.honest) + r.inquiry[0] * (1.0 - (-r.inquiry[1] / r.pace).exp())));
-            if affairs::eyes(w, ctx.data, c).iter().sum::<f64>() * (1.0 - x.honest) > 0.2 { p.warnings.push("warn.state.scandal".into()); }
+            if affairs::eyes(w, ctx.data, c).iter().sum::<f64>() * (1.0 - x.honest) > r.inquiry_loud { p.warnings.push("warn.state.scandal".into()); }
         }
         "state.purge" => {
             let list = staffed(cmd)?;
             let share = cmd.num("share")?.clamp(0.02, 0.6);
             let clean = match cmd.str("ground")? { "integrity" => true, "loyalty" => false, _ => return Err("unknown grounds for dismissal".into()) };
-            if list.iter().any(|k| co.bureaus.desks[*k].swap > 0.6) { return Err("this body has not yet recovered from the last dismissals".into()); }
+            if list.iter().any(|k| co.bureaus.desks[*k].swap > r.purge_again) { return Err("this body has not yet recovered from the last dismissals".into()); }
             let part = list.len() as f64 / staff::STAFFED as f64;
-            p.cost.capital = 5.0 + 40.0 * share * part.sqrt() * if co.politics.regime.democratic() { 1.0 } else { 0.6 };
-            p.losers.push((servants, -(0.2 + share * part), "why.state.purge".into()));
+            p.cost.capital = r.purge_cost[0] + r.purge_cost[1] * share * part.sqrt() * if co.politics.regime.democratic() { 1.0 } else { r.purge_cost[2] };
+            p.losers.push((servants, -(r.purge_anger + share * part), "why.state.purge".into()));
             let mut after = co.clone();
             after.bureaus = dismiss(w, ctx, c, &list, share, clean);
             let mean = |f: &dyn Fn(usize) -> f64| list.iter().map(|k| f(*k)).sum::<f64>() / list.len() as f64;
@@ -68,16 +68,16 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "state.chiefs" => {
             let k = staffed(cmd)?[0];
             if !WAYS.contains(&cmd.str("way")?) { return Err("unknown way of choosing the heads".into()); }
-            if co.bureaus.desks[k].swap > 0.5 { return Err("the heads of this body have just been changed".into()); }
-            p.cost.capital = 4.0;
+            if co.bureaus.desks[k].swap > r.chiefs_again { return Err("the heads of this body have just been changed".into()); }
+            p.cost.capital = r.chiefs_cost;
             p.warnings.push(if cmd.str("way")? == "contest" { "warn.state.contest" } else { "warn.state.trusted" }.into());
         }
         "state.freeze_pay" => {
             let months = cmd.num("months")?.clamp(0.0, 48.0);
-            if months < 1.0 { if co.bureaus.freeze.is_none() { return Err("pay in the public service is not frozen".into()); } p.cost.capital = 1.0; return Ok(p); }
-            p.cost.capital = 6.0;
-            let pace = (co.econ.m.inflation.max(0.0) + 0.01) * months / 12.0;
-            p.losers.push((servants, -(0.1 + 2.0 * pace).min(0.8), "why.state.freeze".into()));
+            if months < 1.0 { if co.bureaus.freeze.is_none() { return Err("pay in the public service is not frozen".into()); } p.cost.capital = r.thaw_cost; return Ok(p); }
+            p.cost.capital = r.freeze_cost;
+            let pace = (co.econ.m.inflation.max(0.0) + r.freeze_floor) * months / 12.0;
+            p.losers.push((servants, -(r.freeze_anger[0] + r.freeze_anger[1] * pace).min(r.freeze_anger[2]), "why.state.freeze".into()));
             p.effects.insert("state_pay_after".into(), staff::wages(co, ctx.data) * (-pace).exp());
             p.warnings.push("warn.state.freeze".into());
         }
@@ -93,7 +93,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let home = E::Country(c);
     let kind = cmd.action.trim_start_matches("state.").to_string();
     let (a, loud): (Args, f64) = match kind.as_str() {
-        "inquiry" => { let k = body(cmd)?; let until = w.date.plus(r.inquiry[1] as i32); w.country_mut(c).bureaus.desks[k].inquiry = Some(until); (args! {"country" => home, "body" => desk(k)}, 26.0) }
+        "inquiry" => { let k = body(cmd)?; let until = w.date.plus(r.inquiry[1] as i32); w.country_mut(c).bureaus.desks[k].inquiry = Some(until); (args! {"country" => home, "body" => desk(k)}, r.loud_inquiry) }
         "purge" => {
             let list = staffed(cmd)?;
             let share = cmd.num("share")?.clamp(0.02, 0.6);
@@ -102,27 +102,27 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let b = dismiss(w, ctx, c, &list, share, clean);
             w.country_mut(c).bureaus = b;
             let gone = before - w.country(c).bureaus.desks.iter().map(|x| x.staff).sum::<f64>();
-            (args! {"country" => home, "body" => named(&list), "ground" => format!("#state.ground.{}", if clean { "integrity" } else { "loyalty" }), "people" => gone.round()}, 26.0 + 24.0 * share * list.len() as f64 / staff::STAFFED as f64)
+            (args! {"country" => home, "body" => named(&list), "ground" => format!("#state.ground.{}", if clean { "integrity" } else { "loyalty" }), "people" => gone.round()}, r.loud_purge[0] + r.loud_purge[1] * share * list.len() as f64 / staff::STAFFED as f64)
         }
         "chiefs" => {
             let k = staffed(cmd)?[0];
             let fair = cmd.str("way")? == "contest";
             let x = &mut w.country_mut(c).bureaus.desks[k];
-            x.swap = (x.swap + if fair { 0.25 } else { 0.4 }).min(1.0);
-            if fair { x.talent = (x.talent + 0.04).min(1.7); } else { x.talent -= 0.04; }
-            (args! {"country" => home, "body" => desk(k)}, 18.0)
+            x.swap = (x.swap + if fair { r.chiefs_swap[0] } else { r.chiefs_swap[1] }).min(1.0);
+            if fair { x.talent = (x.talent + r.chiefs_talent).min(r.talent_span[1]); } else { x.talent -= r.chiefs_talent; }
+            (args! {"country" => home, "body" => desk(k)}, r.loud_chiefs)
         }
         _ => {
             let months = cmd.num("months")?.clamp(0.0, 48.0).round() as i32;
             let until = w.date.plus(months);
             w.country_mut(c).bureaus.freeze = (months > 0).then_some(until);
-            (args! {"country" => home, "months" => months}, 24.0)
+            (args! {"country" => home, "months" => months}, r.loud_freeze)
         }
     };
     let ended = kind == "freeze_pay" && w.country(c).bureaus.freeze.is_none();
     let key = if ended { "thaw".to_string() } else { kind.clone() };
     let cause = w.cause(Some(c), &format!("cause.state.{key}"), a.clone(), false);
-    if kind == "inquiry" { w.impact(E::Group(c, GroupKind::PublicServants.i() as u8), -0.08, 0.0, cause); }
+    if kind == "inquiry" { w.impact(E::Group(c, GroupKind::PublicServants.i() as u8), r.inquiry_anger, 0.0, cause); }
     for (who, v, _) in check.losers { w.impact(who, v, 0.0, cause); }
     w.emit(Event::new(&format!("state.{key}"), loud).country(c).args(a.clone()).cause(cause));
     Ok(Outcome { cause: Some(cause), key: format!("result.state.{key}"), args: a, data: Value::Null })
@@ -133,22 +133,22 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
     let b = &co.bureaus;
     let r = bureau_rules(ctx.data);
     let mut out = vec![];
-    if b.months <= r.settle || (w.date.0 + 3 * c.0 as i32) % 6 != 0 { return out; }
+    if b.months <= r.settle || (w.date.0 + 3 * c.0 as i32) % r.wish_every != 0 { return out; }
     let mut add = |action: &str, params: Value, key: &str, a: Args, v: &[(&str, f64)]| out.push(Candidate { action: format!("state.{action}"), params, key: format!("option.state.{key}"), args: a, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() });
     let hot = co.services.pressure.scandal;
     let free = co.politics.regime.democratic();
     let turn = w.date.year();
-    let ill = (0..7).filter(|k| b.desks[*k].inquiry.is_none_or(|q| w.date.months_since(q) > 12)).min_by(|x, y| b.desks[*x].honest.total_cmp(&b.desks[*y].honest));
+    let ill = (0..7).filter(|k| b.desks[*k].inquiry.is_none_or(|q| w.date.months_since(q) > r.wish_rest)).min_by(|x, y| b.desks[*x].honest.total_cmp(&b.desks[*y].honest));
     if let Some(k) = ill {
-        let need = 0.6 * hot + 1.2 * (logit(b.clean0) - logit(b.clean)).max(0.0) + 0.3 * (0.4 - b.desks[k].honest).max(0.0);
-        if need > 0.12 { add("inquiry", json!({"body": DESKS[k], "_turn": turn}), "inquiry", args! {"body" => desk(k)}, &[("stability", 0.5 * need), ("prestige", 0.25 * need), ("wealth", -0.2), ("ideology", if free { 0.3 * need } else { 0.0 })]); }
-        let young = w.date.months_since(co.politics.government.since) < 18;
-        if k < staff::STAFFED && young && b.desks[k].honest < 0.35 && b.desks[k].swap < 0.4 && staff::merit(co, ctx.data) > 0.4 { add("purge", json!({"body": DESKS[k], "share": 0.3, "ground": "integrity", "_turn": turn}), "purge", args! {"body" => desk(k)}, &[("stability", 0.35 * need), ("prestige", 0.3), ("ideology", if free { 0.2 } else { 0.0 }), ("growth", -0.05)]); }
+        let need = r.wish_need[0] * hot + r.wish_need[1] * (logit(b.clean0) - logit(b.clean)).max(0.0) + r.wish_need[2] * (r.wish_need[3] - b.desks[k].honest).max(0.0);
+        if need > r.wish_least { add("inquiry", json!({"body": DESKS[k], "_turn": turn}), "inquiry", args! {"body" => desk(k)}, &[("stability", r.wish_inquiry[0] * need), ("prestige", r.wish_inquiry[1] * need), ("wealth", r.wish_inquiry[2]), ("ideology", if free { r.wish_inquiry[3] * need } else { 0.0 })]); }
+        let young = w.date.months_since(co.politics.government.since) < r.young;
+        if k < staff::STAFFED && young && b.desks[k].honest < r.purge_if[0] && b.desks[k].swap < r.purge_if[1] && staff::merit(co, ctx.data) > r.purge_if[2] { add("purge", json!({"body": DESKS[k], "share": r.purge_share[0], "ground": "integrity", "_turn": turn}), "purge", args! {"body" => desk(k)}, &[("stability", r.wish_purge[0] * need), ("prestige", r.wish_purge[1]), ("ideology", if free { r.wish_purge[2] } else { 0.0 }), ("growth", r.wish_purge[3])]); }
     }
-    let shaken = (0.55 - co.services.loyalty).max(0.0) + (0.45 - co.politics.legitimacy).max(0.0);
-    if !free && shaken > 0.12 && b.desks[POLICE].swap < 0.2 { add("purge", json!({"body": "police", "share": 0.15, "ground": "loyalty", "_turn": turn}), "purge_loyal", args! {"body" => desk(POLICE)}, &[("survival", 1.2 * shaken), ("power", 0.8 * shaken), ("stability", -0.15)]); }
+    let shaken = (r.shaken[0] - co.services.loyalty).max(0.0) + (r.shaken[1] - co.politics.legitimacy).max(0.0);
+    if !free && shaken > r.shaken[2] && b.desks[POLICE].swap < r.shaken[3] { add("purge", json!({"body": "police", "share": r.purge_share[1], "ground": "loyalty", "_turn": turn}), "purge_loyal", args! {"body" => desk(POLICE)}, &[("survival", r.wish_loyal[0] * shaken), ("power", r.wish_loyal[1] * shaken), ("stability", r.wish_loyal[2])]); }
     let hole = (co.econ.m.spending - co.econ.m.revenue) / co.econ.m.gdp.max(1e-9);
-    if b.freeze.is_none() && hole > 0.05 && b.strain < 0.4 && b.strike <= 0.0 { add("freeze_pay", json!({"months": 12, "_turn": turn}), "freeze_pay", args! {}, &[("growth", 1.6 * (hole - 0.05)), ("stability", -0.06), ("survival", if free { -0.05 } else { 0.0 })]); }
-    if b.freeze.is_some() && b.strain > 0.55 { add("freeze_pay", json!({"months": 0, "_turn": turn}), "thaw", args! {}, &[("stability", 0.3 * b.strain), ("survival", 0.1)]); }
+    if b.freeze.is_none() && hole > r.hole[0] && b.strain < r.hole[1] && b.strike <= 0.0 { add("freeze_pay", json!({"months": r.freeze_months, "_turn": turn}), "freeze_pay", args! {}, &[("growth", r.wish_freeze[0] * (hole - r.hole[0])), ("stability", r.wish_freeze[1]), ("survival", if free { r.wish_freeze[2] } else { 0.0 })]); }
+    if b.freeze.is_some() && b.strain > r.thaw_if { add("freeze_pay", json!({"months": 0, "_turn": turn}), "thaw", args! {}, &[("stability", r.wish_thaw[0] * b.strain), ("survival", r.wish_thaw[1])]); }
     out
 }
