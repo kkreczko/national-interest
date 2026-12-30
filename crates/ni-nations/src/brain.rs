@@ -35,7 +35,7 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
         OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
         OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
-        OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
+        OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { crate::protect::worth(w, ctx.data, &crate::menace::Field::new(w, ctx.data), me, o.from, foe(w, *war, o.from)).unwrap_or(-1.0) } else { -1.0 },
         OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
     }
@@ -218,8 +218,9 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             add("demand", p, &if a.show { "demand_shown".into() } else { format!("demand_{}", a.demand) }, Some(x), &a.value(c));
         }
         if s < -35.0 && !fighting {
-            let ratio = mine * reach(w, near, me, x) / known_strength(w, ctx.data, me, x).max(1e-6);
-            let shield = ni_military::nuclear::fear(w, me, x) > 0.3;
+            let (help, dread) = crate::protect::guardians(w, ctx.data, &field, me, x, me);
+            let ratio = mine * reach(w, near, me, x) / (known_strength(w, ctx.data, me, x) + help).max(1e-6);
+            let shield = ni_military::nuclear::fear(w, me, x).max(dread) > 0.3;
             let greed = hawk * c.ai.goals.get("power").copied().unwrap_or(0.3);
             if near[me.i()].contains(&x) && !shield && ratio > 3.0 && s < -65.0 && greed > 0.3 && c.politics.stability > 0.45 {
                 add("war", json!({"country": iso(x), "goal": "regions"}), "war", Some(x), &[("power", 0.9 * greed + 0.1 * (ratio - 3.0).min(2.0)), ("prestige", 0.2), ("growth", -0.5), ("survival", -0.25), ("security", -0.2)]);
@@ -249,3 +250,4 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     out
 }
+pub fn foe(w: &World, war: u32, friend: CountryId) -> CountryId { let x = &w.wars[war as usize]; if x.attackers.contains(&friend) { x.defenders[0] } else { x.attackers[0] } }

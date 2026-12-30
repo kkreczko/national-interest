@@ -115,7 +115,7 @@ pub fn motive(rule: &Rules, w: &World, d: &GameData, near: &[BTreeSet<CountryId>
     let blood = q.origin.and_then(|id| w.conflict.get(id)).filter(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == foe && !b.state)).map_or(0.0, |m| (m.toll() / rule.border.blood).min(1.0));
     let defied = w.diplomacy.threats.iter().any(|t| t.from == me && t.to == foe && !t.resolved && w.date >= t.deadline.plus(-1));
     if !fresh && blood < rule.border.blood_from && !defied { return None; }
-    let foes = known(w, d, me, foe) + ni_nations::power::guardians(w, d, near, me, foe).0;
+    let foes = known(w, d, me, foe) + ni_nations::protect::guardians(w, d, &ni_nations::menace::Field::new(w, d), me, foe, me).0;
     let friend = w.country_ids().filter(|x| *x != me && *x != foe && w.country(*x).military.nukes > 0 && !ally(*x, me)).map(|x| ((w.diplomacy.score(x, foe) - rule.border.friend[0]) / rule.border.friend[1]).clamp(0.0, 1.0) * f64::from(w.diplomacy.score(x, me) < 0.0)).fold(0.0, f64::max);
     let last = w.wars.iter().filter(|x| x.attackers.contains(&me) && x.defenders.contains(&foe) || x.attackers.contains(&foe) && x.defenders.contains(&me)).filter_map(|x| x.until).max();
     let weary = last.map_or(0.0, |d| rule.border.weary[0] * (-f64::from(w.date.months_since(d)) / rule.border.weary[1]).exp());

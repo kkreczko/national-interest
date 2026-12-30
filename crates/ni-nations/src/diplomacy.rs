@@ -296,7 +296,7 @@ pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static 
         OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty),
         OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)),
         OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from),
-        OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => war::apart(w, &neighbors(w), *war as usize, me, o.from, "white").into_iter().map(|(k, x)| (k, -x)).collect(),
+        OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::protect::grounds(w, ctx.data, &crate::menace::Field::new(w, ctx.data), me, o.from, crate::brain::foe(w, *war, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::grounds(w, ctx, me, o),
         _ => vec![],
     }
@@ -376,6 +376,7 @@ fn unmasked(w: &mut World, d: &GameData) {
 }
 pub fn refuse(w: &mut World, o: &Offer) {
     if let OfferKind::CallToArms { .. } = o.what {
+        if allied(w, o.to, o.from) { crate::protect::note(w, o.to, o.from, ni_core::model::nations::Did::Stayed); }
         shift(w, o.from, o.to, -35.0, 0.6);
         *w.diplomacy.trust_mut(o.from, o.to) *= 0.4;
         let cause = w.cause(Some(o.to), "cause.betrayal", args! {"from" => cref(o.to), "to" => cref(o.from)}, false);

@@ -31,6 +31,11 @@ pub struct Relation {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum TreatyKind { Alliance, DefensePact, NonAggression, FreeTrade, CustomsUnion, IntelSharing, Aid, Transit, BasingRights, ArmsControl }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Did { Fought, Armed, Stayed }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Stood { pub by: CountryId, pub friend: CountryId, pub did: Did, pub on: Date }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -56,6 +61,7 @@ pub struct Threat { #[serde(default)] pub id: u32, pub from: CountryId, pub to: 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Diplomacy {
     pub n: usize,
+    #[serde(default)] pub deeds: Vec<Stood>,
     pub rel: Vec<Relation>,
     pub treaties: Vec<Treaty>,
     pub threats: Vec<Threat>,

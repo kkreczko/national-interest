@@ -53,17 +53,6 @@ pub fn nuke_belief(w: &World, d: &GameData, me: CountryId, about: CountryId) -> 
     let guess = told;
     if proof { guess.max(0.95) } else { guess }
 }
-pub fn guardians(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], me: CountryId, foe: CountryId) -> (f64, f64) {
-    let ally = |a: CountryId, b: CountryId| w.diplomacy.treaty(a, b, TreatyKind::Alliance) || w.diplomacy.treaty(a, b, TreatyKind::DefensePact);
-    let (mut force, mut dread) = (0.0, 0.0f64);
-    for x in w.country_ids().filter(|x| *x != me && *x != foe) {
-        if ally(x, foe) { force += 0.7 * known_strength(w, d, me, x) * reach(w, near, x, foe); continue; }
-        if ally(x, me) || w.diplomacy.score(x, me) >= 0.0 { continue; }
-        let k = 0.4 * ((w.diplomacy.score(x, foe) - 30.0) / 70.0).clamp(0.0, 1.0);
-        if k > 0.0 { force += k * known_strength(w, d, me, x) * reach(w, near, x, foe); dread = dread.max(k * ni_military::nuclear::fear(w, me, x)); }
-    }
-    (force, dread)
-}
 pub fn aggression(w: &World, c: CountryId) -> f64 {
     let x = w.country(c);
     let lead = w.people.get(x.politics.leader().i()).map_or(0.4, |p| p.traits.aggression);

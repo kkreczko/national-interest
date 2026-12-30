@@ -154,7 +154,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if crate::orgs::war_price(w, t) >= 1.0 { p.warnings.push("warn.no_mandate".into()); }
             p.losers.push((cref(me), -0.4, "why.war_cost".into()));
         }
-        "nations.join_war" => { let t = other(w, ctx, cmd)?; if wars_of(w, t).next().is_none() { return Err("this country is not at war".into()); } if wars_of(w, t).any(|x| x.attackers.contains(&me) || x.defenders.contains(&me)) { return Err("we are already in this war".into()); } p.cost = cost(if c.politics.regime.democratic() { 35.0 } else { 20.0 }); }
+        "nations.join_war" => { let t = other(w, ctx, cmd)?; if wars_of(w, t).next().is_none() { return Err("this country is not at war".into()); } if wars_of(w, t).any(|x| x.attackers.contains(&me) || x.defenders.contains(&me)) { return Err("we are already in this war".into()); } p.cost = cost(crate::demands::rules(ctx.data).capital.join[usize::from(!c.politics.regime.democratic())]); }
         "nations.peace" => {
             let t = other(w, ctx, cmd)?;
             let i = shared_war(w, me, t)?;
@@ -277,6 +277,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             b.supplies = (b.supplies + 0.6 * sent / b.equipment.max(1.0)).min(1.0);
             b.equipment += sent;
             shift(w, me, t, 8.0, 0.6);
+            crate::protect::note(w, me, t, ni_core::model::nations::Did::Armed);
             let foes: Vec<CountryId> = wars_of(w, t).flat_map(|x| if x.attackers.contains(&t) { x.defenders.clone() } else { x.attackers.clone() }).collect();
             for f in foes { shift(w, me, f, -10.0, 0.4); }
             let cause = w.cause(Some(me), "cause.arms", args! {"from" => cref(me), "to" => cref(t)}, false);

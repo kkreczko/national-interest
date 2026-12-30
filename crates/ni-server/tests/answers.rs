@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{barter, demands, diplomacy, guard, menace, power, reprisal};
+use ni_nations::{barter, demands, diplomacy, guard, menace, power, protect, reprisal};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -309,6 +309,33 @@ fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
     for m in &mut e.world.conflict.movements { for b in m.backing.iter_mut().filter(|b| b.country == rwanda) { b.known.clear(); } }
     assert!(!demands::patron(&e.world, congo, rwanda) && stake(&e).is_empty(), "a hidden patron is not asked");
     assert_eq!(price, diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked));
+}
+
+#[test]
+fn a_protector_is_expected_by_what_it_would_gain_and_by_what_it_did() {
+    use ni_core::model::nations::Did;
+    let mut e = engine(1);
+    months(&mut e, 2);
+    let d = data();
+    let (usa, china, taiwan, japan) = (id("USA"), id("CHN"), id("TWN"), id("JPN"));
+    let see = |e: &Engine, friend: CountryId| {
+        let (w, f) = (&e.world, menace::Field::new(&e.world, &d));
+        let parts = protect::grounds(w, &d, &f, usa, friend, china);
+        let h = protect::expected(w, &d, &f, china, friend, china).into_iter().find(|h| h.who == usa).map_or(0.0, |h| h.sure);
+        println!("{}: worth {:?} to the United States, China expects them with {h:.2}; {parts:.3?}", w.country(friend).iso3, protect::worth(w, &d, &f, usa, friend, china));
+        (protect::worth(w, &d, &f, usa, friend, china).unwrap(), h)
+    };
+    let (bare, ally) = (see(&e, taiwan), see(&e, japan));
+    protect::note(&mut e.world, usa, japan, Did::Stayed);
+    let shy = see(&e, japan);
+    e.world.diplomacy.deeds.clear();
+    protect::note(&mut e.world, usa, japan, Did::Fought);
+    let bold = see(&e, japan);
+    assert!(shy.1 < ally.1 && ally.1 < bold.1 && shy.0 == ally.0);
+    diplomacy::sign(&mut e.world, usa, taiwan, TreatyKind::DefensePact, false, None);
+    e.world.diplomacy.deeds.clear();
+    let pact = see(&e, taiwan);
+    assert!(pact.0 > bare.0 && pact.1 >= bare.1);
 }
 
 #[test]

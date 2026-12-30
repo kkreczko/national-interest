@@ -1,4 +1,4 @@
-use crate::{barter, diplomacy::*, menace::Field, power::*};
+use crate::{barter, diplomacy::*, menace::Field, power::*, protect::guardians};
 use ni_core::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 #[derive(Deserialize)]
 pub struct Shame { pub nuclear: f64, pub war: f64, pub other: f64 }
 #[derive(Deserialize)]
-pub struct Capital { pub nuclear: f64, pub war: f64, pub other: f64, pub show: f64, pub act: f64, pub accept: f64 }
+pub struct Capital { pub nuclear: f64, pub war: f64, pub other: f64, pub show: f64, pub act: f64, pub accept: f64, pub join: [f64; 2] }
 #[derive(Deserialize)]
 pub struct Belief { pub roof_war: f64, pub roof_nuclear: f64, pub nuclear: [f64; 5], pub tired: f64 }
 #[derive(Deserialize)]
@@ -98,13 +98,13 @@ pub fn why(stake: &Stake) -> Vec<(String, f64)> {
     out
 }
 fn odds_of_force(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> f64 {
-    let theirs = known_strength(w, d, me, x) + guardians(w, d, &f.near, me, x).0;
+    let theirs = known_strength(w, d, me, x) + guardians(w, d, f, me, x, me).0;
     let r = f.power(me) * f.arrival(w, crate::menace::book(d), me, x) / theirs.max(1e-6);
     r / (1.0 + r)
 }
 pub fn risk(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> f64 {
     let k = rules(d);
-    -k.defeat * (1.0 - odds_of_force(w, d, f, me, x)) - k.atom * ni_military::nuclear::fear(w, me, x).max(guardians(w, d, &f.near, me, x).1)
+    -k.defeat * (1.0 - odds_of_force(w, d, f, me, x)) - k.atom * ni_military::nuclear::fear(w, me, x).max(guardians(w, d, f, me, x, me).1)
 }
 pub fn wish(d: &GameData, c: &Country, g: &str) -> f64 { c.ai.goals.get(g).copied().unwrap_or(rules(d).wish) }
 pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, gain: f64, paid: f64) -> f64 {
@@ -115,7 +115,7 @@ pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId
     let friends: f64 = w.country_ids().filter(|y| *y != me && *y != x).map(|y| share(y) * (w.diplomacy.score(y, x) / 100.0).max(0.0)).sum();
     win * gain - crate::brain::effort(c, (crate::war::bill(w, me, x) - paid).max(0.0)) - (1.0 - win) * effort - wish(d, c, "growth") * k.trade * (share(x) + k.scorn * friends) + wish(d, c, "security") * risk(w, d, f, me, x)
 }
-fn shame(w: &World, d: &GameData, me: CountryId, means: &str) -> f64 { let c = w.country(me); -rules(d).shame.of(means) * (wish(d, c, "power") + wish(d, c, "prestige")) }
+pub fn shame(w: &World, d: &GameData, me: CountryId, means: &str) -> f64 { let c = w.country(me); -rules(d).shame.of(means) * (wish(d, c, "power") + wish(d, c, "prestige")) }
 pub fn act_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 {
     if means == "war" { war_worth(w, d, f, me, x, gain, paid) } else { -wish(d, w.country(me), "growth") * rules(d).trade * trade_share(w, me, x) }
 }
@@ -131,22 +131,26 @@ fn wanted<'a>(w: &'a World, d: &GameData, me: CountryId, x: CountryId) -> impl I
 pub fn gain(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> f64 { stake(w, d, f, me, x, demand, p).iter().map(|s| wish(d, w.country(me), s.1) * s.2).sum() }
 pub fn resolve(w: &World, d: &GameData, f: &Field, t: &Threat) -> f64 { if t.nuclear { return rules(d).brink; } act_worth(w, d, f, t.from, t.to, &t.action, gain(w, d, f, t.from, t.to, &t.demand, &t.params), t.shown) - shame(w, d, t.from, &t.action) }
 pub fn meant(w: &World, d: &GameData, f: &Field, t: &Threat) -> bool { resolve(w, d, f, t) > 0.0 }
-pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face, roof: f64) -> f64 {
-    let (known, rs) = (intel(w, to, from), ni_people::rules::rules(d));
-    let balance = act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means);
-    let read = ni_people::blurred(w, to, from, "threat.balance", [balance, 0.0, 1.0], known, rs).value;
+pub fn read(w: &World, d: &GameData, eye: CountryId, on: CountryId, key: &str, balance: f64) -> f64 {
+    let (known, rs) = (intel(w, eye, on), ni_people::rules::rules(d));
+    let seen = ni_people::blurred(w, eye, on, key, [balance, 0.0, 1.0], known, rs).value;
     let error = ni_people::doubt(known, 1.0, 0.0, rs);
-    let worthwhile = if error <= 1e-9 { f64::from(u8::from(read > 0.0)) } else { bell(read / error) };
-    let word = face.word(d, w.country(from)) * roof;
-    let (kept, dropped) = (word * worthwhile, (1.0 - word) * (1.0 - worthwhile));
-    if kept + dropped > 0.0 { kept / (kept + dropped) } else { worthwhile }
+    if error <= 1e-9 { f64::from(u8::from(seen > 0.0)) } else { bell(seen / error) }
+}
+pub fn believed(record: f64, pays: f64) -> f64 {
+    let (kept, dropped) = (record * pays, (1.0 - record) * (1.0 - pays));
+    if kept + dropped > 0.0 { kept / (kept + dropped) } else { pays }
+}
+pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face, roof: f64) -> f64 {
+    let balance = act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means);
+    believed(face.word(d, w.country(from)) * roof, read(w, d, to, from, "threat.balance", balance))
 }
 pub fn beaten(w: &World, d: &GameData, f: &Field, me: CountryId, foe: CountryId) -> f64 {
-    let ours = f.power(me) + guardians(w, d, &f.near, foe, me).0;
+    let ours = f.power(me) + guardians(w, d, f, me, me, foe).0;
     let r = known_strength(w, d, me, foe) * f.arrival(w, crate::menace::book(d), foe, me) / ours.max(1e-6);
     r / (1.0 + r)
 }
-fn shelter(w: &World, f: &Field, me: CountryId, friend: CountryId) -> f64 {
+pub fn shelter(w: &World, f: &Field, me: CountryId, friend: CountryId) -> f64 {
     let pact = |x: CountryId, pair: bool| w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && (t.members.len() == 2) == pair && t.members.contains(&me) && t.members.contains(&x));
     if !pact(friend, true) || pact(friend, false) { return 0.0; }
     let sent = |x: CountryId| f.power(x) * reach(w, &f.near, x, me);

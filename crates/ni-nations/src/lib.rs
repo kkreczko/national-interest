@@ -14,6 +14,7 @@ pub mod pacts;
 pub mod god;
 pub mod guard;
 pub mod power;
+pub mod protect;
 pub mod territory;
 pub mod reprisal;
 mod view;
@@ -38,6 +39,7 @@ impl System for NationsSystem {
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         war::month(w, ctx);
+        protect::month(w, ctx);
         diplomacy::month(w, ctx);
         reprisal::month(w, ctx);
         guard::month(w, ctx);

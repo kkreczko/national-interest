@@ -15,20 +15,14 @@ pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str,
     w.impact(cref(a), -0.2, 0.0, cause);
     w.emit(Event::new("war_declared", 90.0).country(a).country(d).cause(cause).args(args! {"from" => cref(a), "to" => cref(d), "goal" => format!("#goal.{goal}")}));
     for m in [d, a] { let c = w.country_mut(m); c.military.mobilization = c.military.mobilization.max(1); }
-    let near = neighbors(w);
-    let friends: Vec<CountryId> = w.country_ids().filter(|x| *x != a && *x != d && allied(w, *x, d)).collect();
-    for x in friends {
-        if answers_himself(w, x) || by_model(w, x) && !allied(w, x, a) { offer(w, d, x, OfferKind::CallToArms { war: i as u32 }); }
-        else if !allied(w, x, a) && sum(&apart(w, &near, i, x, d, "white")) <= 0.0 { join(w, i, x, d); }
-        else { shift(w, d, x, -20.0, 0.5); }
-    }
-    let _ = ctx;
+    crate::protect::call(w, ctx, i);
 }
 pub fn join(w: &mut World, war: usize, c: CountryId, side: CountryId) {
     let Some(x) = w.wars.get_mut(war).filter(|x| x.until.is_none() && !x.attackers.contains(&c) && !x.defenders.contains(&c)) else { return };
     let (ours, foes) = if x.defenders.contains(&side) { (&mut x.defenders, x.attackers.clone()) } else { (&mut x.attackers, x.defenders.clone()) };
     ours.push(c);
     let (cause, foe) = (x.cause, foes[0]);
+    crate::protect::note(w, c, side, ni_core::model::nations::Did::Fought);
     for f in foes { shift(w, c, f, -60.0, 0.7); }
     shift(w, c, side, 15.0, 0.7);
     let m = &mut w.country_mut(c).military;
