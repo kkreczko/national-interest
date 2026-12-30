@@ -16,6 +16,7 @@ pub mod arms;
 pub mod army;
 pub mod firms;
 pub mod frontier;
+pub mod fuels;
 pub mod init;
 pub mod lanes;
 pub mod ruin;

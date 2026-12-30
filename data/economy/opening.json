@@ -83,7 +83,13 @@
    "power": 0.4,
    "low": 0.15,
    "high": 6.0
-  }
+  },
+  "fuel_use": {
+   "power": 0.5,
+   "low": 1e-06,
+   "high": 1000000.0
+  },
+  "home_price": 0.2
  },
  "bounds": {
   "investment_least": 0.04,
@@ -106,7 +112,8 @@
    1.5,
    0.02,
    0.98
-  ]
+  ],
+  "home_price_least": 0.0
  },
  "mine_back": [
   0.1,
@@ -126,7 +133,8 @@
    "bounds.exports_met": "recorded exports are aimed at from below, imports from above, so that the two-way trade added at the end has room",
    "bounds.import_part": "most of a home market that imports take: slope on how far the good is traded, constant, most",
    "mine_back": "how fast mines come back to their recorded output when there is room, and the most in one round",
-   "tilt_back": "how fast the diet of a farming state comes back to the usual one"
+   "tilt_back": "how fast the diet of a farming state comes back to the usual one",
+   "bounds.home_price_least": "a producer may give fuel away at home, not pay for it to be taken"
   }
  }
 }
