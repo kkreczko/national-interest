@@ -99,6 +99,30 @@ fn a_cut_line_is_mended_for_money() {
 }
 
 #[test]
+fn a_cut_line_to_a_neighbour_leaves_the_light_on_at_home_and_a_cut_line_inside_does_not() {
+    let light = |k: &str, own: bool, cut: f64| {
+        let mut e = load(calm());
+        let mine: Vec<u16> = e.world.country(id(k)).regions.iter().map(|r| r.id.0).collect();
+        let mut hit = 0;
+        for x in e.world.network.edges.iter_mut().filter(|x| x.mode == Mode::Power) {
+            let (a, b) = (mine.contains(&x.a), mine.contains(&x.b));
+            if if own { a && b } else { a != b } { hit += 1; x.damage = cut; }
+        }
+        for _ in 0..2 { e.step_month(&[]); }
+        let g = data().good("electricity").i();
+        (hit, e.world.country(id(k)).econ.x.fill[g])
+    };
+    for k in ["KEN", "UGA"] {
+        let ((n, dark), (_, usual)) = (light(k, false, 0.9), light(k, false, 0.0));
+        println!("{k}: {n} lines abroad cut, share of the wanted power delivered {dark:.3} against {usual:.3}");
+        assert!(n > 0 && dark > usual - 0.03);
+    }
+    let ((n, dark), (_, usual)) = (light("POL", true, 0.9), light("POL", true, 0.0));
+    println!("POL: {n} lines at home cut, share of the wanted power delivered {dark:.3} against {usual:.3}");
+    assert!(n > 0 && dark < usual - 0.05);
+}
+
+#[test]
 fn a_wrecked_plant_comes_back_slowly_and_a_seized_one_needs_its_suppliers() {
     let d = data();
     let st = Stat::new(&d);
