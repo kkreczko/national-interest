@@ -535,13 +535,16 @@ def pipes():
         if cap == 0 and not des: continue
         for a, b in zip(path, path[1:]): add(a, b, "pipeline_" + t[0], cap, None, t[3], t[4], st, **({"design": des} if des else {}))
 NARROW = {"Suez Canal", "Panama Canal", "Kiel Canal", "St Lawrence Seaway", "Volga-Don Canal", "White Sea-Baltic Canal", "Northern Sea Route", "Bering Strait", "Bosphorus", "Dardanelles"}
+GAS_SHIP_DRAUGHT = 12.0
+DRAUGHT = {"Volga-Don Canal": 3.6, "White Sea-Baltic Canal": 4.0, "St Lawrence Seaway": 8.08}
 DUES = {"Suez Canal": (6.3, "EGY-00"), "Panama Canal": (9.7, "PAN-00")}
 def main():
     seas(); ports(); land(); pipes()
     for e in E:
         if e.get("name_en") in NARROW: e["narrow"] = True
+        if e.get("name_en") in DRAUGHT: e["draught"] = DRAUGHT[e["name_en"]]
         if e.get("name_en") in DUES: e["dues"], e["keeper"] = DUES[e["name_en"]]
     bas = [{k: b[k] for k in ("id", "name_pl", "name_en", "lat", "lon")} for b in BR.BAS]
-    (OUT / "network.json").write_text('{"basins":[\n' + ",\n".join(json.dumps(b, ensure_ascii=False) for b in bas) + '\n],\n"edges":[\n' + ",\n".join(json.dumps(e, ensure_ascii=False) for e in E) + "\n]}\n")
+    (OUT / "network.json").write_text('{"gas_ship_draught": ' + str(GAS_SHIP_DRAUGHT) + ',\n"basins":[\n' + ",\n".join(json.dumps(b, ensure_ascii=False) for b in bas) + '\n],\n"edges":[\n' + ",\n".join(json.dumps(e, ensure_ascii=False) for e in E) + "\n]}\n")
     print(len(bas), "basins", len(E), "edges", collections.Counter(e["mode"] for e in E))
 if __name__ == "__main__": main()

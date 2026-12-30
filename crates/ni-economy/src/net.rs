@@ -12,9 +12,11 @@ fn tariff(cargo: Cargo, mode: Mode) -> Option<(f64, f64)> {
     })
 }
 pub fn edge_cost(cargo: Cargo, e: &Edge, regions: u16) -> Option<f64> {
+    if cargo == Cargo::Lng && e.shoal { return None; }
     let (km, port) = tariff(cargo, e.mode)?;
     Some(km * e.km.max(1.0) + if e.mode == Mode::Sea && (e.a < regions) != (e.b < regions) { port } else { 0.0 })
 }
+pub fn landlocked(n: &Network, node: u16) -> bool { let mut ways = n.edges.iter().filter(|e| e.mode == Mode::Sea && (e.a == node || e.b == node)).peekable(); ways.peek().is_some() && ways.all(|e| e.shoal) }
 pub fn usable(e: &Edge) -> f64 { if e.closed { 0.0 } else { ((1.0 - e.damage) * (1.0 - e.hold)).clamp(0.0, 1.0) } }
 
 pub fn wear(n: &Network) -> Vec<u8> { n.edges.iter().map(|e| (usable(e) * 4.0).round() as u8).collect() }
