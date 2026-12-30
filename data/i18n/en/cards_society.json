@@ -98,7 +98,7 @@
  "concept.epidemic_rule": "rule against an epidemic",
  "concept.epidemic_rule.about": "How strictly the rule is applied, from none to the strictest possible. Its effect also depends on [[compliance]].",
  "concept.epidemic_rule.borders.about": "Closing the borders to travellers. It delays the arrival of a disease, and it hurts trade and tourism.",
- "concept.epidemic_rule.lockdown.about": "Closing shops, schools and workplaces. It slows infections most, and costs the most money and [[restriction_fatigue|patience]].",
+ "concept.epidemic_rule.lockdown.about": "Closing shops, venues and workplaces. It slows infections most, and costs the most money and [[restriction_fatigue|patience]].",
  "concept.epidemic_rule.testing.about": "Finding the infected and the people they met. It works best while there are few cases.",
  "concept.epidemic_rule.masks.about": "Masks in shops, transport and at work. Cheap, with a small loss of patience.",
  "concept.epidemic_rule.mandate.about": "Vaccination required for work or travel. More people take a dose, and [[vaccine_doubt|distrust]] grows.",

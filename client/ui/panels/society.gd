@@ -273,6 +273,7 @@ func _health() -> void:
 		add(Kit.row(cells))
 	add(Kit.flow([
 		Kit.stat(Kit.t("ui.society.compliance"), _pct(h.compliance), Look.TEXT, "", "compliance"),
+		Kit.stat(Kit.t("ui.schools.missed"), I18n.num(10.0 * float(h.schools.missed), 1), Look.score(-float(h.schools.missed)), "", "lessons_lost"),
 		Kit.stat(Kit.t("ui.society.fatigue"), _pct(h.fatigue), Look.score(-float(h.fatigue)), "", "restriction_fatigue"),
 		Kit.stat(Kit.t("ui.society.doubt"), _pct(h.doubt), Look.score(-float(h.doubt)), "", "vaccine_doubt"),
 		Kit.stat(Kit.t("ui.society.cost"), I18n.local(float(h.cost)), Look.TEXT, "", "epidemic_cost"),

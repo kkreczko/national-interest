@@ -50,6 +50,7 @@ static func _plagues(p: PanelBase, h: Dictionary, ink: Color) -> void:
 			Poster.fact(I18n.percent(h.activity, 0), Kit.t("ui.society.activity"), "epidemic_activity"),
 			Poster.fact(I18n.percent(h.compliance, 0), Kit.t("ui.society.compliance"), "compliance"),
 			Poster.fact(I18n.percent(h.fatigue, 0), Kit.t("ui.society.fatigue"), "restriction_fatigue"),
+			Poster.fact(I18n.num(10.0 * float(h.schools.missed), 1), Kit.t("ui.schools.missed"), "lessons_lost"),
 			Poster.fact(I18n.local(float(h.cost)), Kit.t("ui.society.cost"), "epidemic_cost"),
 		]))
 	for g in h.plagues:

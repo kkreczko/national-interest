@@ -8150,5 +8150,18 @@
   "levers": [
    "action:climate.prepare?kind={}"
   ]
+ },
+ "lessons_lost": {
+  "kind": "metric",
+  "unit": "number1",
+  "good": -1,
+  "panel": "society",
+  "tab": "health",
+  "affects": [
+   "-productivity"
+  ],
+  "levers": [
+   "action:society.health_policy"
+  ]
  }
 }

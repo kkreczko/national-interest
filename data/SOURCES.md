@@ -215,6 +215,8 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/society/road_rules.json` | estimate | the numbers of the mechanism of road deaths, all estimates | made for the game |
 | `data/society/births.json` | data | births under a ban on abortion, marked under `sources` | The effects of post-Dobbs abortion bans on fertility, Journal of Public Economics 2024, doi 10.1016/j.jpubeco.2024.105124, abstract |
 | `data/society/strikes.json` | estimate | obedience to a ban on strikes and the part of wages that rests on bargaining; every number is marked under `sources` | made for the game |
+| `data/society/closures.json` | data | `tools/build_closures.py` (reproduces from the file of Our World in Data, https://ourworldindata.org/grapher/school-closures-covid.csv). Share of every year from 2020 to 2022 in which schools were closed by order (all levels 1, some levels 0.5; the strictest region of a state), and the same for January 2022. Source data: Oxford COVID-19 Government Response Tracker, Blavatnik School of Government | CC BY 4.0 |
+| `data/society/school_rules.json` | mixed | the numbers of closed schools, each marked under `sources` | made for the game |
 | `data/society/plagues.json` | estimate | templates of diseases: contagion, lethality by age and frequency from general knowledge | made for the game |
 | `data/tech/rules.json` | estimate | the numbers of the mechanisms of technology, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/tech/breakthroughs.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |

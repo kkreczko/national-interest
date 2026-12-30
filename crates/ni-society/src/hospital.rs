@@ -110,8 +110,8 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
         x.ward = Ward { beds, plan: beds / n.max(1e-9), staff: h.pool.map(|v| v * staff), seat: h.pool.map(|v| v * staff / beds.max(1e-9)), harmed: x.ward.harmed, help: 1.0, toll: 1.0, load: r.stay_beds, ..Default::default() };
     }
     c.society.hospitals = h;
-    for _ in 0..6 { let w = work(c, t, r, level, true); let h = &mut c.society.hospitals; h.served = w.served; h.first = w.served; if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
-    let w = work(c, t, r, level, true);
+    for _ in 0..6 { let w = work(c, d, t, r, level, true); let h = &mut c.society.hospitals; h.served = w.served; h.first = w.served; if w.days > 0.0 { h.start.insert("stay".into(), r.stay_beds / w.days); } }
+    let w = work(c, d, t, r, level, true);
     for x in &mut c.regions { x.ward.minutes0 = x.ward.minutes; x.ward.help = 1.0; }
     let h = &mut c.society.hospitals;
     (h.served, h.first) = (w.served, w.served);
@@ -119,11 +119,12 @@ fn init(c: &mut Country, ctx: &Ctx, p: &P, now: Date, luck: f64, level: f64) {
 }
 
 struct Work { served: [f64; 9], days: f64 }
-fn work(c: &mut Country, t: &Table, r: &HospitalRules, level: f64, fresh: bool) -> Work {
+fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64, fresh: bool) -> Work {
     let h = &c.society.hospitals;
     let need = demand(c, t, r, &h.served);
     let (covered, pays, reach) = access(c, r, h.private);
-    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike);
+    let away = crate::schools::kept_from_work(c, d);
+    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - away);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
     let mut hands = vec![0.0; n];
@@ -287,7 +288,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date, sky: &ni_core:
         w.beds += (w.plan * n * rich.powf(0.5) - w.beds) / 120.0;
         for k in 0..2 { let goal = working[k] * w.seat[k] * w.beds * whole / seats[k]; w.staff[k] = (w.staff[k] * scale[k] + (goal - w.staff[k]) / r.moving).max(0.0); }
     }
-    let w = work(c, t, r, level, false);
+    let w = work(c, d, t, r, level, false);
     let h = &mut c.society.hospitals;
     for q in 0..9 { h.served[q] += (w.served[q] - h.served[q]) / r.smooth; }
     let b = &mut c.society.ills.body;
