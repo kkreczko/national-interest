@@ -13,7 +13,7 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Game.defs = {"countries": HOMES.map(func(h: String) -> Dictionary: return {"iso3": h, "color": "888888", "continent": "Europe"})}
-	var wrong := _files() + _posts() + _pairs()
+	var wrong := _files() + _posts() + _looks()
 	print("signs checked, wrong: ", wrong)
 	if out == "":
 		get_tree().quit(1 if wrong else 0)
@@ -25,14 +25,24 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png(out.path_join("signs.png"))
 	get_tree().quit(1 if wrong else 0)
 
+func _names(dir: String) -> Array:
+	var names := Array(ResourceLoader.list_directory(dir)).filter(func(f: String) -> bool: return f.ends_with(".webp"))
+	names.sort()
+	return names
+
 func _files() -> int:
-	var names := func(dir: String) -> Array: return Array(ResourceLoader.list_directory(dir)).filter(func(f: String) -> bool: return f.ends_with(".webp"))
-	var people: Array = names.call(Portrait.DIR)
-	var signs: Array = names.call(FaceSign.DIR)
-	people.sort()
-	signs.sort()
-	print("portraits ", people.size(), ", signs ", signs.size())
-	return 0 if people == signs and not people.is_empty() else 1
+	var wrong := 0
+	var people := _names(Portrait.DIR)
+	for dir: String in [Portrait.DIR, FaceSign.DIR, Portrait.CAST, Portrait.CAST + "signs/"]:
+		var names := _names(dir)
+		print(dir, " ", names.size())
+		if names != people or names.is_empty():
+			wrong += 1
+	for name: String in _names(Portrait.CAST + "signs/"):
+		var sign: Texture2D = load(Portrait.CAST + "signs/" + name)
+		if sign == null or sign.get_size() != load(FaceSign.DIR + name).get_size():
+			wrong += 1
+	return wrong
 
 func _posts() -> int:
 	var wrong := 0
@@ -44,14 +54,24 @@ func _posts() -> int:
 			wrong += 1
 	return wrong
 
-func _pairs() -> int:
+func _looks() -> int:
+	var kept := Look.look
+	var wrong := 0
+	Look.look = ""
+	wrong += _pairs(Portrait.DIR, FaceSign.DIR)
+	Look.look = "d"
+	wrong += _pairs(Portrait.CAST, Portrait.CAST + "signs/")
+	Look.look = kept
+	return wrong
+
+func _pairs(faces: String, signs: String) -> int:
 	var wrong := 0
 	for seed in 600:
 		var p := _person(seed)
 		var face := Portrait.of(p, 40)
 		var token := Portrait.sign(p)
 		var image: TextureRect = token.get_child(0)
-		if face._image == null or image.texture == null or face._image.resource_path.get_file() != image.texture.resource_path.get_file() or face._flip != image.flip_h:
+		if face._image == null or image.texture == null or face._image.resource_path.get_file() != image.texture.resource_path.get_file() or face._image.resource_path.get_base_dir() + "/" != faces or image.texture.resource_path.get_base_dir() + "/" != signs or face._flip != image.flip_h:
 			wrong += 1
 		face.free()
 		token.free()
