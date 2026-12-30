@@ -1,4 +1,16 @@
 {
+"2000": {
+"PRK": {"CHN": 0.33, "JPN": 0.17, "RUS": 0.05, "KOR": 0.04, "DEU": 0.03}
+},
+"2008": {
+"PRK": {"CHN": 0.27, "KOR": 0.16, "THA": 0.09, "RUS": 0.07}
+},
+"2014": {
+"PRK": {"CHN": 0.764, "COG": 0.055}
+},
+"2022": {
+"PRK": {"CHN": 0.96}
+},
 "2027": {
 "DEU": {"CHN": 0.115, "NLD": 0.065, "USA": 0.07, "POL": 0.06, "ITA": 0.054, "FRA": 0.05, "CZE": 0.045, "AUT": 0.04, "BEL": 0.04, "CHE": 0.04, "GBR": 0.03},
 "POL": {"DEU": 0.2, "CHN": 0.14, "ITA": 0.05, "USA": 0.045, "FRA": 0.035, "KOR": 0.03, "CZE": 0.033, "NLD": 0.04},
@@ -25,6 +37,11 @@
 "HUN": {"DEU": 0.22, "CHN": 0.08, "AUT": 0.06, "POL": 0.06},
 "AUT": {"DEU": 0.33, "ITA": 0.065, "CHN": 0.065, "CZE": 0.045},
 "CHE": {"DEU": 0.2, "ITA": 0.08, "USA": 0.07, "FRA": 0.07, "CHN": 0.075},
-"SWE": {"DEU": 0.16, "NLD": 0.1, "NOR": 0.1, "DNK": 0.07}
+"SWE": {"DEU": 0.16, "NLD": 0.1, "NOR": 0.1, "DNK": 0.07},
+"PRK": {"CHN": 0.97, "TGO": 0.01, "PER": 0.01, "GAB": 0.01}
+},
+"sources": {
+"read": {"2000.PRK": "CIA World Factbook, edition of 2000: imports, partners (1995)", "2008.PRK": "CIA World Factbook, edition of 2008: imports, partners (2006)", "2014.PRK": "CIA World Factbook, edition of June 2017: imports, partners (2015)", "2022.PRK": "CIA World Factbook, edition of January 2022: imports, partners (2019)", "2027.PRK": "CIA World Factbook, edition of 2026: imports, partners (2023)"},
+"estimate": {"2027": "from general knowledge"}
 }
 }
