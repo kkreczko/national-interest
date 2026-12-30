@@ -131,7 +131,7 @@ fn new_party(w: &World, a: &Cast) -> Result<Guess, String> {
     if names.iter().any(|n| n.chars().count() < 3 || n.chars().count() > 60 || n.contains('|')) { return Err("a name needs between 3 and 60 characters".into()); }
     for c in &a.aim.states {
         let co = w.country(*c);
-        if !god::has_room(co) { return Err("there is no room for another party in this country".into()); }
+        if !god::has_room(co, a.ctx.data) { return Err("there is no room for another party in this country".into()); }
         if names.iter().any(|n| !god::free_name(a.ctx.data, co, n)) { return Err("choose another name for the party".into()); }
     }
     Ok(guess(&[("states", a.aim.states.len() as f64)]))

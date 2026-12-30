@@ -103,14 +103,14 @@ fn shrink(w: &mut World, ch: &Change) {
     p.pillars[0] = (p.pillars[0] - 0.8 * hurt).max(0.05);
     c.politics.approval = support::approval(c);
 }
-fn wither(w: &mut World, ch: &Change) {
+fn wither(w: &mut World, ctx: &Ctx, ch: &Change) {
     let c = w.country(ch.from);
     let n = c.politics.parties.len();
     let left = votes(c.regions.iter(), n);
     let all = left.iter().sum::<f64>().max(1e-9);
     let dead: Vec<u8> = (0..n).filter(|i| { let q = &c.politics.parties[*i]; q.live() && left[*i] / all < 0.004 && q.seats == 0 }).map(|i| i as u8).collect();
     let mut live = c.politics.parties.iter().filter(|q| q.live()).count();
-    for i in dead { if live <= 2 { break; } crate::parties::retire(w, ch.from, i, None); live -= 1; }
+    for i in dead { if live <= 2 { break; } crate::parties::retire(w, ctx.data, ch.from, i, None); live -= 1; }
 }
 
 fn receive(w: &mut World, ctx: &Ctx, ch: &Change) {
@@ -130,7 +130,7 @@ fn receive(w: &mut World, ctx: &Ctx, ch: &Change) {
     order.sort_by(|a, b| brought[*b].total_cmp(&brought[*a]).then(a.cmp(b)));
     let mut heirs: Vec<(usize, usize)> = vec![];
     for i in order.into_iter().take(if ch.ended { 3 } else { 2 }) {
-        if !open || !crate::parties::room(&c.politics) { break; }
+        if !open || !crate::parties::room(&c.politics, ctx.data) { break; }
         let q = &old.parties[i];
         let mut st: Vec<(RegionId, f64)> = ids.iter().map(|r| (*r, 0.6)).collect();
         st.extend(rest.iter().map(|r| (*r, -3.0)));
@@ -218,6 +218,6 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         return;
     }
     shrink(w, ch);
-    wither(w, ch);
+    wither(w, ctx, ch);
     support::polls(w.country_mut(ch.from));
 }
