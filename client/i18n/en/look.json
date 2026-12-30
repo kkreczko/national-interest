@@ -679,5 +679,9 @@
   "shell.tenths.about": "The people stand here in ten equal groups, from the poorest to the richest. Of every 100 coins earned in the country the richest tenth takes {top} and the poorest {low}.",
   "shell.tenths.first": "The poorest tenth",
   "shell.tenths.last": "The richest tenth",
-  "shell.tenths.one": "Tenth no. {n}"
+  "shell.tenths.one": "Tenth no. {n}",
+  "shell.export.name": "name",
+  "shell.trade.goods": "What we sell and what we buy",
+  "shell.trade.areas": "The larger the field, the more money goes for that good in a year. Goods too small for a field with a name stand together in the grey one; the table below has them all. Point at a field without a name to read it.",
+  "shell.trade.rest": "Everything else"
 }
