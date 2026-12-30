@@ -28,3 +28,15 @@ fn a_dearer_loan_in_foreign_currency_is_owed_abroad_by_the_bank_that_gave_it() {
     let loans = usa.econ.loans;
     assert_eq!((usa.econ.x.books.owed, books::dearer(usa, 0.5), usa.econ.loans), (0.0, 0.0, loans));
 }
+
+#[test]
+fn reserves_shared_inside_a_union_of_currencies_leave_a_claim_behind() {
+    let (d, mut e) = game();
+    let ids: Vec<CountryId> = e.world.countries.iter().filter(|c| c.currency.code == "XAF").map(|c| c.id).collect();
+    for _ in 0..24 { e.step_month(&[]); }
+    let claims: Vec<f64> = ids.iter().map(|c| e.world.country(*c).econ.x.books.union).collect();
+    let moved: f64 = claims.iter().map(|v| v.abs()).sum();
+    println!("{:?}", ids.iter().zip(&claims).map(|(c, v)| format!("{} {v:.0}", d.countries[c.i()].iso3)).collect::<Vec<_>>());
+    assert!(moved > 1.0);
+    assert!(claims.iter().sum::<f64>().abs() < 1e-6 * moved);
+}

@@ -7,6 +7,8 @@ pub fn hard(st: &Stat, phi: f64) -> f64 { if phi > HARD { phi * st.cash.lent } e
 
 pub fn drawn(st: &Stat, c: &Country, phi: f64) -> f64 { hard(st, phi) * debts(c) * pace(&c.econ.x) }
 
+pub fn claims(e: &Econ) -> f64 { let b = &e.x.books; e.x.foreign_assets + b.union + b.owed0 - b.owed / e.m.fx }
+
 pub fn begin(st: &Stat, c: &mut Country) {
     let debt = debts(c);
     let more = (hard(st, c.econ.x.cur.fx_debt) * debt - c.econ.x.books.owed).max(0.0);

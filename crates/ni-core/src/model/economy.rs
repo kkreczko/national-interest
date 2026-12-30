@@ -222,7 +222,7 @@ impl Bonds { pub fn total(&self) -> f64 { self.bank + self.central + self.foreig
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Books { pub owed: f64, pub owed0: f64, pub seen: f64 }
+pub struct Books { pub owed: f64, pub owed0: f64, pub seen: f64, pub union: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Shadow {
