@@ -4,6 +4,7 @@ extends VBoxContainer
 const PACE := 4.0
 const ROW := 27.0
 const NAME := 176.0
+const HOLD := 0.4
 var items: Array = []
 var start := 0
 var say := Callable()
@@ -83,9 +84,13 @@ func _paint() -> void:
 	var left := places + NAME
 	var wide := _rows.size.x - left - figures
 	var zero := left + wide * inverse_lerp(_low, _high, 0.0)
-	for i in items.size():
+	var layers: Array = range(items.size())
+	layers.sort_custom(func(p: int, q: int) -> bool: return to[p] - from[p] > to[q] - from[q])
+	for i: int in layers:
 		var x: Dictionary = items[i]
-		var y := lerpf(from[i], to[i], smoothstep(0.0, 1.0, t)) * ROW
+		var y := lerpf(from[i], to[i], smoothstep(HOLD, 1.0, t)) * ROW
+		if from[i] != to[i]:
+			_rows.draw_rect(Rect2(0, y, _rows.size.x, ROW), Look.NIGHT)
 		var v := lerpf(x.values[a], x.values[b], t)
 		var main: bool = x.main
 		var ink := Look.TEXT if main else Look.TEXT_DIM

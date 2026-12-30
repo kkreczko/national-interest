@@ -1,6 +1,8 @@
 extends Node
 
 const Watch := preload("res://dev/watch.gd")
+const STRIP := 0.9
+
 var out := OS.get_environment("NI_SHOTS")
 var steps: Array = []
 
@@ -27,6 +29,9 @@ func _settled() -> void:
 
 func _shot(name: String, wait := 1.2) -> void:
 	await get_tree().create_timer(float(OS.get_environment("NI_WAIT")) if OS.has_environment("NI_WAIT") else wait).timeout
+	await _frame(name)
+
+func _frame(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("screenshot ", name)
@@ -251,6 +256,8 @@ func _run() -> void:
 		a.erase("scroll")
 		var tell: String = a.get("notice", "")
 		a.erase("notice")
+		var strip := int(a.get("strip", 0))
+		a.erase("strip")
 		var hold := int(a.get("wait", 0))
 		a.erase("wait")
 		var keep: bool = a.has("save")
@@ -310,6 +317,9 @@ func _run() -> void:
 		for t in presses:
 			await get_tree().create_timer(0.8).timeout
 			await _strike(t)
+		for i in strip:
+			await _frame("%s_%d" % [name, i + 1])
+			await get_tree().create_timer(STRIP).timeout
 		if OS.has_environment("NI_HOVER"):
 			await _hover(OS.get_environment("NI_HOVER").split(">", false))
 		await _shot(OS.get_environment("NI_NAME") if OS.has_environment("NI_NAME") else name if name != "" else w.replace("/", "_").replace("=", "-").replace(":", "-"))
