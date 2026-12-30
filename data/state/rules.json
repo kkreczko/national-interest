@@ -167,6 +167,10 @@
  "thaw_if": 0.55,
  "wish_thaw": [0.3, 0.1],
  "shown_least": [0.02, 0.004],
+ "forms": {
+  "purge": { "share": [0.02, 0.6] },
+  "freeze_pay": { "months": [0.0, 48.0] }
+ },
  "sources": {
   "read": {
    "procurement": "Bosio and Djankov, World Bank 2020: public procurement of about 12% of world output in 2018"
@@ -178,6 +182,7 @@
    "craft": "turns a change of work done into a change of effectiveness; chosen so that pay down by a third costs 0.1 to 0.3 in logits, the range of slopes of government effectiveness on the public wage premium over ten years (0.26 to 0.64 for the logarithm of pay)"
   },
   "estimate": {
+   "forms": "least and most of the staff of a body that one order dismisses; months for which pay may be frozen, nought ends the freeze",
    "settle": "",
    "caught": "",
    "merit": "",
