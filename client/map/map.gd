@@ -455,6 +455,8 @@ func _on_layers() -> void:
 	burning.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	scenery.burn(burning.slice(0, 80))
 	streams.show_flows(layers.flows)
+	captions.hand(not layers.flows.is_empty())
+	shade.put("states", 0.0 if captions.handed else 1.0)
 	legend_changed.emit()
 
 func _on_game() -> void:

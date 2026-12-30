@@ -17,7 +17,10 @@ var blocked: Array[Rect2] = []
 var _clear := Rect2()
 var _pins: Array[Rect2] = []
 var _strays: Array = []
+var handed := false
+var round := 0
 const STRAY := 26
+const LEAST := 10.0
 const STRAY_FROM := 900.0
 const RUNS := 8
 const SMALL := 2.0e5
@@ -69,6 +72,7 @@ func point(p: Vector2) -> Vector2:
 	return _rig.unproject_position(Vector3(x, _store.relief(p, rise), p.y))
 
 func _choose() -> void:
+	round += 1
 	var span: float = _rig.span
 	for s: Array in _shown.values():
 		s[1] = false
@@ -127,6 +131,37 @@ func _choose() -> void:
 func _whose(at: Vector2, home: Vector2, ratio: float) -> int:
 	var land: int = _store.pick(_rig.focus + (at - home) / ratio)
 	return _store.owner_of[land] if land >= 0 else -1
+
+func hand(over: bool) -> void:
+	handed = over
+	queue_redraw()
+
+func states() -> Array:
+	var out: Array = []
+	var ratio: float = size.y / maxf(get_window().size.y, 1.0) / _rig.pixel
+	var room := Rect2(Vector2.ZERO, size)
+	var seen := {}
+	if Game.clear.has_area():
+		for f: Array in _names.frames:
+			if f[4] > 0.0:
+				continue
+			var spot: Vector2 = f[0]
+			var at := point(spot)
+			if not room.has_point(at):
+				continue
+			var eye: Vector3 = _rig.global_position
+			var x: float = spot.x + 8192.0 * roundf((_rig.focus.x - spot.x) / 8192.0)
+			var near := eye.distance_to(Vector3(_rig.focus.x, 0.0, _rig.focus.y)) / eye.distance_to(Vector3(x, 0.0, spot.y))
+			var em: float = minf(f[1] * ratio * near, Looks.LAND.most)
+			var way: Variant = _slide(f, ratio) if em >= LEAST else null
+			if way == null:
+				continue
+			seen[f[5]] = true
+			out.append([f[5], _store.country_name(f[5]), at + way, f[3], int(em)])
+	for x: Array in _strays:
+		if not seen.has(x[3]):
+			out.append([x[3], x[0], point(x[1]), 0.0, STRAY])
+	return out
 
 func _wing(r: Rect2) -> bool:
 	var z := Screen.zone()
@@ -202,7 +237,7 @@ func _gather(seen: Dictionary, soft: Array[Rect2], ratio: float) -> void:
 		var spot: Vector2 = _rig.focus + (at - home) / ratio
 		for k in 3:
 			spot += (at - point(spot)) / ratio
-		_strays.append([name, spot, w])
+		_strays.append([name, spot, w, who])
 		soft.append(Rect2(at - Vector2(w * 0.5, STRAY * 0.45), Vector2(w, STRAY * 0.9)))
 
 func _wet(at: Vector2, w: float, who: int, home: Vector2, ratio: float) -> float:
@@ -294,7 +329,7 @@ func _box(at: Vector2, w: float, fs: int, k: int, c: Array) -> Rect2:
 	return Rect2(at.x - w * 0.5, at.y + d, w, h)
 
 func _draw() -> void:
-	for x: Array in _strays:
+	for x: Array in [] if handed else _strays:
 		draw_string(Look.ui_medium, (point(x[1]) + Vector2(-x[2] * 0.5, STRAY * 0.33)).round(), x[0], HORIZONTAL_ALIGNMENT_LEFT, -1, STRAY, Color(Look.INK, 0.94))
 	var near: bool = _rig.span < 60.0
 	for i: int in _shown:
