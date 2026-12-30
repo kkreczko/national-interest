@@ -43,8 +43,9 @@
  "effect.belief_deterrence": "ile z groźby zostaje mimo ich obrońców",
  "effect.harm": "ile kosztowałoby ich spełnienie groźby",
  "effect.price": "ile kosztowałoby ich ustępstwo, według naszych szacunków",
- "effect.chance_low": "szansa, że ustąpią, w najgorszym razie",
- "effect.chance_high": "szansa, że ustąpią, w najlepszym razie",
+ "effect.press": "ile waży dla nich nasza groźba, według naszych szacunków",
+ "effect.price_low": "ile kosztowałoby ich ustępstwo, co najmniej",
+ "effect.price_high": "ile kosztowałoby ich ustępstwo, co najwyżej",
  "option.demand_shown": "Groźba wojny poparta mobilizacją, {country}: {demand}",
  "call.why.next": "Jeśli ustąpimy, {from} może zażądać więcej: {demand}. Szansa na to według naszych ludzi: {n}%.",
  "call.why.shown": "{from}: siły zbrojne zmobilizowane na poparcie tej groźby."
