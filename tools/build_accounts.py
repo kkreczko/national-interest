@@ -444,7 +444,8 @@ def ahead(src):
         (p, a), (q, b) = forecast(src, iso, "inflation", 2026), forecast(src, iso, "inflation", 2027)
         if q is not None: rows["inflation"][iso] = Row(p / 4 + 3 * q / 4, "read" if {a, b} <= {"oecd", "ameco"} else "estimate", f"{OF[b]}, forecast for 2026 and 2027" if b in ("oecd", "ameco") else "written by hand, no reading" if b == "hand" else "the last reading, carried")
         (p, a), (q, b) = forecast(src, iso, "unemployment", 2026), forecast(src, iso, "unemployment", 2027)
-        if p is not None and q is not None: rows["unemployment"][iso] = Row((p + q) / 2, "read", f"{OF[b]}, forecast for 2026 and 2027")
+        if known := given(2027, "unemployment", iso): rows["unemployment"][iso] = known
+        elif p is not None and q is not None: rows["unemployment"][iso] = Row((p + q) / 2, "read", f"{OF[b]}, forecast for 2026 and 2027")
         else:
             last = max(((max(t[iso]), -n, s, t[iso][max(t[iso])]) for n, (s, t) in enumerate(src.read["unemployment"]) if t.get(iso) and max(t[iso]) >= RULES["oldest"]), default=None)
             if last: rows["unemployment"][iso] = Row(last[3], "estimate", f"{named(last[2], 'unemployment', iso)}, {last[0]}, carried")
