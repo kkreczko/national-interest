@@ -8,7 +8,7 @@ pub fn powers() -> Vec<Power> {
     vec![
         power("tech_give", TECH, States, vec![ask("tech", Kind::Tech)], |w, a| left(w, a, false), give),
         power("tech_take", TECH, States, vec![ask("tech", Kind::Tech)], |w, a| left(w, a, true), take),
-        power("tech_year", TECH, States, vec![maybe("field", field()), num("years", -60.0, 60.0, "years", 10.0)], plain, year),
+        power("tech_year", TECH, States, vec![maybe("field", field()), num("years", "years")], plain, year),
         power("tech_leak", TECH, States, vec![ask("from", Kind::State), ask("field", field())], ahead, leak),
     ]
 }

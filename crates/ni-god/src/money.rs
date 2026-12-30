@@ -4,12 +4,12 @@ use ni_core::prelude::*;
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("currency", MONEY, States, vec![share("change", -0.9, 2.0, -0.3)], |w, a| { if a.aim.states.iter().all(|c| own(w, *c).is_none()) { Err("these states do not have a currency of their own".into()) } else { Ok(Guess::new()) } }, currency),
-        power("debt", MONEY, States, vec![pick("way", &["cancel", "impose"]), share("share", 0.01, 3.0, 0.5)], owed, debt),
-        power("money", MONEY, States, vec![pick("holder", &["government", "households", "firms"]), share("gdp", -0.5, 2.0, 0.05)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| usd(w, *c)).sum::<f64>() * a.n("gdp"))])), purse),
-        power("bank", MONEY, States, vec![share("loss", 0.05, 1.0, 0.9)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.econ.ledger.balance(c.econ.bank).max(0.0) / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("loss"))])), bank),
-        power("crash", MONEY, States, vec![share("fall", 0.05, 0.95, 0.4)], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum::<f64>() / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("fall"))])), crash),
-        power("mania", MONEY, States, vec![share("rise", 0.05, 2.0, 0.5)], |w, a| if a.aim.states.iter().all(|c| w.country(*c).market.list.is_empty()) { Err("these states have no stock exchange".into()) } else { Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.market.cap / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("rise"))])) }, mania),
+        power("currency", MONEY, States, vec![share("change")], |w, a| { if a.aim.states.iter().all(|c| own(w, *c).is_none()) { Err("these states do not have a currency of their own".into()) } else { Ok(Guess::new()) } }, currency),
+        power("debt", MONEY, States, vec![pick("way", &["cancel", "impose"]), share("share")], owed, debt),
+        power("money", MONEY, States, vec![pick("holder", &["government", "households", "firms"]), share("gdp")], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| usd(w, *c)).sum::<f64>() * a.n("gdp"))])), purse),
+        power("bank", MONEY, States, vec![share("loss")], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.econ.ledger.balance(c.econ.bank).max(0.0) / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("loss"))])), bank),
+        power("crash", MONEY, States, vec![share("fall")], |w, a| Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum::<f64>() / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("fall"))])), crash),
+        power("mania", MONEY, States, vec![share("rise")], |w, a| if a.aim.states.iter().all(|c| w.country(*c).market.list.is_empty()) { Err("these states have no stock exchange".into()) } else { Ok(guess(&[("usd_m", a.aim.states.iter().map(|c| { let c = w.country(*c); c.market.cap / c.econ.m.fx.max(1e-9) }).sum::<f64>() * a.n("rise"))])) }, mania),
         power("firm", MONEY, Firm, vec![pick("fate", &["bankrupt", "windfall", "nationalize"])], standing, firm),
     ]
 }

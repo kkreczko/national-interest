@@ -9,12 +9,12 @@ pub fn powers() -> Vec<Power> {
     vec![
         power("war", WAR, States, vec![ask("by", Kind::State), pick("goal", &["regions", "regime", "punish"])], |w, a| others(w, a, "by", |w, x, y| !fighting(w, x, y), "these states are already at war"), begin),
         power("peace", WAR, States, vec![pick("terms", &["white", "status_quo", "cession", "puppet", "capitulation"]), maybe("winner", Kind::State)], |w, a| { let n = wars(w, a).len(); if n == 0 { Err("these states are not at war".into()) } else { Ok(guess(&[("wars", n as f64)])) } }, peace),
-        power("relations", WAR, States, vec![ask("with", Kind::State), num("score", -100.0, 100.0, "points", 50.0)], |w, a| others(w, a, "with", |_, _, _| true, ""), |w, a| { let k = a.n("score"); for (x, y) in pairs(w, a, "with") { god::relate(w, x, y, k); } Ok(()) }),
+        power("relations", WAR, States, vec![ask("with", Kind::State), num("score", "points")], |w, a| others(w, a, "with", |_, _, _| true, ""), |w, a| { let k = a.n("score"); for (x, y) in pairs(w, a, "with") { god::relate(w, x, y, k); } Ok(()) }),
         power("pact", WAR, States, vec![ask("with", Kind::State), pick("treaty", &PACTS.map(|p| p.0)), flag("on", true)], |w, a| { let k = pact(a); let on = a.on("on"); others(w, a, "with", |w, x, y| w.diplomacy.treaty(x, y, k) != on, "nothing would change between these states") }, |w, a| { let (k, on) = (pact(a), a.on("on")); for (x, y) in pairs(w, a, "with") { if w.diplomacy.treaty(x, y, k) != on { god::pact(w, x, y, k, on); } } Ok(()) }),
-        power("army", WAR, States, vec![num("factor", 0.0, 5.0, "times", 0.5)], plain, army),
-        power("warheads", WAR, States, vec![num("count", 0.0, 20_000.0, "warheads", 50.0)], plain, warheads),
+        power("army", WAR, States, vec![num("factor", "times")], plain, army),
+        power("warheads", WAR, States, vec![num("count", "warheads")], plain, warheads),
         power("nuke", WAR, Regions, vec![ask("by", Kind::State), pick("scale", &["tactical", "counterforce", "cities"])], armed, launch),
-        power("border", WAR, States, vec![ask("by", Kind::State), pick("lane", &Lane::ALL.map(Lane::id)), num("months", 0.0, 240.0, "months", 12.0)], |w, a| { let l = lane(a); let by = a.state(w, "by").ok_or("name the states")?; let why = a.aim.states.iter().filter(|c| **c != by).map(|c| ni_nations::borders::check(w, &BorderOrder::new(by, Some(*c), l, bar(l), w.date, "decision"))).collect::<Vec<_>>(); if why.iter().any(Result::is_ok) { Ok(Guess::new()) } else { Err(why.into_iter().find_map(Result::err).unwrap_or("choose another country".into())) } }, shut),
+        power("border", WAR, States, vec![ask("by", Kind::State), pick("lane", &Lane::ALL.map(Lane::id)), num("months", "months")], |w, a| { let l = lane(a); let by = a.state(w, "by").ok_or("name the states")?; let why = a.aim.states.iter().filter(|c| **c != by).map(|c| ni_nations::borders::check(w, &BorderOrder::new(by, Some(*c), l, bar(l), w.date, "decision"))).collect::<Vec<_>>(); if why.iter().any(Result::is_ok) { Ok(Guess::new()) } else { Err(why.into_iter().find_map(Result::err).unwrap_or("choose another country".into())) } }, shut),
     ]
 }
 fn lane(a: &Cast) -> Lane { Lane::ALL.into_iter().find(|l| l.id() == a.s("lane")).unwrap_or(Lane::Goods) }

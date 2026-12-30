@@ -212,6 +212,7 @@ pub struct Rules {
     pub disease: DiseaseRules,
     pub log: LogRules,
     pub income: IncomeRules,
+    pub forms: Forms,
 }
 impl Rules {
     fn load(d: &GameData) -> Rules {

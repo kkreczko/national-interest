@@ -7,11 +7,11 @@ const ORES: [&str; 13] = ["oil_extraction", "gas_extraction", "coal_mining", "ur
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("discover", RESOURCES, Regions, vec![pick("deposit", &ORES), share("size", 0.0005, 0.5, 0.02), num("months", 0.0, 240.0, "months", 36.0)], |w, a| Ok(guess(&[("world_output", world(w, a)?), ("states", a.aim.states.len() as f64)])), discover),
-        power("exhaust", RESOURCES, Regions, vec![pick("deposit", &ORES), share("share", 0.01, 1.0, 0.8)], |w, a| output(w, a, &[a.s("deposit")]).map(|v| guess(&[("output_share", v)])), |w, a| { let k = 1.0 - a.n("share"); let i = a.s("deposit").to_string(); told(w, a, "exhausted", &i); choke(w, a, &[&i], k) }),
-        power("supply", MONEY, States, vec![ask("good", Kind::Good), share("change", -0.95, 3.0, -0.3), num("months", 0.0, 120.0, "months", 6.0)], makers, |w, a| { let k = 1.0 + a.n("change"); flood(w, a, k) }),
-        power("price", MONEY, States, vec![ask("good", Kind::Good), share("change", -0.9, 9.0, 1.0), num("months", 0.0, 120.0, "months", 6.0)], |w, a| { let mut g = makers(w, a)?; g.insert("supply_change".into(), dear(rules(a.ctx.data), a.n("change")) - 1.0); Ok(g) }, dearer),
-        power("stock", MONEY, Regions, vec![ask("good", Kind::Good), share("change", -1.0, 10.0, -0.5)], stored, heap),
+        power("discover", RESOURCES, Regions, vec![pick("deposit", &ORES), share("size"), num("months", "months")], |w, a| Ok(guess(&[("world_output", world(w, a)?), ("states", a.aim.states.len() as f64)])), discover),
+        power("exhaust", RESOURCES, Regions, vec![pick("deposit", &ORES), share("share")], |w, a| output(w, a, &[a.s("deposit")]).map(|v| guess(&[("output_share", v)])), |w, a| { let k = 1.0 - a.n("share"); let i = a.s("deposit").to_string(); told(w, a, "exhausted", &i); choke(w, a, &[&i], k) }),
+        power("supply", MONEY, States, vec![ask("good", Kind::Good), share("change"), num("months", "months")], makers, |w, a| { let k = 1.0 + a.n("change"); flood(w, a, k) }),
+        power("price", MONEY, States, vec![ask("good", Kind::Good), share("change"), num("months", "months")], |w, a| { let mut g = makers(w, a)?; g.insert("supply_change".into(), dear(rules(a.ctx.data), a.n("change")) - 1.0); Ok(g) }, dearer),
+        power("stock", MONEY, Regions, vec![ask("good", Kind::Good), share("change")], stored, heap),
     ]
 }
 

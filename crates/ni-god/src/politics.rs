@@ -17,16 +17,16 @@ pub fn powers() -> Vec<Power> {
     vec![
         power("regime", POLITICS, States, vec![pick("regime", &regimes())], |w, a| { let r = regime_of(a.s("regime")); if a.aim.states.iter().all(|c| Some(w.country(*c).politics.regime) == r) { Err("this regime is already in place".into()) } else { Ok(Guess::new()) } }, regime),
         power("ruler", POLITICS, Person, vec![], able, |w, a| { let x = a.who(); let c = w.person(x).country; god::enthrone(w, a.ctx, c, x); Ok(()) }),
-        power("party", POLITICS, States, vec![ask("party", Kind::Text), share("support", 0.0, 0.95, 0.5)], |w, a| party(w, a).map(|_| Guess::new()), back),
+        power("party", POLITICS, States, vec![ask("party", Kind::Text), share("support")], |w, a| party(w, a).map(|_| Guess::new()), back),
         power("election", POLITICS, States, vec![], votes, |w, a| { for c in a.aim.states.clone() { god::vote(w, a.ctx, c); } Ok(()) }),
         power("coup", POLITICS, States, vec![pick("pillar", &PILLARS)], plain, |w, a| { let p = PILLARS.iter().position(|x| *x == a.s("pillar")).unwrap_or(0) as u8; for c in a.aim.states.clone() { god::coup(w, a.ctx, c, p); } Ok(()) }),
         power("revolution", POLITICS, States, vec![flag("wins", true)], |w, a| if a.aim.states.iter().all(|c| w.country(*c).population() < rules(a.ctx.data).politics.rising_least) { Err("this state is too small for a revolution".into()) } else { Ok(Guess::new()) }, |w, a| { let wins = a.on("wins"); for c in a.aim.states.clone() { god::uprising(w, a.ctx, c, wins); } Ok(()) }),
-        power("scandal", POLITICS, Person, vec![Field { id: "secret", given: json!("embezzlement"), kind: Kind::Choice(secrets), optional: false }, share("weight", 0.1, 1.0, 0.7)], able, scandal),
+        power("scandal", POLITICS, Person, vec![Field { id: "secret", given: json!("embezzlement"), kind: Kind::Choice(secrets), optional: false }, share("weight")], able, scandal),
         power("death", POLITICS, Person, vec![], alive, |w, a| { ops::die(w, a.who(), None, ni_people::rules::rules(a.ctx.data)); Ok(()) }),
         power("illness", POLITICS, Person, vec![pick("illness", &ILLS)], able, |w, a| { let x = a.who(); if let Some(i) = vitals::of(a.ctx.data, a.s("illness")) { let mut rng = a.ctx.rng("god.illness", a.id as u64); vitals::strike(w, a.ctx, x, i, &mut rng); } Ok(()) }),
         power("recovery", POLITICS, Person, vec![], |w, a| { alive(w, a)?; let p = w.person(a.who()); if p.vitals.ills.is_empty() && p.vitals.away.is_none() && p.health > 0.95 { Err("this person is in good health".into()) } else { Ok(Guess::new()) } }, recover),
-        power("convert", POLITICS, Person, vec![pick("axis", &AXES), num("shift", -2.0, 2.0, "signed", 0.8)], alive, |w, a| { let i = AXES.iter().position(|x| *x == a.s("axis")).unwrap_or(0); let d = a.n("shift"); let v = &mut w.person_mut(a.who()).views[i]; *v = (*v + d).clamp(-1.0, 1.0); Ok(()) }),
-        power("attitude", POLITICS, Person, vec![ask("toward", Kind::Text), num("shift", -2.0, 2.0, "signed", 0.8)], |w, a| { alive(w, a)?; crate::target::subject(w, a.ctx.data, a.s("toward")).map(|_| Guess::new()) }, |w, a| { let e = crate::target::subject(w, a.ctx.data, a.s("toward"))?; let d = a.n("shift"); let v = w.person_mut(a.who()).opinion.entry(e).or_insert(0.0); *v = (*v + d).clamp(-1.0, 1.0); Ok(()) }),
+        power("convert", POLITICS, Person, vec![pick("axis", &AXES), num("shift", "signed")], alive, |w, a| { let i = AXES.iter().position(|x| *x == a.s("axis")).unwrap_or(0); let d = a.n("shift"); let v = &mut w.person_mut(a.who()).views[i]; *v = (*v + d).clamp(-1.0, 1.0); Ok(()) }),
+        power("attitude", POLITICS, Person, vec![ask("toward", Kind::Text), num("shift", "signed")], |w, a| { alive(w, a)?; crate::target::subject(w, a.ctx.data, a.s("toward")).map(|_| Guess::new()) }, |w, a| { let e = crate::target::subject(w, a.ctx.data, a.s("toward"))?; let d = a.n("shift"); let v = w.person_mut(a.who()).opinion.entry(e).or_insert(0.0); *v = (*v + d).clamp(-1.0, 1.0); Ok(()) }),
     ]
 }
 

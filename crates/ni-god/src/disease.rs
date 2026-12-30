@@ -3,17 +3,17 @@ use ni_core::{prelude::*, rayon::prelude::*};
 use ni_society::{body, plague, scourge};
 
 const KINDS: [&str; 5] = ["influenza", "coronavirus", "filovirus", "bacterial", "paramyxo"];
-fn opt(id: &'static str, min: f64, max: f64, unit: &'static str) -> Field { maybe(id, Kind::Number { min, max, unit }) }
+fn opt(id: &'static str, unit: &'static str) -> Field { maybe(id, Kind::Number { min: f64::NAN, max: f64::NAN, unit }) }
 
 pub fn powers() -> Vec<Power> {
     use Scope::*;
     vec![
-        power("plague", DISEASE, Regions, vec![pick("disease", &["coronavirus", "influenza", "filovirus", "bacterial", "paramyxo"]), opt("spread", 0.8, 18.0, "times"), opt("lethality", 0.0, 0.95, "share"), opt("incubation", 1.0, 60.0, "days"), opt("illness", 1.0, 90.0, "days"), opt("silent", 0.0, 0.95, "share"), opt("season", 0.0, 0.9, "share"), opt("immunity", 1.0, 600.0, "months"), opt("mutation", 0.0, 10.0, "times"), pick("medicine", &["new", "known", "vaccine"]), num("cases", 1.0, 1_000_000.0, "people", 100.0)], foresee, release),
+        power("plague", DISEASE, Regions, vec![pick("disease", &["coronavirus", "influenza", "filovirus", "bacterial", "paramyxo"]), opt("spread", "times"), opt("lethality", "share"), opt("incubation", "days"), opt("illness", "days"), opt("silent", "share"), opt("season", "share"), opt("immunity", "months"), opt("mutation", "times"), pick("medicine", &["new", "known", "vaccine"]), num("cases", "people")], foresee, release),
         power("cure", DISEASE, World, vec![maybe("plague", Kind::Text)], live, cure),
         power("vaccine", DISEASE, World, vec![maybe("plague", Kind::Text), maybe("maker", Kind::State)], unready, vaccine),
-        power("outbreak", DISEASE, States, vec![pick("disease", &["measles", "cholera", "plague", "polio"]), share("share", 0.0001, 0.3, 0.02)], known, outbreak),
+        power("outbreak", DISEASE, States, vec![pick("disease", &["measles", "cholera", "plague", "polio"]), share("share")], known, outbreak),
         power("eradicate", DISEASE, World, vec![pick("disease", &KNOWN)], known, eradicate),
-        power("health", DISEASE, States, vec![num("years", -30.0, 25.0, "years", 5.0)], shape, shift),
+        power("health", DISEASE, States, vec![num("years", "years")], shape, shift),
     ]
 }
 
