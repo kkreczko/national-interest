@@ -17,6 +17,9 @@ const SPEC := {
 	"epidemic": ["hot", "zero", "percent", 0.0],
 	"flight": ["hot", "zero", "percent", 0.0],
 	"refugees": ["hot", "zero", "percent", 0.0],
+	"flow_trade": ["cool", "zero", "percent", 0.0],
+	"flow_people": ["cool", "zero", "percent", 0.0],
+	"flow_refugees": ["cool", "zero", "percent", 0.0],
 	"borders": ["hot", "zero", "percent", 0.0],
 	"transport": ["cool", "plain", "index", 0.0],
 	"power": ["cool", "plain", "index", 0.0],
@@ -52,6 +55,7 @@ var unrest := PackedFloat32Array()
 var layer := "political"
 var _store: RefCounted
 var _shade: RefCounted
+var flows := {}
 var _legend := {}
 var _image: Image
 var _texture: ImageTexture
@@ -96,7 +100,13 @@ func refresh() -> void:
 		params.good = good
 	var weather := layer.begins_with("climate_")
 	var fight := layer == "war"
-	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather or fight else params)
+	var tied := layer.begins_with("flow_")
+	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather or fight or tied else params)
+	var streams := {}
+	if tied and r.ok:
+		var f: Dictionary = await Net.ask("world.flows", {"kind": layer.trim_prefix("flow_"), "country": _whose()})
+		streams = f.result if f.ok else {}
+		r.result.values = _shares(streams, r.result.owner)
 	if fight and r.ok:
 		r.result.values = await _camps()
 	if weather and r.ok:
@@ -108,6 +118,7 @@ func refresh() -> void:
 	var u: Dictionary = await Net.ask("world.map", {"layer": "unrest"})
 	if serial != _serial:
 		return
+	flows = streams
 	if r.ok:
 		values = PackedFloat32Array(r.result.values)
 		holder = PackedInt32Array(r.result.owner)
@@ -128,6 +139,17 @@ func mark(hit: Array, goal: Array) -> void:
 	_marked = now
 	_apply()
 	_swap = 0.99
+
+func _whose() -> int:
+	if Game.mode() == "play" or not Game.selection.begins_with("country:"):
+		return maxi(Game.country(), 0)
+	return int(Game.selection.get_slice(":", 1))
+
+func _shares(f: Dictionary, owners: Array) -> Array:
+	var part := {}
+	for x: Dictionary in f.get("list", []):
+		part[int(x.country)] = (float(x.out) + float(x.in)) / maxf(float(f.out) + float(f.in), 1e-9)
+	return owners.map(func(c: Variant) -> float: return part.get(int(c), 0.0))
 
 func _camps() -> Array:
 	var side := {}
@@ -240,6 +262,9 @@ func _colours() -> PackedColorArray:
 		var t := ((log(maxf(v, 1e-6)) if log_scale else v) - lo) / (hi - lo)
 		out.append(blend(ramp, t).srgb_to_linear())
 	_legend = {"colors": Array(ramp), "low": _format(spec[2], exp(lo) if log_scale else lo), "high": _format(spec[2], exp(hi) if log_scale else hi)}
+	if layer.begins_with("flow_") and not flows.is_empty():
+		var names := {"name": Game.country_name(int(flows.country))}
+		_legend.marks = [[Look.fill(Look.RED), I18n.t(layer.replace("flow_", "map.flow.") + ".out", names)], [Look.BLUE, I18n.t(layer.replace("flow_", "map.flow.") + ".in", names)]]
 	return out
 
 func _format(kind: String, v: float) -> String:

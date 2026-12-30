@@ -17,6 +17,7 @@ const Ribbons := preload("res://map/ribbons.gd")
 const Traffic := preload("res://map/traffic.gd")
 const Fronts := preload("res://map/fronts.gd")
 const WarLayer := preload("res://map/war_layer.gd")
+const Streams := preload("res://map/streams.gd")
 const Rig := preload("res://map/rig.gd")
 const LEVELS := [
 	{"scale": 0.75, "msaa": Viewport.MSAA_DISABLED, "detail": 0, "smallest": 64.0, "trees": 0, "density": 0.5, "smoke": false, "shadow": 0},
@@ -38,6 +39,7 @@ var ribbons: Ribbons
 var traffic: Traffic
 var fronts: Fronts
 var war: WarLayer
+var streams: Streams
 var quality := 2
 var ready_now := false
 var hover := -1
@@ -139,8 +141,11 @@ func _build() -> void:
 	markers.setup(store, rig, captions)
 	war = WarLayer.new()
 	war.setup(store, rig, captions)
+	streams = Streams.new()
+	streams.setup(store, rig, captions)
 	_overlay.add_child(war)
 	_overlay.add_child(captions)
+	_overlay.add_child(streams)
 	_overlay.add_child(markers)
 	_overlay.move_child(_veil, -1)
 	layers = Layers.new()
@@ -185,6 +190,7 @@ func _process(dt: float) -> void:
 	captions.step(dt, moved)
 	markers.step(dt, moved)
 	war.step(dt, moved)
+	streams.step(dt, moved)
 
 func _recentre() -> void:
 	if not Game.has_game() or not Game.clear.has_area():
@@ -260,7 +266,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _dragged and _button != MOUSE_BUTTON_LEFT:
 				rig.drag(event.position - event.relative, event.position)
 			return
-		_hover(-1 if war.hover(event.position) else screen_region(event.position))
+		var region := screen_region(event.position)
+		streams.hover(store.owner_of[region] if region >= 0 else -1, event.position)
+		_hover(-1 if war.hover(event.position) else region)
 	elif event is InputEventMouseButton:
 		_mouse(event)
 	elif event is InputEventMagnifyGesture:
@@ -427,12 +435,16 @@ func _on_selected(entity: String) -> void:
 	var i := int(parts[1]) if parts.size() > 1 else -1
 	ground.material.set_shader_parameter("chosen", i if parts[0] == "region" else -1)
 	ground.material.set_shader_parameter("realm", i if parts[0] == "country" else -1)
+	if Game.layer.begins_with("flow_") and Game.mode() != "play" and parts[0] == "country":
+		layers.refresh()
 
 func _on_layer(name: String, args: Dictionary) -> void:
 	ribbons.highlight(name, args)
 	layers.refresh()
 	fronts.visible = name != "war"
-	markers.visible = name != "war"
+	markers.visible = name != "war" and not name.begins_with("flow_")
+	if name.begins_with("flow_") and rig.goal_reach < Streams.WIDE:
+		rig.fly(rig.goal, Streams.WIDE)
 	war.refresh()
 
 func _on_layers() -> void:
@@ -442,6 +454,7 @@ func _on_layers() -> void:
 			burning.append([store.town(i), layers.damage[i]])
 	burning.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	scenery.burn(burning.slice(0, 80))
+	streams.show_flows(layers.flows)
 	legend_changed.emit()
 
 func _on_game() -> void:

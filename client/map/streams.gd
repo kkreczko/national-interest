@@ -1,0 +1,129 @@
+extends Control
+
+const WIDE := 1500.0
+const WORLD := 8192.0
+const MOST := 22.0
+const LEAST := 0.012
+const NAMED := 9
+const HOME := 9.0
+const PARTS := 28
+const BOW := 0.16
+
+var _store: RefCounted
+var _rig: Camera3D
+var _captions: Control
+var _f := {}
+var _top := 1.0
+var _fade := 0.0
+var _hover := -1
+var _at := Vector2.ZERO
+
+func setup(store: RefCounted, rig: Camera3D, captions: Control) -> void:
+	_store = store
+	_rig = rig
+	_captions = captions
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+func show_flows(f: Dictionary) -> void:
+	if f.is_empty() and _f.is_empty():
+		return
+	_f = f
+	_top = 1e-9
+	for x: Dictionary in f.get("list", []):
+		_top = maxf(_top, maxf(float(x.out), float(x.in)))
+	_fade = 0.0
+	queue_redraw()
+
+func step(dt: float, moved: bool) -> void:
+	if not _f.is_empty() and (moved or _fade < 1.0):
+		_fade = minf(_fade + dt * 2.5, 1.0)
+		queue_redraw()
+
+func hover(country: int, at: Vector2) -> void:
+	if _f.is_empty():
+		return
+	var now := country if _f.list.any(func(x: Dictionary) -> bool: return int(x.country) == country) else -1
+	if now != _hover or now >= 0:
+		_hover = now
+		_at = at
+		queue_redraw()
+
+func worth(v: float) -> String:
+	return I18n.money(v, "USD") if _f.unit == "usd" else Poster.people(v)
+
+func _town(c: int) -> Vector2:
+	return _store.town(_store.capital(c))
+
+func _draw() -> void:
+	if _f.is_empty() or not Game.has_game():
+		return
+	var home := _town(int(_f.country))
+	var order: Array = _f.list.duplicate()
+	order.reverse()
+	for x: Dictionary in order:
+		for way: String in ["in", "out"]:
+			if float(x[way]) >= _top * LEAST or int(x.country) == _hover:
+				_stream(home, _town(int(x.country)), float(x[way]), way == "out", int(x.country))
+	var taken: Array = []
+	var centre: Vector2 = _captions.point(home)
+	draw_circle(centre, HOME + 2.5, Color(Look.SHEET, _fade), true, -1.0, true)
+	draw_circle(centre, HOME, Color(Look.fill(Look.RED), _fade), true, -1.0, true)
+	for x: Dictionary in _f.list.slice(0, NAMED):
+		if maxf(float(x.out), float(x.in)) >= _top * LEAST:
+			_label(x, taken)
+	for x: Dictionary in _f.list:
+		if int(x.country) == _hover:
+			_tell(x)
+
+func _stream(home: Vector2, other: Vector2, value: float, out: bool, id: int) -> void:
+	other.x = home.x + wrapf(other.x - home.x, -WORLD * 0.5, WORLD * 0.5)
+	var a := home if out else other
+	var b := other if out else home
+	var bend := a.lerp(b, 0.5) + (b - a).orthogonal() * BOW
+	var line := PackedVector2Array()
+	for k in PARTS + 1:
+		var p := a.lerp(bend, float(k) / PARTS).lerp(bend.lerp(b, float(k) / PARTS), float(k) / PARTS)
+		var shown: Vector2 = _captions.point(p)
+		if line.is_empty() or line[-1].distance_to(shown) > 0.5:
+			line.append(shown)
+	if line.size() < 3:
+		return
+	var wide := maxf(MOST * value / _top, 1.0)
+	var ink: Color = Look.fill(Look.RED) if out else Look.BLUE
+	var strong := 0.86 if _hover < 0 or _hover == id else 0.22
+	var head := clampf(wide * 1.1 + 5.0, 6.0, 26.0)
+	var tip := line[-1]
+	while line.size() > 2 and line[-1].distance_to(tip) < head:
+		line.remove_at(line.size() - 1)
+	var way := (tip - line[-1]).normalized()
+	line.append(tip - way * head)
+	draw_polyline(line, Color(ink, strong * _fade), wide, true)
+	var side := way.orthogonal() * (wide * 0.5 + 4.0)
+	draw_colored_polygon(PackedVector2Array([tip, tip - way * head + side, tip - way * head - side]), Color(ink, strong * _fade))
+
+func _label(x: Dictionary, taken: Array) -> void:
+	var at: Vector2 = _captions.point(_town(int(x.country)))
+	var name := Game.country_name(int(x.country))
+	var words := worth(float(x.out) + float(x.in))
+	var w := maxf(Look.ui_bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, Look.ui.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	for place: Vector2 in [Vector2(12, -10), Vector2(-12 - w, -10), Vector2(-w * 0.5, 22), Vector2(-w * 0.5, -36)]:
+		var box := Rect2(at + place - Vector2(4, 13), Vector2(w + 8, 34))
+		if taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			continue
+		taken.append(box)
+		draw_rect(box, Color(Look.SHEET, 0.84 * _fade))
+		draw_string(Look.ui_bold, at + place, name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Look.TEXT, _fade))
+		draw_string(Look.ui, at + place + Vector2(0, 16), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Look.TEXT_DIM, _fade))
+		return
+
+func _tell(x: Dictionary) -> void:
+	var key := "map.flow." + str(_f.kind)
+	var lines := [Game.country_name(int(x.country)), I18n.t(key + ".to", {"n": worth(float(x.out))}), I18n.t(key + ".from", {"n": worth(float(x.in))})]
+	var w := 0.0
+	for i in 3:
+		w = maxf(w, (Look.ui_bold if i == 0 else Look.ui).get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+	var box := Rect2(clampf(_at.x + 18.0, 6.0, size.x - w - 30.0), clampf(_at.y + 18.0, 6.0, size.y - 74.0), w + 24.0, 68.0)
+	draw_rect(box, Look.SHEET)
+	for i in 3:
+		draw_string(Look.ui_bold if i == 0 else Look.ui, box.position + Vector2(12, 21 + i * 19), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, [Look.TEXT, Look.fill(Look.RED), Look.BLUE][i])

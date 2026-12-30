@@ -105,6 +105,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
 
         "world.lands" => s.with(|g| Ok(lands(g))),
         "world.map" => s.with(|g| map(g, who(g, player)?.1, p)),
+        "world.flows" => s.with(|g| flows(g, who(g, player)?.1, p)),
         "world.countries" => s.with(|g| { let v = who(g, player)?.1; Ok(json!(g.engine.world.countries.iter().filter(|c| c.alive()).map(|c| json!({
             "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": known(g, v, c.id, "approval"),
             "stability": known(g, v, c.id, "stability"), "estimated": !v.sees(c.id), "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang)), "controller": c.controller })).collect::<Vec<_>>())) }),
@@ -278,6 +279,28 @@ fn map(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let mut owner = vec![0u16; w.region_loc.len()];
     for c in &w.countries { for r in &c.regions { vals[r.id.i()] = f(c, r) as f32; owner[r.id.i()] = r.occupied_by.unwrap_or(c.id).0; } }
     Ok(json!({"layer": layer, "values": vals, "owner": owner}))
+}
+
+fn flows(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let w = &g.engine.world;
+    let me = country(g, p, v)?;
+    if !v.sees(me) { return Err("no access to the data of this state".into()); }
+    let kind = p["kind"].as_str().unwrap_or("trade");
+    let from = |c: CountryId, o: CountryId| w.country(c).society.folk.kin.iter().find(|k| k.from == o).map_or([0.0; 2], |k| [k.came, k.back]);
+    let held = |v: &[(CountryId, f64)], o: CountryId| v.iter().filter(|x| x.0 == o).map(|x| x.1).sum::<f64>();
+    let refuge = &w.country(me).society.refuge;
+    let pair = |o: CountryId| -> Result<[f64; 2], String> {
+        Ok(match kind {
+            "trade" => { let at = |a: CountryId, b: CountryId| w.trade.flow.get(a.i()).and_then(|l| l.get(b.i())).copied().unwrap_or(0.0) as f64; [at(o, me), at(me, o)] }
+            "people" => { let (there, here) = (from(o, me), from(me, o)); [there[0] + here[1], here[0] + there[1]] }
+            "refugees" => [held(&refuge.out, o), held(&refuge.hosted, o)],
+            _ => return Err(format!("unknown flow {kind}")),
+        })
+    };
+    let mut list = vec![];
+    for c in w.countries.iter().filter(|c| c.alive() && c.id != me) { let [out, into] = pair(c.id)?; if out + into > 0.0 { list.push((c.id, out, into)); } }
+    list.sort_by(|a, b| (b.1 + b.2).total_cmp(&(a.1 + a.2)).then(a.0.cmp(&b.0)));
+    Ok(json!({"country": me, "kind": kind, "unit": if kind == "trade" { "usd" } else { "people" }, "out": list.iter().map(|x| x.1).sum::<f64>(), "in": list.iter().map(|x| x.2).sum::<f64>(), "list": list.iter().map(|(c, a, b)| json!({"country": c, "out": a, "in": b})).collect::<Vec<_>>()}))
 }
 
 fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
