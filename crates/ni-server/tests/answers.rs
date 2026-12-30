@@ -254,3 +254,39 @@ fn the_fear_of_an_answer_is_a_price_of_a_threat_and_not_a_bar_to_it() {
     println!("a war of India on Pakistan is worth {armed:.3} against its bombs and {bare:.3} without them");
     assert!(armed < bare - 0.1);
 }
+
+#[test]
+fn members_of_a_union_answer_each_other_for_themselves_and_can_seek_a_truce() {
+    let mut e = engine(8);
+    months(&mut e, 2);
+    let d = data();
+    for (by, on) in [("DEU", "FRA"), ("BEL", "POL")] {
+        let ops = [LawOp::Tariff { country: Some(on.into()), good: None, rate: 0.3 }];
+        let cause = e.world.cause(Some(id(by)), "cause.law", args! {}, false);
+        ni_core::laws::enact(&mut e.world, &d, id(by), &ops, cause);
+    }
+    let voice = reprisal::voice(&e.world, &reprisal::team(&e.world, id("POL")));
+    assert!(voice != id("POL") && voice != id("BEL"));
+    e.world.country_mut(id("FRA")).controller = Controller::Player { player: 1 };
+    e.world.country_mut(id("POL")).controller = Controller::Player { player: 2 };
+    e.step_month(&[]);
+    let hurt = |e: &Engine, by: &str, on: &str| reprisal::open(&e.world, id(by), id(on)).next().is_some();
+    assert!(hurt(&e, "DEU", "FRA") && hurt(&e, "BEL", "POL"));
+    let calls = e.ctx().calls(&e.world, id("POL"));
+    let call = calls.iter().find(|c| c.id.starts_with("trade:")).expect("Poland is not asked");
+    assert!(call.replies.iter().any(|r| r.id == "duties") && call.replies.iter().any(|r| r.id == "talks"));
+    let on = |e: &Engine, by: CountryId, on: &str| e.world.country(by).measures.iter().any(|m| matches!(&m.op, LawOp::Tariff { country: Some(x), .. } | LawOp::Embargo { country: x, on: true, .. } if x == on));
+    e.execute(act("FRA", "nations.trade_answer", json!({"country": "DEU", "way": "duties"}))).unwrap();
+    let laid: Vec<String> = e.world.country_ids().filter(|c| on(&e, *c, "DEU")).map(|c| e.world.country(c).iso3.clone()).collect();
+    assert!(laid.contains(&"FRA".to_string()) && !laid.contains(&"DEU".to_string()) && !laid.contains(&"POL".to_string()), "{laid:?}");
+    assert!(e.world.events.iter().any(|x| x.key == "trade_answer" && x.countries.first() == Some(&id("FRA"))));
+    assert!(e.candidates(id("POL")).iter().any(|o| o.action == "nations.trade_talks" && o.params["country"] == "BEL"), "Poland has no way to a truce with Belgium");
+    e.execute(act("POL", "nations.trade_answer", json!({"country": "BEL", "way": "duties"}))).unwrap();
+    e.step_month(&[]);
+    assert!(hurt(&e, "POL", "BEL"));
+    match e.world.diplomacy.offers.iter().find(|o| matches!(o.what, OfferKind::Truce) && o.from == id("BEL") && o.to == id("POL")).map(|o| o.id) {
+        Some(offer) => e.execute(act("POL", "nations.reply", json!({"offer": offer, "accept": true}))).unwrap(),
+        None => e.execute(act("POL", "nations.trade_talks", json!({"country": "BEL"}))).unwrap(),
+    };
+    assert!(!hurt(&e, "BEL", "POL") && !hurt(&e, "POL", "BEL") && hurt(&e, "DEU", "FRA"), "the talks of two members reach the quarrel of two others");
+}
