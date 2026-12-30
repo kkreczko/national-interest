@@ -20,8 +20,8 @@ fn money_moved_from_the_budget_to_insurers_buys_the_same_care() {
         let share = 0.5 * e.world.country(me).policies[policy];
         let fund = e.world.country_mut(me).econ.ledger.open(ni_core::ledger::AccKind::Fund, false);
         if cut { e.world.country_mut(me).policies[policy] -= share; }
-        for _ in 0..12 {
-            if insured {
+        for month in 1..=12 {
+            if insured && month > 1 {
                 let c = e.world.country_mut(me);
                 let year = share * if c.econ.x.plan_gdp > 0.0 { c.econ.x.plan_gdp } else { c.econ.m.gdp };
                 let gov = c.econ.gov;
