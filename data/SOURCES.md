@@ -420,6 +420,7 @@ The `estimated` field of every state lists the indicators that do not come strai
 - Points in `map.json` are in `regions.png` pixels; `europe.rect` is the position of the European cut-out in those pixels. `coast` holds additional coastlines.
 - Large lakes (among others the Great Lakes, Baikal, Ladoga) have the value 0 in the region raster.
 - In `network.json` edges can have `status` (`closed`, `offline`, `construction`, `restricted`, `reduced`, `disrupted`), `design` (design capacity of an idle pipeline) and `capacity_now` (Hormuz: capacity in December 2026, when `capacity` is the normal level).
+- The Russian end of the Central Asia-Centre pipeline carries in 2000, 2008, 2014 and 2022 what its Turkmen end carries, because it is one pipe: it stood at nothing, so gas of Turkmenistan (39.1 bcm sold abroad in 2000 in the figures of the US Energy Information Administration) had no way out of Kazakhstan. The line from Bulgaria carries 150 TWh from the border to Istanbul in 2000, 2008 and 2014, as it does to the border: its Turkish half stood at nothing, while Turkey bought 95 TWh of Russian gas in 2000 (Eurostat, `nrg_ti_gas`), three years before Blue Stream.
 - `occupied_by` in `regions.json`: Crimea, the Donetsk and Luhansk oblasts. The occupied parts of the Zaporizhzhia and Kherson oblasts are not separated out.
 
 ## Hospitals and staff (read on 27.12.2026)
