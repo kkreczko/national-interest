@@ -15,10 +15,12 @@ pub fn builders(w: &World, d: &GameData, c: CountryId) -> Vec<FirmId> {
     v.sort_by(|a, b| b.revenue_y.total_cmp(&a.revenue_y).then(a.id.cmp(&b.id)));
     v.into_iter().take(rule.builders).map(|f| f.id).collect()
 }
-fn works(w: &World, c: CountryId, rs: &'static Rules) -> f64 {
-    let rule = &rs.offer;
-    let since = w.date.plus(-rule.works_months);
-    let v: Vec<f64> = w.network.projects.iter().filter(|p| p.owner == c && p.started >= since && !p.cancelled).map(|p| p.cost).collect();
+pub fn works<'a>(w: &'a World, c: CountryId, rs: &'static Rules) -> impl Iterator<Item = &'a Project> {
+    let since = w.date.plus(-rs.offer.works_months);
+    w.network.projects.iter().filter(move |p| p.owner == c && p.started >= since && !p.cancelled)
+}
+fn typical_work(w: &World, c: CountryId, rs: &'static Rules) -> f64 {
+    let v: Vec<f64> = works(w, c, rs).map(|p| p.cost).collect();
     if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
 }
 fn private_firms(w: &World, c: CountryId, n: usize, rs: &'static Rules) -> Vec<FirmId> { let rule = &rs.offer; big_firms(w, c, n * 2).into_iter().filter(|f| { let f = w.firm(*f); f.ownership != Ownership::State && !f.owners.iter().any(|o| matches!(o.0, E::Country(_)) && o.1 > rule.state_share) }).take(n).collect() }
@@ -42,7 +44,7 @@ pub fn firm_wants(w: &World, d: &GameData, c: CountryId, pick: u64) -> Vec<Want>
     let rule = &rs.offer;
     let mut out = vec![];
     let unit = income_unit(w, c);
-    let typical = works(w, c, rs);
+    let typical = typical_work(w, c, rs);
     let list = builders(w, d, c);
     if typical > 0.0 && !list.is_empty() {
         let f = list[pick as usize % list.len()];

@@ -2,7 +2,7 @@ mod common;
 use EntityRef as E;
 use common::*;
 use ni_core::prelude::*;
-use ni_people::{rules, interest::{self, deals, giving, offers, purse, risk, shop}, make::income_unit, vitals};
+use ni_people::{rules, interest::{self, deals, giving, offers, play, purse, risk, shop}, make::income_unit, vitals};
 use std::collections::BTreeSet;
 
 fn begin(seed: u64) -> Engine { let mut e = engine(seed); e.step_month(&[]); assert!(e.world.interest.on()); e }
@@ -323,4 +323,43 @@ fn a_case_stays_with_the_judge_it_was_given_to() {
         w.interest.probes[1].who = given[1];
         assert_ne!(risk::assign(w, 1), Some(given[1]), "nobody judges their own case");
     });
+}
+
+#[test]
+fn a_company_goes_to_the_minister_who_signs() {
+    let mut e = begin(31);
+    let c = id("DEU");
+    let rs = rules::rules(&data());
+    with(&mut e, |w, _| {
+        let holder = |w: &World, o: Office| w.country(c).politics.holder(o).unwrap();
+        assert_eq!(play::signs(w, c, "permit", rs), Some(holder(w, Office::Finance)));
+        assert_eq!(play::signs(w, c, "contract", rs), Some(holder(w, Office::Economy)));
+        let region = w.country(c).regions[0].id;
+        let work = |kind, started| Project { kind, owner: c, region, to: None, size: 1.0, cost: 100.0, spent: 0.0, started, months: 24, contractor: None, cause: CauseId(0), done: false, progress: 0.0, price: 100.0, cancelled: false };
+        let now = w.date;
+        w.network.projects.push(work(ProjectKind::Hospital, now.plus(-2)));
+        assert_eq!(play::signs(w, c, "contract", rs), Some(holder(w, Office::Health)));
+        w.network.projects.push(work(ProjectKind::PowerLine, now));
+        assert_eq!(play::signs(w, c, "contract", rs), Some(holder(w, Office::Energy)));
+        let head = holder(w, Office::HeadOfGovernment);
+        w.country_mut(c).politics.offices.retain(|o| o.0 != Office::Energy);
+        assert_eq!(play::signs(w, c, "contract", rs), Some(head));
+    });
+}
+
+#[test]
+fn bribes_reach_only_those_who_decide() {
+    let mut e = begin(33);
+    let (mut permits, mut verdicts) = (0, 0);
+    for _ in 0..96 {
+        let before = e.world.interest.deals.iter().map(|d| d.id).max().unwrap_or(0);
+        let finance: BTreeSet<PersonId> = e.world.countries.iter().filter_map(|c| play::signs(&e.world, c.id, "permit", rules::rules(&e.data))).collect();
+        e.step_month(&[]);
+        for d in e.world.interest.deals.iter().filter(|d| d.id > before && Some(d.taker) != interest::leader(&e.world, d.country)) {
+            if d.what == "permit" { permits += 1; assert!(finance.contains(&d.taker) || play::signs(&e.world, d.country, "permit", rules::rules(&e.data)) == Some(d.taker), "{d:?}"); }
+            if d.what == "verdict" { verdicts += 1; assert!(e.world.interest.probes.iter().any(|p| p.judge == Some(d.taker) && Some(p.who) == d.by), "{d:?}"); }
+        }
+    }
+    println!("in 96 months: tax relief {permits}, verdicts {verdicts}");
+    assert!(permits > 0);
 }

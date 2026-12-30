@@ -32,15 +32,22 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         }
     }
 }
+fn desk(k: ProjectKind) -> Office {
+    use ProjectKind::*;
+    match k { PipelineOil | PipelineGas | PowerLine | PowerPlant(_) | Lng => Office::Energy, Hospital => Office::Health, University => Office::Education, MilitaryBase => Office::Defense, _ => Office::Economy }
+}
+pub fn signs(w: &World, c: CountryId, what: &str, rs: &'static Rules) -> Option<PersonId> {
+    let politics = &w.country(c).politics;
+    let office = if what == "permit" { Office::Finance } else { offers::works(w, c, rs).max_by_key(|p| p.started).map_or(Office::Economy, |p| desk(p.kind)) };
+    politics.holder(office).or(politics.holder(Office::HeadOfGovernment)).filter(|p| w.person(*p).active())
+}
 fn business(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], pick: u64, rng: &mut Rng) {
     let rs = rules(ctx.data);
     let rule = &rs.circle;
     let list = offers::firm_wants(w, ctx.data, c, pick / 6);
     let Some(x) = rng.pick(&list).cloned() else { return };
     if !dares(w, ctx.data, c, &x) { return; }
-    let desk = |p: &&PersonId| w.person(**p).office.is_some_and(|o| match x.what { "permit" => matches!(o, Office::Finance | Office::Economy | Office::Justice), _ => matches!(o, Office::Economy | Office::Energy | Office::Defense | Office::Health | Office::Education) }) || x.what == "contract" && w.person(**p).roles.contains(&Role::Governor);
-    let gates: Vec<PersonId> = crowd.iter().filter(desk).copied().filter(|p| *p != x.by).collect();
-    let Some(p) = rng.pick(&gates).copied() else { return };
+    let Some(p) = signs(w, c, x.what, rs).filter(|p| *p != x.by && crowd.contains(p)) else { return };
     let amount = x.amount * if x.what == "contract" { rule.part[0] } else { rule.part[1] };
     if !takes(w, ctx.data, c, p, &x, amount) { spurn(w, ctx, c, p, x.by); return; }
     let got = deals::fund(w, ctx.data, x.from, Some(x.by), c, amount);
