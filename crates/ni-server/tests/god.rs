@@ -299,12 +299,24 @@ fn a_blockade_can_be_aimed_at_the_ships_of_one_state() {
     cast(&mut wide, "peril", s("TWN"), ask(Value::Null));
     let me = id(&e, "TWN");
     let near = ["JPN", "KOR", "CHN"].map(|k| id(&e, k));
+    let usual = e.world.trade.routes.clone();
     run(&mut e, 2);
     run(&mut wide, 2);
+    let iso = |c: CountryId| &e.data.countries[c.i()].iso3;
     let held = |e: &Engine, ends: &dyn Fn(&Route) -> bool| { let v: Vec<f64> = e.world.trade.routes.iter().filter(|r| ends(r) && r.edges.iter().any(|i| e.world.network.edges[*i as usize].mode == Mode::Sea)).map(|r| r.stop).collect(); v.iter().sum::<f64>() / v.len() as f64 };
     let island = |r: &Route| r.from == me || r.to == me;
-    let others = |r: &Route| near.contains(&r.from) && near.contains(&r.to);
     assert!(held(&e, &island) > 0.85, "the island's cargo passes the blockade: {}", held(&e, &island));
-    assert!(held(&e, &others) < 0.1, "a blockade of one state stops its neighbours: {}", held(&e, &others));
-    assert!(held(&wide, &others) > held(&e, &others) + 0.2, "a danger with no state named falls on everyone: {}", held(&wide, &others));
+    let passes = |r: &Route| r.edges.iter().any(|i| wide.world.dangers(*i).any(|d| d.kind == Peril::Blockade));
+    let find = |w: &World, k: &(CountryId, CountryId, Cargo)| w.trade.routes.iter().find(|r| (r.from, r.to, r.cargo) == *k).unwrap().clone();
+    let (mut stopped, mut round) = (0, 0);
+    for old in usual.iter().filter(|r| near.contains(&r.from) && near.contains(&r.to)) {
+        let k = (old.from, old.to, old.cargo);
+        let (aimed, all) = (find(&e.world, &k), find(&wide.world, &k));
+        println!("{} to {} {:?}: passed the blockaded waters {}, passes now {}, stopped {:.3} by a blockade of all, {:.3} by one of the island", iso(old.from), iso(old.to), old.cargo, passes(old), passes(&all), all.stop, aimed.stop);
+        assert!(aimed.stop < 0.1, "a blockade of one state stops its neighbours: {}", aimed.stop);
+        if passes(&all) { stopped += 1; assert!(all.stop > 0.9 - 1e-9, "a danger with no state named falls on everyone: {}", all.stop); }
+        else { assert!(all.stop < 0.1, "stopped far from the blockade: {}", all.stop); round += u32::from(passes(old)); }
+    }
+    println!("{stopped} routes between the neighbours are stopped, {round} sail round");
+    assert!(stopped + round > 0, "no route between the neighbours passed the waters of the island");
 }
