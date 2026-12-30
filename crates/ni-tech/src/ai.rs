@@ -175,14 +175,18 @@ pub fn theft_wish(w: &World, d: &GameData, me: CountryId) -> Option<Wish> {
     let rule = &st.r.ai;
     let c = w.country(me);
     let budget = theft::usual_cost(w, d, me);
-    let inflow = theft::inflow(&st.r.theft, theft::output(w, me), budget);
     let taken = |k: &str| c.tech.spying.iter().any(|h| h.field == k) || w.ops.iter().any(|o| o.actor == me && o.kind == "steal_tech" && matches!(o.status, OpStatus::Preparing | OpStatus::Running) && o.params["field"] == k);
-    let (_, from, f) = (0..N).filter(|f| !taken(TECH_FIELDS[*f])).flat_map(|f| {
-        let need = c.tech.focus.get(TECH_FIELDS[f]).copied().unwrap_or(rule.license_focus);
-        w.country_ids().filter(move |o| *o != me).map(move |o| (theft::monthly(&st.r.theft, theft::lead(w, me, o, TECH_FIELDS[f]), inflow) * need, o, f))
-    }).filter(|x| x.0 > 0.0 && !act::agrees_license(w, st, x.1, me, x.2)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)).then(b.2.cmp(&a.2)))?;
-    let gain = theft::expected(w, d, me, from, TECH_FIELDS[f], budget);
-    Some(Wish { from, field: TECH_FIELDS[f], goal: if MILITARY.contains(&f) { "security" } else { "growth" }, worth: (rule.license_worth[0] + rule.license_worth[1] * gain).min(rule.license_worth[2]) })
+    let (_, gain, from, f) = (0..N).filter(|f| !taken(TECH_FIELDS[*f])).flat_map(|f| {
+        let name = TECH_FIELDS[f];
+        let need = c.tech.focus.get(name).copied().unwrap_or(rule.license_focus);
+        let (open, shut): (Vec<CountryId>, Vec<CountryId>) = w.country_ids().filter(|o| *o != me).partition(|o| act::agrees_license(w, st, *o, me, f));
+        let had = open.iter().map(|o| w.country(*o).tech.year(name)).fold(c.tech.year(name), f64::max);
+        shut.into_iter().filter_map(move |o| {
+            let beyond = w.country(o).tech.year(name) - had;
+            (beyond > 0.0).then(|| { let gain = theft::expected(w, d, me, o, name, budget).min(beyond); (gain * need, gain, o, f) })
+        })
+    }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.2.cmp(&a.2)).then(b.3.cmp(&a.3)))?;
+    Some(Wish { from, field: TECH_FIELDS[f], goal: if MILITARY.contains(&f) { "security" } else { "growth" }, worth: (rule.license_worth[1] * gain).min(rule.license_worth[2]) })
 }
 
 fn rivals(w: &World, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {

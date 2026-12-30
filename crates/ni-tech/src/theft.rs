@@ -17,15 +17,16 @@ fn use_at(rule: &TheftRules, gap: f64) -> f64 {
     v.windows(2).find(|p| gap <= p[1][0]).map_or(v[v.len() - 1][1], |p| p[0][1] + (p[1][1] - p[0][1]) * (gap - p[0][0]) / (p[1][0] - p[0][0]))
 }
 fn fading(rule: &TheftRules) -> f64 { 1.0 - (1.0 - rule.fade).powf(1.0 / rule.months as f64) }
-pub fn monthly(rule: &TheftRules, gap: f64, inflow: f64) -> f64 {
+pub fn monthly(rule: &TheftRules, gap: f64, inflow: f64) -> f64 { taken(rule, gap, inflow, fading(rule)) }
+fn taken(rule: &TheftRules, gap: f64, inflow: f64, fading: f64) -> f64 {
     if gap <= 0.0 || inflow <= 0.0 { return 0.0; }
     let whole = rule.share * inflow / rule.inflow[1] * use_at(rule, gap / rule.gap) * rule.gap;
-    (whole * fading(rule) / rule.fade).min(gap)
+    (whole * fading / rule.fade).min(gap)
 }
 pub fn expected(w: &World, d: &GameData, who: CountryId, from: CountryId, name: &str, budget: f64) -> f64 {
     let rule = &crate::stat(d).r.theft;
-    let (start, inflow) = (lead(w, who, from, name).max(0.0), inflow(rule, output(w, who), budget));
-    (0..rule.months).fold(0.0, |got, _| got * (1.0 - fading(rule)) + monthly(rule, start - got, inflow))
+    let (start, inflow, fading) = (lead(w, who, from, name).max(0.0), inflow(rule, output(w, who), budget), fading(rule));
+    (0..rule.months).fold(0.0, |got, _| got * (1.0 - fading) + taken(rule, start - got, inflow, fading))
 }
 
 pub fn send(w: &mut World, d: &GameData, who: CountryId, from: CountryId, name: &str, budget: f64, op: Option<OpId>) {

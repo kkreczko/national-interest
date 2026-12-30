@@ -92,11 +92,31 @@ fn a_state_steals_from_those_who_will_not_sell() {
     for c in w.country_ids().collect::<Vec<_>>() {
         let Some(x) = ni_tech::theft_wish(&w, &d, c) else { continue };
         let f = TECH_FIELDS.iter().position(|k| *k == x.field).unwrap();
-        assert!(ni_tech::theft::lead(&w, c, x.from, x.field) > 0.0 && !ni_tech::agrees_license(&w, ni_tech::stat(&d), x.from, c, f));
+        assert!(ni_tech::theft::lead(&w, c, x.from, x.field) > 0.0);
+        let there = w.country(x.from).tech.year(x.field);
+        for o in w.country_ids().filter(|o| *o != c && ni_tech::agrees_license(&w, ni_tech::stat(&d), *o, c, f)) {
+            assert!(o != x.from && w.country(o).tech.year(x.field) < there, "{} steals {} from {}, though {} would sell as good", w.country(c).iso3, x.field, w.country(x.from).iso3, w.country(o).iso3);
+        }
         seen += 1;
     }
     println!("{seen} states have something to steal");
     let (me, first) = (id("POL"), ni_tech::theft_wish(&w, &d, id("POL")).unwrap());
     for o in w.country_ids().filter(|o| *o != me).collect::<Vec<_>>() { let s = w.diplomacy.score(o, me); w.diplomacy.add_score(o, me, 100.0 - s); w.country_mut(o).tech.controls.clear(); }
     assert!(ni_tech::theft_wish(&w, &d, me).is_none_or(|x| x.from != first.from || x.field != first.field), "what can be bought is not stolen");
+}
+
+#[test]
+fn a_weak_service_may_try_and_does_worse() {
+    let d = data();
+    let mut e = lab(1);
+    let c = id("IRN");
+    let chance = |e: &mut Engine, level: f64| {
+        e.world.country_mut(c).services.foreign = level;
+        let o = e.candidates(c).into_iter().find(|o| o.action == "people.steal_tech").expect("a weak service may still try");
+        assert!(ni_tech::theft_wish(&e.world, &d, c).is_some());
+        e.preview(&Command::new(c, Source::Algorithm, &o.action, o.params)).unwrap().success.unwrap()
+    };
+    let (weak, strong) = (chance(&mut e, 0.1), chance(&mut e, 0.8));
+    println!("chance of a theft with a weak service {weak:.2}, with a strong one {strong:.2}");
+    assert!(weak < strong);
 }
