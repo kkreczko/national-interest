@@ -31,7 +31,7 @@ pub fn civil_war(w: &mut World, ctx: &Ctx, c: CountryId, share: f64, men: Option
     plant(w, ctx, Band::Insurgency, &regions, men, hold, cause)
 }
 
-fn plant(w: &mut World, ctx: &Ctx, band: Band, regions: &[RegionId], men: f64, hold: f64, cause: CauseId) -> Result<u32, String> {
+pub fn plant(w: &mut World, ctx: &Ctx, band: Band, regions: &[RegionId], men: f64, hold: f64, cause: CauseId) -> Result<u32, String> {
     let rule = rules(ctx.data);
     let c = w.owner(*regions.first().ok_or("name at least one region")?);
     if !matches!(band, Band::Insurgency | Band::Separatist | Band::Jihadist | Band::Cartel) { return Err("only movements that fight the state can be raised".into()); }
