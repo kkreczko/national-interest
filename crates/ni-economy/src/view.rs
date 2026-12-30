@@ -473,7 +473,7 @@ impl Q<'_> {
         let (c, st) = (self.c(), self.st);
         let x = &c.econ.x;
         let twh = |q: f64| q * x.gwh * WEEKS_PER_YEAR / 1000.0;
-        let gas = |q: f64| q * crate::calib::GWH_GAS * WEEKS_PER_YEAR / 1000.0;
+        let gas = |q: f64| q * crate::calib::gwh_gas(self.d) * WEEKS_PER_YEAR / 1000.0;
         let el = st.id.electricity;
         let total: f64 = st.id.power.iter().map(|i| x.output[*i]).sum::<f64>().max(1e-12);
         json!({
