@@ -319,6 +319,7 @@ func _figure(f: Dictionary) -> Control:
 	for i in rows.size():
 		if i > 0 and not _result.branches[i].placebo:
 			c.add_child(_verdict(str(_result.branches[i].name), rows[i], f))
+	c.add_child(_doubt(rows[0], f))
 	for l in sources:
 		c.add_child(_source(l, chart.paints[I18n.pick(l.name)]))
 	return Kit.card(c)
@@ -331,7 +332,6 @@ func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 	var e: Dictionary = row.effect
 	var raw: bool = f.unit == "level" and row.points
 	var unit := "" if raw else " " + Kit.t("lab.points") if row.points else "%"
-	var chance := Kit.fixed(Kit.text(Kit.t("lesson.noise", {"n": I18n.num(float(e.noise) * (1.0 if raw else 100.0), 2) + unit}), 14, Look.TEXT_DIM), 210)
 	var size := Kit.t("lesson.no_effect")
 	if e.real and not row.points and absf(float(e.value)) >= 4.0:
 		size = Kit.t("lesson.times", {"n": I18n.num(1.0 + float(e.value), 0 if float(e.value) > 20 else 1)})
@@ -340,7 +340,15 @@ func _verdict(name: String, row: Dictionary, f: Dictionary) -> Control:
 	elif e.real:
 		size = Kit.signed(float(e.value)) + unit
 	var n := Kit.number(size, Look.TEXT if e.real else Look.TEXT_DIM, 17 if e.real else 15, str(f.topic))
-	return Kit.row([Kit.para(name, 15), Kit.fixed(n, 260), chance], 18)
+	return Kit.row([Kit.para(name, 15), Kit.fixed(n, 260)], 18)
+
+func _doubt(row: Dictionary, f: Dictionary) -> Control:
+	var raw: bool = f.unit == "level" and row.points
+	var unit := "" if raw else " " + Kit.t("lab.points") if row.points else "%"
+	var say := func(x: float) -> String:
+		var v := x * (1.0 if raw else 100.0)
+		return ("±" + I18n.num(v, 2) if v >= 0.005 else "< " + I18n.num(0.01, 2)) + unit
+	return Kit.para(Kit.t("lesson.doubt", {"runs": say.call(float(row.effect.chance)), "law": say.call(float(row.effect.noise))}), 14, Look.TEXT_DIM)
 
 func _source(l: Dictionary, ink: Color) -> Control:
 	var c := Kit.col(0)
