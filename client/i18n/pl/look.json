@@ -661,6 +661,7 @@
   "shell.home.works": "Budowy",
   "shell.home.building": "W budowie",
   "shell.home.started": "Zaczęte w tym miesiącu",
+  "shell.home.started.about": "Budowy, które ruszyły w ostatnim miesiącu. Gotowe będą za około półtora roku.",
   "shell.home.finished": "Oddane w tym miesiącu",
   "shell.unit.homes": "Jeden znak to {n} mieszkań.",
   "shell.refuge.from": "Skąd do nas przyszli",

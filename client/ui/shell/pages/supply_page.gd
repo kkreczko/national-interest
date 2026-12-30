@@ -116,7 +116,9 @@ static func housing(p: PanelBase) -> void:
 		Poster.fact(p._home(x.price), Poster.capital(Kit.t("home.price")), "home.price"), Poster.fact(Kit.signed(year) + "%", Poster.capital(Kit.t("home.year")), "home.year"), Poster.fact(I18n.percent(x.owners, 0), Poster.capital(Kit.t("home.owners")), "home.owners"),
 	], 3))
 	p.section(Kit.t("shell.home.works"))
-	for c: Control in Poster.counted([[Kit.t("shell.home.building"), "house", ink, x.building, "home.building"], [Kit.t("shell.home.started"), "house", Look.TEXT_DIM, x.started_month, ""], [Kit.t("shell.home.finished"), "house", Look.TEXT, x.finished_month, "home.finished"]], 20, Poster.short, 1.0, true):
+	var works := Poster.counted([[Kit.t("shell.home.building"), "house", ink, x.building, "home.building"], [Kit.t("shell.home.started"), "house", Look.TEXT_DIM, x.started_month, ""], [Kit.t("shell.home.finished"), "house", Look.TEXT, x.finished_month, "home.finished"]], 20, Poster.short, 1.0, true)
+	Cards.tell(works[1], "own.home.started", {"name": Kit.t("shell.home.started"), "about": Kit.t("shell.home.started.about"), "unit": "people", "value": {"now": x.started_month}, "facts": []})
+	for c: Control in works:
 		p.add(c)
 	if x.history.price.size() > 1:
 		p.section(Poster.capital(Kit.t("home.price")), "home.price")

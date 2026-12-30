@@ -661,6 +661,7 @@
   "shell.home.works": "Building",
   "shell.home.building": "Under construction",
   "shell.home.started": "Started this month",
+  "shell.home.started.about": "Homes whose building began in the last month. They will be ready in about a year and a half.",
   "shell.home.finished": "Finished this month",
   "shell.unit.homes": "One sign stands for {n} homes.",
   "shell.refuge.from": "Where they came from",
