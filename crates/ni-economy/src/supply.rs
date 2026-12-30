@@ -6,8 +6,12 @@ struct Supply { gain: f64, free: f64, late: f64, pace: f64 }
 #[derive(serde::Deserialize)]
 struct Floor { low: f64, spread: f64, spill: f64, jobs: f64 }
 #[derive(serde::Deserialize)]
-struct Book { supply: Supply, floor: Floor }
+struct Usual { level: f64, pace: f64 }
+#[derive(serde::Deserialize)]
+struct Book { supply: Supply, floor: Floor, usual: Usual }
 fn book(d: &GameData) -> &'static Book { d.table(|d| crate::tables::read(d, "labour")) }
+
+pub fn heal(d: &GameData, base: f64) -> f64 { let u = &book(d).usual; base + (u.level - base) * u.pace / 12.0 }
 
 fn normal(z: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.2316419 * z.abs());
