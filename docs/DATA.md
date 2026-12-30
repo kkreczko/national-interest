@@ -28,9 +28,9 @@ The least and most of every number that an order takes stand in the rules file o
 - A rule that holds a value within its form reads the same entry: `forms.held(order, number, value)`.
 - Done in `ni-god`, `ni-tech`, `ni-cabinet`, `ni-state`, `ni-people` (`data/people/rules/forms.json`), `ni-conflict` and `ni-market`; the other crates still name bounds in code.
 
-## `Full` states (59)
+## `Full` states (60)
 Europe: ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR.
-World: USA CHN IND JPN KOR TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN.
+World: USA CHN IND JPN KOR PRK TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN.
 The microstates LIE MCO SMR VAT are included as `Simple`. All other states: `Simple`, one region each. Dependent territories are merged into the sovereign state or left out if they have no population.
 
 ## `data/world/countries.json`
@@ -86,7 +86,7 @@ Somaliland, Biafra and Western Sahara have entries, but their regions are not se
 ## `data/scenarios/<year>/`
 Historical starts: 1 January 2000, 2008, 2014 and 2022. A directory with a `countries.json` file is a start year; 2027 has no directory and reads the base data alone. The files are created by `tools/build_scenarios.py` (numbers) from the tables in `tools/era_tables.py` (economy, currencies, networks), `tools/era_nations.py` (relations, treaties, embargoes) and `tools/era_politics.py` (parties, regimes, policies). The series are downloaded by `tools/fetch_series.py`.
 
-`data/economy/partners.json`: `{start year: {importer: {supplier: share}}}` – shares of the main suppliers in goods imports (estimates from general knowledge, 2027 start only); the game fits the trade matrix to them, distance, relations and blocs spread the rest.
+`data/economy/partners.json`: `{start year: {importer: {supplier: share}}}` – shares of the main suppliers in goods imports (estimates from general knowledge, 2027 start only, except North Korea, read in the Factbook for all five starts); the game fits the trade matrix to them, distance, relations and blocs spread the rest.
 
 In `data/world/network.json` a canal may carry `dues` (dollars a tonne) and `keeper` (the region whose state collects them).
 
@@ -254,6 +254,8 @@ Built by `python3 -I tools/build_prisons.py <directory with the raw files>` from
 ### `prison_records.json`
 Figures read by hand from yearbooks, each with `mark` and `source`: people held, the share on remand and occupancy of 15 states, offences, stay, staff, women, people under 25, short sentences and work, and the two widths of the fill.
 
+A record with `alone` counts for its own state only and does not enter the filling of states without a figure: the camps of North Korea (150,000 to 200,000 people, Library of Congress) say nothing about its neighbours.
+
 ### `prison_rules.json`
 Every number that is a choice in the prisons, read by `prison_rules` in `ni-core/src/model/prisons.rs`: how crime answers to inmates (`spared_first`, `spared_reach`, `harm`), sentences (`longer`, `oftener`, `long_*`), return to prison (`caught`, `watched`, `again*`, `jobs`), the courts (`court_*`, `remand_backlog`), deaths (`deaths*`), rulings against the state (`ruling_*`), work (`work_worth`), the share solved (`solved_*`), money and places (`staff_pay`, `keep`, `crew_*`, `place_price`, `build_*`, `close_*`), riots (`strain_*`, `riot_*`), what an amnesty does to opinion (`fear_*`, `glad*`), to votes (`views_*`, `size`) and to the choices of governments (`offer_*`, `agenda`). `sources` marks each key once as `read`, `fitted` or `estimate` and names the source or the yardstick; `crates/ni-society/tests/prisons.rs` fails when a key has no mark. `--example prison_rules -- <seed> [part] [parts]` (ni-society) moves each fitted number and estimate down and up by a third and prints what it does to nine yardsticks.
 
@@ -300,7 +302,7 @@ One file for all starts; the state in a given year follows from the dates. Secti
 | `permanent`, `groups`, `seats` | permanent members of the Council, UN regional groups and the number of seats filled in even and odd years | the UN Charter and electoral practice |
 | `bodies.<id>.members`, `left` | date of accession and withdrawal: `un`, `fund` (IMF and World Bank), `trade` (WTO), `atom` (Non-Proliferation Treaty), `court` (Rome Statute; `accepts` are states that accepted jurisdiction without ratifying) | the organisations' member lists; for founding members the date the organisation was founded is entered, not the exact accession date |
 | `council` | non-permanent members by the year their term ends, including those elected in June 2026 for 2027–2028 | election results |
-| `regimes`, `missions` | Council sanctions and peacekeeping missions at the start | resolutions; mission strength rounded, states' contributions split evenly (**estimate**). `scope` is `arms`, `finance`, `technology`, `energy`, `everything` or `supervised`: arms and controlled technology are banned while oil is sold and civilian goods are bought under the eye of the Council. Iraq in 2000 is `supervised`, because resolution 986 of 1995 opened the sale of oil for food and medicine and resolution 1284 of December 1999 took away the ceiling on it (both second hand). The compensation fund's part of the proceeds is not modelled |
+| `regimes`, `missions` | Council sanctions and peacekeeping missions at the start | resolutions; mission strength rounded, states' contributions split evenly (**estimate**). `scope` is `arms`, `finance`, `technology`, `energy`, `everything`, `supervised` or a name from the list `scopes` of the same file, which gives the goods it forbids. `sectoral` is what the resolutions of 2016 and 2017 on North Korea forbid (2270, 2321, 2371, 2375, 2397, as told in the CRS report R41438): coal, metals and ores, textiles, seafood, machinery, electrical equipment, wood and vessels sold by it, aviation fuel, gas liquids, machinery, metals and vehicles sold to it. An embargo of the game works in both directions, so cloth and food, which it may buy, are left out of the list, and the yearly cap on refined oil is not modelled. `supervised`: arms and controlled technology are banned while oil is sold and civilian goods are bought under the eye of the Council. Iraq in 2000 is `supervised`, because resolution 986 of 1995 opened the sale of oil for food and medicine and resolution 1284 of December 1999 took away the ceiling on it (both second hand). The compensation fund's part of the proceeds is not modelled |
 | `cases`, `atom` | cases before the Court and suspicions about nuclear programmes | public dates; the strength of evidence and suspicion 0–1 is an **estimate**. An indictment falls on the fictional leader of the state in the game |
 
 ## `data/economy/occupation.json`
@@ -334,6 +336,16 @@ The powers of an observer or editor over supply, price and deposits reach own wo
 | `floor` | `low`, pay of the least skilled beside the mean of their industry; `spread`, spread of their pay; `spill`, part of a rise that goes to people already above the minimum; `jobs`, elasticity of their jobs to their pay |
 
 Shares of the start are the reference, so a law changes something only when it differs from the first day. The minimum wage cuts off the lower tail of pay of the least skilled in every industry, except for people hired without a contract. Firms in poorly paid industries pay more and employ fewer of the least skilled. The estimate a player orders before the change is counted by the same function (`supply::bill`): a floor that nobody is under costs nothing.
+
+## `data/politics/<ISO>.json`: a ruling house
+`ruler.house` says that power belongs to a family, `ruler.kin[] {name, born, female}` names its adult members beside the heir. Any state may carry it. At the start the heir and the kin take the surname of the ruler and a family tie with him and with one another (`ni-people/src/house.rs`); a relative born at least `make.child_after - make.house_early` years later is a child, another a brother or sister. When the ruler has no relative in public life, his closest adult relative enters it. The kin come before the politburo as heirs, as deputies and as rivals (`ni-politics/src/succession.rs`). The house ends when somebody outside it takes power. A relative under age is never made a person of the game, since every person can be the target of an operation.
+
+### North Korea
+- **Regions**, six: Pyongyang; South Pyongan with Nampo; North Pyongan with Chagang; Hwanghae with Kaesong; South Hamgyong with Kangwon; North Hamgyong with Ryanggang. People are the shares of the census of 2008 (`read`), output is modelled (`estimate`, gap about 0.4 in logs), fields come from the satellite map (`second_hand`), minerals, steel, cement and fertilizers follow the capacities by place in table 2 of the USGS yearbook; the split of gold is what is left by difference, `estimate`.
+- **Factions** instead of parties: the centre of the party, the military commission, the security organs, the economists of the cabinet, the allied parties. The assembly's 687 seats and the 80 of the allies are read; how the other 607 fall to the four is an estimate.
+- **Pillars by start** (`PILLARS` in `tools/era_politics.py`): the army stands above the party in 2000 and 2008, the years when the National Defence Commission was the highest organ, and below it from 2014. The order is read, the numbers are estimates.
+- **Navy**: the western fleet lies at Nampo, the eastern at Toejo-dong, Wonsan and Najin (Library of Congress); the shares of the ships are an estimate, the eastern fleet being the larger.
+- **Trade** was not always with China: it supplied 33% of imports in 1995, 27% in 2006 and 76% in 2015.
 
 ## `data/politics/crises.json`
 

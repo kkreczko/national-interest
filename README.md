@@ -6,7 +6,7 @@
 
 ![Europe in 2027 seen from Warsaw: the map, the desk with the matters that wait for you, and the end of the turn](docs/screenshots/night/hero.jpg)
 
-National Interest is a turn-based grand strategy game. You take one of 59 fully simulated countries in January 2027, or in 2000, 2008, 2014 or 2022, and you govern it: its budget and its central bank, its laws and coalitions, its secret services, its alliances and its wars. The map and the starting point are built from real data. The people, firms and parties are invented, and every one of them wants something.
+National Interest is a turn-based grand strategy game. You take one of 60 fully simulated countries in January 2027, or in 2000, 2008, 2014 or 2022, and you govern it: its budget and its central bank, its laws and coalitions, its secret services, its alliances and its wars. The map and the starting point are built from real data. The people, firms and parties are invented, and every one of them wants something.
 
 There is no tech tree to climb and no victory screen to reach. There is a country, a world that answers back, and a card behind every number that tells you why.
 
