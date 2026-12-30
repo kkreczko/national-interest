@@ -75,20 +75,25 @@ fn moves(law: &str, key: &str, least: f64) {
     }
 }
 
-fn moves_on_three_seeds(law: &str, key: &str, least: f64) {
+type Game = (Worlds, [Worlds; 2]);
+
+fn more_games(set: usize) -> &'static [(u64, Game); 2] {
+    static G: [OnceLock<[(u64, Game); 2]>; 2] = [const { OnceLock::new() }; 2];
+    G[set].get_or_init(|| [2, 3].map(|seed| (seed, std::thread::scope(|p| {
+        let (base, with) = (p.spawn(move || game(seed, &[], MONTHS)), [0, 1].map(|t| p.spawn(move || turn(seed, set, t))));
+        (base.join().unwrap(), with.map(|w| w.join().unwrap()))
+    }))))
+}
+
+fn moves_in_every_game(law: &str, key: &str, least: f64) {
     let (set, i) = find(law);
     let mut runs: Vec<(u64, usize, f64, f64)> = pairs(law, key).into_iter().enumerate().map(|(t, (b, v))| (1, t, b, v)).collect();
-    for seed in [2, 3] {
-        let (base, with) = std::thread::scope(|p| {
-            let (base, with) = (p.spawn(move || game(seed, &[], MONTHS)), [0, 1].map(|t| p.spawn(move || turn(seed, set, t))));
-            (base.join().unwrap(), with.map(|w| w.join().unwrap()))
-        });
-        for (t, w) in with.iter().enumerate() { let at = place(i, t); runs.push((seed, t, base[at][key], w[at][key])); }
-    }
+    for (seed, (base, with)) in more_games(set) { for (t, w) in with.iter().enumerate() { let at = place(i, t); runs.push((*seed, t, base[at][key], w[at][key])); } }
     for (seed, t, b, v) in &runs { println!("{law} in {}, seed {seed}: {key} {b:.4} -> {v:.4} ({:+.2}%)", place(i, *t), 100.0 * change(*b, *v)); }
-    let mean = runs.iter().map(|(_, _, b, v)| change(*b, *v)).sum::<f64>() / runs.len() as f64;
-    println!("{law}: {key} on the mean of {} runs {:+.2}%", runs.len(), 100.0 * mean);
-    assert!(if least > 0.0 { mean >= least } else { mean <= least }, "{law}: {key} moved by {:+.2}% on the mean of {} runs, expected at least {:+.1}%", 100.0 * mean, runs.len(), 100.0 * least);
+    for (seed, t, b, v) in &runs {
+        let c = change(*b, *v);
+        assert!(if least > 0.0 { c >= least } else { c <= least }, "{law} in {}, seed {seed}: {key} moved by {:+.2}%, expected at least {:+.1}%", place(i, *t), 100.0 * c, 100.0 * least);
+    }
 }
 
 fn shifts(law: &str, key: &str, least: f64) {
@@ -106,7 +111,7 @@ fn a_basic_income_reaches_prices_inequality_crime_housing_and_the_budget() {
     moves("basic_income", "core.mood", 0.02);
     moves("basic_income", "economy.housing.price", 0.05);
     moves("basic_income", "economy.budget.interest_year", 0.05);
-    moves_on_three_seeds("basic_income", "core.crime", -0.03);
+    moves_in_every_game("basic_income", "core.crime", -0.03);
 }
 
 #[test]
