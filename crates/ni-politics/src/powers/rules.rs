@@ -184,11 +184,64 @@ pub struct DecreeRules {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct HouseRules {
+    pub chance_spread: f64,
+    pub constitutional: f64,
+    pub region_weight: f64,
+    pub party_line: f64,
+    pub relation: f64,
+    pub independent: [f64; 2],
+    pub independent_bounds: [f64; 2],
+    pub landslide: f64,
+    pub renewed: [f64; 2],
+    pub loud_election: f64,
+    pub others_leave: f64,
+    pub appointed_most: f64,
+    pub appointed_pace: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionsRules {
+    pub incumbent: f64,
+    pub ruling: f64,
+    pub goodwill: [f64; 4],
+    pub first_vote: [i32; 2],
+    pub term: i32,
+    pub relation: [f64; 3],
+    pub calm_from: f64,
+    pub strain_capital: f64,
+    pub loud_election: f64,
+    pub news_most: usize,
+    pub skill: [f64; 2],
+    pub resistance: f64,
+    pub federal_least: f64,
+    pub refuses: [f64; 3],
+    pub refusals_kept: usize,
+    pub loud_refuses: [f64; 3],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PanelsRules {
+    pub size: u32,
+    pub soft: [f64; 2],
+    pub cold: f64,
+    pub influence: f64,
+    pub lasts: i32,
+    pub loud: [f64; 3],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rules {
     pub court: CourtRules,
     pub president: PresidentRules,
     pub desk: DeskRules,
     pub decree: DecreeRules,
+    pub house: HouseRules,
+    pub regions: RegionsRules,
+    pub panels: PanelsRules,
 }
 pub fn rules(d: &GameData) -> &'static Rules {
     d.table(|d| {
