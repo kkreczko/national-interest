@@ -1,3 +1,4 @@
+use ni_core::ledger::SCALE;
 use ni_core::prelude::*;
 use ni_economy::Economy;
 use serde_json::{json, Value};
@@ -54,11 +55,15 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
     let c = watch[0];
     let old = items(&e, c);
     let before = look(&e, c);
-    ni_economy::money::rescale(&mut e.world, c, 1000.0);
+    let factor = 1000.0;
+    ni_economy::money::rescale(&mut e.world, c, factor);
     let after = look(&e, c);
     let new = items(&e, c);
     whole(&new);
-    for i in &new { let o = old.iter().find(|o| o["id"] == i["id"]).unwrap(); assert!((num(i, "year_ago") * 1000.0 - num(o, "year_ago")).abs() < 1e-9 * debts[0][0]); }
-    for k in ["start", "deficit", "currency"] { assert!((num(&after, k) * 1000.0 - num(&before, k)).abs() < 1e-9 * debts[0][0], "{k}"); }
+    for i in &new { let o = old.iter().find(|o| o["id"] == i["id"]).unwrap(); assert!((num(i, "year_ago") * factor - num(o, "year_ago")).abs() < 1e-9 * debts[0][0]); }
+    let exact = 1e-9 * debts[0][0];
+    let balances = ["treasury"].len() as f64;
+    let rounded = 0.5 / SCALE * factor * balances;
+    for (k, bound) in [("start", exact), ("deficit", exact.max(rounded)), ("currency", exact)] { assert!((num(&after, k) * factor - num(&before, k)).abs() < bound, "{k}"); }
     assert!((end(&after) - e.world.country(c).econ.m.debt).abs() < 1e-9 * debts[0][0]);
 }
