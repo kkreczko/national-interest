@@ -124,3 +124,35 @@ fn a_drought_after_a_wet_year_finds_the_reserve_manned() {
     }
     for (who, gap) in seen { assert!(gap.iter().all(|v| *v < 0.03), "{who}: {gap:?}"); }
 }
+
+fn stoves(e: &Engine, who: &str) -> [f64; 2] {
+    let (d, c, coal) = (data(), e.world.country(id(who)), good("coal"));
+    let st = ni_economy::stat::Stat::new(&d);
+    let rules = ni_economy::week::Rules::new(&st, &d, c, e.world.date);
+    let home = ni_economy::fleet::les(&st, &rules, c).0[coal] * c.econ.x.homes.tilt.get(coal).copied().unwrap_or(1.0);
+    [home, c.econ.x.dem[coal] - home]
+}
+
+#[test]
+fn a_policed_ban_empties_the_stoves_and_nobody_else_burns_less() {
+    let grip = |e: &Engine| { let d = data(); let c = e.world.country(id("POL")); ni_economy::laws::read(&ni_economy::stat::Stat::new(&d), &d, c, e.world.date).policed };
+    let pace: f64 = serde_json::from_str::<Value>(&std::fs::read_to_string(GameData::locate().join("economy/fleet.json")).unwrap()).unwrap()["ban"]["sweep"].as_f64().unwrap();
+    let mut seen = vec![];
+    for seed in [2u64, 3] {
+        let world = |strict: Option<f64>| {
+            let mut e = Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), seed, "en");
+            if let Some(enforcement) = strict { enact(&mut e, "POL", LawOp::Ban { subject: "coal_heating".into(), label: String::new(), on: true, penalty: Penalty::Prison, enforcement, months: 0 }); }
+            months(&mut e, 8);
+            (stoves(&e, "POL"), grip(&e))
+        };
+        let ((free, _), (ban, held), (loose, slack)) = (world(None), world(Some(0.9)), world(Some(0.0)));
+        let cut = [ban, loose].map(|v| [v[0] / free[0] - 1.0, v[1] / free[1] - 1.0]);
+        println!("seed {seed} grip {held:.3} homes {:+.4} others {:+.4} all {:+.4} | nobody checks: grip {slack:.3} homes {:+.4}", cut[0][0], cut[0][1], ban.iter().sum::<f64>() / free.iter().sum::<f64>() - 1.0, cut[1][0]);
+        seen.push((cut, held));
+    }
+    for (cut, held) in seen {
+        assert!(cut[0][0] < -0.5 * (1.0 - (-pace * held * 8.0 / 12.0).exp()));
+        assert!(cut[0][1] > -0.02);
+        assert!(cut[1][0] > 0.5 * cut[0][0]);
+    }
+}

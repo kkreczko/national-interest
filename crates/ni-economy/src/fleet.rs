@@ -166,7 +166,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, f: &Fuels, date: Date, ou
     let leave = (1.0 - chased / t.heat.leave_coal).clamp(0.0, 1.0);
     let rate = 1.0 / t.heat.life;
     let (old, dry) = (v.heat[0], v.heat[1]);
-    let gone = [old * (rate + (1.0 - rate) * t.ban.sweep * ban_coal) / 12.0, dry * rate / 12.0, v.heat[2] * rate / 12.0];
+    let gone = [old * (rate + (1.0 - rate) * t.ban.sweep * rules.law.policed) / 12.0, dry * rate / 12.0, v.heat[2] * rate / 12.0];
     let new: f64 = gone.iter().sum();
     let to_pump = v.warm[0];
     let rest = new * (1.0 - to_pump);

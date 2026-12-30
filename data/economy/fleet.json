@@ -78,7 +78,7 @@
 },
 "ban": {
 "wait": 0.4,
-"sweep": 0.5
+"sweep": 0.946
 },
 "cells": {
 "add": 2.3,
@@ -796,6 +796,7 @@
 "heat.sold": "IEA, The Future of Heat Pumps 2022: one tenth of heating in 2021"
 },
 "fitted": {
+"ban.sweep": "stoves a policed ban on burning coal takes out of use in a year, over ordinary wear, times the grip of the police on the law: in Krakow some 4,000 were left when the ban began on 1 September 2019 (OKO.press, 2 September 2019) and 285 on 13 June 2022 (city hall by way of PAP and Radio Krakow), ln(4000/285) over 33.4 months less 1/18 of wear; where the same law was hardly policed, in the region around the city, some 14,000 boilers of over 120,000 went in a year (Supreme Audit Office of Poland, P/24/069), little above wear",
 "car.bend": "by hand to cars per head in China, India, Poland and the United States in 2024, no run",
 "choice.base": "by hand to the shares of sales in China, Germany, Norway and the United States in 2024 at their prices, no run",
 "choice.slope": "the same",
@@ -819,7 +820,6 @@
 "answer": "answer of driving and heating to the price within the year; the order of the published surveys, not read at a source",
 "car.shape": "the curve of Gompertz of ownership by income; not read at a source",
 "choice.net": "chargers, workshops and second-hand cars that come with the electric cars already on the road, as a part of the price of a car",
-"ban.sweep": "part of the stoves a ban on burning coal takes out of use in a year when the police see to it",
 "cells.spare": "answer of makers of batteries to dear lithium and cobalt: cells without cobalt, cells of sodium",
 "cells.ahead": "how strongly makers of cells and miners build for the orders they see coming, added to their outlook every month",
 "cells.add": "battery of 55 kWh at 125 dollars in a car of 30,000, cars being 0.8 of the industry, over the 0.08 in its recipe"

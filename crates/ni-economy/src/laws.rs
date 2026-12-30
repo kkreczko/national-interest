@@ -30,10 +30,10 @@ impl Table {
 }
 
 #[derive(Clone, Debug)]
-pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub shut: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub machine: [f64; 4], pub active: bool }
+pub struct Law { pub want: Vec<f64>, pub hidden: Vec<f64>, pub shut: Vec<f64>, pub legal: Vec<(usize, bool)>, pub run: Vec<f64>, pub crew: Vec<f64>, pub fat: Vec<f64>, pub entry: Vec<f64>, pub uses: Vec<(Option<usize>, usize, f64)>, pub push: Vec<f64>, pub labor: f64, pub top: f64, pub vacancy: f64, pub undeclared: f64, pub wary: f64, pub heirs: f64, pub staff: f64, pub home: f64, pub shell: f64, pub machine: [f64; 4], pub policed: f64, pub active: bool }
 
 impl Law {
-    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], shut: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, machine: [0.0; 4], active: false } }
+    fn plain(st: &Stat) -> Self { Law { want: vec![1.0; st.ng], hidden: vec![0.0; st.ng], shut: vec![0.0; st.ng], legal: vec![], run: vec![1.0; st.ni], crew: vec![1.0; st.ni], fat: vec![1.0; st.ni], entry: vec![1.0; st.ni], uses: vec![], push: vec![0.0; st.ni], labor: 1.0, top: 0.0, vacancy: 0.0, undeclared: 0.0, wary: 0.0, heirs: 0.0, staff: 0.0, home: 0.0, shell: 0.0, machine: [0.0; 4], policed: 0.0, active: false } }
     fn add(&mut self, st: &Stat, a: &Act, k: f64) {
         for (g, v) in &a.want { self.want[*g] *= (1.0 + v * k).max(0.02); }
         let public = |i: usize| st.public.contains(&i);
@@ -89,6 +89,7 @@ pub fn read(st: &Stat, d: &GameData, c: &Country, date: Date) -> Law {
                     let place = if a.place.is_empty() { 1.0 } else { a.place.get(&c.iso3).copied().unwrap_or(0.0) };
                     let obey = 1.0 - 0.6 * wish * (1.0 - 0.8 * g);
                     law.add(st, a, obey * up * place * settled(a, date, m.since));
+                    if a.machine[1] > 0.0 { law.policed = law.policed.max(a.machine[1] * g * up * place); }
                 }
             }
             LawOp::Limit { matter, on: true, min, max, months, .. } => if let (Some(a), Some(def)) = (st.laws.limit.get(matter), d.book.matter("limit", matter)) { let k = severity(def, *min, *max) * ramp(m.since, *months) * settled(a, date, m.since); law.add(st, a, k); },
