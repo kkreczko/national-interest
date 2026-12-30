@@ -155,6 +155,7 @@ fn truth(w: &World, c: CountryId, metric: &str, rs: &'static Rules) -> Option<(f
         "stability" => part(co.politics.stability, rule.prior[5]), "approval" => part(co.politics.approval, rule.prior[6]), "coup_risk" => part(w.late().country(c).politics.coup_risk.max(co.services.pressure.conspiracy), rule.prior[7]), "legitimacy" => part(co.politics.legitimacy, rule.prior[8]),
         "gdp" => sized(co.econ.m.gdp), "reserves" => sized(co.econ.m.reserves), "debt" => sized(co.econ.m.debt),
         "counter" => part(co.services.counter, rule.prior[9]), "cyber" => part(co.services.cyber, rule.prior[10]), "foreign" => part(co.services.foreign, rule.prior[11]),
+        "exhaustion" => w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| { let s = if x.attackers.contains(&c) { 0 } else if x.defenders.contains(&c) { 1 } else { return None }; Some((x.exhaustion[s], x.exhaustion[1 - s])) }).max_by(|a, b| a.0.total_cmp(&b.0)).and_then(|x| part(x.0, x.1)),
         _ => None,
     }
 }

@@ -1,3 +1,4 @@
+mod about;
 mod ahead;
 mod bank;
 mod cabinet;
@@ -124,7 +125,7 @@ pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
         let round = |x: f64, k: f64| (x * k).round() / k;
         let mut v = json!({"option": i, "act": e.data.text(lang, &format!("action.{}", o.action)), "move": w.render(&e.data, lang, &o.key, &o.args), "rules_score": round(ni_nations::worth(w.country(me), o), 100.0)});
         for (k, x) in [("capital", p.cost.capital), ("covert", p.cost.covert)] { if x.round() != 0.0 { v[k] = json!(x.round()); } }
-        if p.cost.money.abs() > 0.0 { v["money"] = json!(format!("{}% of GDP", round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e3))); }
+        if p.cost.money.abs() > 0.0 { let part = round(100.0 * p.cost.money / w.country(me).econ.m.gdp.max(1e-9), 1e3); v["money"] = json!(if part == 0.0 { "under 0.001% of GDP".to_string() } else { format!("{part}% of GDP") }); }
         let ops = ni_cabinet::fields::ops_in(&o.params);
         if !ops.is_empty() { v["changes"] = json!(ni_politics::laws::describe_ops_for(w, &e.data, Some(me), lang, &ops)); }
         let serves: BTreeMap<String, f64> = o.value.iter().filter(|x| x.1.abs() >= 0.005 && x.0 != "whim").map(|(k, x)| (e.data.text(lang, &format!("goalname.{k}")).to_string(), round(*x, 100.0))).collect();
@@ -137,6 +138,7 @@ pub fn shown(e: &Engine, me: CountryId, options: &[Candidate]) -> Value {
             if !list.is_empty() { v[k] = json!(list.into_iter().take(named).map(|x| format!("{} ({})", w.name(&e.data, x.0, lang), e.data.text(lang, &x.2))).collect::<Vec<_>>()); }
         }
         if !p.warnings.is_empty() { v["risks"] = json!(p.warnings.iter().take(named).map(|x| e.data.text(lang, x)).collect::<Vec<_>>()); }
+        for (k, x) in about::facts(e, me, o) { v[k] = tidy(x); }
         if let Some(s) = p.success { v["chance"] = json!((s * 100.0).round() / 100.0); }
         v
     }).collect::<Vec<_>>())
@@ -158,9 +160,11 @@ pub fn tidy(v: Value) -> Value {
 
 pub fn past(e: &Engine, seat: &Seat) -> Value {
     let (w, lang) = (&e.world, &e.world.settings.lang);
+    let open = matches!(seat.kind, MindKind::Firm | MindKind::Club);
     json!(w.minds.record.iter().rev().filter(|d| d.by == Decider::Model && d.kind == seat.kind && d.country == seat.country && d.field == seat.field).take(MindRules::of(&e.data).news.past).map(|d| json!({
         "date": format!("{}-{:02}", d.date.year(), d.date.month()), "line": d.line,
         "moves": d.chosen.iter().map(|o| w.render(&e.data, lang, &o.key, &o.args) + if o.refused.is_some() { " (did not come about)" } else { "" }).collect::<Vec<_>>(),
+        "what_came_of_it": about::outcome(e, seat.country, open, d.id),
     })).collect::<Vec<_>>())
 }
 

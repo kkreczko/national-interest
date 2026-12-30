@@ -13,6 +13,7 @@ pub mod rules;
 mod start;
 mod territory;
 mod view;
+pub use view::seen;
 
 use ni_core::prelude::*;
 

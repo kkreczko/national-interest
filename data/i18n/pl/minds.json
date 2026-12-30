@@ -44,6 +44,8 @@
  "minds.person.act.conspire": "{who} przystępuje do spisku przeciw rządowi",
  "minds.person.act.speak": "{who} publicznie krytykuje rząd",
  "minds.person.act.support": "{who} publicznie popiera rząd",
+ "minds.op.aborted": "odwołane",
+ "minds.op.running": "w toku",
  "why.rate_vote": "własna decyzja banku, inna niż propozycja jego służb",
  "cabinet.by.model": "decyzja ministra, podjęta przez model językowy"
 }

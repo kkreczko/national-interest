@@ -44,6 +44,8 @@
  "minds.person.act.conspire": "{who} joins a conspiracy against the government",
  "minds.person.act.speak": "{who} criticises the government in public",
  "minds.person.act.support": "{who} backs the government in public",
+ "minds.op.aborted": "called off",
+ "minds.op.running": "still under way",
  "why.rate_vote": "the bank's own decision, away from its staff's proposal",
  "cabinet.by.model": "the minister's decision, made by a language model"
 }
