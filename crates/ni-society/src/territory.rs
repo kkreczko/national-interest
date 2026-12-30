@@ -79,7 +79,11 @@ fn refugees(w: &mut World, ch: &Change) {
     for (home, x) in &old.hosted {
         let part = x * k;
         for y in &mut w.country_mut(a).society.refuge.hosted { if y.0 == *home { y.1 -= part; } }
+        let known = old.early(*home) * k;
+        for y in &mut w.country_mut(a).society.refuge.counted { if y.0 == *home { y.1 -= known; } }
         if *home != b {
+            let list = &mut w.country_mut(b).society.refuge.counted;
+            match list.iter_mut().find(|y| y.0 == *home) { Some(y) => y.1 += known, None => list.push((*home, known)) }
             let list = &mut w.country_mut(b).society.refuge.hosted;
             match list.iter_mut().find(|y| y.0 == *home) { Some(y) => y.1 += part, None => list.push((*home, part)) }
         }
@@ -100,12 +104,13 @@ fn refugees(w: &mut World, ch: &Change) {
                 match list.iter_mut().find(|y| y.0 == *host) { Some(y) => y.1 += part, None => list.push((*host, part)) }
             }
             shift(&mut w.country_mut(*host).society.refuge.hosted, a, b, k);
+            shift(&mut w.country_mut(*host).society.refuge.counted, a, b, k);
         }
         let part = old.displaced * k;
         w.country_mut(a).society.refuge.displaced -= part;
         w.country_mut(b).society.refuge.displaced += part;
     }
-    for c in &mut w.countries { let me = c.id; for v in [&mut c.society.refuge.out, &mut c.society.refuge.hosted] { v.retain(|x| x.0 != me && x.1 > 0.0); } }
+    for c in &mut w.countries { let me = c.id; for v in [&mut c.society.refuge.out, &mut c.society.refuge.hosted, &mut c.society.refuge.counted] { v.retain(|x| x.0 != me && x.1 > 0.0); } }
     if ch.ended { w.country_mut(a).society.refuge = Refuge::default(); }
 }
 

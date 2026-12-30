@@ -24,6 +24,10 @@ fn hosts(e: &Engine, k: &str) -> Vec<(String, f64)> {
     v.sort_by(|a, b| b.1.total_cmp(&a.1));
     v
 }
+fn fled(e: &Engine, k: &str) -> [f64; 2] {
+    let r = &e.world.country(id(k)).society.refuge;
+    [r.displaced, r.abroad() - e.world.countries.iter().map(|c| c.society.refuge.early(id(k))).sum::<f64>()]
+}
 fn got(e: &Engine, host: &str, from: &str) -> f64 {
     e.world.country(id(host)).society.refuge.hosted.iter().find(|x| x.0 == id(from)).map_or(0.0, |x| x.1)
 }
@@ -112,11 +116,12 @@ fn flight_survives_a_save_and_a_quiet_world_stays_put() {
     assert!((a - b).abs() < 1e-9, "{a} {b}");
     let mut q = engine(36);
     months(&mut q, 36);
-    let worst = q.world.countries.iter().map(|c| c.society.refuge.abroad() / c.population().max(1e-9)).fold(0.0, f64::max);
-    let moved: f64 = q.world.countries.iter().map(|c| c.society.refuge.abroad()).sum();
-    let mut guests: Vec<(String, f64)> = q.world.countries.iter().map(|c| (c.iso3.clone(), c.society.refuge.guests() / c.population().max(1e-9))).collect();
+    let known = |o: CountryId| q.world.countries.iter().map(|c| c.society.refuge.early(o)).sum::<f64>();
+    let worst = q.world.countries.iter().map(|c| (c.society.refuge.abroad() - known(c.id)) / c.population().max(1e-9)).fold(0.0, f64::max);
+    let moved: f64 = q.world.countries.iter().map(|c| c.society.refuge.fresh()).sum();
+    let mut guests: Vec<(String, f64)> = q.world.countries.iter().map(|c| (c.iso3.clone(), c.society.refuge.fresh() / c.population().max(1e-9))).collect();
     guests.sort_by(|a, b| b.1.total_cmp(&a.1));
-    println!("quiet world: {moved:.0}k refugees in total, worst sender {:.2}% of its people, biggest hosts {:?}", worst * 100.0, &guests[..4]);
+    println!("quiet world: {moved:.0}k new refugees in total, worst sender {:.2}% of its people, biggest hosts {:?}", worst * 100.0, &guests[..4]);
     assert!(worst < 0.03, "{worst}");
     assert!(guests[0].1 < 0.02, "{:?}", &guests[..3]);
 }
@@ -157,10 +162,9 @@ fn killing_moves_people_in_step_with_the_dead() {
     let run = |dead: f64| {
         let mut e = engine(37);
         let r = e.world.country(id("SDN")).regions[0].id;
-        let before = e.world.country(id("SDN")).society.refuge.displaced + e.world.country(id("SDN")).society.refuge.abroad();
         for _ in 0..24 { e.world.warfare.spill(r, dead); months(&mut e, 1); }
-        let f = &e.world.country(id("SDN")).society.refuge;
-        ((f.displaced + f.abroad() - before) * 1000.0, f.abroad() / (f.displaced + f.abroad()).max(1e-9))
+        let [home, abroad] = fled(&e, "SDN");
+        ((home + abroad) * 1000.0, abroad / (home + abroad).max(1e-9))
     };
     let ((few, _), (many, out)) = (run(100.0), run(1000.0));
     println!("2400 dead move {few:.0}, 24000 dead move {many:.0} ({:.0} and {:.0} per death), abroad {out:.2}", few / 2400.0, many / 24_000.0);
@@ -176,10 +180,64 @@ fn lost_harvests_move_few_people_and_mostly_at_home() {
             for r in e.world.country(id("NER")).regions.iter().map(|r| r.id).collect::<Vec<_>>() { let n = r.i(); if e.world.climate.effects.len() <= n { e.world.climate.effects.resize(n + 1, Default::default()); } e.world.climate.effects[n].crops = crops; }
             months(&mut e, 1);
         }
-        let c = e.world.country(id("NER"));
-        ((c.society.refuge.displaced + c.society.refuge.abroad()) / c.population(), c.society.refuge.abroad() / (c.society.refuge.displaced + c.society.refuge.abroad()).max(1e-9))
+        let [home, abroad] = fled(&e, "NER");
+        ((home + abroad) / e.world.country(id("NER")).population(), abroad / (home + abroad).max(1e-9))
     };
     let ((none, _), (some, out)) = (run(1.0), run(0.8));
     println!("five years of harvests a fifth lower move {:.2}% of the people, {:.0}% of them abroad; good harvests {:.2}%", 100.0 * some, 100.0 * out, 100.0 * none);
     assert!(some > none + 0.002 && some < 0.05 && out < 0.3);
+}
+
+fn world(year: i32) -> Engine {
+    let d = if year == 2027 { data() } else { Arc::new(GameData::load_start(&GameData::locate(), year).unwrap()) };
+    Engine::new(d, vec![Box::new(SocietySystem)], Box::new(Idle), 41, "en")
+}
+
+#[test]
+fn every_start_opens_with_the_refugees_on_record() {
+    let d = data();
+    let book: Value = d.extra("society/refugees.json").unwrap()["starts"].clone();
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let e = world(year);
+        let w = &e.world;
+        let find = |k: &str| w.countries.iter().find(|c| c.iso3 == k && c.alive());
+        let mut pairs: Vec<(String, String, f64)> = book[year.to_string()].as_object().unwrap().iter().flat_map(|(h, v)| v.as_object().unwrap().iter().map(move |(o, n)| (h.clone(), o.clone(), n.as_f64().unwrap()))).collect();
+        pairs.sort_by(|a, b| b.2.total_cmp(&a.2));
+        let all: f64 = pairs.iter().map(|x| x.2).sum();
+        let held: f64 = w.countries.iter().map(|c| c.society.refuge.guests()).sum::<f64>() * 1000.0;
+        println!("{year}: {held:.0} of {all:.0}");
+        for (h, o, n) in pairs.iter().filter(|(h, o, _)| find(h).is_some() && find(o).is_some()).take(10) {
+            let from = find(o).unwrap();
+            let got = find(h).unwrap().society.refuge.early(from.id) * 1000.0;
+            let kin = find(h).unwrap().society.folk.kin.iter().find(|x| x.from == from.id).map_or(0.0, |x| x.people * 1000.0);
+            println!("  {h} from {o}: {got:.0} on record {n:.0}, born there {kin:.0}");
+            assert!((got / n - 1.0).abs() < 0.01, "{year} {h} {o}");
+        }
+        assert!(held > 0.97 * all, "{year}: {held} of {all}");
+        for c in &w.countries {
+            assert!(c.society.refuge.fresh() < 1e-9 && c.society.refuge.strain == 0.0, "{}", c.iso3);
+            assert!((c.society.refuge.abroad() - w.countries.iter().map(|h| h.society.refuge.early(c.id)).sum::<f64>()).abs() < 1e-6, "{}", c.iso3);
+        }
+    }
+}
+
+#[test]
+fn refugees_of_the_start_go_home_slowly_and_once() {
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let (mut a, mut b) = (world(year), world(year));
+        for c in &mut b.world.countries { c.society.refuge.hosted.clear(); c.society.refuge.counted.clear(); c.society.refuge.out.clear(); }
+        for (x, y) in a.world.countries.iter().zip(&b.world.countries) { assert!(x.population() == y.population() && x.society.foreign_born == y.society.foreign_born, "{}", x.iso3); }
+        let sum = |e: &Engine| e.world.countries.iter().flat_map(|c| &c.society.refuge.counted).map(|x| x.1).sum::<f64>();
+        let before = sum(&a);
+        months(&mut a, 12);
+        months(&mut b, 12);
+        let left = sum(&a) / before;
+        let mut far: Vec<(f64, String)> = a.world.countries.iter().zip(&b.world.countries).filter(|x| x.0.alive() && x.1.alive()).map(|(x, y)| (x.population() / y.population() - 1.0, x.iso3.clone())).collect();
+        far.sort_by(|x, y| y.0.abs().total_cmp(&x.0.abs()));
+        let strain = a.world.countries.iter().zip(&b.world.countries).map(|(x, y)| x.society.refuge.strain - y.society.refuge.strain).fold(0.0, f64::max);
+        println!("{year}: {:.1}% still counted after a year, strain up by at most {strain:.3}, population moved most in {:?}", left * 100.0, &far[..5]);
+        assert!((0.90..0.925).contains(&left), "{year}: {left}");
+        assert!(far[0].0.abs() < 0.01, "{year}: {:?}", far[0]);
+        assert!(strain < 0.01, "{year}: {strain}");
+    }
 }

@@ -72,7 +72,7 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
             let gate = if union(c, w.country(x.from)) { 1.0 } else { b.gate };
             let change = (x.people.max(1e-9) / x.first.max(1e-9)).powf(r.kin_pull) * a.grown.powf(1.0 - r.kin_pull) * b.wealth.powf(r.wage_there) * a.wealth.powf(-r.wage_here * a.afford) * (r.jobs_here * a.jobs - r.jobs_there * b.jobs).exp() * gate * crowd[o];
             moves.push((i, o, k, x.yearly * change.clamp(r.change_bound[0], r.change_bound[1]) * entry / 12.0));
-            back.push((i, o, k, x.people * (goes(c, r) * (r.jobs_there * b.jobs - r.jobs_here * a.jobs).clamp(-1.5, 1.5).exp() / 12.0).min(0.2) * (1.0 - a.hunger)));
+            back.push((i, o, k, (x.people - c.society.refuge.early(x.from)).max(0.0) * (goes(c, r) * (r.jobs_there * b.jobs - r.jobs_here * a.jobs).clamp(-1.5, 1.5).exp() / 12.0).min(0.2) * (1.0 - a.hunger)));
         }
     }
     let mut out = vec![0.0; n];
