@@ -34,13 +34,15 @@ def build():
             ids += [n for n in hit if n not in used]; used.update(hit)
         geoms.append(unary_union([g1(n) for n in ids] + [G0[k] for k in whole]))
     centers = [g.representative_point() for g in geoms]
-    for iso in WC.FULL:
+    drawn = sorted({r["iso3"] for r in regs})
+    assert set(WC.FULL) <= set(drawn), set(WC.FULL) - set(drawn)
+    for iso in drawn:
         for n in by.get(iso, []):
             if n in used or a1[n]["properties"]["name"] == "Bouvet Island": continue
             g = g1(n); k = min((j for j, r in enumerate(regs) if r["iso3"] == iso), key=lambda j: geoms[j].distance(g)); p = a1[n]["properties"]
             print("unassigned", iso, p["iso_3166_2"], p["name"], "->", regs[k]["id"], round(geoms[k].distance(g), 2)); geoms[k] = geoms[k].union(g)
     for iso in sorted(WC.parse()):
-        if iso in WC.FULL: continue
+        if iso in drawn: continue
         ks = [k for k in [iso] + SIMPLE.get(iso, []) if k in G0]; assert ks, iso
         regs.append(dict(iso3=iso, id=f"{iso}-00", units=[])); geoms.append(unary_union([G0[k] for k in ks]))
     lakes = [shapely.make_valid(shape(f["geometry"])) for f in json.load(open(RAW / "ne/ne_50m_lakes.geojson"))["features"]]; big = unary_union([l for l in lakes if l.area > .3]); shapely.prepare(big)
