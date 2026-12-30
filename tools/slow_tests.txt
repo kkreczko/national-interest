@@ -10,6 +10,7 @@ ni-economy/own_work
 ni-economy/systems
 ni-market/market
 ni-military/military
+ni-military/need
 ni-military/strategic
 ni-nations/nations
 ni-nations/orgs
