@@ -45,7 +45,7 @@ fn main() {
             for c in e.world.countries.iter().filter(|c| c.alive()) {
                 let (n, q) = (c.population(), &c.society.response);
                 let rich = c.econ.m.gdp / c.econ.m.fx.max(1e-9) / n.max(1e-9) * 1000.0;
-                let x = &mut bands[[1145.0, 4515.0, 14005.0].iter().filter(|k| rich > **k).count()];
+                let x = &mut bands[e.data.income_classes().iter().filter(|k| rich > **k).count()];
                 for (x, y) in x.iter_mut().zip([n, q.dosed * n, c.regions.iter().map(|r| g.spots[r.id.i()].dead).sum::<f64>(), q.lockdown * n]) { *x += y; }
             }
             let part = |k: usize, by: f64| bands.iter().map(|x| format!("{:.2}", x[k] / x[0].max(1e-9) * by)).collect::<Vec<_>>().join(" ");

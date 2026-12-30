@@ -191,13 +191,6 @@ pub struct LogRules {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct IncomeRules {
-    pub poor: f64,
-    pub rich: f64,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Rules {
     pub goods: GoodsRules,
     pub land: LandRules,
@@ -211,7 +204,6 @@ pub struct Rules {
     pub people: PeopleRules,
     pub disease: DiseaseRules,
     pub log: LogRules,
-    pub income: IncomeRules,
     pub forms: Forms,
 }
 impl Rules {

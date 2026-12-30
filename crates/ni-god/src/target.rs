@@ -93,7 +93,7 @@ fn members(w: &World, d: &GameData, s: &str) -> Result<Vec<CountryId>, String> {
         "bloc" => all.filter(|c| w.country(*c).in_bloc(k)).collect(),
         "continent" => all.filter(|c| d.countries[c.i()].continent == k).collect(),
         "regime" => all.filter(|c| w.country(*c).politics.regime.democratic() == (k == "democratic")).collect(),
-        "income" => { let r = &crate::rules::rules(d).income; all.filter(|c| { let y = income(w.country(*c)); match k { "low" => y < r.poor, "high" => y > r.rich, _ => (r.poor..=r.rich).contains(&y) } }).collect() },
+        "income" => { let [poor, _, rich] = *d.income_classes(); all.filter(|c| { let y = income(w.country(*c)); match k { "low" => y < poor, "high" => y > rich, _ => (poor..=rich).contains(&y) } }).collect() },
         "nuclear" => all.filter(|c| w.country(*c).military.nukes > 0).collect(),
         "at_war" => all.filter(|c| fighting(*c).next().is_some()).collect(),
         "neighbours" => { let c = state(w, d, k)?; all.filter(|x| *x != c && w.crossings(c, *x).next().is_some()).collect() }

@@ -198,14 +198,15 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
     }
     w.plagues.list = list;
     cope(w, ctx.data, p, &toll, !live.is_empty());
-    blame(w);
+    blame(w, ctx.data);
 }
 
-fn blame(w: &mut World) {
+fn blame(w: &mut World, d: &GameData) {
     let now = w.date;
     let Some(i) = w.plagues.list.iter().position(|g| g.over.is_none() && g.known.is_some_and(|d| now.months_since(d) >= 12) && g.reached.len() > 8) else { return };
     let g = &w.plagues.list[i];
-    let band = |c: &Country| [1145.0, 4515.0, 14005.0].iter().filter(|k| income(c) > **k).count();
+    let classes = d.income_classes();
+    let band = |c: &Country| classes.iter().filter(|k| income(c) > **k).count();
     let per = |c: &Country| c.regions.iter().map(|r| g.spots[r.id.i()].dead).sum::<f64>() / c.population().max(1e-9) * 1e6;
     let mut peers: Vec<Vec<f64>> = vec![vec![]; 4];
     for c in w.countries.iter().filter(|c| c.alive() && c.population() > 3000.0 && g.reached.contains(&c.id)) { peers[band(c)].push(per(c)); }
