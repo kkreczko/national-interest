@@ -298,6 +298,33 @@ fn a_wasteful_state_runs_further_over() {
 }
 
 #[test]
+fn a_state_drops_a_project_that_is_no_longer_worth_its_cost() {
+    let (mut w, d) = (world(), data());
+    turn(&mut w, 1);
+    let me = id("NOR");
+    act(&mut w, "NOR", "tech.project", json!({"megaproject": "genome_bank", "budget": 0.001})).unwrap();
+    let v = w.country(me).tech.ventures[0].clone();
+    let wishes = |w: &World, times: f64, reached: f64| {
+        let mut out = vec![];
+        for later in 0..12 {
+            let mut x = w.clone();
+            x.date = x.date.plus(later);
+            let mine = &mut x.country_mut(me).tech.ventures[0];
+            (mine.cost, mine.progress) = (v.cost * times, reached);
+            let ctx = Ctx { data: &d, seed: 1, tick: x.date.0 as u64 * 4, systems: &[] };
+            out.extend(TechSystem.candidates(&x, &ctx, me).into_iter().filter(|c| c.params["venture"] == "genome_bank" || c.params["megaproject"] == "genome_bank").map(|c| (c.action, c.params["budget"].as_f64().unwrap_or(0.0))));
+        }
+        out
+    };
+    let stops = |times: f64, reached: f64| wishes(&w, times, reached).iter().any(|x| x.0 == "tech.stop");
+    assert!(!stops(1.0, 0.25) && stops(40.0, 0.25), "an estimate forty times higher ends the work");
+    assert!(!stops(40.0, 0.99), "what is nearly built is finished");
+    let mut poor = w.clone();
+    poor.country_mut(me).tech.ventures[0].budget = 0.00001;
+    assert!(wishes(&poor, 1.0, 0.25).iter().any(|x| x.0 == "tech.project" && x.1 > 0.00001), "a state pays for the new estimate when it can");
+}
+
+#[test]
 fn licences_sharing_and_theft_work() {
     let mut w = world();
     turn(&mut w, 1);

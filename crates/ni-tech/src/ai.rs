@@ -27,6 +27,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let turn = (w.date.0 + me.0 as i32).rem_euclid(12);
     if turn == rule.plan_turn[0] || turn == rule.plan_turn[1] { plan(w, d, st, me, &m, &mut add); }
     if turn % rule.program_every == 0 { programs(w, d, st, me, &m, &mut add); }
+    if turn % rule.program_every == 0 { doubts(w, d, st, me, &m, &mut add); }
     if turn == rule.project_turn { if m.rank < rule.rank_projects { projects(w, d, st, me, &m, &mut add); } deals(w, d, st, me, &m, &mut add); }
     if turn == rule.rival_turn && m.rank < rule.rank_rivals { rivals(w, st, me, &m, &mut add); }
     drop(add);
@@ -107,6 +108,21 @@ fn use_of(rule: &AiRules, c: &Country, m: &Mood, x: &Mega) -> f64 {
     (rule.project_gain[0] + rule.project_gain[1] * x.prestige + rule.project_gain[2] * x.effects.iter().map(|e| e.1.abs()).sum::<f64>().min(rule.project_gain[3]) + arms) * taste
 }
 fn room_of(rule: &AiRules, m: &Mood) -> f64 { rule.project_room[0] + rule.project_room[1] * m.rich }
+
+fn doubts(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
+    let rule = &st.r.ai;
+    let c = w.country(me);
+    let gdp = c.econ.m.gdp_real.max(1e-9);
+    let burden: f64 = c.tech.ventures.iter().map(|v| v.budget).sum();
+    for v in c.tech.ventures.iter().filter(|v| v.mega) {
+        let Some(x) = st.mega(&v.what) else { continue };
+        let Some((_, months)) = bill(w, d, me, &x.id, true) else { continue };
+        let yearly = v.cost * hurdle(&st.r.venture, lead(c, &x.needs)) / months * 12.0 / gdp;
+        let rest = use_of(rule, c, m, x) - rule.project_cost * yearly * (1.0 - v.progress);
+        if rest < rule.project_least { add("stop", json!({"venture": v.what}), args! {"what" => title(&v.what, true)}, &[("stability", rule.stop_worth[0]), ("wealth", rule.stop_worth[1])]); }
+        else if yearly > v.budget && yearly * rule.project_spare + burden - v.budget < room_of(rule, m) { add("project", json!({"megaproject": x.id, "budget": yearly * rule.project_spare}), args! {"what" => title(&x.id, true)}, &[("growth", rule.project_worth[0] * rest), ("prestige", rule.project_worth[1] * rest)]); }
+    }
+}
 
 fn projects(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
     let rule = &st.r.ai;
