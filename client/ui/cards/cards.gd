@@ -254,7 +254,7 @@ func _seek(hit: Dictionary) -> void:
 		_show(hit)
 
 func _show(hit: Dictionary) -> void:
-	if _cache.get(_key(hit.topic, hit.subject, hit.params)) == null:
+	if not told.has(hit.topic) and _cache.get(_key(hit.topic, hit.subject, hit.params)) == null:
 		return
 	_want = {}
 	var v := await open(hit.topic, hit.subject, hit.params, hit.level, hit.key)
