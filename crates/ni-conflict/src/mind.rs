@@ -14,7 +14,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let own: Vec<&Movement> = w.conflict.of(me).filter(|m| m.against() == me && !(matches!(m.band, Band::Militia | Band::Mercenary) && m.foe.is_none())).collect();
     let toll: f64 = own.iter().map(|m| m.toll()).sum();
     let held = own.iter().map(|m| m.held).sum::<f64>().min(1.0);
-    let threat = (rule.mind.threat[0] * held + ((1.0 + toll).log10() / rule.facts.blaze - rule.mind.threat[1]).max(0.0)).min(rule.mind.threat[2]);
+    let threat = ni_nations::demands::danger(ctx.data, held, toll);
     if threat > rule.mind.threat_from {
         let losing = (rule.mind.losing - own.iter().map(|m| m.odds).fold(f64::MAX, f64::min)).max(0.0);
         if s.approach != Strategy::Force { add("conflict.strategy", json!({"approach": "force", "effort": (rule.mind.force_effort[0] * held + rule.mind.force_effort[1] * losing).min(1.0), "_turn": when}), "force", args! {}, &[("security", rule.mind.force[0] * threat * (rule.mind.force[1] + hawk)), ("survival", rule.mind.force[2] * held), ("stability", rule.mind.force[3]), ("growth", rule.mind.force[4])]); }
@@ -57,11 +57,9 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             continue;
         }
         if !close && far < rule.mind.reach { continue; }
-        let feud = w.conflict.disputes.iter().filter(|q| q.kind != "backing" && (q.by == me && q.holder == host || q.by == host && q.holder == me)).map(|q| q.weight).fold(0.0, f64::max);
-        let tit = w.conflict.of(me).filter(|x| x.against() == me).any(|x| x.backing.iter().any(|b| b.country == host && !b.state && b.known.contains(&me)));
         let hostile = (-score / 100.0).max(0.0);
         if hostile > rule.mind.hostile && m.opened.is_some() && m.phase != Course::Frozen && !(m.band == Band::Jihadist && (free || m.fighters < rule.mind.jihadist_men)) {
-            let gain = hostile * (rule.mind.back[0] + rule.mind.back[1] * feud) * (rule.mind.back[2] + rule.mind.back[3] * hawk) + if tit { rule.mind.back[4] } else { 0.0 };
+            let gain = ni_nations::demands::patronage(w, ctx.data, me, host);
             let money = (m.fighters * rule.mind.back_money[0]).min(rich * rule.mind.back_money[1]).max(rule.mind.back_money[2]);
             add("conflict.back", json!({"movement": m.id, "money": money, "arms": money * rule.mind.back_arms, "training": true, "haven": close, "_turn": tag}), "back", who.clone(), &[("security", gain), ("power", rule.mind.back_feel[0] * gain), ("prestige", if free { rule.mind.back_feel[1] } else { rule.mind.back_feel[2] }), ("stability", if close { rule.mind.back_feel[3] } else { 0.0 })]);
         }
