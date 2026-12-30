@@ -740,5 +740,8 @@
   "shell.compared.rose_less": "it rose less than in {n} of {all} states.",
   "shell.compared.fell_less": "it fell less than in {n} of {all} states.",
   "shell.compared.fell_more": "it fell more than in {n} of {all} states.",
-  "finale.alone.small": "Under you on average {n} points against the ministers alone. Chance alone gives as much."
+  "finale.alone.small": "Under you on average {n} points against the ministers alone. Chance alone gives as much.",
+  "shell.wealth": "Who owns how much",
+  "shell.wealth.about": "After debts the households own {all}, as much as the country makes in {years} years: homes worth {homes} and savings of {savings}, less loans of {loans}. Of every 100 houses below, each tenth of the people holds this many, from the least to the most wealthy.",
+  "shell.wealth.within": "Inside a social group of one region everybody is counted alike, so the true gaps are wider than these. Government bonds and shares in firms held at home are not counted."
 }

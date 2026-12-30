@@ -107,9 +107,17 @@ static func overview(p: PanelBase) -> void:
 	if not x.tenths.is_empty():
 		p.section(Kit.t("shell.tenths"), "gini")
 		p.add(Poster.note(Kit.t("shell.tenths.about", {"top": I18n.num(float(x.tenths[9]) * 100.0, 0), "low": I18n.num(float(x.tenths[0]) * 100.0, 0 if float(x.tenths[0]) >= 0.01 else 1)})))
-		for i in 10:
-			p.add(Cards.skip(Poster.line(Kit.t("shell.tenths.first" if i == 0 else "shell.tenths.last" if i == 9 else "shell.tenths.one", {"n": i + 1}), Count.of([["coin", ink if i == 9 else Look.TEXT, maxf(float(x.tenths[i]) * 100.0, 0.0)]], 15.0, 15.0, 20), I18n.percent(x.tenths[i], 1))))
+		_tenths(p, x.tenths, "coin", ink)
 	p.add(Poster.share(Poster.capital(Kit.t("eco.gini")), x.gini, Look.TEXT, "gini"))
+	if not x.wealth.tenths.is_empty():
+		p.section(Kit.t("shell.wealth"))
+		p.add(Poster.note(Kit.t("shell.wealth.about", {"all": p._cash(x.wealth.all), "years": I18n.num(float(x.wealth.all) / maxf(float(x.gdp), 1e-9), 1), "homes": p._cash(x.wealth.homes), "savings": p._cash(x.wealth.savings), "loans": p._cash(x.wealth.loans)})))
+		_tenths(p, x.wealth.tenths, "house", ink)
+		p.add(Poster.note(Kit.t("shell.wealth.within")))
+
+static func _tenths(p: PanelBase, list: Array, sign: String, ink: Color) -> void:
+	for i in 10:
+		p.add(Cards.skip(Poster.line(Kit.t("shell.tenths.first" if i == 0 else "shell.tenths.last" if i == 9 else "shell.tenths.one", {"n": i + 1}), Count.of([[sign, ink if i == 9 else Look.TEXT, maxf(float(list[i]) * 100.0, 0.0)]], 15.0, 15.0, 20), I18n.percent(list[i], 1))))
 
 static func goods(p: PanelBase) -> void:
 	var q := {"sort": "demand"}
