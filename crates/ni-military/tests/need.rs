@@ -50,7 +50,8 @@ fn fighting_burns_fuel_wears_gear_and_fires_shells() {
 
 #[test]
 fn lost_gear_and_wounded_men_are_asked_for() {
-    let c = world().country(id("POL")).clone();
+    let mut c = world().country(id("POL")).clone();
+    c.econ.x.arms.orders.clear();
     let mut hurt = c.clone();
     for u in &mut hurt.forces.units { for g in &mut u.gear { *g *= 0.5; } }
     hurt.forces.stock = [0.0; 8];
@@ -58,6 +59,7 @@ fn lost_gear_and_wounded_men_are_asked_for() {
     hurt.forces.dead += 10_000.0;
     let (a, b) = (reckon(&c), reckon(&hurt));
     assert!(class(&b, "losses") > class(&a, "losses") + 10.0 && class(&b, "care") > class(&a, "care") + 1.0, "{:?} {:?}", a.bill, b.bill);
+    println!("Poland without orders asks for replacement of {:.1} M USD whole and {:.1} hurt", class(&a, "replacement"), class(&b, "replacement"));
     assert!(class(&b, "replacement") < class(&a, "replacement"));
 }
 
