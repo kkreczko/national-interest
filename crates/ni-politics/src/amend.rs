@@ -21,13 +21,32 @@ pub fn odds(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Odds {
     Odds { yes: f.yes, needed: f.needed, signs }
 }
 
+fn partly(c: &Country, data: &GameData, op: &LawOp, part: f64) -> Option<LawOp> {
+    let LawOp::SetPolicy { policy, value } = op else { return None };
+    let old = c.enacted(data, data.find_policy(policy)?);
+    Some(LawOp::SetPolicy { policy: policy.clone(), value: old + (value - old) * part })
+}
 pub fn softened(c: &Country, data: &GameData, ops: &[LawOp], struck: &[usize]) -> Vec<LawOp> {
     let part = rules(data).part;
-    ops.iter().enumerate().filter_map(|(i, op)| match op {
-        _ if !struck.contains(&i) => Some(op.clone()),
-        LawOp::SetPolicy { policy, value } => { let old = c.enacted(data, data.find_policy(policy)?); Some(LawOp::SetPolicy { policy: policy.clone(), value: old + (value - old) * part }) }
-        _ => None,
-    }).collect()
+    ops.iter().enumerate().filter_map(|(i, op)| if struck.contains(&i) { partly(c, data, op, part) } else { Some(op.clone()) }).collect()
+}
+pub fn milder(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> Option<(Vec<LawOp>, f64)> {
+    let (co, data) = (w.country(c), ctx.data);
+    let part = |percent: u32| percent as f64 / 100.0;
+    let accepted = |percent: u32| {
+        let ops: Vec<LawOp> = b.ops.iter().map(|op| partly(co, data, op, part(percent)).unwrap_or_else(|| op.clone())).collect();
+        let ops = ni_core::laws::validate(w, data, c, &ops).ok()?;
+        if !laws::changes(co, data, &ops).iter().any(|x| x.1 != x.2) { return None; }
+        let f = parliament::forecast(w, data, c, &ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &ops));
+        (!f.veto && f.passes()).then_some(ops)
+    };
+    if accepted(100).is_some() { return None; }
+    let (mut least, mut most, mut best) = (0, 100, None);
+    while most - least > 1 {
+        let middle = (least + most) / 2;
+        match accepted(middle) { Some(ops) => { best = Some((ops, part(middle))); least = middle; } None => most = middle }
+    }
+    best
 }
 
 pub fn agrees(w: &World, ctx: &Ctx, c: CountryId, b: &Bill, ops: &[LawOp]) -> Result<(), String> {
@@ -42,10 +61,18 @@ pub fn agrees(w: &World, ctx: &Ctx, c: CountryId, b: &Bill, ops: &[LawOp]) -> Re
     Ok(())
 }
 
+fn wording(w: &World, ctx: &Ctx, c: CountryId, ops: &[LawOp]) -> String { laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, ops).join(" ") }
+pub fn resubmit(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: Vec<LawOp>) {
+    let next = w.date.plus(1);
+    let text = wording(w, ctx, c, &ops);
+    let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id) else { return };
+    (b.ops, b.text, b.vote_on) = (ops, text, next);
+    b.path = Path { reading: b.path.reading.take(), ..Default::default() };
+}
 pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: Vec<LawOp>) {
     let date = w.date;
     let backing = rules(ctx.data).backing;
-    let text = laws::describe_ops_for(w, ctx.data, Some(c), &w.settings.lang, &ops).join(" ");
+    let text = wording(w, ctx, c, &ops);
     let k = government::weight(w.country(c));
     let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id) else { return };
     (b.ops, b.text, b.government) = (ops, text, backing);

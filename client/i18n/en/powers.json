@@ -90,5 +90,6 @@
  "programme.forecast": "Vote forecast",
  "programme.constitutional": "Requires a constitutional amendment.",
  "programme.if_refused": "If refused:",
- "programme.unavailable": "{what} (not available yet)"
+ "programme.unavailable": "{what} (not available yet)",
+ "effect.change_kept": "part of the change that stays"
 }

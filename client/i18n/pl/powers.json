@@ -90,5 +90,6 @@
  "programme.forecast": "Prognoza głosowania",
  "programme.constitutional": "Wymaga zmiany konstytucji.",
  "programme.if_refused": "Po odmowie:",
- "programme.unavailable": "{what} (jeszcze niedostępne)"
+ "programme.unavailable": "{what} (jeszcze niedostępne)",
+ "effect.change_kept": "część zmiany, która zostaje"
 }
