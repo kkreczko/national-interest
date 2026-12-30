@@ -395,16 +395,18 @@ fn an_article_and_a_card_show_that_a_model_caused_it() {
     s.new_game(&json!({"mode": "observer", "seed": 9, "name": "shown", "llm": {"DEU": "", "FRA": "", "USA": "", "CHN": ""}})).unwrap();
     let ask = |m: &str, p: Value| ni_server::views::handle(&s, 0, m, &p).unwrap();
     let topics: Vec<String> = data().concepts.iter().filter(|(k, c)| !c.changes.is_empty() && !k.ends_with('*')).map(|(k, _)| k.clone()).collect();
-    let (mut articles, mut changes) = ((0, 0), (0, 0));
+    let (mut articles, mut changes, mut decreed) = ((0, 0), (0, 0), 0);
     s.with_idle(|g| { g.engine.world.settings.minds.every.insert(MindKind::State, 1); Ok(()) }).unwrap();
     for _ in 0..6 {
-        s.with_idle(|g| { months(&mut g.engine, &Fake::new(|a| Ok(pick(a.date as usize % a.moves.len()))), 1); Ok(()) }).unwrap();
+        s.with_idle(|g| { months(&mut g.engine, &Fake::new(|a| Ok(pick(a.moves.iter().position(|m| a.country == "CHN" && m.0 == "politics.decree").unwrap_or(a.date as usize % a.moves.len())))), 1); Ok(()) }).unwrap();
         for k in led {
             for a in ask("press.issue", json!({"country": k}))["articles"].as_array().unwrap() {
                 articles.1 += 1;
                 let Some(id) = a["event"].as_u64() else { assert_eq!(a["by_model"], false); continue };
-                let behind = s.with(|g| { let w = &g.engine.world; Ok(w.minds.behind_event(&w.events[id as usize]).is_some()) }).unwrap();
+                let (behind, decree) = s.with(|g| { let w = &g.engine.world; let e = &w.events[id as usize]; Ok((w.minds.behind_event(e).is_some(), e.key.starts_with("politics.decree") && e.countries.contains(&find("CHN")))) }).unwrap();
                 assert_eq!(a["by_model"], behind);
+                assert!(behind || !decree, "a decree of a state led by a model is told as its own work: {a}");
+                decreed += usize::from(decree);
                 articles.0 += usize::from(behind);
             }
         }
@@ -418,8 +420,12 @@ fn an_article_and_a_card_show_that_a_model_caused_it() {
             }
         }
     }
-    println!("articles {articles:?}, changes on cards {changes:?}");
-    assert!(articles.0 > 0 && articles.0 < articles.1 && changes.0 > 0 && changes.0 < changes.1);
+    let own: Vec<String> = s.with(|g| { let w = &g.engine.world; Ok(w.country(find("CHN")).politics.laws.iter().filter(|l| l.decree && w.minds.behind_cause(l.cause).is_some()).map(|l| { let c = &w.causes[l.cause.i()]; w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args) }).collect()) }).unwrap();
+    let card = ask("explain.card", json!({"topic": "legitimacy", "subject": EntityRef::Country(find("CHN")), "months": 12}))["changes"].clone();
+    let shown: Vec<&str> = card.as_array().unwrap().iter().filter(|x| x["by_model"] == true).filter_map(|x| x["cause"].as_str()).filter(|x| own.iter().any(|o| o == x)).collect();
+    println!("articles {articles:?}, of them on decrees {decreed}, changes on cards {changes:?}, decrees {own:?}, on the card of legitimacy {shown:?}");
+    assert!(!own.is_empty() && decreed > 0 && !shown.is_empty());
+    assert!(articles.0 < articles.1 && changes.0 < changes.1);
     std::fs::remove_dir_all(&dir).ok();
 }
 
