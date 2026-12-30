@@ -1,4 +1,4 @@
-use crate::{drive, start, stat::*, venture::*};
+use crate::{drive, rules::ActRules, start, stat::*, venture::*};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 use EntityRef as E;
@@ -56,6 +56,8 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
 }
 fn moved(c: &Country, v: &BTreeMap<String, f64>) -> f64 { v.iter().map(|(k, x)| (x - c.tech.focus.get(k).copied().unwrap_or(0.0)).abs()).sum::<f64>() / 2.0 }
 fn venture<'a>(c: &'a Country, id: &str) -> Result<&'a Venture, String> { c.tech.ventures.iter().find(|v| v.what == id).ok_or("we are not running such a programme".into()) }
+
+fn stopped(rule: &ActRules, v: &Venture) -> f64 { rule.stop_feel[0] - rule.stop_feel[1] * v.progress }
 
 pub fn agrees_partner(w: &World, d: &GameData, me: CountryId, to: CountryId, v: &Venture, share: f64) -> bool {
     let st = crate::stat(d);
@@ -134,7 +136,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("spent", v.spent * drive::deflator(c));
             fx("progress", v.progress);
             p.cost.capital = rule.stop_capital[0] + rule.stop_capital[1] * v.progress;
-            p.losers.push((E::Group(me, GroupKind::Professionals.i() as u8), rule.stop_shown, "why.tech.jobs".into()));
+            p.losers.push((E::Group(me, GroupKind::Professionals.i() as u8), stopped(rule, v), "why.tech.jobs".into()));
+            for (o, _) in &v.partners { p.losers.push((E::Country(*o), rule.stop_score, "why.tech.partner_left".into())); }
             if v.progress > rule.warn_waste { p.warnings.push("warn.tech.waste".into()); }
         }
         "tech.partner" => {
@@ -178,7 +181,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             fx("access_after", before * (1.0 - st.r.drive.control * level) / (1.0 - st.r.drive.control * now));
             p.cost.capital = rule.control_capital[0] + rule.control_capital[1] * (level - now).abs();
             if level > now {
-                p.losers.push((E::Country(to), -(level - now) * rule.control_shown, "why.tech.control".into()));
+                p.losers.push((E::Country(to), (now - level) * rule.control_score[0], "why.tech.control".into()));
                 p.losers.push((E::Group(me, GroupKind::Entrepreneurs.i() as u8), rule.control_sales * (level - now), "why.tech.lost_sales".into()));
                 if allied(w, me, to) { p.warnings.push("warn.tech.ally".into()); }
             }
@@ -238,7 +241,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let a = args! {"country" => E::Country(me), "what" => title(&what, v.mega), "percent" => (v.progress * 100.0).round() as i64};
             w.country_mut(me).tech.ventures.retain(|x| x.what != what);
             let cause = w.cause(Some(me), "cause.tech.stop", a.clone(), v.secret);
-            w.impact(E::Group(me, GroupKind::Professionals.i() as u8), rule.stop_feel[0] - rule.stop_feel[1] * v.progress, 0.0, cause);
+            w.impact(E::Group(me, GroupKind::Professionals.i() as u8), stopped(rule, &v), 0.0, cause);
             for (o, _) in &v.partners { w.diplomacy.add_score(me, *o, rule.stop_score); }
             let e = informed(w, st, me, v.secret, Event::new("tech.stopped", rule.loud_stop[0] + rule.loud_stop[1] * v.progress).country(me).cause(cause).args(a.clone()));
             w.emit(e);
