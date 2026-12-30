@@ -1,0 +1,16 @@
+{
+"pace": 0.12,
+"pace_raw": 0.3,
+"leave": 0.6,
+"leave_below": 0.3,
+"doubt": 0.9,
+"sources": {
+"estimate": {
+"pace": "part of the way to the share its offer earns that a seller of finished goods goes in a month",
+"pace_raw": "the same for raw goods, which any buyer can use from any seller",
+"leave": "the same for a seller who falls far below the share it holds",
+"leave_below": "part of the share held under which a seller counts as fallen far",
+"doubt": "part of its offer a seller loses when it delivered nothing of what was ordered the week before"
+}
+}
+}
