@@ -298,6 +298,37 @@ fn a_wasteful_state_runs_further_over() {
 }
 
 #[test]
+fn a_state_that_saves_gives_up_the_least_of_its_projects() {
+    let (mut w, d) = (world(), data());
+    turn(&mut w, 1);
+    let me = id("DEU");
+    for x in ["genome_bank", "supergrid"] { act(&mut w, "DEU", "tech.project", json!({"megaproject": x, "budget": 0.002})).unwrap(); }
+    let paid = |held: f64| { let mut x = w.clone(); let c = x.country_mut(me); c.econ.x.fiscal.held = held; for v in &mut c.tech.ventures { v.budget = 0.0001; } turn(&mut x, 1); x.country(me).tech.ventures.iter().map(|v| v.spent).sum::<f64>() };
+    let start = w.country(me).tech.ventures.iter().map(|v| v.spent).sum::<f64>();
+    let part = (paid(0.25) - start) / (paid(0.0) - start);
+    println!("a quarter of spending held back leaves {part:.3} of the money for projects");
+    assert!((part - 0.75).abs() < 0.01);
+    let stops = |held: f64, times: f64| -> Vec<String> {
+        let mut out = vec![];
+        for later in 0..12 {
+            let mut x = w.clone();
+            x.date = x.date.plus(later);
+            let c = x.country_mut(me);
+            c.econ.x.fiscal.held = held;
+            for v in &mut c.tech.ventures { v.cost *= times; v.progress = 0.5; }
+            let ctx = Ctx { data: &d, seed: 1, tick: x.date.0 as u64 * 4, systems: &[] };
+            out.extend(TechSystem.candidates(&x, &ctx, me).into_iter().filter(|c| c.action == "tech.stop").map(|c| c.params["venture"].as_str().unwrap().to_string()));
+        }
+        out.sort();
+        out.dedup();
+        out
+    };
+    println!("dropped: calm {:?}, saving {:?}, saving with dearer projects {:?}", stops(0.0, 2.0), stops(0.3, 1.0), stops(0.3, 2.0));
+    assert!(stops(0.0, 2.0).is_empty(), "a state that does not save carries on");
+    assert_eq!(stops(0.3, 2.0).len(), 1, "one at a time");
+}
+
+#[test]
 fn a_state_drops_a_project_that_is_no_longer_worth_its_cost() {
     let (mut w, d) = (world(), data());
     turn(&mut w, 1);
