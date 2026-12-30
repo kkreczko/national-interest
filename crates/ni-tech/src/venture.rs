@@ -79,6 +79,9 @@ pub fn informed(w: &World, st: &Stat, c: CountryId, secret: bool, e: Event) -> E
 }
 fn notable(c: &Country) -> bool { c.full() || c.played() }
 
+pub fn paid_out(c: &Country) -> f64 { if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) * saved(c) } else { 1.0 } }
+pub fn saved(c: &Country) -> f64 { 1.0 - c.econ.x.fiscal.held.clamp(0.0, 1.0) }
+
 fn proven(rule: &VentureRules, progress: f64) -> f64 { rule.reveal.iter().map(|x| x[0]).filter(|x| *x <= progress).fold(0.0, f64::max) }
 
 struct Finish { country: CountryId, id: String, mega: bool, when: f64, margin: f64, cause: CauseId, partners: Vec<(CountryId, f64)> }
@@ -99,7 +102,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let c = w.country(me);
             let margin = lead(c, &needs);
             let (gdp, scale) = (c.econ.m.gdp, drive::deflator(c));
-            let funding = if c.econ.x.funding > 0.0 { c.econ.x.funding.min(1.0) } else { 1.0 };
+            let funding = paid_out(c);
             let truth = v.hidden * hurdle(rule, margin);
             let help: f64 = v.partners.iter().map(|p| p.1).sum::<f64>().min(rule.help_most);
             let left = (1.0 - v.progress).max(0.0).min(1.0 / months) * truth;

@@ -107,20 +107,24 @@ fn use_of(rule: &AiRules, c: &Country, m: &Mood, x: &Mega) -> f64 {
     let arms = if x.effects.iter().any(|e| e.0.starts_with("military.")) { rule.project_arms[0] * m.fear - rule.project_arms[1] } else { 0.0 };
     (rule.project_gain[0] + rule.project_gain[1] * x.prestige + rule.project_gain[2] * x.effects.iter().map(|e| e.1.abs()).sum::<f64>().min(rule.project_gain[3]) + arms) * taste
 }
-fn room_of(rule: &AiRules, m: &Mood) -> f64 { rule.project_room[0] + rule.project_room[1] * m.rich }
+fn room_of(rule: &AiRules, c: &Country, m: &Mood) -> f64 { (rule.project_room[0] + rule.project_room[1] * m.rich) * saved(c) }
 
 fn doubts(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
     let rule = &st.r.ai;
     let c = w.country(me);
     let gdp = c.econ.m.gdp_real.max(1e-9);
     let burden: f64 = c.tech.ventures.iter().map(|v| v.budget).sum();
-    for v in c.tech.ventures.iter().filter(|v| v.mega) {
-        let Some(x) = st.mega(&v.what) else { continue };
-        let Some((_, months)) = bill(w, d, me, &x.id, true) else { continue };
+    let running: Vec<(&Venture, f64, f64)> = c.tech.ventures.iter().filter(|v| v.mega).filter_map(|v| {
+        let x = st.mega(&v.what)?;
+        let (_, months) = bill(w, d, me, &x.id, true)?;
         let yearly = v.cost * hurdle(&st.r.venture, lead(c, &x.needs)) / months * 12.0 / gdp;
-        let rest = use_of(rule, c, m, x) - rule.project_cost * yearly * (1.0 - v.progress);
-        if rest < rule.project_least { add("stop", json!({"venture": v.what}), args! {"what" => title(&v.what, true)}, &[("stability", rule.stop_worth[0]), ("wealth", rule.stop_worth[1])]); }
-        else if yearly > v.budget && yearly * rule.project_spare + burden - v.budget < room_of(rule, m) { add("project", json!({"megaproject": x.id, "budget": yearly * rule.project_spare}), args! {"what" => title(&x.id, true)}, &[("growth", rule.project_worth[0] * rest), ("prestige", rule.project_worth[1] * rest)]); }
+        Some((v, yearly, use_of(rule, c, m, x) - rule.project_cost * yearly * (1.0 - v.progress)))
+    }).collect();
+    let least = running.iter().min_by(|a, b| a.2.total_cmp(&b.2)).map(|x| x.0.what.clone());
+    let crowded = saved(c) < 1.0 && running.iter().map(|x| x.1).sum::<f64>() > room_of(rule, c, m);
+    for (v, yearly, rest) in &running {
+        if *rest < rule.project_least || crowded && least.as_ref() == Some(&v.what) { add("stop", json!({"venture": v.what}), args! {"what" => title(&v.what, true)}, &[("stability", rule.stop_worth[0]), ("wealth", rule.stop_worth[1])]); }
+        else if *yearly > v.budget && yearly * rule.project_spare + burden - v.budget < room_of(rule, c, m) { add("project", json!({"megaproject": v.what, "budget": yearly * rule.project_spare}), args! {"what" => title(&v.what, true)}, &[("growth", rule.project_worth[0] * rest), ("prestige", rule.project_worth[1] * rest)]); }
     }
 }
 
@@ -134,7 +138,7 @@ fn projects(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         if blocked(w, d, me, &x.id, true).is_some() || lead(c, &x.needs) < 0.0 { return None; }
         let (cost, months) = bill(w, d, me, &x.id, true)?;
         let yearly = cost / months * 12.0 / gdp;
-        if yearly + burden > room_of(rule, m) { return None; }
+        if yearly + burden > room_of(rule, c, m) { return None; }
         let gain = use_of(rule, c, m, x) - rule.project_cost * yearly;
         Some((gain, x, yearly))
     }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.id.cmp(&a.1.id)));
