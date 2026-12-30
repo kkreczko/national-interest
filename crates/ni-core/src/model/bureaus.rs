@@ -17,6 +17,7 @@ const FLOOR: f64 = 0.02;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BureauRules {
+    pub forms: crate::forms::Forms,
     pub weight: [f64; 7],
     pub settle: u32,
     pub pace: f64,

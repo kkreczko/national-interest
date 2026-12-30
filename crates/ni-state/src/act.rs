@@ -8,12 +8,11 @@ pub const WAYS: [&str; 2] = ["contest", "trusted"];
 pub fn defs() -> Vec<ActionDef> {
     let choice = |o: &[&str]| ParamKind::Choice { options: o.iter().map(|s| s.to_string()).collect() };
     let bodies = |n: usize| param("body", choice(&DESKS[..n]));
-    let num = |min: f64, max: f64, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
     vec![
         action("state.inquiry", "security", false, vec![bodies(7)]),
-        action("state.purge", "delivery", false, vec![param("body", ParamKind::Choice { options: DESKS[..staff::STAFFED].iter().chain(&["all"]).map(|s| s.to_string()).collect() }), param("share", num(0.02, 0.6, "share")), param("ground", choice(&GROUNDS))]),
+        action("state.purge", "delivery", false, vec![param("body", ParamKind::Choice { options: DESKS[..staff::STAFFED].iter().chain(&["all"]).map(|s| s.to_string()).collect() }), param("share", ParamKind::number("share")), param("ground", choice(&GROUNDS))]),
         action("state.chiefs", "delivery", false, vec![bodies(staff::STAFFED), param("way", choice(&WAYS))]),
-        action("state.freeze_pay", "labor", false, vec![param("months", num(0.0, 48.0, "months"))]),
+        action("state.freeze_pay", "labor", false, vec![param("months", ParamKind::number("months"))]),
     ]
 }
 pub fn body(cmd: &Command) -> Result<usize, String> { let k = cmd.str("body")?; DESKS.iter().position(|x| *x == k).ok_or("unknown body of the state".into()) }
@@ -50,7 +49,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "state.purge" => {
             let list = staffed(cmd)?;
-            let share = cmd.num("share")?.clamp(0.02, 0.6);
+            let share = r.forms.held("purge", "share", cmd.num("share")?);
             let clean = match cmd.str("ground")? { "integrity" => true, "loyalty" => false, _ => return Err("unknown grounds for dismissal".into()) };
             if list.iter().any(|k| co.bureaus.desks[*k].swap > r.purge_again) { return Err("this body has not yet recovered from the last dismissals".into()); }
             let part = list.len() as f64 / staff::STAFFED as f64;
@@ -73,7 +72,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.warnings.push(if cmd.str("way")? == "contest" { "warn.state.contest" } else { "warn.state.trusted" }.into());
         }
         "state.freeze_pay" => {
-            let months = cmd.num("months")?.clamp(0.0, 48.0);
+            let months = r.forms.held("freeze_pay", "months", cmd.num("months")?);
             if months < 1.0 { if co.bureaus.freeze.is_none() { return Err("pay in the public service is not frozen".into()); } p.cost.capital = r.thaw_cost; return Ok(p); }
             p.cost.capital = r.freeze_cost;
             let pace = (co.econ.m.inflation.max(0.0) + r.freeze_floor) * months / 12.0;
@@ -96,7 +95,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "inquiry" => { let k = body(cmd)?; let until = w.date.plus(r.inquiry[1] as i32); w.country_mut(c).bureaus.desks[k].inquiry = Some(until); (args! {"country" => home, "body" => desk(k)}, r.loud_inquiry) }
         "purge" => {
             let list = staffed(cmd)?;
-            let share = cmd.num("share")?.clamp(0.02, 0.6);
+            let share = r.forms.held("purge", "share", cmd.num("share")?);
             let clean = cmd.str("ground")? == "integrity";
             let before: f64 = w.country(c).bureaus.desks.iter().map(|x| x.staff).sum();
             let b = dismiss(w, ctx, c, &list, share, clean);
@@ -113,7 +112,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             (args! {"country" => home, "body" => desk(k)}, r.loud_chiefs)
         }
         _ => {
-            let months = cmd.num("months")?.clamp(0.0, 48.0).round() as i32;
+            let months = r.forms.held("freeze_pay", "months", cmd.num("months")?).round() as i32;
             let until = w.date.plus(months);
             w.country_mut(c).bureaus.freeze = (months > 0).then_some(until);
             (args! {"country" => home, "months" => months}, r.loud_freeze)
