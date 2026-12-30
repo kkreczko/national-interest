@@ -59,7 +59,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0), one(&mut x.own.sellers));
     cells!(o, By::Out, false; &mut x.spoils, one(&mut x.arms.sold));
     cells!(o, By::Work, false; one(&mut x.force1));
-    for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); o.push((&mut b.parts, By::Out, true)); o.push((&mut b.past, By::Out, true)); }
+    for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); o.push((&mut b.parts, By::Out, true)); o.push((&mut b.past, By::Out, true)); o.push((&mut b.months, By::Out, true)); for m in &mut b.split { o.push((&mut m[..], By::Out, true)); } }
     for b in &mut x.month_budget { o.push((one(&mut b.1), By::Out, true)); }
     o
 }
@@ -101,7 +101,7 @@ fn blend(to: &mut Econ, from: &mut Econ, mine: &Size, new: &Size, k: f64) {
         let played = a.iter().chain(b.iter()).map(|i| i.past.len()).max().unwrap_or(0);
         for (a, b) in a.iter_mut().zip(b.iter_mut()) {
             let n = a.parts.len().max(b.parts.len());
-            for i in [a, b] { i.parts.resize(n, 0.0); while i.past.len() < played { i.past.insert(0, 0.0); } }
+            for i in [a, b] { if i.months.len() != 12 { i.months = vec![i.year / 12.0; 12]; } if i.split.len() != 12 { i.split = vec![i.parts.iter().map(|v| v / 12.0).collect(); 12]; } i.split.iter_mut().for_each(|m| m.resize(n, 0.0)); i.parts.resize(n, 0.0); while i.past.len() < played { i.past.insert(0, 0.0); } }
         }
     }
     from.x.month_budget.clear();

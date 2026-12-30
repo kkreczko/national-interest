@@ -186,7 +186,7 @@ pub struct GoodsBook { pub stock: Vec<f64>, pub made: Vec<f64>, pub imported: Ve
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct BudgetItem { pub key: String, pub month: f64, pub year: f64, pub parts: Vec<f64>, pub past: Vec<f64> }
+pub struct BudgetItem { pub key: String, pub month: f64, pub year: f64, pub parts: Vec<f64>, pub past: Vec<f64>, pub months: Vec<f64>, pub split: Vec<Vec<f64>> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Budget { pub revenue: Vec<BudgetItem>, pub spending: Vec<BudgetItem> }
 
@@ -201,13 +201,21 @@ impl BudgetItem {
             self.parts = p.iter().map(|v| v / whole * self.year).chain([0.0]).collect();
         }
         let other = self.month - parts.map_or(0.0, |p| p.iter().sum());
-        let next = |year: f64, month: f64| if frozen { month * 12.0 } else { year * 11.0 / 12.0 + month };
         let last = self.parts.len().max(1) - 1;
-        for (k, v) in self.parts.iter_mut().enumerate() { *v = next(*v, if k == last { other } else { parts.map_or(0.0, |p| p[k]) }); }
-        self.year = next(self.year, self.month);
+        let row: Vec<f64> = (0..self.parts.len()).map(|k| if k == last { other } else { parts.map_or(0.0, |p| p[k]) }).collect();
+        if frozen { (self.months, self.split) = (vec![self.month; 12], vec![row; 12]); } else {
+            if self.months.len() != 12 { self.months = vec![self.year / 12.0; 12]; }
+            if self.split.len() != 12 || self.split[0].len() != row.len() { self.split = vec![self.parts.iter().map(|v| v / 12.0).collect(); 12]; }
+            self.months.remove(0);
+            self.months.push(self.month);
+            self.split.remove(0);
+            self.split.push(row);
+        }
+        self.year = self.months.iter().sum();
+        for (k, v) in self.parts.iter_mut().enumerate() { *v = self.split.iter().map(|m| m[k]).sum(); }
     }
     pub fn year_ago(&self) -> Option<f64> { if self.past.len() >= 12 { self.past.first().copied() } else { None } }
-    pub fn cells(&mut self) -> impl Iterator<Item = &mut f64> { [&mut self.month, &mut self.year].into_iter().chain(&mut self.parts).chain(&mut self.past) }
+    pub fn cells(&mut self) -> impl Iterator<Item = &mut f64> { [&mut self.month, &mut self.year].into_iter().chain(&mut self.parts).chain(&mut self.past).chain(&mut self.months).chain(self.split.iter_mut().flatten()) }
     pub fn cede(&mut self, key: &str, share: f64) -> BudgetItem {
         let mut other = self.clone();
         other.key = key.into();
@@ -290,12 +298,13 @@ impl DebtBook {
         self.debt = debt;
         self.cash = cash;
     }
-    pub fn window(&self, debt: f64, cash: f64) -> (usize, f64, Moves) {
-        if !self.known { return (0, debt, Moves::default()); }
+    pub fn window(&self, debt: f64, cash: f64) -> (usize, f64, Moves, f64) {
+        if !self.known { return (0, debt, Moves::default(), 0.0); }
         let mut sum = Moves { debt: debt - self.debt, cash: cash - self.cash, ..self.run };
         sum.deficit = sum.debt - sum.cash - sum.currency - sum.assets - sum.assumed + sum.relief;
+        let late = std::mem::take(&mut sum.deficit);
         for mut m in self.past.iter().copied() { for (s, v) in sum.cells().into_iter().zip(m.cells()) { *s += *v; } }
-        (self.past.len(), debt - sum.debt, sum)
+        (self.past.len(), debt - sum.debt, sum, late)
     }
     pub fn close(&mut self, debt: f64, cash: f64, deficit: f64) {
         if self.known {

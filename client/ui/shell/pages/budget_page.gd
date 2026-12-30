@@ -14,7 +14,7 @@ const SIGNS := {
 	"military": "soldier", "education": "student", "infrastructure": "road", "police": "siren", "bond_interest_home": "coins", "bond_interest": "globe", "subsidies": "wagon", "children": "child", "culture": "mask", "research": "drop",
 	"social": "bowl", "housing": "house", "unemployment": "jobless", "foreign_aid": "globe", "projects": "tools", "intelligence": "eye", "prisons": "prisoner", "refugees": "refugee", "disability": "heart",
 }
-const MOVES := ["deficit", "cash", "currency", "assets", "assumed", "relief", "rest"]
+const MOVES := ["deficit", "cash", "currency", "assets", "assumed", "relief", "rest", "late"]
 
 static func _stream(p: PanelBase, r: Dictionary, tone: Color) -> Dictionary:
 	var topic := "budget." + str(r.id)
@@ -89,7 +89,7 @@ static func _debt(p: PanelBase, x: Dictionary, ink: Color) -> void:
 		if absf(v) > absf(float(w.start)) * 0.0002:
 			steps.append({"name": Kit.t("shell.debt." + k), "value": v})
 	steps.append({"name": Kit.t("shell.debt.now"), "value": now, "whole": true, "tone": ink})
-	var fall := Export.coin(Fall.of(steps, func(v: float) -> String: return p._cash(v)), p._money)
+	var fall := Export.coin(Fall.of(steps, func(v: float) -> String: return p._cash(v).replace(" " + str(p._money.code), "")), p._money)
 	var words := [Kit.t("shell.debt.reading")]
 	if int(w.months) < 12:
 		words.push_front(Kit.t("shell.debt.since", {"date": I18n.date(int(w.since)), "n": I18n.count("shell.months", int(w.months), {"n": int(w.months)})}))
