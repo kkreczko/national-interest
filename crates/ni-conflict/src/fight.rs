@@ -196,8 +196,9 @@ fn purse(rule: &Rules, w: &mut World, i: usize, facts: &[Facts]) {
             let give = (need / f.fx * rule.fight.diaspora).min(rule.fight.diaspora_most);
             let a = w.country_mut(h);
             let (fx, rate) = (a.econ.fx_dealer, a.econ.m.fx.max(1e-9));
-            let acc = a.regions[0].groups[GroupKind::Professionals.i()].acc;
-            let sent = a.econ.ledger.pay(acc, fx, give * rate, Flow::Remittance) / rate;
+            let k = GroupKind::Professionals.i();
+            let parts = portions(&a.regions, |r| r.groups[k].size);
+            let sent = a.regions.iter().zip(parts).map(|(r, p)| a.econ.ledger.pay(r.groups[k].acc, fx, give * rate * p, Flow::Remittance)).sum::<f64>() / rate;
             let b = w.country_mut(m.home);
             let (fx, back) = (b.econ.fx_dealer, b.econ.m.fx);
             let v = b.econ.ledger.pay(fx, m.acc, sent * back, Flow::Remittance);
@@ -206,7 +207,7 @@ fn purse(rule: &Rules, w: &mut World, i: usize, facts: &[Facts]) {
     }
     let mut foreign = 0.0;
     for b in m.backing.iter().filter(|b| !b.state && b.money > 0.0) { foreign += send(w, b.country, m.home, m.acc, b.money / 12.0); }
-    for b in m.backing.iter().filter(|b| b.arms > 0.0) { let c = w.country_mut(b.country); let (gov, a, rate) = (c.econ.gov, c.regions[0].groups[GroupKind::Workers.i()].acc, c.econ.m.fx); let v = c.econ.ledger.pay(gov, a, b.arms / 12.0 * rate, Flow::MilitarySpend); c.econ.x.enter("conflict", -v, Flow::MilitarySpend); }
+    for b in m.backing.iter().filter(|b| b.arms > 0.0) { let c = w.country_mut(b.country); let v = c.give(c.econ.gov, GroupKind::Workers, b.arms / 12.0 * c.econ.m.fx, Flow::MilitarySpend); c.econ.x.enter("conflict", -v, Flow::MilitarySpend); }
     add("patron", foreign);
     let place = m.bases[0].region;
     let co = w.country_mut(m.home);
