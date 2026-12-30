@@ -68,7 +68,7 @@ static func _one(i: Dictionary, editor: Institutions, ink: Color) -> Control:
 	if i.before != null and i.until != null:
 		c.add_child(Kit.para(Kit.t("inst.moving", {"date": I18n.date(int(i.until))}), 15, Look.TEXT, Look.ui_medium))
 	if absf(float(i.service) - 1.0) > 0.02:
-		c.add_child(Poster.share(Poster.capital(Kit.t("inst.service")), clampf(i.service, 0, 1), ink if float(i.service) >= 0.9 else Look.fill(Look.RED), topic))
+		c.add_child(Poster.line(Poster.capital(Kit.t("inst.service")), Poster.level(clampf(i.service, 0, 1), ink if float(i.service) >= 0.9 else Look.fill(Look.RED)), I18n.percent(i.service, 0), topic))
 	if float(i.disorder) > 0.02:
 		c.add_child(Poster.share(Poster.capital(Kit.t("inst.disorder")), i.disorder, Look.fill(Look.RED), "institution_disorder/" + str(i.id)))
 	c.add_child(box)
