@@ -207,6 +207,7 @@ def rates(y):
         v = 1.0 if code == "USD" else T.EUR_USD[y] if code == "EUR" else fixed.get(i) or official
         if code == "XOF" or code == "XAF": v = T.EUR_USD[y] * 655.957
         hand = code != "EUR" and code != "USD" and i in fixed
+        if i in ACCOUNTS["paid"][str(y)]: v, hand = ACCOUNTS["paid"][str(y)][i], False
         if not v: v, hand = C[i]["currency"]["per_usd"], True
         if i == "PSE": v = out["ISR"][0]["per_usd"]
         out[i] = dict(code=code, name_pl=pl, name_en=en, per_usd=float(f"{v:.6g}")), hand
