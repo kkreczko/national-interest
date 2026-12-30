@@ -2,10 +2,12 @@ mod attitude;
 mod ops;
 mod person;
 mod talk;
+mod vitals;
 pub use attitude::*;
 pub use ops::*;
 pub use person::*;
 pub use talk::*;
+pub use vitals::*;
 use ni_core::prelude::*;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
@@ -23,6 +25,7 @@ pub struct Rules {
     pub impact: ImpactRules,
     pub react: ReactRules,
     pub talk: TalkRules,
+    pub vitals: VitalsRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -50,7 +53,8 @@ impl Rules {
         let ops: OpsFile = read(d, "ops");
         let attitude: AttitudeFile = read(d, "attitude");
         let talk: TalkFile = read(d, "talk");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk };
+        let vitals: VitalsFile = read(d, "vitals");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals };
         r.check();
         r
     }

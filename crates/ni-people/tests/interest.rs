@@ -144,10 +144,10 @@ fn purchases_change_what_they_claim_to_change() {
     own(&mut e, "bunker", json!(null));
     assert!(ni_people::ops::protection(&e.world, b, ni_people::rules::rules(&data())) > base + 0.1);
     let before = risk::odds(&e.world, &e.ctx(), c, b, None, true).escape;
-    let care = vitals::treat(&e.world, b, true);
+    let care = vitals::treat(&e.world, b, true, ni_people::rules::rules(&data()));
     for g in ["passport", "refuge", "clinic", "double"] { own(&mut e, g, json!(null)); }
     assert!(risk::odds(&e.world, &e.ctx(), c, b, None, true).escape > before + 0.4);
-    assert!(vitals::treat(&e.world, b, true) >= care.max(0.95));
+    assert!(vitals::treat(&e.world, b, true, ni_people::rules::rules(&data())) >= care.max(0.95));
     let trace = |e: &Engine| e.world.person(b).fortune.assets.iter().filter(|a| !a.declared).map(|a| a.trace as f64 * a.value).sum::<f64>();
     e.execute(cmd(c, "people.stash", json!({"amount": 500.0 * income_unit(&e.world, c), "way": "account"}))).unwrap();
     let (loud, kept) = (trace(&e), e.world.person(b).fortune.hidden());
