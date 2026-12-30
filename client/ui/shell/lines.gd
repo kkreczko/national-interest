@@ -112,7 +112,9 @@ func _draw() -> void:
 			if year or long <= 36:
 				draw_rect(Rect2(roundf(_x(i)), floor_y + 1.0, 1, 6 if year else 3), Look.TEXT_DIM)
 			if year and (long <= 120 or (date / 12) % 5 == 0):
-				draw_string(Look.ui, Vector2(_x(i) + 3.0, size.y - 3.0), str(date / 12), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)
+				var words := str(date / 12)
+				var most := size.x - Look.ui.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				draw_string(Look.ui, Vector2(minf(_x(i) + 3.0, most), size.y - 3.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.TEXT_DIM)
 	draw_rect(Rect2(_left, roundf(_y(clampf(0.0, _low, _high))) if _low <= 0.0 and _high >= 0.0 else floor_y - _band(), size.x - _right - _left, 1.5 if small else 2.0), Look.RULE if small else Look.TEXT)
 	for e: Dictionary in events:
 		var i := int(e.date) - start

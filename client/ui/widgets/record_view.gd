@@ -179,6 +179,10 @@ static func _line(add: Callable, s: Variant, only: String) -> void:
 				full.append(v)
 		var words := Kit.text(Kit.t("record.line." + k), 13, Look.TEXT_DIM)
 		add.call(words if only != "" else Cards.attach(words, k))
+		if Look.look == "d":
+			var lines := Lines.of([{"values": full, "tone": Book.ink("record"), "main": true, "mute": true}], int(s.start), func(v: float) -> String: return I18n.percent(v, 1), k == "growth", 110.0 if only != "" else 150.0)
+			add.call(lines if only != "" else Cards.attach(lines, k))
+			continue
 		var chart := LineChart.new()
 		chart.custom_minimum_size.y = 96 if only != "" else 150
 		chart.show_series({Kit.t("metric." + k): full}, int(s.start), true, k == "growth")
