@@ -116,7 +116,8 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -w.diplomacy.design(a, *r)[1] * k.wrong * traced(w, a, *r, k, true, rs));
         if n < rule.rivals && !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
         for (sector, part) in &crew::rules(d).sectors {
-            let g = h * if at_war(w, a, *r) && sector == "military" { 1.0 } else { *part };
+            let new = if matches!(sector.as_str(), "government" | "military") { 1.0 - f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0)) } else { 1.0 };
+            let g = h * new * if at_war(w, a, *r) && sector == "military" { 1.0 } else { *part };
             put("cyberattack", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("cyberattack")), ("power", rule.cyber[1] * g)], args.clone());
         }
         if !w.info.campaigns.iter().any(|c| c.actor == a && c.target == *r && c.until > w.date) {
