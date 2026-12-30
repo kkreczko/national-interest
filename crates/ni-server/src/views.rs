@@ -102,9 +102,9 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
 
         "world.lands" => s.with(|g| Ok(lands(g))),
         "world.map" => s.with(|g| map(g, who(g, player)?.1, p)),
-        "world.countries" => s.with(|g| Ok(json!(g.engine.world.countries.iter().filter(|c| c.alive()).map(|c| json!({
-            "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": c.politics.approval,
-            "stability": c.politics.stability, "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang)), "controller": c.controller })).collect::<Vec<_>>()))),
+        "world.countries" => s.with(|g| { let v = who(g, player)?.1; Ok(json!(g.engine.world.countries.iter().filter(|c| c.alive()).map(|c| json!({
+            "id": c.id, "iso3": c.iso3, "gdp": c.econ.m.gdp / c.econ.m.fx.max(1e-9), "population": c.population(), "growth": c.econ.m.growth, "inflation": c.econ.m.inflation, "unemployment": c.econ.m.unemployment, "approval": known(g, v, c.id, "approval"),
+            "stability": known(g, v, c.id, "stability"), "estimated": !v.sees(c.id), "regime": c.politics.regime, "leader": g.engine.world.people.get(c.politics.leader().i()).map(|p| p.called(&g.meta.lang)), "controller": c.controller })).collect::<Vec<_>>())) }),
         "world.country" => s.with(|g| country_view(g, who(g, player)?.1, p)),
         "world.region" => s.with(|g| region_view(g, p)),
         "world.history" => s.with(|g| {
@@ -174,6 +174,14 @@ fn measures<'a>(p: &'a Value, v: Viewer, of: &[CountryId]) -> Result<Vec<&'a str
     match keys.iter().find(|k| GUARDED.contains(k)) {
         Some(k) if of.iter().any(|c| !v.sees(*c)) => Err(format!("“{k}” of another state is known only as an estimate")),
         _ => Ok(keys),
+    }
+}
+
+fn known(g: &Game, v: Viewer, id: CountryId, k: &str) -> Option<f64> {
+    let w = &g.engine.world;
+    match v.country {
+        Some(me) if !v.sees(id) => ni_people::intel::estimate(w, me, id, k, ni_people::rules::rules(&g.engine.data)).map(|e| e.value),
+        _ => { let p = &w.country(id).politics; match k { "approval" => Some(p.approval), "stability" => Some(p.stability), "legitimacy" => Some(p.legitimacy), _ => None } }
     }
 }
 
@@ -293,7 +301,7 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     } else if let Some(me) = v.country {
         out["relation"] = json!(w.diplomacy.score(me, id));
         out["intel"] = json!(w.country(me).services.intel.get(id.i()));
-        for k in ["approval", "stability", "legitimacy"] { out["politics"][k] = json!(ni_people::intel::estimate(w, me, id, k, ni_people::rules::rules(&g.engine.data)).map(|e| e.value)); }
+        for k in ["approval", "stability", "legitimacy"] { out["politics"][k] = json!(known(g, v, id, k)); }
         out["politics"]["estimated"] = json!(true);
     }
     Ok(out)

@@ -23,7 +23,7 @@ func _countries() -> void:
 	if list == null:
 		return
 	const COLS := ["gdp", "growth", "inflation", "unemployment", "approval", "stability"]
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a[_sort] > b[_sort])
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b[_sort] == null and a[_sort] != null or a[_sort] != null and b[_sort] != null and a[_sort] > b[_sort])
 	var pick := Kit.flow([Kit.text(Kit.t("ui.sort"), 14, Look.TEXT_DIM)], 4)
 	for k in COLS:
 		pick.add_child(Kit.button(Kit.t("metric." + k), func() -> void:
@@ -32,8 +32,15 @@ func _countries() -> void:
 	add(pick)
 	var rows: Array = []
 	for c in list.slice(0, 80):
-		rows.append([Panels.country(int(c.id), 15), I18n.money(c.gdp), Kit.number(Kit.signed(c.growth) + "%", Look.score(c.growth * 20)), I18n.percent(c.inflation), I18n.percent(c.unemployment), Kit.number(I18n.percent(c.approval, 0), Look.score(c.approval * 2 - 1)), Kit.number(I18n.percent(c.stability, 0), Look.score(c.stability * 2 - 1))])
+		rows.append([Panels.country(int(c.id), 15), I18n.money(c.gdp), Kit.number(Kit.signed(c.growth) + "%", Look.score(c.growth * 20)), I18n.percent(c.inflation), I18n.percent(c.unemployment), _judged(c, "approval"), _judged(c, "stability")])
+	if list.any(func(c: Dictionary) -> bool: return c.estimated):
+		add(Kit.dim(Kit.t("ui.countries.estimated"), 14))
 	add(Kit.table([Kit.t("ui.country")] + COLS.map(func(k: String) -> String: return Kit.t("short." + k)), rows))
+
+func _judged(c: Dictionary, k: String) -> Control:
+	if c[k] == null:
+		return Kit.number(Kit.t("ui.unknown"), Look.TEXT_DIM)
+	return Kit.number(("≈ " if c.estimated else "") + I18n.percent(c[k], 0), Look.score(c[k] * 2 - 1))
 
 func _time() -> void:
 	add(Kit.dim(Kit.t("ui.watch.about"), 15))

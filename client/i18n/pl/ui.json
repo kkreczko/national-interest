@@ -305,6 +305,8 @@
  "ui.reserves": "rezerwy",
  "ui.warheads": "głowice jądrowe",
  "ui.estimated": "Szacunek wywiadu.",
+ "ui.unknown": "nieznane",
+ "ui.countries.estimated": "Poparcie i stabilność innych państw to oceny naszych służb, a nie zmierzone wielkości.",
  "military.training": "wyszkolenie",
  "military.morale": "morale",
  "military.readiness": "gotowość",
