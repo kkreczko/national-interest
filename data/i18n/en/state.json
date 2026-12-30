@@ -21,6 +21,8 @@
  "affair.by.press": "journalists",
  "affair.by.prosecutors": "prosecutors",
  "affair.by.insider": "an official who would not keep silent",
+ "affair.by.firm": "the company that paid",
+ "affair.by.abroad": "an authority abroad",
  "affair.end.open": "under investigation",
  "affair.end.convicted": "convicted",
  "affair.end.acquitted": "acquitted",
