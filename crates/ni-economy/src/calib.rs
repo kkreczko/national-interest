@@ -18,7 +18,15 @@ const WORLD: &[(&str, f64)] = &[
     ("aircraft", 0.3), ("renewables_equipment", 0.24), ("consumer_electronics", 0.75), ("appliances", 0.42), ("furniture", 0.6), ("household_chemicals", 0.6), ("software", 4.2), ("research", 2.6), ("construction", 8.7), ("hospitality", 5.0), ("telecom", 2.0), ("water_waste", 0.8),
 ];
 pub const GWH_ELECTRICITY: f64 = 7.1;
-pub const GWH_GAS: f64 = 37.7;
+const MWH_TONNE_CRUDE: f64 = 11.63;
+
+fn weight(d: &GameData, good: &str, output: impl Fn(&CountryDef) -> f64) -> f64 {
+    let gdp: f64 = d.countries.iter().map(|c| c.ind("gdp_musd")).sum();
+    let worth = commodities(d).iter().find(|v| v.0 == good).map_or(0.0, |v| v.1 / 100.0 * gdp);
+    d.countries.iter().map(output).sum::<f64>() / worth.max(1e-9)
+}
+pub fn gwh_gas(d: &GameData) -> f64 { *d.table(|d| weight(d, "natural_gas", |c| c.production.natural_gas_twh * 1e3)) }
+pub fn tonnes_crude(d: &GameData) -> f64 { *d.table(|d| weight(d, "crude_oil", |c| c.production.crude_oil_twh * 1e6 / MWH_TONNE_CRUDE)) }
 pub const GWH_CRUDE: f64 = 21.5;
 
 pub struct Solved {
@@ -263,7 +271,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             for g in 0..st.ng { if !st.energy[g] || g == st.id.coal { c.intensity[g] = gl.theta[g] * if man_good[g] { c.tilt_man.powf(0.5) } else { 1.0 }; } }
             c.intensity[st.id.motor] = gl.fuel * burn[ci];
             c.intensity[st.id.aviation] = gl.fuel;
-            let field = def.production.natural_gas_twh / GWH_GAS * 1e3;
+            let field = def.production.natural_gas_twh / gwh_gas(d) * 1e3;
             let gas_rich = field / c.gdp;
             c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(bounds.gas_use[0], bounds.gas_use[1]);
             if !links[ci].0 {
@@ -469,7 +477,7 @@ pub fn refine(st: &Stat, d: &GameData, s: &mut [Solved], rounds: usize) {
             for i in 0..st.ni { if c.x[i] > 0.0 { for (g, a) in st.recipe(d, i, &c.intensity, c.gasless) { c.demand[g] += a * c.x[i]; } } }
             if c.gasless > 0.0 && c.gasless < 1.0 {
                 let (gas, was) = (st.id.gas, c.gasless);
-                c.gasless = 1.0 - served(d.countries[ci].production.natural_gas_twh / GWH_GAS * 1e3, c.demand[gas] * (1.0 + st.cover[gas] * (1.0 - st.keep[gas])), 1.0 - was);
+                c.gasless = 1.0 - served(d.countries[ci].production.natural_gas_twh / gwh_gas(d) * 1e3, c.demand[gas] * (1.0 + st.cover[gas] * (1.0 - st.keep[gas])), 1.0 - was);
                 c.cons[gas] *= (1.0 - c.gasless) / (1.0 - was);
                 c.intensity[st.id.motor] *= (1.0 + (OIL_FOR_GAS - 1.0) * c.gasless) / (1.0 + (OIL_FOR_GAS - 1.0) * was);
             }
