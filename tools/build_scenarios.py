@@ -158,6 +158,9 @@ def minerals(y, prod, val):
     return {i: {g: float(f"{v:.5g}") for g, v in sorted(d.items())} for i, d in out.items()}
 
 
+JOINT = {"058": (("BEL", "LUX"), range(2000, 2003))}
+
+
 def harvest():
     m49 = m49_map(NE, C)
     span = {y: range(y - 3, y) for y in T.YEARS}
@@ -165,14 +168,24 @@ def harvest():
 
     def read(name, sel, elem):
         z = zipfile.ZipFile(RAW / f"fao/{name}.zip")
-        acc = collections.defaultdict(list)
+        acc, own, joint = collections.defaultdict(list), collections.defaultdict(dict), collections.defaultdict(dict)
         for r in csv.DictReader(io.TextIOWrapper(z.open(f"{name}_E_All_Data_(Normalized).csv"), "utf-8", errors="replace")):
             it, when = int(r["Item Code"]), int(r["Year"])
             if it not in sel or r["Element"] != elem or r["Unit"] not in ("t", "m3", "m³"): continue
-            iso = {"891": "SRB", "736": "SDN"}.get(r["Area Code (M49)"].strip("'").zfill(3)) or m49.get(r["Area Code (M49)"].strip("'").zfill(3))
+            area = r["Area Code (M49)"].strip("'").zfill(3)
+            iso = {"891": "SRB", "736": "SDN"}.get(area) or m49.get(area)
+            if area in JOINT: joint[area, it][when] = float(r["Value"] or 0)
             if iso not in C or int(r["Area Code"]) >= 5000 or r["Area Code"] == "351": continue
+            own[iso, it][when] = float(r["Value"] or 0)
             for y, s in span.items():
                 if when in s: acc[y, iso, r["Area Code"], it].append(float(r["Value"] or 0))
+        for (area, it), d in joint.items():
+            heirs, apart = JOINT[area]
+            left = {i: sum(own[i, it].get(x, 0) for x in apart) for i in heirs}
+            for y, s in span.items():
+                v = [d[x] for x in s if x in d]
+                for i in heirs:
+                    if v and sum(left.values()): acc[y, i, area, it].append(sum(v) / len(v) * left[i] / sum(left.values()))
         for (y, iso, _, it), v in acc.items():
             g, w = sel[it]
             crops[y][g][iso] += w * sum(v) / len(v)
