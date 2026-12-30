@@ -30,7 +30,7 @@ fn help(w: &mut World, a: &mut Cast) -> Result<(), String> {
     for c in a.aim.states.clone() {
         for id in active(w, c) {
             let h = match side.as_str() { "rebels" => Help::Rebels { money, arms, training: true, haven: false }, "state" => Help::State { men }, _ => Help::Nothing };
-            god::support(w, id, by, h, a.cause)?;
+            god::support(w, a.ctx, id, by, h, a.cause)?;
         }
     }
     Ok(())

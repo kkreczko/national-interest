@@ -1,13 +1,14 @@
-use crate::{ends, facts};
+use crate::{rules::rules, ends, facts};
 use ni_core::prelude::*;
 
 pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
+    let rule = rules(ctx.data);
     let (a, b) = (ch.from, ch.to);
     if ch.founded {
-        if let Some(v) = w.conflict.excluded.get(&a).copied() { w.conflict.excluded.insert(b, v * 0.7); }
+        if let Some(v) = w.conflict.excluded.get(&a).copied() { w.conflict.excluded.insert(b, v * rule.territory.excluded); }
         let near = facts::neighbours(w);
         w.conflict.origin.remove(&b);
-        facts::remember(w, &near);
+        facts::remember(rule, w, &near);
         ends::founded(w, ctx, ch);
     }
     for i in 0..w.conflict.movements.len() {
@@ -28,7 +29,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         x.acc = acc;
         x.backing.retain(|k| k.country != b);
         if x.foe == Some(b) { x.foe = None; }
-        if m.band == Band::Separatist && !ch.basis.lawful() { x.fighters *= 0.6; }
+        if m.band == Band::Separatist && !ch.basis.lawful() { x.fighters *= rule.territory.fighters; }
     }
     if ch.ended { w.conflict.stances.remove(&a); }
     let moved: Vec<RegionId> = ch.moved.iter().map(|m| m.region).collect();

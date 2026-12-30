@@ -9,6 +9,7 @@ pub mod fight;
 pub mod god;
 mod mind;
 pub mod onset;
+pub mod rules;
 mod start;
 mod territory;
 mod view;
@@ -21,8 +22,9 @@ impl System for ConflictSystem {
     fn init(&self, w: &mut World, ctx: &Ctx) { start::setup(w, ctx); }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         if !w.conflict.ready { start::setup(w, ctx); }
+        let rule = rules::rules(ctx.data);
         let near = facts::neighbours(w);
-        facts::remember(w, &near);
+        facts::remember(rule, w, &near);
         let f = facts::learn(w, ctx.data, &near);
         onset::ferment(w, ctx, &f);
         fight::month(w, ctx, &f);

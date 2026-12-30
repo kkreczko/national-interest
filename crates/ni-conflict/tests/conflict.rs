@@ -1,4 +1,4 @@
-use ni_conflict::{ConflictSystem, border, ends, facts, fight, god, onset};
+use ni_conflict::{ConflictSystem, border, ends, facts, god, onset, rules::rules};
 use ni_core::prelude::*;
 use std::sync::{Arc, OnceLock};
 
@@ -39,7 +39,7 @@ fn an_accord_needs_a_government_that_offers_something() {
     let mut all = 0;
     for m in w.conflict.movements.iter().filter(|m| m.alive() && m.band == Band::Separatist && m.phase.armed()) {
         all += 1;
-        if ends::willing(w, m, "autonomy") > ends::willing(w, m, "ceasefire") - 0.5 && ends::willing(w, m, "independence") > ends::willing(w, m, "autonomy") { better += 1; }
+        if ends::willing(rules(&e.data), w, m, "autonomy") > ends::willing(rules(&e.data), w, m, "ceasefire") - 0.5 && ends::willing(rules(&e.data), w, m, "independence") > ends::willing(rules(&e.data), w, m, "autonomy") { better += 1; }
     }
     assert!(all > 0 && better == all, "{better} of {all}");
 }
@@ -68,7 +68,7 @@ fn a_border_incident_costs_lives_and_opens_a_crisis() {
     let (a, b) = (e.world.conflict.disputes[i].by, e.world.conflict.disputes[i].holder);
     let score = e.world.diplomacy.score(a, b);
     let mut rng = Rng::derive(1, 0, "test", 0);
-    border::incident(&mut e.world, home_rules(&data()), i, 3.0, None, &mut rng);
+    border::incident(rules(&data()), &mut e.world, home_rules(&data()), i, 3.0, None, &mut rng);
     let q = &e.world.conflict.disputes[i];
     assert!(q.clashes == 1 && q.dead >= 1.0 && q.crisis.is_some(), "{q:?}");
     assert!(e.world.diplomacy.score(a, b) < score);
@@ -78,7 +78,6 @@ fn a_border_incident_costs_lives_and_opens_a_crisis() {
 fn the_same_seed_gives_the_same_wars() {
     let run = || { let mut e = world(5); for _ in 0..12 { e.step_month(&[]); } serde_json::to_string(&e.world.conflict).unwrap() };
     assert_eq!(run(), run());
-    let _ = fight::WAR;
 }
 
 fn act(e: &mut Engine, who: CountryId, action: &str, p: Value) -> Result<Outcome, String> {
@@ -137,7 +136,7 @@ fn a_movement_that_holds_its_land_can_become_a_state() {
     let i = (0..e.world.conflict.movements.len()).find(|i| { let m = &e.world.conflict.movements[*i]; let c = e.world.country(m.home); m.alive() && m.band == Band::Separatist && m.phase.armed() && m.bases.len() < c.regions.len() && m.bases.iter().all(|b| b.region != c.capital) }).unwrap();
     let (key, home, places) = { let m = &e.world.conflict.movements[i]; (m.id, m.home, m.bases.iter().map(|b| b.region).collect::<Vec<_>>()) };
     let cause = e.world.cause(None, "cause.history", args! {}, false);
-    ends::agree(&mut e.world, i, "independence", cause);
+    ends::agree(rules(&data()), &mut e.world, i, "independence", cause);
     for _ in 0..3 { e.step_month(&[]); }
     let owner = e.world.owner(places[0]);
     assert_ne!(owner, home);
@@ -165,13 +164,13 @@ fn an_observer_can_raise_support_and_end_a_movement() {
     let c = ctx(&e);
     let m = god::raise(&mut e.world, &c, Band::Insurgency, &[r], 4000.0, Some(ru), cause).unwrap();
     assert!(god::raise(&mut e.world, &c, Band::Mercenary, &[r], 4000.0, None, cause).is_err());
-    assert!(god::support(&mut e.world, m, pl, god::Help::State { men: 100.0 }, cause).is_err());
-    god::support(&mut e.world, m, us, god::Help::State { men: 3000.0 }, cause).unwrap();
+    assert!(god::support(&mut e.world, &c, m, pl, god::Help::State { men: 100.0 }, cause).is_err());
+    god::support(&mut e.world, &c, m, us, god::Help::State { men: 3000.0 }, cause).unwrap();
     assert_eq!(e.world.conflict.get(m).unwrap().backing.len(), 2);
     for _ in 0..6 { e.step_month(&[]); }
     let x = e.world.conflict.get(m).unwrap();
     assert!(x.alive() && x.fighters > 1500.0 && x.killed() > 0.0, "{} fighters, {} dead", x.fighters, x.killed());
-    god::support(&mut e.world, m, ru, god::Help::Nothing, cause).unwrap();
+    god::support(&mut e.world, &c, m, ru, god::Help::Nothing, cause).unwrap();
     assert!(e.world.conflict.get(m).unwrap().backing.iter().all(|b| b.country != ru));
     let c = ctx(&e);
     god::stop(&mut e.world, &c, m, "defeat", cause).unwrap();

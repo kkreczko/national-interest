@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use ni_core::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -27,13 +28,14 @@ pub fn book(d: &GameData) -> &'static Book {
     d.table(|d| {
         fn get<T: serde::de::DeserializeOwned>(d: &GameData, p: &str) -> T { serde_json::from_value(d.extra(p).unwrap_or_else(|| panic!("missing or broken file data/{p}"))).unwrap_or_else(|e| panic!("data/{p}: {e}")) }
         let land: Value = get(d, "military/terrain.json");
-        let ground = land["regions"].as_array().into_iter().flatten().filter_map(|r| Some((r["id"].as_str()?.to_string(), 0.6 * r["hills"].as_f64()? + 0.4 * r["forest"].as_f64()?))).collect();
+        let rule = rules(d);
+        let ground = land["regions"].as_array().into_iter().flatten().filter_map(|r| Some((r["id"].as_str()?.to_string(), rule.book.rough[0] * r["hills"].as_f64()? + rule.book.rough[1] * r["forest"].as_f64()?))).collect();
         Book { history: get(d, "conflict/history.json"), names: get(d, "conflict/names.json"), model: get(d, "conflict/onset.json"), again: get(d, "conflict/recurrence.json"), ground }
     })
 }
 impl Book {
     pub fn odds(&self, k: usize) -> &Odds { let m = &self.model; [&m.insurgency, &m.separatist, &m.jihadist, &m.cartel][k] }
-    pub fn rough(&self, d: &GameData, r: RegionId) -> f64 { self.ground.get(&d.regions[r.i()].id).copied().unwrap_or(0.3) }
+    pub fn rough(&self, d: &GameData, r: RegionId) -> f64 { let rule = rules(d); self.ground.get(&d.regions[r.i()].id).copied().unwrap_or(rule.book.rough_none) }
     pub fn excluded(&self, iso: &str, year: i32) -> f64 { self.history.exclusion.get(iso).map_or(0.0, |v| level(v, year)) }
 }
 pub fn level(v: &[(i32, f64)], year: i32) -> f64 {

@@ -348,6 +348,7 @@ All numbers in this directory except historical dates are **the author's estimat
 - `displacement.json`: monthly rates of flight and return; `data/SOURCES.md` says which are data, which were fitted and which are estimates.
 - `onset.json`: coefficients of the yearly hazard of a new movement, `exp(constant + weak·w + poor·p + people·ln(population / 10 m) + excluded·e + sunni·s)`. They were fitted (complementary log-log, windows from the 2000, 2008, 2014 and 2022 starts, about 166 countries each, 40 onsets) to `history.json` and to the governance indicators of those starts; terrain, neighbouring wars and earlier conflict added nothing in that fit, so they only decide where in the country a movement appears. `unlisted` is a multiplier for small conflicts missing from the list. The cartel row is an estimate.
 - `names.json`: templates of names, `polish|english`, with `{day}`, `{month}`, `{last}`.
+- `rules.json`: every number of the mechanisms of `crates/ni-conflict` that is a choice, one group for each file of the crate; a rule used in several files stands once, in the group it belongs to. `sources` says in plain words what each stands for and names the places of a list in order. Read by `crates/ni-conflict/src/rules.rs`, which fails when a key is missing or unknown. Tables by kind of movement and by strategy have a key for each. The bounds of the action forms are named constants in `act.rs`, because `System::actions` is given no data.
 
 ## `data/military/`
 

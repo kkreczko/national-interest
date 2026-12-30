@@ -191,7 +191,7 @@ fn main() {
     for x in all.iter().filter(|x| x.new) { println!("  episode {:?} {} {}-{} dead {:.0} worst {:.0} {}", x.sort, x.key, x.from, x.to, x.dead, x.worst, x.end); }
     let f = facts::learn(w, &e.data, &facts::neighbours(w));
     for (k, band) in onset::KINDS.iter().enumerate() {
-        let mut list: Vec<(f64, &str)> = f.iter().filter(|x| x.alive).map(|x| (onset::hazard(book::book(&e.data), x, k), x.iso.as_str())).collect();
+        let mut list: Vec<(f64, &str)> = f.iter().filter(|x| x.alive).map(|x| (onset::hazard(ni_conflict::rules::rules(&e.data), book::book(&e.data), x, k), x.iso.as_str())).collect();
         list.sort_by(|a, b| b.0.total_cmp(&a.0));
         println!("{} a year {:.2}: {}", band.id(), list.iter().map(|x| x.0).sum::<f64>(), list.iter().take(14).map(|x| format!("{} {:.3}", x.1, x.0)).collect::<Vec<_>>().join(" "));
     }
