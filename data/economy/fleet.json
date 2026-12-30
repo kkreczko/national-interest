@@ -791,7 +791,6 @@
 "heat.known": "IEA, The Future of Heat Pumps 2022: 60% of the heating of buildings in Norway, over 40% in Sweden and Finland",
 "dollar": "US Bureau of Labor Statistics, CPI-U, yearly mean against 2023; 2027 carried on at the target of 2.5%",
 "thrift.plant": "fall of the world's primary energy for a unit of output, 1.6% a year in 2000-2022, from the tables of Our World in Data (Energy Institute, Maddison Project)",
-"thrift.payback": "SRI International for the US Department of Energy, Industrial Assessment Centers Impacts, March 2015, p. 37: manufacturers look for measures that pay back in 2-3 years; the middle",
 "thrift.life": "Bureau of Economic Analysis, BEA Depreciation Estimates, service life of general industrial equipment outside manufacturing, 16 years (12-27 in the branches of manufacturing)"
 },
 "second_hand": {
@@ -799,6 +798,7 @@
 "heat.sold": "IEA, The Future of Heat Pumps 2022: one tenth of heating in 2021"
 },
 "fitted": {
+"thrift.payback": "to the 2-3 years of payback that manufacturers look for in the assessment of the Industrial Assessment Centers of the US Department of Energy, March 2015, p. 37; by hand, the middle, no run",
 "ban.sweep": "stoves a policed ban on burning coal takes out of use in a year, over ordinary wear, times the grip of the police on the law: in Krakow some 4,000 were left when the ban began on 1 September 2019 (OKO.press, 2 September 2019) and 285 on 13 June 2022 (city hall by way of PAP and Radio Krakow), ln(4000/285) over 33.4 months less 1/18 of wear; where the same law was hardly policed, in the region around the city, some 14,000 boilers of over 120,000 went in a year (Supreme Audit Office of Poland, P/24/069), little above wear",
 "car.bend": "by hand to cars per head in China, India, Poland and the United States in 2024, no run",
 "choice.base": "by hand to the shares of sales in China, Germany, Norway and the United States in 2024 at their prices, no run",
