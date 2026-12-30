@@ -56,6 +56,9 @@ A list of objects, sorted by `iso3`:
 
 Percentage indicators are stored as fractions (0.05, not 5). Governance indicators (corruption … voice) are rescaled from −2.5..2.5 to 0..1, where 1 = best. `life_exp`, here and in `data/scenarios/<year>/countries.json`, is written by `tools/build_people.py` from the UN death rates of the start in `data/society/people.json`, so that both agree. No `ind` field is empty: a gap = an estimate from the world region and income.
 
+## `data/world/income.json`
+`classes`: income per head, dollars a year, above which a state is of lower middle, of upper middle and of high income. Read by `GameData::income_classes`: the targets of an observer's power (`income: low, high`) and the peers with which a plague's dead are compared.
+
 ## `data/world/regions.json`
 ```
 { "id":"POL-SL", "iso3", "name_pl","name_en", "lat","lon", "area_km2", "population", "gdp_share", "urban",

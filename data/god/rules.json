@@ -151,10 +151,6 @@
   "news": 40.0,
   "shown": 200
  },
- "income": {
-  "poor": 1145.0,
-  "rich": 14005.0
- },
  "forms": {
   "remove_people": { "share": [0.001, 0.95, 0.2] },
   "add_people": { "people": [1.0, 200000.0, 1000.0] },
@@ -215,10 +211,6 @@
  "sources": {
   "physical": {
    "forms.eruption.size.1": "end of the scale of explosivity of eruptions, which has the steps 0 to 8"
-  },
-  "read": {
-   "income.poor": "income per head below which a state is counted as poor, dollars a year: World Bank country classification for its year 2025, table OGHIST, gross national income per head, Atlas method, at most 1,145 is low",
-   "income.rich": "income per head above which a state is counted as rich, dollars a year: World Bank country classification for its year 2025, table OGHIST, gross national income per head, Atlas method, above 14,005 is high"
   },
   "estimate": {
    "forms": "form of each power: the least and most a number takes, and what is offered when nothing is given; a third number is missing where the field may stay empty",

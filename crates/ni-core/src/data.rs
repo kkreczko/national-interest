@@ -202,6 +202,9 @@ impl GameData {
         for r in &d.regions { if d.find_country(&r.iso3).is_none() { return Err(format!("region {} belongs to an unknown country {}", r.id, r.iso3)); } }
         Ok(d)
     }
+    pub fn income_classes(&self) -> &'static [f64; 3] {
+        self.table(|d| d.extra("world/income.json").and_then(|v| serde_json::from_value(v["classes"].clone()).ok()).expect("data/world/income.json does not hold the classes of income"))
+    }
     pub fn extra(&self, rel: &str) -> Option<Value> {
         let get = |p: PathBuf| fs::read_to_string(p).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
         match (get(self.root.join(rel)), get(scenario(&self.root, self.start, rel))) {
