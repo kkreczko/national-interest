@@ -120,7 +120,7 @@ pub fn backed(w: &World, d: &GameData, me: CountryId, x: CountryId, p: &Value) -
     let own = || w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me);
     let all: f64 = own().map(|m| m.fighters).sum::<f64>().max(1.0);
     let bill = w.conflict.stances.get(&me).map_or(0.0, |s| s.spent) * 12.0 / w.country(me).econ.m.gdp.max(1e-9);
-    own().filter_map(|m| m.backing.iter().find(|b| b.country == x && !b.state).map(|b| [b.part * danger(d, m.held, m.toll()), b.part * bill * m.fighters / all])).reduce(|a, b| [a[0] + b[0], a[1] + b[1]])
+    own().filter_map(|m| m.backing.iter().find(|b| b.country == x && !b.state && b.known.contains(&me)).map(|b| [b.part * danger(d, m.held, m.toll()), b.part * bill * m.fighters / all])).reduce(|a, b| [a[0] + b[0], a[1] + b[1]])
 }
 pub fn patronage(w: &World, d: &GameData, me: CountryId, host: CountryId) -> f64 {
     let k = uprising(d).mind.back;
@@ -128,7 +128,9 @@ pub fn patronage(w: &World, d: &GameData, me: CountryId, host: CountryId) -> f64
     let tit = w.conflict.of(me).filter(|x| x.against() == me).any(|x| x.backing.iter().any(|b| b.country == host && !b.state && b.known.contains(&me)));
     (-w.diplomacy.score(me, host) / 100.0).max(0.0) * (k[0] + k[1] * feud) * (k[2] + k[3] * aggression(w, me)) + if tit { k[4] } else { 0.0 }
 }
-pub fn patron(w: &World, me: CountryId, x: CountryId) -> bool { w.conflict.disputes.iter().filter(|q| q.by == me && q.holder == x).filter_map(|q| q.origin.and_then(|m| w.conflict.get(m))).any(|m| m.alive() && m.backing.iter().any(|b| b.country == x && !b.state)) }
+fn backs(w: &World, me: CountryId, x: CountryId, known: bool) -> bool { w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me).any(|m| m.backing.iter().any(|b| b.country == x && !b.state && (!known || b.known.contains(&me)))) }
+pub fn patron(w: &World, me: CountryId, x: CountryId) -> bool { backs(w, me, x, true) }
+pub fn backs_rebels(w: &World, me: CountryId, x: CountryId, p: &Value) -> bool { p["third"].as_str() == Some(w.country(me).iso3.as_str()) && backs(w, me, x, false) }
 fn subjects(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, Value)> {
     let iso = |c: CountryId| w.country(c).iso3.clone();
     let mut v = vec![];

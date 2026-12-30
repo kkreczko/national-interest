@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{barter, demands, guard, menace, power, reprisal};
+use ni_nations::{barter, demands, diplomacy, guard, menace, power, reprisal};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -289,4 +289,23 @@ fn members_of_a_union_answer_each_other_for_themselves_and_can_seek_a_truce() {
         None => e.execute(act("POL", "nations.trade_talks", json!({"country": "BEL"}))).unwrap(),
     };
     assert!(!hurt(&e, "BEL", "POL") && !hurt(&e, "POL", "BEL") && hurt(&e, "DEU", "FRA"), "the talks of two members reach the quarrel of two others");
+}
+
+#[test]
+fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
+    let mut e = engine(9);
+    months(&mut e, 1);
+    let d = data();
+    let (congo, rwanda) = (id("COD"), id("RWA"));
+    let asked = json!({"third": "COD"});
+    let row = |e: &Engine| e.world.conflict.disputes.iter().any(|q| q.by == congo && q.holder == rwanda && q.kind == "backing");
+    let stake = |e: &Engine| demands::stake(&e.world, &d, &menace::Field::new(&e.world, &d), congo, rwanda, "stop_support", &asked);
+    assert!(!row(&e) && demands::patron(&e.world, congo, rwanda), "what is known from the start needs no fresh affair");
+    let known = stake(&e);
+    println!("Congo has at stake in the backing of its rebels {known:?}");
+    assert!(known.iter().any(|x| x.0 == "why.demand.rebels" && x.1 == "security" && x.2 > 0.0));
+    let price = diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked);
+    for m in &mut e.world.conflict.movements { for b in m.backing.iter_mut().filter(|b| b.country == rwanda) { b.known.clear(); } }
+    assert!(!demands::patron(&e.world, congo, rwanda) && stake(&e).is_empty(), "a hidden patron is not asked");
+    assert_eq!(price, diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked));
 }
