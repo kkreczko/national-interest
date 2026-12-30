@@ -30,14 +30,15 @@ fn a_long_slump_sends_people_abroad_and_draws_nobody() {
     let mut e = engine(35);
     let me = id("MDA");
     let before = e.world.country(me).population();
+    let slump = e.world.country(me).econ.m.unemployment + 0.263;
     let mut born = 0.0;
     for _ in 0..120 {
-        e.world.country_mut(me).econ.m.unemployment = 0.3;
+        e.world.country_mut(me).econ.m.unemployment = slump;
         e.step_month(&[]);
         born += natural(e.world.country(me)) / 12.0;
     }
     let lost = 1.0 - ((e.world.country(me).population() - born) / before).powf(0.1);
-    println!("Moldova at 30% unemployment loses {:.2}% of its people a year", lost * 100.0);
+    println!("Moldova with unemployment 26.3 points above the start loses {:.2}% of its people a year", lost * 100.0);
     assert!((0.009..0.022).contains(&lost), "{lost}");
 }
 
