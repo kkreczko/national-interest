@@ -157,7 +157,26 @@ pub struct Country {
     #[serde(default)]
     pub bureaus: Bureaus,
 }
+pub fn portions(regions: &[Region], size: impl Fn(&Region) -> f64) -> Vec<f64> {
+    let free = regions.iter().any(|r| r.occupied_by.is_none());
+    let raw: Vec<f64> = regions.iter().map(|r| if free && r.occupied_by.is_some() { 0.0 } else { size(r).max(0.0) }).collect();
+    let sum: f64 = raw.iter().sum();
+    if sum > 0.0 { raw.iter().map(|x| x / sum).collect() } else { vec![1.0 / regions.len().max(1) as f64; regions.len()] }
+}
 impl Country {
+    pub fn give(&mut self, from: crate::ledger::Acc, group: GroupKind, sum: f64, flow: crate::ledger::Flow) -> f64 {
+        let k = group.i();
+        let parts = portions(&self.regions, |r| r.groups[k].size);
+        self.regions.iter().zip(parts).map(|(r, p)| self.econ.ledger.pay(from, r.groups[k].acc, sum * p, flow)).sum()
+    }
+    pub fn group_views(&self) -> Vec<Views> {
+        let n = self.regions.first().map_or(0, |r| r.groups.len());
+        (0..n).map(|g| {
+            let all: f64 = self.regions.iter().map(|r| r.groups[g].size.max(0.0)).sum();
+            let part = |r: &Region| if all > 0.0 { r.groups[g].size.max(0.0) / all } else { 1.0 / self.regions.len() as f64 };
+            std::array::from_fn(|v| self.regions.iter().map(|r| r.groups[g].views[v] * part(r)).sum())
+        }).collect()
+    }
     pub fn full(&self) -> bool { self.tier == Tier::Full }
     pub fn alive(&self) -> bool { !self.regions.is_empty() }
     pub fn policy(&self, p: PolicyId) -> f64 { self.policies[p.i()] }
