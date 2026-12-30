@@ -293,7 +293,7 @@ pub struct OnsetRules {
     pub people_least: f64,
     pub gangs: [f64; 2],
     pub why_from: f64,
-    pub born: [f64; 3],
+    pub born: f64,
     pub born_arms: f64,
     pub loud_formed: f64,
     pub leader_influence: f64,

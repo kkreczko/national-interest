@@ -1,4 +1,4 @@
-use crate::{rules::{Rules, rules}, book::*, facts::*};
+use crate::{rules::{Rules, rules}, book::*, facts::*, fight};
 use ni_core::prelude::*;
 use ni_people::make::{Maker, Spec};
 use EntityRef as E;
@@ -74,9 +74,10 @@ pub fn ferment(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         let mut why: Vec<(String, f64)> = terms(f, book(ctx.data).odds(k)).into_iter().chain(f.shocks.iter().copied()).map(|(k, v)| (k.to_string(), v)).filter(|x| x.1 > rule.onset.why_from).collect();
         why.sort_by(|a, b| b.1.total_cmp(&a.1));
         let mut rng = ctx.rng("conflict.birth", r.0 as u64 * 8 + k as u64);
-        let men = rule.onset.born[0] + rule.onset.born[1] * rng.f() * w.region(r).pop.total().max(1.0).log10() / rule.onset.born[2];
         let cause = w.cause(None, &format!("cause.conflict.{}", KINDS[k].id()), args! {"country" => cref(c), "region" => E::Region(r)}, false);
-        let id = found(w, ctx, KINDS[k], c, vec![r], men, rule.onset.born_arms, cause, &mut rng);
+        let id = found(w, ctx, KINDS[k], c, vec![r], 0.0, rule.onset.born_arms, cause, &mut rng);
+        let men = { let m = w.conflict.get(id).unwrap(); rule.onset.born * fight::joiners(rule, w, m, &m.bases, f) };
+        { let m = w.conflict.get_mut(id).unwrap(); (m.fighters, m.peak) = (men, men); }
         w.conflict.get_mut(id).unwrap().why = why.into_iter().take(5).collect();
         let m = w.conflict.get(id).unwrap();
         let e = Event::new("conflict.formed", rule.onset.loud_formed).country(c).entity(E::Region(r)).cause(cause).args(args! {"name" => m.name.clone(), "country" => cref(c), "region" => E::Region(r), "leader" => m.leader.map(E::Person)}).secret(vec![c]);

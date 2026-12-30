@@ -68,7 +68,13 @@ pub fn backing(r: &Region, s: &[f64; 10]) -> f64 { let n: f64 = r.groups.iter().
 pub fn ground(rule: &Rules, x: f64, faith: f64, b: Band) -> f64 { 1.0 / (1.0 + rule.fight.ground * x.powf(rule.fight.ground_power)) * (rule.fight.ground_faith[0] + rule.fight.ground_faith[1] * (faith * rule.fight.ground_full).min(1.0)) * if b == Band::Cartel { rule.fight.ground_cartel } else { 1.0 } }
 fn implied(rule: &Rules, h: f64, faith: f64, b: Band) -> f64 { ((ground(rule, 0.0, faith, b) / h.max(rule.fight.implied_least) - 1.0).max(0.0) / rule.fight.ground).powf(1.0 / rule.fight.ground_power).clamp(rule.fight.implied[0], rule.fight.implied[1]) }
 fn swell(rule: &Rules, faith: f64) -> f64 { rule.fight.swell[0] + rule.fight.swell[1] * faith }
-fn crowd(rule: &Rules, w: &World, m: &Movement, f: &Facts) -> f64 { m.bases.iter().map(|b| w.region(b.region).pop.total() * 1000.0 * rule.fight.ready * backing(w.region(b.region), &b.support).powf(rule.fight.ready_power) * (rule.fight.ready_poor[0] + rule.fight.ready_poor[1] * f.poor)).sum::<f64>() }
+fn crowd(rule: &Rules, w: &World, bases: &[Base], f: &Facts) -> f64 { bases.iter().map(|b| w.region(b.region).pop.total() * 1000.0 * rule.fight.ready * backing(w.region(b.region), &b.support).powf(rule.fight.ready_power) * (rule.fight.ready_poor[0] + rule.fight.ready_poor[1] * f.poor)).sum::<f64>() }
+pub fn joiners(rule: &Rules, w: &World, m: &Movement, bases: &[Base], f: &Facts) -> f64 {
+    let part = if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { rule.fight.alone } else { 1.0 };
+    let people = bases.iter().map(|b| w.region(b.region).pop.total()).sum::<f64>();
+    let pool = crowd(rule, w, bases, f) * m.room * part;
+    pool / (1.0 + (pool / (people.max(1e-9) * 1000.0 * rule.fight.most.of(m.band) * part)).powi(2)).sqrt()
+}
 pub fn losses(rule: &Rules, m: &Movement, x: f64, s: &Counter, f: &Facts) -> [f64; 3] {
     if m.phase == Course::Frozen { let k = rule.fight.frozen_toll * m.fighters.min(rule.fight.crowd_size); return [k * rule.fight.frozen_parts[0], k * rule.fight.frozen_parts[1], k * rule.fight.frozen_parts[2]]; }
     let bold = 1.0 + rule.fight.bold * m.held;
@@ -90,7 +96,7 @@ pub fn anchor(w: &mut World, ctx: &Ctx, facts: &[Facts], i: usize, a: &Against) 
     let x = raw * tilt;
     let n = losses(rule, &m, x, &s, f).map(|v| v * 12.0);
     let part = 1.0 - (rule.fight.quit + rule.fight.wounded * n[0] / 12.0 / m.fighters.max(1.0)) / swell(rule, faith);
-    let room = (m.fighters / part.clamp(rule.fight.anchor_part, 1.0) / (crowd(rule, w, &m, home) * if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { rule.fight.alone } else { 1.0 }).max(1.0)).clamp(rule.fight.anchor_room[0], rule.fight.anchor_room[1]);
+    let room = (m.fighters / part.clamp(rule.fight.anchor_part, 1.0) / (crowd(rule, w, &m.bases, home) * if m.band == Band::Separatist && w.country(m.home).regions.len() == 1 { rule.fight.alone } else { 1.0 }).max(1.0)).clamp(rule.fight.anchor_room[0], rule.fight.anchor_room[1]);
     let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
     let sum = people.iter().sum::<f64>().max(1e-9);
     let mut probe = Movement { recent: n, ..m.clone() };
@@ -280,7 +286,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         let people: Vec<f64> = m.bases.iter().map(|b| w.region(b.region).pop.total()).collect();
         let crowd = people.iter().sum::<f64>().max(1e-9);
         let mut bases = m.bases.clone();
-        let (mut held, mut pool) = (0.0, 0.0);
+        let mut held = 0.0;
         let nation = w.country(m.home).population().max(1e-9);
         let alone = m.band == Band::Separatist && w.country(m.home).regions.len() == 1;
         for (k, b) in bases.iter_mut().enumerate() {
@@ -297,12 +303,9 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
                 b.hold = (b.hold + (goal - b.hold) * step).clamp(0.0, 1.0);
             }
             held += b.hold * people[k] / nation;
-            pool += people[k] * 1000.0 * rule.fight.ready * faith.powf(rule.fight.ready_power) * (rule.fight.ready_poor[0] + rule.fight.ready_poor[1] * f.poor);
         }
         let own = m.fighters.max(1.0);
-        pool *= m.room * if alone { rule.fight.alone } else { 1.0 };
-        let most = crowd * 1000.0 * rule.fight.most.of(m.band) * if alone { rule.fight.alone } else { 1.0 };
-        pool /= (1.0 + (pool / most).powi(2)).sqrt();
+        let pool = joiners(rule, w, &m, &bases, f);
         let (grow, leave) = if frozen { (0.0, rule.fight.quit_frozen) } else { (swell(rule, faith) * (1.0 - own / pool.max(rule.fight.pool_least)).clamp(rule.fight.shrink_most, 1.0) * if own < pool { m.funded.max(rule.fight.funded_least) } else { 1.0 }, rule.fight.quit + rule.fight.quit_unpaid * (1.0 - m.funded) * f64::from(own > rule.fight.quit_from) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { rule.fight.amnesty * (rule.fight.amnesty_faith - faith) } else { 0.0 }) };
         let men = (own * (1.0 + grow - leave) - n[0] * rule.fight.wounded).max(0.0);
         let (shot, gone) = (n[0] * rule.fight.wounded, own * (leave - grow.min(0.0)));

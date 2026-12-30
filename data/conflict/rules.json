@@ -264,7 +264,7 @@
   "people_least": 100.0,
   "gangs": [1.6, 1.6],
   "why_from": 0.05,
-  "born": [60.0, 240.0, 4.0],
+  "born": 0.6,
   "born_arms": 0.25,
   "loud_formed": 34.0,
   "leader_influence": 0.35,
@@ -547,6 +547,7 @@
    "abroad.earth_km": "mean radius of the Earth, km"
   },
   "fitted": {
+   "onset.born": "part of those ready to join a new movement who are in it from the first day: fitted with unlisted (onset.json) to two figures of UCDP 1989-2025 together, 5.6 conflicts a year after three quiet years and one in five of them with 1000 dead a year within five years",
    "fight.hunt": "monthly chance that the leader of a movement is removed at even odds and usual quality of the army: scaled so that 20 years of the game remove 4.96% of leaders in a year of a movement, 46 in 928 campaign-years in Johnston, Does Decapitation Work?, International Security 36:4, 2012; leaders captured are counted there with those killed"
   },
   "estimate": {
@@ -806,7 +807,6 @@
    "onset.people_least": "people of a state, in thousands, below which no movement is born",
    "onset.gangs": "hazard of a cartel by the strength of gangs, and most of it",
    "onset.why_from": "smallest cause named in the reasons of a new movement",
-   "onset.born": "fighters of a new movement: least, width of the draw, decimal logarithm of the thousands of people at which the width is as given",
    "onset.born_arms": "arms of a new movement",
    "onset.loud_formed": "weight of the news of a new movement",
    "onset.leader_influence": "influence of the leader of a movement",
