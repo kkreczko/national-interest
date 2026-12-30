@@ -207,6 +207,39 @@ fn projects_cost_money_and_can_be_stopped() {
     for c in &w.countries { c.econ.ledger.check().unwrap(); }
 }
 
+fn shown(w: &World, c: &str, action: &str, params: Value) -> Preview {
+    let d = data();
+    TechSystem.preview(w, &Ctx { data: &d, seed: 1, tick: w.date.0 as u64 * 4, systems: &[] }, &Command::new(id(c), Source::System, action, params)).unwrap()
+}
+fn told(p: &Preview, who: EntityRef) -> f64 { p.losers.iter().filter(|x| x.0 == who).map(|x| x.1).sum() }
+
+#[test]
+fn a_preview_shows_what_is_taken() {
+    let mut w = world();
+    turn(&mut w, 1);
+    let (own, staff) = (id("DEU"), EntityRef::Group(id("DEU"), GroupKind::Professionals.i() as u8));
+    act(&mut w, "DEU", "tech.project", json!({"megaproject": "supergrid", "budget": 0.004})).unwrap();
+    w.country_mut(own).tech.ventures[0].partners.push((id("FRA"), 0.2));
+    for reached in [0.0, 0.4, 0.9] {
+        let mut x = w.clone();
+        x.country_mut(own).tech.ventures[0].progress = reached;
+        x.impacts.clear();
+        let p = shown(&x, "DEU", "tech.stop", json!({"venture": "supergrid"}));
+        let before = x.diplomacy.score(own, id("FRA"));
+        act(&mut x, "DEU", "tech.stop", json!({"venture": "supergrid"})).unwrap();
+        let taken: f64 = x.impacts.iter().filter(|i| i.target == staff).map(|i| i.magnitude).sum();
+        assert!(taken < 0.0 && (told(&p, staff) - taken).abs() < 1e-9, "{reached}: shown {} taken {taken}", told(&p, staff));
+        assert!((told(&p, EntityRef::Country(id("FRA"))) - (x.diplomacy.score(own, id("FRA")) - before)).abs() < 1e-9);
+    }
+    for level in [0.3, 1.0] {
+        let mut x = w.clone();
+        let p = shown(&x, "DEU", "tech.control", json!({"country": "TUR", "level": level}));
+        let before = x.diplomacy.score(own, id("TUR"));
+        act(&mut x, "DEU", "tech.control", json!({"country": "TUR", "level": level})).unwrap();
+        assert!((told(&p, EntityRef::Country(id("TUR"))) - (x.diplomacy.score(own, id("TUR")) - before)).abs() < 1e-9);
+    }
+}
+
 #[test]
 fn licences_sharing_and_theft_work() {
     let mut w = world();
