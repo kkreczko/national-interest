@@ -7,10 +7,22 @@ pub const KIND: &str = "office";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>> }
+pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>> }
 
 pub fn topics(d: &GameData) -> Vec<&str> {
     d.concepts.iter().filter(|(k, c)| c.kind == "metric" && c.history.is_empty() && !k.contains('*')).map(|(k, _)| k.as_str()).collect()
+}
+pub const PLACES: [&str; 9] = ["unemployment", "output", "people", "approval", "mood", "unrest", "damage", "transport", "housing"];
+fn place(c: &Country, r: &Region, k: &str) -> f64 {
+    let size: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
+    let felt = |f: fn(&Group) -> f64| r.groups.iter().map(|g| f(g) * g.size).sum::<f64>() / size;
+    let (gdp, people) = c.regions.iter().fold((0.0, 0.0), |a, x| (a.0 + x.econ.gdp_y, a.1 + x.pop.total()));
+    match k {
+        "unemployment" => r.econ.unemployment, "people" => r.pop.total(), "unrest" => r.unrest, "damage" => r.damage, "transport" => r.econ.transport, "housing" => r.econ.housing,
+        "approval" => felt(|g| g.approval), "mood" => felt(|g| g.mood),
+        "output" => r.econ.gdp_y / r.pop.total().max(1e-9) / (gdp / people.max(1e-9)).max(1e-9),
+        _ => f64::NAN,
+    }
 }
 fn in_money(unit: &str) -> bool { matches!(unit, "money" | "price" | "wage" | "rate_usd") }
 
@@ -32,6 +44,15 @@ impl Office {
             let line = self.lines.entry(k.into()).or_default();
             line.resize(at, f32::NAN);
             line.push(v as f32);
+        }
+        let own = w.country(c);
+        for r in &own.regions {
+            let kept = self.regions.entry(r.id.0).or_default();
+            for k in PLACES {
+                let line = kept.entry(k.into()).or_default();
+                line.resize(at, f32::NAN);
+                line.push(place(own, r, k) as f32);
+            }
         }
         self.months = at + 1;
     }
@@ -95,6 +116,16 @@ pub fn handle(s: &Shared, v: impl Fn(&Game) -> Result<Viewer, String>, method: &
                 }
                 let x = g.engine.world.country(c);
                 Ok(json!({"series": out, "money": {"code": x.currency.code, "per_unit": x.currency.per_usd, "fx": x.econ.m.fx}}))
+            }
+            "office.regions" => {
+                let k = p["figure"].as_str().unwrap_or(PLACES[0]);
+                if !PLACES.contains(&k) { return Err(format!("the office keeps no figure “{k}”")); }
+                let list: Vec<Value> = g.engine.world.country(c).regions.iter().filter_map(|r| {
+                    let mut v: Vec<Option<f64>> = o.regions.get(&r.id.0)?.get(k)?.iter().map(|x| sharp(*x)).collect();
+                    v.resize(o.months, None);
+                    Some(json!({"region": r.id, "name": g.engine.world.name(&g.engine.data, EntityRef::Region(r.id), &g.meta.lang), "values": v}))
+                }).collect();
+                Ok(json!({"figure": k, "figures": PLACES, "from": o.since, "list": list}))
             }
             "office.trial" => {
                 let (from, to) = (tied(p, "from")?, tied(p, "to")?);
