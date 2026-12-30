@@ -24,8 +24,8 @@ fn plant(w: &mut World, a: &mut Cast) -> Result<(), String> {
     for c in a.aim.states.clone() {
         let h = &here[c.i()];
         let theme = match (rise::theme(w, d, k, h, c), about) { (Some(t), Some(e)) => rise::Theme { subject: e, ..t }, (Some(t), None) => t, (None, Some(e)) => rise::Theme { subject: e, other: None, faith: None }, _ => continue };
-        let truth = rise::truth(w, k, h, &theme);
-        let id = rise::born(w, rise::Birth { kind: k.id.clone(), home: c, theme, truth, origin: EntityRef::Country(c), hidden: false, claim: 0.6, event: None, against: None, denial: false });
+        let truth = rise::truth(w, k, h, &theme, ni_people::rules::rules(a.ctx.data));
+        let id = rise::born(w, rise::Birth { kind: k.id.clone(), home: c, theme, truth, origin: EntityRef::Country(c), hidden: false, claim: 0.6, event: None, against: None, denial: false }, ni_people::rules::rules(a.ctx.data));
         if let Some(s) = w.info.find_mut(id).and_then(|n| n.spot_mut(c)) { s.belief.iter_mut().for_each(|b| *b = b.max(belief)); s.reach = s.reach.max((1.6 * belief).min(0.95)); }
         n += 1;
     }

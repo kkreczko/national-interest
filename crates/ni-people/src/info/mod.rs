@@ -7,6 +7,7 @@ pub mod moves;
 pub mod rise;
 pub mod spread;
 pub mod view;
+use crate::rules::rules;
 pub use acts::{actions, apply, owns, preview};
 use ni_core::prelude::*;
 
@@ -31,6 +32,7 @@ pub fn opening(w: &mut World, ctx: &Ctx) {
     spread::publish(w, ctx, &here, true);
 }
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
     if w.info.calm { return; }
     fit(w, ctx.data);
     let here = facts::all(w, ctx.data);
@@ -41,7 +43,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     rise::travel(w, ctx, &here);
     spread::step(w, ctx, &here, &push);
     moves::hushed(w, ctx, &here);
-    rise::tell(w, &here);
-    rise::sweep(w);
+    rise::tell(w, &here, rs);
+    rise::sweep(w, rs);
     spread::publish(w, ctx, &here, settle);
 }

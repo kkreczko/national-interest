@@ -1,8 +1,10 @@
+use crate::rules::{Rules, rules};
 use super::fit;
 use ni_core::prelude::*;
 use EntityRef as E;
 
 pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
+    let rs = rules(ctx.data);
     fit(w, ctx.data);
     let (a, b, date) = (ch.from, ch.to, ch.date);
     let info = &mut w.info;
@@ -31,11 +33,11 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         info.lands[a.i()] = InfoLand::default();
         info.unmasked.retain(|u| u.by != a && u.against != a);
     }
-    crowd(w, b);
+    crowd(w, b, rs);
 }
 
-fn crowd(w: &mut World, c: CountryId) {
+fn crowd(w: &mut World, c: CountryId, rs: &'static Rules) {
     let mut sum = [0.0; 10];
     for s in w.info.list.iter().filter_map(|n| n.spot(c)) { for (x, y) in sum.iter_mut().zip(s.belief) { *x += y; } }
-    for n in &mut w.info.list { if let Some(s) = n.spot_mut(c) { for (g, x) in s.belief.iter_mut().enumerate() { if sum[g] > super::spread::BUDGET { *x *= super::spread::BUDGET / sum[g]; } } } }
+    for n in &mut w.info.list { if let Some(s) = n.spot_mut(c) { for (g, x) in s.belief.iter_mut().enumerate() { if sum[g] > rs.spread.budget { *x *= rs.spread.budget / sum[g]; } } } }
 }

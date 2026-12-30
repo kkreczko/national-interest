@@ -2,7 +2,7 @@ mod common;
 use EntityRef as E;
 use common::*;
 use ni_core::prelude::*;
-use ni_people::{info::{book, facts, spread}, *};
+use ni_people::{info::{book, facts}, *};
 use std::collections::BTreeSet;
 
 fn quiet(e: &mut Engine) {
@@ -30,7 +30,7 @@ fn story(e: &mut Engine, k: &str, kind: &str, truth: f64, hidden: Option<&str>) 
     let c = id(k);
     let origin = hidden.map_or(E::Party(c, 0), |x| E::Country(id(x)));
     let theme = ni_people::info::rise::Theme { subject: E::Country(c), other: None, faith: None };
-    ni_people::info::rise::born(&mut e.world, ni_people::info::rise::Birth { kind: kind.into(), home: c, theme, truth, origin, hidden: hidden.is_some(), claim: 0.6, event: None, against: None, denial: false })
+    ni_people::info::rise::born(&mut e.world, ni_people::info::rise::Birth { kind: kind.into(), home: c, theme, truth, origin, hidden: hidden.is_some(), claim: 0.6, event: None, against: None, denial: false }, ni_people::rules::rules(&e.data))
 }
 fn reach(e: &Engine, n: u32, k: &str) -> f64 { e.world.info.find(n).and_then(|n| n.spot(id(k))).map_or(0.0, |s| s.reach) }
 fn peak(e: &mut Engine, n: u32, k: &str, months: usize) -> f64 { let mut top = reach(e, n, k); for _ in 0..months { e.step_month(&[]); top = top.max(reach(e, n, k)); } top }
@@ -172,7 +172,7 @@ fn stories_share_attention() {
     story(&mut e, "POL", "jobs", 0.9, None);
     for _ in 0..14 {
         e.step_month(&[]);
-        for g in 0..10 { let s: f64 = e.world.info.list.iter().filter_map(|n| n.spot(id("POL"))).map(|s| s.belief[g]).sum(); assert!(s <= spread::BUDGET + 1e-6, "{s}"); }
+        for g in 0..10 { let s: f64 = e.world.info.list.iter().filter_map(|n| n.spot(id("POL"))).map(|s| s.belief[g]).sum(); assert!(s <= rules::rules(&data()).spread.budget + 1e-6, "{s}"); }
     }
     let shared = e.world.info.find(n).and_then(|n| n.spot(id("POL"))).map_or(0.0, |s| s.peak);
     println!("alone {alone:.3}, against another strong story {shared:.3}");
@@ -351,7 +351,7 @@ fn stories_follow_the_land_when_borders_change() {
     assert!(!e.world.country(a).alive());
     let gone = |e: &Engine| e.world.info.list.iter().all(|n| n.home != a && n.spot(a).is_none());
     assert!(gone(&e) && e.world.info.find(n).is_some_and(|n| n.home == b));
-    for g in 0..10 { assert!(e.world.info.list.iter().filter_map(|n| n.spot(b)).map(|s| s.belief[g]).sum::<f64>() <= spread::BUDGET + 1e-6); }
+    for g in 0..10 { assert!(e.world.info.list.iter().filter_map(|n| n.spot(b)).map(|s| s.belief[g]).sum::<f64>() <= rules::rules(&data()).spread.budget + 1e-6); }
     for _ in 0..6 { e.step_month(&[]); }
     assert!(gone(&e));
 }

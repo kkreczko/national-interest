@@ -1,10 +1,12 @@
 mod attitude;
+mod info;
 mod ops;
 mod person;
 mod press;
 mod talk;
 mod vitals;
 pub use attitude::*;
+pub use info::*;
 pub use ops::*;
 pub use person::*;
 pub use press::*;
@@ -31,6 +33,14 @@ pub struct Rules {
     pub press: PressRules,
     pub query: QueryRules,
     pub card: CardRules,
+    pub spread: SpreadRules,
+    pub book: BookRules,
+    pub polls: PollsRules,
+    pub rise: RiseRules,
+    pub facts: FactsRules,
+    pub moves: MovesRules,
+    pub info_act: InfoActRules,
+    pub minds: MindsRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -60,7 +70,8 @@ impl Rules {
         let talk: TalkFile = read(d, "talk");
         let vitals: VitalsFile = read(d, "vitals");
         let press: PressFile = read(d, "press");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card };
+        let info: InfoFile = read(d, "info");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds };
         r.check();
         r
     }

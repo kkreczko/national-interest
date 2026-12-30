@@ -1,3 +1,4 @@
+use crate::rules::rules;
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -43,6 +44,7 @@ impl Book {
 }
 
 pub fn near(d: &GameData) -> Vec<Vec<(CountryId, f64)>> {
+    let rule = &rules(d).book;
     let v = d.extra("people/cultures.json").unwrap_or_default();
     let speech: Vec<BTreeMap<String, f64>> = d.countries.iter().map(|c| serde_json::from_value(v["countries"][&c.iso3].clone()).or_else(|_| serde_json::from_value(v["continents"][&c.continent].clone())).unwrap_or_default()).collect();
     let mut at = vec![(0.0, 0.0); d.countries.len()];
@@ -51,10 +53,10 @@ pub fn near(d: &GameData) -> Vec<Vec<(CountryId, f64)>> {
         let mut out: Vec<(CountryId, f64)> = (0..d.countries.len()).filter(|b| *b != a).map(|b| {
             let shared: f64 = speech[a].iter().map(|(k, x)| speech[b].get(k).map_or(0.0, |y| x.min(*y))).sum();
             let far = (at[a].0 - at[b].0).hypot((at[a].1 - at[b].1) * at[a].0.to_radians().cos());
-            (CountryId(b as u16), 0.55 * shared + 0.35 * (1.0 - far / 25.0).max(0.0) + if d.countries[a].blocs.iter().any(|k| d.countries[b].blocs.contains(k)) { 0.1 } else { 0.0 })
-        }).filter(|x| x.1 > 0.12).collect();
+            (CountryId(b as u16), rule.near[0] * shared + rule.near[1] * (1.0 - far / rule.near_degrees).max(0.0) + if d.countries[a].blocs.iter().any(|k| d.countries[b].blocs.contains(k)) { rule.near[2] } else { 0.0 })
+        }).filter(|x| x.1 > rule.near_least).collect();
         out.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
-        out.truncate(14);
+        out.truncate(rule.near_most);
         out
     }).collect()
 }

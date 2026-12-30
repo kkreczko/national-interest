@@ -224,6 +224,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/people/rules/talk.json` | estimate | the numbers of talks, promises and the price of a favour, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/people/rules/vitals.json` | estimate | the numbers of illness, treatment, death and attempts on a life, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/people/rules/press.json` | estimate | the numbers of newspapers, inquiries and what is shown of a person, each marked under `sources`; all are estimates, none was read at a source | made for the game |
+| `data/people/rules/info.json` | estimate | the numbers of stories, belief, campaigns, censorship and their answers, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/tech/rules.json` | estimate | the numbers of the mechanisms of technology, each marked under `sources`; all are estimates, none was read at a source | made for the game |
 | `data/tech/breakthroughs.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/tech/industries.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
