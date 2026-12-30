@@ -44,21 +44,17 @@ static func states() -> Array:
 	return range(Game.defs.countries.size()).filter(func(i: int) -> bool: return Game.alive(i))
 
 static func read(p: PanelBase, ids: Array, list: Array) -> Dictionary:
-	var now: int = p._serial
-	var need := metrics(list)
-	var got := {"left": ids.size(), "start": 0, "series": {}}
-	for id: int in ids:
-		_one(id, need, got)
-	while got.left > 0:
-		await Engine.get_main_loop().process_frame
-	return got if p.is_inside_tree() and now == p._serial else {}
-
-static func _one(id: int, need: Array, got: Dictionary) -> void:
-	var r: Dictionary = await Net.ask("world.history", {"country": id, "metrics": need})
-	if r.ok:
-		got.start = int(r.result.start)
-		got.series[id] = r.result.series
-	got.left -= 1
+	var h: Variant = await p.get_data("world.histories", {"countries": ids, "metrics": metrics(list)})
+	if h == null:
+		return {}
+	var series := {}
+	for i in h.states.size():
+		var own := {}
+		for k: String in h.series:
+			if not h.series[k][i].has(null):
+				own[k] = h.series[k][i]
+		series[int(h.states[i])] = own
+	return {"start": int(h.start), "series": series}
 
 static func neighbours(p: PanelBase) -> Array:
 	var d: Variant = await p.get_data("nations.borders")
