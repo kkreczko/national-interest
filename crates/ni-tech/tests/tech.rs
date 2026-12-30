@@ -258,6 +258,46 @@ fn a_secret_is_copied_only_by_those_who_were_shown_it() {
 }
 
 #[test]
+fn costs_run_over_as_often_as_the_record_says() {
+    let d = data();
+    let st = stat(&d);
+    let sizes = [("aerospace", 97), ("building", 186), ("dam", 300), ("defence", 115), ("it", 5360), ("nuclear_power", 196), ("oil_and_gas", 116), ("rail", 372), ("transmission", 50)];
+    assert_eq!(st.r.act.overrun.len(), sizes.len());
+    for (class, n) in sizes {
+        let [mean, far] = st.r.act.overrun[class];
+        let spread = ni_tech::overrun::Spread::fit([mean, far]);
+        let mut rng = Rng::derive(7, 0, "record", n);
+        let list: Vec<f64> = (0..10_000).map(|_| spread.at(rng.normal()) - 1.0).collect();
+        let part = |f: &dyn Fn(f64) -> bool| list.iter().filter(|x| f(**x)).count() as f64 / list.len() as f64;
+        let (average, on, over) = (list.iter().sum::<f64>() / list.len() as f64, part(&|x| x <= 0.0), part(&|x| x > 0.5));
+        let error = |p: f64| 2.0 * (p * (1.0 - p) / n as f64).sqrt();
+        let scatter = 2.0 * (list.iter().map(|x| (x - average).powi(2)).sum::<f64>() / list.len() as f64 / n as f64).sqrt();
+        println!("{class}: mean {average:.2} against {mean:.2} (± {scatter:.2}), on budget {on:.2}, over by half {over:.2} against {far:.2}");
+        assert!((average - mean).abs() < scatter && (over - far).abs() < error(far), "{class}");
+        assert!((spread.mean(0.0) - 1.0 - mean).abs() < 1e-6 && (spread.half_over(0.0) - far).abs() < 1e-6);
+        assert!(spread.least >= 0.0 && ((spread.middle - spread.width.powi(2)).exp() + spread.least - 1.0).abs() < 1e-6, "the estimate is the most common outcome");
+    }
+}
+
+#[test]
+fn a_wasteful_state_runs_further_over() {
+    let d = data();
+    let st = stat(&d);
+    let rail = st.overrun("rail_network", true).unwrap();
+    let rule = &st.r.act;
+    let at = |waste: f64| rail.mean(rule.overrun_waste * (waste - rule.overrun_usual)) - rail.least;
+    let part = [0.0, 0.25, 0.5, 0.75, 1.0].map(at);
+    println!("mean above the least cost by waste {part:.2?}");
+    assert!(part.windows(2).all(|p| p[1] > p[0]) && part[0] > 0.0);
+    let mut w = world();
+    turn(&mut w, 1);
+    let order = json!({"megaproject": "rail_network", "budget": 0.004});
+    let good = shown(&w, "DEU", "tech.project", order.clone()).effects["overrun_usual"];
+    w.country_mut(id("DEU")).politics.stability = 0.0;
+    assert!(shown(&w, "DEU", "tech.project", order).effects["overrun_usual"] > good);
+}
+
+#[test]
 fn licences_sharing_and_theft_work() {
     let mut w = world();
     turn(&mut w, 1);

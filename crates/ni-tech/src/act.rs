@@ -1,4 +1,4 @@
-use crate::{drive, rules::ActRules, start, stat::*, venture::*};
+use crate::{drive, overrun, rules::ActRules, start, stat::*, venture::*};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 use EntityRef as E;
@@ -121,6 +121,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let time = ((1.0 - done) * full / (budget * gdp / 12.0)).max((1.0 - done) * months);
             fx("total", full * drive::deflator(c));
             fx("time_needed", time.ceil());
+            if let Some(x) = st.overrun(id, mega).filter(|_| old.is_none()) {
+                let shift = overrun::shift(st, c);
+                fx("overrun_usual", x.mean(shift) - 1.0);
+                fx("overrun_half", x.half_over(shift));
+            }
             if margin.abs() * 12.0 >= rule.show_months { fx("margin", (margin * 12.0).round()); }
             fx("monthly", (budget * c.econ.m.gdp / 12.0).min(full / months * drive::deflator(c)));
             p.success = Some(odds(w, d, me, id, mega, old.map_or(0, |v| v.setbacks)));
@@ -223,11 +228,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 return done("budget", a, cause);
             }
             let secret = !mega && st.find(&what).is_some_and(|b| b.secret);
-            let (_, _, risk, _, prestige) = terms(st, &what, mega).ok_or("unknown research programme")?;
+            let (_, _, _, _, prestige) = terms(st, &what, mega).ok_or("unknown research programme")?;
             let (cost, _) = bill(w, d, me, &what, mega).ok_or("unknown research programme")?;
-            let waste = 1.0 - w.country(me).politics.stability.clamp(0.0, 1.0) * rule.waste[0] - rule.waste[1] * w.country(me).honesty();
             let mut rng = ctx.rng("tech.cost", me.0 as u64 * 1000 + w.country(me).tech.ventures.len() as u64);
-            let hidden = cost * (rule.cost[0] + rng.f() * (rule.cost[1] + rule.cost[2] * risk) * (rule.cost[3] + rule.cost[4] * waste));
+            let hidden = cost * st.overrun(&what, mega).unwrap_or_default().at(rng.normal() + overrun::shift(st, w.country(me)));
             let cause = w.cause(Some(me), if mega { "cause.tech.project" } else { "cause.tech.program" }, a.clone(), secret);
             w.country_mut(me).tech.ventures.push(Venture { what, mega, since: date, budget, cost, hidden, spent: 0.0, progress: 0.0, monthly: 0.0, setbacks: 0, secret, partners: vec![], cause });
             w.impact(E::Group(me, GroupKind::Professionals.i() as u8), rule.jobs_start, 0.0, cause);
