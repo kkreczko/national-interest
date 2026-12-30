@@ -205,7 +205,7 @@ fn no_holder_ever_changes_a_pinned_lever() {
     for c in ours.iter().copied() { assert!(cabinet(&e, c).pins.len() >= 10, "{:?}", cabinet(&e, c).pins); }
     let mut before: Vec<_> = ours.iter().map(|c| settings(&e, *c, &keys)).collect();
     let mut checked = vec![0; ours.len()];
-    for _ in 0..24 {
+    for _ in 0..60 {
         let was: Vec<_> = ours.iter().map(|c| (e.world.country(*c).politics.laws.len(), cabinet(&e, *c).deeds.last().map_or(0, |d| d.id))).collect();
         months(&mut e, 1);
         for (n, c) in ours.iter().copied().enumerate() {
@@ -225,7 +225,8 @@ fn no_holder_ever_changes_a_pinned_lever() {
             assert!(x.cut <= 0.0045 && x.relief.abs() < 0.0045, "{c:?}: restraint {} relief {}", x.cut, x.relief);
         }
     }
-    assert!(checked.iter().all(|n| *n > 5) && checked.iter().sum::<i32>() > 60, "{checked:?}");
+    println!("deeds judged by state: {checked:?}");
+    assert!(checked.iter().all(|n| *n > 15), "{checked:?}");
 }
 
 #[test]
