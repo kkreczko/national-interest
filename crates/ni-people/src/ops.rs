@@ -29,28 +29,27 @@ const STORIES: [&str; 5] = ["bribe_taken", "affair", "foreign_contacts", "embezz
 
 fn choice(id: &str, o: &[&str]) -> ParamDef { param(id, ParamKind::Choice { options: o.iter().map(|s| s.to_string()).collect() }) }
 fn who(id: &str) -> ParamDef { param(id, ParamKind::Entity { kinds: vec!["person".into()] }) }
-fn num(id: &str, min: f64, max: f64, unit: &str) -> ParamKind { let _ = id; ParamKind::Number { min, max, unit: unit.into() } }
 
 pub fn actions() -> Vec<ActionDef> {
     let opt = |p: ParamDef| ParamDef { optional: true, ..p };
-    let rel = || optional("relative", num("relative", 0.0, 20.0, "index"));
-    let budget = || optional("budget", num("budget", 0.0, 1e6, "money"));
+    let rel = || optional("relative", ParamKind::number("index"));
+    let budget = || optional("budget", ParamKind::number("money"));
     let mut v = vec![];
     let mut covert = |id: &str, mut p: Vec<ParamDef>| {
         p.push(optional("insiders", ParamKind::Insiders));
         p.push(optional("versions", ParamKind::Bool));
         v.push(action(&format!("people.{id}"), "people", true, p));
     };
-    covert("plan", vec![param("title", ParamKind::Text), param("text", ParamKind::Text), opt(choice("axis", &["econ", "social", "auth", "foreign"])), optional("direction", num("direction", -1.0, 1.0, "level")), optional("gravity", num("gravity", 0.0, 1.0, "level")), opt(who("target"))]);
+    covert("plan", vec![param("title", ParamKind::Text), param("text", ParamKind::Text), opt(choice("axis", &["econ", "social", "auth", "foreign"])), optional("direction", ParamKind::number("level")), optional("gravity", ParamKind::number("level")), opt(who("target"))]);
     covert("trap", vec![param("text", ParamKind::Text)]);
     covert("surveil", vec![who("person")]);
-    covert("bribe", vec![who("person"), param("amount", num("amount", 0.0, 1e6, "money")), opt(choice("demand", &DEMANDS))]);
+    covert("bribe", vec![who("person"), param("amount", ParamKind::number("money")), opt(choice("demand", &DEMANDS))]);
     covert("threaten", vec![who("person"), param("text", ParamKind::Text), choice("against", &["person", "relative", "property", "career"]), rel(), opt(choice("demand", &DEMANDS))]);
-    covert("blackmail", vec![who("person"), optional("secret", num("secret", 0.0, 50.0, "index")), optional("text", ParamKind::Text), opt(choice("demand", &DEMANDS))]);
+    covert("blackmail", vec![who("person"), optional("secret", ParamKind::number("index")), optional("text", ParamKind::Text), opt(choice("demand", &DEMANDS))]);
     covert("gather", vec![who("person"), budget()]);
     covert("vet", vec![who("person"), budget()]);
     covert("fabricate", vec![who("person"), choice("story", &STORIES), optional("text", ParamKind::Text), budget()]);
-    covert("disclose", vec![who("person"), optional("secret", num("secret", 0.0, 50.0, "index")), choice("audience", &["public", "family"])]);
+    covert("disclose", vec![who("person"), optional("secret", ParamKind::number("index")), choice("audience", &["public", "family"])]);
     covert("intimidate", vec![who("person"), optional("text", ParamKind::Text), rel(), choice("against", &["person", "relative", "property"])]);
     covert("kidnap", vec![who("person"), rel(), opt(choice("demand", &DEMANDS)), budget()]);
     covert("assassinate", vec![who("person"), rel(), opt(choice("method", &["accident", "suicide", "poison", "shooting", "bomb"])), budget()]);
@@ -59,17 +58,17 @@ pub fn actions() -> Vec<ActionDef> {
     covert("sabotage", vec![param("region", ParamKind::Region), choice("what", &SABOTAGE), budget()]);
     covert("cyberattack", vec![param("country", ParamKind::Country), choice("sector", &SECTORS), budget()]);
     covert("steal_crypto", vec![param("holder", ParamKind::Entity { kinds: ["country", "person", "firm", "gang"].map(String::from).to_vec() }), optional("coin", ParamKind::Text), budget()]);
-    covert("disinformation", vec![param("country", ParamKind::Country), opt(choice("story", &crate::info::book::PLANTABLE)), optional("about", ParamKind::Entity { kinds: ["country", "person", "party", "region"].map(String::from).to_vec() }), opt(choice("metric", &METRICS)), optional("level", num("level", 0.0, 1.0, "level")), opt(param("subject", ParamKind::Country)), budget()]);
+    covert("disinformation", vec![param("country", ParamKind::Country), opt(choice("story", &crate::info::book::PLANTABLE)), optional("about", ParamKind::Entity { kinds: ["country", "person", "party", "region"].map(String::from).to_vec() }), opt(choice("metric", &METRICS)), optional("level", ParamKind::number("level")), opt(param("subject", ParamKind::Country)), budget()]);
     covert("fund_party", vec![param("party", ParamKind::Entity { kinds: vec!["party".into()] }), budget()]);
     covert("support_coup", vec![param("country", ParamKind::Country), budget()]);
-    covert("kill_story", vec![param("media", ParamKind::Entity { kinds: vec!["media".into()] }), param("story", num("story", 0.0, 100.0, "index")), choice("method", &["money", "pressure", "favor"]), optional("amount", num("amount", 0.0, 1e6, "money"))]);
-    covert("interrogate", vec![who("person"), optional("harsh", ParamKind::Bool), optional("op", num("op", 0.0, 4e9, "index"))]);
+    covert("kill_story", vec![param("media", ParamKind::Entity { kinds: vec!["media".into()] }), param("story", ParamKind::number("index")), choice("method", &["money", "pressure", "favor"]), optional("amount", ParamKind::number("money"))]);
+    covert("interrogate", vec![who("person"), optional("harsh", ParamKind::Bool), optional("op", ParamKind::index("index"))]);
     let mut open = |id: &str, secret: bool, p: Vec<ParamDef>| v.push(action(&format!("people.{id}"), "people", secret, p));
-    open("inform", true, vec![param("op", num("op", 0.0, 4e9, "index")), who("person"), optional("text", ParamKind::Text)]);
-    open("abort", true, vec![param("op", num("op", 0.0, 4e9, "index"))]);
+    open("inform", true, vec![param("op", ParamKind::index("index")), who("person"), optional("text", ParamKind::Text)]);
+    open("abort", true, vec![param("op", ParamKind::index("index"))]);
     open("arrest", false, vec![who("person"), optional("text", ParamKind::Text)]);
     open("release", false, vec![who("person")]);
-    open("reward", false, vec![who("person"), optional("amount", num("amount", 0.0, 1e6, "money"))]);
+    open("reward", false, vec![who("person"), optional("amount", ParamKind::number("money"))]);
     open("punish", false, vec![who("person"), choice("how", &["reprimand", "dismiss"])]);
     open("focus", true, vec![param("country", ParamKind::Country), optional("on", ParamKind::Bool)]);
     v

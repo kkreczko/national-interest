@@ -72,7 +72,6 @@ pub struct VitalsRules {
     pub away_seen: f64,
     pub rumour: [f64; 5],
     pub rumour_loud: [f64; 2],
-    pub leave_most: f64,
     pub leave_capital: f64,
     pub burden_approval: f64,
     pub candour: f64,

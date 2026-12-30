@@ -264,7 +264,7 @@ fn rumours(w: &mut World, ctx: &Ctx, x: PersonId, top: bool) {
 pub fn actions() -> Vec<ActionDef> {
     vec![
         action("people.health_statement", "succession", false, vec![param("open", ParamKind::Bool)]),
-        action("people.leader_leave", "succession", false, vec![param("months", ParamKind::Number { min: 1.0, max: 6.0, unit: "months".into() })]),
+        action("people.leader_leave", "succession", false, vec![param("months", ParamKind::number("months"))]),
     ]
 }
 pub fn owns(a: &str) -> bool { matches!(a, "people.health_statement" | "people.leader_leave") }
@@ -276,7 +276,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut out = Preview::default();
     if cmd.action == "people.leader_leave" {
         if !p.fit(w.date) { return Err("the leader is already unable to work".into()); }
-        let m = cmd.num("months")?.clamp(1.0, rule.leave_most);
+        let m = rules(ctx.data).forms.held("leader_leave", "months", cmd.num("months")?);
         out.cost.capital = rule.leave_capital + m;
         out.effects.insert("stress".into(), -rule.leave_month[0] * m - rule.leave_end[0]);
         out.warnings.push("warn.people.leave_acting".into());
@@ -308,7 +308,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let cause = w.cause(Some(c), "cause.people.health", args! {"who" => me}, false);
     let out = |k: &str| Outcome { cause: Some(cause), key: format!("result.people.{k}"), args: args! {"who" => me}, data: Value::Null };
     if cmd.action == "people.leader_leave" {
-        let m = cmd.num("months")?.clamp(1.0, rule.leave_most).round() as i32;
+        let m = rules(ctx.data).forms.held("leader_leave", "months", cmd.num("months")?).round() as i32;
         let v = &mut w.person_mut(x).vitals;
         (v.away, v.since, v.leave) = (Some(now.plus(m)), Some(now), true);
         public_event(w, &[c], "people.leader_leave", rule.loud_leave, args! {"who" => me, "months" => m}, &[me], Some(cause));

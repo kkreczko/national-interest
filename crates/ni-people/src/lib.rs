@@ -29,9 +29,8 @@ use ni_core::prelude::*;
 
 pub struct PeopleSystem;
 
-pub fn all_actions() -> &'static [ActionDef] {
-    static ALL: std::sync::OnceLock<Vec<ActionDef>> = std::sync::OnceLock::new();
-    ALL.get_or_init(|| {
+pub fn all_actions(d: &GameData) -> &'static [ActionDef] {
+    d.table(|d| {
         let mut v = ops::actions();
         v.extend(talk::actions());
         v.extend(vitals::actions());
@@ -39,9 +38,9 @@ pub fn all_actions() -> &'static [ActionDef] {
         v.extend(interest::actions());
         let any = |id: &str| param(id, ParamKind::Entity { kinds: vec![] });
         let edit = |id: &str, p| ActionDef { editor: true, ..action(id, "people", false, p) };
-        v.push(edit("people.edit_opinion", vec![any("person"), any("about"), param("value", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() })]));
-        v.push(edit("people.edit_tie", vec![any("from"), any("to"), param("kind", ParamKind::Choice { options: TIES.iter().map(|k| attitude::tie_id(*k).to_string()).collect() }), param("strength", ParamKind::Number { min: -1.0, max: 1.0, unit: "level".into() }), optional("hidden", ParamKind::Bool)]));
-        v
+        v.push(edit("people.edit_opinion", vec![any("person"), any("about"), param("value", ParamKind::number("level"))]));
+        v.push(edit("people.edit_tie", vec![any("from"), any("to"), param("kind", ParamKind::Choice { options: TIES.iter().map(|k| attitude::tie_id(*k).to_string()).collect() }), param("strength", ParamKind::number("level")), optional("hidden", ParamKind::Bool)]));
+        rules(d).forms.fill(v)
     })
 }
 pub const TIES: [TieKind; 13] = [TieKind::Owns, TieKind::WorksFor, TieKind::Funds, TieKind::Owes, TieKind::Family, TieKind::Friend, TieKind::Rival, TieKind::Leverage, TieKind::Member, TieKind::Patron, TieKind::Agent, TieKind::Influences, TieKind::Sympathy];
@@ -136,7 +135,7 @@ impl System for PeopleSystem {
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); info::borders::change(w, ctx, change); interest::territory(w, ctx, change); }
     fn on_command(&self, w: &mut World, ctx: &Ctx, cmd: &Command) { if cmd.action == "editor.control" { seats::control(w, ctx, cmd); } }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> { all_actions().to_vec() }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { all_actions(d).to_vec() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { apply(w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { ai::exposure(w, ctx, actor, ops) }

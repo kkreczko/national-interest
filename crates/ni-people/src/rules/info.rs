@@ -271,7 +271,7 @@ pub struct MovesRules {
 #[serde(deny_unknown_fields)]
 pub struct InfoActRules {
     pub budget: [f64; 2],
-    pub months: [f64; 2],
+    pub months: f64,
     pub told_from: f64,
     pub capital: [f64; 2],
     pub push: [f64; 3],

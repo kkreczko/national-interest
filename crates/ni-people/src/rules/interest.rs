@@ -329,7 +329,6 @@ pub struct InterestViewRules {
 #[serde(deny_unknown_fields)]
 pub struct InterestActRules {
     pub again: f64,
-    pub kickback_most: f64,
     pub state_share: f64,
     pub skim_shown: f64,
     pub show: f64,

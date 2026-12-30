@@ -1,0 +1,29 @@
+{
+ "any": { "budget": [0.0, 1000000.0], "amount": [0.0, 1000000.0], "relative": [0.0, 20.0], "secret": [0.0, 50.0], "level": [0.0, 1.0], "months": [1.0, 60.0] },
+ "plan": { "direction": [-1.0, 1.0], "gravity": [0.0, 1.0] },
+ "kill_story": { "story": [0.0, 100.0] },
+ "confirm": { "index": [0.0, 100.0] },
+ "leader_leave": { "months": [1.0, 6.0] },
+ "pay": { "amount": [0.0, 100000.0] },
+ "fund_campaign": { "amount": [0.0, 100000.0] },
+ "skim": { "amount": [0.0, 100000.0] },
+ "trade_shares": { "amount": [0.0, 100000.0] },
+ "stash": { "amount": [0.0, 100000.0] },
+ "donate": { "amount": [0.0, 100000.0] },
+ "kickbacks": { "share": [0.0, 0.2] },
+ "edit_opinion": { "value": [-1.0, 1.0] },
+ "edit_tie": { "strength": [-1.0, 1.0] },
+ "sources": {
+  "physical": {
+   "any.level, plan.direction, plan.gravity, edit_opinion.value, edit_tie.strength": "the whole of a scale: from none to all, or from one end to the other"
+  },
+  "estimate": {
+   "any.budget, any.amount": "width of the field only, million units of the currency: what can be paid is judged by the budget",
+   "any.relative, any.secret, kill_story.story, confirm.index": "width of the field only: place on a list of a person, of a paper or of a talk",
+   "any.months": "least and most months of a campaign, or of a cut of the net or of a licence",
+   "leader_leave.months": "least and most months of a leave of the leader",
+   "pay.amount, fund_campaign.amount, skim.amount, trade_shares.amount, stash.amount, donate.amount": "width of the field only, yearly incomes: what can be paid is judged by the purse of the leader",
+   "kickbacks.share": "most that a leader may ask for from the contractors, share of the contract"
+  }
+ }
+}
