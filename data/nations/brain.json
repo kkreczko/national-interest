@@ -1,0 +1,10 @@
+{
+ "sources": {
+  "estimate": {
+   "cut": "worth of a move, after all its costs, below which a government leaves it alone",
+   "unsure": "how far a government misjudges the worth of a move, as the standard deviation of a normal draw; it stands for what the state does not know about its own options"
+  }
+ },
+ "cut": 0.05,
+ "unsure": 0.03
+}
