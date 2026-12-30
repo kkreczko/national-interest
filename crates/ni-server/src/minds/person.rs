@@ -1,7 +1,7 @@
 use super::{Seat, past, state::leader, tidy};
 use ni_core::prelude::*;
 use ni_llm::{Request, prompts};
-use ni_nations::{brain, calls, diplomacy::{demand_cost, grantable, grounds, kind_id, named, trusted, would_comply}};
+use ni_nations::{brain, calls, diplomacy::{grantable, grounds, kind_id, named, trusted, would_comply}};
 use ni_military::staff::{self, Theatre};
 use ni_people::{attitude::feeling, react};
 use ni_politics::pens;
@@ -93,7 +93,7 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
             for yes in [true, false] { out.add(ANSWER, json!({"threat": id, "accept": yes}), if yes { "minds.person.yield" } else { "minds.person.defy" }, a.clone(), yes == (score > 0.0), Value::Null); }
             if full {
                 let sure = trusted(w, d, &field, t);
-                let mut x = json!({"from": w.name(d, EntityRef::Country(t.from), lang), "demand": d.text(lang, &format!("demand.{}", t.demand)), "what_they_threaten_with": d.text(lang, &format!("means.{}", t.action)), "months_left": t.deadline.months_since(w.date), "chance_they_act_0_to_1": round(sure), "harm_if_they_act": round(ni_nations::harm(w, d, &field.near, t.from, t.to, &t.action)), "price_of_giving_way": round(demand_cost(w, d, t.from, t.to, &t.demand, &t.params)), "what_they_stand_to_gain": t.why.iter().take(3).map(|k| d.text(lang, &k.0).to_string()).collect::<Vec<_>>()});
+                let mut x = json!({"from": w.name(d, EntityRef::Country(t.from), lang), "demand": d.text(lang, &format!("demand.{}", t.demand)), "what_they_threaten_with": d.text(lang, &format!("means.{}", t.action)), "months_left": t.deadline.months_since(w.date), "chance_they_act_0_to_1": round(sure), "harm_if_they_act": round(ni_nations::demands::refusing(w, d, &field, t.from, t.to, &t.action, &t.demand, &t.params)), "price_of_giving_way": round(ni_nations::demands::yielding(w, d, &field, t.from, t.to, &t.demand, &t.params)), "what_they_stand_to_gain": t.why.iter().take(3).map(|k| d.text(lang, &k.0).to_string()).collect::<Vec<_>>()});
                 if let Some(r) = t.params["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()) { x["region"] = json!(w.name(d, r, lang)); }
                 if let Some(k) = t.params["third"].as_str().and_then(|k| d.find_country(k)) { x["third_state"] = json!(w.name(d, EntityRef::Country(k), lang)); }
                 if let Some(s) = t.params["object"].as_str() { x["object"] = json!(s); }

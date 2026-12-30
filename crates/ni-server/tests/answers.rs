@@ -309,3 +309,39 @@ fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
     assert!(!demands::patron(&e.world, congo, rwanda) && stake(&e).is_empty(), "a hidden patron is not asked");
     assert_eq!(price, diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked));
 }
+
+#[test]
+fn a_state_counts_what_a_refusal_would_cost_it() {
+    use demands::{beaten, blow, object_lost, refusing};
+    let mut e = engine(1);
+    months(&mut e, 2);
+    let d = data();
+    let (thailand, cambodia, china) = (id("THA"), id("KHM"), id("CHN"));
+    let see = |e: &Engine, means: &str| { let f = menace::Field::new(&e.world, &d); refusing(&e.world, &d, &f, thailand, cambodia, means, "yield_dispute", &json!({})) };
+    let lose = |e: &Engine| beaten(&e.world, &d, &menace::Field::new(&e.world, &d), cambodia, thailand);
+    let (alone, odds) = (see(&e, "war"), lose(&e));
+    let object = object_lost(&e.world, &d, thailand, cambodia, "yield_dispute", &json!({}));
+    let [rest, part] = blow(&e.world, &d, &menace::Field::new(&e.world, &d), thailand, cambodia, "war");
+    assert!(object > 0.0 && (alone - rest - part * object).abs() < 1e-9 && (part - odds).abs() < 1e-9);
+    let kept = e.world.country(cambodia).military.clone();
+    let m = &mut e.world.country_mut(cambodia).military;
+    m.equipment *= 30.0;
+    m.personnel *= 30.0;
+    let (strong, held) = (see(&e, "war"), lose(&e));
+    e.world.country_mut(cambodia).military = kept;
+    let will = |e: &Engine| { let f = menace::Field::new(&e.world, &d); let g = demands::gain(&e.world, &d, &f, thailand, cambodia, "yield_dispute", &json!({})); diplomacy::belief(&e.world, &d, &f, thailand, cambodia, "war", g, &demands::Face::now(&e.world, thailand, cambodia)).sure("war") };
+    let bare = will(&e);
+    diplomacy::sign(&mut e.world, china, cambodia, TreatyKind::DefensePact, false, None);
+    let (guarded, helped, roofed) = (see(&e, "war"), lose(&e), will(&e));
+    println!("Cambodia refuses Thailand: war costs it {alone:.3} (loses with {odds:.2}), thirty times stronger {strong:.3} ({held:.2}), with a pact with China {guarded:.3} ({helped:.2}); belief {bare:.3}, under the Chinese bomb {roofed:.3}");
+    assert!(strong < alone - 0.05 && held < odds - 0.05 && guarded < alone && helped < odds && roofed < bare);
+    let f = menace::Field::new(&e.world, &d);
+    let embargo = |on: &str| blow(&e.world, &d, &f, id("USA"), id(on), "sanctions")[0];
+    let share = |on: &str| power::trade_share(&e.world, id(on), id("USA"));
+    println!("an American embargo costs Mexico {:.3} (share {:.2}) and Kazakhstan {:.3} (share {:.2})", embargo("MEX"), share("MEX"), embargo("KAZ"), share("KAZ"));
+    assert!(share("MEX") > 2.0 * share("KAZ") && embargo("MEX") > 1.5 * embargo("KAZ"));
+    let ties = blow(&e.world, &d, &f, china, cambodia, "end_aid")[0];
+    let none = blow(&e.world, &d, &f, id("NZL"), cambodia, "end_aid")[0];
+    println!("the end of the pact with China costs Cambodia {ties:.3}, broken ties with a state without a pact {none:.3}");
+    assert!(ties > 0.01 && none < 1e-9);
+}

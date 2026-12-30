@@ -93,7 +93,7 @@ pub fn reached(w: &World, d: &GameData, f: &Field, a: CountryId, b: CountryId) -
     ratio / (k.parity + ratio)
 }
 fn spread(w: &World, d: &GameData) -> [f64; 2] {
-    let all: Vec<f64> = w.country_ids().map(|c| crate::diplomacy::pride(w, d, c)).collect();
+    let all: Vec<f64> = w.country_ids().map(|c| crate::demands::humbled(w, d, c)).collect();
     let n = all.len().max(1) as f64;
     let mean = all.iter().sum::<f64>() / n;
     [mean, (all.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n).sqrt()]

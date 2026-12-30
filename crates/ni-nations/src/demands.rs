@@ -8,9 +8,7 @@ pub struct Shame { pub nuclear: f64, pub war: f64, pub other: f64 }
 #[derive(Deserialize)]
 pub struct Capital { pub nuclear: f64, pub war: f64, pub other: f64, pub show: f64, pub act: f64, pub accept: f64 }
 #[derive(Deserialize)]
-pub struct Harm { pub trade: [f64; 2], pub ties: [f64; 3], pub aid: [f64; 3], pub nuclear: f64, pub war: [f64; 3] }
-#[derive(Deserialize)]
-pub struct Belief { pub war: [f64; 2], pub roof_war: f64, pub roof_nuclear: f64, pub nuclear: [f64; 5], pub tired: f64 }
+pub struct Belief { pub roof_war: f64, pub roof_nuclear: f64, pub nuclear: [f64; 5], pub tired: f64 }
 #[derive(Deserialize)]
 pub struct Price { pub pride: [f64; 2], pub embargo: f64, pub object: f64, pub object_nuclear: f64, pub supplies: f64, pub market: f64, pub tribute: f64, pub alliance: f64, pub withdraw: f64, pub region: [f64; 3], pub other: f64 }
 #[derive(Deserialize)]
@@ -21,7 +19,7 @@ pub struct News { pub nuclear: f64, pub war: f64, pub other: f64, pub obeyed: f6
 pub struct Rules {
     pub trade: f64, pub money: f64, pub money_most: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub land_creed: f64, pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2],
     pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32, pub wish: f64, pub friend: f64, pub sought: f64, pub brink: f64, pub show_meant: f64, pub obeyed: [f64; 2], pub kept: f64, pub word_least: [f64; 2], pub sure: f64,
-    pub shame: Shame, pub capital: Capital, pub harm: Harm, pub belief: Belief, pub price: Price, pub feeling: Feeling, pub news: News,
+    pub shame: Shame, pub capital: Capital, pub belief: Belief, pub price: Price, pub feeling: Feeling, pub news: News,
 }
 impl Shame { pub fn of(&self, means: &str) -> f64 { match means { "nuclear" => self.nuclear, "war" => self.war, _ => self.other } } }
 impl Capital { pub fn of(&self, means: &str, show: bool) -> f64 { (match means { "nuclear" => self.nuclear, "war" => self.war, _ => self.other }) + if show { self.show } else { 0.0 } } }
@@ -133,10 +131,68 @@ fn wanted<'a>(w: &'a World, d: &GameData, me: CountryId, x: CountryId) -> impl I
 pub fn gain(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> f64 { stake(w, d, f, me, x, demand, p).iter().map(|s| wish(d, w.country(me), s.1) * s.2).sum() }
 pub fn resolve(w: &World, d: &GameData, f: &Field, t: &Threat) -> f64 { if t.nuclear { return rules(d).brink; } act_worth(w, d, f, t.from, t.to, &t.action, gain(w, d, f, t.from, t.to, &t.demand, &t.params), t.shown) - shame(w, d, t.from, &t.action) }
 pub fn meant(w: &World, d: &GameData, f: &Field, t: &Threat) -> bool { resolve(w, d, f, t) > 0.0 }
-pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face) -> f64 {
+pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face) -> [f64; 2] {
     let known = intel(w, to, from);
-    known * chance(act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means)) + (1.0 - known) * face.word(d, w.country(from))
+    [known * chance(act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, d, from, means)), (1.0 - known) * face.word(d, w.country(from))]
 }
+pub fn beaten(w: &World, d: &GameData, f: &Field, me: CountryId, foe: CountryId) -> f64 {
+    let ours = f.power(me) + guardians(w, d, &f.near, foe, me).0;
+    let r = known_strength(w, d, me, foe) * f.arrival(w, crate::menace::book(d), foe, me) / ours.max(1e-6);
+    r / (1.0 + r)
+}
+fn shelter(w: &World, f: &Field, me: CountryId, friend: CountryId) -> f64 {
+    let pact = |x: CountryId, pair: bool| w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && (t.members.len() == 2) == pair && t.members.contains(&me) && t.members.contains(&x));
+    if !pact(friend, true) || pact(friend, false) { return 0.0; }
+    let sent = |x: CountryId| f.power(x) * reach(w, &f.near, x, me);
+    let shield: f64 = w.country_ids().filter(|x| *x != me && allied(w, me, *x)).map(sent).sum();
+    w.country_ids().filter(|y| *y != me && *y != friend && w.diplomacy.threat(me, *y) > 0.0).map(|y| {
+        let (more, with) = (sent(y), shield - if allied(w, me, y) { sent(y) } else { 0.0 });
+        let part = |by: f64| more / (f.power(me) + by + more).max(1e-9);
+        w.diplomacy.threat(me, y) * (part((with - sent(friend)).max(0.0)) - part(with))
+    }).fold(0.0, f64::max)
+}
+fn lifeline(w: &World, d: &GameData, me: CountryId, friend: CountryId) -> f64 {
+    if wars_of(w, me).next().is_none() || !supplies(w, friend, me) { return 0.0; }
+    let all = helpers(w, me);
+    rules(d).arms * all.iter().filter(|h| h.0 == friend).map(|h| h.1).sum::<f64>() / all.iter().map(|h| h.1).sum::<f64>().max(1e-9)
+}
+fn bound(w: &World, me: CountryId, x: CountryId) -> f64 {
+    let sum: f64 = w.trade.contracts.iter().filter(|c| c.until > w.date && (c.from == me && c.to == x || c.from == x && c.to == me)).map(|c| c.weekly * c.price).sum();
+    (sum * WEEKS_PER_YEAR / barter::turnover(w, me)).min(1.0)
+}
+pub fn blow(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str) -> [f64; 2] {
+    let (k, c) = (rules(d), w.country(to));
+    let aim = |g: &str| wish(d, c, g);
+    let trade = |share: f64| aim("growth") * k.trade * share;
+    let ties = || aim("security") * (shelter(w, f, to, from) + lifeline(w, d, to, from));
+    match means {
+        "nuclear" => [aim("security") * k.atom, 0.0],
+        "sanctions" => [trade(trade_share(w, to, from)), 0.0],
+        "break_relations" => [trade(bound(w, to, from)) + ties(), 0.0],
+        "end_aid" => [ties(), 0.0],
+        _ => {
+            let lose = beaten(w, d, f, to, from);
+            let effort = k.effort.iter().map(|e| aim(e.0) * e.1).sum::<f64>();
+            [lose * (effort + aim("security") * k.defeat) + trade(trade_share(w, to, from)) + ties(), lose]
+        }
+    }
+}
+pub fn object_lost(w: &World, d: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 {
+    let (k, c) = (rules(d), w.country(to));
+    let aim = |g: &str| wish(d, c, g);
+    let cost = object_cost(w, d, from, to, demand, p);
+    cost * match demand {
+        "stop_support" if backs_rebels(w, from, to, p) => 1.0,
+        "yield_dispute" | "cede_region" => (k.claim[0] * aim("power") + k.claim[1] * aim("prestige")) / (k.claim[0] + k.claim[1]),
+        "open_market" | "tribute" => aim("growth"),
+        "end_atom" | "leave_alliance" | "stop_support" => aim("security"),
+        "withdraw" | "lift_sanctions" => aim("power"),
+        _ => aim("prestige"),
+    }
+}
+pub fn humbled(w: &World, d: &GameData, c: CountryId) -> f64 { let x = w.country(c); pride(w, d, c) * (wish(d, x, "power") + wish(d, x, "prestige")) }
+pub fn giving(w: &World, d: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { humbled(w, d, to) + object_lost(w, d, from, to, demand, p) }
+pub fn refusing(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, demand: &str, p: &Value) -> f64 { let [all, part] = blow(w, d, f, from, to, means); all + part * object_lost(w, d, from, to, demand, p) }
 pub fn backed(w: &World, d: &GameData, me: CountryId, x: CountryId, p: &Value) -> Option<[f64; 2]> {
     if p["third"].as_str() != Some(w.country(me).iso3.as_str()) { return None; }
     let own = || w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me);
@@ -187,10 +243,10 @@ pub fn price_seen(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryI
     let n = w.countries.len().max(1) as f64;
     let ([usual, spread], known) = (f.pride, intel(w, me, x));
     let firm = w.diplomacy.resolve.iter().sum::<f64>() / n;
-    let object = object_cost(w, d, me, x, demand, p);
+    let object = object_lost(w, d, me, x, demand, p);
     let rs = ni_people::rules::rules(d);
     let public = (usual + object) * face.theirs / firm.max(1e-6) + fear;
-    let e = ni_people::blurred(w, me, x, "threat.price", [pride(w, d, x) + object + fear, public, 1.0], known, rs);
+    let e = ni_people::blurred(w, me, x, "threat.price", [humbled(w, d, x) + object + fear, public, 1.0], known, rs);
     let off = ni_people::doubt(known, 1.0, spread, rs);
     ni_people::Estimate { low: (e.value - off).max(0.0), high: e.value + off, ..e }
 }
@@ -219,7 +275,7 @@ impl Ahead {
     pub fn after(&self, w: &World, d: &GameData, demand: &str) -> Option<Next> {
         let (odds, z) = self.best(w.country(self.from), &self.yes, &self.faces[0], demand)?;
         let again = self.best(w.country(self.from), &self.bluff, &self.faces[1], demand).map_or(0.0, |x| x.0);
-        let price = demand_cost(w, d, self.from, self.to, z.ask.demand, &z.ask.extra);
+        let price = giving(w, d, self.from, self.to, z.ask.demand, &z.ask.extra);
         Some(Next { demand: z.ask.demand, odds, price, fear: price * (odds - again).max(0.0) })
     }
 }
@@ -228,7 +284,7 @@ impl Face {
     fn after_yes(self, d: &GameData) -> Face { let k = rules(d); Face { mine: (self.mine + k.obeyed[0]).min(1.0), theirs: (self.theirs + k.obeyed[1]).max(k.word_least[1]), shown: None } }
     fn after_bluff(self, d: &GameData) -> Face { let k = rules(d); Face { mine: (self.mine - k.shame.war).max(k.word_least[0]), shown: None, ..self } }
 }
-pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { demand_cost(w, d, from, to, demand, p) + next(w, d, f, from, to, demand).map_or(0.0, |x| x.fear) }
+pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { giving(w, d, from, to, demand, p) + next(w, d, f, from, to, demand).map_or(0.0, |x| x.fear) }
 pub fn weigh(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> Vec<Weighed> {
     if !subjects(w, d, me, x).iter().any(|(q, p)| gain(w, d, f, me, x, q, p) > floor(w, d, me)) { return vec![]; }
     judge(w, d, f, me, x, &Face::now(w, me, x), Some(&ahead(w, d, f, me, x)))
@@ -252,9 +308,9 @@ fn judge(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, face: 
     for (means, shown) in ways {
         let paid = shown.unwrap_or(0.0);
         let toll = wish(d, c, "security") * if means == "war" { k.toll[0] * (1.0 - win) + k.toll[1] } else { k.toll[1] };
-        let pain = harm(w, d, &f.near, me, x, means);
+        let hit = blow(w, d, f, me, x, means);
         for ((q, p, s, gain), price) in list.iter().zip(&prices) {
-            let true_press = belief(w, d, f, me, x, means, *gain, &Face { shown, ..*face }).iter().product::<f64>() * pain;
+            let true_press = belief(w, d, f, me, x, means, *gain, &Face { shown, ..*face }).sure(means) * (hit[0] + hit[1] * object_lost(w, d, me, x, q, p));
             let press = press_seen(w, d, me, x, true_press);
             let odds = odds(w, d, me, x, press, price);
             let refused = refusal(w, d, f, me, x, means, *gain, paid);

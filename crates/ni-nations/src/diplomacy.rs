@@ -65,19 +65,11 @@ pub fn willing(w: &World, t: CountryId, f: CountryId, k: TreatyKind) -> Vec<(&'s
 }
 pub fn sum(v: &[(&str, f64)]) -> f64 { v.iter().map(|x| x.1).sum() }
 
-pub fn harm(w: &World, data: &GameData, near: &[std::collections::BTreeSet<CountryId>], from: CountryId, to: CountryId, means: &str) -> f64 {
-    let k = &crate::demands::rules(data).harm;
-    match means {
-        "sanctions" => (k.trade[0] * trade_share(w, to, from)).min(k.trade[1]),
-        "break_relations" => (k.ties[0] + k.ties[1] * trade_share(w, to, from)).min(k.ties[2]),
-        "end_aid" => if wars_of(w, to).next().is_some() && supplies(w, from, to) { k.aid[0] } else if allied(w, from, to) { k.aid[1] } else { k.aid[2] },
-        "nuclear" => k.nuclear,
-        _ => { let r = known_strength(w, data, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * k.war[0]).max(1e-6); k.war[2] * r / (k.war[1] + r) }
-    }
-}
-pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &crate::demands::Face) -> [f64; 3] {
-    let (near, k) = (&field.near, &crate::demands::rules(data).belief);
-    let will = |g: f64| crate::demands::credence(w, data, field, from, to, means, g, face);
+pub struct Belief { pub able: f64, pub will: f64, pub roof: f64 }
+impl Belief { pub fn sure(&self, means: &str) -> f64 { self.will * self.roof * if means == "war" { 1.0 } else { self.able } } }
+pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &crate::demands::Face) -> Belief {
+    let k = &crate::demands::rules(data).belief;
+    let told = || crate::demands::credence(w, data, field, from, to, means, gain, face);
     let resolve = w.diplomacy.resolve[from.i()];
     let hot = aggression(w, from);
     let hostile = (-w.diplomacy.score(from, to) / 100.0).clamp(0.0, 1.0);
@@ -85,13 +77,15 @@ pub fn belief(w: &World, data: &GameData, field: &crate::menace::Field, from: Co
         "nuclear" => {
             let losing = wars_of(w, from).any(|x| (x.attackers.contains(&to) || x.defenders.contains(&to)) && (x.exhaustion[usize::from(x.defenders.contains(&from))] > k.tired));
             let will = (k.nuclear[0] + k.nuclear[1] * hot * resolve + k.nuclear[2] * hostile + if losing { k.nuclear[3] } else { 0.0 }).min(k.nuclear[4]);
-            [nuke_belief(w, data, to, from), will, if umbrella(w, to) { k.roof_nuclear } else { 1.0 }]
+            Belief { able: nuke_belief(w, data, to, from), will, roof: if umbrella(w, to) { k.roof_nuclear } else { 1.0 } }
         }
         "war" => {
-            let r = known_strength(w, data, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * k.war[0]).max(1e-6);
-            [r / (k.war[1] + r), will(gain), if umbrella(w, to) { k.roof_war } else { 1.0 }]
+            let [known, word] = told();
+            let roof = if umbrella(w, to) { k.roof_war } else { 1.0 };
+            let will = known + word;
+            Belief { able: crate::demands::beaten(w, data, field, to, from), will, roof: (known + word * roof) / will.max(1e-9) }
         }
-        _ => [1.0, will(gain), 1.0],
+        _ => Belief { able: 1.0, will: told().iter().sum(), roof: 1.0 },
     }
 }
 pub fn pride(w: &World, data: &GameData, c: CountryId) -> f64 { let k = crate::demands::rules(data).price.pride; k[0] + k[1] * foreign_view(w.country(c)).max(0.0) }
@@ -111,9 +105,9 @@ pub fn object_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, d
         _ => k.other,
     }
 }
-pub fn trusted(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 { belief(w, data, field, t.from, t.to, &t.action, crate::demands::gain(w, data, field, t.from, t.to, &t.demand, &t.params), &crate::demands::Face::of(w, t)).iter().product() }
+pub fn trusted(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 { belief(w, data, field, t.from, t.to, &t.action, crate::demands::gain(w, data, field, t.from, t.to, &t.demand, &t.params), &crate::demands::Face::of(w, t)).sure(&t.action) }
 pub fn would_comply(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 {
-    trusted(w, data, field, t) * harm(w, data, &field.near, t.from, t.to, &t.action) - crate::demands::yielding(w, data, field, t.from, t.to, &t.demand, &t.params)
+    trusted(w, data, field, t) * crate::demands::refusing(w, data, field, t.from, t.to, &t.action, &t.demand, &t.params) - crate::demands::yielding(w, data, field, t.from, t.to, &t.demand, &t.params)
 }
 pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Value, cause: CauseId) {
     let (me, now) = (w.country(from).iso3.clone(), w.date);
