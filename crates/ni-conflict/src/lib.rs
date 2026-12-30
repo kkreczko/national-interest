@@ -35,7 +35,7 @@ impl System for ConflictSystem {
         border::month(w, ctx, &near);
     }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { if w.conflict.ready { territory::change(w, ctx, change); } }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> { act::defs() }
+    fn actions(&self, d: &GameData) -> Vec<ActionDef> { rules::rules(d).forms.fill(act::defs()) }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { mind::candidates(w, ctx, actor) }

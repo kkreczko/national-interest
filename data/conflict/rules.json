@@ -529,15 +529,28 @@
   "blur_months": 6,
   "eyes_full": 0.6
  },
+ "forms": {
+  "strategy": { "hearts": [0.0, 1.0], "effort": [0.0, 1.0] },
+  "militia": { "level": [0.0, 1.0] },
+  "amnesty": { "months": [3.0, 36.0] },
+  "hire": { "men": [300.0, 20000.0] },
+  "back": { "money": [0.0, 5000.0], "arms": [0.0, 5000.0] },
+  "troops": { "men": [0.0, 200000.0] }
+ },
  "sources": {
   "read": {
    "fight.opened": "deaths in fighting in a calendar year from which it counts as an armed conflict; Uppsala Conflict Data Program, definitions: at least 25 battle-related deaths in one calendar year",
    "fight.war": "deaths in fighting in a calendar year from which it counts as a war; Uppsala Conflict Data Program, definitions: at least 1000 battle-related deaths in one calendar year"
   },
   "physical": {
+   "forms.strategy.hearts, forms.strategy.effort, forms.militia.level": "the whole of a scale: from none to all, or from one end to the other",
    "abroad.earth_km": "mean radius of the Earth, km"
   },
   "estimate": {
+   "forms.troops.men": "soldiers that may be sent to a war inside another state",
+   "forms.back": "money and arms, million dollars a year, that a state may give to a movement abroad",
+   "forms.hire.men": "least and most men of one contract with a private military company",
+   "forms.amnesty.months": "months for which an amnesty may be open",
    "fight.ratio": "strength a state needs against each fighter of full worth to hold an even contest in an average country",
    "fight.deadly": "general level of all deaths in fighting",
    "fight.tempo": "width of the lasting ups and downs of the fighting, in logarithms; chosen after the change of deaths from year to year at UCDP, but the fit is not recorded",
