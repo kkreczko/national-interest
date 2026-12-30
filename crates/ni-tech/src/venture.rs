@@ -79,7 +79,9 @@ pub fn informed(w: &World, st: &Stat, c: CountryId, secret: bool, e: Event) -> E
 }
 fn notable(c: &Country) -> bool { c.full() || c.played() }
 
-struct Finish { country: CountryId, id: String, mega: bool, over: f64, cause: CauseId, partners: Vec<(CountryId, f64)> }
+fn proven(rule: &VentureRules, progress: f64) -> f64 { rule.reveal.iter().map(|x| x[0]).filter(|x| *x <= progress).fold(0.0, f64::max) }
+
+struct Finish { country: CountryId, id: String, mega: bool, when: f64, margin: f64, cause: CauseId, partners: Vec<(CountryId, f64)> }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
@@ -102,6 +104,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let help: f64 = v.partners.iter().map(|p| p.1).sum::<f64>().min(rule.help_most);
             let left = (1.0 - v.progress).max(0.0).min(1.0 / months) * truth;
             let ours = (v.budget * gdp / 12.0 * funding).min(left * (1.0 - help) * scale);
+            let able = (v.budget * gdp / 12.0 * funding / ((1.0 - help).max(rule.help_left) * scale * truth.max(1e-9))).min(1.0 / months);
             let paid = pay(w, rule, me, ours) / scale;
             let mut got = paid;
             for (p, share) in &v.partners {
@@ -136,8 +139,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             }
             let rough = needs.iter().any(|(f, _)| rule.rough.iter().any(|k| k == TECH_FIELDS[*f]));
             if rough && paid > 0.0 && after > rule.accident_from && after < 1.0 && rng.chance(rule.accident * risk / rule.accident_risk * (-margin.max(0.0) / rule.accident_lead).exp()) {
-                let lost = rng.range(rule.accident_lost[0], rule.accident_lost[1]);
-                w.country_mut(me).tech.ventures[i].progress = (after - lost).max(0.0);
+                w.country_mut(me).tech.ventures[i].progress = proven(rule, after);
                 let cause = w.cause(Some(me), "cause.tech.accident", a.clone(), v.secret);
                 if show { let e = informed(w, st, me, v.secret, Event::new("tech.accident", rule.loud_accident[0] + rule.loud_accident[1] * prestige.min(rule.loud_accident[2])).country(me).cause(cause).args(a.clone())); w.emit(e); }
                 if !v.secret { feel(w, rule, me, rule.accident_feel, cause); }
@@ -145,18 +147,18 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             }
             if after >= 1.0 - 1e-9 && margin >= 0.0 {
                 if v.mega || rng.chance(odds(w, d, me, &v.what, v.mega, v.setbacks)) {
-                    finished.push(Finish { country: me, id: v.what.clone(), mega: v.mega, over: margin + rng.f() * rule.tie, cause: v.cause, partners: v.partners.clone() });
+                    finished.push(Finish { country: me, id: v.what.clone(), mega: v.mega, when: (1.0 - before) / able.max(1e-9), margin, cause: v.cause, partners: v.partners.clone() });
                 } else {
                     let x = &mut w.country_mut(me).tech.ventures[i];
                     x.setbacks += 1;
-                    x.progress = rng.range(rule.setback_back[0], rule.setback_back[1]);
+                    x.progress = proven(rule, before);
                     if show { let e = informed(w, st, me, v.secret, Event::new("tech.setback", rule.loud_setback[0] + rule.loud_setback[1] * prestige.min(rule.loud_setback[2])).country(me).cause(v.cause).args(a.clone())); w.emit(e); }
                     if !v.secret { feel(w, rule, me, rule.setback_feel[0] - rule.setback_feel[1] * prestige.min(rule.setback_feel[2]), v.cause); }
                 }
             }
         }
     }
-    finished.sort_by(|a, b| a.id.cmp(&b.id).then(b.over.total_cmp(&a.over)).then(a.country.cmp(&b.country)));
+    finished.sort_by(|a, b| a.id.cmp(&b.id).then(a.when.total_cmp(&b.when)).then(b.margin.total_cmp(&a.margin)).then(a.country.cmp(&b.country)));
     for f in finished {
         w.country_mut(f.country).tech.ventures.retain(|v| !(v.what == f.id && v.mega == f.mega));
         if f.mega { built(w, st, &f); } else {
@@ -165,7 +167,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         }
         for (p, _) in &f.partners { w.diplomacy.add_score(f.country, *p, rule.partner_done); }
     }
-    discover(w, ctx, st);
+    discover(w, d, st);
     adopt(w, st);
 }
 fn built(w: &mut World, st: &Stat, f: &Finish) {
@@ -207,6 +209,7 @@ pub fn grant(w: &mut World, d: &GameData, c: CountryId, id: &str, from: CauseId)
         return;
     }
     w.progress.firsts.insert(id.into(), First { country: c, date });
+    w.progress.work.remove(id);
     let race = st.race_of(id);
     let last = race.is_some_and(|r| r.stages.last().is_some_and(|s| s == id));
     if let Some(r) = race.filter(|_| last) { w.progress.races.entry(r.id.clone()).or_insert(First { country: c, date }); }
@@ -230,26 +233,29 @@ pub fn grant(w: &mut World, d: &GameData, c: CountryId, id: &str, from: CauseId)
         }
     }
 }
-fn discover(w: &mut World, ctx: &Ctx, st: &Stat) {
+fn discover(w: &mut World, d: &GameData, st: &Stat) {
     let rule = &st.r.venture;
     let front = drive::table(w);
-    for (n, b) in st.breaks.iter().enumerate() {
+    for b in &st.breaks {
         if b.kind != "civil" || w.progress.firsts.contains_key(&b.id) { continue; }
-        let mut list: Vec<(f64, CountryId)> = w.countries.iter().filter(|c| b.after.iter().all(|a| c.tech.has(a))).filter_map(|c| {
+        let list: Vec<(f64, CountryId)> = w.countries.iter().filter(|c| b.after.iter().all(|a| c.tech.has(a))).filter_map(|c| {
             let m = margin(&front[c.id.i()], b);
             if m < 0.0 { return None; }
             let push = b.needs.iter().map(|(f, _)| c.tech.pace.get(TECH_FIELDS[*f]).map_or(0.0, |p| p[1])).sum::<f64>() / b.needs.len().max(1) as f64;
             Some((rule.discover * push.min(rule.discover_push).powi(rule.discover_power) * (1.0 + rule.discover_lead * m), c.id))
         }).collect();
         if list.is_empty() { continue; }
-        let mut rng = ctx.rng("tech.discover", n as u64);
         let all: f64 = list.iter().map(|x| x.0).sum();
-        if !rng.chance(all.min(rule.discover_most)) { continue; }
-        list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        let Some(i) = rng.weighted(&list.iter().map(|x| x.0).collect::<Vec<_>>()) else { continue };
-        let c = list[i].1;
+        let part = (rule.discover_most / all.max(1e-9)).min(1.0);
+        let work = w.progress.work.entry(b.id.clone()).or_default();
+        for (x, c) in list {
+            match work.iter_mut().find(|y| y.0 == c) { Some(y) => y.1 += x * part, None => work.push((c, x * part)) }
+        }
+        if work.iter().map(|x| x.1).sum::<f64>() < 1.0 { continue; }
+        let Some(c) = work.iter().max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0))).map(|x| x.0) else { continue };
+        w.progress.work.remove(&b.id);
         let cause = w.cause(Some(c), "cause.tech.private", args! {"country" => E::Country(c), "what" => title(&b.id, false)}, false);
-        grant(w, ctx.data, c, &b.id, cause);
+        grant(w, d, c, &b.id, cause);
     }
 }
 fn adopt(w: &mut World, st: &Stat) {

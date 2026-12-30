@@ -448,3 +448,62 @@ fn computer_players_use_technology() {
     for c in &w.countries { let sum: f64 = c.tech.ventures.iter().map(|v| v.budget).sum(); assert!(sum < 0.03, "{} {sum}", c.iso3); }
     e.check().unwrap();
 }
+
+#[test]
+fn firms_reach_a_breakthrough_when_their_work_is_done() {
+    let d = data();
+    let start = world();
+    let day = |seed: u64| {
+        let mut w = start.clone();
+        for c in &mut w.countries { c.tech.ventures.clear(); }
+        let known: Vec<String> = w.progress.firsts.keys().cloned().collect();
+        let mut found = vec![];
+        let mut most: f64 = 0.0;
+        for _ in 0..96 {
+            let ctx = Ctx { data: &d, seed, tick: w.date.0 as u64 * 4, systems: &[] };
+            ni_tech::drive::advance(&mut w, &ctx);
+            let before = w.progress.work.clone();
+            venture::month(&mut w, &ctx);
+            for (id, first) in &w.progress.firsts {
+                if known.contains(id) || found.iter().any(|x: &(String, CountryId, Date)| &x.0 == id) { continue; }
+                if let Some(list) = before.get(id) { let own = list.iter().find(|x| x.0 == first.country).map_or(0.0, |x| x.1); assert!(list.iter().all(|x| x.1 <= own + 0.1), "{id}: the state that did most of the work is first"); }
+                found.push((id.clone(), first.country, first.date));
+            }
+            for list in w.progress.work.values() { most = most.max(list.iter().map(|x| x.1).sum()); }
+            w.date = w.date.plus(1);
+        }
+        assert!(most < 1.0, "{most}");
+        found
+    };
+    let (one, other) = (day(1), day(2));
+    println!("civil breakthroughs of firms in eight years: {:?}", one.iter().map(|x| format!("{} {} {}", x.0, d.countries[x.1.i()].iso3, x.2.year())).collect::<Vec<_>>());
+    assert!(!one.is_empty() && one == other, "no die decides it");
+}
+
+#[test]
+fn a_failed_attempt_falls_back_to_the_last_proven_stage() {
+    let d = data();
+    let mut w = world();
+    turn(&mut w, 1);
+    let needs = stat(&d).find("moon_return").unwrap().needs.clone();
+    let now = w.date;
+    for (c, progress) in [("USA", 0.998), ("CHN", 0.9999)] {
+        let t = &mut w.country_mut(id(c)).tech;
+        for (f, year) in &needs { t.level.insert(TECH_FIELDS[*f].into(), *year); }
+        t.done.insert("reusable_rocket".into(), now);
+        act(&mut w, c, "tech.program", json!({"breakthrough": "moon_return", "budget": 0.02})).unwrap();
+        let v = w.country_mut(id(c)).tech.ventures.iter_mut().find(|v| v.what == "moon_return").unwrap();
+        v.progress = progress;
+    }
+    let (mut back, mut both) = (0, 0);
+    for seed in 0..60 {
+        let mut x = w.clone();
+        let ctx = Ctx { data: &d, seed, tick: x.date.0 as u64 * 4, systems: &[] };
+        let had = |x: &World, c: &str| x.country(id(c)).tech.ventures.iter().find(|v| v.what == "moon_return").map(|v| v.progress);
+        venture::month(&mut x, &ctx);
+        for c in ["USA", "CHN"] { if let Some(p) = had(&x, c) { if p < 0.96 { back += 1; assert_eq!(p, 0.75, "{c}"); } } }
+        if ["USA", "CHN"].iter().all(|c| x.country(id(c)).tech.has("moon_return")) { both += 1; assert_eq!(x.progress.firsts["moon_return"].country, id("CHN"), "who had less left to do is first"); }
+    }
+    println!("sixty months: {back} attempts fell back, {both} times both finished");
+    assert!(back > 0 && both > 0);
+}
