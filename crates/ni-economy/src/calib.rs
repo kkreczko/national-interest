@@ -226,7 +226,9 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let refining = d.industry("oil_refining").i();
     let petro = d.industry("petrochemicals").i();
     let chem = d.good("basic_chemicals").i();
-    let spec = |c: &CountryDef, i: usize| c.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0);
+    let places = d.extra("economy/makers.json").unwrap_or_default();
+    let plants: Vec<Option<Vec<String>>> = (0..st.ni).map(|i| d.industries[i].outputs.iter().find_map(|(g, _)| serde_json::from_value(places["plants"][&d.goods[g.i()].id][d.start.to_string()].clone()).ok())).collect();
+    let spec = |c: &CountryDef, i: usize| if plants[i].as_ref().is_some_and(|v| !v.contains(&c.iso3)) { 0.0 } else { c.specialties.get(&d.industries[i].id).copied().unwrap_or(1.0) };
 
     let mut s: Vec<Solved> = d.countries.iter().map(|c| {
         let gdp = c.ind("gdp_musd");
@@ -345,7 +347,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                     let sp = spec(def, i);
                     let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 };
                     let odds = c.k_m * 0.6 * t.powf(1.5) / (sp.powf(0.7) * mult.powf(0.8));
-                    c.m[g] = if g == st.id.electricity { if links[ci].1 { 0.04 * dem } else { 0.0 } } else { dem * (odds / (1.0 + odds)).min(bounds.import_part[0] * t + bounds.import_part[1]).min(bounds.import_part[2]) };
+                    c.m[g] = if g == st.id.electricity { if links[ci].1 { 0.04 * dem } else { 0.0 } } else if sp <= 0.0 { dem } else { dem * (odds / (1.0 + odds)).min(bounds.import_part[0] * t + bounds.import_part[1]).min(bounds.import_part[2]) };
                 }
             }
         });
