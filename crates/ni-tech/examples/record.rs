@@ -34,6 +34,17 @@ fn main() {
     }
     for ((mega, what), n) in &count { println!("{} {what}: {n}", if *mega { "megaprojects" } else { "programmes" }); }
     println!("still running: {} megaprojects, {} programmes", open.keys().filter(|k| k.2).count(), open.keys().filter(|k| !k.2).count());
+    let w = &engine.world;
+    let thefts: Vec<&Operation> = w.ops.iter().filter(|o| o.kind == "steal_tech").collect();
+    let done: Vec<&&Operation> = thefts.iter().filter(|o| o.status == OpStatus::Succeeded).collect();
+    let found = done.iter().filter(|o| matches!(o.target, EntityRef::Country(c) if o.detected_by.contains(&c))).count();
+    println!("thefts of technology: {} ordered, {} networks placed, {found} of them found out", thefts.len(), done.len());
+    let mut by: BTreeMap<(&str, String), u32> = BTreeMap::new();
+    for o in &thefts { if let EntityRef::Country(c) = o.target { *by.entry((&w.country(o.actor).iso3, w.country(c).iso3.to_string())).or_default() += 1; } }
+    println!("thief and victim: {by:?}");
+    let mut kept: Vec<(f64, String)> = w.countries.iter().map(|c| (c.tech.stolen.values().sum::<f64>() / 16.0, c.iso3.to_string())).filter(|x| x.0 > 0.0).collect();
+    kept.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("years of development held by theft, mean of the fields: {:?}", kept.iter().take(8).map(|x| format!("{} {:.2}", x.1, x.0)).collect::<Vec<_>>());
     let mut list: BTreeMap<String, u32> = BTreeMap::new();
     for e in engine.world.events.iter().filter(|e| e.key.starts_with("tech.")) { *list.entry(e.key.clone()).or_default() += 1; }
     println!("{list:?}");
