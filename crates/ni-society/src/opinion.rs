@@ -179,12 +179,19 @@ pub fn polarization(c: &Country) -> f64 {
     let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
     average(c, |g| view_distance(&g.views, &mean))
 }
-fn door(c: &mut Country, r: &FolkRules) -> f64 {
+fn door(c: &mut Country, r: &FolkRules, rest: f64) -> f64 {
     let arrivals = c.society.migration / c.population().max(1e-9);
+    let working: f64 = c.regions.iter().map(|x| x.pop.aged(r.hands_ages[0], r.hands_ages[1])).sum::<f64>().max(1e-9);
+    let short = c.econ.x.u_natural - c.econ.m.unemployment - (c.econ.x.own.idle[0] - c.econ.x.own.idle[1]);
     let x = &mut c.society.folk.door;
-    if !x.ready { *x = Door { ready: true, used: arrivals }; }
+    if !x.ready { *x = Door { ready: true, used: arrivals, working, short, ..Default::default() }; }
     let worry = (r.worry[0] + r.worry[1] * x.used + r.worry[2] * (arrivals - x.used)).clamp(0.0, r.worry_most);
     x.used += (arrivals - x.used) / r.worry_memory;
+    x.working += (working - x.working) / r.hands_memory[0];
+    x.short += (short - x.short) / r.hands_memory[1];
+    x.missing = (x.short + (x.working / working).ln()).max(0.0);
+    let weight = r.hands * x.missing;
+    x.case = weight / (weight + rest).max(1e-9);
     worry
 }
 fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
@@ -203,7 +210,7 @@ fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let rest: f64 = v.iter().take(5).map(|x| x.1).sum();
-    let worry = door(c, folk_rules(d));
+    let worry = door(c, folk_rules(d), rest);
     v.push(("issue.migration".into(), rest * worry / (1.0 - worry)));
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     v.truncate(6);

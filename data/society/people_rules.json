@@ -61,6 +61,13 @@
 "worry": [0.033, 9.94, 9.07],
 "worry_most": 0.4,
 "worry_memory": 60.0,
+"hands": 4.0,
+"hands_ages": [20, 65],
+"hands_memory": [60.0, 24.0],
+"hands_owners": [0.5, 2.0],
+"hands_least": 0.05,
+"hands_step": 0.2,
+"hands_dislike": -0.2,
 "flee_hunger": 0.08,
 "flee_near": 0.7,
 "movers": [0.6, 0.45, 0.45, 1.3, 2.2, 2.4, 1.9, 1.3, 0.9, 0.65, 0.5, 0.4, 0.35, 0.3, 0.25, 0.2, 0.15],
@@ -106,7 +113,7 @@
     "planned_care": "", "planned_abortion": "", "girls_money": "", "girls_equal": "", "girls_years": "", "girls_top": "", "late_room": "",
     "cash_child": "cost of the benefit per child in output per head for one unit of the policy",
     "homes": "", "mood": "", "uprooted": "", "birth_bound": "", "son_bound": "", "youth_crime": "", "fallen_women": "women among soldiers killed",
-    "kin_dead": "", "kin_least": "", "guests": "contracts without the right to settle in the states of the Gulf, a stay of about twelve years", "returners": "by age band", "wage_here": "", "jobs_there": "", "jobs_here": "", "door": "", "guard": "", "change_bound": "", "leave_most": "", "worry_memory": "months; memories of three, five and ten years fit about as well (r2 0.54, 0.60, 0.59), so five years is a choice among equals", "worry_most": "above every value of 2004 and 2014, the highest of which is 0.17", "faith_leave": "share of a persecuted community that would go abroad in all, at the greatest pressure", "flee_hunger": "", "flee_near": "",
+    "kin_dead": "", "kin_least": "", "guests": "contracts without the right to settle in the states of the Gulf, a stay of about twelve years", "returners": "by age band", "wage_here": "", "jobs_there": "", "jobs_here": "", "door": "", "guard": "", "change_bound": "", "leave_most": "", "worry_memory": "months; memories of three, five and ten years fit about as well (r2 0.54, 0.60, 0.59), so five years is a choice among equals", "worry_most": "above every value of 2004 and 2014, the highest of which is 0.17", "hands": "the weight of joblessness among the issues: a worker missing weighs as much as a job missing", "hands_ages": "the ages counted as able to work; the upper one is the usual age of retirement in the hosts, not the age set by law in each", "hands_memory": "months: five years for the people of working age, two for the shortfall of the unemployed", "hands_owners": "bounds for the share of owners of firms among the voters of a party against their share in the state", "hands_least": "", "hands_step": "as large as the step that closes the door", "hands_dislike": "a party whose views are this much against it does not bring the case", "faith_leave": "share of a persecuted community that would go abroad in all, at the greatest pressure", "flee_hunger": "", "flee_near": "",
     "movers": "by age band, after the common shape of migration schedules"
   }
 }
