@@ -253,7 +253,8 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
     let (crude_worth, gas_worth) = (worth(st.id.crude), worth(st.id.gas));
     let record = crate::fuels::fuels(d);
-    let digging: std::collections::BTreeMap<String, f64> = d.extra("economy/digging.json").and_then(|v| serde_json::from_value(v[d.start.to_string()].clone()).ok()).unwrap_or_default();
+    let parts = |of: fn(&serde_json::Value) -> &serde_json::Value| -> std::collections::BTreeMap<String, f64> { d.extra("economy/digging.json").and_then(|v| serde_json::from_value(of(v)[d.start.to_string()].clone()).ok()).unwrap_or_default() };
+    let (alone, digging) = (parts(|v| &v["mining"]), parts(|v| v));
     let worths = [gas_worth, worth(st.id.coal), crude_worth];
     let world: Vec<(usize, f64)> = world.into_iter().filter(|v| v.0 != st.id.crude && v.0 != st.id.gas).collect();
     let fuel = [st.id.crude, st.id.gas, st.id.coal];
@@ -402,7 +403,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             if bound { fix(&mut c.tilt_agr, wanted, 1.0, &turns.farming_taste); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, &turns.farming_taste); } else { c.tilt_agr += (1.0 - c.tilt_agr) * rule.tilt_back; }
             let rest = (def.ind("va_ind") - def.ind("va_manuf")) * basic;
             let utilities = valued(st, d, c, Sec::Utility, 1.0);
-            let dug_worth = digging.get(&def.iso3).map_or_else(|| rest - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * utilities, |part| part * rest - utilities);
+            let dug_worth = alone.get(&def.iso3).map(|part| part * rest).or_else(|| digging.get(&def.iso3).map(|part| part * rest - utilities)).unwrap_or_else(|| rest - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * utilities);
             let room = (dug_worth + (1.0 - asked[ci]) * c.demand[st.id.motor]).max(bounds.mining_least * basic);
             let held: f64 = [st.id.gas, st.id.coal].iter().map(|g| (c.q[*g] - c.e[*g]).max(0.0)).sum();
             let mine = va(st, d, c, Sec::Mining);
