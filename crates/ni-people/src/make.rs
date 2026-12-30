@@ -459,11 +459,12 @@ pub fn init_services(w: &mut World, d: &GameData) {
     let rule = &rs.make;
     for c in w.country_ids() {
         let t = service_target(w, d, c);
+        let crews = crate::crew::gain(w, d, c);
         let intel: Vec<f32> = w.slots().map(|b| if b == c { 1.0 } else { (t[0] * closeness(w, c, b, rs)) as f32 }).collect();
         let s = &mut w.country_mut(c).services;
         (s.foreign, s.counter, s.cyber, s.loyalty) = (t[0], t[1], t[2], rule.service_loyalty);
         s.intel = intel;
-        s.points_gain = rule.points[0] + rule.points[1] * (t[0] + t[1]) / 2.0;
+        s.points_gain = rule.points[0] + rule.points[1] * (t[0] + t[1]) / 2.0 + crews;
         s.points = s.points_gain * rule.points_start;
     }
 }

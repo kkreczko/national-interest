@@ -1,5 +1,5 @@
 use crate::rules::{Rules, rules};
-use crate::{attitude::*, intel, leak, make::*, press};
+use crate::{attitude::*, crew, intel, leak, make::*, press};
 use ni_core::prelude::*;
 use ni_tech::theft;
 use EntityRef as E;
@@ -166,6 +166,10 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
         "support_coup" if w.country(country).politics.regime.democratic() && w.country(country).politics.legitimacy > 0.85 => return Err("nobody there will back a coup".into()),
         _ => {}
     }
+    if country != a && k.months > 0 && k.id != "plan" {
+        if crew::running(w, a).any(|o| crew::twin(o, k.id, target, &cmd.params)) { return Err("our people are already at work on this".into()); }
+        if crew::free(w, ctx.data, a) == 0 { return Err("all our teams abroad are busy".into()); }
+    }
     let required = required(w, a, k);
     let mut insiders: Vec<PersonId> = cmd.entities("insiders")?.into_iter().filter_map(|e| if let E::Person(p) = e { Some(p) } else { None }).filter(|p| w.people.get(p.i()).is_some_and(|x| x.active())).collect();
     if insiders.is_empty() { insiders = required.clone(); }
@@ -214,10 +218,9 @@ fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     };
     base + money - p.kind.hard - rule.disloyal * (1.0 - me.loyalty)
 }
-pub fn service(w: &World, d: &GameData, c: CountryId) -> f64 { let co = w.country(c); policy(w, d, c, "spend_intelligence") * co.econ.m.gdp / co.econ.m.fx.max(1e-9) }
 pub fn means(w: &World, d: &GameData, a: CountryId) -> f64 {
-    let all: Vec<f64> = w.country_ids().filter(|x| w.country(*x).full()).map(|x| service(w, d, x)).collect();
-    let us = service(w, d, a);
+    let all: Vec<f64> = w.country_ids().filter(|x| w.country(*x).full()).map(|x| crew::size(w, d, x)).collect();
+    let us = crew::size(w, d, a);
     us / (us + all.iter().sum::<f64>() / all.len().max(1) as f64).max(1e-9)
 }
 pub fn remote(kind: &str) -> bool { matches!(kind, "cyberattack" | "steal_crypto") }
