@@ -771,7 +771,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     for v in [&mut x.bonds.bank, &mut x.bonds.central, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.owing.debt, &mut x.owing.cash] { *v /= k; }
     cut(&mut x.owing.named);
     for v in [&mut x.owing.run, &mut x.owing.month, &mut x.owing.year].into_iter().chain(x.owing.past.iter_mut()) { for v in v.cells() { *v /= k; } }
-    for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
+    for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added, &mut x.shadow.banned] { *v /= k; }
     cut(&mut x.own.year);
     cut(&mut x.own.value);
     for v in x.ind_pnl.iter_mut().chain(x.ind_avg.iter_mut()) { shrink(v, k); }
