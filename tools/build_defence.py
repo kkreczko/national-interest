@@ -1,6 +1,6 @@
 import csv, json, math, pathlib, re, statistics, subprocess, tarfile
 
-from country_common import mark_guessed
+from country_common import mark_guessed, output
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, WORLD = ROOT / "data/raw/defence", ROOT / "data/world/countries.json"
@@ -12,7 +12,6 @@ BOOK = ROOT / "data/world/defence.json"
 RULES = json.loads(BOOK.read_text())["rules"]
 FAR, ODD, NEAR = RULES["far"], RULES["odd"], RULES["near"]
 OECD = "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAAG_VI@DF_NAAG_OTEF,1.0/all?startPeriod=1995"
-GDP = ROOT / "data/raw/wb_series/NY.GDP.MKTP.CD.json"
 SCALE = {"trillion": 1e12, "billion": 1e9, "million": 1e6, None: 1}
 NAMES = {"burma": "MMR", "korea, south": "KOR", "south korea": "KOR", "korea, north": "PRK", "north korea": "PRK", "turkey": "TUR", "turkey (turkiye)": "TUR", "türkiye": "TUR", "united states": "USA", "usa": "USA", "united kingdom": "GBR", "uk": "GBR", "russia": "RUS", "cote d'ivoire": "CIV", "c&ocirc;te d'ivoire": "CIV", "congo, democratic republic of the": "COD", "democratic republic of the congo": "COD", "drc": "COD", "congo, republic of the": "COG", "congo (brazzaville)": "COG", "congo (kinshasa)": "COD", "macedonia": "MKD", "macedonia, the former yugoslav republic of": "MKD", "macedonia, the former yugoslav republic": "MKD", "holy see": "VAT", "north macedonia": "MKD", "serbia and montenegro": "SRB", "yugoslavia": "SRB", "serbia": "SRB", "czech republic": "CZE", "czechia": "CZE", "slovak republic": "SVK", "swaziland": "SWZ", "eswatini": "SWZ", "cape verde": "CPV", "cabo verde": "CPV", "gambia, the": "GMB", "the gambia": "GMB", "bahamas, the": "BHS", "the bahamas": "BHS", "east timor": "TLS", "timor-leste": "TLS", "micronesia, federated states of": "FSM", "sao tome and principe": "STP", "bosnia and herzegovina": "BIH", "uae": "ARE", "united arab emirates": "ARE", "taiwan": "TWN", "vietnam": "VNM", "iran": "IRN", "syria": "SYR", "laos": "LAO", "brunei": "BRN", "kosovo": "KOS", "palestine": "PSE"}
 
@@ -111,7 +110,7 @@ def gather():
     world = json.loads(WORLD.read_text())
     known = {c["name_en"].lower(): c["iso3"] for c in world} | NAMES
     code = lambda n: known.get(re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\*", "", n)).strip().lower())
-    cia, gdp = {}, {i: {int(y): float(v) for y, v in d.items() if v} for i, d in json.loads(GDP.read_text()).items()}
+    cia, gdp = {}, {i: {int(y): float(v) for y, v in d.items() if v} for i, d in output("NY.GDP.MKTP.CD").items()}
     for y in sorted(BOOKS) + sorted(COMMITS):
         for c, d in (book(y, code, gdp) if y in BOOKS else pages(y, code)).items():
             for k, v in d.items(): cia.setdefault(c, {})[k] = (v, y)

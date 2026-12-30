@@ -54,6 +54,35 @@ def pair(d, y, f=lambda a, b: (a + b) / 2, gap=10):
 def geo(a, b): return math.sqrt(a * b) if a > 0 and b > 0 else (a + b) / 2
 
 
+def mended():
+    broken = json.loads((ROOT / "data/world/accounts.json").read_text())["rules"]["broken"]
+    dollars, local, growth, prices, deflator = (series(k) for k in ("NY.GDP.MKTP.CD", "NY.GDP.MKTP.CN", "NY.GDP.MKTP.KD.ZG", "FP.CPI.TOTL.ZG", "NY.GDP.DEFL.KD.ZG"))
+    rise = lambda table, iso, y: 1 + table[iso][y] / 100 if y in table.get(iso, {}) else None
+    out = {}
+    for iso, d in dollars.items():
+        level = {}
+        for y in sorted(d):
+            real = rise(growth, iso, y)
+            level[y] = level[y - 1] + math.log(d[y] / d[y - 1] / real) if y - 1 in level and real else 0.0
+        for y in sorted(d):
+            own = local.get(iso, {})
+            factors = [rise(t, iso, q) for q in (y, y + 1) for t in (growth, prices)] + [rise(deflator, iso, y)]
+            if not all(factors) or not all(q in own and q in d for q in (y - 1, y, y + 1)): continue
+            leap = level[y] - level[y - 1]
+            later = [level[q] - level[y] for q in (y + 1, y + 2) if q in level]
+            if abs(math.log(factors[4] / factors[1])) <= math.log(broken["apart"]) or abs(leap) <= math.log(broken["leap"]): continue
+            if max(-v / leap for v in later) < broken["back"]: continue
+            onward, backward = own[y - 1] * factors[0] * factors[1], own[y + 1] / factors[2] / factors[3]
+            out[iso, y] = math.sqrt(onward * backward)
+    return out
+
+
+def output(name):
+    d, own, new = series(name), series("NY.GDP.MKTP.CN"), mended()
+    for (iso, y), v in new.items(): d[iso][y] *= v / own[iso][y]
+    return d
+
+
 def euro_rates(day):
     text = (RAW / "ecb/eurofxref-hist.xml").read_text()
     part = re.search(rf"""time=["']{day}["']>(.*?)</Cube>""", text, re.S)

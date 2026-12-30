@@ -1,7 +1,7 @@
 import collections, csv, json, math, re, statistics, subprocess, sys, tarfile, zipfile
 
 from build_defence import BOOKS, COMMITS, GIT, NAMES, SCALE, year
-from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, at, geo, pair, parts, per_dollar, series, wb_code
+from country_common import FOLD, HARD, LOOSE, RAW, ROOT, absent, at, geo, mended, output, pair, parts, per_dollar, series, wb_code
 from world_countries import FX
 
 HERE, WORLD, FILE = RAW / "accounts", ROOT / "data/world/countries.json", ROOT / "data/world/accounts.json"
@@ -187,13 +187,14 @@ def usual(d):
     return d if middle is None else {y: v for y, v in d.items() if middle / RULES["odd"] <= v <= middle * RULES["odd"]}
 
 
-def bank(name, scale=1.0): return {i: {y: v * scale for y, v in d.items()} for i, d in ((next((k for k, x in wb_code.items() if x == j), j), d) for j, d in series(name).items())}
+def bank(name, scale=1.0): return {i: {y: v * scale for y, v in d.items()} for i, d in ((next((k for k, x in wb_code.items() if x == j), j), d) for j, d in (output(name) if name in ("NY.GDP.MKTP.CD", "NY.GDP.MKTP.CN") else series(name)).items())}
 
 
 class Sources:
     def __init__(self):
         own = taiwan()
         two = outlook("PGDP_ANNPCT")["USA"]
+        self.mended = mended()
         self.dollar = bank("NY.GDP.DEFL.KD.ZG", 0.01)["USA"] | {y: v for y, v in two.items() if y > max(bank("NY.GDP.DEFL.KD.ZG")["USA"])}
         self.book = factbook(self.dollar)
         tables = {
@@ -275,6 +276,8 @@ def reading(src, start, field, iso, reach):
             v, moved = pair(d, start, spread(field), far)
             if v is None: continue
             years = f"{start - 1} and {start}" if not moved else ", ".join(map(str, sorted({min(d, key=lambda q: (abs(q - y), q)) for y in (start - 1, start)})))
+            again = [q for q in (start - 1, start) if (iso, q) in src.mended] if source == "bank" and field == "gdp_musd" else []
+            if again: return Row(v, "estimate", f"{named(source, field, iso)}, {years}, the year {again[0]} counted again from its neighbours by growth and consumer prices")
             return Row(v, "read" if not moved else "estimate", f"{named(source, field, iso)}, {years}")
     return None
 
