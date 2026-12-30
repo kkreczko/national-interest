@@ -149,7 +149,21 @@ fn linked(d: &GameData) -> Vec<(bool, bool)> {
 }
 
 #[derive(serde::Deserialize)]
-struct Opening { slack: f64, free: f64, eaten: f64, felt: f64, bought: f64 }
+struct Opening { slack: f64, free: f64, felt: f64, bought: f64, steps: Steps, bounds: Bounds, mine_back: [f64; 2], tilt_back: f64 }
+
+#[derive(serde::Deserialize)]
+struct Turn { power: f64, low: f64, high: f64 }
+impl Turn { fn by(&self, k: f64, ratio: f64) -> f64 { (k * ratio.powf(self.power)).clamp(self.low, self.high) } }
+
+#[derive(serde::Deserialize)]
+struct Steps {
+    rounds: usize, early: usize, first: f64, later: f64, ratio: [f64; 2],
+    exports: Turn, imports: Turn, manufacturing: Turn, manufacturing_taste: Turn, farming: Turn, farming_taste: Turn, services: Turn, mining: Turn,
+    world_fuel: Turn, world_gas: Turn, world_manufacturing: Turn, world_farming: Turn, world_goods: Turn, world_goods_early: usize, world_goods_first: f64, electricity: Turn,
+}
+
+#[derive(serde::Deserialize)]
+struct Bounds { investment_least: f64, consumption_least: f64, capital: [f64; 2], gas_use: [f64; 2], exports_least: f64, unanchored_least: f64, sold_most: f64, mining_least: f64, exports_met: f64, imports_met: f64, import_part: [f64; 3] }
 
 const OIL_FOR_GAS: f64 = 1.25;
 
@@ -221,9 +235,9 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         let (kept, all) = (0..st.ng).filter(|o| mine_good[*o] && anchored[*o]).fold((0.0, 0.0), |a, o| (a.0 + gl.world[o] * if fuel.contains(&o) { burnt(c, gl, ci, o) } else { anchor[ci][o] * c.k_mine }, a.1 + gl.world[o] * anchor[ci][o]));
         whole * if all > 0.0 { c.k_mine.max(kept / all) } else { c.k_mine }
     };
-    const ROUNDS: usize = 500;
-    for round in 0..ROUNDS {
-        let step = if round < 60 { 0.5 } else { 0.25 };
+    let (turns, bounds) = (&rule.steps, &rule.bounds);
+    for round in 0..turns.rounds {
+        let step = if round < turns.early { turns.first } else { turns.later };
         s.par_iter_mut().enumerate().for_each(|(ci, c)| {
             let def = &d.countries[ci];
             let kusd = c.gdp / def.ind("population") * 1e3;
@@ -233,7 +247,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             c.intensity[st.id.aviation] = gl.fuel;
             let field = def.production.natural_gas_twh / GWH_GAS * 1e3;
             let gas_rich = field / c.gdp;
-            c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(0.35, 3.0);
+            c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(bounds.gas_use[0], bounds.gas_use[1]);
             if !links[ci].0 {
                 if field > 0.0 { c.gasless = 1.0 - served(field, c.demand[st.id.gas], 1.0 - c.gasless); } else { (c.gasless, c.intensity[st.id.gas]) = (1.0, 0.0); }
                 c.intensity[st.id.motor] *= 1.0 + (OIL_FOR_GAS - 1.0) * c.gasless;
@@ -241,8 +255,8 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let aim = (def.ind("exports_gdp") - def.ind("imports_gdp")) * c.gdp;
             let nx = aim + (c.e.iter().sum::<f64>() - c.m.iter().sum::<f64>() - aim).clamp(-rule.slack * c.gdp, rule.slack * c.gdp);
             let (g_sum, ip): (f64, f64) = (c.gov.iter().sum(), c.inv_pub.iter().sum());
-            let i_priv = (def.ind("invest") * c.gdp - ip).max(0.04 * c.gdp);
-            let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx).max(0.12 * c.gdp);
+            let i_priv = (def.ind("invest") * c.gdp - ip).max(bounds.investment_least * c.gdp);
+            let c_basic = (c.gdp - c.product_tax - g_sum - ip - i_priv - nx).max(bounds.consumption_least * c.gdp);
             let mut w = vec![0.0; st.ng];
             let mut sum = 0.0;
             for g in 0..st.ng {
@@ -266,7 +280,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             for g in 0..st.ng { c.cons[g] = w[g] * k; retail += c.cons[g] * st.margin[g]; }
             c.cons[st.id.retail] += retail;
             let need: f64 = (0..st.ni).filter(|i| st.sec[*i] != Sec::Illegal).map(|i| d.industries[i].capital * c.x[i] * (st.dep[i] + c.growth.max(0.0))).sum();
-            c.cap_scale = if need > 0.0 { (i_priv / need).clamp(0.2, 5.0) } else { 1.0 };
+            c.cap_scale = if need > 0.0 { (i_priv / need).clamp(bounds.capital[0], bounds.capital[1]) } else { 1.0 };
             let norm = if need > 0.0 { i_priv / need } else { 0.0 };
             c.inv.fill(0.0);
             if need > 0.0 { for i in 0..st.ni { if st.sec[i] != Sec::Illegal { let v = norm * d.industries[i].capital * c.x[i] * (st.dep[i] + c.growth.max(0.0)); st.invest(i, |g, a| c.inv[g] += v * a); } } }
@@ -281,7 +295,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let phys = def.production.electricity_twh * 1e3 / GWH_ELECTRICITY;
             let el = if phys > 0.05 * c.gdp { 0.05 * c.gdp * (phys / (0.05 * c.gdp)).powf(0.4) } else { phys };
             c.gwh = GWH_ELECTRICITY * if el > 0.0 { phys / el } else { 1.0 };
-            if el > 0.0 { let i = &mut c.intensity[st.id.electricity]; *i = (*i * (el / c.demand[st.id.electricity].max(1e-9)).powf(0.4)).clamp(0.15, 6.0); }
+            if el > 0.0 { let i = &mut c.intensity[st.id.electricity]; *i = turns.electricity.by(*i, el / c.demand[st.id.electricity].max(1e-9)); }
         });
         gl.world.fill(0.0);
         gl.anchor_sum.fill(0.0);
@@ -305,7 +319,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                     let sp = spec(def, i);
                     let mult = match st.sec[i] { Sec::Manuf => c.k_man, Sec::Service => c.k_srv, _ => 1.0 };
                     let odds = c.k_m * 0.6 * t.powf(1.5) / (sp.powf(0.7) * mult.powf(0.8));
-                    c.m[g] = if g == st.id.electricity { if links[ci].1 { 0.04 * dem } else { 0.0 } } else { dem * (odds / (1.0 + odds)).min(1.5 * t + 0.02).min(0.98) };
+                    c.m[g] = if g == st.id.electricity { if links[ci].1 { 0.04 * dem } else { 0.0 } } else { dem * (odds / (1.0 + odds)).min(bounds.import_part[0] * t + bounds.import_part[1]).min(bounds.import_part[2]) };
                 }
             }
         });
@@ -320,44 +334,44 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             for g in 0..st.ng { c.q[g] = (c.demand[g] - c.m[g] + c.e[g]).max(0.0); }
             outputs(st, d, c, def, refining, petro, chem);
             let basic = c.gdp - c.product_tax;
-            let fix = |k: &mut f64, target: f64, now: f64, p: f64, lo: f64, hi: f64| if now > 0.0 && target > 0.0 { *k = (*k * (target / now).clamp(0.2, 5.0).powf(p * step * 2.0)).clamp(lo, hi) };
+            let fix = |k: &mut f64, target: f64, now: f64, t: &Turn| if now > 0.0 && target > 0.0 { *k = (*k * (target / now).clamp(turns.ratio[0], turns.ratio[1]).powf(t.power * step * 2.0)).clamp(t.low, t.high) };
             let (x_sum, m_sum): (f64, f64) = (c.e.iter().sum(), c.m.iter().sum());
             let fixed_x: f64 = (0..st.ng).filter(|g| anchored[*g]).map(|g| c.e[g]).sum();
             let fixed_m: f64 = (0..st.ng).filter(|g| anchored[*g]).map(|g| c.m[g]).sum();
-            let xt = def.ind("exports_gdp") * c.gdp * 0.985;
-            let mt = def.ind("imports_gdp") * c.gdp * 1.015;
-            let xt = if m_sum < mt { xt.min((m_sum + xt - mt).max(0.05 * c.gdp)) } else { xt };
-            fix(&mut c.k_x, (xt - fixed_x).max(0.12 * xt), x_sum - fixed_x, 0.5, 1e-6, 1e8);
-            fix(&mut c.k_m, (mt - fixed_m).max(0.12 * mt), m_sum - fixed_m, 0.6, 1e-4, 1e6);
+            let xt = def.ind("exports_gdp") * c.gdp * bounds.exports_met;
+            let mt = def.ind("imports_gdp") * c.gdp * bounds.imports_met;
+            let xt = if m_sum < mt { xt.min((m_sum + xt - mt).max(bounds.exports_least * c.gdp)) } else { xt };
+            fix(&mut c.k_x, (xt - fixed_x).max(bounds.unanchored_least * xt), x_sum - fixed_x, &turns.exports);
+            fix(&mut c.k_m, (mt - fixed_m).max(bounds.unanchored_least * mt), m_sum - fixed_m, &turns.imports);
             let man = va(st, d, c, Sec::Manuf);
-            fix(&mut c.k_man, def.ind("va_manuf") * basic, man, 0.35, 1e-3, 1e3);
-            fix(&mut c.tilt_man, def.ind("va_manuf") * basic, man, 0.1, 0.35, 2.0);
+            fix(&mut c.k_man, def.ind("va_manuf") * basic, man, &turns.manufacturing);
+            fix(&mut c.tilt_man, def.ind("va_manuf") * basic, man, &turns.manufacturing_taste);
             let (agr, srv) = (va(st, d, c, Sec::Agr), va(st, d, c, Sec::Service));
-            let sold = ((1.0 - rule.free) * xt / fixed_x.max(1e-9)).min(5.0);
+            let sold = ((1.0 - rule.free) * xt / fixed_x.max(1e-9)).min(bounds.sold_most);
             let part = |of: &[bool], v: &[f64]| (0..st.ng).filter(|g| anchored[*g] && of[*g]).map(|g| v[g]).sum::<f64>();
             let surplus: Vec<f64> = c.e.iter().zip(&c.m).map(|(e, m)| (e - m).max(0.0)).collect();
             let (agr_x, agr_m, wanted) = (part(&agr_good, &surplus), part(&agr_good, &c.m), def.ind("va_agr") * basic / agr.max(1e-9));
             let bound = agr_x > rule.felt * c.gdp && sold < wanted;
             let kept = 1.0 - (1.0 - sold) * (agr_x / part(&agr_good, &c.q).max(1e-9)).min(1.0);
-            fix(&mut c.k_agr, if bound { kept.min(wanted) } else { wanted }, 1.0, 0.4, 1e-4, 1e3);
-            fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, 0.3, 0.05, 20.0);
+            fix(&mut c.k_agr, if bound { kept.min(wanted) } else { wanted }, 1.0, &turns.farming);
+            fix(&mut c.k_srv, def.ind("va_srv") * basic, srv, &turns.services);
             let bought = (1.0 - rule.free) * mt / fixed_m.max(1e-9);
-            if bound { fix(&mut c.tilt_agr, wanted, 1.0, 0.2, 0.3, rule.eaten); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, 0.2, 0.3, rule.eaten); } else { c.tilt_agr += (1.0 - c.tilt_agr) * 0.01; }
+            if bound { fix(&mut c.tilt_agr, wanted, 1.0, &turns.farming_taste); } else if bought < 1.0 && agr_m > rule.bought * c.gdp { fix(&mut c.tilt_agr, bought, 1.0, &turns.farming_taste); } else { c.tilt_agr += (1.0 - c.tilt_agr) * rule.tilt_back; }
             let mine = va(st, d, c, Sec::Mining);
-            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(0.02 * basic);
+            let room = ((def.ind("va_ind") - def.ind("va_manuf")) * basic - 0.6 * va(st, d, c, Sec::Constr) - 0.6 * va(st, d, c, Sec::Utility)).max(bounds.mining_least * basic);
             let ratio = if part(&mine_good, &c.e) > rule.felt * c.gdp { sold } else { 1.0 }.min(room / mine.max(1e-9));
-            if ratio < 1.0 { fix(&mut c.k_mine, ratio, 1.0, 0.3, 1e-4, 1.0); } else { c.k_mine += (1.0 - c.k_mine) * (0.1 * (ratio - 1.0)).min(0.03); }
+            if ratio < 1.0 { fix(&mut c.k_mine, ratio, 1.0, &turns.mining); } else { c.k_mine += (1.0 - c.k_mine) * (rule.mine_back[0] * (ratio - 1.0)).min(rule.mine_back[1]); }
         });
         let level = |sec: Sec, k: &dyn Fn(&Solved) -> f64| { let v = s.iter().map(|c| { let v = va(st, d, c, sec).max(0.0); (v, v * k(c).ln()) }).fold((1e-9, 0.0), |a, b| (a.0 + b.0, a.1 + b.1)); (v.1 / v.0).exp() };
         let avg_agr = level(Sec::Agr, &|c| c.k_agr);
         let avg_x = (s.iter().map(|c| c.k_x.ln() * c.gdp).sum::<f64>() / world_gdp).exp();
         s.iter_mut().for_each(|c| { c.k_agr /= avg_agr; c.k_x /= avg_x; });
-        gl.fuel = (gl.fuel * (crude_worth / gl.world[st.id.crude]).powf(0.3)).clamp(0.1, 5.0);
-        gl.gas = (gl.gas * (gas_worth / gl.world[st.id.gas]).powf(0.3)).clamp(0.1, 5.0);
-        for &(g, v) in &world { gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < 40 { 0.05 } else { 0.15 })).clamp(0.1, 2.5); }
+        gl.fuel = turns.world_fuel.by(gl.fuel, crude_worth / gl.world[st.id.crude]);
+        gl.gas = turns.world_gas.by(gl.gas, gas_worth / gl.world[st.id.gas]);
+        for &(g, v) in &world { gl.theta[g] = (gl.theta[g] * (v / 100.0 * world_gdp / gl.world[g].max(1e-9)).powf(if round < turns.world_goods_early { turns.world_goods_first } else { turns.world_goods.power })).clamp(turns.world_goods.low, turns.world_goods.high); }
         let target = |k: &str| -> f64 { s.iter().zip(&d.countries).map(|(c, f)| f.ind(k) * (c.gdp - c.product_tax)).sum() };
-        gl.man = (gl.man * (target("va_manuf") / va_world(Sec::Manuf, &s)).powf(0.2)).clamp(0.2, 4.0);
-        gl.agr = (gl.agr * (target("va_agr") / va_world(Sec::Agr, &s)).powf(0.2)).clamp(0.2, 4.0);
+        gl.man = turns.world_manufacturing.by(gl.man, target("va_manuf") / va_world(Sec::Manuf, &s));
+        gl.agr = turns.world_farming.by(gl.agr, target("va_agr") / va_world(Sec::Agr, &s));
     }
     for (c, def) in s.iter_mut().zip(&d.countries) {
         let (x, m): (f64, f64) = (c.e.iter().sum(), c.m.iter().sum());

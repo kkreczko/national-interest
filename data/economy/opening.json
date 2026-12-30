@@ -1,16 +1,132 @@
 {
-"slack": 0.03,
-"free": 0.12,
-"eaten": 12.0,
-"felt": 0.01,
-"bought": 0.02,
-"sources": {
-"estimate": {
-"slack": "how far the balance of trade the solver has reached may stand from the recorded one when consumption is worked out, part of output",
-"free": "part of the recorded exports, and of the recorded imports, left to goods whose place of production is not known",
-"eaten": "most times over its usual diet that a farming state eats what it grows and does not sell",
-"felt": "surplus of farms or of mines, part of output, below which it does not have to fit the recorded exports",
-"bought": "purchases of food abroad, part of output, below which they do not have to fit the recorded imports"
-}
-}
+ "slack": 0.03,
+ "free": 0.12,
+ "felt": 0.01,
+ "bought": 0.02,
+ "steps": {
+  "rounds": 500,
+  "early": 60,
+  "first": 0.5,
+  "later": 0.25,
+  "ratio": [
+   0.2,
+   5.0
+  ],
+  "exports": {
+   "power": 0.5,
+   "low": 1e-06,
+   "high": 100000000.0
+  },
+  "imports": {
+   "power": 0.6,
+   "low": 0.0001,
+   "high": 1000000.0
+  },
+  "manufacturing": {
+   "power": 0.35,
+   "low": 0.001,
+   "high": 1000.0
+  },
+  "manufacturing_taste": {
+   "power": 0.1,
+   "low": 0.35,
+   "high": 2.0
+  },
+  "farming": {
+   "power": 0.4,
+   "low": 0.0001,
+   "high": 1000.0
+  },
+  "farming_taste": {
+   "power": 0.2,
+   "low": 0.3,
+   "high": 12.0
+  },
+  "services": {
+   "power": 0.3,
+   "low": 0.05,
+   "high": 20.0
+  },
+  "mining": {
+   "power": 0.3,
+   "low": 0.0001,
+   "high": 1.0
+  },
+  "world_fuel": {
+   "power": 0.3,
+   "low": 0.1,
+   "high": 5.0
+  },
+  "world_gas": {
+   "power": 0.3,
+   "low": 0.1,
+   "high": 5.0
+  },
+  "world_manufacturing": {
+   "power": 0.2,
+   "low": 0.2,
+   "high": 4.0
+  },
+  "world_farming": {
+   "power": 0.2,
+   "low": 0.2,
+   "high": 4.0
+  },
+  "world_goods": {
+   "power": 0.15,
+   "low": 0.1,
+   "high": 2.5
+  },
+  "world_goods_early": 40,
+  "world_goods_first": 0.05,
+  "electricity": {
+   "power": 0.4,
+   "low": 0.15,
+   "high": 6.0
+  }
+ },
+ "bounds": {
+  "investment_least": 0.04,
+  "consumption_least": 0.12,
+  "capital": [
+   0.2,
+   5.0
+  ],
+  "gas_use": [
+   0.35,
+   3.0
+  ],
+  "exports_least": 0.05,
+  "unanchored_least": 0.12,
+  "sold_most": 5.0,
+  "mining_least": 0.02,
+  "exports_met": 0.985,
+  "imports_met": 1.015,
+  "import_part": [
+   1.5,
+   0.02,
+   0.98
+  ]
+ },
+ "mine_back": [
+  0.1,
+  0.03
+ ],
+ "tilt_back": 0.01,
+ "sources": {
+  "estimate": {
+   "slack": "how far the balance of trade the solver has reached may stand from the recorded one when consumption is worked out, part of output",
+   "free": "part of the recorded exports, and of the recorded imports, left to goods whose place of production is not known",
+   "felt": "surplus of farms or of mines, part of output, below which it does not have to fit the recorded exports",
+   "bought": "purchases of food abroad, part of output, below which they do not have to fit the recorded imports",
+   "steps": "how fast and how far the solver turns each of its multipliers: power of the ratio of the record to the present figure, least and most; a path to the solution, but a multiplier that rests on its bound is part of the solution",
+   "steps.farming_taste.high": "most times over its usual diet that a farming state eats what it grows and does not sell",
+   "steps.mining.high": "no mine starts above its recorded output",
+   "bounds": "least and most of the parts of output the solver may reach",
+   "bounds.exports_met": "recorded exports are aimed at from below, imports from above, so that the two-way trade added at the end has room",
+   "bounds.import_part": "most of a home market that imports take: slope on how far the good is traded, constant, most",
+   "mine_back": "how fast mines come back to their recorded output when there is room, and the most in one round",
+   "tilt_back": "how fast the diet of a farming state comes back to the usual one"
+  }
+ }
 }
