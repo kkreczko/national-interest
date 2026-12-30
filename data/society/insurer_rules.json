@@ -16,8 +16,18 @@
 "handover": 24,
 "stocks": 12.0,
 "build": 0.05,
+"public_least": 0.0005,
+"state_least": 0.05,
+"ill": [0.7, 2.0],
+"catch_up": 2.0,
+"books": 3.0,
 "sources": {
 "estimate": {
+"public_least": "least public money for health counted at the start, part of GDP",
+"state_least": "least share of health money that the state is taken to pay at the start",
+"ill": "bounds of the change of claims with the load of hospitals",
+"catch_up": "how much faster a price that is too low may rise than one that is too high may fall",
+"books": "months over which the yearly figures of premiums, claims and costs are smoothed",
 "build": "share of the payments of insurers that hospitals spend on building, the rest buys health services: the same split as for the money of the state",
 "pocket": "share of private health money paid out of pocket where insurance pays the rest",
 "old": "cost of care of a retired person against another",

@@ -210,7 +210,7 @@ fn weigh(b: &Burden, addiction: f64, germs: [f64; 2]) -> Vec<[f64; 10]> {
     }).collect()
 }
 fn habits(b: &Burden, c: usize) -> [f64; 4] { [match c { 1 | 3 => b.late[0], _ => b.now[0] }, if c == 8 || c == 1 { b.late[1] } else { b.now[1] }, b.now[2], b.late[3]] }
-fn settle(b: &Burden, f: &Folk, rules: &FolkRules, why: &[[f64; 10]], tilt: &[Row; 2], passed: f64) -> mortality::Toll {
+fn settle(b: &Burden, f: &Folk, rules: &FolkRules, why: &[[f64; 10]], tilt: &[Row; AGE_BANDS], passed: f64) -> mortality::Toll {
     let sizes = [b.fact("smoke"), b.fact("alcohol"), b.fact("diabetes"), b.fact("pm25")];
     let plain: Row = std::array::from_fn(|q| why[q][7] + why[q][8] + why[q][9]);
     let social: Row = std::array::from_fn(|q| why[q][4] + why[q][5]);

@@ -19,7 +19,13 @@ pub struct InsurerRules {
     pub rise: f64,
     pub reach_pace: f64,
     pub handover: i32,
-    pub stocks: f64, pub build: f64,
+    pub stocks: f64,
+    pub build: f64,
+    pub public_least: f64,
+    pub state_least: f64,
+    pub ill: [f64; 2],
+    pub catch_up: f64,
+    pub books: f64,
 }
 
 pub fn insurer_rules(d: &GameData) -> &'static InsurerRules {

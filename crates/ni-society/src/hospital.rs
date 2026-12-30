@@ -56,15 +56,16 @@ fn minutes(r: &HospitalRules, x: &Region, level: f64, need: f64, load: f64) -> f
 }
 
 struct Demand { need: Vec<f64>, without: Vec<[f64; 9]>, ages: Vec<[[f64; 9]; 2]> }
-const OLD: usize = 13;
+pub(crate) fn old_band(r: &HospitalRules) -> usize { r.old_age / 5 }
 fn demand(c: &Country, t: &Table, r: &HospitalRules, served: &[[f64; 9]; 2]) -> Demand {
     let b = &c.society.ills.body;
     let raise: [[f64; 9]; 2] = std::array::from_fn(|k| std::array::from_fn(|q| c.society.death_k / (1.0 - r.effect[q] * served[k][q])));
     let (size, _) = body::groups(c);
     let mind = b.mind.iter().zip(&size).map(|(a, s)| a * s).sum::<f64>() / size.iter().sum::<f64>().max(1e-9) / body::DOWN;
+    let first_old = old_band(r);
     let ages: Vec<[[f64; 9]; 2]> = c.regions.iter().map(|x| {
         let mut out = [[0.0; 9]; 2];
-        for (i, (a, m)) in x.pop.ages.iter().zip(if b.toll.len() == b.rates.len() { &b.toll } else { &b.rates }).enumerate() { let (n, k): (f64, usize) = (a.iter().sum(), (i >= OLD) as usize); for q in 0..9 { out[k][q] += n * m[q].max(1e-9) * raise[k][q]; } }
+        for (i, (a, m)) in x.pop.ages.iter().zip(if b.toll.len() == b.rates.len() { &b.toll } else { &b.rates }).enumerate() { let (n, k): (f64, usize) = (a.iter().sum(), (i >= first_old) as usize); for q in 0..9 { out[k][q] += n * m[q].max(1e-9) * raise[k][q]; } }
         out
     }).collect();
     let without: Vec<[f64; 9]> = ages.iter().map(|v| std::array::from_fn(|q| v[0][q] + v[1][q])).collect();
@@ -90,7 +91,7 @@ fn access(c: &Country, r: &HospitalRules, private: f64) -> ([f64; 10], [f64; 10]
     }
     let covered = covered(c).unwrap_or([r.insured; 10]);
     let old = GroupKind::Retirees.i();
-    let reach = [false, true].map(|late| { let (n, v) = (0..10).filter(|g| (*g == old) == late).fold((0.0, 0.0), |a, g| (a.0 + size[g], a.1 + size[g] * (1.0 - (1.0 - covered[g]) * (1.0 - pays[g])))); if n > 1e-12 { (v / n).clamp(0.05, 1.0) } else { 1.0 } });
+    let reach = [false, true].map(|late| { let (n, v) = (0..10).filter(|g| (*g == old) == late).fold((0.0, 0.0), |a, g| (a.0 + size[g], a.1 + size[g] * (1.0 - (1.0 - covered[g]) * (1.0 - pays[g])))); if n > 1e-12 { (v / n).clamp(r.reach_least, 1.0) } else { 1.0 } });
     (covered, pays, reach)
 }
 
@@ -130,7 +131,7 @@ fn work(c: &mut Country, d: &GameData, t: &Table, r: &HospitalRules, level: f64,
     let away = crate::schools::kept_from_work(c, d);
     let reaches: [f64; 2] = if fresh || h.open <= 0.0 { now_open } else { std::array::from_fn(|k| h.reach[k] + (now_open[k] - h.reach[k]) / insurer_rules(d).reach_pace) };
     let reach = { let (size, _) = body::groups(c); let old = size[GroupKind::Retirees.i()] / size.iter().sum::<f64>().max(1e-9); reaches[0] * (1.0 - old) + reaches[1] * old };
-    let kit = up(h.at("money_now"), h.at("money"), 0.1, 6.0).powf(r.money) * up(h.at("quality_now"), h.at("quality"), 0.1, 2.0).powf(r.service) * (1.0 - h.strike) * (1.0 - away) * (1.0 - h.upset);
+    let kit = up(h.at("money_now"), h.at("money"), r.money_bounds[0], r.money_bounds[1]).powf(r.money) * up(h.at("quality_now"), h.at("quality"), r.service_bounds[0], r.service_bounds[1]).powf(r.service) * (1.0 - h.strike) * (1.0 - away) * (1.0 - h.upset);
     let stay = if h.start.contains_key("stay") { h.at("stay") } else { 0.0 };
     let n = c.regions.len();
     let mut hands = vec![0.0; n];
@@ -383,11 +384,12 @@ pub fn care_change(c: &Country, d: &GameData) -> [f64; 9] {
     if !h.ready { return [0.0; 9]; }
     std::array::from_fn(|q| ((1.0 - r.effect[q] * h.served[q]) / (1.0 - r.effect[q] * h.first[q])).ln())
 }
-pub fn care_tilt(c: &Country, d: &GameData) -> [[f64; 9]; 2] {
+pub fn care_tilt(c: &Country, d: &GameData) -> [[f64; 9]; AGE_BANDS] {
     let (h, r) = (&c.society.hospitals, hospital_rules(d));
-    if !h.ready { return [[0.0; 9]; 2]; }
+    if !h.ready { return [[0.0; 9]; AGE_BANDS]; }
     let mean = care_change(c, d);
-    std::array::from_fn(|k| std::array::from_fn(|q| ((1.0 - r.effect[q] * h.served_age[k][q]) / (1.0 - r.effect[q] * h.first_age[k][q])).ln() - mean[q]))
+    let ages: [[f64; 9]; 2] = std::array::from_fn(|k| std::array::from_fn(|q| ((1.0 - r.effect[q] * h.served_age[k][q]) / (1.0 - r.effect[q] * h.first_age[k][q])).ln() - mean[q]));
+    std::array::from_fn(|band| ages[(band >= old_band(r)) as usize])
 }
 fn longer(h: &Hospitals) -> f64 { (h.wait.max(1.0) / h.at("wait").max(1.0)).ln() }
 pub fn felt(c: &Country, d: &GameData, k: usize) -> f64 {
