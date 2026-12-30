@@ -140,7 +140,9 @@ func add(c: Control) -> Control:
 	return c
 
 func section(s: String, topic := "") -> void:
-	add(Kit.gap(2))
-	if Look.form.section > 0.0:
-		add(Kit.rule())
+	var first := Look.look == "d" and body.get_children().all(func(c: Node) -> bool: return c.has_meta("old"))
+	if not first:
+		add(Kit.gap(2))
+		if Look.form.section > 0.0:
+			add(Kit.rule())
 	add(Kit.heading(s, topic))
