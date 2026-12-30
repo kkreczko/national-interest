@@ -1,4 +1,4 @@
-import csv, json, re, sys, zipfile
+import csv, json, math, re, sys, zipfile
 import xml.etree.ElementTree as xml
 from pathlib import Path
 
@@ -7,9 +7,11 @@ RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data/raw"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 YEARS = {2000: 2000, 2008: 2008, 2014: 2014, 2022: 2022, 2027: 2025}
 LATEST = {"coal": 0.8, "iron_ore": 0.21, "copper_ore": 0.18, "nickel_zinc_ore": 0.12, "bauxite": 0.025, "titanium": 0.02, "lithium": 0.025, "cobalt": 0.006, "rare_earths": 0.01, "uranium": 0.01, "precious_metals": 0.34, "mineral_salts": 0.07,
-          "timber": 0.3, "cereals": 0.78, "rice": 0.33, "oilseeds": 0.42, "sugar_crops": 0.16, "cotton_fibers": 0.08, "coffee_cocoa": 0.13, "rubber": 0.03}
+          "natural_gas": 0.85, "timber": 0.3, "cereals": 0.78, "rice": 0.33, "oilseeds": 0.42, "sugar_crops": 0.16, "cotton_fibers": 0.08, "coffee_cocoa": 0.13, "rubber": 0.03}
 OUNCES = 32150.7
 COAL_MWH = 7.0
+BARREL_MWH = 1.7
+ALONE = ("uranium", "cobalt", "cotton_fibers", "rubber")
 TRADED = 0.17
 POTASH = 0.6
 MILLED = 0.65
@@ -39,12 +41,20 @@ def prices(path):
 def series(name, folder="usgs"):
     with open(RAW / folder / f"{name}.csv") as f:
         table = {int(r[2]): float(r[3]) for r in csv.reader(f) if r[0] == "World"}
-    return lambda year: table[max(y for y in table if y <= year)]
+    return lambda year: table[max((y for y in table if y <= year), default=min(table))]
+
+
+def states(start):
+    found = json.load(open(ROOT / (f"data/scenarios/{start}/countries.json" if start != 2027 else "data/world/countries.json")))
+    return [c for c in (found.values() if isinstance(found, dict) else found) if c]
 
 
 def output(start):
-    states = json.load(open(ROOT / (f"data/scenarios/{start}/countries.json" if start != 2027 else "data/world/countries.json")))
-    return sum(c["ind"]["gdp_musd"] for c in (states.values() if isinstance(states, dict) else states) if c) * 1e6
+    return sum(c["ind"]["gdp_musd"] for c in states(start)) * 1e6
+
+
+def energy(start, kind):
+    return sum(c["production"][kind] for c in states(start)) * 1e6
 
 
 def main():
@@ -91,6 +101,10 @@ def main():
             return q[good](y) * unit[good](y)
         return q[good](y) * BY_HAND[good][y] if good in BY_HAND else None
 
+    def mean(name, start, cost=price):
+        y = YEARS[start]
+        return cost(name, y) if start == max(YEARS) else math.sqrt(cost(name, y - 1) * cost(name, y))
+
     gdp = {s: output(s) for s in YEARS}
     last = max(YEARS)
     out = {}
@@ -98,18 +112,25 @@ def main():
         out[str(start)] = {}
         for good, share in LATEST.items():
             now, then = worth(good, YEARS[last]), worth(good, year)
+            if good == "natural_gas":
+                now, then = (energy(s, "natural_gas_twh") * mean("Natural gas index", s, homely) for s in (last, start))
+            elif then is not None and start != last and good not in ALONE:
+                then = math.sqrt(worth(good, year - 1) * then)
             ratio = 1.0 if now is None else then / gdp[start] / (now / gdp[last])
             out[str(start)][good] = float(f"{share * ratio:.3g}")
+        out[str(start)]["crude_oil"] = float(f"{100 * energy(start, 'crude_oil_twh') / BARREL_MWH * mean('Crude oil, average', start) / gdp[start]:.3g}")
     past = [str(s) for s in YEARS if s != max(YEARS)]
     every = lambda *goods: ", ".join(f"{s}.{g}" for s in past for g in goods)
     out["sources"] = {
-        "read": {", ".join(past): "world output of the raw material times its price over world output of the year, against the same in 2025, times the value of today"},
+        "read": {", ".join(past): "world output of the raw material times its price over world output of the start, against the same in 2025, times the value of today; output and price are the geometric mean of the year before the start and the year itself, as the output of the start is",
+                 ", ".join(f"{s}.crude_oil" for s in YEARS): "recorded output of all states, 1.7 MWh a barrel, times the average price of crude, over world output"},
         "estimate": {
             str(max(YEARS)): "value of the world's output of each raw material, percent of world output, by hand",
-            every("coal", "cereals", "rice", "oilseeds", "sugar_crops"): "17% at the price of the year, the rest at the mean of five years",
-            every("cobalt", "uranium"): "price of the year by hand",
+            every("coal", "natural_gas", "cereals", "rice", "oilseeds", "sugar_crops"): "17% at the price of the year, the rest at the mean of five years",
+            every("cobalt", "uranium"): "price by hand, of the year of the start alone",
             every("titanium", "timber"): "the share of today at every start",
-            every("cotton_fibers", "rubber"): "tonnes of the world by hand",
+            every("cotton_fibers", "rubber"): "tonnes of the world by hand, of the year of the start alone",
+            "2000.lithium": "tonnes of 2000 stand for those of 1999",
         },
     }
     (ROOT / "data/economy/commodities.json").write_text(json.dumps(out, indent=1) + "\n")
