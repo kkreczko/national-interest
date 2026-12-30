@@ -31,3 +31,17 @@ fn worry_about_newcomers_follows_arrivals_and_fades_when_nobody_comes() {
     assert!(shut.2 < 0.6 * shut.0, "the worry stays although nobody comes: {shut:?}");
     assert!(wide.2 > shut.2);
 }
+
+#[test]
+fn people_missing_from_work_show_where_the_working_ages_shrink_and_not_where_they_grow() {
+    let mut e = engine(8);
+    let unset = e.world.countries.iter().filter(|c| c.econ.x.u_natural == 0.0).count();
+    println!("without the economy {unset} of {} states have no natural level of unemployment; each is given the one it has", e.world.countries.len());
+    for c in &mut e.world.countries { c.econ.x.u_natural = c.econ.m.unemployment; }
+    for _ in 0..72 { e.step_month(&[]); }
+    let look = |k: &str| { let x = e.world.country(id(k)).society.folk.door; (x.missing, x.case) };
+    let (old, young) = (["DEU", "JPN", "KOR", "ITA"].map(look), ["NGA", "PAK", "ETH", "COD"].map(look));
+    println!("missing workers and the case for opening: old {old:?}, young {young:?}");
+    assert!(old.iter().all(|x| x.0 > 0.01 && x.1 > 0.0), "{old:?}");
+    assert!(young.iter().all(|x| x.0 == 0.0 && x.1 == 0.0), "{young:?}");
+}
