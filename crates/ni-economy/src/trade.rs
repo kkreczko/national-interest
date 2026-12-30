@@ -463,7 +463,7 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
             if bans.banned(c, e, g) { k *= 0.02; }
             if bans.tech(c, e) && sensitive(d, g) { k *= 0.15; }
-            if g == st.id.gas { k *= if gas[c * n + e] { 5.0 } else if x.regions.iter().any(|r| r.coastal) && y.regions.iter().any(|r| r.coastal) { 1.0 } else { 0.02 }; }
+            if g == st.id.gas { k *= if gas[c * n + e] { 5.0 } else if s[e].e[g] > s[e].m[g] && x.regions.iter().any(|r| r.coastal) && y.regions.iter().any(|r| r.coastal) { 1.0 } else { 1e-4 }; }
             if g == st.id.electricity { k *= if power[c * n + e] { 1.0 } else { 1e-4 }; }
             k
         }).collect()).collect();
