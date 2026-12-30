@@ -51,8 +51,18 @@ pub fn open(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, by: &str, evi
     if let Some(p) = w.interest.probes.iter_mut().find(|p| p.who == who && p.stage.open()) { if p.stage == ProbeStage::Inquiry { p.evidence = (p.evidence + rule.again * evidence).max(evidence); } return Some(p.id); }
     let id = w.interest.id();
     let now = w.date;
-    w.interest.probes.push(Probe { id, country: c, who, by: by.into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0 });
+    w.interest.probes.push(Probe { id, country: c, who, by: by.into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0, judge: None });
     Some(id)
+}
+
+pub fn assign(w: &mut World, i: usize) -> Option<PersonId> {
+    let (c, who, now) = { let p = &w.interest.probes[i]; (p.country, p.who, p.judge) };
+    let sits = |p: &Person| p.country == c && p.active() && p.id != who && p.roles.contains(&Role::Judge);
+    if let Some(j) = now.filter(|j| sits(w.person(*j))) { return Some(j); }
+    let cases = |j: PersonId| w.interest.probes.iter().filter(|p| p.judge == Some(j)).count();
+    let next = w.people.iter().filter(|p| sits(p)).map(|p| p.id).min_by_key(|j| (cases(*j), *j));
+    w.interest.probes[i].judge = next;
+    next
 }
 pub fn watch(w: &mut World, ctx: &Ctx) {
     let rule = &rules(ctx.data).case;
@@ -132,6 +142,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
         if e < 1.0 { return; }
         if top && !(ind > rule.leader[0] && s > rule.leader[1]) { w.interest.probes[i].evidence = rule.leader[2]; return; }
         { let q = &mut w.interest.probes[i]; q.stage = ProbeStage::Charged; q.moved = now; }
+        assign(w, i);
         let cause = w.cause(None, "cause.people.interest_charged", args! {"who" => me}, false);
         if rules { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + rule.charge[0] * infl); }
         if let Some(k) = w.person(who).party { w.impact(E::Party(c, k), rule.charge[1] * infl, 0.0, cause); }

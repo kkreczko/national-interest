@@ -89,6 +89,7 @@ pub struct Probe {
     pub id: u32, pub country: CountryId, pub who: PersonId, pub by: String,
     pub since: Date, pub evidence: f64, pub stage: ProbeStage, pub moved: Date,
     #[serde(default)] pub taken: f64,
+    #[serde(default)] pub judge: Option<PersonId>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

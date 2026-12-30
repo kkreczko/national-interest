@@ -89,10 +89,8 @@ fn verdicts(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], pick: u6
     let rs = rules(ctx.data);
     let rule = &rs.circle;
     let probe = w.interest.probes.iter().position(|p| p.country == c && p.stage == ProbeStage::Charged && purse::can_pay(w, p.who, rs) > rule.verdict[0] * income_unit(w, c));
-    let judges: Vec<PersonId> = crowd.iter().copied().filter(|p| w.person(*p).roles.contains(&Role::Judge)).collect();
-    let (Some(i), Some(j)) = (probe, rng.pick(&judges).copied()) else { return business(w, ctx, c, crowd, pick, rng) };
+    let (Some(i), Some(j)) = (probe, probe.and_then(|i| super::risk::assign(w, i))) else { return business(w, ctx, c, crowd, pick, rng) };
     let who = w.interest.probes[i].who;
-    if who == j { return; }
     let amount = (purse::can_pay(w, who, rs) * rule.verdict[1]).min(rule.verdict[2] * income_unit(w, c));
     let x = Want { what: "verdict", matter: String::new(), firm: None, from: E::Person(who), by: who, gain: amount * rule.verdict[3], amount };
     if !dares(w, ctx.data, c, &x) || !takes(w, ctx.data, c, j, &x, amount) { return; }

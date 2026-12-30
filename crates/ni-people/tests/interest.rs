@@ -297,3 +297,30 @@ fn every_text_exists() {
     for k in ["pending", "done", "broken", "out"] { need(format!("interest.state.{k}")); }
     assert!(missing.is_empty(), "missing: {missing:#?}");
 }
+
+#[test]
+fn a_case_stays_with_the_judge_it_was_given_to() {
+    let mut e = begin(29);
+    let c = id("DEU");
+    let bench: Vec<PersonId> = e.world.people.iter().filter(|p| p.country == c && p.active() && p.roles.contains(&Role::Judge)).map(|p| p.id).collect();
+    assert!(bench.len() > 1, "{bench:?}");
+    let accused: Vec<PersonId> = e.world.people.iter().filter(|p| p.country == c && p.active() && p.roles.contains(&Role::Mp)).map(|p| p.id).take(bench.len() + 1).collect();
+    with(&mut e, |w, ctx| {
+        w.interest.probes.clear();
+        let mut given = vec![];
+        for x in &accused {
+            risk::open(w, ctx, c, *x, "order", 0.9).unwrap();
+            let i = w.interest.probes.len() - 1;
+            given.push(risk::assign(w, i).unwrap());
+        }
+        let first: BTreeSet<PersonId> = given[..bench.len()].iter().copied().collect();
+        assert_eq!(first.len(), bench.len(), "everybody on the bench has a case before anybody has two: {given:?}");
+        assert_eq!(given[bench.len()], given[0]);
+        for i in 0..accused.len() { assert_eq!(risk::assign(w, i), Some(given[i])); }
+        w.person_mut(given[0]).status = LifeStatus::Retired;
+        let next = risk::assign(w, 0).unwrap();
+        assert!(next != given[0] && bench.contains(&next));
+        w.interest.probes[1].who = given[1];
+        assert_ne!(risk::assign(w, 1), Some(given[1]), "nobody judges their own case");
+    });
+}
