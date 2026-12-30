@@ -147,7 +147,7 @@ pub fn card(w: &World, ask: &CardAsk) -> Option<Card> {
     if !x.ready || !x.open { return None; }
     let gdp = c.econ.m.gdp.max(1e-9);
     match ask.concept {
-        "health_premium" => Some(Card::of(x.price).fact("#card.premiums_gdp", x.premiums / gdp, "percent1", "").fact("#card.claims_gdp", x.claims / gdp, "percent1", "").fact("#card.insurer_costs", x.costs / x.premiums.max(1e-9), "percent0", "").fact("#card.insurer_months", x.months(), "number1", "")),
+        "health_premium" => Some(Card::of(x.price / 1e6).fact("#card.premiums_gdp", x.premiums / gdp, "percent1", "").fact("#card.claims_gdp", x.claims / gdp, "percent1", "").fact("#card.insurer_costs", x.costs / x.premiums.max(1e-9), "percent0", "").fact("#card.insurer_months", x.months(), "number1", "")),
         "uninsured" => {
             let (size, _) = body::groups(c);
             let all = size.iter().sum::<f64>().max(1e-9);

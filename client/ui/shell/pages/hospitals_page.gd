@@ -33,6 +33,7 @@ static func fill(p: PanelBase) -> void:
 	p.add(Poster.line(Kit.t("ui.hospitals.medicines"), ScaleBar.of([[s.medicines, ink]], 1.0, [], 14.0), I18n.percent(s.medicines, 0), "medicine_supply"))
 	p.add(Poster.line(Kit.t("ui.hospitals.private"), ScaleBar.of([[s["private"], ink]], 1.0, [], 14.0), I18n.percent(s["private"], 0), "private_care"))
 	p.add(Poster.line(Kit.t("ui.hospitals.anger"), ScaleBar.of([[s.anger, Look.fill(Look.RED)]], 1.0, [], 14.0), I18n.percent(s.anger, 0), "medical_anger"))
+	await _insurers(p, ink)
 	p.section(Kit.t("ui.hospitals.causes"), "avoidable_deaths")
 	var causes: Array = s.causes.duplicate()
 	causes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.per_100k) > float(y.per_100k))
@@ -52,6 +53,24 @@ static func fill(p: PanelBase) -> void:
 	if Game.can_act():
 		p.section(Kit.t("ui.hospitals.act"))
 		p.add(Poster.actions([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")]))
+
+static func _insurers(p: PanelBase, ink: Color) -> void:
+	var s: Variant = await p.get_data("society.insurers")
+	if s == null:
+		return
+	p.section(Kit.t("ui.insurers"), "uninsured")
+	p.add(Poster.facts([
+		Poster.fact(I18n.local(float(s.price) / 1e6), Kit.t("ui.insurers.price"), "health_premium"),
+		Poster.fact(I18n.percent(s.without, 1), Kit.t("ui.insurers.without"), "uninsured"),
+		Cards.skip(Poster.fact(I18n.local(float(s.claims)), Kit.t("ui.insurers.claims"))),
+		Cards.skip(Poster.fact(I18n.num(float(s.months), 1), Kit.t("ui.insurers.months"))),
+	]))
+	if float(s.unpaid) > 0.01:
+		p.add(Cards.skip(Kit.para(Kit.t("ui.insurers.unpaid", {"n": I18n.percent(s.unpaid, 0)}), 15, Look.RED)))
+	var rows: Array = []
+	for x in s.groups:
+		rows.append([Cards.skip(Kit.text(str(x.name), 15)), _bar(1.0 - float(x.without), ink), _cell(I18n.percent(x.state, 0)), _cell(I18n.percent(x.insured, 0)), _cell(I18n.percent(x.without, 0))])
+	p.add(Kit.table(["", "", Kit.t("ui.insurers.head.state"), Kit.t("ui.insurers.head.insured"), Kit.t("ui.insurers.head.without")], rows, [1.4, 0.8, 0.8, 0.8, 0.8], ["", "", "uninsured", "uninsured", "uninsured"]))
 
 static func _cell(s: String) -> Control:
 	return Cards.skip(Kit.number(s, Look.TEXT, 15))
