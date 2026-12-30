@@ -206,7 +206,7 @@ fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_trut
         for to in w.country_ids().filter(|x| *x != from && w.country(*x).alive() && (w.diplomacy.score(from, *x) < -20.0 || demands::quarrel(w, &d, from, *x) > 0.0)) {
             let Some(best) = weigh(w, &d, &field, from, to).into_iter().max_by(|a, b| a.ask.worth.total_cmp(&b.ask.worth)) else { continue };
             let (q, p) = (best.ask.demand, best.ask.extra);
-            let fear = next(w, &d, &field, from, to, q).map_or(0.0, |x| x.fear);
+            let fear = next(w, &d, &field, from, to, q, &p).map_or(0.0, |x| x.fear);
             let seen = price_seen(w, &d, &field, from, to, q, &p, fear, &Face::now(w, from, to));
             let truth = yielding(w, &d, &field, from, to, q, &p);
             rows.push((seen.value - truth, seen.high - seen.value, truth, fear, seen.confidence, best.press));

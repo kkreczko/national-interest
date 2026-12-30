@@ -66,7 +66,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
         let mut c = if t.to == me {
             let sure = trusted(w, ctx.data, &field, t);
             let v = would_comply(w, ctx.data, &field, t);
-            let next = crate::demands::next(w, ctx.data, &field, t.from, t.to, &t.demand);
+            let next = crate::demands::next(w, ctx.data, &field, t.from, t.to, &t.demand, &t.params);
             let mut c = Call::new(format!("threat:{}", t.id), "threat", "call.threat", a, t.made, t.deadline.plus(-1).max(w.date))
                 .from(cref(t.from), leader(w, t.from))
                 .because("call.why.belief", args! {"n" => (sure * 100.0).round()})

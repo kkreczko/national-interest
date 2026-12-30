@@ -284,22 +284,22 @@ pub fn ahead(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId)
     Ahead { yes, bluff, known: intel(w, to, from), faces, from, to }
 }
 impl Ahead {
-    fn best<'a>(&self, c: &Country, list: &'a [Weighed], face: &Face, demand: &str) -> Option<(f64, &'a Weighed)> {
-        list.iter().filter(|z| z.ask.demand != demand).max_by(|a, b| a.ask.net(c).total_cmp(&b.ask.net(c))).map(|z| (self.known * chance(z.ask.net(c)) + (1.0 - self.known) * face.mine, z))
+    fn best<'a>(&self, d: &GameData, c: &Country, list: &'a [Weighed], face: &Face, demand: &str, p: &Value) -> Option<(f64, &'a Weighed)> {
+        list.iter().filter(|z| z.ask.demand != demand || named_region(d, &z.ask.extra) != named_region(d, p) || z.ask.extra["third"] != p["third"]).max_by(|a, b| a.ask.net(c).total_cmp(&b.ask.net(c))).map(|z| (self.known * chance(z.ask.net(c)) + (1.0 - self.known) * face.mine, z))
     }
-    pub fn after(&self, w: &World, d: &GameData, demand: &str) -> Option<Next> {
-        let (odds, z) = self.best(w.country(self.from), &self.yes, &self.faces[0], demand)?;
-        let again = self.best(w.country(self.from), &self.bluff, &self.faces[1], demand).map_or(0.0, |x| x.0);
+    pub fn after(&self, w: &World, d: &GameData, demand: &str, p: &Value) -> Option<Next> {
+        let (odds, z) = self.best(d, w.country(self.from), &self.yes, &self.faces[0], demand, p)?;
+        let again = self.best(d, w.country(self.from), &self.bluff, &self.faces[1], demand, p).map_or(0.0, |x| x.0);
         let price = giving(w, d, self.from, self.to, z.ask.demand, &z.ask.extra);
         Some(Next { demand: z.ask.demand, odds, price, fear: price * (odds - again).max(0.0) })
     }
 }
-pub fn next(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str) -> Option<Next> { ahead(w, d, f, from, to).after(w, d, demand) }
+pub fn next(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> Option<Next> { ahead(w, d, f, from, to).after(w, d, demand, p) }
 impl Face {
     fn after_yes(self, d: &GameData) -> Face { let k = rules(d); Face { mine: self.mine, theirs: (self.theirs + k.yielded_word).max(k.word_least[1]), shown: None } }
     fn after_bluff(self, d: &GameData) -> Face { let k = rules(d); Face { mine: (self.mine - k.shame.war).max(k.word_least[0]), shown: None, ..self } }
 }
-pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { giving(w, d, from, to, demand, p) + next(w, d, f, from, to, demand).map_or(0.0, |x| x.fear) }
+pub fn yielding(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { giving(w, d, from, to, demand, p) + next(w, d, f, from, to, demand, p).map_or(0.0, |x| x.fear) }
 pub fn weigh(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId) -> Vec<Weighed> {
     if !subjects(w, d, me, x).iter().any(|(q, p)| gain(w, d, f, me, x, q, p) > floor(w, d, me)) { return vec![]; }
     judge(w, d, f, me, x, &Face::now(w, me, x), Some(&ahead(w, d, f, me, x)))
@@ -318,7 +318,7 @@ fn judge(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, face: 
         ways.push(("war", Some(0.0)));
         if c.military.mobilization == 0 && c.politics.capital >= k.capital.of("war", true) { ways.push(("war", Some(k.capital.show))); }
     }
-    let prices: Vec<ni_people::Estimate> = list.iter().map(|(q, p, ..)| price_seen(w, d, f, me, x, q, p, ahead.and_then(|a| a.after(w, d, q)).map_or(0.0, |n| n.fear), face)).collect();
+    let prices: Vec<ni_people::Estimate> = list.iter().map(|(q, p, ..)| price_seen(w, d, f, me, x, q, p, ahead.and_then(|a| a.after(w, d, q, p)).map_or(0.0, |n| n.fear), face)).collect();
     let mut out = vec![];
     for (means, shown) in ways {
         let paid = shown.unwrap_or(0.0);

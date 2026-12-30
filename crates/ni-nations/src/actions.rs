@@ -112,7 +112,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let face = crate::demands::Face { shown: (m == "war").then_some(if show { crate::demands::rules(ctx.data).capital.show } else { 0.0 }), ..crate::demands::Face::now(w, me, t) };
             let b = belief(w, ctx.data, &field, me, t, m, crate::demands::gain(w, ctx.data, &field, me, t, d, &asked), &face);
             let pain = crate::demands::refusing(w, ctx.data, &field, me, t, m, d, &asked);
-            let fear = crate::demands::next(w, ctx.data, &field, me, t, d).map_or(0.0, |n| n.fear);
+            let fear = crate::demands::next(w, ctx.data, &field, me, t, d, &asked).map_or(0.0, |n| n.fear);
             let price = crate::demands::price_seen(w, ctx.data, &field, me, t, d, &asked, fear, &face);
             let press = crate::demands::press_seen(w, ctx.data, me, t, b.sure(m) * pain);
             p.effects = [("belief_ability", b.able), ("belief_will", b.will), ("belief_deterrence", b.roof), ("harm", pain), ("price", price.value)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
