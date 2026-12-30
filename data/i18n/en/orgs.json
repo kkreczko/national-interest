@@ -147,6 +147,7 @@
  "sector.education": "schools",
  "sector.health": "hospitals",
  "scope.supervised": "arms and technology; oil sales and imports under UN supervision",
+ "scope.sectoral": "arms, metals, coal, clothing, fish, machinery and vehicles",
  "scope.arms": "arms and military equipment",
  "scope.none": "no sanctions",
  "org.un": "United Nations",

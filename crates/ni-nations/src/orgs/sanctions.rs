@@ -1,8 +1,12 @@
 use super::*;
 
 const ARMS: [&str; 5] = ["small_arms", "military_vehicles", "advanced_weapons", "drones", "warships"];
-pub fn breadth(scope: &str) -> u8 { match scope { "everything" => 9, "supervised" => 6, "technology" => 4, "finance" | "energy" => 3, _ => 1 } }
-fn goods(scope: &str) -> Vec<Option<String>> {
+pub fn breadth(scope: &str) -> u8 { match scope { "everything" => 9, "supervised" | "sectoral" => 6, "technology" => 4, "finance" | "energy" => 3, _ => 1 } }
+#[derive(serde::Deserialize)]
+struct Lists { scopes: std::collections::BTreeMap<String, Vec<String>> }
+fn goods(d: &GameData, scope: &str) -> Vec<Option<String>> {
+    let lists = d.table(|d| serde_json::from_value::<Lists>(d.extra("nations/orgs.json").expect("missing data/nations/orgs.json")).expect("data/nations/orgs.json"));
+    if let Some(l) = lists.scopes.get(scope) { return l.iter().map(|g| Some(g.clone())).collect(); }
     let arms = || ARMS.iter().map(|g| Some(g.to_string()));
     match scope {
         "arms" => arms().collect(),
@@ -18,7 +22,7 @@ pub fn temptation(w: &World, c: CountryId, t: CountryId) -> f64 {
 fn enforce(w: &mut World, ctx: &Ctx, c: CountryId, t: CountryId, scope: &str, cause: CauseId) {
     let k = w.country(t).iso3.clone();
     let has = |w: &World, g: &Option<String>| w.country(c).measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, good, on: true } if *country == k && (good.is_none() || good == g)));
-    let ops: Vec<LawOp> = goods(scope).into_iter().filter(|g| !has(w, g)).map(|good| LawOp::Embargo { country: k.clone(), good, on: true }).collect();
+    let ops: Vec<LawOp> = goods(ctx.data, scope).into_iter().filter(|g| !has(w, g)).map(|good| LawOp::Embargo { country: k.clone(), good, on: true }).collect();
     if !ops.is_empty() { ni_core::laws::enact(w, ctx.data, c, &ops, cause); }
 }
 fn drop_measures(w: &mut World, c: CountryId, cause: CauseId) { w.country_mut(c).measures.retain(|m| !(m.cause == cause && matches!(m.op, LawOp::Embargo { .. }))); }
