@@ -99,7 +99,7 @@ pub fn demand_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, d
 pub fn object_cost(w: &World, data: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 {
     match demand {
         "lift_sanctions" => if embargoed(w, to, from) > 0 { 0.12 } else { 0.0 },
-        "return_object" => 0.12 + if w.country(to).military.nukes > 0 { 0.12 } else { 0.0 }, "stop_support" => crate::demands::backed(w, data, from, to, p).map_or(0.2, |_| { let (c, g) = (w.country(to), crate::demands::patronage(w, data, to, from)); let wish = |k: &str| c.ai.goals.get(k).copied().unwrap_or(0.4); g * (wish("security") + 0.5 * wish("power")) }), "open_market" => 0.12, "tribute" => 0.25, "leave_alliance" => 0.5, "withdraw" => 0.4,
+        "return_object" => 0.12 + if w.country(to).military.nukes > 0 { 0.12 } else { 0.0 }, "stop_support" if !crate::demands::backs_rebels(w, from, to, p) => 0.2, "stop_support" => { let (c, g) = (w.country(to), crate::demands::patronage(w, data, to, from)); let wish = |k: &str| c.ai.goals.get(k).copied().unwrap_or(0.4); g * (wish("security") + 0.5 * wish("power")) }, "open_market" => 0.12, "tribute" => 0.25, "leave_alliance" => 0.5, "withdraw" => 0.4,
         "cede_region" => { let r = p["region"].as_str().and_then(|s| s.parse::<EntityRef>().ok()); let share = match r { Some(EntityRef::Region(r)) if w.region_loc.get(r.i()).is_some_and(|x| x.0 == to) => w.region(r).pop.total() / w.country(to).population().max(1e-9), _ => 0.5 }; 0.55 + 1.5 * share }
         "yield_dispute" => { let k = crate::demands::rules(data).claim; (k[0] + k[1]) * crate::demands::dispute(w, from, to) }
         "end_atom" => w.country(to).military.nuke_program * (1.0 + w.country_ids().map(|x| w.diplomacy.threat(to, x)).fold(0.0, f64::max)),
