@@ -2,10 +2,10 @@ class_name BorderPage
 extends RefCounted
 
 const LANES := {"people": "man", "goods": "wagon", "transit": "road", "pipes": "drop", "ports": "ship", "air": "plane"}
-const Old := preload("res://ui/panels/crossings.gd")
+const SEVERITY := {"open": 0.0, "checks": 0.4, "fee": 0.35, "quota": 0.5, "reduced": 0.6, "closed": 1.0}
 
 static func _field(level: String, lane: String) -> Dictionary:
-	var k: float = Old.SEVERITY.get(level, 0.0)
+	var k: float = SEVERITY.get(level, 0.0)
 	var topic := "border_rule." + lane
 	if k <= 0.0:
 		return {"topic": topic, "tone": Look.NIGHT_RULE}
@@ -54,7 +54,7 @@ static func crossings(p: PanelBase) -> void:
 		p.section(Kit.t("cross.past"))
 		for x in d.past:
 			var o: Dictionary = x.order
-			p.add(Cards.attach(Kit.para("%s: %s (%s) – %s, %s" % [Game.country_name(int(o.by)), o.text, Old._target(o), x.how, I18n.date(int(x.ended))], 14, Look.TEXT_DIM), "border_order"))
+			p.add(Cards.attach(Kit.para("%s: %s (%s) – %s, %s" % [Game.country_name(int(o.by)), o.text, _target(o), x.how, I18n.date(int(x.ended))], 14, Look.TEXT_DIM), "border_order"))
 
 static func _rules(list: Array) -> Control:
 	var heads: Array = []
@@ -106,7 +106,7 @@ static func _orders(p: PanelBase, key: String, empty: String, list: Array, ours:
 	if list.is_empty():
 		p.add(Poster.note(Kit.t(empty)))
 	for o in list:
-		var k: float = Old.SEVERITY.get(str(o.level), 0.0)
+		var k: float = SEVERITY.get(str(o.level), 0.0)
 		var words := Kit.col(0)
 		words.add_child(ForeignPage._who(int(o.on if ours else o.by), 16) if not ours or o.on != null else Kit.term(Kit.t("cross.everyone"), "border_order", 16))
 		var line := Poster.capital(str(o.text))
@@ -126,7 +126,7 @@ static func _orders(p: PanelBase, key: String, empty: String, list: Array, ours:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var row := Kit.row([mark, Kit.wide(words)], 10)
 		if ours and Game.can_act():
-			var lift := Old._lift(o)
+			var lift := _lift(o)
 			lift.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(lift)
 		p.add(row)
@@ -150,7 +150,7 @@ static func _traffic(p: PanelBase, list: Array) -> void:
 			if Game.can_act() and x.capacity > 0.0 and (x.ours or not x.closed):
 				act = Panels.act("nations.crossing", {"crossing": int(x.id), "step": "open" if x.ours else "shut"}, Kit.t("cross.open_it" if x.ours else "cross.shut_it"))
 			var bar := ScaleBar.of([[clampf(float(x.load), 0.0, 1.0), Look.fill(Look.RED) if x.load > 0.95 else Book.ink("world")]], 1.0, [], 12.0)
-			rows.append({"cells": [Cards.attach(words, "border_crossing"), Cards.attach(Kit.text(Old._cash(x.value), 15), "border_crossing"), Cards.attach(bar, "border_crossing"), act], "by": [name.text, float(x.value), float(x.load), 0.0]})
+			rows.append({"cells": [Cards.attach(words, "border_crossing"), Cards.attach(Kit.text(I18n.local(x.value), 15), "border_crossing"), Cards.attach(bar, "border_crossing"), act], "by": [name.text, float(x.value), float(x.load), 0.0]})
 			rows.back().cells[1].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if rows.is_empty():
 		return
@@ -162,17 +162,17 @@ static func _transit(p: PanelBase, x: Dictionary) -> void:
 	if x.value <= 0.0 and x.usual <= 0.0:
 		p.add(Poster.note(Kit.t("cross.no_transit")))
 		return
-	var facts: Array = [Poster.fact(Old._cash(x.value), Kit.t("cross.value"), "transit_value"), Poster.fact(Old._cash(x.usual), Kit.t("cross.usual"), "transit_usual"), Poster.fact(I18n.num(x.kt, 0) + " " + Kit.t("cross.kt"), Kit.t("cross.weight"), "transit_weight")]
+	var facts: Array = [Poster.fact(I18n.local(x.value), Kit.t("cross.value"), "transit_value"), Poster.fact(I18n.local(x.usual), Kit.t("cross.usual"), "transit_usual"), Poster.fact(I18n.num(x.kt, 0) + " " + Kit.t("cross.kt"), Kit.t("cross.weight"), "transit_weight")]
 	if x.fees > 0.0 or x.fees_year > 0.0:
-		facts.append(Poster.fact(Old._cash(x.fees), Kit.t("cross.fees"), "transit_fee_month"))
-		facts.append(Poster.fact(Old._cash(x.fees_year), Kit.t("cross.fees_year"), "transit_fee_year"))
+		facts.append(Poster.fact(I18n.local(x.fees), Kit.t("cross.fees"), "transit_fee_month"))
+		facts.append(Poster.fact(I18n.local(x.fees_year), Kit.t("cross.fees_year"), "transit_fee_year"))
 	p.add(Poster.facts(facts, 3))
 	if x.flows.is_empty():
 		return
 	p.add(Kit.term(Kit.t("cross.flows"), "transit_flow", 14, Look.TEXT_DIM))
 	var most := maxf(float(x.flows[0].value), 1e-9)
 	for f in x.flows.slice(0, 8):
-		p.add(Kit.row([ForeignPage._who(int(f.from)), Sign.of("onward", 12, Look.TEXT_DIM), ForeignPage._who(int(f.to)), Cards.attach(Poster.hold(ScaleBar.of([[float(f.value), Book.ink("world")]], most, [], 12.0), 110), "transit_flow"), Kit.fixed(Cards.attach(Kit.number(Old._cash(f.value), Look.TEXT, 15), "transit_flow"), 108)], 10))
+		p.add(Kit.row([ForeignPage._who(int(f.from)), Sign.of("onward", 12, Look.TEXT_DIM), ForeignPage._who(int(f.to)), Cards.attach(Poster.hold(ScaleBar.of([[float(f.value), Book.ink("world")]], most, [], 12.0), 110), "transit_flow"), Kit.fixed(Cards.attach(Kit.number(I18n.local(f.value), Look.TEXT, 15), "transit_flow"), 108)], 10))
 
 static func _blockade(b: Dictionary) -> Control:
 	var c := Kit.col(8)
@@ -261,3 +261,20 @@ static func _crisis(x: Dictionary) -> Control:
 		c.add_child(Poster.actions(["autonomy", "referendum", "release", "refuse"].map(func(s: String) -> Control: return Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s)))))
 	c.add_child(Kit.line())
 	return c
+
+static func _target(o: Dictionary) -> String:
+	return Game.country_name(int(o.on)) if o.on != null else Kit.t("cross.everyone")
+
+static func _lift(o: Dictionary) -> Button:
+	var preset := {"level": "open"}
+	if o.on != null:
+		preset.country = int(o.on)
+	var action := "nations.border"
+	match str(o.matter):
+		"transit": action = "nations.transit"
+		"pipes": action = "nations.pipeline"
+		"ports", "air":
+			action = "nations.closure"
+			preset.matter = o.matter
+		_: preset.matter = o.matter
+	return Panels.act(action, preset, Kit.t("cross.lift"))
