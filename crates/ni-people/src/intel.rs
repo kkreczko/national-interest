@@ -158,12 +158,13 @@ fn truth(w: &World, c: CountryId, metric: &str, rs: &'static Rules) -> Option<(f
         _ => None,
     }
 }
+fn swing(conf: f64, guessed: bool, rs: &Rules) -> f64 { (1.0 - conf) * rs.intel.noise * if guessed { (rs.intel.blur * conf).min(1.0) } else { 1.0 } }
+pub fn doubt(conf: f64, scale: f64, spread: f64, rs: &Rules) -> f64 { ((swing(conf, spread > 0.0, rs) * scale).powi(2) / 3.0 + ((1.0 - conf) * spread).powi(2)).sqrt() }
 pub fn blurred(w: &World, viewer: CountryId, subject: CountryId, metric: &str, [x, prior, scale]: [f64; 3], conf: f64, rs: &Rules) -> Estimate {
     if viewer == subject { return Estimate { value: x, low: x, high: x, confidence: 1.0 }; }
     let rule = &rs.intel;
     let mut rng = Rng::derive(w.seed, (w.date.0 / rule.estimate_months) as u64, metric, (viewer.0 as u64) << 16 | subject.0 as u64);
-    let blur = if scale == 1.0 && prior != x { rule.blur * conf } else { 1.0 };
-    let noise = rng.range(-1.0, 1.0) * (1.0 - conf) * rule.noise * blur.min(1.0) * scale;
+    let noise = rng.range(-1.0, 1.0) * swing(conf, scale == 1.0 && prior != x, rs) * scale;
     let value = prior * (1.0 - conf) + x * conf + noise;
     let spread = (1.0 - conf) * rule.spread * scale;
     Estimate { value, low: value - spread, high: value + spread, confidence: conf }

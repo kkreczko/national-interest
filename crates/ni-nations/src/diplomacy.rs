@@ -30,7 +30,6 @@ pub fn by_model(w: &World, c: CountryId) -> bool {
 }
 pub fn foreseen(w: &World, cmd: &Command, by: CountryId) -> bool { matches!(cmd.source, Source::Algorithm | Source::Llm) || !answers_himself(w, by) }
 pub fn chance(x: f64) -> f64 { 1.0 / (1.0 + (-9.0 * x).exp()) }
-pub fn yields(gain: f64, known: f64) -> f64 { 0.5 + (chance(1.2 * gain) - 0.5) * (0.4 + 0.6 * known) }
 pub fn disgrace(means: &str, nuclear: bool) -> f64 { if nuclear { 0.3 } else if means == "war" { 0.2 } else { 0.1 } }
 fn foreign_view(c: &Country) -> f64 {
     let (mut s, mut n) = (0.0, 0.0);
