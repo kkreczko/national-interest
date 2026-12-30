@@ -233,6 +233,16 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/economy/foreign_loans.json`
+Built by `python3 tools/build_foreign_loans.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds three things: what firms owe abroad in foreign currency (millions of dollars), the kind of source and the year of the figure. Kinds, in the order they are tried:
+- `debt`: long-term debt of private debtors without a public guarantee, International Debt Statistics; `debt_old`: the same from an older edition, for states the present one has dropped (Venezuela: 2018, the last year reported).
+- `position`: long-term loans of firms and households in the Quarterly External Debt Statistics, times the share of foreign currency in the whole external debt; `position_whole`: the same where no currencies are reported.
+- `own_money`: nought for states that borrow in their own money and report no other, and for users of the euro whose currencies of debt are unknown.
+- `banks`: loans of foreign banks to all but banks. They hold loans to the state too, so this is too much rather than too little.
+- `none`: the debt statistics know the state and show no private debt.
+
+Short-term debt and trade credit are left out, because the statistics do not say whose they are. `unpaid.<year>.<ISO>` is the share of the debt that is not serviced: arrears in all long-term debt of the state. Mostly public debtors are in it, so for private ones it is an estimate. Venezuela left the statistics; its figure is what fell due on private debt in 2018 against the most that can have been paid.
+
 ## `data/economy/upkeep_start.json`, `upkeep_rules.json`
 `upkeep_start.json` is built by `python3 tools/build_upkeep.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds the columns in `fields`:
 - `roads`: score of trade and transport infrastructure in the Logistics Performance Index, 1 to 5 laid on 0 to 1. It is the judgement of forwarders, not a survey of roads. The first year is 2007, so 2000 uses 2007.
