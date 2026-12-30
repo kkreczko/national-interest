@@ -156,6 +156,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 "expel" => {
                     shift(w, me, t, -EXPEL, 0.5);
                     crate::answers::strike(w, ctx.data, me, t, SlightKind::Expelled);
+                    crate::answers::retort(w, ctx.data, me, t, RetortKind::Expelled);
                     let cause = w.cause(Some(me), "cause.envoy_expelled", args! {"from" => cref(me), "to" => cref(t)}, false);
                     w.emit(Event::new("envoy_expelled", 40.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t)}));
                     done("result.envoy_expelled", cause, named)

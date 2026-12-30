@@ -172,7 +172,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         let g = own.max(crate::designs::solidarity(w, ctx.data, me, by));
         if g <= 0.0 { continue; }
         let hands = if mine.is_empty() { g } else { mine.iter().map(|u| u.hands).fold(0.0, f64::max).min(g) };
-        if hands > 0.0 { add("diplomatic_ties", json!({"country": iso(by), "step": "expel"}), "expel_meddler", Some(by), &[("security", 0.35 * hands + 0.1), ("prestige", 0.25 * g)]); }
+        if hands > 0.0 { add("diplomatic_ties", json!({"country": iso(by), "step": "expel"}), "expel_meddler", Some(by), &crate::answers::values(w, ctx.data, me, by, RetortKind::Expelled, g, hands)); }
         if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", 0.4 * g), ("growth", -2.0 * trade_share(w, me, by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me && answers_himself(w, me)) {

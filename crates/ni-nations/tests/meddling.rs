@@ -171,3 +171,33 @@ fn a_state_strikes_where_it_gains_and_has_the_means() {
     assert!(worth("USA", "RUS") > 3.0 * worth("FIN", "RUS"));
     assert!(worth("RUS", "UKR") > worth("RUS", "BRA") && worth("PAK", "IND") > worth("PAK", "BRA"));
 }
+
+#[test]
+fn an_author_counts_the_answers_its_victim_is_known_to_give() {
+    let mut e = engine();
+    let (me, victim) = (id("TUR"), id("DEU"));
+    let other = id("GRC");
+    let date = e.world.date;
+    for _ in 0..4 {
+        let cause = e.world.cause(None, "cause.people.info_exposed", args! {}, false);
+        e.world.info.unmasked.push(Unmasked { by: other, against: victim, date, weight: 0.4, hands: 0.0, story: 1, cause });
+    }
+    let d = data();
+    let dread = |e: &mut Engine| { answers::foresee(&mut e.world, &d); e.world.diplomacy.dread(me, victim) };
+    designs::settle(&mut e.world, &d);
+    let quiet = dread(&mut e);
+    answers::retort(&mut e.world, &d, victim, other, RetortKind::Listed);
+    answers::retort(&mut e.world, &d, victim, other, RetortKind::Silent);
+    assert_eq!(answers::record(&e.world, &d, victim), (4, [4, 0, 4, 0]));
+    let known = dread(&mut e);
+    assert!(known > quiet && quiet >= 0.0, "{quiet} {known}");
+    e.world.diplomacy.silences.push((victim, me, date));
+    assert!(dread(&mut e) < known);
+}
+
+#[test]
+fn an_answer_without_an_exposed_operation_is_no_record() {
+    let mut e = engine();
+    answers::retort(&mut e.world, &data(), id("DEU"), id("GRC"), RetortKind::Listed);
+    assert!(e.world.diplomacy.retorts.is_empty());
+}

@@ -106,6 +106,8 @@ pub struct Diplomacy {
     #[serde(default)] pub marks: Vec<Named>,
     #[serde(default)] pub silences: Vec<(CountryId, CountryId, Date)>,
     #[serde(default)] pub blows: Vec<Slight>,
+    #[serde(default)] pub retorts: Vec<Retort>,
+    #[serde(default)] pub dreads: Vec<f32>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Talks { pub sides: [CountryId; 2], pub kind: TreatyKind, pub secret: bool, pub since: Date, pub work: f64, pub done: f64, #[serde(default)] pub agreed: Option<Date>, #[serde(default)] pub bills: [Option<u32>; 2], #[serde(default)] pub assent: [bool; 2], #[serde(default)] pub refused: Option<(CountryId, Date)> }
@@ -118,6 +120,11 @@ impl Talks {
 pub enum NamedKind { Listed, Charged }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Named { pub by: CountryId, pub on: CountryId, pub who: EntityRef, pub kind: NamedKind, pub since: Date, pub cause: CauseId }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RetortKind { Listed, Charged, Silent, Expelled }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Retort { pub by: CountryId, pub on: CountryId, pub kind: RetortKind, pub date: Date }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SlightKind { Expelled, Listed }
@@ -146,6 +153,7 @@ impl Diplomacy {
     pub fn trust(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).trust[usize::from(a > b)] }
     pub fn trust_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).trust[usize::from(a > b)] }
     pub fn design(&self, a: CountryId, b: CountryId) -> [f64; 3] { self.designs.get(a.i() * self.n + b.i()).map_or([0.0; 3], |x| x.map(f64::from)) }
+    pub fn dread(&self, a: CountryId, b: CountryId) -> f64 { self.dreads.get(a.i() * self.n + b.i()).copied().map_or(0.0, f64::from) }
     pub fn marked(&self, by: CountryId, who: EntityRef, kind: NamedKind) -> bool { self.marks.iter().any(|m| m.by == by && m.who == who && m.kind == kind) }
     pub fn silent(&self, a: CountryId, b: CountryId) -> bool { self.silences.iter().any(|x| (x.0, x.1) == (a, b) || (x.0, x.1) == (b, a)) }
     pub fn threat(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).threat[usize::from(a > b)] }
