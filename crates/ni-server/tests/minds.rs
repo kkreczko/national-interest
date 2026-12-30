@@ -291,21 +291,25 @@ fn by_hand_or_by_reach_a_state_goes_the_same_way() {
 
 #[test]
 fn between_two_answers_the_budget_is_still_kept() {
-    let mut plain = world(None, &[]);
-    for _ in 0..12 { plain.step_month(&[]); }
-    let held = |e: &Engine, c: CountryId| e.world.country(c).econ.x.fiscal.cut;
-    let busy: Vec<CountryId> = plain.world.countries.iter().filter(|c| c.full() && ni_economy::fiscal::law(c).is_none() && held(&plain, c.id) > 0.004).map(|c| c.id).take(6).collect();
-    assert!(busy.len() >= 4, "{}", busy.len());
-    let names: Vec<String> = busy.iter().map(|c| plain.world.country(*c).iso3.clone()).collect();
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let (hand, reach) = names.split_at(names.len() / 2);
-    let mut e = world(None, hand);
-    minds::adopt(&mut e, &MindSettings { every: [(MindKind::State, 12)].into(), ..named(reach) }).unwrap();
-    months(&mut e, &Fake::new(|_| Ok(nothing())), 12);
-    assert!(busy.iter().all(|c| e.world.minds.record.iter().any(|d| d.country == *c && d.by == Decider::Model && d.chosen.is_empty())));
-    for c in &busy {
-        let (f, k) = (&e.world.country(*c).econ.x.fiscal, plain.world.country(*c));
-        assert!(e.world.country(*c).steered("finance") && f.cut > 0.5 * k.econ.x.fiscal.cut, "{}: {} against {}", k.iso3, f.cut, k.econ.x.fiscal.cut);
+    let (hand, reach) = (["GBR", "JPN"], ["CZE", "KOR"]);
+    let all: Vec<CountryId> = hand.iter().chain(&reach).map(|k| find(k)).collect();
+    let run = |gap: bool, model: bool| {
+        let mut e = world(None, if model { &hand } else { &[] });
+        for c in &all {
+            assert!(e.world.country(*c).full() && ni_economy::fiscal::law(e.world.country(*c)).is_none());
+            if gap { e.world.country_mut(*c).policies[data().policy("vat").i()] = 0.0; }
+        }
+        if model { minds::adopt(&mut e, &MindSettings { every: [(MindKind::State, 12)].into(), ..named(&reach) }).unwrap(); }
+        months(&mut e, &Fake::new(|_| Ok(nothing())), 12);
+        e
+    };
+    let (rules, held, even) = (run(true, false), run(true, true), run(false, true));
+    let cut = |e: &Engine, c: CountryId| e.world.country(c).econ.x.fiscal.cut;
+    for c in &all {
+        let (name, by_rules, kept, usual) = (&held.world.country(*c).iso3, cut(&rules, *c), cut(&held, *c), cut(&even, *c));
+        println!("{name}: without its sales tax {kept} under a model and {by_rules} under the rules, with it {usual}");
+        assert!(held.world.minds.record.iter().any(|d| d.country == *c && d.by == Decider::Model && d.chosen.is_empty()));
+        assert!(held.world.country(*c).steered("finance") && by_rules > 0.0 && kept > 0.5 * by_rules && kept > usual, "{name}: {kept} against {by_rules}, {usual} with the tax");
     }
 }
 
