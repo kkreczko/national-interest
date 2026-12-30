@@ -33,7 +33,6 @@ pub fn blank(b: &Book, c: &mut Country, arm: Arm, scale: f64, region: RegionId, 
 }
 
 pub struct Post { pub region: RegionId, pub home: f64, pub line: f64 }
-impl Post { fn all(&self) -> f64 { self.home + self.line } }
 
 pub fn posts(w: &World, b: &Book, c: CountryId) -> Vec<Post> {
     let (co, r) = (w.country(c), &b.plans.posts);
@@ -44,9 +43,8 @@ pub fn posts(w: &World, b: &Book, c: CountryId) -> Vec<Post> {
     let home: Vec<f64> = free.iter().map(|q| q.pop.total().max(0.0).sqrt()).collect();
     let (near, far) = (line.iter().sum::<f64>(), home.iter().sum::<f64>().max(1e-9));
     let ahead = if near > 0.0 { r.forward * fear / (fear + r.half) } else { 0.0 };
-    let seat = if free.iter().any(|q| q.id == co.capital) { r.reserve * (1.0 - ahead) } else { 0.0 };
-    let rest = 1.0 - ahead - seat;
-    let mut left: Vec<Post> = free.iter().zip(home).zip(line).map(|((q, h), l)| Post { region: q.id, home: rest * h / far + if q.id == co.capital { seat } else { 0.0 }, line: if near > 0.0 { ahead * l / near } else { 0.0 } }).collect();
+    let seat = if free.iter().any(|q| q.id == co.capital) { r.reserve } else { 0.0 };
+    let mut left: Vec<Post> = free.iter().zip(home).zip(line).map(|((q, h), l)| Post { region: q.id, home: (1.0 - seat) * h / far + if q.id == co.capital { seat } else { 0.0 }, line: if near > 0.0 { ahead * l / near } else { 0.0 } }).collect();
     let mut chain: Vec<Post> = vec![];
     while !left.is_empty() {
         let from = chain.last().map_or(co.capital, |p| p.region);
@@ -56,13 +54,26 @@ pub fn posts(w: &World, b: &Book, c: CountryId) -> Vec<Post> {
     chain
 }
 pub fn place(posts: &[Post], n: usize) -> Vec<RegionId> {
-    let all: f64 = posts.iter().map(Post::all).sum::<f64>().max(1e-9);
-    let (mut i, mut end) = (0, posts[0].all());
-    (0..n).map(|k| {
-        let at = (k as f64 + 0.5) / n as f64 * all;
-        while end < at && i + 1 < posts.len() { i += 1; end += posts[i].all(); }
-        posts[i].region
-    }).collect()
+    let mut end = 0.0;
+    let ends: Vec<f64> = posts.iter().map(|p| { end += p.line * n as f64; end }).collect();
+    let mut at: Vec<RegionId> = (0..n).map_while(|k| ends.iter().position(|x| k as f64 + 0.5 < *x)).map(|i| posts[i].region).collect();
+    let mut held = vec![0.0; posts.len()];
+    let mut guards = vec![];
+    for _ in at.len()..n {
+        let i = (0..posts.len()).max_by(|a, b| (posts[*a].home / (held[*a] + 0.5)).total_cmp(&(posts[*b].home / (held[*b] + 0.5))).then(b.cmp(a))).unwrap_or(0);
+        held[i] += 1.0;
+        guards.push(posts[i].region);
+    }
+    at.extend(guards.into_iter().rev());
+    at
+}
+fn corps(posts: &[Post], at: &[RegionId]) -> Vec<u16> {
+    let along = |k: &usize| posts.iter().position(|p| p.region == at[*k]);
+    let mut order: Vec<usize> = (0..at.len()).collect();
+    order.sort_by_key(|k| (along(k), *k));
+    let mut out = vec![0; at.len()];
+    for (n, k) in order.into_iter().enumerate() { out[k] = (n / 8) as u16; }
+    out
 }
 
 pub fn organize(c: &mut Country) {
@@ -101,13 +112,14 @@ pub fn build(w: &mut World, d: &GameData, b: &Book, id: CountryId) {
     let scale = line / arms.iter().map(|a| b.arms[a.i()].men).sum::<f64>().max(1.0);
     let crew = if fighting { 0.9 } else { 0.94 };
     let at = place(&spots, arms.len());
+    let group = corps(&spots, &at);
     let mut units = vec![];
     let mut numbers = [0u16; 10];
     for (k, arm) in arms.into_iter().enumerate() {
         let mut u = blank(b, c, arm, scale, at[k], year);
         numbers[arm.i()] += 1;
         u.number = numbers[arm.i()];
-        u.corps = (k / 8) as u16;
+        u.corps = group[k];
         u.men = u.full * crew;
         u.training = (m.training + if matches!(arm, Arm::Airborne | Arm::Marine | Arm::Special) { 0.12 } else { 0.0 }).min(0.95);
         u.experience = if b.fresh && o.experience > 0.0 { o.experience } else if fighting { 0.4 } else { 0.12 };
