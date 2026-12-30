@@ -103,7 +103,7 @@ pub fn plan(st: &Stat, d: &GameData, x: &EconX, regions: &[Region], need: &[f64]
     for (n, reg) in regions.iter().enumerate() {
         let o = &reg.econ.own;
         if o.people[FARM] <= 1e-12 || o.land <= 1e-12 { continue; }
-        let hands = o.land * (o.people[FARM] / o.land).powf(b.farm.labour);
+        let hands = o.land * (o.people[FARM] * (1.0 - x.own.away) / o.land).powf(b.farm.labour);
         for i in &r.fields { made[n * ni + i] = x.own.unit[*i] * hands * whole(reg) * scaled(reg, *i) * if frozen { 1.0 } else { fields * growth::gain(x, Gain::Yield) * feed(*i) * crop(n, *i) * sale(*i) }; }
     }
     let grown = |g: usize| match x.own.market.get(g) { Some(v) if *v > 1e-12 => need[g].max(0.0) / v, _ => 1.0 };
@@ -231,6 +231,7 @@ fn schooled(r: &Region, lean: &[f64; 3]) -> f64 {
 pub fn month(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let r = rule(d);
     let q = &r.book.choice;
+    c.econ.x.own.away = (c.society.refuge.displaced / c.population().max(1e-9)).clamp(0.0, 1.0);
     let now = spending(c);
     let plate = &mut c.econ.x.own.plate;
     if frozen || plate[0] <= 0.0 { *plate = [now; 2]; } else { plate[1] += (now - plate[1]) * 0.1; }

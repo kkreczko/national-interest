@@ -40,8 +40,9 @@ fn plates(r: &Region) -> Option<([f64; 10], f64)> {
     for (k, g) in r.groups.iter().enumerate().take(10) { if own[k] >= 0.0 { mean += g.size * own[k]; n += g.size; } }
     if n <= 0.0 { return None; }
     mean /= n;
-    Some((own.map(|x| if x < 0.0 { mean } else { (x + (mean - x) * FAMILY).max(COMMON * mean) }), mean))
+    Some((own.map(|x| if x < 0.0 { mean } else { shared(x, mean) }), mean))
 }
+fn shared(x: f64, mean: f64) -> f64 { (x + (mean - x) * FAMILY).max(COMMON * mean) }
 pub fn short(r: &Region) -> f64 { plates(r).map_or(0.0, |x| (1.0 - x.1).clamp(0.0, 1.0)) }
 pub fn excess(c: &Country) -> f64 { let b = &c.society.ills.body; (b.lacking - b.lacking0).max(0.0) }
 
@@ -64,6 +65,7 @@ pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate,
     if c.society.ills.body.floor.len() < 10 { found(c); }
     let equal = 0.5 * c.society.ills.body.tool("food");
     let floor = c.society.ills.body.floor.clone();
+    let away = (c.society.refuge.displaced / c.population().max(1e-9)).clamp(0.0, 1.0);
     let (mut lack, mut all, mut dead, mut fed) = ([0.0; 10], [0.0; 10], 0.0, 0.0);
     let mut killed = vec![0.0; AGE_BANDS];
     let mut sent = 0.0;
@@ -75,14 +77,19 @@ pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate,
         for (k, g) in r.groups.iter().enumerate().take(10) {
             let share = (own[k] + (mean - own[k]) * equal).clamp(0.02, 4.0);
             let share = if k == GroupKind::Farmers.i() && r.econ.fed0[k] > 1e-12 { share.max((r.econ.own.fed / r.econ.fed0[k]).min(1.0) * (1.0 - r.damage)) } else { share };
-            let gift = aid * (0.95 - share).max(0.0);
-            let share = share + gift;
-            sent += gift * g.size;
-            let z = floor[k] - share.ln() / SPREAD;
-            lack[k] += g.size * normal(z);
-            all[k] += g.size;
-            fed += g.size * share;
-            rate += g.size * (toll(z) - toll(floor[k])).max(0.0);
+            let field = if k == GroupKind::Farmers.i() && r.econ.fed0[k] > 1e-12 { (r.econ.own.fed / r.econ.fed0[k]).min(1.0) } else { 0.0 };
+            let part = if field > 0.0 { away } else { 0.0 };
+            for (size, share) in [(g.size * (1.0 - part), share), (g.size * part, shared(share - field, mean).min(share))] {
+                if size <= 0.0 { continue; }
+                let gift = aid * (0.95 - share).max(0.0);
+                let share = share + gift;
+                sent += gift * size;
+                let z = floor[k] - share.ln() / SPREAD;
+                lack[k] += size * normal(z);
+                all[k] += size;
+                fed += size * share;
+                rate += size * (toll(z) - toll(floor[k])).max(0.0);
+            }
         }
         rate /= n * 12.0;
         if rate < 1e-7 { continue; }
