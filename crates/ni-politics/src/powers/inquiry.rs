@@ -342,7 +342,7 @@ fn reform_after(w: &mut World, ctx: &Ctx, c: CountryId, by: u8, kind: &str, who:
     let ops = vec![LawOp::SetPolicy { policy: policy.into(), value }];
     let lang = w.settings.lang.clone();
     let title = ctx.data.text(&lang, &format!("inquiry.law.{policy}")).to_string();
-    parliament::introduce(w, c, title, String::new(), ops, vec![], E::Party(c, by), 0.2, false);
+    parliament::introduce(w, ctx.data, c, title, String::new(), ops, vec![], E::Party(c, by), 0.2, false);
     let _ = who;
 }
 fn dismiss(w: &mut World, c: CountryId, x: PersonId, cause: CauseId) {
