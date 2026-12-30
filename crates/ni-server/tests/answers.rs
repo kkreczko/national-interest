@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{barter, demands, guard, menace, reprisal};
+use ni_nations::{barter, demands, guard, menace, power, reprisal};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -224,4 +224,33 @@ fn a_sender_reads_the_price_of_a_demand_within_its_stated_error_and_not_the_trut
     assert!(n > 100.0 && off <= stated && within < 0.95, "off by {off:.3}, stated {stated:.3}, within {within:.3}");
     assert!(mean(&|r| f64::from(u8::from(r.0.abs() < 1e-9))) < 0.01, "prices are read exactly");
     assert!(mean(&|r| f64::from(u8::from(r.0 > 0.0))) > 0.05 && mean(&|r| f64::from(u8::from(r.0 < 0.0))) > 0.05, "every government errs on the same side");
+}
+
+#[test]
+fn the_fear_of_an_answer_is_a_price_of_a_threat_and_not_a_bar_to_it() {
+    let mut e = engine(1);
+    months(&mut e, 2);
+    let d = data();
+    let field = menace::Field::new(&e.world, &d);
+    let (mut weighed, mut feared, mut weak) = (0, 0, 0);
+    for me in e.world.country_ids().filter(|c| power::wars_of(&e.world, *c).next().is_none()) {
+        for x in e.world.country_ids().filter(|x| *x != me && (e.world.diplomacy.score(me, *x) < -20.0 || demands::quarrel(&e.world, me, *x) > 0.0)) {
+            let list = demands::weigh(&e.world, &d, &field, me, x);
+            if list.is_empty() { continue; }
+            assert!(list.iter().any(|z| z.ask.means == "war"), "{} never weighs force against {}", e.world.country(me).iso3, e.world.country(x).iso3);
+            weighed += 1;
+            feared += usize::from(ni_military::nuclear::fear(&e.world, me, x) > 0.3);
+            weak += usize::from(field.power(me) < field.power(x));
+        }
+    }
+    println!("{weighed} pairs weigh force, {feared} of them under a nuclear answer, {weak} against a stronger state");
+    assert!(weighed > 100 && feared > 20 && weak > 20);
+    let (india, pakistan) = (id("IND"), id("PAK"));
+    let worth = |e: &Engine| demands::war_worth(&e.world, &d, &menace::Field::new(&e.world, &d), india, pakistan, 0.3, 0.0);
+    let armed = worth(&e);
+    e.world.country_mut(pakistan).military.nukes = 0;
+    e.world.country_mut(pakistan).forces.arsenal = Default::default();
+    let bare = worth(&e);
+    println!("a war of India on Pakistan is worth {armed:.3} against its bombs and {bare:.3} without them");
+    assert!(armed < bare - 0.1);
 }
