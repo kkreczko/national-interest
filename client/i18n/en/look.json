@@ -392,7 +392,7 @@
   "shell.ties.lead.one": "tie of this person is known: {name}",
   "shell.ties.lead.few": "ties of this person are known: {name}",
   "shell.ties.lead.many": "ties of this person are known: {name}",
-  "shell.ties.reading": "The bar is the strength of the tie. Below a name are the ties of that person to others.",
+  "shell.ties.bar": "The bar is the strength of the tie. Below a name are the ties of that person to others.",
   "shell.ties.close": "Together",
   "shell.ties.against": "Against each other",
   "shell.ties.secret": "kept secret",
