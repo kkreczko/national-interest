@@ -52,7 +52,8 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     for v in &mut x.va_year { o.push((&mut v[..], By::Out, true)); }
     for v in &mut x.final_year { o.push((&mut v[..], By::Out, true)); }
     cells!(o, By::Out, false; one(&mut m.gdp_real), one(&mut x.real_month), one(&mut x.mining), one(&mut x.state_mining), one(&mut x.freight_abroad), one(&mut x.lng_in), one(&mut x.lng_out), &mut x.lng_need, one(&mut x.foreign_assets), one(&mut x.cur.transfers[1]), &mut x.gdp_real_months, &mut x.real_years);
-    cells!(o, By::Loan, true; one(loans), one(bad_loans), one(bank_equity), one(&mut x.new_loans));
+    cells!(o, By::Loan, true; one(loans), one(bad_loans), one(bank_equity), one(&mut x.new_loans), one(&mut x.books.owed));
+    cells!(o, By::Loan, false; one(&mut x.books.owed0));
     cells!(o, By::Pop, true; one(&mut x.hh_loans), one(&mut x.homes.lent), one(&mut x.homes.lost), one(&mut x.homes.taxed), one(&mut x.homes.covered));
     cells!(o, By::Pop, false; one(&mut x.mil0));
     cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0), one(&mut x.own.sellers));
@@ -534,6 +535,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
         e.ledger.take_treasury();
         e.ledger.put_treasury(t);
         e.x.owing.known = false;
+        e.x.books.seen = 0.0;
     }
     for (from, to, v) in [(&mut ea.x.bonds.bank, &mut eb.x.bonds.bank, bonds.bank), (&mut ea.x.bonds.central, &mut eb.x.bonds.central, bonds.central), (&mut ea.x.bonds.foreign, &mut eb.x.bonds.foreign, bonds.foreign), (&mut ea.x.bonds.domestic, &mut eb.x.bonds.domestic, bonds.domestic)] { *from -= v * owed; *to += v * owed * k; }
     ea.x.fund -= fund[0];
@@ -550,7 +552,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     duties(w, ch, owed, &yard.map, wires);
     if !ch.founded { footing(w, b, ch.moved.iter().map(|m| w.country(b).regions[m.now].pop.total()).sum(), level); }
     if reserves > 0.0 { money::change_reserves(w.country_mut(a), -reserves); money::change_reserves(w.country_mut(b), reserves); }
-    if ch.founded { coinage(w, ctx, ch); }
+    if ch.founded { coinage(w, ctx, ch); crate::books::begin(st, w.country_mut(b)); }
     if ch.price > 0.0 && !ch.ended && !ch.founded {
         let e = &mut w.country_mut(b).econ;
         let usd = e.ledger.pay(e.gov, e.fx_dealer, ch.price * e.m.fx, Flow::AssetSale) / e.m.fx;

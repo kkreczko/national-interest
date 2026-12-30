@@ -223,6 +223,10 @@ pub struct Bonds { pub bank: f64, pub central: f64, pub foreign: f64, pub domest
 impl Bonds { pub fn total(&self) -> f64 { self.bank + self.central + self.foreign + self.domestic } }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Books { pub owed: f64, pub owed0: f64, pub seen: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Shadow {
     pub undeclared: f64, pub undeclared0: f64,
     pub interdiction: f64,
@@ -445,6 +449,8 @@ pub struct EconX {
     pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, #[serde(default)] pub real_years: Vec<f64>, pub cpi_months: Vec<f64>, #[serde(default)] pub core_months: Vec<f64>, #[serde(default)] pub core_now: f64,
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,
+    #[serde(default)]
+    pub books: Books,
     #[serde(default)]
     pub own: OwnTrades,
     #[serde(default)]
