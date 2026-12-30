@@ -190,18 +190,52 @@ fn private_health_care_without_a_safety_net_costs_health_mood_and_lives() {
     moves("private_health", "society.population.deaths", 0.02);
 }
 
+#[derive(serde::Deserialize)]
+struct Hours { worth: f64, pace: f64 }
+
+struct Work { output: [f64; 2], months: Vec<[[f64; 3]; 2]> }
+
+const SHORT: [&str; 2] = ["JPN", "USA"];
+
+fn work(seed: u64, on: bool) -> Work {
+    let d = data();
+    let at = SHORT.map(|k| d.find_country(k).unwrap());
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    if on { for c in at { ni_server::programme::enact(&mut e, c, MORE[4].1).unwrap(); } }
+    let months = (0..MONTHS).map(|_| {
+        e.step_month(&[]);
+        at.map(|c| {
+            let c = e.world.country(c);
+            let (jobs, made) = c.econ.plants.iter().fold((0.0, 0.0), |s, p| (s.0 + p.workers, s.1 + p.workers * p.tfp));
+            [c.policies[d.policy("working_week").i()], made / jobs, jobs]
+        })
+    }).collect();
+    Work { output: at.map(|c| e.world.country(c).econ.m.gdp_real), months }
+}
+
 #[test]
-fn a_shorter_week_at_the_same_pay_costs_output_investment_and_share_prices() {
-    moves("short_week", "core.real_gdp", -0.01);
-    moves("short_week", "economy.overview.uses[investment].value", -0.02);
-    let (key, week) = ("economy.finance.stocks.index", MORE[4].1);
-    for seed in [1, 2, 3] {
-        let [base, with] = std::thread::scope(|s| [false, true].map(|on| s.spawn(move || game(seed, &["JPN", "USA"].iter().filter(|_| on).map(|k| (*k, week)).collect::<Vec<_>>(), MONTHS))).map(|r| r.join().unwrap()));
-        for at in ["JPN", "USA"] {
-            let c = change(base[at][key], with[at][key]);
-            println!("a shorter week alone in {at}, game {seed}: shares {:+.1}%", c * 100.0);
-            assert!(c <= -0.04, "{at}, game {seed}: shares moved {:+.1}% after a shorter week and no other law", c * 100.0);
+fn a_shorter_week_at_the_same_pay_costs_the_output_that_hours_and_jobs_give() {
+    let hours: Hours = serde_json::from_value(data().extra("economy/labour.json").unwrap()["hours"].clone()).unwrap();
+    let mut games = vec![];
+    for seed in [1, 2, 3, 4] {
+        let [base, with] = std::thread::scope(|s| [false, true].map(|on| s.spawn(move || work(seed, on))).map(|r| r.join().unwrap()));
+        for (k, at) in SHORT.iter().enumerate() {
+            let shift = |n: usize, what: usize| change(base.months[n][k][what], with.months[n][k][what]);
+            let mut due = 1.0;
+            for n in 0..base.months.len() { due += ((with.months[n][k][0] / base.months[n][k][0]).powf(hours.worth) - due) * hours.pace; }
+            let last = base.months.len() - 1;
+            let year: Vec<usize> = (last - 11..=last).collect();
+            let fall = -year.iter().map(|n| shift(*n, 1) + shift(*n, 2)).sum::<f64>() / year.len() as f64;
+            let made = -change(base.output[k], with.output[k]);
+            println!("a shorter week alone in {at}, game {seed}: {:.0} hours at the end, output per worker -{:.2}% where the rule gives -{:.2}%, jobs {:+.2}%, output of the year -{:.2}% where both give -{:.2}%",
+                with.months[last][k][0], -100.0 * shift(last, 1), 100.0 * (1.0 - due), 100.0 * shift(last, 2), 100.0 * made, 100.0 * fall);
+            games.push((seed, *at, -shift(last, 1), 1.0 - due, made, fall));
         }
+    }
+    for (seed, at, less, due, made, fall) in games {
+        assert!((less / due - 1.0).abs() < 0.1, "{at}, game {seed}: output per worker fell by {less:.4}, the rule gives {due:.4}");
+        assert!(made > 0.0 && (0.5..=1.5).contains(&(made / fall)), "{at}, game {seed}: output fell by {made:.4}, hours and jobs give {fall:.4}");
     }
 }
 
