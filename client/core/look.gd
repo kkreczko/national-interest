@@ -56,7 +56,7 @@ var _plates := {}
 var _worn := []
 var _art := {}
 var skin := ""
-var look := ""
+var look := "d"
 var plain := false
 var form := {}
 var land := {}
@@ -64,7 +64,6 @@ var _sizes := {}
 var _fills := {}
 
 func _init() -> void:
-	look = Looks.chosen()
 	plain = look != ""
 	form = Looks.FORMS[look]
 	land = Looks.MAPS.get(look, {})
