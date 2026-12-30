@@ -1,4 +1,4 @@
-use crate::rules::rules;
+use crate::rules::{Rules, rules};
 use super::{deals, lawless, leader, offers, purse, risk, shop, strength};
 use crate::{make::*, press::say, talk};
 use ni_core::prelude::*;
@@ -31,30 +31,33 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value, country: 
     })
 }
 fn targets(w: &World, ctx: &Ctx, c: CountryId, lang: &str, what: &str) -> Vec<Value> {
+    let rule = &rules(ctx.data).interest_view;
     let l = Lens { w, d: ctx.data, lang };
     let boss = leader(w, c);
     let mut v: Vec<&Person> = w.people.iter().filter(|x| x.active() && Some(x.id) != boss && super::giving::fits(w, c, x.id, what).is_ok() && (what != "silence" || x.country == c && (matches!(x.roles[0], Role::Journalist | Role::Editor) || w.interest.deals.iter().any(|d| d.knows.contains(&x.id) && Some(d.taker) == boss)))).collect();
     v.sort_by(|a, b| b.influence.total_cmp(&a.influence).then(a.id.cmp(&b.id)));
-    v.into_iter().take(40).map(|x| { let mut o = l.person(x.id); o["influence"] = json!(r3(x.influence)); o["matters"] = json!(if matches!(what, "vote" | "verdict") { talk::matters(w, c, x.id) } else { vec![] }.into_iter().map(|m| json!({"id": m.0, "title": m.1})).collect::<Vec<_>>()); o }).collect()
+    v.into_iter().take(rule.targets).map(|x| { let mut o = l.person(x.id); o["influence"] = json!(r3(x.influence)); o["matters"] = json!(if matches!(what, "vote" | "verdict") { talk::matters(w, c, x.id) } else { vec![] }.into_iter().map(|m| json!({"id": m.0, "title": m.1})).collect::<Vec<_>>()); o }).collect()
 }
 
-pub fn trophies(w: &World, c: CountryId, p: PersonId) -> Vec<&'static str> {
+pub fn trophies(w: &World, c: CountryId, p: PersonId, rs: &'static Rules) -> Vec<&'static str> {
+    let rule = &rs.interest_view;
     let me = E::Person(p);
     let l = w.interest.land(c);
     let po = &w.country(c).politics;
     let had = |k: &str| w.events.iter().rev().any(|e| e.key == k && e.entities.contains(&me));
     let mut v = vec![];
-    if l.is_some_and(|l| l.clean > 0.6) { v.push("clean"); }
-    if w.date.months_since(l.map_or(w.date, |l| l.since)) >= 60 { v.push("years"); }
+    if l.is_some_and(|l| l.clean > rule.clean) { v.push("clean"); }
+    if w.date.months_since(l.map_or(w.date, |l| l.since)) >= rule.years { v.push("years"); }
     if had("people.leader_attempt") || had("people.leader_shot") || had("people.interest_double") { v.push("survivor"); }
-    if w.wars.iter().any(|x| x.until.is_some() && (x.attackers.contains(&c) && x.score > 0.3 || x.defenders.contains(&c) && x.score < -0.3) && l.is_some_and(|l| x.since >= l.since)) { v.push("victory"); }
-    if po.approval > 0.65 { v.push("beloved"); }
-    if po.anchors.get("legacy").is_some_and(|x| *x > 0.3) { v.push("legacy"); }
+    if w.wars.iter().any(|x| x.until.is_some() && (x.attackers.contains(&c) && x.score > rule.victory || x.defenders.contains(&c) && x.score < rule.victory_lost) && l.is_some_and(|l| x.since >= l.since)) { v.push("victory"); }
+    if po.approval > rule.beloved { v.push("beloved"); }
+    if po.anchors.get("legacy").is_some_and(|x| *x > rule.legacy) { v.push("legacy"); }
     v
 }
 
 pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, String> {
     let rs = rules(ctx.data);
+    let rule = &rs.interest_view;
     let w = w.late();
     let l = Lens { w, d: ctx.data, lang };
     if !w.interest.on() { return Ok(json!({"ready": false})); }
@@ -69,7 +72,7 @@ pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, S
     let offers: Vec<Value> = w.interest.offers.iter().filter(|o| o.country == c && o.to == p).map(|o| { let (key, a) = offers::line(w, ctx.data, o); json!({"id": o.id, "what": o.what, "name": l.t(&format!("interest.what.{}", o.what)), "from": l.who(o.from), "by": l.person(o.by), "amount": o.amount, "matter": l.matter(c, p, &o.what, &o.matter, o.firm), "until": o.until, "text": say(w, ctx.data, lang, &key, &a)}) }).collect();
     let mut deals: Vec<&Deal> = w.interest.deals.iter().filter(|d| d.taker == p || d.payer == me).collect();
     deals.sort_by_key(|d| std::cmp::Reverse((d.state == DealState::Pending, d.since, d.id)));
-    let deals: Vec<Value> = deals.into_iter().take(60).map(|d| {
+    let deals: Vec<Value> = deals.into_iter().take(rule.deals).map(|d| {
         let mut knows: Vec<PersonId> = d.knows.clone();
         if d.taker != p { knows.push(d.taker); }
         knows.retain(|q| *q != p);
@@ -81,27 +84,28 @@ pub fn ledger(w: &World, ctx: &Ctx, c: CountryId, lang: &str) -> Result<Value, S
     let parts = risk::exposure(w, ctx, p);
     let total: f64 = parts.iter().map(|x| x.1).sum();
     let reasons: Vec<Value> = parts.iter().map(|(k, v)| json!({"id": k, "text": l.t(&format!("interest.risk.{k}")), "value": r3(*v)})).collect();
-    let free = purse::can_pay(w, p);
+    let free = purse::can_pay(w, p, rs);
     let goods: Vec<Value> = shop::book(ctx.data).iter().map(|g| {
         let own: Vec<&Owned> = f.goods.iter().filter(|o| o.id == g.id).collect();
         let cost = shop::price(w, c, g);
-        let bar = if g.id == "style_cell" && own.is_empty() { shop::austere(w, c, p).err() } else { None };
+        let bar = if g.id == "style_cell" && own.is_empty() { shop::austere(w, c, p, rs).err() } else { None };
         json!({"id": g.id, "group": g.group, "name": l.t(&format!("interest.good.{}", g.id)), "about": l.t(&format!("interest.good.{}.about", g.id)), "price": cost, "upkeep": cost * g.upkeep, "target": g.target, "many": g.many, "owned": own.iter().map(|o| json!({"since": o.since, "target": o.target.map(|e| l.who(e)), "out": o.out})).collect::<Vec<_>>(), "afford": free >= cost, "barred": bar, "show": g.show})
     }).collect();
-    let probes: Vec<Value> = w.interest.probes.iter().filter(|q| q.country == c && (q.stage != ProbeStage::Dropped)).filter(|q| q.stage != ProbeStage::Inquiry || q.by == "order" || q.by == "reported" || w.country(c).services.counter > 0.45).map(|q| json!({"id": q.id, "who": l.person(q.who), "ours": q.who == p, "by": l.t(&format!("interest.by.{}", q.by)), "stage": q.stage.id(), "stage_name": l.t(&format!("interest.stage.{}", q.stage.id())), "since": q.since, "moved": q.moved, "taken": q.taken})).collect();
+    let probes: Vec<Value> = w.interest.probes.iter().filter(|q| q.country == c && (q.stage != ProbeStage::Dropped)).filter(|q| q.stage != ProbeStage::Inquiry || q.by == "order" || q.by == "reported" || w.country(c).services.counter > rs.case.seen_counter).map(|q| json!({"id": q.id, "who": l.person(q.who), "ours": q.who == p, "by": l.t(&format!("interest.by.{}", q.by)), "stage": q.stage.id(), "stage_name": l.t(&format!("interest.stage.{}", q.stage.id())), "since": q.since, "moved": q.moved, "taken": q.taken})).collect();
     let fall = risk::odds(w, ctx, c, p, None, false);
     let coup = risk::odds(w, ctx, c, p, None, true);
     let outlets: Vec<Value> = w.country(c).media.iter().enumerate().filter(|(_, m)| m.owner != Some(E::Country(c))).map(|(i, m)| json!({"id": E::Media(c, i as u8), "name": w.name(ctx.data, E::Media(c, i as u8), lang), "reach": r3(m.reach)})).collect();
     Ok(json!({
         "ready": true, "person": l.person(p), "total": f.total(), "hidden": f.hidden(), "free": free, "dirty": f.dirty(), "shares_value": f.shares, "assets": assets, "shares": shares, "flow": flow, "offers": offers, "deals": deals,
         "exposure": {"value": r3(total.clamp(0.0, 1.0)), "reasons": reasons}, "goods": goods, "probes": probes, "kickback": land.kickback, "clean": r3(land.clean), "skin": land.skin, "filed": land.filed.map(|x| x.0),
-        "debts": land.debts.iter().map(|(q, v)| json!({"who": l.person(*q), "amount": v})).collect::<Vec<_>>(), "outlets": outlets, "trophies": trophies(w, c, p).into_iter().map(|k| json!({"id": k, "name": l.t(&format!("interest.trophy.{k}"))})).collect::<Vec<_>>(),
+        "debts": land.debts.iter().map(|(q, v)| json!({"who": l.person(*q), "amount": v})).collect::<Vec<_>>(), "outlets": outlets, "trophies": trophies(w, c, p, rs).into_iter().map(|k| json!({"id": k, "name": l.t(&format!("interest.trophy.{k}"))})).collect::<Vec<_>>(),
         "fall": {"threat": r3(fall.threat), "escape": r3(fall.escape), "coup_threat": r3(coup.threat), "coup_escape": r3(coup.escape)}, "corruption": r3(lawless(w, ctx.data, c)), "law": r3(strength(w, ctx.data, c)),
-        "state_firms": w.country(c).firms.iter().filter(|k| !k.bankrupt && k.owners.iter().any(|o| o.0 == E::Country(c) && o.1 > 0.2)).map(|k| json!({"id": E::Firm(k.id), "name": k.name, "limit": offers::spare(w, c, k.id)})).collect::<Vec<_>>(),
+        "state_firms": w.country(c).firms.iter().filter(|k| !k.bankrupt && k.owners.iter().any(|o| o.0 == E::Country(c) && o.1 > rule.state_share)).map(|k| json!({"id": E::Firm(k.id), "name": k.name, "limit": offers::spare(w, c, k.id, rs)})).collect::<Vec<_>>(),
     }))
 }
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    let rs = rules(ctx.data);
     let w = w.late();
     if !w.interest.on() || !ask.sees { return if ask.concept.starts_with("purse") || ask.concept.starts_with("holding") || ask.concept.starts_with("private_good") { Some(Card::words("#card.interest_closed")) } else { None }; }
     let c = ask.country;
@@ -114,12 +118,12 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "holding.*" => { let v = if ask.item == "shares" { f.shares } else { let kind = AssetKind::parse(ask.item)?; f.assets.iter().filter(|a| a.kind == kind).map(|a| a.value).sum() }; Card::of(v) }
         "purse_flow.*" => { let i = FLOWS.iter().position(|k| *k == ask.item)?; Card::of(f.flow[i] as f64) }
         "private_good.*" => { let g = shop::find(ctx.data, ask.item)?; let v = shop::price(w, c, g); Card::of(v).fact("#interest.upkeep", v * g.upkeep, "money", "purse_flow.upkeep") }
-        "purse_free" => Card::of(purse::can_pay(w, p)).fact("#interest.frozen", f.assets.iter().filter(|a| a.frozen.is_some()).map(|a| a.value).sum(), "money", ""),
+        "purse_free" => Card::of(purse::can_pay(w, p, rs)).fact("#interest.frozen", f.assets.iter().filter(|a| a.frozen.is_some()).map(|a| a.value).sum(), "money", ""),
         "purse_risk" => { let v = risk::exposure(w, ctx, p); let sum: f64 = v.iter().map(|x| x.1).sum(); let mut k = Card::of(sum.clamp(0.0, 1.0)); for (id, x) in v { k = k.part(&format!("#interest.risk.{id}"), x, ""); } k }
         "purse_clean" => Card::of(w.interest.lands[c.i()].clean),
         "purse_escape" => { let o = risk::odds(w, ctx, c, p, None, true); Card::of(o.escape).fact("#interest.threat", o.threat, "percent", "") }
         "lawlessness" => Card::of(lawless(w, ctx.data, c)),
-        "prosecution" => { let v = |k: &str| policy(w, ctx.data, c, k); let able = w.country(c).able(); Card::of(strength(w, ctx.data, c)).part("#policy.anticorruption", 0.4 * v("anticorruption"), "policy.anticorruption").part("#policy.judicial_independence", 0.3 * v("judicial_independence"), "policy.judicial_independence").part("#policy.press_freedom", 0.15 * v("press_freedom"), "policy.press_freedom").part("#interest.administration", 0.15 * able, "") }
+        "prosecution" => { let v = |k: &str| policy(w, ctx.data, c, k); let able = w.country(c).able(); Card::of(strength(w, ctx.data, c)).part("#policy.anticorruption", rs.law.strength[0] * v("anticorruption"), "policy.anticorruption").part("#policy.judicial_independence", rs.law.strength[1] * v("judicial_independence"), "policy.judicial_independence").part("#policy.press_freedom", rs.law.strength[2] * v("press_freedom"), "policy.press_freedom").part("#interest.administration", rs.law.strength[3] * able, "") }
         _ => return None,
     })
 }

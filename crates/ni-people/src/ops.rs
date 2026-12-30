@@ -185,7 +185,7 @@ pub fn seen_traits(w: &World, v: Viewer, p: PersonId, rs: &'static Rules) -> Tra
 pub fn protection(w: &World, p: PersonId, rs: &'static Rules) -> f64 {
     let rule = &rs.ops;
     let x = w.person(p);
-    let bought = crate::interest::shop::shield(x);
+    let bought = crate::interest::shop::shield(x, rs);
     let post: f64 = match x.office { Some(HeadOfState | HeadOfGovernment) => rule.guard_post[0], Some(IntelligenceChief | ArmyChief | Defense | Interior) => rule.guard_post[1], Some(_) => rule.guard_post[2], None => 0.0 };
     let rich = clamp01((x.wealth / income_unit(w, x.country) / rule.guard_rich_from).max(1.0).log10() * rule.guard_rich + if x.wealth > income_unit(w, x.country) * rule.guard_wealthy_from { rule.guard_wealthy } else { 0.0 });
     post.max(rich).max(if x.roles.contains(&Role::Officer) { rule.guard_officer } else { rule.guard_other[0] + rule.guard_other[1] * x.influence }) + bought

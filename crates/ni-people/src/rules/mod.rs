@@ -1,5 +1,6 @@
 mod attitude;
 mod info;
+mod interest;
 mod ops;
 mod person;
 mod press;
@@ -7,6 +8,7 @@ mod talk;
 mod vitals;
 pub use attitude::*;
 pub use info::*;
+pub use interest::*;
 pub use ops::*;
 pub use person::*;
 pub use press::*;
@@ -41,6 +43,16 @@ pub struct Rules {
     pub moves: MovesRules,
     pub info_act: InfoActRules,
     pub minds: MindsRules,
+    pub law: LawRules,
+    pub deal: DealRules,
+    pub giving: GivingRules,
+    pub offer: OfferRules,
+    pub circle: CircleRules,
+    pub purse: PurseRules,
+    pub shop: ShopRules,
+    pub case: CaseRules,
+    pub interest_view: InterestViewRules,
+    pub interest_act: InterestActRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -71,7 +83,8 @@ impl Rules {
         let vitals: VitalsFile = read(d, "vitals");
         let press: PressFile = read(d, "press");
         let info: InfoFile = read(d, "info");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds };
+        let interest: InterestFile = read(d, "interest");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds, law: interest.law, deal: interest.deal, giving: interest.giving, offer: interest.offer, circle: interest.circle, purse: interest.purse, shop: interest.shop, case: interest.case, interest_view: interest.interest_view, interest_act: interest.interest_act };
         r.check();
         r
     }
@@ -85,5 +98,8 @@ impl Rules {
         exact("talk.cost", &self.talk.cost, crate::talk::DEALS);
         exact("press.moves", &self.press.moves, ["inflation", "unemployment", "growth", "bond_yield", "stock_index", "fx"]);
         exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
+        exact("purse.pay_role", &self.purse.pay_role, crate::make::ROLES.map(crate::make::role_id));
+        exact("deal.weight", &self.deal.weight, ["verdict", "secrets", "skim", "contract", "law", "kickback", "vote", "post", "loyalty", "permit", "insider"]);
+        exact("giving.need", &self.giving.need, ["silence", "article", "loyalty"]);
     }
 }

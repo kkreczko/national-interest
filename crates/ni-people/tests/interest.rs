@@ -12,7 +12,7 @@ fn endow(e: &mut Engine, p: PersonId, incomes: f64) {
     let c = e.world.person(p).country;
     let v = incomes * income_unit(&e.world, c);
     let x = e.world.person_mut(p);
-    purse::absorb(x);
+    purse::absorb(x, ni_people::rules::rules(&e.data));
     purse::add(&mut x.fortune, Asset { kind: AssetKind::Cash, place: c, value: v, declared: true, trace: 0.2, dirty: 0.0, frozen: None });
     purse::settle(x);
 }
@@ -44,7 +44,7 @@ fn the_only_person_who_knew_is_the_leaker() {
     let firm = e.world.country(c).firms[0].id;
     with(&mut e, |w, ctx| {
         { let t = &mut w.person_mut(owner).traits; t.loyalty = 0.0; t.courage = 1.0; t.integrity = 0.8; }
-        let n = deals::record(w, deals::New { country: c, what: "permit", payer: E::Firm(firm), by: Some(owner), taker: b, via: None, matter: String::new(), firm: Some(firm), amount: 500.0 * u, rest: 0.0, months: 2, state: DealState::Done, knows: vec![] });
+        let n = deals::record(w, deals::New { country: c, what: "permit", payer: E::Firm(firm), by: Some(owner), taker: b, via: None, matter: String::new(), firm: Some(firm), amount: 500.0 * u, rest: 0.0, months: 2, state: DealState::Done, knows: vec![] }, ni_people::rules::rules(&data()));
         let i = w.interest.deals.iter().position(|d| d.id == n).unwrap();
         assert_eq!(w.interest.deals[i].knows, vec![owner]);
         deals::month(w, ctx);
@@ -118,16 +118,16 @@ fn sanctions_freeze_an_account_abroad() {
         x.fortune.assets.retain(|a| a.place == c);
         purse::add(&mut x.fortune, Asset { kind: AssetKind::Account, place: bank, value: 500.0 * u, declared: false, trace: 0.4, dirty: 1.0, frozen: None });
         purse::settle(x);
-        let before = purse::can_pay(w, b);
+        let before = purse::can_pay(w, b, ni_people::rules::rules(&data()));
         let cause = w.cause(None, "cause.people.interest_out", args! {"who" => E::Person(b)}, false);
         let since = w.date;
         w.country_mut(bank).measures.push(Measure { op: LawOp::Embargo { country: iso, good: None, on: true }, since, until: None, cause });
         risk::freeze(w, ctx);
         assert!(w.person(b).fortune.assets.iter().any(|a| a.place == bank && a.frozen.is_some()));
-        assert!(purse::can_pay(w, b) < before - 400.0 * u);
+        assert!(purse::can_pay(w, b, ni_people::rules::rules(&data())) < before - 400.0 * u);
         w.country_mut(bank).measures.clear();
         risk::freeze(w, ctx);
-        assert!((purse::can_pay(w, b) - before).abs() < 1e-6 * before);
+        assert!((purse::can_pay(w, b, ni_people::rules::rules(&data())) - before).abs() < 1e-6 * before);
     });
 }
 
@@ -217,7 +217,7 @@ fn a_lost_office_ends_in_exile_or_court() {
     let heir = person(&e, c, |p| p.roles.contains(&Role::Mp));
     let u = income_unit(&e.world, c);
     with(&mut e, |w, ctx| {
-        for _ in 0..3 { deals::record(w, deals::New { country: c, what: "contract", payer: E::Firm(FirmId::new(c, 0)), by: Some(heir), taker: b, via: None, matter: String::new(), firm: None, amount: 3000.0 * u, rest: 0.0, months: 1, state: DealState::Done, knows: vec![] }); }
+        for _ in 0..3 { deals::record(w, deals::New { country: c, what: "contract", payer: E::Firm(FirmId::new(c, 0)), by: Some(heir), taker: b, via: None, matter: String::new(), firm: None, amount: 3000.0 * u, rest: 0.0, months: 1, state: DealState::Done, knows: vec![] }, ni_people::rules::rules(&data())); }
         for s in &mut w.person_mut(b).secrets { s.known_by.push(E::Country(c)); s.severity = 0.85; }
         for _ in 0..4 { deals::sour(w, heir, b, -0.6, "memory.interest_cheated", ni_people::rules::rules(&data())); }
         let mut poor = w.clone();
@@ -239,11 +239,11 @@ fn an_open_case_reaches_a_verdict() {
     play(&mut e, c);
     let u = income_unit(&e.world, c);
     let p = person(&e, c, |p| p.roles.contains(&Role::Mp) && p.office.is_none());
-    with(&mut e, |w, _| { purse::receive(w, &data(), p, 800.0 * u, "cash"); deals::record(w, deals::New { country: c, what: "vote", payer: E::Firm(FirmId::new(c, 0)), by: None, taker: p, via: None, matter: String::new(), firm: None, amount: 800.0 * u, rest: 0.0, months: 1, state: DealState::Done, knows: vec![] }); });
+    with(&mut e, |w, _| { purse::receive(w, &data(), p, 800.0 * u, "cash"); deals::record(w, deals::New { country: c, what: "vote", payer: E::Firm(FirmId::new(c, 0)), by: None, taker: p, via: None, matter: String::new(), firm: None, amount: 800.0 * u, rest: 0.0, months: 1, state: DealState::Done, knows: vec![] }, ni_people::rules::rules(&data())); });
     e.execute(cmd(c, "people.probe", json!({"person": E::Person(p)}))).unwrap();
     for _ in 0..70 { e.step_month(&[]); if !e.world.interest.probes.iter().any(|q| q.who == p && q.stage.open()) { break; } }
     let q = e.world.interest.probes.iter().find(|q| q.who == p).unwrap();
-    assert_eq!(q.stage, ProbeStage::Convicted, "{q:?} {}", risk::guilt(&e.world, p));
+    assert_eq!(q.stage, ProbeStage::Convicted, "{q:?} {}", risk::guilt(&e.world, p, ni_people::rules::rules(&data())));
     assert!(q.taken > 0.0);
 }
 

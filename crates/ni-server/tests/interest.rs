@@ -9,7 +9,7 @@ fn endow(e: &mut Engine, p: PersonId, incomes: f64) {
     let c = e.world.person(p).country;
     let v = incomes * income_unit(&e.world, c);
     let x = e.world.person_mut(p);
-    purse::absorb(x);
+    purse::absorb(x, ni_people::rules::rules(&e.data));
     purse::add(&mut x.fortune, Asset { kind: AssetKind::Cash, place: c, value: v, declared: true, trace: 0.2, dirty: 0.0, frozen: None });
     purse::settle(x);
 }

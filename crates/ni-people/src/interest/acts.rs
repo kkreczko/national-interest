@@ -54,11 +54,12 @@ pub fn target(cmd: &Command) -> Option<E> { cmd.entity("target").ok() }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let rs = rules(ctx.data);
+    let rule = &rs.interest_act;
     let c = cmd.actor;
     let me = boss(w, c)?;
     let mut p = Preview::default();
     let private = |p: &mut Preview, x: f64| { p.effects.insert("private_cost".into(), -x); };
-    let afford = |x: f64| if purse::can_pay(w, me) < x { Err("you do not have that much at hand".to_string()) } else { Ok(()) };
+    let afford = |x: f64| if purse::can_pay(w, me, rs) < x { Err("you do not have that much at hand".to_string()) } else { Ok(()) };
     match cmd.action.trim_start_matches("people.") {
         "take_offer" => {
             let o = offers::find(w, cmd.num("offer")? as u32).map(|i| &w.interest.offers[i]).filter(|o| o.country == c).ok_or("this offer is no longer open")?;
@@ -72,20 +73,20 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "pay" => {
             let g = gift(w, cmd)?;
             let seen = seen_traits(w, Viewer { country: Some(c), omniscient: false }, g.to, rs);
-            p.success = Some(chance(giving::margin(w, ctx, c, g.to, &seen, g.what, &g.matter, g.against, g.amount)? + 0.05, rs));
-            if g.source == "patron" { p.required = vec![giving::patron(w, c, me, g.amount).ok_or("no patron is ready to pay this for you")?]; p.warnings.push("warn.people.interest_patron".into()); } else { afford(g.amount)?; private(&mut p, g.amount); }
+            p.success = Some(chance(giving::margin(w, ctx, c, g.to, &seen, g.what, &g.matter, g.against, g.amount)? + rule.again, rs));
+            if g.source == "patron" { p.required = vec![giving::patron(w, c, me, g.amount, rs).ok_or("no patron is ready to pay this for you")?]; p.warnings.push("warn.people.interest_patron".into()); } else { afford(g.amount)?; private(&mut p, g.amount); }
             p.warnings.push(if g.via.is_some() { "warn.people.interest_via" } else if g.what == "verdict" { "warn.people.judge_may_talk" } else { "warn.people.interest_direct" }.into());
         }
         "fund_campaign" => { let x = sum(cmd)?; afford(x)?; private(&mut p, x); if cmd.flag("hidden") { p.warnings.push("warn.people.interest_slush".into()); } }
-        "kickbacks" => { let x = cmd.num("share")?; if x > 0.0 { p.warnings.push("warn.people.interest_kickback".into()); let run: f64 = w.network.projects.iter().filter(|q| q.owner == c && !q.done && !q.cancelled).map(|q| q.cost / q.months.max(1) as f64).sum(); private(&mut p, -run * x.clamp(0.0, 0.2)); } }
-        "skim" => { let f = firm(w, cmd)?; if !w.firm(f).owners.iter().any(|o| o.0 == E::Country(c) && o.1 > 0.2) { return Err("money can only be taken out of a state company".into()); } way(cmd)?; let x = sum(cmd)?; if x > offers::spare(w, c, f) { return Err("the company cannot lose that much without everyone noticing".into()); } private(&mut p, -x); p.losers.push((E::Firm(f), -0.1, String::new())); p.warnings.push("warn.people.interest_skim".into()); }
+        "kickbacks" => { let x = cmd.num("share")?; if x > 0.0 { p.warnings.push("warn.people.interest_kickback".into()); let run: f64 = w.network.projects.iter().filter(|q| q.owner == c && !q.done && !q.cancelled).map(|q| q.cost / q.months.max(1) as f64).sum(); private(&mut p, -run * x.clamp(0.0, rule.kickback_most)); } }
+        "skim" => { let f = firm(w, cmd)?; if !w.firm(f).owners.iter().any(|o| o.0 == E::Country(c) && o.1 > rule.state_share) { return Err("money can only be taken out of a state company".into()); } way(cmd)?; let x = sum(cmd)?; if x > offers::spare(w, c, f, rs) { return Err("the company cannot lose that much without everyone noticing".into()); } private(&mut p, -x); p.losers.push((E::Firm(f), rule.skim_shown, String::new())); p.warnings.push("warn.people.interest_skim".into()); }
         "trade_shares" => { let f = firm(w, cmd)?; let x = sum(cmd)?; if !cmd.flag("sell") { afford(x)?; private(&mut p, x); } else { private(&mut p, -x); } if play::news_on(w, ctx, c).is_some_and(|n| n.0 == f) || known_works(w, c, f) { p.warnings.push("warn.people.interest_insider".into()); } }
         "stash" => { let x = sum(cmd)?; afford(x)?; if way(cmd)?.is_empty() { return Err("unknown way of keeping money".into()); } p.warnings.push("warn.people.interest_stash".into()); }
         "donate" => { let x = sum(cmd)?; afford(x)?; private(&mut p, x); }
         "declaration" => { if cmd.flag("honest") && w.person(me).fortune.hidden() > income_unit(w, c) { p.warnings.push("warn.people.interest_confess".into()); } else if w.person(me).fortune.hidden() > income_unit(w, c) { p.warnings.push("warn.people.interest_lie".into()); } }
-        "buy_private" => { let (_, g, cost) = shop::check(w, ctx.data, c, cmd.str("good")?, target(cmd))?; private(&mut p, cost); if g.show > 0.3 { p.warnings.push("warn.people.interest_show".into()); } }
-        "probe" => { let x = cmd.person(w, "person")?; if w.person(x).country != c || !w.person(x).active() || x == me { return Err("the prosecutors cannot open a case against this person".into()); } p.cost.capital = 4.0 + 4.0 * policy(w, ctx.data, c, "judicial_independence"); if policy(w, ctx.data, c, "judicial_independence") > 0.55 { p.warnings.push("warn.people.interest_order".into()); } }
-        "drop_probe" => { let id = cmd.num("probe")? as u32; w.interest.probes.iter().find(|q| q.id == id && q.country == c && q.stage.open()).ok_or("there is no such investigation")?; p.cost.capital = 6.0 + 10.0 * strength(w, ctx.data, c); p.warnings.push("warn.people.interest_obstruct".into()); }
+        "buy_private" => { let (_, g, cost) = shop::check(w, ctx.data, c, cmd.str("good")?, target(cmd))?; private(&mut p, cost); if g.show > rule.show { p.warnings.push("warn.people.interest_show".into()); } }
+        "probe" => { let x = cmd.person(w, "person")?; if w.person(x).country != c || !w.person(x).active() || x == me { return Err("the prosecutors cannot open a case against this person".into()); } p.cost.capital = rule.probe[0] + rule.probe[1] * policy(w, ctx.data, c, "judicial_independence"); if policy(w, ctx.data, c, "judicial_independence") > rule.probe[2] { p.warnings.push("warn.people.interest_order".into()); } }
+        "drop_probe" => { let id = cmd.num("probe")? as u32; w.interest.probes.iter().find(|q| q.id == id && q.country == c && q.stage.open()).ok_or("there is no such investigation")?; p.cost.capital = rule.drop[0] + rule.drop[1] * strength(w, ctx.data, c); p.warnings.push("warn.people.interest_obstruct".into()); }
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(p)
@@ -94,6 +95,7 @@ fn known_works(w: &World, c: CountryId, f: FirmId) -> bool { w.interest.deals.it
 
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let rs = rules(ctx.data);
+    let rule = &rs.interest_act;
     let c = cmd.actor;
     let me = boss(w, c)?;
     let said = |key: &str, args: Args| Outcome { key: key.into(), args, ..Default::default() };
@@ -107,8 +109,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "refuse_offer" => { let id = cmd.num("offer")? as u32; let who = offers::find(w, id).map(|i| w.interest.offers[i].clone()).filter(|o| o.country == c).ok_or("this offer is no longer open")?.by; let report = cmd.flag("report"); offers::refuse(w, ctx, id, report)?; Ok(said(if report { "result.people.offer_reported" } else { "result.people.offer_refused" }, args! {"who" => E::Person(who)})) }
         "renege" => { let id = cmd.num("deal")? as u32; let i = w.interest.deals.iter().position(|d| d.id == id && d.taker == me && d.state == DealState::Pending).ok_or("there is no such deal to break")?; let who = w.interest.deals[i].by.map_or(w.interest.deals[i].payer, E::Person); deals::renege(w, ctx, i); Ok(said("result.people.reneged", args! {"who" => who})) }
         "pay" => { let g = gift(w, cmd)?; giving::give(w, ctx, c, g) }
-        "fund_campaign" => giving::campaign(w, c, sum(cmd)?, cmd.flag("hidden")),
-        "kickbacks" => { let x = cmd.num("share")?.clamp(0.0, 0.2); w.interest.lands[c.i()].kickback = x; Ok(said(if x > 0.0 { "result.people.kickbacks" } else { "result.people.kickbacks_off" }, args! {"n" => (x * 100.0).round()})) }
+        "fund_campaign" => giving::campaign(w, c, sum(cmd)?, cmd.flag("hidden"), rs),
+        "kickbacks" => { let x = cmd.num("share")?.clamp(0.0, rule.kickback_most); w.interest.lands[c.i()].kickback = x; Ok(said(if x > 0.0 { "result.people.kickbacks" } else { "result.people.kickbacks_off" }, args! {"n" => (x * 100.0).round()})) }
         "skim" => { let f = firm(w, cmd)?; let k = way(cmd)?; let got = offers::skim(w, ctx, c, me, f, sum(cmd)?, if k.is_empty() { "cash" } else { k }); if got <= 0.0 { return Err("this company has no money to take".into()); } Ok(said("result.people.skim", args! {"firm" => E::Firm(f), "amount" => crate::talk::money(deals::round2(got))})) }
         "trade_shares" => {
             let f = firm(w, cmd)?;
@@ -120,23 +122,23 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let k = way(cmd)?;
             let to = purse::dirty_place(w, ctx.data, me, k);
             let x = w.person_mut(me);
-            purse::absorb(x);
+            purse::absorb(x, rs);
             let got = purse::drain(&mut x.fortune, sum(cmd)?, false);
-            purse::add(&mut x.fortune, Asset { value: got.sum * 0.97, dirty: (got.dirty / got.sum.max(1e-9)) as f32, ..to });
+            purse::add(&mut x.fortune, Asset { value: got.sum * rule.wash, dirty: (got.dirty / got.sum.max(1e-9)) as f32, ..to });
             purse::settle(x);
-            risk::note_wealth(w, me, play::broker(w, c, me).map(E::Person));
+            risk::note_wealth(w, me, play::broker(w, c, me).map(E::Person), rs);
             Ok(said("result.people.stash", args! {"way" => format!("#interest.way.{k}")}))
         }
         "donate" => {
             let x = sum(cmd)?;
-            if purse::can_pay(w, me) < x { return Err("you do not have that much at hand".into()); }
-            let got = purse::spend(w, me, x, true, 9).sum;
+            if purse::can_pay(w, me, rs) < x { return Err("you do not have that much at hand".into()); }
+            let got = purse::spend(w, me, x, true, 9, rs).sum;
             let cause = w.cause(Some(c), "cause.people.interest_donate", args! {"who" => E::Person(me)}, false);
-            let k = (0.015 * (1.0 + got / income_unit(w, c)).ln()).min(0.08);
+            let k = (rule.donate[0] * (1.0 + got / income_unit(w, c)).ln()).min(rule.donate[1]);
             for g in [GroupKind::Jobless, GroupKind::Retirees, GroupKind::Workers, GroupKind::ServiceWorkers] { w.impact(E::Group(c, g.i() as u8), k, 0.0, cause); }
             let l = &mut w.interest.lands[c.i()];
-            l.clean = clamp01(l.clean + 0.5 * k);
-            public_event(w, &[c], "people.interest_donated", 20.0, args! {"who" => E::Person(me), "amount" => crate::talk::money(deals::round2(got))}, &[E::Person(me)], Some(cause));
+            l.clean = clamp01(l.clean + rule.donate[2] * k);
+            public_event(w, &[c], "people.interest_donated", rule.loud_donated, args! {"who" => E::Person(me), "amount" => crate::talk::money(deals::round2(got))}, &[E::Person(me)], Some(cause));
             Ok(Outcome::ok("result.people.donate", cause))
         }
         "declaration" => { let key = risk::declare(w, ctx, c, me, cmd.flag("honest")); Ok(said(key, args! {})) }
@@ -145,11 +147,11 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let x = cmd.person(w, "person")?;
             let fair = crate::ops::evidence(w, c, x, rs);
             let ind = policy(w, ctx.data, c, "judicial_independence");
-            risk::open(w, ctx, c, x, "order", 0.25 + 0.4 * fair);
+            risk::open(w, ctx, c, x, "order", rule.order_evidence[0] + rule.order_evidence[1] * fair);
             let cause = w.cause(Some(c), "cause.people.interest_probe", args! {"who" => E::Person(x)}, false);
-            deals::sour(w, x, me, -0.4, "memory.interest_hunted", rs);
-            if fair < 0.25 && ind > 0.55 { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + 0.2 * ind); }
-            public_event(w, &[c], "people.interest_ordered", 26.0 + 24.0 * w.person(x).influence, args! {"who" => E::Person(x), "country" => E::Country(c)}, &[E::Person(x)], Some(cause));
+            deals::sour(w, x, me, rule.hunted, "memory.interest_hunted", rs);
+            if fair < rule.abuse[0] && ind > rule.abuse[1] { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = clamp01(pr.scandal + rule.abuse[2] * ind); }
+            public_event(w, &[c], "people.interest_ordered", rule.loud_ordered[0] + rule.loud_ordered[1] * w.person(x).influence, args! {"who" => E::Person(x), "country" => E::Country(c)}, &[E::Person(x)], Some(cause));
             Ok(Outcome { args: args! {"who" => E::Person(x)}, ..Outcome::ok("result.people.probe", cause) })
         }
         "drop_probe" => {
@@ -158,18 +160,18 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let ind = policy(w, ctx.data, c, "judicial_independence");
             let who = w.interest.probes[i].who;
             let now = w.date;
-            if ind > 0.62 {
-                w.interest.probes[i].evidence += 0.15;
+            if ind > rule.obstruct[0] {
+                w.interest.probes[i].evidence += rule.obstruct[1];
                 let pr = &mut w.country_mut(c).services.pressure;
-                pr.scandal = clamp01(pr.scandal + 0.3 * ind);
-                public_event(w, &[c], "people.interest_obstructed", 50.0, args! {"who" => E::Person(who), "country" => E::Country(c)}, &[E::Person(who)], None);
+                pr.scandal = clamp01(pr.scandal + rule.obstruct[2] * ind);
+                public_event(w, &[c], "people.interest_obstructed", rule.loud_obstruct, args! {"who" => E::Person(who), "country" => E::Country(c)}, &[E::Person(who)], None);
                 return Ok(said("result.people.drop_failed", args! {"who" => E::Person(who)}));
             }
             let q = &mut w.interest.probes[i];
             q.stage = ProbeStage::Dropped;
             q.moved = now;
             let po = &mut w.country_mut(c).politics;
-            po.legitimacy = (po.legitimacy - 0.02 * ind).max(0.0);
+            po.legitimacy = (po.legitimacy - rule.obstruct[3] * ind).max(0.0);
             Ok(said("result.people.dropped", args! {"who" => E::Person(who)}))
         }
         _ => Err(format!("unknown action {}", cmd.action)),
