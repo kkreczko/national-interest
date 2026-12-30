@@ -76,7 +76,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             if round == 0 && k < 2 { for c in &mut w.countries { let x = &mut c.econ.x; let fee = c.econ.price[st.id.freight]; let paid = x.import_freight.iter().sum::<f64>(); let limit = (0.45 * x.dem0[st.id.freight] * fee).min(0.2 * x.import_bill.iter().sum::<f64>()); let k = if paid > 0.0 { (limit / paid).min(1.0) } else { 1.0 }; x.haul *= k; x.freight_abroad = paid * k / fee; fit_freight(st, d, x, 1.0); x.logistics = x.logistics0; } }
             for c in &mut w.countries {
                 let Country { regions, econ, .. } = c;
-                for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = ((1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]) * (1.0 + week::mark(&econ.x, g, econ.price[g])); for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
+                for g in 0..st.ng { let mu = econ.x.mu[g]; econ.price[g] = ((1.0 - mu) * econ.x.pd[g] + mu * econ.x.landed[g]) * week::ruled(st, &econ.x, g) * (1.0 + week::mark(&econ.x, g, econ.price[g])); for r in regions.iter_mut() { r.econ.price[g] = econ.price[g]; } }
             }
         }
         let e = env(&st.debt, d, w);
@@ -244,7 +244,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         let mut worth = [0.0; 4];
         for g in 0..st.ng {
             let mu = x.mu[g];
-            price[g] = ((1.0 - mu) * x.pd[g] + mu * x.landed[g]) * (1.0 + week::mark(x, g, price[g]));
+            price[g] = ((1.0 - mu) * x.pd[g] + mu * x.landed[g]) * week::ruled(st, x, g) * (1.0 + week::mark(x, g, price[g]));
             for r in regions.iter_mut() { r.econ.price[g] = price[g]; }
         }
         x.price0.clone_from(price);

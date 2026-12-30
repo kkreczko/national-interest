@@ -418,6 +418,10 @@ pub struct EconX {
     pub policy_prev: Vec<f64>, pub policy_cause: Vec<Option<CauseId>>,
     pub vat_due: f64, pub excise_due: f64,
     pub lng_in: f64, pub lng_out: f64,
+    #[serde(default)]
+    pub fuel_rule: f64,
+    #[serde(default)]
+    pub fuel_gap: [f64; 2],
     pub lng_need: [f64; 2],
     pub gwh: f64,
     pub crime: Option<Acc>,

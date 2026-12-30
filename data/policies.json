@@ -1920,5 +1920,23 @@
 ],
 "basis": "law",
 "source": "estimate for every state: 57 per cent of public spending on transport and water works in the United States in 2014 was operation and maintenance (Congressional Budget Office, March 2015), which counts the running of services and leaves out the rehabilitation of old works, so it is not the share that goes to repair"
+},
+{
+"id": "fuel_price",
+"name_pl": "cena paliw w kraju",
+"name_en": "price of fuel at home",
+"domain": "industry",
+"unit": "rate",
+"min": 0.01,
+"max": 1.0,
+"default": 1.0,
+"axes": [
+0.5,
+0.0,
+0.0,
+0.0
+],
+"basis": "law",
+"source": "part of the price abroad that is asked at the pump; the start of a state is read from data/economy/fuel_prices.json, the others sell at the price abroad; the leaning of parties is an estimate"
 }
 ]
