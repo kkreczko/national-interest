@@ -156,3 +156,18 @@ fn a_policed_ban_empties_the_stoves_and_nobody_else_burns_less() {
         assert!(cut[1][0] > 0.5 * cut[0][0]);
     }
 }
+
+#[test]
+fn a_state_that_loses_its_plants_orders_the_missing_power_abroad() {
+    let (lit, kind) = (good("electricity"), data().industry("power_renewable"));
+    for who in ["VAT", "LUX"] {
+        let mut e = engine();
+        months(&mut e, 3);
+        let before = econ(&e, who).x.order[lit];
+        for p in e.world.country_mut(id(who)).econ.plants.iter_mut().filter(|p| p.industry == kind) { p.capacity *= 0.4; }
+        months(&mut e, 3);
+        let x = &econ(&e, who).x;
+        println!("{who}: orders {before:.5} to {:.5}, missing {:.4}", x.order[lit], x.short[lit]);
+        assert!(x.order[lit] > 2.0 * before && x.short[lit] < 0.02);
+    }
+}

@@ -87,6 +87,11 @@ fn ration(st: &Stat, g: usize, have: f64, ind: f64, home: f64, publ: f64) -> (f6
     }
 }
 
+const FULL: f64 = 0.95;
+fn manned(x: &EconX, cap: &[f64], power: &[usize; 4]) -> f64 {
+    (0..4).map(|k| cap[power[k]] * x.grip[k].clamp(0.0, 1.0) * x.infeed[power[k]].clamp(0.0, 1.0) * if k < 2 { FULL } else { x.dispatch[k] }).sum()
+}
+
 pub fn mark(x: &EconX, g: usize, price: f64) -> f64 { (0.02 * (1.0 - x.pool[g] / (2.0 * (x.dem[g] + x.dem_ex[g]) * price).max(1e-9))).clamp(-0.02, 0.04) }
 
 pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::climate::Effects], date: Date, frozen: bool) {
@@ -152,7 +157,9 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let dom = want * (1.0 - x.mu[g]) + if frozen { 0.0 } else { rush };
         let dom = if g == id.electricity && !frozen { dom.max(want - 1.2 * imports[g]) } else { dom };
         let limit = cap_g[g] * 0.97 + x.own.out.get(g).copied().unwrap_or(0.0);
-        let spill = if dom > limit && x.mu[g] > 0.0 { ((dom - limit) * 0.5).min(0.3 * x.dem[g]) } else { 0.0 };
+        let spill = if x.mu[g] <= 0.0 { 0.0 }
+            else if g == id.electricity && !frozen { (dom - manned(x, &cap_i, &id.power)).max(0.0) }
+            else if dom > limit { ((dom - limit) * 0.5).min(0.3 * x.dem[g]) } else { 0.0 };
         x.order[g] = if x.mu[g] > 0.0 { want * x.mu[g] + spill } else { 0.0 };
         need_dom[g] = dom;
     }
@@ -174,8 +181,8 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let w: Vec<f64> = (0..2).map(|k| real[k] * x.dispatch[k] * (-(unit_in[id.power[k]] / price[id.electricity].max(1e-6) - x.fuel_ref[k]) * 3.0).exp()).collect();
         let sum: f64 = w.iter().sum();
         let mut over = 0.0;
-        for k in 0..2 { let i = id.power[k]; if real[k] > 0.0 && sum > 0.0 { let u = left * w[k] / sum / real[k]; util[i] = u.min(0.95); over += (u - util[i]) * real[k]; } }
-        for k in 0..2 { let i = id.power[k]; if over > 0.0 && real[k] > 0.0 { let add = over.min((0.95 - util[i]) * real[k]); util[i] += add / real[k]; over -= add; } }
+        for k in 0..2 { let i = id.power[k]; if real[k] > 0.0 && sum > 0.0 { let u = left * w[k] / sum / real[k]; util[i] = u.min(FULL); over += (u - util[i]) * real[k]; } }
+        for k in 0..2 { let i = id.power[k]; if over > 0.0 && real[k] > 0.0 { let add = over.min((FULL - util[i]) * real[k]); util[i] += add / real[k]; over -= add; } }
         let stretch = if over > 1e-12 || sum <= 0.0 { 1.08 } else { 1.0 };
         for k in 2..4 { let i = id.power[k]; util[i] = if need > 0.0 { (x.dispatch[k] * (need / base.max(1e-9)).min(1.0) * stretch).min(1.0) } else { 0.0 }; }
     }
