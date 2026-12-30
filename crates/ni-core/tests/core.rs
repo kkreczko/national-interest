@@ -164,3 +164,27 @@ fn every_start_has_the_towns_and_the_farmers_of_its_own_year() {
         assert!(off / people < 0.04, "{start}: farmers off the record by {:.3}", off / people);
     }
 }
+
+#[test]
+fn money_and_views_go_to_regions_by_their_people() {
+    let d = data();
+    let mut e = engine(&d, 1);
+    let one = d.countries.iter().position(|c| d.regions.iter().filter(|r| r.iso3 == c.iso3).count() == 1).unwrap();
+    let c = &e.world.countries[one];
+    assert_eq!(portions(&c.regions, |r| r.pop.total()), vec![1.0]);
+    assert_eq!(c.group_views(), c.regions[0].groups.iter().map(|g| g.views).collect::<Vec<_>>());
+    let c = e.world.country_mut(d.find_country("POL").unwrap());
+    let k = GroupKind::PublicServants.i();
+    let all: f64 = c.regions.iter().map(|r| r.groups[k].size).sum();
+    let before: Vec<f64> = c.regions.iter().map(|r| c.econ.ledger.balance(r.groups[k].acc)).collect();
+    let paid = c.give(c.econ.gov, GroupKind::PublicServants, 1000.0, Flow::Program);
+    assert!(paid > 0.0);
+    for (r, was) in c.regions.iter().zip(before) {
+        let got = c.econ.ledger.balance(r.groups[k].acc) - was;
+        assert!((got - paid * r.groups[k].size / all).abs() < 1e-3, "{:?} {got}", r.id);
+    }
+    c.regions[0].occupied_by = Some(CountryId(0));
+    let part = portions(&c.regions, |r| r.pop.total());
+    assert_eq!(part[0], 0.0);
+    assert!((part.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+}
