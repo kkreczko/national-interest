@@ -41,6 +41,7 @@ pub struct Person {
     #[serde(default)] pub vitals: super::Vitals,
     #[serde(default)] pub fortune: super::Fortune,
     #[serde(default)] pub backbench: bool,
+    #[serde(default)] pub served: bool,
     #[serde(default)] pub skills: Option<Box<super::Skills>>,
 }
 pub fn spelled<'a>(name: &'a str, lang: &str) -> &'a str {
@@ -54,6 +55,10 @@ pub fn both(f: impl Fn(&str) -> String) -> String {
 impl Person {
     pub fn name(&self) -> String { both(|l| self.called(l)) }
     pub fn called(&self, lang: &str) -> String { format!("{} {}", spelled(&self.first, lang), spelled(&self.last, lang)) }
+    pub fn governs(&self) -> bool {
+        let post = |o: Office| Office::CABINET.contains(&o) || matches!(o, Office::HeadOfState | Office::HeadOfGovernment | Office::Speaker | Office::OppositionLeader);
+        self.office.is_some_and(post) || self.roles.iter().any(|r| matches!(r, Role::Mp | Role::Senator | Role::Minister))
+    }
     pub fn active(&self) -> bool { self.status == LifeStatus::Active }
     pub fn opinion_of(&self, e: EntityRef) -> f64 { self.opinion.get(&e).copied().unwrap_or(0.0) }
     pub fn age(&self, d: Date) -> i32 { d.year() - self.born }

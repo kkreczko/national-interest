@@ -20,27 +20,51 @@ fn main() {
     let (mut all, mut violent) = ([[0.0; 2]; 2], 0);
     let (mut ages, mut states, mut thirds): (BTreeMap<i32, Count>, BTreeMap<usize, Count>, BTreeMap<usize, Count>) = Default::default();
     let mut causes = e.world.causes.len();
+    let mut events = e.world.events.len();
+    let mut offices = [[0.0; 3]; 2];
+    let mut murders: BTreeMap<String, usize> = BTreeMap::new();
+    let mut trades: BTreeMap<String, usize> = BTreeMap::new();
+    let mut lived = 0.0;
     for _ in 0..months {
         let followed: BTreeSet<PersonId> = ni_people::vitals::notables(&e.world).into_iter().collect();
         let date = e.world.date;
-        let before: Vec<(PersonId, i32, usize, bool)> = e.world.people.iter().filter(|p| !matches!(p.status, LifeStatus::Dead | LifeStatus::Missing)).map(|p| (p.id, p.age(date), p.country.i(), p.female)).collect();
+        let before: Vec<(PersonId, i32, usize, bool, f64, bool)> = e.world.people.iter().filter(|p| !matches!(p.status, LifeStatus::Dead | LifeStatus::Missing)).map(|p| (p.id, p.age(date), p.country.i(), p.female, ni_people::deaths::standing(&e.data, p), p.served || p.governs())).collect();
         e.step_month(&[]);
         let natural: BTreeSet<PersonId> = e.world.causes[causes..].iter().filter(|c| c.key == "cause.people.death").filter_map(|c| c.args.get("who").and_then(|v| serde_json::from_value::<EntityRef>(v.clone()).ok()).and_then(|x| match x { EntityRef::Person(p) => Some(p), _ => None })).collect();
         causes = e.world.causes.len();
-        for (x, age, c, female) in before {
+        let mut told: BTreeMap<PersonId, Vec<usize>> = BTreeMap::new();
+        for (i, v) in e.world.events.iter().enumerate().skip(events) { for x in &v.entities { if let EntityRef::Person(p) = x { told.entry(*p).or_default().push(i); } } }
+        events = e.world.events.len();
+        for (x, age, c, female, factor, office) in before {
+            lived += 1.0 / 12.0;
             let rates = &e.world.countries[c].society.folk.now[female as usize];
             if rates.len() != LIFE_AGES { continue; }
             let passed = (date.month() - 1) as f64 / 12.0;
             let yearly: f64 = Folk::age(age.max(0) as usize, passed).iter().map(|(a, s)| rates[*a] * s).sum();
             let died = natural.contains(&x);
-            if !died && e.world.person(x).status == LifeStatus::Dead { violent += 1; }
-            let one = [1.0 - (-yearly / 12.0).exp(), died as u8 as f64];
+            if !died && e.world.person(x).status == LifeStatus::Dead {
+                violent += 1;
+                let v: Vec<&Event> = told.get(&x).into_iter().flatten().map(|i| &e.world.events[*i]).filter(|v| ["murder", "died", "killed", "shot"].iter().any(|k| v.key.contains(k))).collect();
+                let actor = v.iter().find_map(|v| v.cause).and_then(|k| e.world.causes[k.i()].actor);
+                let hand = match actor { None => "no state", Some(a) if a.i() == c => "own state", Some(_) => "another state" };
+                let names: BTreeSet<&str> = v.iter().map(|v| v.key.as_str()).collect();
+                let name = if names.is_empty() { "untold".to_string() } else { names.into_iter().collect::<Vec<_>>().join("+") };
+                *murders.entry(format!("{name}, {hand}")).or_default() += 1;
+                *trades.entry(format!("{:?}{}", e.world.person(x).roles[0], if office { " with national office" } else { "" })).or_default() += 1;
+            }
+            let one = [1.0 - (-yearly * factor / 12.0).exp(), died as u8 as f64];
+            for (sum, y) in offices[office as usize].iter_mut().zip([1.0 - (-yearly / 12.0).exp(), one[0], one[1]]) { *sum += y; }
             for sum in [&mut all[followed.contains(&x) as usize], ages.entry(age / 10 * 10).or_default(), states.entry(c).or_default(), thirds.entry(third(c)).or_default()] { sum[0] += one[0]; sum[1] += one[1]; }
         }
     }
     println!("start {start} seed {seed}, {months} months, {} people alive, {violent} died by violence", e.world.people.iter().filter(|p| p.status != LifeStatus::Dead).count());
     told("all", [all[0][0] + all[1][0], all[0][1] + all[1][1]]);
     told("followed", all[1]);
+    for (k, [table, factor, died]) in ["never in office", "national office"].into_iter().zip(offices) { told(&format!("{k}, table"), [table, died]); told(&format!("{k}, factor"), [factor, died]); }
+    println!("{lived:.0} years lived; violent deaths by what was told and whose hand:");
+    for (k, n) in &murders { println!("  {n:5} {k}"); }
+    println!("violent deaths by trade:");
+    for (k, n) in &trades { println!("  {n:5} {k}"); }
     told("others", all[0]);
     for (a, x) in ages { told(&format!("aged {a} to {}", a + 9), x); }
     for (k, x) in thirds { told(["worst third of care", "middle third of care", "best third of care"][k], x); }
