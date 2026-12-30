@@ -79,7 +79,7 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
         if flood > 0.02 && w.country(t).society.refuge.worst() > 0.15 { let v = flood * (0.8 + nation) + 0.25 * (c.policy(d.policy("border_control")) - 0.4); add(t, Lane::People, if v > 0.9 { Bar::Closed } else { Bar::Checks }, "refugees", v); }
         let barrier = crate::orgs::member::barriers(w, t, me);
         if barrier > 0.2 && !club && score < 10.0 { add(t, Lane::Goods, Bar::Checks, "trade", 0.55 * barrier.min(1.0) + 0.1 - 1.2 * m.share(w, me, t) + 0.2 * hawk); }
-        let (need, p) = (effects::gas_dependence(w, d, t, me), &k.pressure);
+        let (need, p) = (effects::lever(w, d, t, me), &k.pressure);
         if need > p.need && score < p.score && !club {
             let spur = p.embargo * sanctions(w, t, me).min(1.0) + p.border * f64::from(w.borders.live().any(|o| o.by == t && o.on == Some(me) && o.why != "answer")) + p.threat * f64::from(w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t));
             let loss = p.trade * m.share(w, me, t);

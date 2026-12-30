@@ -159,9 +159,15 @@ pub fn farm_income(w: &World, d: &GameData, me: CountryId) -> f64 {
     let x = &c.econ.x;
     ["grain_farming", "rice_farming", "horticulture", "cash_crops", "livestock_farming"].iter().filter_map(|i| d.find_industry(i)).map(|i| x.ind_avg.get(i.i()).map_or(0.0, |a| a.revenue)).sum::<f64>() * 12.0 / c.econ.m.fx.max(1e-9)
 }
-pub fn gas_dependence(w: &World, d: &GameData, buyer: CountryId, seller: CountryId) -> f64 {
+pub fn gas_dependence(w: &World, d: &GameData, buyer: CountryId, seller: CountryId) -> f64 { piped(w, d, buyer, seller, |_| true) }
+pub fn lever(w: &World, d: &GameData, buyer: CountryId, seller: CountryId) -> f64 {
+    let iso = &w.country(seller).iso3;
+    let banned = |g: &str| w.country(buyer).measures.iter().any(|m| matches!(&m.op, LawOp::Embargo { country, good, on: true } if country == iso && good.as_deref().is_none_or(|x| x == g)));
+    piped(w, d, buyer, seller, |g| !banned(g))
+}
+fn piped(w: &World, d: &GameData, buyer: CountryId, seller: CountryId, counts: impl Fn(&str) -> bool) -> f64 {
     let c = &w.country(buyer).econ.x;
-    ["natural_gas", "crude_oil", "electricity"].iter().zip([1.0, 0.6, 0.7]).filter_map(|(g, k)| {
+    ["natural_gas", "crude_oil", "electricity"].iter().zip([1.0, 0.6, 0.7]).filter(|(g, _)| counts(g)).filter_map(|(g, k)| {
         let g = d.find_good(g)?.i();
         let share = w.trade.shares.get(buyer.i())?.get(g)?.iter().find(|s| s.0 == seller).map_or(0.0, |s| s.1 as f64);
         let cargo = if k == 1.0 { Cargo::PipeGas } else if k == 0.6 { Cargo::Liquid } else { Cargo::Power };
