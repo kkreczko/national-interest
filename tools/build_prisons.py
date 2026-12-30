@@ -240,7 +240,7 @@ def main():
             table[iso]["mix"] = v
             if gap > 3: far["mix"].append(iso)
         for field in [f for f in FIELDS if f not in MIX and f != "months"]:
-            known = {iso: t[field] for iso, t in table.items() if field in t}
+            known = {iso: t[field] for iso, t in table.items() if field in t and not (field == "rate" and KNOWN["held"].get(iso, {}).get("alone"))}
             off = lambda a, b: abs(math.log(max(a, 1e-4) / max(b, 1e-4)))
             near_by = statistics.median(off(guess(iso, known, land, place, field in SKEW), v) for iso, v in known.items())
             flat = statistics.median(off(statistics.median(x for k, x in known.items() if k != iso), v) for iso, v in known.items())
