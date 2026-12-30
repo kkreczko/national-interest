@@ -144,7 +144,12 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
             put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - w.diplomacy.design(a, *r)[1] * kind(act, rs).map_or(0.0, |k| k.wrong * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
         }
     }
-    if let Some(x) = ni_tech::theft_wish(w, d, a) { put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &[(x.goal, x.worth)], args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)}); }
+    let theft = |o: CountryId| { let k = w.diplomacy.design(a, o); (able * (1.0 + k[0]), kind("steal_tech", rs).map_or(0.0, |x| k[1] * x.wrong * traced(w, a, o, x, true, rs))) };
+    if let Some(x) = ni_tech::theft_wish(w, d, a, theft) {
+        let (own, rival, price) = (x.worth * able, x.worth * able * w.diplomacy.design(a, x.from)[0], theft(x.from).1);
+        let goals = if x.goal == "security" { vec![("security", own + rival - price)] } else { vec![(x.goal, own), ("security", rival - price)] };
+        put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &goals, args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)});
+    }
     out.extend(sacked);
     out.extend(crate::info::minds::candidates(w, ctx, a, scruple));
     out

@@ -174,12 +174,14 @@ fn deals(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut 
 }
 
 pub struct Wish { pub from: CountryId, pub field: &'static str, pub goal: &'static str, pub worth: f64 }
-pub fn theft_wish(w: &World, d: &GameData, me: CountryId) -> Option<Wish> {
+pub fn theft_wish(w: &World, d: &GameData, me: CountryId, weigh: impl Fn(CountryId) -> (f64, f64)) -> Option<Wish> {
     let st = crate::stat(d);
     let rule = &st.r.ai;
     let c = w.country(me);
     let budget = theft::usual_cost(w, d, me);
     let taken = |k: &str| c.tech.spying.iter().any(|h| h.field == k) || w.ops.iter().any(|o| o.actor == me && o.kind == "steal_tech" && matches!(o.status, OpStatus::Preparing | OpStatus::Running) && o.params["field"] == k);
+    let weighed: Vec<(f64, f64)> = w.country_ids().map(|o| if o == me { (0.0, 0.0) } else { weigh(o) }).collect();
+    let weighed = &weighed;
     let (_, gain, from, f) = (0..N).filter(|f| !taken(TECH_FIELDS[*f])).flat_map(|f| {
         let name = TECH_FIELDS[f];
         let need = c.tech.focus.get(name).copied().unwrap_or(rule.license_focus);
@@ -187,7 +189,7 @@ pub fn theft_wish(w: &World, d: &GameData, me: CountryId) -> Option<Wish> {
         let had = open.iter().map(|o| w.country(*o).tech.year(name)).fold(c.tech.year(name), f64::max);
         shut.into_iter().filter_map(move |o| {
             let beyond = w.country(o).tech.year(name) - had;
-            (beyond > 0.0).then(|| { let gain = theft::expected(w, d, me, o, name, budget).min(beyond); (gain * need, gain, o, f) })
+            (beyond > 0.0).then(|| { let gain = theft::expected(w, d, me, o, name, budget).min(beyond); let (worth, price) = weighed[o.i()]; (rule.license_worth[1] * gain * need * worth - price, gain, o, f) })
         })
     }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.2.cmp(&a.2)).then(b.3.cmp(&a.3)))?;
     Some(Wish { from, field: TECH_FIELDS[f], goal: if MILITARY.contains(&f) { "security" } else { "growth" }, worth: (rule.license_worth[1] * gain).min(rule.license_worth[2]) })

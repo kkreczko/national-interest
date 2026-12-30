@@ -90,7 +90,7 @@ fn a_state_steals_from_those_who_will_not_sell() {
     let mut w = lab(1).world;
     let mut seen = 0;
     for c in w.country_ids().collect::<Vec<_>>() {
-        let Some(x) = ni_tech::theft_wish(&w, &d, c) else { continue };
+        let Some(x) = ni_tech::theft_wish(&w, &d, c, |_| (1.0, 0.0)) else { continue };
         let f = TECH_FIELDS.iter().position(|k| *k == x.field).unwrap();
         assert!(ni_tech::theft::lead(&w, c, x.from, x.field) > 0.0);
         let there = w.country(x.from).tech.year(x.field);
@@ -100,9 +100,9 @@ fn a_state_steals_from_those_who_will_not_sell() {
         seen += 1;
     }
     println!("{seen} states have something to steal");
-    let (me, first) = (id("POL"), ni_tech::theft_wish(&w, &d, id("POL")).unwrap());
+    let (me, first) = (id("POL"), ni_tech::theft_wish(&w, &d, id("POL"), |_| (1.0, 0.0)).unwrap());
     for o in w.country_ids().filter(|o| *o != me).collect::<Vec<_>>() { let s = w.diplomacy.score(o, me); w.diplomacy.add_score(o, me, 100.0 - s); w.country_mut(o).tech.controls.clear(); }
-    assert!(ni_tech::theft_wish(&w, &d, me).is_none_or(|x| x.from != first.from || x.field != first.field), "what can be bought is not stolen");
+    assert!(ni_tech::theft_wish(&w, &d, me, |_| (1.0, 0.0)).is_none_or(|x| x.from != first.from || x.field != first.field), "what can be bought is not stolen");
 }
 
 #[test]
@@ -113,10 +113,28 @@ fn a_weak_service_may_try_and_does_worse() {
     let chance = |e: &mut Engine, level: f64| {
         e.world.country_mut(c).services.foreign = level;
         let o = e.candidates(c).into_iter().find(|o| o.action == "people.steal_tech").expect("a weak service may still try");
-        assert!(ni_tech::theft_wish(&e.world, &d, c).is_some());
+        assert!(ni_tech::theft_wish(&e.world, &d, c, |_| (1.0, 0.0)).is_some());
         e.preview(&Command::new(c, Source::Algorithm, &o.action, o.params)).unwrap().success.unwrap()
     };
     let (weak, strong) = (chance(&mut e, 0.1), chance(&mut e, 0.8));
     println!("chance of a theft with a weak service {weak:.2}, with a strong one {strong:.2}");
     assert!(weak < strong);
+}
+
+#[test]
+fn a_rival_is_robbed_before_a_partner() {
+    let d = data();
+    let mut e = lab(1);
+    let me = id("IRN");
+    let wish = |e: &Engine| e.candidates(me).into_iter().find(|o| o.action == "people.steal_tech").map(|o| (o.args["country"].clone(), o.value.values().sum::<f64>()));
+    let n = e.world.diplomacy.n;
+    e.world.diplomacy.designs = vec![[0.0; 3]; n * n];
+    let (first, plain) = wish(&e).expect("something to steal");
+    let victim = e.world.country_ids().find(|x| json!(EntityRef::Country(*x)) == first).unwrap();
+    e.world.diplomacy.designs[me.i() * n + victim.i()] = [1.0, 0.0, 0.0];
+    let (still, more) = wish(&e).unwrap();
+    assert!(still == first && more > plain);
+    e.world.diplomacy.designs[me.i() * n + victim.i()] = [0.0, 3.0, 0.0];
+    assert!(wish(&e).is_none_or(|x| x.0 != first), "a partner whose trust is worth more than the knowledge is left alone");
+    assert!(ni_tech::theft_wish(&e.world, &d, me, |_| (1.0, 0.0)).is_some());
 }
