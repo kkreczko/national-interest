@@ -82,9 +82,9 @@ pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, de
             vec![("why.demand.our_land", "security", k.land[0] * held.sqrt()), ("why.demand.friend", "security", k.land[1] * friend * f.nearness(w, crate::menace::book(d), x, me)), ("why.demand.friend", "ideology", k.land_creed * k.land[1] * friend)]
         }
         "cede_region" => {
-            let r = match p["region"].as_str().map(|s| s.parse::<EntityRef>()) { Some(Ok(EntityRef::Region(r))) => Some(r), _ => p["region"].as_str().and_then(|s| d.find_region(s)) };
+            let r = named_region(d, p);
             let claim = r.map_or(0.0, |r| w.territory.claim(me, r)).max(w.conflict.disputes.iter().filter(|q| q.by == me && q.holder == x && q.region.is_some() && q.region == r).map(|q| q.weight).fold(0.0, f64::max));
-            vec![("why.demand.claim", "power", k.claim[0] * claim), ("why.demand.claim", "prestige", k.claim[1] * claim)]
+            vec![("why.demand.claim", "power", k.claim[0] * claim), ("why.demand.claim", "prestige", k.claim[1] * claim), ("why.demand.land", "growth", (k.money * made(w, r, x) * barter::gdp(w, x) / barter::gdp(w, me)).min(k.money_most))]
         }
         "return_object" => vec![("why.demand.object", "prestige", k.object)],
         _ => vec![],
@@ -177,11 +177,20 @@ pub fn blow(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, 
         }
     }
 }
+fn made(w: &World, region: Option<RegionId>, holder: CountryId) -> f64 {
+    let c = w.country(holder);
+    let all: f64 = c.regions.iter().map(|r| r.econ.gdp_y).sum();
+    c.regions.iter().filter(|r| Some(r.id) == region).map(|r| r.econ.gdp_y).sum::<f64>() / all.max(1e-9)
+}
+fn named_region(d: &GameData, p: &Value) -> Option<RegionId> {
+    match p["region"].as_str().map(|s| s.parse::<EntityRef>()) { Some(Ok(EntityRef::Region(r))) => Some(r), _ => p["region"].as_str().and_then(|s| d.find_region(s)) }
+}
 pub fn object_lost(w: &World, d: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 {
     let (k, c) = (rules(d), w.country(to));
     let aim = |g: &str| wish(d, c, g);
     let cost = object_cost(w, d, from, to, demand, p);
-    cost * match demand {
+    let land = if demand == "cede_region" { aim("growth") * k.money * made(w, named_region(d, p), to) } else { 0.0 };
+    land + cost * match demand {
         "stop_support" if backs_rebels(w, from, to, p) => 1.0,
         "yield_dispute" | "cede_region" => (k.claim[0] * aim("power") + k.claim[1] * aim("prestige")) / (k.claim[0] + k.claim[1]),
         "open_market" | "tribute" => aim("growth"),

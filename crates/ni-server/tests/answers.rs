@@ -311,6 +311,19 @@ fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
 }
 
 #[test]
+fn a_region_is_as_dear_to_give_up_as_the_output_it_makes() {
+    let mut e = engine(1);
+    months(&mut e, 2);
+    let d = data();
+    let (china, taiwan) = (id("CHN"), id("TWN"));
+    let f = menace::Field::new(&e.world, &d);
+    let see = |region: &str| { let p = json!({"region": region}); (demands::object_lost(&e.world, &d, china, taiwan, "cede_region", &p), demands::gain(&e.world, &d, &f, china, taiwan, "cede_region", &p)) };
+    let (capital, islands) = (see("TWN-TPE"), see("TWN-ISL"));
+    println!("Taipei costs Taiwan {:.3} and gives China {:.3}; Penghu and Kinmen {:.3} and {:.3}", capital.0, capital.1, islands.0, islands.1);
+    assert!(capital.0 > islands.0 && capital.1 > islands.1);
+}
+
+#[test]
 fn a_state_counts_what_a_refusal_would_cost_it() {
     use demands::{beaten, blow, object_lost, refusing};
     let mut e = engine(1);
