@@ -45,4 +45,5 @@ pub fn settle(w: &mut World, d: &GameData) {
         }
     }
     w.diplomacy.designs = out;
+    crate::answers::foresee(w, d);
 }
