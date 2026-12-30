@@ -1,6 +1,10 @@
 use crate::{diplomacy::*, pacts::broken, power::*, war};
 use ni_core::prelude::*;
 
+#[derive(serde::Deserialize)]
+struct Rules { cut: f64, unsure: f64 }
+fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/brain.json").expect("nations/brain.json")).expect("nations/brain.json")) }
+
 pub fn month(w: &mut World, ctx: &Ctx) {
     let ids: Vec<CountryId> = w.country_ids().collect();
     for me in ids {
@@ -57,7 +61,7 @@ pub fn effort(c: &Country, capital: f64) -> f64 { 0.35 * capital / (c.politics.c
 pub fn worth(c: &Country, o: &Candidate) -> f64 { o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum() }
 pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse: Purse) -> Vec<(Command, Candidate)> {
     let c = w.country(me);
-    let urgent = pressed(w, me);
+    let (rule, urgent) = (rules(ctx.data), pressed(w, me));
     let mut rng = ctx.rng("nations.brain", me.0 as u64);
     let mut other = ctx.rng("nations.land", me.0 as u64);
     let gdp = c.econ.m.gdp.max(1e-6);
@@ -72,8 +76,8 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
         let mut bill = p.cost;
         if let Some(year) = p.effects.get("yearly_cost") { bill.money = bill.money.min(*year); }
         let cost = effort(c, bill.capital) + bill.money / gdp * (8.0 + 10.0 * strapped) + 0.15 * bill.covert / (c.services.points + 5.0);
-        let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + 0.03 * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
-        (score > 0.05).then_some((score, bill, o))
+        let score = worth * p.success.map_or(1.0, |s| 0.15 + 0.85 * s) - cost + rule.unsure * if crate::territory::acts::rare(&o) { other.normal() } else { rng.normal() };
+        (score > rule.cut).then_some((score, bill, o))
     }).collect();
     let reply = |o: &Candidate| o.action == "nations.trade_answer";
     scored.sort_by(|a, b| reply(&b.2).cmp(&reply(&a.2)).then(b.0.total_cmp(&a.0)));
