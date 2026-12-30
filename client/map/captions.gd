@@ -8,6 +8,7 @@ var _order: Array = []
 var _shown := {}
 var _boxes: Array[Rect2] = []
 var _wait := 0.0
+var _due := false
 var _names: Node
 var _picked: Array = []
 var _picked_for := -1.0
@@ -45,7 +46,9 @@ func reset() -> void:
 func step(dt: float, moved: bool) -> void:
 	_wait -= dt
 	var turned := _clear != Game.clear or _pins != blocked
-	if (moved or turned) and _wait <= 0.0:
+	_due = _due or moved or turned
+	if _due and _wait <= 0.0:
+		_due = false
 		_clear = Game.clear
 		_pins = blocked
 		_wait = 0.09
