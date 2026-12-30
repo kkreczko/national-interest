@@ -114,13 +114,13 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     let mut shares: Vec<f64> = (0..n).map(|i| reg.iter().map(|r| r[i]).sum::<f64>() / all).collect();
     let stolen = fraud(co, ctx.data, own.iter().map(|i| shares[*i]).sum(), ordered);
     if stolen > 0.0 { apply_fraud(&mut shares, &own, stolen); for r in &mut reg { let s: f64 = r.iter().sum(); if s > 0.0 { let mut x: Vec<f64> = r.iter().map(|v| v / s).collect(); apply_fraud(&mut x, &own, stolen); *r = x.iter().map(|v| v * s).collect(); } } }
-    let mut seats = allocate(&co.politics.chamber, &parties::pooled(&co.politics, &reg), co.politics.seats_total);
+    let mut seats = allocate(&co.politics.chamber, &parties::pooled(&co.politics, ctx.data, &reg), co.politics.seats_total);
     parties::share_out(&co.politics, &shares, &mut seats);
     let before: Vec<(f64, bool)> = co.politics.parties.iter().enumerate().map(|(i, q)| (q.vote, co.politics.governing(i as u8))).collect();
     let democratic = co.politics.regime.democratic();
     let p = &mut w.country_mut(c).politics;
     for i in 0..n { p.parties[i].vote = shares[i]; p.parties[i].seats = seats[i]; }
-    parties::counted(w, c, &before);
+    parties::counted(w, ctx.data, c, &before);
     let p = &mut w.country_mut(c).politics;
     let winner = (0..n).max_by(|a, b| (seats[*a], shares[*a]).partial_cmp(&(seats[*b], shares[*b])).unwrap()).map(|i| i as u8);
     p.elections.push(Election { date, kind: ElectionKind::Parliament, votes: shares.clone(), seats: seats.clone(), turnout, fraud: stolen, winner });

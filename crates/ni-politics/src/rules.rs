@@ -1,5 +1,6 @@
 use ni_core::prelude::*;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,12 +140,175 @@ pub struct BargainRules {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct PartiesRules {
+    pub live_most: usize,
+    pub ever_most: usize,
+    pub closed_from: f64,
+    pub tie: [f64; 2],
+    pub opinion: f64,
+    pub member: f64,
+    pub share: [f64; 2],
+    pub new: [f64; 3],
+    pub founder_money: [f64; 2],
+    pub strongholds: [f64; 2],
+    pub courted: f64,
+    pub founder_influence: f64,
+    pub founder_memory: f64,
+    pub patron: [f64; 4],
+    pub backers_most: usize,
+    pub recruit: [f64; 5],
+    pub hidden: [f64; 7],
+    pub hidden_bounds: [f64; 2],
+    pub launched: f64,
+    pub refused_memory: f64,
+    pub loud_refused: [f64; 3],
+    pub outcry_free: [f64; 2],
+    pub outcry_other: f64,
+    pub outcry_revolt: [f64; 2],
+    pub outcry_groups: [f64; 4],
+    pub outcry_abroad: [f64; 2],
+    pub merge_keep: [f64; 5],
+    pub merge_funds: f64,
+    pub merge_after: [f64; 5],
+    pub merge_issue: [f64; 2],
+    pub merge_memory: f64,
+    pub loud_merged: [f64; 3],
+    pub buzz_most: f64,
+    pub prospects: [f64; 5],
+    pub slump_from: f64,
+    pub renewal_strain: [f64; 2],
+    pub renewal_weight: [f64; 2],
+    pub scandal_from: f64,
+    pub rename_from: [f64; 3],
+    pub rename_pause: i32,
+    pub fade: (f64, i32, i32),
+    pub fade_back: i32,
+    pub fade_left: usize,
+    pub loud_dissolved: f64,
+    pub crown: [f64; 3],
+    pub crown_memory: f64,
+    pub crown_rival: f64,
+    pub crown_size: [f64; 2],
+    pub loud_crown: f64,
+    pub renamed: [f64; 3],
+    pub loud_renamed: f64,
+    pub front: [f64; 3],
+    pub loud_front: f64,
+    pub counted: [f64; 5],
+    pub strain_most: f64,
+    pub entered: [f64; 2],
+    pub pooled: f64,
+    pub revived: [f64; 2],
+    pub loud_revived: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FoundingRules {
+    pub age: [i32; 2],
+    pub grudge_in_office: f64,
+    pub tied: [f64; 4],
+    pub fits: [f64; 2],
+    pub resolve_by: [f64; 6],
+    pub resolve: f64,
+    pub place_from: f64,
+    pub kind_civic: f64,
+    pub kind_issue: [f64; 2],
+    pub kind_protest: [f64; 2],
+    pub kind_regional: [f64; 2],
+    pub kind_union: [f64; 2],
+    pub kind_officer: f64,
+    pub kind_religious: [f64; 2],
+    pub kind_oligarch: f64,
+    pub kind_green: [f64; 5],
+    pub tilt: BTreeMap<String, Views>,
+    pub platform: [f64; 4],
+    pub step: [f64; 3],
+    pub vacuum: f64,
+    pub loud_vacuum: f64,
+    pub issue_from: f64,
+    pub buzz: [f64; 2],
+    pub friends: usize,
+    pub share: [f64; 5],
+    pub loud_hidden: f64,
+    pub loud: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SplitsRules {
+    pub rate: [f64; 7],
+    pub band: [f64; 4],
+    pub weight: [f64; 3],
+    pub share: [f64; 3],
+    pub views: [f64; 3],
+    pub why: [f64; 3],
+    pub buzz: f64,
+    pub funds: f64,
+    pub voters: f64,
+    pub left: [f64; 4],
+    pub organisation: f64,
+    pub relation: [f64; 2],
+    pub memory: f64,
+    pub loud: [f64; 5],
+    pub strain: [f64; 3],
+    pub cohesion: [f64; 8],
+    pub cohesion_bounds: [f64; 3],
+    pub small: (u32, f64, f64),
+    pub glue: [f64; 3],
+    pub young: i32,
+    pub heat: [f64; 5],
+    pub step: [f64; 4],
+    pub rift_left: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrossingRules {
+    pub nobody: [f64; 2],
+    pub held: [f64; 2],
+    pub power: f64,
+    pub weight: [f64; 6],
+    pub strain: [f64; 2],
+    pub memory: f64,
+    pub loud: [f64; 2],
+    pub pause: i32,
+    pub polls_least: f64,
+    pub will: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllianceRules {
+    pub local: [f64; 2],
+    pub soon: i32,
+    pub camp: [f64; 2],
+    pub pride: [f64; 4],
+    pub base: [f64; 3],
+    pub list: [f64; 3],
+    pub merger: [f64; 4],
+    pub loud_list: f64,
+    pub loud_talks: f64,
+    pub in_need: (f64, i32),
+    pub list_months: [i32; 2],
+    pub old_from: i32,
+    pub live_least: usize,
+    pub threshold: [f64; 3],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rules {
     pub votes: VotesRules,
     pub liking: LikingRules,
     pub passage: PassageRules,
     pub regime: RegimeRules,
     pub bargain: BargainRules,
+    pub parties: PartiesRules,
+    pub founding: FoundingRules,
+    pub splits: SplitsRules,
+    pub crossing: CrossingRules,
+    pub alliance: AllianceRules,
 }
 pub fn rules(d: &GameData) -> &'static Rules {
     d.table(|d| {
