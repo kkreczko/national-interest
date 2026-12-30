@@ -324,6 +324,7 @@ The powers of an observer or editor over supply, price and deposits reach own wo
 |---|---|
 | `supply` | `gain`, how strongly taking part in work follows what a worker keeps after tax and lost assistance; `free`, how much money paid to everybody (child benefit, basic income) lowers it; `late`, part of people aged 65–75 who work on when pensions are gone; `pace`, part of the way moved in a month |
 | `usual` | the unemployment to which a state returns once a slump is over: `level`, where national surveys tend, and `pace`, the part of the distance closed in a year; made by `tools/build_labour.py` |
+| `hours` | a law on the working week: `worth`, the power of the week in output per worker of a firm, `pace`, the part of the distance to the due output per worker that a plant closes in a month |
 | `floor` | `low`, pay of the least skilled beside the mean of their industry; `spread`, spread of their pay; `spill`, part of a rise that goes to people already above the minimum; `jobs`, elasticity of their jobs to their pay |
 
 Shares of the start are the reference, so a law changes something only when it differs from the first day. The minimum wage cuts off the lower tail of pay of the least skilled in every industry, except for people hired without a contract. Firms in poorly paid industries pay more and employ fewer of the least skilled. The estimate a player orders before the change is counted by the same function (`supply::bill`): a floor that nobody is under costs nothing.

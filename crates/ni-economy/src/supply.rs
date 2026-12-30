@@ -8,8 +8,13 @@ struct Floor { low: f64, spread: f64, spill: f64, jobs: f64 }
 #[derive(serde::Deserialize)]
 struct Usual { level: f64, pace: f64 }
 #[derive(serde::Deserialize)]
-struct Book { supply: Supply, floor: Floor, usual: Usual }
+pub struct Hours { worth: f64, pub pace: f64 }
+#[derive(serde::Deserialize)]
+struct Book { supply: Supply, floor: Floor, usual: Usual, hours: Hours }
 fn book(d: &GameData) -> &'static Book { d.table(|d| crate::tables::read(d, "labour")) }
+
+pub fn hours(d: &GameData) -> &'static Hours { &book(d).hours }
+impl Hours { pub fn made(&self, week: f64, usual: f64) -> f64 { (week / usual.max(1.0)).powf(self.worth) } }
 
 pub fn heal(d: &GameData, base: f64) -> f64 { let u = &book(d).usual; base + (u.level - base) * u.pace / 12.0 }
 
