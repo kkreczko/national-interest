@@ -230,6 +230,7 @@ pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     } }).sum::<f64>() + ops.iter().map(|o| match o { LawOp::Program { budget, .. } => *budget, LawOp::Subsidy { rate, .. } => rate * 0.01, _ => 0.0 }).sum::<f64>() - reform::outlooks(c, data, ops).yearly / c.econ.m.gdp.max(1.0)
 }
 
+pub fn decree_capital(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 { (crate::agenda::bill_cost(c, data, ops) * rules(data).decree.capital).round() }
 pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> Option<f64> {
     let p = &c.politics;
     let exec = c.policy(data.policy("executive_power"));

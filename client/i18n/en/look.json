@@ -377,6 +377,7 @@
   "shell.draft.capital": "political capital for a bill",
   "shell.draft.decree": "political capital for a decree",
   "shell.draft.no_decree": "a decree cannot do this",
+  "shell.draft.bypass": "The matter belongs to a law. A decree in its place takes away {n} of legitimacy.",
   "shell.draft.court.law": "A law like this can be challenged in court: {why}.",
   "shell.draft.court.decree": "A decree like this can be challenged in court: {why}.",
   "shell.draft.issue": "Issue a decree",

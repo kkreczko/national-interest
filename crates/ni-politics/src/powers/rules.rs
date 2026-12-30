@@ -174,6 +174,7 @@ pub struct DeskRules {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecreeRules {
+    pub capital: f64,
     pub tariff_power: f64,
     pub autocrat: [f64; 3],
     pub emergency: [f64; 2],

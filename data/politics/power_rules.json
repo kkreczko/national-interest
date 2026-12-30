@@ -160,6 +160,7 @@
   "defied_worth": [0.2, -3.0]
  },
  "decree": {
+  "capital": 0.7,
   "tariff_power": 0.6,
   "autocrat": [0.03, 0.05, 0.05],
   "emergency": [0.02, 0.12],
@@ -322,6 +323,7 @@
    "desk.withdrawn_worth": "worth of withdrawing a bill",
    "desk.obeyed_worth": "worth of carrying out a ruling: for the programme, for staying in power",
    "desk.defied_worth": "worth of defying a ruling: for the programme, and for each unit of legitimacy and mood lost",
+   "decree.capital": "political capital a decree costs, part of the price of the same bill",
    "decree.tariff_power": "power of the executive above which tariffs may be set by decree",
    "decree.autocrat": "legitimacy lost by a decree on a matter of law outside a democracy: always, with a weak executive, and on a constitutional matter; the first two for each unit of size",
    "decree.emergency": "legitimacy lost by such a decree in a state of emergency: always, and for each unit of size",

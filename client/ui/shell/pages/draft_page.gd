@@ -118,8 +118,10 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 	v.add_child(Cards.skip(Poster.facts([
 		Poster.fact(("+" if money > 0.0 else "") + I18n.local(money).replace("-", "−"), Kit.t("shell.draft.budget")),
 		Poster.fact(I18n.num(f.cost, 0), Kit.t("shell.draft.capital")),
-		Poster.fact(I18n.num(f.decree, 0) if f.decree != null else "–", Kit.t("shell.draft.decree" if f.decree != null else "shell.draft.no_decree")),
+		Poster.fact(I18n.num(f.decree_capital, 0) if f.decree != null else "–", Kit.t("shell.draft.decree" if f.decree != null else "shell.draft.no_decree")),
 	], 3)))
+	if f.decree != null and float(f.decree) > 0.0:
+		v.add_child(Cards.skip(Kit.row([Sign.of("scales", 16, Look.TEXT_DIM), Kit.wide(Kit.para(Kit.t("shell.draft.bypass", {"n": I18n.percent(f.decree, 1)}), 14, Look.TEXT_DIM))], 10)))
 	for way in ["law", "decree"]:
 		var why: Variant = f.get("court", {}).get(way)
 		if why != null:
