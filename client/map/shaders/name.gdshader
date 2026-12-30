@@ -9,6 +9,7 @@ uniform vec3 paper : source_color;
 uniform vec3 deep : source_color;
 uniform float map_most = 0.0;
 uniform float map_regions = 0.0;
+uniform float states = 1.0;
 uniform vec4 window = vec4(0.0);
 uniform vec2 wings = vec2(0.0);
 
@@ -30,7 +31,7 @@ void vertex() {
 	at = anchor + vec2(shift, 0.0) + (VERTEX.xz - anchor) * cap;
 	float roomy = VIEWPORT_SIZE.y / 900.0 * mix(1.0, 2.0, drawn);
 	if (kind < 0.5) {
-		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86;
+		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86 * states;
 	} else if (kind < 2.5) {
 		show = smoothstep(8.0, 11.0, em) * (1.0 - smoothstep(map_regions * 0.88, map_regions, span)) * 0.5;
 	} else {

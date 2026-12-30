@@ -6,6 +6,7 @@ const MOST := 22.0
 const LEAST := 0.012
 const NAMED := 9
 const HOME := 9.0
+const EDGE := 7
 const PARTS := 28
 const BOW := 0.16
 
@@ -16,6 +17,7 @@ var _f := {}
 var _top := 1.0
 var _fade := 0.0
 var _hover := -1
+var _round := -1
 var _at := Vector2.ZERO
 
 func setup(store: RefCounted, rig: Camera3D, captions: Control) -> void:
@@ -36,7 +38,8 @@ func show_flows(f: Dictionary) -> void:
 	queue_redraw()
 
 func step(dt: float, moved: bool) -> void:
-	if not _f.is_empty() and (moved or _fade < 1.0):
+	if not _f.is_empty() and (moved or _fade < 1.0 or _round != _captions.round):
+		_round = _captions.round
 		_fade = minf(_fade + dt * 2.5, 1.0)
 		queue_redraw()
 
@@ -65,13 +68,28 @@ func _draw() -> void:
 		for way: String in ["in", "out"]:
 			if float(x[way]) >= _top * LEAST or int(x.country) == _hover:
 				_stream(home, _town(int(x.country)), float(x[way]), way == "out", int(x.country))
-	var taken: Array = []
 	var centre: Vector2 = _captions.point(home)
 	draw_circle(centre, HOME + 2.5, Color(Look.SHEET, _fade), true, -1.0, true)
 	draw_circle(centre, HOME, Color(Look.fill(Look.RED), _fade), true, -1.0, true)
-	for x: Dictionary in _f.list.slice(0, NAMED):
-		if maxf(float(x.out), float(x.in)) >= _top * LEAST:
-			_label(x, taken)
+	var tags: Array = _f.list.slice(0, NAMED).filter(func(x: Dictionary) -> bool: return maxf(float(x.out), float(x.in)) >= _top * LEAST)
+	var named: Array = _captions.states()
+	var tagged := {}
+	for x: Dictionary in tags:
+		tagged[int(x.country)] = true
+	var words: Array = named.filter(func(n: Array) -> bool: return not tagged.has(n[0])).map(_reach)
+	var taken: Array = []
+	var placed: Array = []
+	for x: Dictionary in tags:
+		var tag := _tag(x, taken, words)
+		if tag.is_empty():
+			tagged.erase(int(x.country))
+		else:
+			placed.append(tag)
+	for n: Array in named:
+		if not tagged.has(n[0]):
+			_name(n)
+	for t: Array in placed:
+		_label(t)
 	for x: Dictionary in _f.list:
 		if int(x.country) == _hover:
 			_tell(x)
@@ -102,20 +120,41 @@ func _stream(home: Vector2, other: Vector2, value: float, out: bool, id: int) ->
 	var side := way.orthogonal() * (wide * 0.5 + 4.0)
 	draw_colored_polygon(PackedVector2Array([tip, tip - way * head + side, tip - way * head - side]), Color(ink, strong * _fade))
 
-func _label(x: Dictionary, taken: Array) -> void:
+func _wide(n: Array) -> float:
+	return Look.ui_bold.get_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, n[4]).x
+
+func _reach(n: Array) -> Rect2:
+	var half := Vector2(_wide(n), n[4] * 0.8) * 0.5
+	var c := absf(cos(n[3]))
+	var s := absf(sin(n[3]))
+	var box := Vector2(half.x * c + half.y * s, half.x * s + half.y * c)
+	return Rect2(n[2] - box, box * 2.0)
+
+func _name(n: Array) -> void:
+	draw_set_transform(n[2], n[3])
+	var from := Vector2(-_wide(n) * 0.5, n[4] * 0.34)
+	draw_string_outline(Look.ui_bold, from, n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, n[4], EDGE, Color(Look.SHEET, _fade))
+	draw_string(Look.ui_bold, from, n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, n[4], Color(Look.TEXT, _fade))
+	draw_set_transform(Vector2.ZERO)
+
+func _tag(x: Dictionary, taken: Array, words: Array) -> Array:
 	var at: Vector2 = _captions.point(_town(int(x.country)))
 	var name := Game.country_name(int(x.country))
-	var words := worth(float(x.out) + float(x.in))
-	var w := maxf(Look.ui_bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, Look.ui.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
-	for place: Vector2 in [Vector2(12, -10), Vector2(-12 - w, -10), Vector2(-w * 0.5, 22), Vector2(-w * 0.5, -36)]:
-		var box := Rect2(at + place - Vector2(4, 13), Vector2(w + 8, 34))
-		if taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
-			continue
-		taken.append(box)
-		draw_rect(box, Color(Look.SHEET, 0.84 * _fade))
-		draw_string(Look.ui_bold, at + place, name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Look.TEXT, _fade))
-		draw_string(Look.ui, at + place + Vector2(0, 16), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Look.TEXT_DIM, _fade))
-		return
+	var sum := worth(float(x.out) + float(x.in))
+	var w := maxf(Look.ui_bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, Look.ui.get_string_size(sum, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	for off: Array in [taken + words, taken]:
+		for place: Vector2 in [Vector2(12, -10), Vector2(-12 - w, -10), Vector2(-w * 0.5, 22), Vector2(-w * 0.5, -36), Vector2(12, 22), Vector2(-12 - w, 22), Vector2(12, -36), Vector2(-12 - w, -36)]:
+			var box := Rect2(at + place - Vector2(4, 13), Vector2(w + 8, 34))
+			if not off.any(func(r: Rect2) -> bool: return r.intersects(box)):
+				taken.append(box)
+				return [box, name, sum]
+	return []
+
+func _label(t: Array) -> void:
+	var from: Vector2 = t[0].position + Vector2(4, 13)
+	draw_rect(t[0], Color(Look.SHEET, 0.84 * _fade))
+	draw_string(Look.ui_bold, from, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Look.TEXT, _fade))
+	draw_string(Look.ui, from + Vector2(0, 16), t[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Look.TEXT_DIM, _fade))
 
 func _tell(x: Dictionary) -> void:
 	var key := "map.flow." + str(_f.kind)
