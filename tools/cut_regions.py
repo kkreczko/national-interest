@@ -108,7 +108,8 @@ def reported(iso, units, ids, also, say):
     own = {k: v for k, (v, _) in book[last].items()}
     for y in sorted((y for y in book if y < last), reverse=True):
         both = [k for k in book[y] if k in book[last]]
-        tie = sum(book[last][k][0] * book[last][k][1] for k in both) / sum(book[y][k][0] * book[last][k][1] for k in both) if both else 0
+        size = {k: book[last][k][1] if all(book[last][j][1] for j in both) else 1 for k in both}
+        tie = sum(book[last][k][0] * size[k] for k in both) / sum(book[y][k][0] * size[k] for k in both) if both else 0
         for k in book[y]:
             if tie and k not in own:
                 own[k] = book[y][k][0] * tie
@@ -143,8 +144,8 @@ def counted(iso, units, regions, ids, say):
     return out, int(float(rows[0]["Reference_year"]))
 
 
-def modelled(iso, lon, lat, reach, say):
-    rows = table("kummu/polyg_adm2_gdp_perCapita_1990_2024.gpkg", 'select geom, "2024" as v from polyg_adm2_gdp_perCapita_1990_2024 where iso3 = ? and "2024" is not null', (iso,))
+def modelled(iso, lon, lat, reach, say, year="2024"):
+    rows = table("kummu/polyg_adm2_gdp_perCapita_1990_2024.gpkg", 'select geom, "' + str(year) + '" as v from polyg_adm2_gdp_perCapita_1990_2024 where iso3 = ? and "' + str(year) + '" is not null', (iso,))
     if not rows:
         say("modelled output", iso)
         return None
@@ -177,10 +178,7 @@ def towns(shapes):
     return {k: sorted(v, key=lambda p: -p["pop_max"]) for k, v in out.items()}
 
 
-def cut(iso, regions, units, census=True):
-    missed = []
-    say = lambda *a: missed.append(" ".join(map(str, a)))
-    ids = units.join(regions, say)
+def settle(units, ids):
     flat = [n for m in ids for n in m]
     shapes = [units.shape(n) for n in flat]
     whole = shapely.union_all(shapes)
@@ -189,7 +187,14 @@ def cut(iso, regions, units, census=True):
     around = [s for s in (shape(units.rows[n]["geometry"]) for n in around) if s.intersects(shapely.box(*whole.bounds))]
     at = inside(shapes + [shapely.make_valid(s) for s in around], lon, lat, reach)
     mine = (at >= 0) & (at < len(flat))
-    lon, lat, reach, count, at = lon[mine], lat[mine], reach[mine], count[mine], at[mine]
+    return flat, whole, lon[mine], lat[mine], reach[mine], count[mine], at[mine]
+
+
+def cut(iso, regions, units, census=True):
+    missed = []
+    say = lambda *a: missed.append(" ".join(map(str, a)))
+    ids = units.join(regions, say)
+    flat, whole, lon, lat, reach, count, at = settle(units, ids)
     home = np.array([k for k, m in enumerate(ids) for _ in m])[at]
     book, when = counted(iso, units, regions, ids, say) if census else ({}, None)
     if book:
@@ -252,13 +257,33 @@ def proof(iso, units, census):
     print("\n".join("  not found: " + m for m in missed))
 
 
+def trial(iso, units):
+    ids = units.by[iso]
+    say = lambda *a: print("  not found:", *a)
+    flat, _, lon, lat, reach, count, at = settle(units, [ids])
+    told, year = reported(iso, units, flat, [], say)
+    model = modelled(iso, lon, lat, reach, say, min(year, 2024))
+    rows = []
+    for k, n in enumerate(flat):
+        here = (at == k) & ~np.isnan(model)
+        if n in told and here.any(): rows.append((count[here].sum(), told[n], (model[here] * count[here]).sum() / count[here].sum(), units.rows[n]["properties"]["name"]))
+    w, a, b = (np.array([r[k] for r in rows], float) for k in range(3))
+    w /= w.sum()
+    a, b = np.log(a / (a * w).sum()), np.log(b / (b * w).sum())
+    print(f"{iso} {year}: {len(rows)} units; modelled against reported output a head, mean gap in logs weighted by people {(abs(a - b) * w).sum():.3f}; every unit at the mean of the state {(abs(a) * w).sum():.3f}; correlation {np.corrcoef(a, b)[0, 1]:.2f}; worst {', '.join(f'{rows[k][3]} {math.exp(b[k] - a[k]):.2f}' for k in np.argsort(-abs(a - b))[:4])}")
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("states", nargs="*")
     a.add_argument("--proof", action="store_true")
     a.add_argument("--grid", action="store_true")
+    a.add_argument("--trial", action="store_true")
     a = a.parse_args()
     units = Units()
+    if a.trial:
+        for iso in a.states: trial(iso, units)
+        return
     if a.proof:
         for iso in a.states: proof(iso, units, not a.grid)
         return
