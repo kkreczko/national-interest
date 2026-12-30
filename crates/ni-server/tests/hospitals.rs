@@ -73,7 +73,7 @@ fn better_pay_in_the_public_service_keeps_doctors() {
         }
         let (leaving, doctors) = (moved(left), moved(DOCTORS));
         if leaving.0 >= -3.0 * leaving.1.max(0.03) { faults.push(format!("{k}: as many leave as before")); }
-        if k != "ROU" && doctors.0 <= 3.0 * doctors.1.max(0.001) { faults.push(format!("{k}: doctors")); }
+        if doctors.0 <= 3.0 * doctors.1.max(0.001) { faults.push(format!("{k}: doctors")); }
     }
     assert!(measured > 0, "no state could be measured");
     assert!(faults.is_empty(), "{faults:?}");
