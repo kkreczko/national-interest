@@ -188,3 +188,20 @@ fn money_and_views_go_to_regions_by_their_people() {
     assert_eq!(part[0], 0.0);
     assert!((part.iter().sum::<f64>() - 1.0).abs() < 1e-12);
 }
+
+#[test]
+fn a_save_from_another_division_into_regions_is_refused_in_plain_words() {
+    let d = data();
+    let bytes = engine(&d, 1).save().unwrap();
+    let load = |d: Arc<GameData>, bytes: &[u8]| Engine::load(d, vec![Box::new(Pulse)], Box::new(Idle), bytes).map(|_| ());
+    assert!(load(d.clone(), &bytes).is_ok());
+    let mut named = GameData::clone(&d);
+    named.regions[0].id = "AFG-KB".into();
+    assert!(load(Arc::new(named), &bytes).unwrap_err().contains("another map of the world"));
+    let mut old: Save = rmp_serde::from_slice(&zstd::decode_all(&bytes[..]).unwrap()).unwrap();
+    old.regions.clear();
+    let pack = |s: &Save| Engine::pack(&rmp_serde::to_vec_named(s).unwrap()).unwrap();
+    assert!(load(d.clone(), &pack(&old)).is_ok());
+    old.world.region_loc.pop();
+    assert!(load(d, &pack(&old)).unwrap_err().contains("another map of the world"));
+}
