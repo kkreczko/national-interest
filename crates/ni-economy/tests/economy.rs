@@ -505,7 +505,7 @@ fn float_currency_does_not_oscillate() {
         println!("   {}", (0..=15).map(|y| { let r = &log[y * 12][n]; format!("{:.1}/{:.1}/{:.1}/{:.2}", r[0] * 100.0, r[3] * 100.0, r[2] * 100.0, r[1] / fx[0]) }).collect::<Vec<_>>().join(" "));
         if n < 2 {
             if sd > 0.015 { bad.push(format!("{k} inflation sd {sd:.4}")); }
-            if d - c > (1.15 * (b - a)).max(0.025) { bad.push(format!("{k} amplitude grows {:.4} -> {:.4}", b - a, d - c)); }
+            if d - c > 1.15 * (b - a) { bad.push(format!("{k} amplitude grows {:.4} -> {:.4}", b - a, d - c)); }
             if f0 < 0.88 || f1 > 1.12 { bad.push(format!("{k} real rate {f0:.2}..{f1:.2}")); }
             if u0 < -0.035 || u1 > 0.035 { bad.push(format!("{k} unemployment {u0:+.3}..{u1:+.3}")); }
             if r0 < -0.0025 { bad.push(format!("{k} interest {r0:.4}")); }
