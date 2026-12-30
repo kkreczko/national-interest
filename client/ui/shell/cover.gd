@@ -43,6 +43,8 @@ class Line extends Button:
 	func _draw() -> void:
 		Sign.put(self, sign, Vector2(PAD + 16.0 - Sign.wide(sign, 28.0) * 0.5, (size.y - 28.0) * 0.5), 28.0, Look.TEXT)
 
+static var _shown: Menu
+
 static func dress(menu: Menu, side: VBoxContainer) -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -50,6 +52,7 @@ static func dress(menu: Menu, side: VBoxContainer) -> void:
 	p.add_theme_stylebox_override("panel", Look.box(Look.SHEET, Color.TRANSPARENT, 0, 0))
 	p.add_child(side)
 	menu.add_child(p)
+	_shown = menu
 	side.add_theme_constant_override("separation", 0)
 	var clear := func() -> void:
 		var z := Screen.zone()
@@ -60,7 +63,7 @@ static func dress(menu: Menu, side: VBoxContainer) -> void:
 	Screen.changed.connect(clear)
 	menu.tree_exiting.connect(func() -> void:
 		Screen.changed.disconnect(clear)
-		if not Game.has_game():
+		if _shown == menu and not Game.has_game():
 			Game.clear = Rect2())
 
 static func spread(menu: Menu, wide: float) -> void:
