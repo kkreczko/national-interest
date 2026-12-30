@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::rules};
 use ni_core::prelude::*;
 use std::collections::BTreeSet;
 
@@ -14,7 +14,7 @@ pub fn powers() -> Vec<Power> {
     ]
 }
 
-fn makers(a: &Cast) -> Vec<usize> { let g = a.good("good"); a.ctx.data.industries.iter().enumerate().filter(|(_, i)| i.outputs.iter().any(|(o, k)| o.i() == g && *k > 0.05)).map(|x| x.0).collect() }
+fn makers(a: &Cast) -> Vec<usize> { let rule = rules(a.ctx.data); let g = a.good("good"); a.ctx.data.industries.iter().enumerate().filter(|(_, i)| i.outputs.iter().any(|(o, k)| o.i() == g && *k > rule.goods.trace)).map(|x| x.0).collect() }
 
 fn lines(w: &World, a: &Cast) -> Vec<u32> {
     let modes: &[Mode] = match a.s("line") { "rail" => &[Mode::Rail], "road" => &[Mode::Road], "power" => &[Mode::Power], "port" => &[Mode::Sea], _ => &[Mode::PipelineOil, Mode::PipelineGas] };

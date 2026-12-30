@@ -1,11 +1,9 @@
-use crate::power::*;
+use crate::{power::*, rules::{Rules, rules}};
 use ni_climate::{disaster::{self, FARMS}, loss::{kill, toll}, stat::{Push, Stat}, weather};
 use ni_core::{model::climate::*, prelude::*};
 use DisasterKind::*;
 
 const SKY: [&str; 4] = ["drought", "rain", "heat", "frost"];
-const VEIL: [(f64, f64); 6] = [(3.0, 0.0), (4.0, 0.02), (5.0, 0.1), (6.0, 0.5), (7.0, 0.7), (8.0, 4.0)];
-const VEIL_MONTHS: f64 = 12.0;
 
 pub fn powers() -> Vec<Power> {
     use Scope::*;
@@ -13,7 +11,7 @@ pub fn powers() -> Vec<Power> {
         power("weather", NATURE, Regions, vec![pick("sky", &SKY), num("strength", 0.5, 4.0, "sigma", 2.5), num("months", 1.0, 120.0, "months", 4.0)], calm, shape),
         power("strike", NATURE, Regions, vec![pick("disaster", &["flood", "hurricane", "wildfire", "accident"]), num("force", 0.2, 6.0, "force", 2.0)], harm, strike),
         power("quake", NATURE, Regions, vec![num("magnitude", 5.0, 9.5, "magnitude", 7.0), num("aim", 0.05, 3.0, "times", 1.0)], harm, quake),
-        power("eruption", NATURE, Regions, vec![num("size", 3.0, 8.0, "vei", 6.0)], |w, a| { calm(w, a)?; Ok(guess(&[("cooling", veil(a.n("size")))])) }, erupt),
+        power("eruption", NATURE, Regions, vec![num("size", 3.0, 8.0, "vei", 6.0)], |w, a| { calm(w, a)?; Ok(guess(&[("cooling", veil(rules(a.ctx.data), a.n("size")))])) }, erupt),
         power("climate", NATURE, World, vec![num("degrees", -6.0, 6.0, "degrees", 1.0), months(120.0)], calm, drift),
         power("harvest", NATURE, Regions, vec![share("change", -0.95, 1.0, -0.4), num("months", 1.0, 120.0, "months", 12.0)], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
         power("soil", NATURE, Regions, vec![share("change", -0.95, 1.0, -0.3)], farms, |w, a| crate::goods::choke(w, a, &FARMS, 1.0 + a.n("change"))),
@@ -23,10 +21,14 @@ pub fn powers() -> Vec<Power> {
 
 fn calm(w: &World, _: &Cast) -> Result<Guess, String> { if w.climate.calm || w.climate.now.is_empty() { Err("the weather is switched off in this world".into()) } else { Ok(Guess::new()) } }
 fn farms(w: &World, a: &Cast) -> Result<Guess, String> { crate::goods::output(w, a, &FARMS).map(|v| guess(&[("output_share", v)])) }
-fn veil(size: f64) -> f64 { VEIL.windows(2).find(|p| size <= p[1].0).map_or(VEIL[5].1, |p| p[0].1 + (p[1].1 - p[0].1) * ((size - p[0].0) / (p[1].0 - p[0].0)).clamp(0.0, 1.0)) }
+fn veil(rule: &Rules, size: f64) -> f64 {
+    let (at, cold) = (&rule.nature.veil_size, &rule.nature.veil_cold);
+    (1..at.len()).find(|i| size <= at[*i]).map_or(cold[cold.len() - 1], |i| cold[i - 1] + (cold[i] - cold[i - 1]) * ((size - at[i - 1]) / (at[i] - at[i - 1])).clamp(0.0, 1.0))
+}
 
-fn push(sky: &str, k: f64, warming: f64) -> Push {
-    let (temp, rain, sun) = match sky { "drought" => (0.5 * k, -k, 0.6 * k), "rain" => (0.0, k, -0.6 * k), "heat" => (k, -0.4 * k, 0.5 * k), "frost" => (-k, 0.0, 0.0), _ => (-0.4 * k, 0.0, -k) };
+fn push(rule: &Rules, sky: &str, k: f64, warming: f64) -> Push {
+    let of = &rule.nature;
+    let (temp, rain, sun) = match sky { "drought" => (of.drought[0] * k, of.drought[1] * k, of.drought[2] * k), "rain" => (0.0, of.rain[0] * k, of.rain[1] * k), "heat" => (of.heat[0] * k, of.heat[1] * k, of.heat[2] * k), "frost" => (of.frost * k, 0.0, 0.0), _ => (of.ash[0] * k, 0.0, of.ash[1] * k) };
     Push { temp, rain, wind: 0.0, sun, storm: 0.0, warming }
 }
 fn mould(w: &mut World, st: &Stat, regions: &[RegionId], p: &Push, next: bool) {
@@ -43,7 +45,7 @@ fn feel(w: &mut World, st: &Stat) { w.climate.effects = weather::effects(st, w, 
 fn shape(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let st = ni_climate::stat(a.ctx.data);
     let (sky, k) = (a.s("sky").to_string(), a.n("strength"));
-    let p = push(&sky, k, w.climate.warming);
+    let p = push(rules(a.ctx.data), &sky, k, w.climate.warming);
     mould(w, st, &a.aim.regions, &p, false);
     feel(w, st);
     a.spell(w, "weather", &sky, &[("strength", k)]);
@@ -75,10 +77,11 @@ fn strike(w: &mut World, a: &mut Cast) -> Result<(), String> {
     Ok(())
 }
 fn quake(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let st = ni_climate::stat(a.ctx.data);
     let (m, k) = (a.n("magnitude"), a.n("aim"));
     let mut hits: Vec<(RegionId, f64, f64)> = a.aim.regions.iter().map(|r| (*r, m, k)).collect();
-    for r in a.aim.regions.clone() { for n in st.zones[r.i()].near.iter().filter(|n| n.1 < 10f64.powf(0.5 * m - 1.85) * 1.6) { let q = RegionId(n.0 as u16); if !hits.iter().any(|h| h.0 == q) { hits.push((q, m - 0.5, 0.35 * k)); } } }
+    for r in a.aim.regions.clone() { for n in st.zones[r.i()].near.iter().filter(|n| n.1 < 10f64.powf(rule.nature.near_slope * m - rule.nature.near_base) * rule.nature.near_reach) { let q = RegionId(n.0 as u16); if !hits.iter().any(|h| h.0 == q) { hits.push((q, m - rule.nature.near_less, rule.nature.near_aim * k)); } } }
     blow(w, a, Earthquake, &hits);
     Ok(())
 }
@@ -101,32 +104,33 @@ fn blow(w: &mut World, a: &mut Cast, kind: DisasterKind, hits: &[(RegionId, f64,
     feel(w, st);
 }
 fn erupt(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let st = ni_climate::stat(a.ctx.data);
     let size = a.n("size");
     let r = largest(w, &a.aim.regions);
     let c = w.owner(r);
-    let reach = 60.0 * 2.2f64.powf(size - 4.0);
+    let reach = rule.nature.fall_reach * rule.nature.fall_grow.powf(size - rule.nature.fall_size);
     let mut near: Vec<RegionId> = vec![r];
-    near.extend(st.zones[r.i()].near.iter().filter(|n| n.1 < reach * 2.0).map(|n| RegionId(n.0 as u16)));
-    let share = (std::f64::consts::PI * (reach * 0.35).powi(2) / st.zones[r.i()].area).min(0.8);
-    let hit = share * (0.05 + 0.12 * (size - 3.0)).min(0.7);
+    near.extend(st.zones[r.i()].near.iter().filter(|n| n.1 < reach * rule.nature.fall_far).map(|n| RegionId(n.0 as u16)));
+    let share = (std::f64::consts::PI * (reach * rule.nature.fall_core).powi(2) / st.zones[r.i()].area).min(rule.nature.fall_most);
+    let hit = share * (rule.nature.hit_base + rule.nature.hit_grow * (size - rule.nature.hit_size)).min(rule.nature.hit_most);
     let place = disaster::place(w, a.ctx.data, r, 0.0);
-    let dead = place.pop * 1000.0 * share * 0.004 * 1.9f64.powf(size - 4.0) * (1.0 - 0.5 * place.care());
+    let dead = place.pop * 1000.0 * share * rule.nature.dead * rule.nature.dead_grow.powf(size - rule.nature.fall_size) * (1.0 - rule.nature.dead_care * place.care());
     let x = w.region_mut(r);
     x.damage += hit * (1.0 - x.damage);
     kill(x, dead, false);
     let cause = natural(w, "eruption", args! {"region" => EntityRef::Region(r)});
-    w.impact(EntityRef::Region(r), -(0.2 + hit).min(0.9), 0.0, cause);
-    seen(w, "eruption", (40.0 + 7.0 * size).min(96.0), Some(c), Some(r), cause, args! {"region" => EntityRef::Region(r), "country" => EntityRef::Country(c), "size" => size.round(), "dead" => dead.round()});
-    let months = (1.0 + 2.5 * (size - 4.0).max(0.0)).round() as i32;
-    let ash = Spell { deed: a.id, kind: "weather".into(), until: Some(w.date.plus(months)), regions: near.clone(), states: vec![], values: [("strength".to_string(), (0.8 * (size - 3.0)).min(3.5))].into(), what: "ash".into() };
-    let p = push("ash", ash.value("strength"), w.climate.warming);
+    w.impact(EntityRef::Region(r), -(rule.nature.mood + hit).min(rule.nature.mood_most), 0.0, cause);
+    seen(w, "eruption", (rule.nature.news_base + rule.nature.news_grow * size).min(rule.nature.news_most), Some(c), Some(r), cause, args! {"region" => EntityRef::Region(r), "country" => EntityRef::Country(c), "size" => size.round(), "dead" => dead.round()});
+    let months = (rule.nature.ash_month + rule.nature.ash_grow * (size - rule.nature.fall_size).max(0.0)).round() as i32;
+    let ash = Spell { deed: a.id, kind: "weather".into(), until: Some(w.date.plus(months)), regions: near.clone(), states: vec![], values: [("strength".to_string(), (rule.nature.ash_strength * (size - rule.nature.hit_size)).min(rule.nature.ash_most))].into(), what: "ash".into() };
+    let p = push(rule, "ash", ash.value("strength"), w.climate.warming);
     mould(w, st, &near, &p, false);
     feel(w, st);
     a.spells.push(ash);
-    let cool = veil(size);
+    let cool = veil(rule, size);
     if cool > 0.0 { a.spells.push(Spell { deed: a.id, kind: "veil".into(), until: None, regions: vec![], states: vec![], values: [("peak".to_string(), cool), ("applied".to_string(), 0.0), ("age".to_string(), 0.0)].into(), what: String::new() }); }
-    a.until = Some(w.date.plus((VEIL_MONTHS * (cool / 0.02).max(1.0).ln()).ceil() as i32 + months));
+    a.until = Some(w.date.plus((rule.nature.veil_months * (cool / rule.nature.veil_least).max(1.0).ln()).ceil() as i32 + months));
     a.note("dead", dead.round());
     a.note("cooling", cool);
     Ok(())
@@ -139,6 +143,7 @@ fn drift(w: &mut World, a: &mut Cast) -> Result<(), String> {
 }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
+    let rule = rules(ctx.data);
     if w.climate.calm || w.climate.next.is_empty() { return; }
     let st = ni_climate::stat(ctx.data);
     let next = w.date.plus(1);
@@ -148,9 +153,9 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             "drift" => w.climate.warming += s.value("step"),
             "veil" => {
                 let age = s.value("age") + 1.0;
-                let now = s.value("peak") * (age / 3.0).min(1.0) * (-(age - 3.0).max(0.0) / VEIL_MONTHS).exp();
+                let now = s.value("peak") * (age / rule.nature.veil_rise).min(1.0) * (-(age - rule.nature.veil_rise).max(0.0) / rule.nature.veil_months).exp();
                 w.climate.warming += s.value("applied") - now;
-                if age > 12.0 && now < 0.01 { w.climate.warming += now; s.until = Some(w.date); }
+                if age > rule.nature.veil_end[0] && now < rule.nature.veil_end[1] { w.climate.warming += now; s.until = Some(w.date); }
                 s.values.insert("age".into(), age);
                 s.values.insert("applied".into(), now);
             }
@@ -158,7 +163,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         }
     }
     let warming = w.climate.warming;
-    for s in list.iter().filter(|s| s.kind == "weather" && s.until.is_none_or(|u| u > next)) { mould(w, st, &s.regions, &push(&s.what, s.value("strength"), warming), true); }
+    for s in list.iter().filter(|s| s.kind == "weather" && s.until.is_none_or(|u| u > next)) { mould(w, st, &s.regions, &push(rule, &s.what, s.value("strength"), warming), true); }
     for s in list.iter().filter(|s| s.kind == "river" && s.until.is_none_or(|u| u > next)) { dam(w, &s.regions, s.value("factor"), true); }
     w.god.spells = list;
 }

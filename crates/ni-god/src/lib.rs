@@ -9,6 +9,7 @@ mod news;
 mod order;
 mod people;
 mod politics;
+mod rules;
 pub mod power;
 pub mod target;
 mod tech;
@@ -46,7 +47,7 @@ fn end(w: &mut World, ctx: &Ctx, s: &Spell) {
         "rate" => for c in &s.states { if w.country(*c).alive() { people::scale(w.country_mut(*c), &s.what, 1.0 / s.value("factor").max(1e-6)); } },
         "capacity" => goods::undo(w, ctx.data, s),
         "veil" => nature::undo(w, s),
-        "silence" => news::free(w, s),
+        "silence" => news::free(w, rules::rules(ctx.data), s),
         _ => {}
     }
 }
@@ -101,7 +102,7 @@ impl System for GodSystem {
         w.god.next = a.id;
         let world = a.aim.whole;
         let d = Deed { id: a.id, date: w.date, power: cmd.action.clone(), params: cmd.params.clone(), regions: if world { vec![] } else { a.aim.regions.clone() }, states: if world { vec![] } else { a.aim.states.clone() }, subject: a.aim.subject, until: a.until, ended: None, cause: a.cause, out: a.out.clone() };
-        let mut e = Event::new("god.deed", 40.0).cause(a.cause).args(args! {"power" => name.clone(), "regions" => a.aim.regions.len(), "states" => a.aim.states.len()}).secret(vec![]);
+        let mut e = Event::new("god.deed", rules::rules(ctx.data).log.news).cause(a.cause).args(args! {"power" => name.clone(), "regions" => a.aim.regions.len(), "states" => a.aim.states.len()}).secret(vec![]);
         if let Some(r) = a.aim.regions.first() && !world { e = e.region(*r); }
         if let Some(x) = a.aim.subject { e = e.entity(x); }
         w.emit(e);

@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::{Rules, rules}};
 use ni_core::{prelude::*, rayon::prelude::*};
 use ni_society::{body, plague, scourge};
 
@@ -33,6 +33,7 @@ fn foresee(w: &World, a: &Cast) -> Result<Guess, String> {
     Ok(guess(&[("spread", r0), ("lethality", lethal), ("infected_unchecked", if r0 > 1.0 { hit } else { 0.0 }), ("dead_unchecked", if r0 > 1.0 { hit * lethal * people * 1000.0 } else { 0.0 })]))
 }
 fn release(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let now = w.date;
     let first = largest(w, &a.aim.regions);
     let i = plague::unleash(w, a.ctx.data, KINDS.iter().find(|k| **k == a.s("disease")).copied().unwrap_or(KINDS[1]), first).ok_or("unknown disease")?;
@@ -41,17 +42,17 @@ fn release(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let all: f64 = sizes.iter().map(|x| x.2).sum();
     let g = &mut w.plagues.list[i];
     if let Some(x) = a.get("spread").as_f64() { g.r0 = x; }
-    if let Some(x) = a.get("lethality").as_f64() { let k = x / usual.max(1e-12); for v in [&mut g.lethal, &mut g.lethal0] { v.iter_mut().for_each(|l| *l = (*l * k).min(0.97)); } }
+    if let Some(x) = a.get("lethality").as_f64() { let k = x / usual.max(1e-12); for v in [&mut g.lethal, &mut g.lethal0] { v.iter_mut().for_each(|l| *l = (*l * k).min(rule.disease.lethal_most)); } }
     if let Some(x) = a.get("incubation").as_f64() { g.latent = x; }
     if let Some(x) = a.get("illness").as_f64() { g.sick = x; }
     if let Some(x) = a.get("silent").as_f64() { g.hidden = x; }
     if let Some(x) = a.get("season").as_f64() { g.season = x; }
     if let Some(x) = a.get("immunity").as_f64() { g.memory = x; }
     if let Some(x) = a.get("mutation").as_f64() { g.mutation = x; }
-    for (r, c, n) in sizes { g.spots[r.i()].i = (a.n("cases") / 1000.0 * n / all / n).min(0.5); g.reached.insert(c); }
+    for (r, c, n) in sizes { g.spots[r.i()].i = (a.n("cases") / 1000.0 * n / all / n).min(rule.disease.seeded); g.reached.insert(c); }
     let (name, id) = (g.name.clone(), g.id);
     if a.s("medicine") != "new" { g.known = Some(now); }
-    if a.s("medicine") == "vaccine" { dose(w, i, None); }
+    if a.s("medicine") == "vaccine" { dose(rule, w, i, None); }
     a.note("plague", name);
     a.note("number", id);
     Ok(())
@@ -61,6 +62,7 @@ fn live(w: &World, a: &Cast) -> Result<Guess, String> { let n = matches(w, a).le
 fn unready(w: &World, a: &Cast) -> Result<Guess, String> { live(w, a)?; let n = matches(w, a).into_iter().filter(|i| w.plagues.list[*i].vaccine.is_none()).count(); if n == 0 { Err("a vaccine already exists".into()) } else { Ok(guess(&[("plagues", n as f64)])) } }
 
 fn cure(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let now = w.date;
     let mut names = vec![];
     for i in matches(w, a) {
@@ -69,17 +71,17 @@ fn cure(w: &mut World, a: &mut Cast) -> Result<(), String> {
         (g.over, g.endemic, g.new, g.level, g.gone) = (Some(now), false, 0.0, 0.0, Some(now));
         names.push(g.name.clone());
         if g.known.is_none() { continue; }
-        let mut e = Event::new("plague.over", 58.0).entity(EntityRef::Region(g.origin)).args(args! {"plague" => g.name.clone(), "dead" => (g.dead * 1000.0).round(), "countries" => g.reached.len()});
+        let mut e = Event::new("plague.over", rule.disease.news_over).entity(EntityRef::Region(g.origin)).args(args! {"plague" => g.name.clone(), "dead" => (g.dead * 1000.0).round(), "countries" => g.reached.len()});
         e.countries = g.reached.iter().copied().collect();
         w.emit(e);
     }
     a.note("plague", names.join(", "));
     Ok(())
 }
-fn dose(w: &mut World, i: usize, maker: Option<CountryId>) -> Option<String> {
+fn dose(rule: &Rules, w: &mut World, i: usize, maker: Option<CountryId>) -> Option<String> {
     let now = w.date;
     let best = w.plagues.list[i].progress.iter().max_by(|x, y| x.1.total_cmp(y.1)).map(|x| *x.0);
-    let rich = w.countries.iter().filter(|c| c.alive()).max_by(|x, y| { let k = |c: &Country| c.tech.year("biotech") * 1000.0 + c.econ.m.gdp / c.econ.m.fx.max(1e-9) / 1e6; k(x).total_cmp(&k(y)) }).map(|c| c.id);
+    let rich = w.countries.iter().filter(|c| c.alive()).max_by(|x, y| { let k = |c: &Country| c.tech.year("biotech") * rule.disease.maker_year + c.econ.m.gdp / c.econ.m.fx.max(1e-9) / 1e6; k(x).total_cmp(&k(y)) }).map(|c| c.id);
     let c = maker.or(best.filter(|c| w.country(*c).alive())).or(rich)?;
     let g = &mut w.plagues.list[i];
     g.known = g.known.or(Some(now));
@@ -87,15 +89,16 @@ fn dose(w: &mut World, i: usize, maker: Option<CountryId>) -> Option<String> {
     (g.genome, g.test, g.trial) = (g.genome.or(Some(now)), g.test.or(Some(now)), g.trial.or(Some(now)));
     let name = g.name.clone();
     for o in &mut w.countries { o.society.response.dosed = 0.0; o.society.response.stock = 0.0; }
-    let mut e = Event::new("plague.vaccine", 74.0).country(c).entity(EntityRef::Country(c)).args(args! {"plague" => name.clone(), "country" => EntityRef::Country(c)});
+    let mut e = Event::new("plague.vaccine", rule.disease.news_vaccine).country(c).entity(EntityRef::Country(c)).args(args! {"plague" => name.clone(), "country" => EntityRef::Country(c)});
     e.countries.extend(w.country_ids().filter(|o| *o != c));
     w.emit(e);
     Some(name)
 }
 fn vaccine(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let maker = a.state(w, "maker");
     let mut names = vec![];
-    for i in matches(w, a) { if w.plagues.list[i].vaccine.is_none() { names.extend(dose(w, i, maker)); } }
+    for i in matches(w, a) { if w.plagues.list[i].vaccine.is_none() { names.extend(dose(rule, w, i, maker)); } }
     a.note("plague", names.join(", "));
     Ok(())
 }
@@ -116,20 +119,22 @@ fn outbreak(w: &mut World, a: &mut Cast) -> Result<(), String> {
     Ok(())
 }
 fn eradicate(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let d = disease(a)?;
     scourge::wipe(w, d);
-    let mut e = Event::new("disease.eradicated", 84.0).args(args! {"disease" => format!("#disease.{}", KNOWN[d])});
+    let mut e = Event::new("disease.eradicated", rule.disease.news_gone).args(args! {"disease" => format!("#disease.{}", KNOWN[d])});
     e.countries = w.country_ids().collect();
     w.emit(e);
     a.note("disease", format!("#disease.{}", KNOWN[d]));
     Ok(())
 }
 fn shape(w: &World, a: &Cast) -> Result<Guess, String> {
+    let rule = rules(a.ctx.data);
     let list: Vec<&Country> = a.aim.states.iter().map(|c| w.country(*c)).filter(|c| c.society.ills.body.ready).collect();
     if list.is_empty() { return Err("let the first month pass before changing health".into()); }
     let n: f64 = list.iter().map(|c| c.population()).sum::<f64>().max(1e-9);
     let life = list.iter().map(|c| c.society.ills.body.calm * c.population()).sum::<f64>() / n;
-    Ok(guess(&[("life_now", life), ("life_after", (life + a.n("years")).clamp(20.0, 95.0))]))
+    Ok(guess(&[("life_now", life), ("life_after", (life + a.n("years")).clamp(rule.disease.life[0], rule.disease.life[1]))]))
 }
 fn shift(w: &mut World, a: &mut Cast) -> Result<(), String> {
     let years = a.n("years");

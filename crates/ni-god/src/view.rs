@@ -1,4 +1,4 @@
-use crate::{power::*, target::{Aim, Target}};
+use crate::{power::*, rules::rules, target::{Aim, Target}};
 use ni_core::prelude::*;
 
 pub fn powers(w: &World, d: &GameData) -> Value {
@@ -29,7 +29,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     if !v.omniscient { return Some(Err("only an observer or an editor may look here".into())); }
     Some(match method {
         "powers" => Ok(powers(w, ctx.data)),
-        "log" => { let n = p["limit"].as_u64().unwrap_or(200) as usize; Ok(json!({"deeds": w.god.list.iter().rev().take(n).map(|x| deed(w, ctx, x)).collect::<Vec<_>>(), "active": w.god.spells.len()})) }
+        "log" => { let n = p["limit"].as_u64().unwrap_or(rules(ctx.data).log.shown) as usize; Ok(json!({"deeds": w.god.list.iter().rev().take(n).map(|x| deed(w, ctx, x)).collect::<Vec<_>>(), "active": w.god.spells.len()})) }
         _ => Target::read(&p["target"]).and_then(|t| t.aim(w, ctx.data)).map(|a| aim(w, &a)),
     })
 }

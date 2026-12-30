@@ -1,4 +1,4 @@
-use crate::power::*;
+use crate::{power::*, rules::rules};
 use ni_core::prelude::*;
 use ni_tech::{drive, theft, venture};
 
@@ -31,8 +31,9 @@ fn take(w: &mut World, a: &mut Cast) -> Result<(), String> {
     Ok(())
 }
 fn year(w: &mut World, a: &mut Cast) -> Result<(), String> {
+    let rule = rules(a.ctx.data);
     let (only, n) = (a.s("field").to_string(), a.n("years"));
-    for c in a.aim.states.clone() { for f in TECH_FIELDS.iter().filter(|f| only.is_empty() || **f == only) { if let Some(x) = w.country_mut(c).tech.level.get_mut(*f) { *x = (*x + n).clamp(1850.0, 2150.0); } } }
+    for c in a.aim.states.clone() { for f in TECH_FIELDS.iter().filter(|f| only.is_empty() || **f == only) { if let Some(x) = w.country_mut(c).tech.level.get_mut(*f) { *x = (*x + n).clamp(rule.tech.years[0], rule.tech.years[1]); } } }
     refresh(w, a.ctx.data);
     Ok(())
 }
