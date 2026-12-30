@@ -37,7 +37,7 @@
   "frozen_toll": 0.0002,
   "frozen_parts": [0.4, 0.4, 0.2],
   "crowd_size": 20000.0,
-  "crowd_power": 0.35,
+  "crowd_power": 0.21,
   "bold": 1.2,
   "push": {"contain": 0.85, "force": 1.35, "hearts": 0.9},
   "toll_rebels": 0.0075,
@@ -547,6 +547,7 @@
    "abroad.earth_km": "mean radius of the Earth, km"
   },
   "fitted": {
+   "fight.crowd_power": "how fast the losses for each fighter fall beyond that number: one less the slope of the dead of a state-year on its fighters in logarithms, 0.787 with a standard error of 0.148, UCDP 26.1 against history.json, 1995-2021, 355 state-years without a ceasefire in force the whole year (ETH/PRIO Civil Conflict Ceasefire Dataset)",
    "fight.toll_people": "civilians killed a month for each fighter, before the general level: fitted on seeds 1 and 2 to the part of civilians among the dead of civil conflicts and one-sided killing, 27% in UCDP GED 26.1, 2005-2025",
    "onset.born": "part of those ready to join a new movement who are in it from the first day: fitted with unlisted (onset.json) to two figures of UCDP 1989-2025 together, 5.6 conflicts a year after three quiet years and one in five of them with 1000 dead a year within five years",
    "fight.hunt": "monthly chance that the leader of a movement is removed at even odds and usual quality of the army: scaled so that 20 years of the game remove 4.96% of leaders in a year of a movement, 46 in 928 campaign-years in Johnston, Does Decapitation Work?, International Security 36:4, 2012; leaders captured are counted there with those killed"
@@ -591,7 +592,6 @@
    "fight.frozen_toll": "monthly deaths for each fighter under a truce",
    "fight.frozen_parts": "parts of those deaths: fighters, soldiers, civilians",
    "fight.crowd_size": "fighters beyond which the losses stop growing in step with their number",
-   "fight.crowd_power": "how fast the losses for each fighter fall beyond that number",
    "fight.bold": "how much more a movement fights in the open for the part of the country it holds",
    "fight.push": "losses of fighters by strategy of the state",
    "fight.toll_rebels": "monthly share of the fighters killed at even odds, before the general level",
