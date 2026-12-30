@@ -59,9 +59,9 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
         let (acc, need) = (m.acc, men);
         let co = w.country_mut(c);
         let pay = need * co.econ.m.gdp / (co.population() * 1000.0).max(1.0) * rule.start.pay;
-        let from = co.regions[0].groups.iter().map(|g| g.acc).collect::<Vec<_>>();
-        let part = pay * rule.start.purse / from.len() as f64;
-        for a in from { co.econ.ledger.pay(a, acc, part, Flow::Crime); }
+        let n = co.regions[0].groups.len();
+        let part = pay * rule.start.purse / n as f64;
+        for g in 0..n { for (r, k) in co.regions.iter().zip(portions(&co.regions, |r| r.groups[g].size)) { co.econ.ledger.pay(r.groups[g].acc, acc, part * k, Flow::Crime); } }
     }
     for x in &b.history.disputes {
         let (Some(by), Some(holder)) = (id(&x.by), id(&x.holder)) else { continue };
