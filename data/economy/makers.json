@@ -24,5 +24,12 @@
   "semiconductors": {"USA": 0.1, "CHN": 0.24, "TWN": 0.16, "KOR": 0.195, "JPN": 0.165, "DEU": 0.039, "FRA": 0.012, "ITA": 0.01, "NLD": 0.004, "AUT": 0.007, "IRL": 0.002, "GBR": 0.003, "SGP": 0.045, "MYS": 0.013, "ISR": 0.005},
   "chip_equipment": {"USA": 0.37, "JPN": 0.26, "NLD": 0.21, "CHN": 0.08, "KOR": 0.04, "DEU": 0.02, "AUT": 0.005, "ISR": 0.01, "SGP": 0.005}
  },
+ "plants": {"nuclear_fuel": {
+  "2000": ["ARG", "BEL", "BRA", "CAN", "CHN", "DEU", "ESP", "FRA", "GBR", "IND", "JPN", "KAZ", "KOR", "NLD", "PAK", "ROU", "RUS", "SWE", "USA"],
+  "2008": ["ARG", "BEL", "BRA", "CAN", "CHN", "DEU", "ESP", "FRA", "GBR", "IND", "IRN", "JPN", "KAZ", "KOR", "NLD", "PAK", "ROU", "RUS", "SWE", "USA"],
+  "2014": ["ARG", "BEL", "BRA", "CAN", "CHN", "DEU", "ESP", "FRA", "GBR", "IND", "IRN", "JPN", "KAZ", "KOR", "NLD", "PAK", "PRK", "ROU", "RUS", "SWE", "USA"],
+  "2022": ["ARG", "BRA", "CAN", "CHN", "DEU", "ESP", "FRA", "GBR", "IND", "IRN", "JPN", "KAZ", "KOR", "NLD", "PAK", "PRK", "ROU", "RUS", "SWE", "USA"],
+  "2027": ["ARG", "BRA", "CAN", "CHN", "DEU", "ESP", "FRA", "GBR", "IND", "IRN", "JPN", "KAZ", "KOR", "NLD", "PAK", "PRK", "ROU", "RUS", "SWE", "USA"]
+ }},
  "spare_pumping": {"SAU": 0.2, "ARE": 0.2, "KWT": 0.12, "IRQ": 0.06}
 }
