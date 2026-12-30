@@ -25,10 +25,13 @@ fn main() {
     let mut murders: BTreeMap<String, usize> = BTreeMap::new();
     let mut trades: BTreeMap<String, usize> = BTreeMap::new();
     let mut lived = 0.0;
+    let (mut ruled, mut armed): (BTreeMap<usize, Count>, f64) = Default::default();
     for _ in 0..months {
         let followed: BTreeSet<PersonId> = ni_people::vitals::notables(&e.world).into_iter().collect();
         let date = e.world.date;
         let before: Vec<(PersonId, i32, usize, bool, f64, bool)> = e.world.people.iter().filter(|p| !matches!(p.status, LifeStatus::Dead | LifeStatus::Missing)).map(|p| (p.id, p.age(date), p.country.i(), p.female, ni_people::deaths::standing(&e.data, p), p.served || p.governs())).collect();
+        if date.month() == 6 { for (x, yearly, _) in ni_people::deaths::risks(&e.world, &e.data) { let p = e.world.person(x); let sum = ruled.entry(p.country.i()).or_default(); sum[0] += ni_people::deaths::table(&e.world, &e.data, p) * ni_people::deaths::standing(&e.data, p); sum[1] += yearly; } }
+        armed += e.world.conflict.movements.iter().filter(|m| m.alive() && m.leader.is_some()).count() as f64 / 12.0;
         e.step_month(&[]);
         let natural: BTreeSet<PersonId> = e.world.causes[causes..].iter().filter(|c| c.key == "cause.people.death").filter_map(|c| c.args.get("who").and_then(|v| serde_json::from_value::<EntityRef>(v.clone()).ok()).and_then(|x| match x { EntityRef::Person(p) => Some(p), _ => None })).collect();
         causes = e.world.causes.len();
@@ -61,8 +64,16 @@ fn main() {
     told("all", [all[0][0] + all[1][0], all[0][1] + all[1][1]]);
     told("followed", all[1]);
     for (k, [table, factor, died]) in ["never in office", "national office"].into_iter().zip(offices) { told(&format!("{k}, table"), [table, died]); told(&format!("{k}, factor"), [factor, died]); }
+    let mut bias: Vec<(f64, &str, f64)> = ruled.iter().filter(|x| x.1[0] >= 5.0).map(|(c, x)| (x[1] / x[0], e.world.countries[*c].iso3.as_str(), x[0])).collect();
+    bias.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (table, rule) = ruled.values().fold((0.0, 0.0), |a, x| (a.0 + x[0], a.1 + x[1]));
+    println!("risk by the rule over the table, no draw in it: all {:.4}; states from {:?} to {:?}", rule / table, &bias[..bias.len().min(6)], &bias[bias.len().saturating_sub(6)..]);
+    println!("{armed:.0} years of armed movements with a leader");
     println!("{lived:.0} years lived; violent deaths by what was told and whose hand:");
     for (k, n) in &murders { println!("  {n:5} {k}"); }
+    let mut acts: BTreeMap<&str, usize> = BTreeMap::new();
+    for v in &e.world.events { if ["leader_murdered", "leader_shot", "leader_attempt", "people.murdered", "died_suddenly", "people.arrested", "disappeared", "relative_", "politics.coup", "politics.purge", "conflict.leader"].iter().any(|k| v.key.contains(k)) { *acts.entry(v.key.as_str()).or_default() += 1; } }
+    println!("acts told in the news: {acts:?}");
     println!("violent deaths by trade:");
     for (k, n) in &trades { println!("  {n:5} {k}"); }
     told("others", all[0]);
