@@ -327,6 +327,10 @@ fn an_empty_threat_is_believed_less_by_those_who_know_the_sender() {
     println!("Morocco, knowing nothing, half and nearly all about Algeria: believes a war for nothing {empty:.2?}, a war for a great prize {meant:.2?}; the word stands at {word:.2}");
     assert!(empty[2] < empty[1] && empty[1] < word && empty[2] < 0.1);
     assert!(meant[2] >= meant[1] && meant[1] > word && meant[2] > 0.9);
+    let price = |e: &Engine| demands::humbled(&e.world, &d, morocco);
+    let calm = price(&e);
+    *e.world.country_mut(morocco).ai.goals.entry("survival".into()).or_insert(0.4) += 0.5;
+    assert!(price(&e) > calm + 0.05);
 }
 
 #[test]

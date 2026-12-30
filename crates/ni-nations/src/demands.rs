@@ -205,7 +205,7 @@ pub fn object_lost(w: &World, d: &GameData, from: CountryId, to: CountryId, dema
         _ => aim("prestige"),
     }
 }
-pub fn humbled(w: &World, d: &GameData, c: CountryId) -> f64 { let x = w.country(c); pride(w, d, c) * (wish(d, x, "power") + wish(d, x, "prestige")) }
+pub fn humbled(w: &World, d: &GameData, c: CountryId) -> f64 { let x = w.country(c); pride(w, d, c) * (wish(d, x, "power") + wish(d, x, "prestige")) - rules(d).feeling.yielded * wish(d, x, "survival") }
 pub fn giving(w: &World, d: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value) -> f64 { humbled(w, d, to) + object_lost(w, d, from, to, demand, p) }
 pub fn refusing(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, demand: &str, p: &Value) -> f64 { let [all, part] = blow(w, d, f, from, to, means); all + part * object_lost(w, d, from, to, demand, p) }
 pub fn backed(w: &World, d: &GameData, me: CountryId, x: CountryId, p: &Value) -> Option<[f64; 2]> {
