@@ -27,7 +27,7 @@ pub fn margin(w: &World, ctx: &Ctx, c: CountryId, p: PersonId, t: &Traits, what:
     let x = w.person(p);
     let shy = fear(w, ctx.data, t, x.country);
     Ok(match what {
-        "vote" | "verdict" => talk::vote_margin(w, c, p, t, talk::resist(w, ctx, c, p, matter, against)?, amount) - shy,
+        "vote" | "verdict" => talk::vote_margin(w, c, p, t, talk::resist(w, ctx, c, p, matter, against)?, amount, rs) - shy,
         _ => {
             let there = fx(w, c, x.country, amount);
             let purse = 0.2 * x.wealth + 3.0 * income_unit(w, x.country);

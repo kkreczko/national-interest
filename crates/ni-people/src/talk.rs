@@ -69,35 +69,40 @@ pub(crate) fn resist(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &s
     let s = stand(w, ctx, a, p, matter)?;
     Ok((if against { s } else { -s }).max(0.0))
 }
-pub(crate) fn outrage(t: &Traits, matter: &str, pay: f64) -> bool { matter.starts_with("case:") && t.integrity + 0.35 * t.courage > if pay > 0.0 { 0.72 } else { 0.92 } }
+pub(crate) fn outrage(t: &Traits, matter: &str, pay: f64, rs: &'static Rules) -> bool { let rule = &rs.talk; matter.starts_with("case:") && t.integrity + rule.outrage_courage * t.courage > if pay > 0.0 { rule.outrage[0] } else { rule.outrage[1] } }
 
-fn deal_need(w: &World, a: CountryId, p: PersonId, t: &Traits, demand: &str) -> f64 {
+fn deal_need(w: &World, a: CountryId, p: PersonId, t: &Traits, demand: &str, rs: &'static Rules) -> f64 {
+    let rule = &rs.talk;
     let x = w.person(p);
     let lead = w.country(a).politics.leader();
-    let cost = match demand { "silence" => 0.18, "information" => 0.3, "resign" => 0.75, "vote" => 0.06, _ => 0.12 };
-    cost - 0.6 * x.opinion_of(E::Country(a)) - 0.25 * x.opinion_of(E::Person(lead)) - 0.12 * (t.ambition - 0.5) - 0.2 * x.fear + if x.country != a { 0.25 * t.loyalty } else { 0.0 }
+    let cost = rule.cost.get(demand).copied().unwrap_or(rule.cost["support"]);
+    cost - rule.need[0] * x.opinion_of(E::Country(a)) - rule.need[1] * x.opinion_of(E::Person(lead)) - rule.need[2] * (t.ambition - rule.need[3]) - rule.need[4] * x.fear + if x.country != a { rule.need[5] * t.loyalty } else { 0.0 }
 }
-fn purse(w: &World, p: PersonId) -> f64 { 0.3 * w.person(p).wealth + 3.0 * income_unit(w, w.person(p).country) }
-fn vote_need(w: &World, a: CountryId, p: PersonId, t: &Traits, gap: f64) -> f64 {
+fn purse(w: &World, p: PersonId, rs: &'static Rules) -> f64 { let rule = &rs.talk; rule.purse[0] * w.person(p).wealth + rule.purse[1] * income_unit(w, w.person(p).country) }
+fn vote_need(w: &World, a: CountryId, p: PersonId, t: &Traits, gap: f64, rs: &'static Rules) -> f64 {
+    let rule = &rs.talk;
     let x = w.person(p);
-    0.02 + gap * (0.55 + 0.6 * t.integrity) - 0.35 * x.opinion_of(E::Country(a)).max(-0.6) - 0.15 * x.fear - 0.05 * t.ambition
+    rule.vote_need[0] + gap * (rule.vote_need[1] + rule.vote_need[2] * t.integrity) - rule.vote_need[3] * x.opinion_of(E::Country(a)).max(rule.vote_need[4]) - rule.vote_need[5] * x.fear - rule.vote_need[6] * t.ambition
 }
-pub fn vote_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, gap: f64, amount: f64) -> f64 {
+pub fn vote_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, gap: f64, amount: f64, rs: &'static Rules) -> f64 {
+    let rule = &rs.talk;
     let there = fx(w, a, w.person(p).country, amount);
-    let pay = if amount > 0.0 { 0.5 * (1.0 + there / purse(w, p)).ln() * (0.3 + t.greed) - 0.4 * t.integrity * t.integrity } else { 0.0 };
-    pay - vote_need(w, a, p, t, gap)
+    let pay = if amount > 0.0 { rule.pay[0] * (1.0 + there / purse(w, p, rs)).ln() * (rule.pay[1] + t.greed) - rule.pay[2] * t.integrity * t.integrity } else { 0.0 };
+    pay - vote_need(w, a, p, t, gap, rs)
 }
-pub fn deal_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, demand: &str, amount: f64) -> f64 {
+pub fn deal_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, demand: &str, amount: f64, rs: &'static Rules) -> f64 {
+    let rule = &rs.talk;
     let there = fx(w, a, w.person(p).country, amount);
-    let pay = if amount > 0.0 { 0.5 * (1.0 + there / purse(w, p)).ln() * (0.3 + t.greed) - 0.4 * t.integrity * t.integrity } else { 0.0 };
-    pay - deal_need(w, a, p, t, demand)
+    let pay = if amount > 0.0 { rule.pay[0] * (1.0 + there / purse(w, p, rs)).ln() * (rule.pay[1] + t.greed) - rule.pay[2] * t.integrity * t.integrity } else { 0.0 };
+    pay - deal_need(w, a, p, t, demand, rs)
 }
-fn price(w: &World, a: CountryId, p: PersonId, demand: &str) -> Option<f64> {
+fn price(w: &World, a: CountryId, p: PersonId, demand: &str, rs: &'static Rules) -> Option<f64> {
+    let rule = &rs.talk;
     let t = &w.person(p).traits;
-    if t.integrity > 0.6 { return None; }
-    let need = deal_need(w, a, p, t, demand) + 0.4 * t.integrity * t.integrity;
-    let x = (need / (0.5 * (0.3 + t.greed))).exp() - 1.0;
-    (x > 0.0 && x < 6.0).then(|| fx(w, w.person(p).country, a, x * purse(w, p) * 1.1))
+    if t.integrity > rule.unbought { return None; }
+    let need = deal_need(w, a, p, t, demand, rs) + rule.pay[2] * t.integrity * t.integrity;
+    let x = (need / (rule.pay[0] * (rule.pay[1] + t.greed))).exp() - 1.0;
+    (x > 0.0 && x < rule.price_most).then(|| fx(w, w.person(p).country, a, x * purse(w, p, rs) * rule.price_over))
 }
 
 fn current(w: &World, a: CountryId, p: PersonId) -> Option<usize> { w.talks.iter().rposition(|t| t.country == a && t.with == p && !t.closed) }
@@ -118,6 +123,7 @@ fn inner_preview(w: &World, ctx: &Ctx, c: &Command) -> Result<Preview, String> {
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let rs = rules(ctx.data);
+    let rule = &rs.talk;
     match cmd.action.as_str() {
         "people.talk" => {
             let p = cmd.person(w, "person")?;
@@ -126,7 +132,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if w.country(cmd.actor).politics.leader() == p { return Err("you run this government yourself".into()); }
             let text = cmd.str("text")?.trim();
             if text.is_empty() { return Err("nothing was said".into()); }
-            if text.chars().count() > 4000 { return Err("the message is too long".into()); }
+            if text.chars().count() > rule.letters_most { return Err("the message is too long".into()); }
             if intent(text) == Intent::Threat { allowed_text(w, Some(p), text)?; }
             Ok(Preview::default())
         }
@@ -137,18 +143,18 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let demand = cmd.str("demand")?;
             if !DEALS.contains(&demand) { return Err(format!("unknown request {demand}")); }
             let pay = cmd.opt_num("amount", 0.0).max(0.0);
-            if pay > w.country(cmd.actor).econ.m.gdp.max(1.0) * 0.01 { return Err("this is beyond the operational fund".into()); }
+            if pay > w.country(cmd.actor).econ.m.gdp.max(1.0) * rule.pay_most { return Err("this is beyond the operational fund".into()); }
             let v = Viewer { country: Some(cmd.actor), omniscient: false };
             let seen = seen_traits(w, v, p, rs);
             let margin = if demand == "vote" {
                 let m = cmd.str("matter")?;
                 let gap = resist(w, ctx, cmd.actor, p, m, cmd.flag("against"))?;
                 if w.country(cmd.actor).politics.bills.iter().any(|b| m == format!("bill:{}", b.id) && b.promises.iter().any(|q| q.0 == p)) { return Err("this person has already made a promise on this matter".into()); }
-                vote_margin(w, cmd.actor, p, &seen, gap, pay)
-            } else { deal_margin(w, cmd.actor, p, &seen, demand, pay) };
-            let mut out = Preview { success: Some(chance(margin + 0.1, rs)), ..Default::default() };
+                vote_margin(w, cmd.actor, p, &seen, gap, pay, rs)
+            } else { deal_margin(w, cmd.actor, p, &seen, demand, pay, rs) };
+            let mut out = Preview { success: Some(chance(margin + rule.deal_shown, rs)), ..Default::default() };
             if demand == "vote" && cmd.str("matter")?.starts_with("case:") { out.warnings.push("warn.people.judge_may_talk".into()); }
-            out.cost = if pay > 0.0 { Cost { money: pay, covert: 1.0, capital: 0.0 } } else { Cost { capital: 2.0, ..Default::default() } };
+            out.cost = if pay > 0.0 { Cost { money: pay, covert: rule.deal_cost[0], capital: 0.0 } } else { Cost { capital: rule.deal_cost[1], ..Default::default() } };
             Ok(out)
         }
         "people.confirm" => {
@@ -163,6 +169,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 
 pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     let rs = rules(ctx.data);
+    let rule = &rs.talk;
     let a = cmd.actor;
     let date = w.date;
     match cmd.action.as_str() {
@@ -182,10 +189,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                     (r, k, items, pay)
                 }
             };
-            attitude = attitude.clamp(-0.15, 0.15);
+            attitude = attitude.clamp(rule.talk_least, rule.talk_day);
             let parts: Vec<Said> = cmd.params.get("parts").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             let mut fresh = vec![];
-            for it in items.into_iter().take(4) {
+            for it in items.into_iter().take(rule.offers_most) {
                 let Some(act) = it.get("action").and_then(Value::as_str).filter(|x| may_commit(ctx, x)) else { continue };
                 let mut params = it.get("params").cloned().filter(Value::is_object).unwrap_or_else(|| json!({}));
                 if act.starts_with("people.") && params.get("person").is_none() { params["person"] = json!(E::Person(p)); }
@@ -197,13 +204,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let t = &mut w.talks[i];
             t.lines.push(Line { player: true, text, date, parts: vec![] });
             t.lines.push(Line { player: false, text: reply.clone(), date, parts });
-            if t.lines.len() > 60 { t.lines.drain(..t.lines.len() - 60); }
+            if t.lines.len() > rule.lines_most { t.lines.drain(..t.lines.len() - rule.lines_most); }
             t.pending.extend(fresh);
             let id = t.id;
-            if attitude.abs() > 0.004 {
+            if attitude.abs() > rule.talk_noticed {
                 let x = w.person_mut(p);
                 let today: f64 = x.memories.iter().filter(|m| m.key == "memory.talk" && m.about == E::Country(a) && m.date == date).map(|m| m.weight.abs()).sum();
-                let gain = attitude * (1.0 - today / 0.15).max(0.0);
+                let gain = attitude * (1.0 - today / rule.talk_day).max(0.0);
                 remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"), rs);
                 refresh(w, p, rs);
             }
@@ -216,26 +223,26 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let pay = cmd.opt_num("amount", 0.0).max(0.0);
             let matter = cmd.str("matter").unwrap_or("").to_string();
             let against = cmd.flag("against");
-            if demand == "vote" && outrage(&w.person(p).traits, &matter, pay) { return Ok(exposed(w, a, p, &matter, rs)); }
+            if demand == "vote" && outrage(&w.person(p).traits, &matter, pay, rs) { return Ok(exposed(w, a, p, &matter, rs)); }
             let gap = if demand == "vote" { resist(w, ctx, a, p, &matter, against)? } else { 0.0 };
-            let m = if demand == "vote" { vote_margin(w, a, p, &w.person(p).traits, gap, pay) } else { deal_margin(w, a, p, &w.person(p).traits, &demand, pay) };
-            if m < if cmd.params.get("summary").is_some() { -0.35 } else { 0.0 } { return Err(format!("{} does not accept these terms", w.person(p).called(&w.settings.lang))); }
+            let m = if demand == "vote" { vote_margin(w, a, p, &w.person(p).traits, gap, pay, rs) } else { deal_margin(w, a, p, &w.person(p).traits, &demand, pay, rs) };
+            if m < if cmd.params.get("summary").is_some() { rule.summary_margin } else { 0.0 } { return Err(format!("{} does not accept these terms", w.person(p).called(&w.settings.lang))); }
             let cause = w.cause(Some(a), "cause.people.deal", args! {"who" => E::Person(p), "kind" => format!("#demand.people.{demand}")}, true);
             let home = w.person(p).country;
             if pay > 0.0 {
                 let got = give(w, a, home, pay, GroupKind::MiddleClass, Flow::Bribe);
                 crate::interest::purse::bribe(w, ctx.data, p, got);
-                tie_between(w, E::Person(p), E::Country(a), TieKind::Funds, 0.35, true, vec![a]);
+                tie_between(w, E::Person(p), E::Country(a), TieKind::Funds, rule.deal_tie, true, vec![a]);
             }
             let mut note = Value::Null;
             match demand.as_str() {
                 "information" => { let n = intel::tell(w, a, p, rs); note = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
                 "silence" => for c in &mut w.countries { for o in &mut c.media { for q in &mut o.inquiries { if q.journalist == p || q.source == Some(p) { q.killed = true; } } } },
                 "resign" => resign(w, p, Some(cause), true, rs),
-                "vote" => promise(w, a, p, &matter, against, gap + 0.22),
+                "vote" => promise(w, a, p, &matter, against, gap + rule.promise_over),
                 _ => {}
             }
-            remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if demand == "support" { 0.22 + 0.25 * m.clamp(0.0, 0.6) } else { 0.08 }, "memory.deal") }, rs);
+            remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), if demand == "support" { rule.feel_deal[0] + rule.feel_deal[1] * m.clamp(0.0, rule.feel_deal[2]) } else { rule.feel_deal[3] }, "memory.deal") }, rs);
             refresh(w, p, rs);
             Ok(Outcome { args: args! {"who" => E::Person(p)}, data: json!({"note": note}), ..Outcome::ok("result.people.deal", cause) })
         }
@@ -251,6 +258,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
 }
 
 fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'static Rules) -> Value {
+    let rule = &rs.talk;
     let date = w.date;
     let me = E::Person(p);
     if w.ops.iter().any(|o| o.kind == "bribe" && o.actor == a && o.target == me && o.started == date && o.params["spoken"] == true) { return Value::Null; }
@@ -263,7 +271,7 @@ fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'stat
         cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None,
     });
     if !taken {
-        remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.25 - 0.2 * traits.integrity, "memory.bribe_offer") }, rs);
+        remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_bribe[0] - rule.feel_bribe[1] * traits.integrity, "memory.bribe_offer") }, rs);
         refresh(w, p, rs);
     }
     json!({"op": id, "insulted": !taken})
@@ -279,17 +287,18 @@ pub(crate) fn promise(w: &mut World, a: CountryId, p: PersonId, matter: &str, ag
     }
 }
 fn exposed(w: &mut World, a: CountryId, p: PersonId, matter: &str, rs: &'static Rules) -> Outcome {
+    let rule = &rs.talk;
     let (date, me) = (w.date, E::Person(p));
     let cause = w.cause(Some(a), "cause.people.court_pressure", args! {"who" => me}, false);
     let po = &mut w.country_mut(a).politics;
     if let (Some(Matter::Case(id)), Some(k)) = (Matter::parse(matter), po.powers.court.as_mut()) { if let Some(c) = k.cases.iter_mut().find(|c| c.id == id) { c.pressure += 1.0; } }
-    po.legitimacy = (po.legitimacy - 0.025).max(0.0);
+    po.legitimacy = (po.legitimacy - rule.judge_legitimacy).max(0.0);
     let x = w.person_mut(p);
-    x.influence = (x.influence + 0.06).min(1.0);
-    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -0.4, "memory.court_pressure") }, rs);
+    x.influence = (x.influence + rule.judge_influence).min(1.0);
+    remember(x, Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_pressed, "memory.court_pressure") }, rs);
     refresh(w, p, rs);
-    for g in 0..10u8 { w.impact(E::Group(a, g), -0.05, 0.0, cause); }
-    w.emit(Event::new("politics.judge_speaks", 62.0).country(a).entity(me).cause(cause).args(args! {"country" => E::Country(a), "who" => me}));
+    for g in 0..10u8 { w.impact(E::Group(a, g), -rule.judge_groups, 0.0, cause); }
+    w.emit(Event::new("politics.judge_speaks", rule.loud_judge).country(a).entity(me).cause(cause).args(args! {"country" => E::Country(a), "who" => me}));
     Outcome { args: args! {"who" => me}, ..Outcome::ok("result.people.exposed", cause) }
 }
 
@@ -305,6 +314,7 @@ fn speaks_for_state(w: &World, p: PersonId) -> bool { let x = w.person(p); w.cou
 
 fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &str) -> (String, f64, Vec<Value>) {
     let rs = rules(ctx.data);
+    let rule = &rs.talk;
     let lang = w.settings.lang.as_str();
     let d = ctx.data;
     let x = w.person(p);
@@ -313,8 +323,8 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let feel = x.opinion_of(E::Country(a));
     let kind = intent(text);
     let rate = w.country(a).currency.per_usd.max(1e-9);
-    let n = rng.below(2);
-    let mood = if feel > 0.18 { "warm" } else if feel > -0.22 { "cool" } else { "hostile" };
+    let n = rng.below(rule.answers);
+    let mood = if feel > rule.tone[0] { "warm" } else if feel > rule.tone[1] { "cool" } else { "hostile" };
     let mut args = args! {"me" => E::Person(p), "country" => E::Country(a), "goal" => format!("#goal.{}", x.goal), "leader" => E::Person(w.country(a).politics.leader())};
     let item = |act: &str, params: Value, key: &str| json!({"action": act, "params": params, "summary": w.render(d, lang, key, &args! {"who" => E::Person(p)})});
     let me = E::Person(p);
@@ -323,27 +333,27 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let key = match kind {
         Intent::Threat => {
             let sev = menace(if text.to_lowercase().contains("rodzin") || text.to_lowercase().contains("family") { "relative" } else { "person" }, text, rs);
-            let scared = threat_margin(sev, if x.country == a { 0.8 } else { 0.5 }, t, "support", rs) > 0.0;
-            change = -0.12;
+            let scared = threat_margin(sev, if x.country == a { rule.threat_heard[0] } else { rule.threat_heard[1] }, t, "support", rs) > 0.0;
+            change = rule.said_threat;
             pending.push(item("people.threaten", json!({"person": me, "text": text, "against": "person", "demand": "support"}), "pending.people.threaten"));
             format!("talk.threat.{}.{n}", if scared { "scared" } else { "defiant" })
         }
         Intent::Resign | Intent::Silence | Intent::Information | Intent::Support => {
             let demand = match kind { Intent::Resign => "resign", Intent::Silence => "silence", Intent::Information => "information", _ => "support" };
             let pay = amount(text) / rate;
-            let m = deal_margin(w, a, p, t, demand, pay);
+            let m = deal_margin(w, a, p, t, demand, pay, rs);
             let how = if m > 0.0 {
                 let mut prm = json!({"person": me, "demand": demand});
                 if pay > 0.0 { prm["amount"] = json!(pay); }
                 pending.push(item("people.deal", prm, &format!("pending.people.{demand}")));
-                change = 0.02;
+                change = rule.said_ask;
                 "agree"
-            } else if let Some(c) = price(w, a, p, demand) {
+            } else if let Some(c) = price(w, a, p, demand, rs) {
                 let c = round_money(c);
                 args.insert("n".into(), json!(money(c)));
                 pending.push(item("people.deal", json!({"person": me, "demand": demand, "amount": c}), &format!("pending.people.{demand}")));
                 "price"
-            } else { if pay > 0.0 && t.integrity > 0.6 { change = -0.06; } "refuse" };
+            } else { if pay > 0.0 && t.integrity > rule.said_money_from { change = rule.said_money; } "refuse" };
             format!("talk.{}.{how}.{n}", kind.id())
         }
         Intent::Vote if !matters(w, a, p).is_empty() => {
@@ -357,12 +367,12 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
             let base = json!({"person": me, "demand": "vote", "matter": m, "against": against});
             let how = match resist(w, ctx, a, p, &m, against) {
                 Err(_) => "refuse",
-                Ok(_) if outrage(t, &m, pay) => { change = -0.12; "court" }
-                Ok(gap) if vote_margin(w, a, p, t, gap, pay) > 0.0 => { let mut prm = base; if pay > 0.0 { prm["amount"] = json!(pay); } pending.push(item("people.deal", prm, "pending.people.vote")); change = 0.01; if gap <= 0.0 { "already" } else { "agree" } }
+                Ok(_) if outrage(t, &m, pay, rs) => { change = rule.said_case; "court" }
+                Ok(gap) if vote_margin(w, a, p, t, gap, pay, rs) > 0.0 => { let mut prm = base; if pay > 0.0 { prm["amount"] = json!(pay); } pending.push(item("people.deal", prm, "pending.people.vote")); change = rule.said_agreed; if gap <= 0.0 { "already" } else { "agree" } }
                 Ok(gap) => {
-                    let need = vote_need(w, a, p, t, gap) + 0.4 * t.integrity * t.integrity;
-                    let k = (need / (0.5 * (0.3 + t.greed))).exp() - 1.0;
-                    if t.integrity < 0.55 && k < 8.0 { let c = round_money(fx(w, x.country, a, k * purse(w, p) * 1.1)); args.insert("n".into(), json!(money(c))); let mut prm = base; prm["amount"] = json!(c); pending.push(item("people.deal", prm, "pending.people.vote")); "price" } else { "refuse" }
+                    let need = vote_need(w, a, p, t, gap, rs) + rule.pay[2] * t.integrity * t.integrity;
+                    let k = (need / (rule.pay[0] * (rule.pay[1] + t.greed))).exp() - 1.0;
+                    if t.integrity < rule.vote_unbought && k < rule.vote_price_most { let c = round_money(fx(w, x.country, a, k * purse(w, p, rs) * rule.price_over)); args.insert("n".into(), json!(money(c))); let mut prm = base; prm["amount"] = json!(c); pending.push(item("people.deal", prm, "pending.people.vote")); "price" } else { "refuse" }
                 }
             };
             format!("talk.vote.{how}.{n}")
@@ -370,17 +380,17 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
         Intent::Agent => {
             let pay = amount(text) / rate;
             let ok = x.country != a && recruit_margin(w, a, p, t, pay, rs) > 0.0;
-            if ok { pending.push(item("people.recruit", json!({"person": me, "budget": pay}), "pending.people.recruit")); } else { change = -0.05; }
+            if ok { pending.push(item("people.recruit", json!({"person": me, "budget": pay}), "pending.people.recruit")); } else { change = rule.said_spy; }
             format!("talk.agent.{}.{n}", if ok { "agree" } else { "refuse" })
         }
         Intent::Treaty if x.country != a && speaks_for_state(w, p) => {
             let cmd = treaty_option(ctx, text).map(|k| Command::new(a, Source::Player, "nations.treaty", json!({"country": E::Country(x.country), "kind": k})));
-            let ok = cmd.as_ref().and_then(|c| inner_preview(w, ctx, c).ok()).is_some_and(|q| q.success.is_none_or(|s| s > 0.4));
+            let ok = cmd.as_ref().and_then(|c| inner_preview(w, ctx, c).ok()).is_some_and(|q| q.success.is_none_or(|s| s > rule.treaty_from));
             if let (true, Some(c)) = (ok, cmd) { pending.push(item("nations.treaty", c.params, "pending.nations.treaty")); }
             format!("talk.treaty.{}.{n}", if ok { "agree" } else { "refuse" })
         }
-        Intent::Praise => { change = 0.05 * (1.1 - t.cunning); format!("talk.praise.{mood}.{n}") }
-        Intent::Insult => { change = -0.06 - 0.06 * t.aggression; format!("talk.insult.{mood}.{n}") }
+        Intent::Praise => { change = rule.said_praise[0] * (rule.said_praise[1] - t.cunning); format!("talk.praise.{mood}.{n}") }
+        Intent::Insult => { change = rule.said_insult[0] - rule.said_insult[1] * t.aggression; format!("talk.insult.{mood}.{n}") }
         k => format!("talk.{}.{mood}.{n}", if matches!(k, Intent::Treaty | Intent::Vote) { "other" } else { k.id() }),
     };
     let mut out = w.render(d, lang, &key, &args);
@@ -394,7 +404,8 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     (out, change, pending)
 }
 fn grudge(w: &World, x: &Person, a: CountryId, feel: f64, rs: &'static Rules) -> Option<CauseId> {
-    x.memories.iter().filter(|m| m.about == E::Country(a) && (m.weight > 0.0) == (feel >= 0.0) && m.weight.abs() > 0.08).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date, rs).abs()))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|c| !c.secret && !c.key.starts_with("cause.people.scandal"))).max_by(|p, q| p.1.total_cmp(&q.1)).map(|x| x.0)
+    let rule = &rs.talk;
+    x.memories.iter().filter(|m| m.about == E::Country(a) && (m.weight > 0.0) == (feel >= 0.0) && m.weight.abs() > rule.grudge_least).filter_map(|m| m.cause.map(|c| (c, strength(m, w.date, rs).abs()))).filter(|(c, _)| w.causes.get(c.i()).is_some_and(|c| !c.secret && !c.key.starts_with("cause.people.scandal"))).max_by(|p, q| p.1.total_cmp(&q.1)).map(|x| x.0)
 }
 fn round_money(x: f64) -> f64 { let k = 10f64.powf(x.max(1e-6).log10().floor() - 1.0); (x / k).ceil() * k }
 pub fn money(millions: f64) -> String { format!("¤{millions}¤") }
@@ -446,6 +457,7 @@ fn describe(k: &ParamKind, optional: bool) -> Value {
 
 pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
     let rs = rules(ctx.data);
+    let rule = &rs.talk;
     let d = ctx.data;
     let lang = w.settings.lang.as_str();
     let x = w.person(p);
@@ -455,13 +467,13 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
     let name = |e: E| w.name(d, e, lang);
     let round = |v: f64| (v * 100.0).round() / 100.0;
     let all = Viewer { country: None, omniscient: true };
-    let thinks = |about: E| -> Vec<String> { reasons_about(w, all, p, about, rs).iter().filter(|r| r.value.abs() > 0.04 && r.known).take(8).map(|r| format!("{} ({:+.2})", w.render(d, lang, &r.key, &r.args), r.value)).collect() };
-    let level = |v: f64| if v > 0.8 { "very high" } else if v > 0.62 { "high" } else if v > 0.38 { "average" } else if v > 0.2 { "low" } else { "very low" };
+    let thinks = |about: E| -> Vec<String> { reasons_about(w, all, p, about, rs).iter().filter(|r| r.value.abs() > rule.thought_least && r.known).take(rule.thoughts).map(|r| format!("{} ({:+.2})", w.render(d, lang, &r.key, &r.args), r.value)).collect() };
+    let level = |v: f64| if v > rule.level_words[0] { "very high" } else if v > rule.level_words[1] { "high" } else if v > rule.level_words[2] { "average" } else if v > rule.level_words[3] { "low" } else { "very low" };
     let t = &x.traits;
-    let axis = |v: f64, lo: &str, hi: &str| if v.abs() < 0.15 { "centre".to_string() } else { format!("{}{}", if v.abs() > 0.55 { "strongly " } else { "" }, if v < 0.0 { lo } else { hi }) };
-    let ties: Vec<String> = { let mut v: Vec<&Tie> = w.ties.of(me).filter(|t| !matches!((t.kind, t.to), (TieKind::Leverage, E::Country(_)))).collect(); v.sort_by(|a, b| b.strength.abs().total_cmp(&a.strength.abs())); v.iter().take(12).map(|t| format!("{}: {}{}", text(&format!("tie.{}", tie_id(t.kind))), name(t.to), if t.hidden { " [secret]" } else { "" })).collect() };
-    let plans: Vec<Value> = w.ops.iter().filter(|o| matches!(o.status, OpStatus::Preparing | OpStatus::Running) || w.date.months_since(o.started) < 24).filter_map(|o| o.insiders.iter().find(|i| i.person == p).map(|i| json!({"kind": text(&format!("op.{}", o.kind)), "target": name(o.target), "told": o.versions.get(i.version as usize), "disapproval": round(leak::opposition(w, o, p, rs)), "public": o.published.is_some()}))).collect();
-    let news: Vec<String> = w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 4).filter(|e| e.visibility == Visibility::Public && (e.entities.contains(&me) || e.countries.contains(&x.country) && e.importance > 30.0 || e.importance > 65.0)).take(10).map(|e| w.render(d, lang, &format!("event.{}.title", e.key), &e.args)).collect();
+    let axis = |v: f64, lo: &str, hi: &str| if v.abs() < rule.axis_words[0] { "centre".to_string() } else { format!("{}{}", if v.abs() > rule.axis_words[1] { "strongly " } else { "" }, if v < 0.0 { lo } else { hi }) };
+    let ties: Vec<String> = { let mut v: Vec<&Tie> = w.ties.of(me).filter(|t| !matches!((t.kind, t.to), (TieKind::Leverage, E::Country(_)))).collect(); v.sort_by(|a, b| b.strength.abs().total_cmp(&a.strength.abs())); v.iter().take(rule.ties_told).map(|t| format!("{}: {}{}", text(&format!("tie.{}", tie_id(t.kind))), name(t.to), if t.hidden { " [secret]" } else { "" })).collect() };
+    let plans: Vec<Value> = w.ops.iter().filter(|o| matches!(o.status, OpStatus::Preparing | OpStatus::Running) || w.date.months_since(o.started) < rule.ops_told).filter_map(|o| o.insiders.iter().find(|i| i.person == p).map(|i| json!({"kind": text(&format!("op.{}", o.kind)), "target": name(o.target), "told": o.versions.get(i.version as usize), "disapproval": round(leak::opposition(w, o, p, rs)), "public": o.published.is_some()}))).collect();
+    let news: Vec<String> = w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= rule.news_back).filter(|e| e.visibility == Visibility::Public && (e.entities.contains(&me) || e.countries.contains(&x.country) && e.importance > rule.news_told[0] || e.importance > rule.news_told[1])).take(rule.news_most).map(|e| w.render(d, lang, &format!("event.{}.title", e.key), &e.args)).collect();
     let co = w.country(x.country);
     let talk_country = viewer.country.map(E::Country).unwrap_or(own);
     let mut out = json!({
@@ -488,9 +500,9 @@ pub fn persona(w: &World, ctx: &Ctx, viewer: Viewer, p: PersonId) -> Value {
         if c != x.country { out["why_attitude_to_interlocutor"] = json!(thinks(talk_country)); }
         let hold: Vec<String> = w.ties.of(me).filter(|t| t.to == talk_country && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| text(&format!("tie.{}", tie_id(t.kind)))).collect();
         out["interlocutor_controls_by"] = json!(hold);
-        let votes: Vec<String> = matters(w, c, p).iter().take(6).map(|m| format!("{} ({}): {}", m.0, m.1, stand(w, ctx, c, p, &m.0).map_or("undecided".into(), |s| format!("{} ({s:+.2})", if s > 0.0 { "for the government" } else { "against" })))).collect();
+        let votes: Vec<String> = matters(w, c, p).iter().take(rule.votes_told).map(|m| format!("{} ({}): {}", m.0, m.1, stand(w, ctx, c, p, &m.0).map_or("undecided".into(), |s| format!("{} ({s:+.2})", if s > 0.0 { "for the government" } else { "against" })))).collect();
         if !votes.is_empty() { out["own_votes_ahead"] = json!(votes); }
-        out["private_terms"] = json!(["support", "silence", "information", "resign"].map(|k| { let m = deal_margin(w, c, p, t, k, 0.0); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k) { format!("for about {}", money(round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
+        out["private_terms"] = json!(["support", "silence", "information", "resign"].map(|k| { let m = deal_margin(w, c, p, t, k, 0.0, rs); (k, if m > 0.0 { "yes".to_string() } else if let Some(x) = price(w, c, p, k, rs) { format!("for about {}", money(round_money(x))) } else { "no".to_string() }) }).into_iter().collect::<std::collections::BTreeMap<_, _>>());
     }
     out
 }

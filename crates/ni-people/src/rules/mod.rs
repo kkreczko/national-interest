@@ -1,9 +1,11 @@
 mod attitude;
 mod ops;
 mod person;
+mod talk;
 pub use attitude::*;
 pub use ops::*;
 pub use person::*;
+pub use talk::*;
 use ni_core::prelude::*;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
@@ -20,6 +22,7 @@ pub struct Rules {
     pub attitude: AttitudeRules,
     pub impact: ImpactRules,
     pub react: ReactRules,
+    pub talk: TalkRules,
 }
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(Rules::load) }
@@ -46,7 +49,8 @@ impl Rules {
         let person: PersonFile = read(d, "person");
         let ops: OpsFile = read(d, "ops");
         let attitude: AttitudeFile = read(d, "attitude");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react };
+        let talk: TalkFile = read(d, "talk");
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk };
         r.check();
         r
     }
@@ -57,6 +61,7 @@ impl Rules {
         exact("ops.demand", &self.ops.demand, crate::ops::DEMANDS);
         same("ops.kinds", self.ops.kinds.iter().map(|k| k.id), &crate::ops::KINDS);
         exact("react.rest", &self.react.rest, ["lobby", "finance", "capital", "strike", "expose", "resign", "defect", "conspire", "speak", "support"]);
+        exact("talk.cost", &self.talk.cost, crate::talk::DEALS);
         exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
     }
 }
