@@ -253,8 +253,9 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
     let worth = |g: usize| world.iter().find(|v| v.0 == g).map_or(0.0, |v| v.1 / 100.0 * world_gdp);
     let (crude_worth, gas_worth) = (worth(st.id.crude), worth(st.id.gas));
     let record = crate::fuels::fuels(d);
-    let parts = |of: fn(&serde_json::Value) -> &serde_json::Value| -> std::collections::BTreeMap<String, f64> { d.extra("economy/digging.json").and_then(|v| serde_json::from_value(of(v)[d.start.to_string()].clone()).ok()).unwrap_or_default() };
-    let (alone, digging) = (parts(|v| &v["mining"]), parts(|v| v));
+    let book = d.extra("economy/digging.json").unwrap_or_default();
+    let parts = |of: &serde_json::Value| -> std::collections::BTreeMap<String, f64> { serde_json::from_value(of[d.start.to_string()].clone()).unwrap_or_default() };
+    let (alone, digging) = (parts(&book["mining"]), parts(&book));
     let worths = [gas_worth, worth(st.id.coal), crude_worth];
     let world: Vec<(usize, f64)> = world.into_iter().filter(|v| v.0 != st.id.crude && v.0 != st.id.gas).collect();
     let fuel = [st.id.crude, st.id.gas, st.id.coal];
