@@ -218,15 +218,24 @@ def main(parts):
     if "glyphs" in parts:
         mixed = set(EXTRA) | {c for r in COUNTRIES + REGIONS + NETWORK["basins"] for c in r["name_pl"] + r["name_en"]}
         glyphs({"bold": mixed, "italic": mixed})
-    if "places" in parts:
+    states = [c["iso3"] for c in COUNTRIES if c["iso3"] in parts]
+    if "places" in parts or states:
         world, europe = read_index("regions.png"), read_index("regions_europe.png")
         wt, et = boxes(world), boxes(europe)
         whole = lambda ids: all(i in et and et[i][0][0] > 0 and et[i][0][1] > 0 and et[i][1][0] < europe.shape[0] and et[i][1][1] < europe.shape[1] for i in ids)
         owner = {}
         for i, r in enumerate(REGIONS):
             owner.setdefault(r["iso3"], []).append(i + 1)
+        name = lambda i, r: place([i + 1], {"pl": r["name_pl"], "en": r["name_en"]}, "italic", False, .03, world, wt, europe, et, whole([i + 1]))
+    for iso in states:
+        table, own = json.load(open(OUT / "names.json")), owner[iso]
+        first, rest = own[0] - 1, len(REGIONS) - own[-1]
+        table["regions"][first:len(table["regions"]) - rest] = [name(i - 1, REGIONS[i - 1]) for i in own]
+        assert len(table["regions"]) == len(REGIONS)
+        save_json("names.json", table)
+    if "places" in parts:
         lands = [place(owner[c["iso3"]], {"pl": c["name_pl"], "en": c["name_en"]}, "bold", True, .1, world, wt, europe, et, whole(owner[c["iso3"]])) for c in COUNTRIES]
-        areas = [place([i + 1], {"pl": r["name_pl"], "en": r["name_en"]}, "italic", False, .03, world, wt, europe, et, whole([i + 1])) for i, r in enumerate(REGIONS)]
+        areas = [name(i, r) for i, r in enumerate(REGIONS)]
         save_json("names.json", {"countries": lands, "regions": areas, "seas": []})
         print(sum(not a for a in lands), "without a name", sum(not a for a in areas))
     if "seas" in parts:
