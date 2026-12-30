@@ -39,7 +39,12 @@ pub struct Folk {
     pub came: f64,
     pub left: f64,
     pub fallen: Vec<f64>,
+    #[serde(default)]
+    pub door: Door,
 }
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub struct Door { pub ready: bool, pub used: f64 }
 
 impl Folk {
     pub fn passed(&self, now: Date) -> f64 { if self.year != 0 && now.year() > self.year { 1.0 } else { (now.month() - 1) as f64 / 12.0 } }
@@ -133,7 +138,7 @@ pub struct FolkRules {
     pub girls: [f64; 2], pub girls_money: f64, pub girls_equal: f64, pub girls_years: f64, pub girls_top: f64, pub later: Vec<[f64; 2]>, pub latest: f64, pub late_room: f64,
     pub cash_child: f64, pub family_lasting: f64, pub family_early: f64, pub family_memory: f64, pub homes: f64, pub slump: f64, pub slump_chosen: [f64; 2], pub mood: f64, pub uprooted: f64, pub hunger: f64, pub birth_bound: [f64; 2], pub son_bound: [f64; 2], pub youth_crime: f64, pub fallen_women: f64,
     pub kin_new: f64, pub kin_home: f64, pub kin_dead: f64, pub kin_years: f64, pub kin_own: f64, pub kin_crowd: f64, pub kin_least: f64, pub guests: BTreeMap<String, f64>, pub kin_bound: [f64; 2], pub kin_pull: f64,
-    pub faith_leave: f64, pub wage_there: f64, pub wage_here: f64, pub wage_afford: [f64; 2], pub jobs_there: f64, pub jobs_here: f64, pub door: [f64; 2], pub guard: [f64; 2], pub change_bound: [f64; 2], pub leave_most: f64, pub flee_hunger: f64, pub flee_near: f64, pub movers: Vec<f64>, pub returners: Vec<f64>,
+    pub faith_leave: f64, pub worry: [f64; 3], pub worry_most: f64, pub worry_memory: f64, pub wage_there: f64, pub wage_here: f64, pub wage_afford: [f64; 2], pub jobs_there: f64, pub jobs_here: f64, pub door: [f64; 2], pub guard: [f64; 2], pub change_bound: [f64; 2], pub leave_most: f64, pub flee_hunger: f64, pub flee_near: f64, pub movers: Vec<f64>, pub returners: Vec<f64>,
 }
 pub fn folk_rules(d: &GameData) -> &'static FolkRules {
     d.table(|d| {
