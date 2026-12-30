@@ -226,7 +226,7 @@ fn nominee(q: &Q, id: PersonId, o: Office) -> Value {
     let k = x.skills.as_ref();
     let politics = q.pol();
     let refuses = x.opinion_of(EntityRef::Country(q.c)) < -0.35;
-    let consent = crate::powers::president::objection(w, q.c, o, id).is_some();
+    let consent = crate::powers::president::objection(w, q.ctx.data, q.c, o, id).is_some();
     json!({
         "id": EntityRef::Person(id), "name": x.called(q.lang), "female": x.female, "face": x.face, "age": x.age(w.date), "influence": x.influence, "opinion": x.opinion_of(EntityRef::Country(q.c)),
         "party": x.party.filter(|i| (*i as usize) < politics.parties.len()).map(|i| q.party(i)), "office": x.office.filter(|y| *y != o).map(|y| q.t(&format!("office.{}", y.id()))),

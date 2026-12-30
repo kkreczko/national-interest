@@ -2,7 +2,7 @@ use crate::{government, laws, parliament::{self, Sponsor}, powers::president};
 use ni_core::prelude::*;
 
 #[derive(serde::Deserialize)]
-struct Rules { capital: f64, backing: f64, trust: f64, part: f64 }
+struct Rules { capital: f64, backing: f64, trust: f64, part: f64, loud: f64 }
 fn rules(d: &GameData) -> &'static Rules {
     d.table(|d| {
         let mut v = d.extra("politics/amend_rules.json").expect("data/politics/amend_rules.json is missing");
@@ -71,12 +71,12 @@ pub fn resubmit(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: Vec<LawOp>
 }
 pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: Vec<LawOp>) {
     let date = w.date;
-    let backing = rules(ctx.data).backing;
+    let Rules { backing, loud, .. } = *rules(ctx.data);
     let text = wording(w, ctx, c, &ops);
     let k = government::weight(w.country(c));
     let Some(b) = w.country_mut(c).politics.bills.iter_mut().find(|b| b.id == id) else { return };
     (b.ops, b.text, b.government) = (ops, text, backing);
     b.vote_on = b.vote_on.max(date.plus(1));
     let (from, title) = (b.proposer, b.title.clone());
-    w.emit(Event::new("politics.bill_softened", 30.0 * k).country(c).entity(from).args(args! {"country" => EntityRef::Country(c), "party" => from, "title" => title}));
+    w.emit(Event::new("politics.bill_softened", loud * k).country(c).entity(from).args(args! {"country" => EntityRef::Country(c), "party" => from, "title" => title}));
 }

@@ -1,4 +1,4 @@
-use crate::reform::{self, Crowd, Reach};
+use crate::{powers::rules::rules, reform::{self, Crowd, Reach}};
 use ni_core::{prelude::*, statute};
 
 pub const OPS: [&str; 23] = ["set_policy", "tariff", "embargo", "export_ban", "border", "subsidy", "good_legality", "price_control", "nationalize", "privatize", "program", "cancel_program", "change_regime", "term_length", "ban_party", "institution", "industry_rule", "ban", "levy", "benefit", "limit", "declaration", "amnesty"];
@@ -235,21 +235,22 @@ pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> O
     let exec = c.policy(data.policy("executive_power"));
     let emergency = p.emergency.is_some_and(|e| e >= date);
     let auth = !p.regime.democratic();
+    let set = &rules(data).decree;
     let mut cost = 0.0;
     for op in ops {
         let own = match op {
             LawOp::SetPolicy { policy, .. } => data.find_policy(policy).is_some_and(|i| data.policies[i.i()].basis == "decree"),
             LawOp::Embargo { .. } | LawOp::ExportBan { .. } | LawOp::Border { .. } => true,
-            LawOp::Tariff { .. } => exec > 0.6,
+            LawOp::Tariff { .. } => exec > set.tariff_power,
             _ => false,
         };
         if own { continue; }
         let s = size(c, data, std::slice::from_ref(op));
         let big = crate::parliament::constitutional(c, data, std::slice::from_ref(op));
-        if auth { cost += s * (0.03 + 0.05 * (1.0 - exec)) + if big { 0.05 } else { 0.0 }; }
+        if auth { cost += s * (set.autocrat[0] + set.autocrat[1] * (1.0 - exec)) + if big { set.autocrat[2] } else { 0.0 }; }
         else if big { return None; }
-        else if emergency { cost += 0.02 + s * 0.12; }
-        else if exec > 0.75 { cost += 0.02 + s * 0.15; }
+        else if emergency { cost += set.emergency[0] + s * set.emergency[1]; }
+        else if exec > set.strong_power { cost += set.strong[0] + s * set.strong[1]; }
         else { return None; }
     }
     Some(cost)

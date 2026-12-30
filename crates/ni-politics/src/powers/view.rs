@@ -22,7 +22,7 @@ impl V<'_, '_> {
         let p = &self.co().politics;
         let Some(x) = &p.presidency else { return Value::Null };
         json!({"person": self.person(president::holder(self.w, self.c)), "party": self.party(x.party), "powers": x.powers, "veto": x.veto_override > 0.0 && p.regime.democratic(), "override": x.veto_override, "next": x.next, "own_camp": president::own_camp(p),
-            "leads": p.regime == Regime::Presidential, "trust": president::trust(self.w, self.c), "feud": p.powers.feud, "vetoes": p.powers.vetoes, "signed": p.powers.signed})
+            "leads": p.regime == Regime::Presidential, "trust": president::trust(self.w, self.ctx.data, self.c), "feud": p.powers.feud, "vetoes": p.powers.vetoes, "signed": p.powers.signed})
     }
     fn house(&self) -> Value {
         let co = self.co();
@@ -44,10 +44,10 @@ impl V<'_, '_> {
     fn court(&self) -> Value {
         let Some(k) = &self.co().politics.powers.court else { return Value::Null };
         let open = k.judges.iter().any(|j| j.vacant.is_some());
-        json!({"name": self.title(&k.name_pl, &k.name_en), "size": k.size, "term_months": k.term_months, "appoint": k.appoint, "reach": k.reach, "authority": k.authority, "doctrine": k.doctrine, "paralysed": court::paralysed(k, self.w), "packed": k.packed,
+        json!({"name": self.title(&k.name_pl, &k.name_en), "size": k.size, "term_months": k.term_months, "appoint": k.appoint, "reach": k.reach, "authority": k.authority, "doctrine": k.doctrine, "paralysed": court::paralysed(k, self.w, self.ctx.data), "packed": k.packed,
             "judges": k.judges.iter().map(|j| json!({"person": self.person(j.person), "party": self.party(j.party), "until": j.until, "vacant": j.vacant})).collect::<Vec<_>>(),
             "cases": k.cases.iter().rev().take(20).map(|x| self.case(x)).collect::<Vec<_>>(),
-            "candidates": if open && self.sees { json!(court::candidates(self.w, self.c).into_iter().take(12).map(|p| { let s = court::consent(self.w, self.c, p); json!({"person": self.person(Some(p)), "competence": self.w.shown_skill(Viewer { country: Some(self.c), omniscient: false }, p, Skill::Law), "consent": s, "accepted": s > -0.05}) }).collect::<Vec<_>>()) } else { json!([]) }})
+            "candidates": if open && self.sees { json!(court::candidates(self.w, self.ctx.data, self.c).into_iter().take(12).map(|p| { let s = court::consent(self.w, self.ctx.data, self.c, p); json!({"person": self.person(Some(p)), "competence": self.w.shown_skill(Viewer { country: Some(self.c), omniscient: false }, p, Skill::Law), "consent": s, "accepted": s > -0.05}) }).collect::<Vec<_>>()) } else { json!([]) }})
     }
     fn regions(&self) -> Value {
         let co = self.co();
@@ -84,7 +84,7 @@ pub fn tally(w: &World, ctx: &Ctx, c: CountryId, lang: &str, sees: bool, t: &hou
 }
 pub fn signature(w: &World, ctx: &Ctx, c: CountryId, lang: &str, s: &president::Signature) -> Value {
     let v = V { w, ctx, c, lang, sees: true };
-    json!({"person": v.person(president::holder(w, c)), "signs": s.signs, "score": s.score - president::LIMIT, "price": president::price(s), "reasons": s.reasons.iter().take(5).map(|r| json!({"text": v.t(&r.key), "value": r.value})).collect::<Vec<_>>()})
+    json!({"person": v.person(president::holder(w, c)), "signs": s.signs, "score": s.score - president::signs_from(ctx.data), "price": president::price(ctx.data, s), "reasons": s.reasons.iter().take(5).map(|r| json!({"text": v.t(&r.key), "value": r.value})).collect::<Vec<_>>()})
 }
 pub fn path(w: &World, ctx: &Ctx, c: CountryId, lang: &str, b: &Bill) -> Value {
     let v = V { w, ctx, c, lang, sees: true };

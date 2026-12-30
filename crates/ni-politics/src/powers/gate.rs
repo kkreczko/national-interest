@@ -1,8 +1,7 @@
-use crate::{government, laws, parliament::{Forecast, Sponsor}, powers::{budgetary, house, president}};
+use crate::{government, laws, parliament::{Forecast, Sponsor}, powers::{budgetary, house, president, rules::rules}};
 use ni_core::prelude::*;
 
-pub const DEAREST: f64 = 22.0;
-pub fn favour(price: f64) -> f64 { price * 45.0 }
+pub fn favour(data: &GameData, price: f64) -> f64 { price * rules(data).desk.favour }
 
 pub enum Next { Enact { overridden: bool }, Hold, Reject { veto: bool } }
 
@@ -10,6 +9,7 @@ fn bill(w: &mut World, c: CountryId, id: u32) -> &mut Bill { w.country_mut(c).po
 fn haggles(w: &World, c: CountryId) -> bool { w.country(c).steered("justice") }
 
 pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &Forecast, exposures: &[Exposure]) -> Next {
+    let set = &rules(ctx.data).desk;
     let date = w.date;
     let k = government::weight(w.country(c));
     let b = bill(w, c, id).clone();
@@ -26,7 +26,7 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
                     b.path.step = Step::Upper;
                     b.path.waited = true;
                     b.vote_on = date.plus(1);
-                    if who.government > 0.5 { w.emit(Event::new("politics.upper_blocks", (24.0 + 30.0 * size) * k).country(c).args(args! {"country" => EntityRef::Country(c), "title" => b_title(&base), "yes" => t.yes, "needed" => t.needed})); }
+                    if who.government > 0.5 { w.emit(Event::new("politics.upper_blocks", (set.loud_upper[0] + set.loud_upper[1] * size) * k).country(c).args(args! {"country" => EntityRef::Country(c), "title" => b_title(&base), "yes" => t.yes, "needed" => t.needed})); }
                     return Next::Hold;
                 }
                 let h = w.country(c).politics.powers.house.clone().unwrap_or_default();
@@ -50,22 +50,22 @@ pub fn pass(w: &mut World, ctx: &Ctx, c: CountryId, id: u32, ops: &[LawOp], f: &
     if s.signs { let b = bill(w, c, id); b.path.signed = Some(true); w.country_mut(c).politics.powers.signed += 1; return Next::Enact { overridden: false }; }
     let over = f.yes >= f.override_needed && !(who.government > 0.5 && haggles(w, c) && president::yields(w, ctx.data, c, &s, f));
     if !b.path.waited {
-        let cost = favour(president::price(&s));
-        if !over && who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + 8.0 && cost < DEAREST {
+        let cost = favour(ctx.data, president::price(ctx.data, &s));
+        if !over && who.government > 0.5 && haggles(w, c) && w.country(c).politics.capital > cost + set.reserve && cost < set.dearest {
             w.country_mut(c).politics.capital -= cost;
             let b = bill(w, c, id);
-            b.support.push((PRESIDENT, president::price(&s) + 0.01));
+            b.support.push((PRESIDENT, president::price(ctx.data, &s) + set.bought));
             b.path.signed = Some(true);
             return Next::Enact { overridden: false };
         }
         let b = bill(w, c, id);
         b.path.waited = true;
         b.vote_on = date.plus(1);
-        if who.government > 0.5 { let why = s.reasons.iter().find(|r| r.value < 0.0).map_or("why.president.ideology".to_string(), |r| r.key.clone()); w.emit(Event::new("politics.veto_threat", (30.0 + 32.0 * size) * k).country(c).args(args! {"country" => EntityRef::Country(c), "title" => b_title(&base), "why" => format!("#{why}")})); }
+        if who.government > 0.5 { let why = s.reasons.iter().find(|r| r.value < 0.0).map_or("why.president.ideology".to_string(), |r| r.key.clone()); w.emit(Event::new("politics.veto_threat", (set.loud_threat[0] + set.loud_threat[1] * size) * k).country(c).args(args! {"country" => EntityRef::Country(c), "title" => b_title(&base), "why" => format!("#{why}")})); }
         return Next::Hold;
     }
     bill(w, c, id).path.signed = Some(false);
-    president::vetoed(w, c, exposures);
+    president::vetoed(w, ctx.data, c, exposures);
     if over { Next::Enact { overridden: true } } else { Next::Reject { veto: true } }
 }
 fn b_title(a: &Args) -> String { a.get("title").and_then(|v| v.as_str()).unwrap_or_default().to_string() }

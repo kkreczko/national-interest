@@ -55,7 +55,7 @@ fn case(e: &Engine, seat: &Seat, full: bool) -> Option<Case> {
                 out.report["a_refusal_would_be_overruled"] = json!(x.yes >= x.override_needed);
                 out.report["quarrel_with_the_government_0_to_1"] = json!(round(co.politics.powers.feud));
                 out.report["score_of_the_rules"] = json!(round(x.score));
-                out.report["sign_from"] = json!(ni_politics::SIGNS_FROM);
+                out.report["sign_from"] = json!(ni_politics::signs_from(d));
                 out.report["what_moves_the_score"] = json!(x.reasons.iter().filter(|r| r.1.abs() >= 0.01).map(|r| json!({"why": d.text(lang, &r.0), "worth": round(r.1)})).collect::<Vec<_>>());
                 out.report["your_party_governs"] = json!(ni_politics::own_camp(&co.politics));
                 out.report["months_to_the_next_presidential_election"] = json!(co.politics.presidency.as_ref().map(|p| p.next.months_since(w.date)));
