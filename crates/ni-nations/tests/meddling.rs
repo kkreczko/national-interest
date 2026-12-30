@@ -114,3 +114,16 @@ fn an_ally_of_the_victim_cools_towards_the_one_who_struck() {
     println!("ally {:.1}, stranger {:.1}", gap(&calm, &e, ally), gap(&calm, &e, far));
     assert!(gap(&calm, &e, ally) > 5.0 && gap(&calm, &e, far).abs() < 1.0);
 }
+
+#[test]
+fn a_state_strikes_where_it_gains_and_has_the_means() {
+    let e = engine();
+    let w = &e.world;
+    let d = data();
+    let worth = |a: &str, x: &str| w.diplomacy.design(id(a), id(x))[0] * ni_people::ops::means(w, &d, id(a));
+    let best = |a: &str| w.country_ids().filter(|x| *x != id(a) && w.country(*x).full()).max_by(|x, y| worth(a, &w.country(*x).iso3).total_cmp(&worth(a, &w.country(*y).iso3))).map(|x| w.country(x).iso3.clone()).unwrap();
+    for a in ["RUS", "CHN", "USA", "IRN", "ISR", "PAK", "NOR", "FIN", "POL", "TUR"] { let x = best(a); println!("{a}: {x} {:.2}", worth(a, &x)); }
+    assert!(worth("RUS", "UKR") > 3.0 * worth("NOR", "RUS"));
+    assert!(worth("USA", "RUS") > 3.0 * worth("FIN", "RUS"));
+    assert!(worth("RUS", "UKR") > worth("RUS", "BRA") && worth("PAK", "IND") > worth("PAK", "BRA"));
+}

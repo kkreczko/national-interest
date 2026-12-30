@@ -1,9 +1,13 @@
 {
  "sources": {
+  "aid": "estimate: worth of weakening a state that supplies our enemy in a war, beside the enemy, who counts as one",
+  "trade": "estimate: growth a government sees in the trade it would lose with a state turned against it, as a share of its whole trade; the figure the brain already uses for the price of sanctions",
   "ally": "estimate: part of the anger over a grave operation shared by a state bound to the victim by a pact; of 153 Russian diplomats expelled after the poisoning in Salisbury in 2018 the United Kingdom sent away 23 and its partners the rest, a few each; three Baltic states expelled four after the sabotage at Vrbětice, against 18 by the Czech Republic (Wikipedia, read 30.12.2026)",
   "grave": "estimate: gravity above which an exposed operation calls for sanctions and moves the allies of the victim; the figure the brain already used for sanctions. Exposed cyber operations fall below it one by one: 5% of those attributed by the government of the victim were followed by sanctions, EuRepoC 1.2",
   "months": "estimate: months in which exposed operations of one state add up to one grievance"
  },
+ "aid": 0.5,
+ "trade": 2.0,
  "ally": 0.5,
  "grave": 0.55,
  "months": 12

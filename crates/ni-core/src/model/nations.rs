@@ -73,6 +73,7 @@ pub struct Diplomacy {
     #[serde(default)] pub customs: Vec<f64>,
     #[serde(default)] pub scanned: Option<Date>,
     #[serde(default)] pub guards: Vec<Guard>,
+    #[serde(default)] pub designs: Vec<[f32; 3]>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -94,6 +95,7 @@ impl Diplomacy {
     pub fn add_score(&mut self, a: CountryId, b: CountryId, d: f64) { if a != b { let r = self.rel_mut(a, b); r.score = (r.score + d).clamp(-100.0, 100.0); } }
     pub fn trust(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).trust[usize::from(a > b)] }
     pub fn trust_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).trust[usize::from(a > b)] }
+    pub fn design(&self, a: CountryId, b: CountryId) -> [f64; 3] { self.designs.get(a.i() * self.n + b.i()).map_or([0.0; 3], |x| x.map(f64::from)) }
     pub fn threat(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).threat[usize::from(a > b)] }
     pub fn threat_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).threat[usize::from(a > b)] }
     pub fn treaty(&self, a: CountryId, b: CountryId, k: TreatyKind) -> bool { a != b && self.treaties.iter().any(|t| t.kind == k && t.members.contains(&a) && t.members.contains(&b)) }

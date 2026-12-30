@@ -86,9 +86,15 @@ impl Field {
 }
 impl Book { pub fn dislike(&self, s: f64) -> f64 { ((self.friendly - s) / (self.friendly + 85.0)).clamp(0.0, 1.0) } }
 impl Menace { pub fn armed(&self) -> f64 { ((self.hostility + self.habit + self.claim + self.record).min(1.0) * self.temper + self.war).clamp(self.total, 1.0) } }
+pub fn reached(w: &World, d: &GameData, f: &Field, a: CountryId, b: CountryId) -> f64 {
+    let k = book(d);
+    let ratio = f.power(b) * f.arrival(w, k, b, a) / f.power(a).max(1e-6);
+    ratio / (k.parity + ratio)
+}
 pub fn settle(w: &mut World, d: &GameData) {
     let f = Field::new(w, d);
     for a in w.country_ids().collect::<Vec<_>>() { for b in w.country_ids().collect::<Vec<_>>() { if a != b { let t = f.menace(w, d, a, b).total; *w.diplomacy.threat_mut(a, b) = t; } } }
+    crate::designs::settle(w, d);
 }
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     if ask.concept != "threat_from" { return None; }

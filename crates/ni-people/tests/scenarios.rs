@@ -385,6 +385,7 @@ fn state_candidates_are_executable() {
     let mut seen = std::collections::BTreeSet::new();
     let ids: Vec<CountryId> = e.world.country_ids().collect();
     for (a, b) in [("RUS", "UKR"), ("PRK", "KOR"), ("IRN", "ISR"), ("CHN", "USA")] { e.world.diplomacy.add_score(id(a), id(b), -90.0); }
+    quarrel(&mut e.world);
     let mut failed = vec![];
     for c in ids {
         rich(&mut e, c);
