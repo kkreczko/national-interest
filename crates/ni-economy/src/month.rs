@@ -336,11 +336,11 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
     }
     for (c, n) in w.countries.iter_mut().zip(give) { let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx); let v = c.econ.ledger.pay(dealer, gov, n * fx, Flow::ForeignAid); if v > 0.0 { c.econ.x.enter("aid_received", v, Flow::ForeignAid); } }
     if frozen {
+        let year = w.date.year();
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
-            let phi = money::debt_share(data, c);
-            let drawn = crate::books::drawn(st, c, phi) / y;
+            let drawn = crate::books::drawn(data, c, year) / y;
             steady(&mut c.econ.x, b / y);
             c.econ.x.capital_flow -= drawn;
             c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);

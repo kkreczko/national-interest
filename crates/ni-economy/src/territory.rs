@@ -430,7 +430,7 @@ fn coinage(w: &mut World, ctx: &Ctx, ch: &Change) {
     cur.blocked = [false; 5];
     cur.frozen = 0.0;
     cur.guide_until = None;
-    if ch.coin == Coin::Keep { cur.regime = FxRegime::Adopted; cur.anchor = code; cur.parity = fx / anchor.max(1e-12); cur.fx_debt = cur.fx_debt.min(0.05); return; }
+    if ch.coin == Coin::Keep { cur.regime = FxRegime::Adopted; cur.anchor = code; cur.parity = fx / anchor.max(1e-12); cur.fx_debt = cur.fx_debt.min(0.05); c.econ.x.books.part = 0.0; return; }
     if let Some((coin, rate, calm)) = joined {
         cur.regime = FxRegime::Adopted;
         cur.anchor = coin.code.clone();
@@ -439,6 +439,7 @@ fn coinage(w: &mut World, ctx: &Ctx, ch: &Change) {
         cur.gap = 0.0;
         cur.jolt = 0.0;
         cur.credibility = cur.credibility.max(0.6);
+        c.econ.x.books.part = 0.0;
         c.econ.x.expected = calm + 0.3 * (c.econ.x.expected - calm);
         c.currency = CurrencyDef { per_usd: coin.per_usd * rate / fx.max(1e-12), ..coin };
         return;
@@ -553,7 +554,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     duties(w, ch, owed, &yard.map, wires);
     if !ch.founded { footing(w, b, ch.moved.iter().map(|m| w.country(b).regions[m.now].pop.total()).sum(), level); }
     if reserves > 0.0 { money::change_reserves(w.country_mut(a), -reserves); money::change_reserves(w.country_mut(b), reserves); }
-    if ch.founded { coinage(w, ctx, ch); crate::books::begin(st, w.country_mut(b)); }
+    if ch.founded { coinage(w, ctx, ch); crate::books::renamed(st, w.country_mut(b)); }
     if ch.price > 0.0 && !ch.ended && !ch.founded {
         let e = &mut w.country_mut(b).econ;
         let usd = e.ledger.pay(e.gov, e.fx_dealer, ch.price * e.m.fx, Flow::AssetSale) / e.m.fx;
