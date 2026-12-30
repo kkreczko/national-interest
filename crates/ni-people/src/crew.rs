@@ -3,6 +3,8 @@ use ni_core::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+pub const BOUND: [TreatyKind; 3] = [TreatyKind::Alliance, TreatyKind::DefensePact, TreatyKind::IntelSharing];
+
 #[derive(Deserialize)]
 pub struct Rules { pub incomes: f64, pub points: f64, pub alone: Vec<String>, pub sectors: BTreeMap<String, f64> }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("people/crews.json").expect("people/crews.json")).expect("people/crews.json")) }
