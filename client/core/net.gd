@@ -135,7 +135,7 @@ func _server_path() -> String:
 	return ""
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		if _server_pid > 0:
 			if _online:
 				_send(0, "game.leave", {"played": Game.played()})
