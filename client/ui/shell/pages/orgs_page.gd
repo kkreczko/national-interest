@@ -1,7 +1,7 @@
 class_name OrgsPage
 extends RefCounted
 
-const Old := preload("res://ui/panels/orgs.gd")
+const VIEWS := ["council", "sanctions", "fund", "court", "membership"]
 const SEATS := 15.0
 const NAME := 232.0
 const VOTES := {1: "for", -1: "against", 0: "abstain"}
@@ -12,7 +12,7 @@ static func fill(p: PanelBase) -> void:
 		return
 	var view: String = p.args.get("orgs", "council")
 	var bar := Kit.flow([], 6)
-	for v: String in Old.VIEWS:
+	for v: String in VIEWS:
 		bar.add_child(Cards.skip(Kit.button(Kit.t("ui.orgs.view." + v), func() -> void:
 			p.args["orgs"] = v
 			p.reload(), v == view)))
@@ -249,7 +249,7 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 	if not o.loans.is_empty():
 		p.section(Kit.t("ui.orgs.loans"))
 		for l in o.loans:
-			p.add(Kit.row([Poster.hold(ForeignPage.whole(int(l.country)), NAME), Kit.wide(Kit.term(Poster.capital(str(l.sector)), "fund_loan")), Cards.attach(Poster.hold(ScaleBar.of([[float(l.drawn_usd), Look.fill(Look.RED) if l.halted else Book.ink("world")]], maxf(float(l.total_usd), 1.0), [], 12.0), 100), "fund_loan"), Kit.term(Kit.t("ui.orgs.drawn", {"x": Old._usd(l.drawn_usd), "of": Old._usd(l.total_usd)}), "fund_loan", 14, Look.RED if l.halted else Look.TEXT_DIM)], 10))
+			p.add(Kit.row([Poster.hold(ForeignPage.whole(int(l.country)), NAME), Kit.wide(Kit.term(Poster.capital(str(l.sector)), "fund_loan")), Cards.attach(Poster.hold(ScaleBar.of([[float(l.drawn_usd), Look.fill(Look.RED) if l.halted else Book.ink("world")]], maxf(float(l.total_usd), 1.0), [], 12.0), 100), "fund_loan"), Kit.term(Kit.t("ui.orgs.drawn", {"x": _usd(l.drawn_usd), "of": _usd(l.total_usd)}), "fund_loan", 14, Look.RED if l.halted else Look.TEXT_DIM)], 10))
 	p.section(Kit.t("ui.orgs.disputes"))
 	if o.disputes.is_empty():
 		p.add(Poster.note(Kit.t("shell.orgs.no_disputes")))
@@ -266,7 +266,7 @@ static func _programme(q: Dictionary) -> Control:
 	var c := Kit.col(7)
 	var bad: bool = q.phase in ["refused", "broken", "held"]
 	c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(q.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.phase." + q.phase)), "fund_programme", 15, Look.RED if bad else Look.TEXT)], 10))
-	c.add_child(Cards.attach(Kit.row([Poster.hold(Count.of([["coins", Look.TEXT, float(q.paid)], ["coins", Look.NIGHT_RULE, float(q.parts) - float(q.paid)]], 20.0), 210), Kit.para(Kit.t("ui.orgs.programme_line", {"total": Old._usd(q.total_usd), "drawn": Old._usd(q.drawn_usd), "owed": Old._usd(q.owed_usd), "paid": int(q.paid), "of": int(q.parts)}), 14, Look.TEXT_DIM)], 12), "fund_programme"))
+	c.add_child(Cards.attach(Kit.row([Poster.hold(Count.of([["coins", Look.TEXT, float(q.paid)], ["coins", Look.NIGHT_RULE, float(q.parts) - float(q.paid)]], 20.0), 210), Kit.para(Kit.t("ui.orgs.programme_line", {"total": _usd(q.total_usd), "drawn": _usd(q.drawn_usd), "owed": _usd(q.owed_usd), "paid": int(q.paid), "of": int(q.parts)}), 14, Look.TEXT_DIM)], 12), "fund_programme"))
 	if q.phase in ["active", "held"]:
 		c.add_child(Kit.term(Kit.t("ui.orgs.next_review", {"date": I18n.date(int(q.next))}), "fund_programme", 14, Look.TEXT_DIM))
 	for x in q.conditions:
@@ -350,3 +350,6 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 	for x in o.isolation:
 		var at := "isolation_of/%d" % int(x.country)
 		p.add(Kit.row([Kit.wide(ForeignPage._who(int(x.country))), Cards.attach(Poster.hold(ScaleBar.of([[float(x.value), Look.fill(Look.RED)]], 1.0, [], 12.0), 260), at), Kit.fixed(MarketPage.figure(I18n.percent(x.value, 0), at), 52)], 12))
+
+static func _usd(x: float) -> String:
+	return Kit.t("ui.orgs.usd", {"n": I18n.num(x / 1000.0, 1)}) if x >= 1000.0 else Kit.t("ui.orgs.usd_small", {"n": I18n.num(x, 0)})

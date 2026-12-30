@@ -1,6 +1,7 @@
 class_name MattersPage
 extends RefCounted
 
+const LEVELS := ["usual", "tray", "notice", "stop"]
 
 static func fill(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("cabinet.inbox")
@@ -40,7 +41,7 @@ static func _kind(p: PanelBase, k: Dictionary) -> Control:
 	var words := Kit.col(0)
 	words.add_child(Cards.attach(Kit.para(Poster.capital(str(k.name)), 16, Look.TEXT, Look.ui_medium), "cabinet_class." + str(k.id)))
 	words.add_child(Kit.para(str(k.about), 13, Look.TEXT_DIM))
-	var levels := CallList.LEVELS.map(func(l: String) -> Dictionary: return {"id": l, "name": Kit.t("ui.inbox.level." + l) if l != "usual" else Kit.t("ui.inbox.level.usual", {"level": Kit.t("ui.inbox.level." + str(k.usual))})})
+	var levels := LEVELS.map(func(l: String) -> Dictionary: return {"id": l, "name": Kit.t("ui.inbox.level." + l) if l != "usual" else Kit.t("ui.inbox.level.usual", {"level": Kit.t("ui.inbox.level." + str(k.usual))})})
 	var c := Kit.col(2)
 	c.add_child(Kit.row([Kit.wide(words), Reins.choice(levels, str(k.level) if k.level != null else "usual", func(l: String) -> void: Reins.do(p, "interrupt", {"class": k.id, "level": l}), 210)], 14))
 	if str(k.field) != "":

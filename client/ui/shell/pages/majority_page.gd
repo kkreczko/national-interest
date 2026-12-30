@@ -10,7 +10,7 @@ static func fill(p: PanelBase) -> void:
 		return
 	p.add(Poster.lead("%d / %d" % [int(g.seats), int(g.seats_total)], Kit.t("shell.majority.lead", {"n": int(g.majority)}), Trend.way("cabinet/majority"), 1, "coalition"))
 	if g.bench != null:
-		Majority._bench(p, g)
+		_bench(p, g)
 	if g.budget.rolled:
 		p.add(_alarm(Kit.t("ui.majority.rolled", {"date": I18n.date(int(g.budget.next))}), "rolled_budget"))
 	if g.motion != null:
@@ -139,3 +139,8 @@ static func _votes(p: PanelBase, g: Dictionary) -> void:
 		p.add(line)
 		if backing:
 			p.add(Cards.attach(Kit.dim(Kit.t("ui.majority.backing_ends" if v.backing.notice != null else "ui.majority.backing", {"open": int(v.backing.open), "kept": int(v.backing.kept), "broken": int(v.backing.broken)}), 14), "pledge"))
+
+static func _bench(p: PanelBase, g: Dictionary) -> void:
+	p.add(Kit.row([Kit.wide(Kit.para(Kit.t("ui.majority.bench"), 17, Look.TEXT, Look.ui_bold)), Panels.party_tag(g.bench)]))
+	p.add(Kit.meter(Kit.t("ui.majority.voice"), float(g.voice) / 100.0, Look.BLUE, "", "opposition_voice"))
+	p.add(Kit.flow([Panels.act("politics.motion"), Panels.act("politics.rally"), Panels.act("politics.opposition", {"on": false}, Kit.t("ui.majority.back"))], 6))
