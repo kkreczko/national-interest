@@ -144,14 +144,15 @@ class Parts:
     def __init__(self, path):
         self.d, self.about = load(path)
         d = self.d
-        self.scale = d["base"].shape[1] / 960
+        self.wide = d["base"].shape[1] / self.about["margin"]
+        self.scale = self.wide / 960
         k = self.scale
         self.alpha = np.clip(d["beauty"][..., 3], 0, 1)
-        self.raw = {n: np.clip(d[f][..., i], 0, 1) for n, (f, i) in {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2)}.items()}
+        self.raw = {n: np.clip(d[f][..., i], 0, 1) for n, (f, i) in {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2), "stubble": ("beard", 0)}.items()}
         r = self.raw
         self.solid = closed(self.alpha, 3 * k, 900 * k * k)
-        cover = blur(r["hair"], 7 * k)
-        self.hair = closed(closed(r["hair"], 4.5 * k, 3000 * k * k, 0.70 if self.about["beard"] == "stubble" else 0.40), 7 * k, 3000 * k * k)
+        cover = blur(np.clip(r["hair"] + r["stubble"], 0, 1), 7 * k)
+        self.hair = closed(closed(r["hair"], 4.5 * k, 3000 * k * k, 0.40), 7 * k, 3000 * k * k)
         self.fuzz = closed((cover > 0.10).astype(np.float32), 8 * k, 4000 * k * k)
         self.cloth = closed(r["cloth"], 3 * k, 900 * k * k)
         self.hat = closed(np.clip(r["hat"] + r["gold"] * (self.about["male"] > 0.5), 0, 1), 3 * k, 900 * k * k)
@@ -159,7 +160,7 @@ class Parts:
         self.glass = blur(r["glass"], 0.9 * k)
         self.brow = closed(np.clip(r["brow"] * 1.2, 0, 1), 2.4 * k, 160 * k * k, 0.42)
         self.eye = closed(np.clip(r["eye"] + r["lash"] * 0.35, 0, 1), 2.2 * k, 120 * k * k, 0.42)
-        self.skin = np.clip(r["skin"] + r["brow"] + r["lash"] + r["eye"], 0, 1)
+        self.skin = np.clip(r["skin"] + r["stubble"] + r["brow"] + r["lash"] + r["eye"], 0, 1)
 
     def tone(self, mask):
         c = self.d["color"] / np.maximum(self.alpha, 0.05)[..., None]
@@ -308,7 +309,7 @@ def sign(path, size):
     mid, low = float(x.mean()), float(y.mean())
     head = p.solid[: int(low)] > 0.5
     mid = 0.35 * mid + 0.65 * float(np.nonzero(head.any(0))[0].mean())
-    span = max(c["span"] * w, (low - top) * 2.52)
+    span = max(c["span"] * p.wide, (low - top) * 2.52)
     m = np.array([[span / 960, 0, mid - span / 2], [0, span / 960, top - span * c["above"]]], np.float32)
     out = cv2.warpAffine(out, m, (960, 960), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     yy, xx = np.mgrid[0:960, 0:960].astype(np.float32)

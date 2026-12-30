@@ -23,7 +23,7 @@ import human
 soft = flesh.soft
 LOOK = json.load(open(os.path.join(HERE, "treatments.json")))
 POSE = None
-MASKS = {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2)}
+MASKS = {"skin": ("base", 0), "hair": ("base", 1), "cloth": ("base", 2), "hat": ("extra", 0), "glass": ("extra", 1), "gold": ("extra", 2), "brow": ("mark", 0), "lash": ("mark", 1), "eye": ("mark", 2), "stubble": ("beard", 0)}
 HAIR = {"black": (0.012, 0.010, 0.009), "dark": (0.035, 0.020, 0.013), "brown": (0.085, 0.042, 0.021), "light": (0.22, 0.125, 0.06),
         "blond": (0.45, 0.30, 0.15), "red": (0.165, 0.068, 0.031), "grey": (0.23, 0.225, 0.22), "white": (0.52, 0.515, 0.505)}
 
@@ -615,7 +615,7 @@ def woven(m, scale=95.0, strength=0.35):
     b.inputs["Sheen Weight"].default_value, b.inputs["Sheen Roughness"].default_value = 0.12, 0.4
 
 
-def hair_material(color, ash=0.0, real=False):
+def hair_material(color, ash=0.0, real=False, kind="hair"):
     m = bpy.data.materials.new("strands")
     m.use_nodes = True
     t = m.node_tree
@@ -645,7 +645,7 @@ def hair_material(color, ash=0.0, real=False):
         b.inputs["Roughness"].default_value, b.inputs["Radial Roughness"].default_value = 0.36, 0.55
     t.links.new(out, b.inputs["Color"])
     t.links.new(b.outputs[0], t.nodes["Material Output"].inputs["Surface"])
-    mark(m, "hair")
+    mark(m, kind)
     return m
 
 
@@ -901,8 +901,8 @@ def whiskers(style, b):
     if style == "moustache":
         w = lip
     elif style == "goatee":
-        wide = 0.17 + 0.09 * soft(y, 6.25, 6.50) if REAL else 0.30
-        w = np.maximum(lip, jaw * (1 - lips if REAL else 1.0) * soft(-x, -wide, -wide + 0.10) * soft(z, 0.95, 1.15))
+        wide = 0.17 + 0.09 * soft(y, 6.25, 6.50) if REAL else 0.25
+        w = np.maximum(lip, jaw * ((1 - lips) if REAL else soft(-y, -6.50, -6.42)) * soft(-x, -wide, -wide + 0.10) * soft(z, 0.95, 1.15))
     else:
         w = np.maximum(jaw * (1 - lips) * (1 - 0.35 * soft(x, 0.42, 0.62)), lip)
     w = np.where((x > 0.70) & (y > 6.90) & (z > -0.05) & (z < 0.55) | (x > 0.69) & (y > 6.70) & (z < 0.62), 0, w)
@@ -948,14 +948,14 @@ def clear(mode):
     i.color_depth = "16"
     l = s.view_layers[0]
     l.use_pass_diffuse_color = l.use_pass_diffuse_direct = l.use_pass_diffuse_indirect = l.use_pass_normal = l.use_pass_z = True
-    for name in ("base", "extra", "mark", "lips"):
+    for name in ("base", "extra", "mark", "lips", "beard"):
         l.aovs.add().name = name
     s.cycles_curves.shape = "RIBBONS"
     return s
 
 
 def gather(path, about, only=None):
-    wanted = {"Combined": "beauty", "Diffuse Color": "color", "Diffuse Direct": "direct", "Diffuse Indirect": "bounce", "Normal": "normal", "Depth": "depth", "base": "base", "extra": "extra", "mark": "mark", "lips": "lips"}
+    wanted = {"Combined": "beauty", "Diffuse Color": "color", "Diffuse Direct": "direct", "Diffuse Indirect": "bounce", "Normal": "normal", "Depth": "depth", "base": "base", "extra": "extra", "mark": "mark", "lips": "lips", "beard": "beard"}
     f = oiio.ImageInput.open(path)
     out, part = {}, 0
     while f.seek_subimage(part, 0):
@@ -1351,7 +1351,7 @@ def heads_of_hair(spec, skin, v, real, r):
         count = int((18000 if stubble else 60000) * (many if not stubble else 1.2 if real else 1.0))
         if real:
             count = int(count * {"moustache": 0.85, "goatee": 0.8, "short": 0.7}.get(spec["beard"], 1.0) * spread(skin, density) / spread(skin, lambda q: whiskers("full", q)))
-        strands(skin, density, grown(spec["beard"]), count, hair_material(tuple(k * 0.8 for k in color), ash + (0.24 if real and spec["age"] > 45 else 0.0), real), 0.0021 * thin, spec["seed"] + 1, 0.02, 0.014 if tight else 0.0, 0.35 if real and not stubble else 0.0, stray=0.02 if real else 0.0)
+        strands(skin, density, grown(spec["beard"]), count, hair_material(tuple(k * 0.8 for k in color), ash + (0.24 if real and spec["age"] > 45 else 0.0), real, "stubble" if stubble else "hair"), 0.0021 * thin, spec["seed"] + 1, 0.02, 0.014 if tight else 0.0, 0.35 if real and not stubble else 0.0, stray=0.02 if real else 0.0)
     if real:
         seed = flesh.brow_seed(r, woman, spec["age"], bones.brow_line(v, skin.p, skin.q, spec))
         base = color if not woman else HAIR["dark" if spec["hair_color"] in ("grey", "white", "blond", "light") else spec["hair_color"]]
@@ -1590,13 +1590,15 @@ def portrait(spec, path, name, size):
     elif extra in ("scarf", "ghutra"):
         scarf(v, bf, spec["cap"], extra == "ghutra", spec["seed"] if real else None)
     cam = bpy.data.cameras.new("cam")
-    cam.lens, cam.sensor_width, cam.sensor_fit, cam.sensor_height = c["lens"], 36, "VERTICAL", c["height"]
+    margin = mode.get("margin", 1.0)
+    cam.lens, cam.sensor_width, cam.sensor_fit, cam.sensor_height = c["lens"], 36, "VERTICAL", c["height"] * margin
     co = bpy.data.objects.new("cam", cam)
     co.location = at
     co.rotation_euler = (aim - at).to_track_quat("-Z", "Y").to_euler()
     bpy.context.collection.objects.link(co)
     s.camera = co
     about = {k: spec[k] for k in ("id", "age", "male", "yaw", "hair", "hair_color", "beard", "glasses", "extra", "cap", "eyes")}
+    about["margin"] = margin
     if real:
         about["iris covered"] = seen
         print("iris covered above and below, mm", spec["id"], seen, flush=True)
@@ -1618,7 +1620,7 @@ def portrait(spec, path, name, size):
             x, y, z = mode[l]["at"]
             x, y = turn @ np.array([x * side, y])
             light(aim + Vector((x, y, z)), mode[l]["size"], mode[l]["power"], mode[l]["color"], aim)
-    s.render.resolution_x, s.render.resolution_y = [k * mode["scale"] for k in size]
+    s.render.resolution_x, s.render.resolution_y = [round(k * mode["scale"] * margin) for k in size]
     s.render.filepath = path[:-4] + ".exr"
     bpy.ops.render.render(write_still=True)
     gather(path[:-4] + ".exr", about, ("beauty", "base") if real else None)
