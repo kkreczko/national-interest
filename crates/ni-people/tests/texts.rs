@@ -23,7 +23,7 @@ fn every_text_exists_in_both_languages() {
             }
         }
     }
-    for a in PeopleSystem.actions() {
+    for a in PeopleSystem.actions(&data()) {
         need(format!("action.{}", a.id));
         need(format!("action.{}.desc", a.id));
     }

@@ -113,7 +113,7 @@ fn may_commit(ctx: &Ctx, action: &str) -> bool {
     let own = |a: &str| crate::all_actions().iter().any(|x| x.id == a && !x.editor);
     match action.split('.').next() {
         Some("people") => !matches!(action, "people.talk" | "people.confirm" | "people.close_talk") && own(action),
-        Some("politics" | "nations") => system(ctx, action).is_some_and(|s| s.actions().iter().any(|x| x.id == action && !x.editor)),
+        Some("politics" | "nations") => system(ctx, action).is_some_and(|s| s.actions(ctx.data).iter().any(|x| x.id == action && !x.editor)),
         _ => false,
     }
 }
@@ -304,7 +304,7 @@ fn exposed(w: &mut World, a: CountryId, p: PersonId, matter: &str, rs: &'static 
 
 fn treaty_option(ctx: &Ctx, text: &str) -> Option<String> {
     let t = text.to_lowercase();
-    let defs = system(ctx, "nations.treaty")?.actions();
+    let defs = system(ctx, "nations.treaty")?.actions(ctx.data);
     let def = defs.iter().find(|x| x.id == "nations.treaty")?;
     let options = def.params.iter().find_map(|p| if let ("kind", ParamKind::Choice { options }) = (p.id.as_str(), &p.kind) { Some(options) } else { None })?;
     let want: &[&str] = if t.contains("sojusz") || t.contains("alliance") { &["alliance"] } else if t.contains("obron") || t.contains("defen") { &["defense", "defence"] } else if t.contains("nieagres") || t.contains("aggress") { &["aggression"] } else { &["trade"] };
@@ -424,7 +424,7 @@ pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Valu
         v.push(("people.recruit".into(), json!({"person": me, "budget": "number, millions of the player's currency"})));
         if x.roles.contains(&Role::Officer) { v.push(("people.turn_officer".into(), json!({"person": me, "budget": "number, millions of the player's currency"}))); }
     }
-    let nations = system(ctx, "nations.treaty").map(|s| s.actions()).unwrap_or_default();
+    let nations = system(ctx, "nations.treaty").map(|s| s.actions(ctx.data)).unwrap_or_default();
     if x.country != actor && speaks_for_state(w, p) {
         let there = E::Country(x.country);
         for id in ["nations.treaty", "nations.contract", "nations.lift_sanctions", "nations.aid", "nations.peace"] {
@@ -441,7 +441,7 @@ pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Valu
         }
     }
     if x.country == actor {
-        let politics = system(ctx, "politics.bill").map(|s| s.actions()).unwrap_or_default();
+        let politics = system(ctx, "politics.bill").map(|s| s.actions(ctx.data)).unwrap_or_default();
         for def in politics.iter().filter(|a| !a.editor && a.params.iter().any(|q| q.id == "person" || q.id == "party")).take(4) {
             let mut prm = json!({});
             for q in &def.params { prm[&q.id] = match (q.id.as_str(), x.party) { ("person", _) => json!(me), ("party", Some(i)) => json!(E::Party(actor, i)), _ => describe(&q.kind, q.optional) }; }

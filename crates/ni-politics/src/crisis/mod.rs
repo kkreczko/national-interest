@@ -42,7 +42,7 @@ impl System for CrisisSystem {
         for (k, v) in [("trust", 0.6 * warm), ("tension", -0.4 * warm), ("intel", 0.02)] { if let Some(g) = o.gauges.get_mut(k) { *g = (*g + v).clamp(0.0, 1.0); } }
     }
     fn calls(&self, w: &World, _: &Ctx, actor: CountryId) -> Vec<Call> { desk::calls(w, actor) }
-    fn actions(&self) -> Vec<ActionDef> { desk::defs() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { desk::defs() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { desk::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { desk::apply(w, ctx, cmd) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, _: &Value) -> Option<Result<Value, String>> { desk::query(w, ctx, viewer, method) }

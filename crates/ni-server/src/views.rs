@@ -190,7 +190,7 @@ fn lands(g: &Game) -> Value {
 fn defs(s: &Shared) -> Value {
     let d = &s.data;
     let names = |pl: &str, en: &str| json!({"pl": pl, "en": en});
-    let actions: Vec<ActionDef> = crate::systems().iter().flat_map(|x| x.actions()).collect();
+    let actions: Vec<ActionDef> = crate::systems().iter().flat_map(|x| x.actions(&s.data)).collect();
     json!({
         "goods": d.goods.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "category": x.category})).collect::<Vec<_>>(),
         "industries": d.industries.iter().map(|x| json!({"id": x.id, "name": names(&x.name_pl, &x.name_en), "sector": x.sector, "outputs": x.outputs, "inputs": x.inputs})).collect::<Vec<_>>(),

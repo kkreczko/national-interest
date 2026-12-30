@@ -166,7 +166,7 @@ fn pay(w: &mut World, c: CountryId, share: f64) {
 }
 pub fn order(w: &mut World, ctx: &Ctx, c: CountryId, action: &str, params: Value) -> bool {
     let cmd = Command::new(c, Source::System, action, params);
-    let Some(s) = ctx.systems.iter().find(|s| s.actions().iter().any(|a| a.id == action)) else { return false };
+    let Some(s) = ctx.systems.iter().find(|s| s.actions(ctx.data).iter().any(|a| a.id == action)) else { return false };
     s.preview(w, ctx, &cmd).is_ok() && s.apply(w, ctx, &cmd).is_ok()
 }
 fn mark(w: &mut World, c: CountryId, k: &str, v: f64) { if let Some(o) = &mut w.country_mut(c).politics.crisis.open { match o.marks.iter_mut().find(|x| x.0 == k) { Some(x) => x.1 += v, None => o.marks.push((k.into(), v)) } } }

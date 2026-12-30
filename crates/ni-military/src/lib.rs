@@ -115,7 +115,7 @@ impl System for MilitarySystem {
         nuclear::aftermath(w);
         publish(w, &b);
     }
-    fn actions(&self) -> Vec<ActionDef> { [act::list(), orders::list()].concat() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { [act::list(), orders::list()].concat() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if orders::owns(&cmd.action) { orders::preview(w, ctx, &book(ctx.data), cmd) } else { act::preview(w, ctx, &book(ctx.data), cmd) } }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if orders::owns(&cmd.action) { orders::apply(w, ctx, &book(ctx.data), cmd) } else { act::apply(w, ctx, &book(ctx.data), cmd) } }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }

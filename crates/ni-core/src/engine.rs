@@ -50,7 +50,7 @@ impl Engine {
     fn assemble(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, world: World, log: Vec<(Date, Command)>) -> Self {
         let mut actions = BTreeMap::new();
         for (i, s) in systems.iter().enumerate() {
-            for a in s.actions() { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "action {id} registered twice"); }
+            for a in s.actions(&data) { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "action {id} registered twice"); }
         }
         Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false, spent: BTreeMap::new() }
     }

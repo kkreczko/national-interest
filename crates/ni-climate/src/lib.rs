@@ -131,7 +131,7 @@ impl System for ClimateSystem {
         disaster::forget(w);
     }
     fn territory(&self, w: &mut World, _: &Ctx, change: &Change) { territory::change(w, change); }
-    fn actions(&self) -> Vec<ActionDef> { act::actions() }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { act::actions() }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { if w.climate.calm { vec![] } else { ai::candidates(w, ctx, actor) } }
