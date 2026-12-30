@@ -282,14 +282,14 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 if field > 0.0 { c.gasless = 1.0 - served(field, c.demand[st.id.gas], 1.0 - c.gasless); } else { (c.gasless, c.intensity[st.id.gas]) = (1.0, 0.0); }
                 c.intensity[st.id.motor] *= 1.0 + (OIL_FOR_GAS - 1.0) * c.gasless;
             }
-            let hold = |k: f64, used: f64, demand: f64| if used <= 0.0 { 0.0 } else if demand > 0.0 { turns.fuel_use.by(k, used / demand) } else { k.max(1.0) };
+            let hold = |k: f64, part: f64, whole: f64, demand: f64| if part <= 0.0 { 0.0 } else if whole > 0.0 && demand > 0.0 { turns.fuel_use.by(k, part * whole / demand) } else { 1.0 };
             for (n, g) in [st.id.gas, st.id.coal].into_iter().enumerate() {
                 let Some(f) = record[ci][n].filter(|_| n == 1 || links[ci].0) else { continue };
-                kept[n] = hold(kept[n], f.used * worths[n], c.demand[g]);
+                kept[n] = hold(kept[n], f.used, worths[n], c.demand[g]);
                 c.intensity[g] = kept[n];
             }
             if let Some(f) = record[ci][2] {
-                kept[2] = hold(kept[2], f.used * oil_burnt, c.demand[st.id.motor] + c.demand[st.id.aviation]);
+                kept[2] = hold(kept[2], f.used, oil_burnt, c.demand[st.id.motor] + c.demand[st.id.aviation]);
                 c.intensity[st.id.motor] = kept[2];
                 c.intensity[st.id.aviation] = kept[2];
             }
