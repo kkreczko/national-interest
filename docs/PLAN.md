@@ -1116,3 +1116,22 @@ Went in on the quick set (342 passed, 0 failed, 2 ignored), 61 commits. The full
 
 Found on the way and not mended: the label "chance alone" of a lesson compares the harmless law with no decision under the same seed, so it reads 0.00% and does not show the spread between replays; Ukraine shows 838 thousand refugees abroad, far under the record; the doubled full stop in "S.A.." comes from `render_as` in `crates/ni-core/src/model/mod.rs`; Taiwan is recognised by 12 states in one list and 13 in another.
 
+## Strong services: covert action abroad with real results (asked for on 30.12.2026)
+
+The owner's words: he wants to be able to have very strong services, for instance to play on separatist movements in Russia, cyberattacks, information campaigns, support for members of the opposition in other states, support for terrorist groups and so on, all of which can of course leak to the press; as many realistic possibilities as can be, with realistic results.
+
+**What exists (30.12.2026).** `ni-people/src/ops.rs` knows 23 kinds of operation, among them `cyberattack` (by sector, striking lines of the network), `sabotage`, `disinformation` (planting a story of the book of narratives), `fund_party`, `support_coup`, `assassinate`, `kidnap`, `blackmail`, `recruit`, `turn_officer`, `steal_crypto`, and with the technology work `steal_tech`. An operation has a budget, insiders, a craft against the guard of the target, and can be intercepted, uncovered, exposed or leaked (`leak` in `data/people/rules/ops.json`, the press in `press.rs`). `ni-conflict` knows patrons of an armed movement from its book of past conflicts, but a state cannot become one by an order. Nearly every number of these files is marked `estimate`.
+
+**What is missing.**
+
+- **A movement in another state as a target.** To feed separatism in a region: money, organisers, arms and a sanctuary given to a movement that the simulation already grows from grievance (`ni-conflict`), so that support raises what the movement can do, not a number called unrest. The same door serves an armed group that uses terror, with its own price: the patron does not command it, it strikes whom it chooses, and its acts are traced back.
+- **An opposition in another state.** Money, training and a voice for a party, a movement, a union, a newspaper or one person; protests that grow from real grievance and are only helped; meddling in an election (money, stories, the count), each with what the record says it moves.
+- **Campaigns that last.** An information campaign as a standing effort with an audience, outlets and a cost a month, working through the narratives and the media that exist, weaker where the press is free and trusted and where the story has no ground.
+- **Cyber beyond one strike.** Espionage that stays unseen, a prepared access that is spent once, theft, and disruption, with the defender's spending and the attacker's skill deciding, and attribution that takes time and is uncertain.
+- **What follows.** Exposure at home (a committee, a minister's fall, the budget of the service), abroad (expulsions, sanctions, a broken treaty, an answer in kind), blowback (arms and fighters that turn up elsewhere), and deniability that costs effectiveness.
+- **The service itself.** What it can do follows from its people, money, technology, stations abroad and the law that binds it, built over years; a strong service is an investment and a danger to its own government.
+
+**Realistic results.** Every effect is set against a record before it is built, and the record's share of failures is part of the result: electoral interventions, backed coups and their rate of success, outside support in civil wars (the UCDP external support data, CC BY 4.0), cyber incidents between states, leaks and inquiries. A record whose licence does not allow shipping stays outside the repository as a yardstick. Nothing succeeds because the player paid; it succeeds because the conditions in the target were there.
+
+**Order.** (1) An audit of the 23 kinds against the record: what each moves, how often it succeeds here, how often it is exposed. (2) Movements and armed groups as targets of support. (3) Opposition, protests and elections. (4) Standing campaigns and cyber. (5) Consequences and the service as an institution. (6) The same orders for the states the game runs, chosen by interest and not by a draw, so that the player is also a target.
+
