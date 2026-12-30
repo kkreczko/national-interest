@@ -192,6 +192,7 @@ fn door(c: &mut Country, r: &FolkRules, rest: f64) -> f64 {
     x.missing = (x.short + (x.working / working).ln()).max(0.0);
     let weight = r.hands * x.missing;
     x.case = weight / (weight + rest).max(1e-9);
+    x.worry = worry;
     worry
 }
 fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
