@@ -88,7 +88,7 @@ fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         if gain < rule.gain_least { continue; }
         let arms = b.effects.iter().any(|e| e.0.starts_with("military.") || e.0.starts_with("defense.")) || b.id.ends_with("_bomb");
         let v = if arms { [("security", rule.worth_arms[0]), ("power", rule.worth_arms[1]), ("prestige", rule.worth_arms[2])] } else { [("prestige", rule.worth_civil[0]), ("growth", rule.worth_civil[1]), ("power", rule.worth_civil[2])] };
-        add("program", json!({"breakthrough": b.id, "budget": (yearly * rule.budget_spare).clamp(act::BUDGET[0], act::BUDGET[1])}), args! {"what" => title(&b.id, false)}, &v.iter().map(|(k, x)| (*k, x * gain.min(rule.gain_most))).collect::<Vec<_>>());
+        add("program", json!({"breakthrough": b.id, "budget": st.r.forms.held("program", "budget", yearly * rule.budget_spare)}), args! {"what" => title(&b.id, false)}, &v.iter().map(|(k, x)| (*k, x * gain.min(rule.gain_most))).collect::<Vec<_>>());
     }
 }
 fn bomb(w: &World, rule: &AiRules, me: CountryId, m: &Mood) -> bool {

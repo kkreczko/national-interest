@@ -80,6 +80,7 @@
   "dollars": [[1936, 0.043], [1950, 0.075], [1962, 0.094], [1970, 0.121], [1980, 0.256], [1992, 0.436], [2000, 0.535], [2008, 0.668], [2014, 0.735], [2022, 0.91], [2027, 1.0]]
  },
  "act": {
+  "ventures_most": 8,
   "strategies": {"balanced": {}, "industry": {"materials": 2.5, "machinery": 3.0, "transport": 2.0, "energy": 1.5}, "digital": {"electronics": 3.0, "computing": 3.5, "cyber": 2.0}, "health": {"biotech": 4.0, "agriculture": 2.0}, "green": {"energy": 4.0, "materials": 1.8, "transport": 1.8, "agriculture": 1.5}, "space": {"space": 6.0, "materials": 1.5, "sensors": 1.8, "missiles": 1.5}, "military": {"land": 5.0, "air": 5.0, "naval": 5.0, "missiles": 5.0, "nuclear": 3.0, "cyber": 4.0, "sensors": 5.0}},
   "partner_need": [5.0, 15.0, 6000.0, 25.0, 25.0],
   "partner_price": 0.004,
@@ -347,8 +348,24 @@
   "ceded": 0.7,
   "ended_fame": 0.7
  },
+ "forms": {
+  "any": { "budget": [1e-05, 0.03] },
+  "focus": { "share": [0.0, 0.7] },
+  "partner": { "share": [0.05, 0.5] },
+  "share": { "months": [0.0, 120.0] },
+  "license": { "months": [12.0, 120.0] },
+  "control": { "level": [0.0, 1.0] }
+ },
  "sources": {
+  "physical": {
+   "forms.control.level": "the whole of a scale: from none to all, or from one end to the other"
+  },
   "estimate": {
+   "forms.share.months, forms.license.months": "months for which knowledge is shared or a licence is given; nought ends the sharing",
+   "forms.partner.share": "least and most of the budget that a partner carries",
+   "forms.focus.share": "most of the research that one field may take",
+   "forms.any.budget": "least and most yearly budget of a programme or a project, share of GDP",
+   "act.ventures_most": "programmes and projects a state can run at a time",
    "theft.skill": "part of a theft a state can use with no education, and what full education adds",
    "theft.guard": "how much a full lead in cyber takes off the thief's gain",
    "theft.guard_lead": "bounds of the owner's lead in cyber that counts, years",

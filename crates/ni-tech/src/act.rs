@@ -4,26 +4,21 @@ use std::collections::BTreeMap;
 use EntityRef as E;
 
 pub const STRATEGIES: [&str; 7] = ["balanced", "industry", "digital", "health", "green", "space", "military"];
-pub const BUDGET: [f64; 2] = [0.00001, 0.03];
-pub const FOCUS_MOST: f64 = 0.7;
-pub const PARTNER: [f64; 2] = [0.05, 0.5];
-pub const TERM: [f64; 2] = [12.0, 120.0];
-pub const MAX_VENTURES: usize = 8;
 
 pub fn actions() -> Vec<ActionDef> {
-    let num = |id: &str, min: f64, max: f64, unit: &str| param(id, ParamKind::Number { min, max, unit: unit.into() });
+    let num = |id: &str, unit: &str| param(id, ParamKind::number(unit));
     let fields = || param("field", ParamKind::Choice { options: TECH_FIELDS.iter().map(|s| s.to_string()).collect() });
     let act = |id: &str, secret: bool, p: Vec<ParamDef>| action(&format!("tech.{id}"), "tech", secret, p);
     vec![
-        act("focus", false, vec![fields(), num("share", 0.0, FOCUS_MOST, "share")]),
+        act("focus", false, vec![fields(), num("share", "share")]),
         act("strategy", false, vec![param("strategy", ParamKind::Choice { options: STRATEGIES.iter().map(|s| s.to_string()).collect() })]),
-        act("program", false, vec![param("breakthrough", ParamKind::Text), num("budget", BUDGET[0], BUDGET[1], "gdp")]),
-        act("project", false, vec![param("megaproject", ParamKind::Text), num("budget", BUDGET[0], BUDGET[1], "gdp")]),
+        act("program", false, vec![param("breakthrough", ParamKind::Text), num("budget", "gdp")]),
+        act("project", false, vec![param("megaproject", ParamKind::Text), num("budget", "gdp")]),
         act("stop", false, vec![param("venture", ParamKind::Text)]),
-        act("partner", false, vec![param("venture", ParamKind::Text), param("country", ParamKind::Country), num("share", PARTNER[0], PARTNER[1], "share")]),
-        act("share", false, vec![param("country", ParamKind::Country), fields(), num("months", 0.0, TERM[1], "months")]),
-        act("license", false, vec![param("country", ParamKind::Country), fields(), num("months", TERM[0], TERM[1], "months")]),
-        act("control", false, vec![param("country", ParamKind::Country), num("level", 0.0, 1.0, "level")]),
+        act("partner", false, vec![param("venture", ParamKind::Text), param("country", ParamKind::Country), num("share", "share")]),
+        act("share", false, vec![param("country", ParamKind::Country), fields(), num("months", "months")]),
+        act("license", false, vec![param("country", ParamKind::Country), fields(), num("months", "months")]),
+        act("control", false, vec![param("country", ParamKind::Country), num("level", "level")]),
     ]
 }
 
@@ -51,7 +46,7 @@ fn wanted(w: &World, d: &GameData, cmd: &Command) -> Result<BTreeMap<String, f64
         for (f, k) in &lean.0 { now[*f] *= k; }
     } else {
         let f = chosen(cmd)?;
-        let x = cmd.num("share")?.clamp(0.0, FOCUS_MOST);
+        let x = crate::stat(d).r.forms.held("focus", "share", cmd.num("share")?);
         let rest: f64 = now.iter().sum::<f64>() - now[f];
         for (i, y) in now.iter_mut().enumerate() { *y = if i == f { x } else if rest > 1e-9 { *y / rest * (1.0 - x) } else { (1.0 - x) / (N - 1) as f64 }; }
     }
@@ -109,11 +104,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let id = cmd.str(if mega { "megaproject" } else { "breakthrough" })?;
             let budget = cmd.num("budget")?;
             if budget <= 0.0 { return Err("the amount must be positive".into()); }
-            let budget = budget.min(BUDGET[1]);
+            let budget = budget.min(st.r.forms.most("program", "budget"));
             let old = c.tech.ventures.iter().find(|v| v.what == id && v.mega == mega);
             if old.is_none() {
                 if let Some(e) = blocked(w, d, me, id, mega) { return Err(e); }
-                if c.tech.ventures.len() >= MAX_VENTURES { return Err("we are already running as many programmes as we can oversee".into()); }
+                if c.tech.ventures.len() >= rule.ventures_most { return Err("we are already running as many programmes as we can oversee".into()); }
             }
             let (cost, months) = bill(w, d, me, id, mega).ok_or("unknown research programme")?;
             let (_, _, _, needs, prestige) = terms(st, id, mega).ok_or("unknown research programme")?;
@@ -146,7 +141,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let v = venture(c, cmd.str("venture")?)?;
             let to = other(w, d, cmd)?;
             if v.partners.iter().any(|x| x.0 == to) { return Err("this country already takes part in the programme".into()); }
-            let share = cmd.num("share")?.clamp(PARTNER[0], PARTNER[1]);
+            let share = st.r.forms.held("partner", "share", cmd.num("share")?);
             if v.partners.iter().map(|x| x.1).sum::<f64>() + share > st.r.venture.help_most { return Err("partners already cover most of the cost".into()); }
             fx("share", share);
             p.success = Some(if agrees_partner(w, d, me, to, v, share) { 1.0 } else { 0.0 });
@@ -175,7 +170,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "tech.control" => {
             let to = other(w, d, cmd)?;
-            let level = cmd.num("level")?.clamp(0.0, 1.0);
+            let level = st.r.forms.held("control", "level", cmd.num("level")?);
             let now = c.tech.controls.iter().find(|k| k.country == to).map_or(0.0, |k| k.level);
             if (level - now).abs() < rule.control_step { return Err("this level of control is already in force".into()); }
             let before = drive::Ways::build(w, d).at(to, me);
@@ -216,7 +211,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "program" | "project" => {
             let mega = id == "project";
             let what = cmd.str(if mega { "megaproject" } else { "breakthrough" })?.to_string();
-            let budget = cmd.num("budget")?.min(BUDGET[1]);
+            let budget = cmd.num("budget")?.min(st.r.forms.most("program", "budget"));
             let a = args! {"country" => E::Country(me), "what" => title(&what, mega)};
             if let Some(v) = w.country_mut(me).tech.ventures.iter_mut().find(|v| v.what == what && v.mega == mega) {
                 v.budget = budget;
@@ -252,7 +247,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "partner" => {
             let what = cmd.str("venture")?.to_string();
             let to = cmd.country(d, "country")?;
-            let share = cmd.num("share")?.clamp(PARTNER[0], PARTNER[1]);
+            let share = st.r.forms.held("partner", "share", cmd.num("share")?);
             let v = venture(w.country(me), &what)?.clone();
             let a = args! {"country" => E::Country(me), "partner" => E::Country(to), "what" => title(&what, v.mega)};
             let cause = w.cause(Some(me), "cause.tech.partner", a.clone(), v.secret);
@@ -267,7 +262,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let to = cmd.country(d, "country")?;
             let f = chosen(cmd)?;
             let k = TECH_FIELDS[f].to_string();
-            let months = cmd.num("months")?.clamp(0.0, TERM[1]).round() as i32;
+            let months = st.r.forms.held("share", "months", cmd.num("months")?).round() as i32;
             let (from, by) = if id == "share" { (me, to) } else { (to, me) };
             let a = args! {"country" => E::Country(from), "to" => E::Country(by), "field" => format!("#tech.field.{k}")};
             let secret = MILITARY.contains(&f);
@@ -290,7 +285,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         _ => {
             let to = cmd.country(d, "country")?;
-            let level = cmd.num("level")?.clamp(0.0, 1.0);
+            let level = st.r.forms.held("control", "level", cmd.num("level")?);
             let now = w.country(me).tech.controls.iter().find(|k| k.country == to).map_or(0.0, |k| k.level);
             let a = args! {"country" => E::Country(me), "to" => E::Country(to)};
             let up = level > now;

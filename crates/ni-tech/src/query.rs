@@ -109,11 +109,11 @@ impl Q<'_> {
                 "id": b.id, "name": self.t(&format!("tech.break.{}", b.id)), "about": self.t(&format!("tech.break.{}.about", b.id)), "year": b.year, "stage": stage, "date": mine.map(|d| d.0), "kind": b.kind, "secret": b.secret,
                 "first": first.map(|f| json!({"country": self.country(f.country), "date": f.date.0})), "holders": w.countries.iter().filter(|o| self.holds(o.id, b)).count(),
                 "needs": self.needs(c, &b.needs), "after": b.after.iter().map(|a| json!({"id": a, "name": self.t(&format!("tech.break.{a}")), "done": t.has(a)})).collect::<Vec<_>>(),
-                "margin": r1(margin), "cost": cost * hurdle(&self.st.r.venture, margin) * k, "months": months, "chance": r2(odds(w, self.d, c, &b.id, false, 0)), "suggested": (cost * hurdle(&self.st.r.venture, margin) / months * 12.0 / w.country(c).econ.m.gdp_real.max(1e-9)).max(act::BUDGET[0]),
+                "margin": r1(margin), "cost": cost * hurdle(&self.st.r.venture, margin) * k, "months": months, "chance": r2(odds(w, self.d, c, &b.id, false, 0)), "suggested": (cost * hurdle(&self.st.r.venture, margin) / months * 12.0 / w.country(c).econ.m.gdp_real.max(1e-9)).max(self.st.r.forms.bounds("program", "budget")[0]),
                 "effects": self.effects(&b.effects), "prestige": b.prestige, "race": self.st.race_of(&b.id).map(|r| r.id.clone()), "why": if stage == "locked" { json!(self.lock(c, &b.id, false)) } else { Value::Null },
             }))
         }).collect();
-        json!({"country": self.country(c), "list": list, "early": self.st.r.venture.early, "max_budget": act::BUDGET[1]})
+        json!({"country": self.country(c), "list": list, "early": self.st.r.venture.early, "max_budget": self.st.r.forms.most("program", "budget")})
     }
     fn projects(&self, c: CountryId) -> Value {
         let (w, t) = (self.w, &self.w.country(c).tech);
@@ -124,12 +124,12 @@ impl Q<'_> {
             let (cost, months) = bill(w, self.d, c, &m.id, true)?;
             Some(json!({
                 "id": m.id, "name": self.t(&format!("tech.mega.{}", m.id)), "about": self.t(&format!("tech.mega.{}.about", m.id)), "stage": stage, "date": t.built.get(&m.id).map(|d| d.0), "needs": self.needs(c, &m.needs), "margin": r1(margin),
-                "cost": cost * hurdle(&self.st.r.venture, margin) * k, "months": months, "risk": m.risk, "suggested": (cost * hurdle(&self.st.r.venture, margin) / months * 12.0 / w.country(c).econ.m.gdp_real.max(1e-9)).max(act::BUDGET[0]),
+                "cost": cost * hurdle(&self.st.r.venture, margin) * k, "months": months, "risk": m.risk, "suggested": (cost * hurdle(&self.st.r.venture, margin) / months * 12.0 / w.country(c).econ.m.gdp_real.max(1e-9)).max(self.st.r.forms.bounds("program", "budget")[0]),
                 "boost": m.boost.iter().map(|(f, x)| json!({"field": TECH_FIELDS[*f], "name": self.t(&format!("tech.field.{}", TECH_FIELDS[*f])), "years": x})).collect::<Vec<_>>(), "effects": self.effects(&m.effects), "prestige": m.prestige,
                 "why": if stage == "locked" { json!(self.lock(c, &m.id, true)) } else { Value::Null },
             }))
         }).collect();
-        json!({"country": self.country(c), "list": list, "running": t.ventures.iter().filter(|v| self.knows(c, v.secret)).map(|v| self.venture(c, v)).collect::<Vec<_>>(), "limit": act::MAX_VENTURES})
+        json!({"country": self.country(c), "list": list, "running": t.ventures.iter().filter(|v| self.knows(c, v.secret)).map(|v| self.venture(c, v)).collect::<Vec<_>>(), "limit": self.st.r.act.ventures_most})
     }
     fn races(&self, me: Option<CountryId>) -> Value {
         let w = self.w;
