@@ -427,3 +427,15 @@ Even with pay at `people.norm.least` (0.67 of the usual) these states at peace a
 - 2027. Budget above 1,000 M USD: PRK 1.66, EGY 1.47, DOM 1.36, LKA 1.19, IRN 1.01. Smaller: LAO 4.61, SMR 4.07, SYR 2.44, ERI 1.91, SDN 1.78, SSD 1.78, ZWE 1.64, LBN 1.56, KHM 1.47, MUS 1.45, NPL 1.41, DJI 1.38, YEM 1.35, BTN 1.23, VEN 1.22, PSE 1.22, GUY 1.15, STP 1.11, GMB 1.07.
 
 What is known about them: the budgets North Korea and Egypt publish do not show what is spent, and Egypt, Israel and Jordan get arms paid for by the United States, which the game does not model. Russia in 2000 carries its warheads at the dollar cost of 2024 while its whole budget is counted at the exchange rate of 2000. The rest has not been looked into state by state.
+
+## Joining units into regions
+
+`python tools/cut_regions.py <state>` joins the first-level units of Natural Earth into the regions listed under `states` in `tools/region_cuts.json` and prints for each region its share of the people and of the output, the languages spoken there and its chief town, with everything it could not find. It needs the raw files under `data/raw/regions` (`kontur/r6.gpkg`, `cod/adm1.csv`, `dose/dose.csv`, `kummu`, `glotto/x`, `ne/places.geojson`; 1.3 GB unpacked).
+
+- **People**: the count of the statistical office for the units of a region, else the grid. `also` names a counted unit that Natural Earth does not know (West Kordofan), `within` a unit of Natural Earth that the count holds inside another. Inside a region people lie as on the grid.
+- **Output**: reported output a head of the newest year in which four fifths of the units report; a unit missing in it is taken from its newest year and tied by the units both years share. Where nothing is reported, the modelled grid of output.
+- **Languages**: a point that lies in several areas is split evenly between them.
+- **Town**: the largest place of Natural Earth in the region.
+- `names` gives the name a source uses where no name of the unit in Natural Earth fits.
+
+`--proof POL IRN UKR` runs it on states whose regions exist and prints the gap to the figures of the game; `--grid` leaves the counts out. Read on 30.12.2026, mean gap in logs weighted by people, for people, output and output a head: Poland 0.012, 0.016, 0.019; Iran 0.015, 0.130, 0.135, where the game carries output a head set by hand and the reported table puts Khuzestan at 2.04 of the mean against 1.42; Ukraine outside the regions Russia holds 0.112, 0.192, 0.134, where the game is at war and the sources are of 2014 to 2019. The grid alone misses the count of Iran by 0.134 (Fars 1.42 times too many), so a state without a count carries an error of that size.
