@@ -1,0 +1,16 @@
+{
+"slack": 0.03,
+"free": 0.12,
+"eaten": 12.0,
+"felt": 0.01,
+"bought": 0.02,
+"sources": {
+"estimate": {
+"slack": "how far the balance of trade the solver has reached may stand from the recorded one when consumption is worked out, part of output",
+"free": "part of the recorded exports, and of the recorded imports, left to goods whose place of production is not known",
+"eaten": "most times over its usual diet that a farming state eats what it grows and does not sell",
+"felt": "surplus of farms or of mines, part of output, below which it does not have to fit the recorded exports",
+"bought": "purchases of food abroad, part of output, below which they do not have to fit the recorded imports"
+}
+}
+}
