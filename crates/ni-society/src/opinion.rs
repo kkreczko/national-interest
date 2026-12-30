@@ -179,6 +179,14 @@ pub fn polarization(c: &Country) -> f64 {
     let mean: Views = std::array::from_fn(|a| average(c, |g| g.views[a]));
     average(c, |g| view_distance(&g.views, &mean))
 }
+fn door(c: &mut Country, r: &FolkRules) -> f64 {
+    let arrivals = c.society.migration / c.population().max(1e-9);
+    let x = &mut c.society.folk.door;
+    if !x.ready { *x = Door { ready: true, used: arrivals }; }
+    let worry = (r.worry[0] + r.worry[1] * x.used + r.worry[2] * (arrivals - x.used)).clamp(0.0, r.worry_most);
+    x.used += (arrivals - x.used) / r.worry_memory;
+    worry
+}
 fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
     let waiting = crate::hospital::issue(c, d);
     let r = upkeep_rules(d);
@@ -190,9 +198,13 @@ fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
     let mut v: Vec<(String, f64)> = [
         ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
         ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06 + waiting), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
-        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - c.honesty()).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)), ("migration", 14.0 * (c.society.migration.max(0.0) / c.population().max(1e-9)) + 0.4 * c.society.foreign_born),
+        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - c.honesty()).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)),
         ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0) + r.issue[2] * dark), ("works", (r.issue[0] * fall + r.issue[1] * broken).max(0.0)),
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
+    v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let rest: f64 = v.iter().take(5).map(|x| x.1).sum();
+    let worry = door(c, folk_rules(d));
+    v.push(("issue.migration".into(), rest * worry / (1.0 - worry)));
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     v.truncate(6);
     let s: f64 = v.iter().map(|x| x.1).sum();
