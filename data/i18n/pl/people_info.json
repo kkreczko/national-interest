@@ -85,7 +85,7 @@
  "info.origin.known": "Źródło: {who}",
  "info.origin.suspected": "Służby podejrzewają obcy udział",
  "info.origin.unknown": "Źródło nieznane",
- "option.expel_meddler": "Wydal dyplomatów po ujawnionej kampanii: {country}",
+ "option.expel_meddler": "Wydal dyplomatów po ujawnionej operacji: {country}",
  "option.sanction_meddler": "Sankcje za ingerencję: {country}",
  "press.info.doubt.0.body": "Krąży teza: „{a_story}”. Sprawdziliśmy ją i niewiele się w niej zgadza. Warto zapytać, komu służy.",
  "press.info.doubt.0.title": "Skąd się wzięła ta opowieść?",

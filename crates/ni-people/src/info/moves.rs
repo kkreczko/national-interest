@@ -159,7 +159,7 @@ pub fn expose(w: &mut World, ctx: &Ctx, story: u32, actor: CountryId, by: Option
     a.insert("by".into(), json!(by.map_or("#info.by.press".to_string(), |c| E::Country(c).to_string())));
     let cause = w.cause(Some(actor), "cause.people.info_exposed", a.clone(), false);
     let weight = clamp01(rule.exposed[0] + rule.exposed[1] * reach + if k.toward < -rule.exposed_toward || k.id == "stolen_election" { rule.exposed[2] } else { 0.0 });
-    w.info.unmasked.push(Unmasked { by: actor, against: target, date: now, weight, story, cause });
+    w.info.unmasked.push(Unmasked { by: actor, against: target, date: now, weight, hands: weight, story, cause });
     Some(public_event(w, &[target, actor], "people.info_exposed", rule.loud_exposed[0] + rule.loud_exposed[1] * weight, a, &[E::Country(actor), E::Country(target)], Some(cause)))
 }
 

@@ -4,6 +4,7 @@ pub mod borders;
 pub mod brain;
 pub mod calls;
 mod card;
+pub mod designs;
 pub mod menace;
 pub mod demands;
 pub mod diplomacy;
