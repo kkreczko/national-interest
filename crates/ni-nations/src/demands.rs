@@ -4,8 +4,16 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
-pub struct Rules { pub trade: f64, pub money: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub rebels: f64, pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2], pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32 }
+pub struct Rules { pub trade: f64, pub money: f64, pub levy: f64, pub bloc: f64, pub arms: f64, pub land: [f64; 2], pub object: f64, pub claim: [f64; 2], pub toll: [f64; 2], pub effort: BTreeMap<String, f64>, pub scorn: f64, pub defeat: f64, pub atom: f64, pub bomb: f64, pub wait: i32 }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/demands.json").expect("nations/demands.json")).expect("nations/demands.json")) }
+#[derive(serde::Deserialize)]
+struct Embers { blaze: f64 }
+#[derive(serde::Deserialize)]
+struct Answers { threat: [f64; 3], force: [f64; 5], hearts: [f64; 5], back: [f64; 5] }
+#[derive(serde::Deserialize)]
+struct Uprising { facts: Embers, mind: Answers }
+fn uprising(d: &GameData) -> &'static Uprising { d.table(|d| serde_json::from_value(d.extra("conflict/rules.json").expect("conflict/rules.json")).expect("conflict/rules.json")) }
+pub fn danger(d: &GameData, held: f64, toll: f64) -> f64 { let (k, blaze) = (&uprising(d).mind.threat, uprising(d).facts.blaze); (k[0] * held + ((1.0 + toll).log10() / blaze - k[1]).max(0.0)).min(k[2]) }
 
 pub type Stake = Vec<(&'static str, &'static str, f64)>;
 pub struct Ask { pub demand: &'static str, pub means: &'static str, pub show: bool, pub extra: Value, pub stake: Stake, pub odds: f64, pub told: f64, pub worth: f64 }
@@ -44,8 +52,9 @@ pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, de
             let third = p["third"].as_str().and_then(|t| d.find_country(t));
             let foe = third.filter(|t| at_war(w, me, *t));
             let help = foe.map_or(0.0, |t| { let all = helpers(w, t); all.iter().filter(|h| h.0 == x).map(|h| h.1).sum::<f64>() / all.iter().map(|h| h.1).sum::<f64>().max(1e-9) });
-            let rebels = w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me && m.backing.iter().any(|b| b.country == x && !b.state)).map(|m| (m.held + m.toll() / 5000.0).min(1.0)).fold(0.0, f64::max);
-            vec![("why.demand.supplies", "security", k.arms * help), ("why.demand.rebels", "security", k.rebels * rebels)]
+            let u = &uprising(d).mind;
+            let [danger, bill] = backed(w, d, me, x, p).unwrap_or_default();
+            vec![("why.demand.supplies", "security", k.arms * help), ("why.demand.rebels", "security", u.force[0] * danger), ("why.demand.rebels", "stability", u.hearts[0] * danger), ("why.demand.rebels", "growth", k.money * bill)]
         }
         "withdraw" => {
             let c = w.country(me);
@@ -104,6 +113,19 @@ pub fn meant(w: &World, d: &GameData, f: &Field, t: &Threat) -> bool { resolve(w
 pub fn credence(w: &World, d: &GameData, f: &Field, from: CountryId, to: CountryId, means: &str, gain: f64, face: &Face) -> f64 {
     let known = intel(w, to, from);
     known * chance(act_worth(w, d, f, from, to, means, gain, face.shown.unwrap_or(0.0)) - shame(w, from, means)) + (1.0 - known) * face.word(w.country(from))
+}
+pub fn backed(w: &World, d: &GameData, me: CountryId, x: CountryId, p: &Value) -> Option<[f64; 2]> {
+    if p["third"].as_str() != Some(w.country(me).iso3.as_str()) { return None; }
+    let own = || w.conflict.movements.iter().filter(|m| m.alive() && m.against() == me);
+    let all: f64 = own().map(|m| m.fighters).sum::<f64>().max(1.0);
+    let bill = w.conflict.stances.get(&me).map_or(0.0, |s| s.spent) * 12.0 / w.country(me).econ.m.gdp.max(1e-9);
+    own().filter_map(|m| m.backing.iter().find(|b| b.country == x && !b.state).map(|b| [b.part * danger(d, m.held, m.toll()), b.part * bill * m.fighters / all])).reduce(|a, b| [a[0] + b[0], a[1] + b[1]])
+}
+pub fn patronage(w: &World, d: &GameData, me: CountryId, host: CountryId) -> f64 {
+    let k = uprising(d).mind.back;
+    let feud = w.conflict.disputes.iter().filter(|q| q.kind != "backing" && (q.by == me && q.holder == host || q.by == host && q.holder == me)).map(|q| q.weight).fold(0.0, f64::max);
+    let tit = w.conflict.of(me).filter(|x| x.against() == me).any(|x| x.backing.iter().any(|b| b.country == host && !b.state && b.known.contains(&me)));
+    (-w.diplomacy.score(me, host) / 100.0).max(0.0) * (k[0] + k[1] * feud) * (k[2] + k[3] * aggression(w, me)) + if tit { k[4] } else { 0.0 }
 }
 pub fn patron(w: &World, me: CountryId, x: CountryId) -> bool { w.conflict.disputes.iter().filter(|q| q.by == me && q.holder == x).filter_map(|q| q.origin.and_then(|m| w.conflict.get(m))).any(|m| m.alive() && m.backing.iter().any(|b| b.country == x && !b.state)) }
 fn subjects(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, Value)> {
