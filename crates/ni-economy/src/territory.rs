@@ -70,7 +70,7 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Dem, false; &mut x.landed0, &mut x.price0, &mut x.fill, &mut x.rivals, &mut x.norm, &mut x.rise, &mut x.short);
     cells!(o, By::Make, false; &mut x.lift, &mut x.payout, &mut x.ex_fill, &mut x.load, &mut x.own.room);
     cells!(o, By::Pop, false; &mut x.own.plate, &mut x.gamma, &mut x.beta, &mut x.cpi_base, one(&mut m.gini), one(&mut x.homes.fixed), one(&mut x.homes.owners), one(&mut x.shadow.undeclared), one(&mut x.shadow.undeclared0), one(&mut x.shadow.organized0), one(&mut x.shadow.organized), one(&mut x.shadow.transit));
-    cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
+    cells!(o, By::Out, false; &mut x.intensity, &mut x.intensity0, one(&mut x.gasless), &mut x.invest_tilt, one(&mut x.welfare_cov), one(&mut x.other_exp), one(&mut x.logistics0), one(&mut x.haul), one(&mut x.gwh));
     cells!(o, By::Ind, false; &mut x.knowhow, &mut x.margin, &mut x.margin0, &mut x.outlook, &mut x.infeed, &mut x.cost0, &mut x.va_base, &mut x.busy, &mut x.run0, &mut x.lever);
     cells!(o, By::Ind, true; &mut x.cost);
     cells!(o, By::Ind, false; &mut x.ground, &mut x.legacy, &mut x.own.feed, &mut x.own.weight);

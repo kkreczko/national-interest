@@ -51,6 +51,7 @@ The client connects to a local server over TCP. It shares no code with it, so mu
 - A `Plant` = region × industry × owner. The owner is a named firm or the aggregate sector of small firms.
 - Bilateral trade: supplier shares react to price with tariff and transport, have inertia, and know sanctions and contracts.
 - Routes are computed on the road, rail, sea, pipeline and power networks; capacity limits deliveries and raises cost.
+- Natural gas enters a state by pipeline or by ship. A state with neither a coast nor a gas pipeline uses the gas of its own field and no other: `EconX.gasless` is the share of its users that no gas reaches. `calib::solve` finds it from the recorded field; those users burn oil products, and the power stations among them coal. Where the field is empty the share is 1.
 
 ### Upkeep of public works
 `ni-economy/src/upkeep.rs`, model in `ni-core/src/model/upkeep.rs`, rules in `data/economy/upkeep_rules.json`, start in `data/economy/upkeep_start.json`. `RegionEcon::assets[k]` (`Built`) holds five works of a region (`WORKS`: roads, rail, grid, water, buildings): the worth of the stock in dollars of the start, the shares in good and in fair condition (the rest is poor) and the share out of service. The condition is `good + fair / 2`.
