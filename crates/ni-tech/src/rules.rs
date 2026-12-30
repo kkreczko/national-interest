@@ -287,7 +287,6 @@ pub struct AiRules {
     pub rank_second: usize,
     pub project_room: [f64; 2],
     pub taste_spread: [f64; 2],
-    pub taste_years: u64,
     pub project_gain: [f64; 4],
     pub project_arms: [f64; 2],
     pub project_cost: f64,

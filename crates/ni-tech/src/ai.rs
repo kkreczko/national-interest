@@ -99,20 +99,27 @@ fn bomb(w: &World, rule: &AiRules, me: CountryId, m: &Mood) -> bool {
     m.fear > rule.bomb_fear && !shield && !w.country(me).politics.regime.democratic()
 }
 
+fn use_of(rule: &AiRules, c: &Country, m: &Mood, x: &Mega) -> f64 {
+    let all: f64 = x.boost.iter().map(|b| b.1).sum();
+    let fit = x.boost.iter().map(|(f, y)| y / all.max(1e-9) * c.tech.focus.get(TECH_FIELDS[*f]).copied().unwrap_or(0.0)).sum::<f64>() * N as f64;
+    let taste = rule.taste_spread[0] + rule.taste_spread[1] * fit / (1.0 + fit);
+    let arms = if x.effects.iter().any(|e| e.0.starts_with("military.")) { rule.project_arms[0] * m.fear - rule.project_arms[1] } else { 0.0 };
+    (rule.project_gain[0] + rule.project_gain[1] * x.prestige + rule.project_gain[2] * x.effects.iter().map(|e| e.1.abs()).sum::<f64>().min(rule.project_gain[3]) + arms) * taste
+}
+fn room_of(rule: &AiRules, m: &Mood) -> f64 { rule.project_room[0] + rule.project_room[1] * m.rich }
+
 fn projects(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
     let rule = &st.r.ai;
     let c = w.country(me);
     if m.war || m.calm < rule.project_calm || c.tech.ventures.iter().filter(|v| v.mega).count() > usize::from(m.rank < rule.rank_second) { return; }
     let gdp = c.econ.m.gdp_real.max(1e-9);
     let burden: f64 = c.tech.ventures.iter().map(|v| v.budget).sum();
-    let year = w.date.year() as u64;
-    let best = st.megas.iter().enumerate().filter_map(|(n, x)| {
+    let best = st.megas.iter().filter_map(|x| {
         if blocked(w, d, me, &x.id, true).is_some() || lead(c, &x.needs) < 0.0 { return None; }
         let (cost, months) = bill(w, d, me, &x.id, true)?;
         let yearly = cost / months * 12.0 / gdp;
-        if yearly + burden > rule.project_room[0] + rule.project_room[1] * m.rich { return None; }
-        let taste = rule.taste_spread[0] + rule.taste_spread[1] * Rng::derive(w.seed, year / rule.taste_years, "tech.taste", me.0 as u64 * 100 + n as u64).f();
-        let gain = (rule.project_gain[0] + rule.project_gain[1] * x.prestige + rule.project_gain[2] * x.effects.iter().map(|e| e.1.abs()).sum::<f64>().min(rule.project_gain[3]) + if x.effects.iter().any(|e| e.0.starts_with("military.")) { rule.project_arms[0] * m.fear - rule.project_arms[1] } else { 0.0 }) * taste - rule.project_cost * yearly;
+        if yearly + burden > room_of(rule, m) { return None; }
+        let gain = use_of(rule, c, m, x) - rule.project_cost * yearly;
         Some((gain, x, yearly))
     }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.id.cmp(&a.1.id)));
     if let Some((gain, x, yearly)) = best && gain > rule.project_least { add("project", json!({"megaproject": x.id, "budget": yearly * rule.project_spare}), args! {"what" => title(&x.id, true)}, &[("growth", rule.project_worth[0] * gain), ("prestige", rule.project_worth[1] * gain)]); }
