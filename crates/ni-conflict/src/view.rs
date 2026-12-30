@@ -58,6 +58,7 @@ pub fn risk(w: &World, ctx: &Ctx, c: CountryId) -> (Vec<(&'static str, f64)>, [f
     (v, pace)
 }
 
+pub fn seen(w: &World, ctx: &Ctx, v: Viewer, m: &Movement) -> Value { Look { w, ctx, v, lang: &w.settings.lang }.movement(m, false) }
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
     let rule = rules(ctx.data);
     let look = Look { w, ctx, v, lang: &w.settings.lang };
