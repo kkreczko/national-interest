@@ -15,7 +15,7 @@ pub fn raise(w: &mut World, ctx: &Ctx, band: Band, regions: &[RegionId], men: f6
     Ok(id)
 }
 
-pub fn civil_war(w: &mut World, ctx: &Ctx, c: CountryId, share: f64, cause: CauseId) -> Result<u32, String> {
+pub fn civil_war(w: &mut World, ctx: &Ctx, c: CountryId, share: f64, men: Option<f64>, cause: CauseId) -> Result<u32, String> {
     let rule = rules(ctx.data);
     if !w.country(c).alive() { return Err("this state does not exist".into()); }
     let share = share.clamp(rule.god.share[0], rule.god.share[1]);
@@ -27,7 +27,7 @@ pub fn civil_war(w: &mut World, ctx: &Ctx, c: CountryId, share: f64, cause: Caus
     let (mut regions, mut sum) = (vec![], 0.0);
     for (_, r) in list { if sum >= share * all && !regions.is_empty() { break; } sum += w.region(r).pop.total(); regions.push(r); }
     let hold = (share * all / sum.max(1e-9)).min(rule.god.hold_most);
-    let men = (rule.god.men[0] * share * w.country(c).military.personnel).max(rule.god.men[1]);
+    let men = men.unwrap_or((rule.god.men[0] * share * w.country(c).military.personnel).max(rule.god.men[1]));
     plant(w, ctx, Band::Insurgency, &regions, men, hold, cause)
 }
 

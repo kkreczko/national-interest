@@ -179,7 +179,7 @@ fn an_observer_can_raise_support_and_end_a_movement() {
     for (iso, months, outcome) in [("ITA", 12, "victory"), ("ESP", 3, "power_sharing"), ("CAN", 3, "ceasefire")] {
         let c = ctx(&e);
         let state = id(&e.world, iso);
-        let m = god::civil_war(&mut e.world, &c, state, 0.3, cause).unwrap();
+        let m = god::civil_war(&mut e.world, &c, state, 0.3, None, cause).unwrap();
         for _ in 0..months { e.step_month(&[]); }
         let x = e.world.conflict.get(m).unwrap();
         assert!(x.held > 0.1 && (months < 12 || x.phase == Course::War), "{iso}: {:?} holds {}, {} dead", x.phase, x.held, x.killed());
