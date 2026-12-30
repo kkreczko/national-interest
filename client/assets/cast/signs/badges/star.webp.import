@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6iivxcvbmicj"
-path="res://.godot/imported/star.webp-af2b8400666341a9805b6d585e27f56e.ctex"
+path="res://.godot/imported/star.webp-5c705c72bc0ffa7192a6ed2e3788a1c3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/signs/badges/star.webp"
-dest_files=["res://.godot/imported/star.webp-af2b8400666341a9805b6d585e27f56e.ctex"]
+source_file="res://assets/cast/signs/badges/star.webp"
+dest_files=["res://.godot/imported/star.webp-5c705c72bc0ffa7192a6ed2e3788a1c3.ctex"]
 
 [params]
 

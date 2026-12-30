@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://68hns23g3k04"
-path="res://.godot/imported/chevrons.webp-a0695edfeadda5bd2351b47fc84b6f06.ctex"
+path="res://.godot/imported/chevrons.webp-2b16d4efb703ba2f06ecc335469bfc3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/signs/badges/chevrons.webp"
-dest_files=["res://.godot/imported/chevrons.webp-a0695edfeadda5bd2351b47fc84b6f06.ctex"]
+source_file="res://assets/cast/signs/badges/chevrons.webp"
+dest_files=["res://.godot/imported/chevrons.webp-2b16d4efb703ba2f06ecc335469bfc3b.ctex"]
 
 [params]
 

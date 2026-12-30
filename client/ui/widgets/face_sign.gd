@@ -1,7 +1,7 @@
 class_name FaceSign
 extends Control
 
-const DIR := "res://assets/signs/"
+const DIR := "res://assets/cast/signs/"
 const PLAIN := Color("5b6470")
 const BADGES := {
 	"head_of_state": "star", "head_of_government": "star",
