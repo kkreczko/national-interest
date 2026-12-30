@@ -431,14 +431,14 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
         let comp: Vec<BTreeSet<usize>> = w.countries.iter().map(|c| c.regions.iter().filter(|r| touched[r.id.i()]).map(|r| find(&mut root, r.id.i())).collect()).collect();
         (0..n * n).map(|k| !comp[k / n].is_disjoint(&comp[k % n])).collect()
     };
-    let (gas, power) = (link(Cargo::PipeGas), link(Cargo::Power));
+    let (gas, ships, power) = (link(Cargo::PipeGas), link(Cargo::Lng), link(Cargo::Power));
     let near: Vec<f64> = (0..n * n).map(|k| km(k / n, k % n)).collect();
     let known: Vec<(usize, usize, f64)> = d.extra("economy/partners.json").and_then(|v| v[d.start.to_string()].as_object().cloned()).into_iter().flatten().filter_map(|(c, v)| Some((d.find_country(&c)?, v))).flat_map(|(c, v)| v.as_object().cloned().unwrap_or_default().into_iter().filter_map(move |(e, q)| Some((c.i(), d.find_country(&e)?.i(), q.as_f64()?)))).collect();
     let mut lean = vec![1.0; n * n];
     let passes = if known.is_empty() { 1 } else { 5 };
     let mut tables = vec![];
     for pass in 0..passes {
-        tables = spread(st, d, w, s, &near, &gas, &power, &bans, &lean);
+        tables = spread(st, d, w, s, &near, &gas, &ships, &power, &bans, &lean);
         if pass + 1 == passes { break; }
         for c in known.iter().map(|k| k.0).collect::<BTreeSet<_>>() {
             let mut got = vec![0.0; n];
@@ -451,7 +451,7 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
+fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &[bool], ships: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
     let n = s.len();
     (0..st.ng).into_par_iter().map(|g| {
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
@@ -463,7 +463,7 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
             if bans.banned(c, e, g) { k *= 0.02; }
             if bans.tech(c, e) && sensitive(d, g) { k *= 0.15; }
-            if g == st.id.gas { k *= if gas[c * n + e] { 5.0 } else if x.regions.iter().any(|r| r.coastal) && y.regions.iter().any(|r| r.coastal) { 1.0 } else { 0.02 }; }
+            if g == st.id.gas { k *= if gas[c * n + e] { 5.0 } else if ships[c * n + e] { 1.0 } else { 0.02 }; }
             if g == st.id.electricity { k *= if power[c * n + e] { 1.0 } else { 1e-4 }; }
             k
         }).collect()).collect();

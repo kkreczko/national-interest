@@ -80,7 +80,7 @@ pub fn plan(st: &Stat, d: &GameData, w: &World, me: CountryId, id: &str, reg: Re
         "road" => (ProjectKind::Road, 9.0 * if length > 0.0 { length } else { near } * (size / 30.0).powf(0.7) * wild, 18 + (length / 40.0) as i32),
         "rail" => (ProjectKind::Rail, 13.0 * if length > 0.0 { length } else { near } * (size / 20.0).powf(0.65) * wild, 26 + (length / 30.0) as i32),
         "port" => { if !r.coastal { return Err("this region has no access to the sea".into()); } (ProjectKind::Port, 28.0 * size, 30 + (size / 10.0) as i32) }
-        "lng" => { if !r.coastal { return Err("this region has no access to the sea".into()); } (ProjectKind::Lng, 12.0 * size.powf(0.95), 28 + (size / 25.0) as i32) }
+        "lng" => { if !r.coastal { return Err("this region has no access to the sea".into()); } if net::landlocked(&w.network, r.id.0) { return Err("no gas ship can sail into this sea".into()); } (ProjectKind::Lng, 12.0 * size.powf(0.95), 28 + (size / 25.0) as i32) }
         "pipeline_oil" => (ProjectKind::PipelineOil, 2.6 * length * (size / 200.0).powf(0.6) * wild, 16 + (length / 60.0) as i32),
         "pipeline_gas" => (ProjectKind::PipelineGas, 3.0 * length * (size / 100.0).powf(0.6) * wild, 16 + (length / 60.0) as i32),
         "power_line" => (ProjectKind::PowerLine, 1.6 * length * (size / 1500.0).powf(0.7) * wild, 18 + (length / 50.0) as i32),
@@ -684,7 +684,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
         match j.to {
             Some(t) => {
                 let length = km(w.region(j.region), w.region(RegionId(t))) * 1.25;
-                match w.network.edges.iter_mut().find(|e| e.mode == m && ((e.a, e.b) == (j.region.0, t) || (e.b, e.a) == (j.region.0, t))) { Some(e) => { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; e.damage *= 0.5; } None => w.network.edges.push(Edge { a: j.region.0, b: t, mode: m, km: length, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0, narrow: false, dues: 0.0, keeper: None }) }
+                match w.network.edges.iter_mut().find(|e| e.mode == m && ((e.a, e.b) == (j.region.0, t) || (e.b, e.a) == (j.region.0, t))) { Some(e) => { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; e.damage *= 0.5; } None => w.network.edges.push(Edge { shoal: false, a: j.region.0, b: t, mode: m, km: length, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0, narrow: false, dues: 0.0, keeper: None }) }
             }
             None => { for e in w.network.edges.iter_mut().filter(|e| e.mode == m && (e.a == j.region.0 || e.b == j.region.0)) { e.load *= e.capacity / (e.capacity + j.size * 0.6); e.capacity += j.size * 0.6; } }
         }
@@ -695,7 +695,7 @@ fn complete(st: &Stat, d: &GameData, w: &mut World, n: usize) -> bool {
         let sea = w.network.edges.iter().filter(|e| e.mode == Mode::Sea && (e.a == j.region.0 || e.b == j.region.0)).map(|e| (e.a, e.b, e.km)).next();
         match sea {
             Some(_) => for e in w.network.edges.iter_mut().filter(|e| e.mode == Mode::Sea && (e.a == j.region.0 || e.b == j.region.0)) { e.load *= e.capacity / (e.capacity + j.size); e.capacity += j.size; },
-            None => if let Some(b) = d.regions[j.region.i()].sea.as_ref().and_then(|s| d.network.basins.iter().position(|b| b.id == *s)) { let (a, b) = (j.region.0, w.network.regions + b as u16); w.network.edges.push(Edge { a, b, mode: Mode::Sea, km: 60.0, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0, narrow: false, dues: 0.0, keeper: None }); },
+            None => if let Some(b) = d.regions[j.region.i()].sea.as_ref().and_then(|s| d.network.basins.iter().position(|b| b.id == *s)) { let (a, b) = (j.region.0, w.network.regions + b as u16); let shoal = net::landlocked(&w.network, b); w.network.edges.push(Edge { shoal, a, b, mode: Mode::Sea, km: 60.0, capacity: j.size, load: 0.0, damage: 0.0, closed: false, def: None, hold: 0.0, narrow: false, dues: 0.0, keeper: None }); },
         }
     }
     let area = w.region(j.region).area.max(100.0);
@@ -763,7 +763,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
             if let Some(r) = best { offer("power_plant", r, None, Some(IndustryId(st.id.power[k] as u16)), "build_power", &[("growth", 0.25 + power.min(0.6)), ("security", 0.2)]); }
         }
         let gas_short = 1.0 - x.fill[st.id.gas] + (x.lng_need[0] / x.lng_in.max(1e-9) - 1.0).clamp(0.0, 1.0);
-        if gas_short > 0.05 && let Some(r) = free.iter().filter(|r| r.coastal).max_by(|a, b| a.econ.gdp_y.total_cmp(&b.econ.gdp_y)) { offer("lng", r.id, None, None, "build_lng", &[("security", 0.35 + gas_short.min(0.5)), ("growth", 0.2)]); }
+        if gas_short > 0.05 && let Some(r) = free.iter().filter(|r| r.coastal && !net::landlocked(&w.network, r.id.0)).max_by(|a, b| a.econ.gdp_y.total_cmp(&b.econ.gdp_y)) { offer("lng", r.id, None, None, "build_lng", &[("security", 0.35 + gas_short.min(0.5)), ("growth", 0.2)]); }
         let tight = w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && e.load > 1.05 && e.a < w.network.regions && e.b < w.network.regions && w.region_loc[e.a as usize].0 == me).max_by(|a, b| a.load.total_cmp(&b.load));
         if let Some(e) = tight { offer(if e.mode == Mode::Road { "road" } else { "rail" }, RegionId(e.a), Some(RegionId(e.b)), None, "build_link", &[("growth", 0.3 + 0.2 * (e.load - 1.0).min(1.0))]); }
         if let Some(r) = free.iter().min_by(|a, b| (a.econ.transport * (1.0 + a.unrest)).total_cmp(&(b.econ.transport * (1.0 + b.unrest)))) { offer("road", r.id, None, None, "build_road", &[("growth", 0.12 + 0.2 * (0.8 - r.econ.transport).max(0.0)), ("stability", 0.08)]); }

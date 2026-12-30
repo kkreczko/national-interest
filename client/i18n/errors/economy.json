@@ -66,5 +66,6 @@
  [
   "podaj liczbę ataków albo część zawracanych statków",
   "give the number of attacks or the share turned back"
- ]
+ ],
+ ["żaden gazowiec nie wpłynie na to morze", "no gas ship can sail into this sea"]
 ]

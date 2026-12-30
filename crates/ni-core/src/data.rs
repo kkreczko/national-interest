@@ -63,9 +63,9 @@ pub struct RegionDef {
 #[derive(Clone, Debug, Deserialize)]
 pub struct BasinDef { pub id: String, pub name_pl: String, pub name_en: String, pub lat: f64, pub lon: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct EdgeDef { pub a: String, pub b: String, pub mode: String, pub km: f64, pub capacity: f64, #[serde(default)] pub name_pl: Option<String>, #[serde(default)] pub name_en: Option<String>, #[serde(default)] pub narrow: bool, #[serde(default)] pub dues: f64, #[serde(default)] pub keeper: Option<String> }
+pub struct EdgeDef { pub a: String, pub b: String, pub mode: String, pub km: f64, pub capacity: f64, #[serde(default)] pub name_pl: Option<String>, #[serde(default)] pub name_en: Option<String>, #[serde(default)] pub narrow: bool, #[serde(default)] pub dues: f64, #[serde(default)] pub keeper: Option<String>, #[serde(default)] pub draught: Option<f64> }
 #[derive(Clone, Debug, Default, Deserialize)]
-pub struct NetworkDef { pub basins: Vec<BasinDef>, pub edges: Vec<EdgeDef> }
+pub struct NetworkDef { #[serde(default)] pub gas_ship_draught: f64, pub basins: Vec<BasinDef>, pub edges: Vec<EdgeDef> }
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
