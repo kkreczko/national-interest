@@ -540,7 +540,7 @@ pub struct EndsRules {
     pub freeze_held: f64,
     pub freeze_men: f64,
     pub loud_faded: f64,
-    pub win: [f64; 2],
+    pub win: f64,
     pub win_months: i32,
     pub declare_hold: f64,
     pub declare_months: i32,

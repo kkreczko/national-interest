@@ -236,3 +236,27 @@ fn rebels_who_fall_in_battle_are_beaten_and_those_who_go_home_fade() {
     };
     assert_eq!((last(0.8), last(0.05)), (Some(End::Defeat), Some(End::Fading)));
 }
+
+#[test]
+fn a_capital_falls_only_when_the_whole_army_is_too_weak() {
+    let end = |left: f64| {
+        let (d, sys) = (data(), systems());
+        let mut e = world(3);
+        let c = id(&e.world, "SDN");
+        let cause = e.world.cause(None, "cause.history", args! {}, false);
+        let x = Ctx { data: &d, seed: 3, tick: e.tick(), systems: &sys };
+        let key = god::civil_war(&mut e.world, &x, c, 0.6, Some(100_000.0), cause).unwrap();
+        for _ in 0..12 {
+            let co = e.world.country_mut(c);
+            for u in &mut co.forces.units { u.men *= left; }
+            for x in [&mut co.forces.other, &mut co.forces.pool].into_iter().chain(&mut co.forces.school) { *x *= left; }
+            co.military.personnel *= left;
+            e.step_month(&[]);
+        }
+        let m = e.world.conflict.get(key).unwrap();
+        println!("each month {left} of the army stays: {:?}, held {:.2}, fighters {:.0}, army {:.0}", m.end, m.held, m.fighters, e.world.country(c).military.personnel);
+        m.end
+    };
+    assert_eq!(end(1.0), None);
+    assert_eq!(end(0.6), Some(End::Victory));
+}

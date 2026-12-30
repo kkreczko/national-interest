@@ -181,9 +181,8 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         }
         let capital = w.country(m.home).capital;
         let center = m.base(capital).map_or(0.0, |b| b.hold);
-        let ours = m.fighters * edge(rule, &m);
-        let guests: f64 = m.backing.iter().filter(|b| b.state).map(|b| b.troops * facts[b.country.i()].quality.min(rule.fight.guest_quality[1]) * rule.fight.guest_worth).sum();
-        if m.foe.is_none() && m.band != Band::Cartel && m.band != Band::Separatist && center > rule.ends.win[0] && m.odds < rule.ends.win[1] && guests < ours && today.months_since(m.since) > rule.ends.win_months { victory(w, ctx, i); continue; }
+        let beaten = whole(rule, w, facts, &m) < m.fighters * worth(rule, &m);
+        if m.foe.is_none() && m.band != Band::Cartel && m.band != Band::Separatist && center > rule.ends.win && beaten && today.months_since(m.since) > rule.ends.win_months { victory(w, ctx, i); continue; }
         if m.band == Band::Separatist && m.claimed.is_none() && w.country(m.home).regions.len() > 1 {
             let hold = m.bases.iter().map(|b| b.hold).sum::<f64>() / m.bases.len() as f64;
             if hold > rule.ends.declare_hold && today.months_since(m.founded) > rule.ends.declare_months { let cause = w.cause(None, "cause.conflict.separatist", args! {"country" => cref(m.home), "region" => E::Region(m.bases[0].region)}, false); w.emit(told(w, &m, "conflict.declared", rule.ends.loud_declared, cause)); secede(rule, w, i, cause, Basis::Declaration); continue; }

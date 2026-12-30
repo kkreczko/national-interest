@@ -30,6 +30,20 @@ pub fn deployed(rule: &Rules, w: &World, facts: &[Facts]) -> BTreeMap<u32, Again
     out
 }
 
+pub fn worth(rule: &Rules, m: &Movement) -> f64 {
+    let gear = (m.arms * rule.fight.arms_full * 1000.0 / rule.facts.gear).clamp(rule.facts.gear_range[0], rule.facts.gear_range[1]).powf(rule.facts.gear_power);
+    let taught = f64::from(m.backing.iter().any(|b| !b.state && b.training));
+    gear * (rule.facts.trained[0] + rule.facts.trained[1] * taught) * (rule.facts.supplied[0] + rule.facts.supplied[1] * m.funded) * (rule.fight.edge_unity[0] + rule.fight.edge_unity[1] * m.unity)
+}
+pub fn whole(rule: &Rules, w: &World, facts: &[Facts], m: &Movement) -> f64 {
+    let foe = m.against();
+    let f = &facts[foe.i()];
+    let hired: f64 = w.conflict.movements.iter().filter(|x| x.alive() && x.home == foe && x.foe.is_none() && matches!(x.band, Band::Militia | Band::Mercenary)).map(|x| x.fighters * worth(rule, x)).sum();
+    let guests: f64 = m.backing.iter().filter(|b| b.state).map(|b| b.troops * facts[b.country.i()].quality).sum();
+    let peace: f64 = w.orgs.missions.iter().filter(|x| x.host == foe && x.ended.is_none()).map(|x| x.strength()).sum();
+    f.army() + rule.fight.police_worth * f.police * f.will + hired + guests + peace
+}
+
 pub fn standing(w: &World, d: &GameData, m: &Movement, a: &Against) -> (f64, f64) {
     let rule = rules(d);
     let b = book(d);
