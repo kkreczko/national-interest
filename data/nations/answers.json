@@ -1,0 +1,20 @@
+{
+ "sources": {
+  "list": "estimate: political capital of a sanction on one person or body, and the fall of relations; below an expelled envoy (3 and 14), because it touches one person",
+  "charge": "estimate: the same for a charge by our prosecutors; the court bears it, so it costs the government less",
+  "silence": "estimate: the same for broken off talks; as an expelled envoy, below broken ties (45)",
+  "whole": "estimate: fall of relations when ties are broken, the most a state can lose; the figure of `nations.diplomatic_ties`",
+  "fresh": "estimate: months in which an exposed operation or a blow is still answered; the figure the brain used for exposed campaigns",
+  "pride": "estimate: worth of being seen to answer, by the size of the grievance; the figure the brain used for an expelled envoy",
+  "bite": "estimate: worth of what the answer takes from them, by the size of the grievance; the figure the brain used for sanctions",
+  "news": "estimate: weight in the news of a listed person, of a charge, of broken off talks; an expelled envoy has 40"
+ },
+ "list": [2.0, 6.0],
+ "charge": [1.0, 5.0],
+ "silence": [3.0, 14.0],
+ "whole": 45.0,
+ "fresh": 4,
+ "pride": 0.25,
+ "bite": 0.4,
+ "news": [38.0, 42.0, 46.0]
+}

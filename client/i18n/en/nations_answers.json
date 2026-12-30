@@ -1,0 +1,8 @@
+{
+ "param.who": "Person or service",
+ "param.lift": "Take off the list",
+ "shell.world.marks": "Lists and charges between states",
+ "shell.world.mark.listed": "has sanctioned",
+ "shell.world.mark.charged": "has charged",
+ "shell.world.silence": "has broken off talks with"
+}

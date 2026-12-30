@@ -1,4 +1,12 @@
 [
+ ["wskaż żyjącą osobę albo służbę tego państwa", "choose a living person or a service of that country"],
+ ["nie ma ich na naszej liście", "they are not on our list"],
+ ["są już na naszej liście", "they are already on our list"],
+ ["nasza prokuratura postawiła już tej osobie zarzuty", "our prosecutors have already charged this person"],
+ ["nie ma dowodów, które łączą tę osobę z ujawnioną operacją przeciwko nam", "there is no evidence that ties this person to an exposed operation against us"],
+ ["rozmowy są już zerwane", "talks are already broken off"],
+ ["nie zrywaliśmy rozmów z tym państwem", "we have not broken off talks with this country"],
+ ["rozmowy z tym państwem są zerwane", "talks with this country are broken off"],
  ["nie ma między nami sporu handlowego", "there is no trade quarrel between us"],
  ["to państwo nie postawiło żadnej nowej bariery, która czeka na naszą odpowiedź", "this state has put up no new barrier that waits for our answer"],
  ["nieznany sposób odpowiedzi", "unknown way to answer"],

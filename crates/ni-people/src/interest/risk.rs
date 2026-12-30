@@ -250,6 +250,7 @@ pub fn freeze(w: &mut World, ctx: &Ctx) {
         let places: BTreeSet<CountryId> = w.person(p).fortune.assets.iter().map(|a| a.place).filter(|x| *x != c).collect();
         for place in places {
             let shut = *walls.entry((place, c)).or_insert_with(|| blocked(w, place, c) || crate::attitude::at_war(w, place, c));
+            let shut = shut || w.diplomacy.marked(place, E::Person(p), NamedKind::Listed);
             let mut sum = 0.0;
             let x = w.person_mut(p);
             let first = !x.fortune.assets.iter().any(|a| a.place == place && a.frozen.is_some());

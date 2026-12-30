@@ -42,7 +42,7 @@ static func relations(p: PanelBase) -> void:
 		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.sanctions[0] or x.sanctions[1])), Kit.t("shell.world.sanctions")),
 		Poster.fact(str(count.call(func(x: Dictionary) -> bool: return x.broken)), Kit.t("shell.world.broken")),
 	], 4), "special_ties"))
-	p.add(Poster.actions([Panels.act("nations.treaty"), Panels.act("nations.contract"), Panels.act("nations.demand"), Panels.act("nations.sanction"), Panels.act("nations.aid"), Panels.act("nations.diplomatic_ties"), Panels.act("nations.pledge"), Kit.on_map(Kit.t("ui.on_map"), "relations")]))
+	p.add(Poster.actions([Panels.act("nations.treaty"), Panels.act("nations.contract"), Panels.act("nations.demand"), Panels.act("nations.sanction"), Panels.act("nations.aid"), Panels.act("nations.diplomatic_ties"), Panels.act("nations.list_person"), Panels.act("nations.indict"), Panels.act("nations.talks"), Panels.act("nations.pledge"), Kit.on_map(Kit.t("ui.on_map"), "relations")]))
 	var weight := func(x: Dictionary) -> float: return x.trade * 3 + absf(x.score) / 130.0 + (float(x.threat) if x.threat != null else 0.0) + (3.0 if x.war else 0.0) + log(maxf(Game.defs.countries[int(x.country)].gdp, 1.0)) * 0.05
 	var rows: Array = []
 	for x in list:
@@ -56,6 +56,17 @@ static func relations(p: PanelBase) -> void:
 			"by": [Game.country_name(c), score, score, float(x.trade), float(x.threat) if x.threat != null else -1.0, weight.call(x)]})
 	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.relation"), "wide": 130.0, "topic": "relation"}, {"name": "", "wide": 44.0, "figure": true, "sorts": false}, {"name": Kit.t("ui.trade_share"), "wide": 62.0, "figure": true, "topic": "trade_share"}, {"name": Kit.t("ui.threat"), "wide": 78.0, "figure": true, "topic": "threat_from"}], rows, 5))
 	p.add(Poster.note(Kit.t("shell.world.relations")))
+	await marks(p)
+
+static func marks(p: PanelBase) -> void:
+	var got: Variant = await p.get_data("nations.answers")
+	if got == null or got.marks.is_empty() and got.silences.is_empty():
+		return
+	p.add(Cards.skip(Kit.para(Kit.t("shell.world.marks"), 18, Look.TEXT, Look.ui_bold)))
+	for m in got.marks:
+		p.add(Kit.row([_who(int(m.by)), Cards.skip(Kit.text(Kit.t("shell.world.mark." + str(m.kind)), 15, Look.TEXT_DIM)), Kit.wide(Kit.entity(str(m.who), str(m.name), 15)), Cards.skip(Kit.text(I18n.date(int(m.since)), 13, Look.TEXT_DIM))], 10))
+	for x in got.silences:
+		p.add(Kit.row([_who(int(x.by)), Cards.skip(Kit.text(Kit.t("shell.world.silence"), 15, Look.TEXT_DIM)), _who(int(x.on)), Cards.skip(Kit.text(I18n.date(int(x.since)), 13, Look.TEXT_DIM))], 10))
 
 static func offers(p: PanelBase) -> void:
 	var list: Variant = await p.get_data("nations.offers")

@@ -81,7 +81,7 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
     let mut out: Vec<(Command, Candidate)> = vec![];
     let mut own = 0;
     for (_, cost, o) in scored {
-        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand" | "nations.trade_answer");
+        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand" | "nations.trade_answer") || crate::answers::owns(&o.action);
         if !apart && own >= most { continue; }
         if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
         if out.iter().any(|x| x.0.action == o.action) { continue; }

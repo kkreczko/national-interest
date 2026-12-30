@@ -268,6 +268,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let mut p = Preview::default();
     let us = team(w, me);
     if cmd.action == "nations.trade_talks" {
+        if w.diplomacy.silent(me, foe) { return Err("talks with this country are broken off".into()); }
         let all = sides(w, me, foe);
         if !w.diplomacy.grudges.iter().any(|g| between(&all, g) && (g.by == foe || g.on == foe)) { return Err("there is no trade quarrel between us".into()); }
         if w.diplomacy.offers.iter().any(|o| matches!(o.what, OfferKind::Truce) && (o.from == me && o.to == foe || o.from == foe && o.to == me)) { return Err("talks are already under way".into()); }
