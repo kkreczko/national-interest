@@ -29,14 +29,10 @@
  "screen.width.classic": "na środku, 16:9",
  "screen.width.full": "cały ekran",
  "screen.width.about": "Na bardzo szerokim monitorze paski i panele zostają na środku, blisko oczu, a resztę wypełnia mapa.",
- "screen.panels": "Panele obok siebie",
  "screen.panels.0": "tyle, ile się zmieści",
  "screen.panels.1": "jeden",
  "screen.panels.2": "najwyżej dwa",
  "screen.panels.3": "najwyżej trzy",
- "screen.panels.about": "Nowy panel otwiera się obok pozostałych. Gdy brakuje miejsca, ustępuje najstarszy, chyba że jest przypięty.",
  "screen.map": "Mapa",
- "screen.edge": "Przesuwaj mapę, gdy wskaźnik dotyka krawędzi ekranu",
- "screen.pin": "Przypnij: panel zostanie, gdy otworzy się inny",
- "screen.unpin": "Odepnij"
+ "screen.edge": "Przesuwaj mapę, gdy wskaźnik dotyka krawędzi ekranu"
 }

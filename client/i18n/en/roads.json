@@ -1,14 +1,3 @@
 {
- "ui.roads": "On the roads",
- "ui.roads.rate": "Killed per 100,000",
- "ui.roads.killed": "Killed in a year",
- "ui.roads.injured": "Seriously injured",
- "ui.roads.about": "How each cause has changed the risk of death on the roads since the start of the game.",
- "road_risk.traffic": "traffic",
- "road_risk.speed": "speed",
- "road_risk.drink": "drink",
- "road_risk.safety": "belts, helmets and inspections",
- "road_risk.fleet": "safer cars and habits",
- "road_risk.roads": "state of the roads",
- "road_risk.walkers": "pedestrians and motorcycles in traffic"
+ "ui.roads": "On the roads"
 }

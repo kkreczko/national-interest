@@ -1,11 +1,8 @@
 {
  "ui.inbox.title": "Sprawa dla ciebie",
  "ui.inbox.last": "Zanim skończysz turę",
- "ui.inbox.about": "Tu trafia wszystko, co czeka na twoją decyzję: sprawy ministrów, groźby i propozycje z zagranicy, bitwy, kryzysy, zatrzymane ustawy, wyroki i oferty prywatne.",
  "ui.inbox.advised": "tak radzi {who}",
  "ui.inbox.staff": "ministerstwo",
- "ui.inbox.weighs": "Co za tym przemawia, a co przeciw",
- "ui.inbox.why": "Co trzeba wiedzieć",
  "ui.inbox.talk": "Porozmawiaj",
  "ui.inbox.lapse": "Termin: {date}. {what}.",
  "ui.inbox.room.crisis": "Wejdź do sztabu kryzysowego",

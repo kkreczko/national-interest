@@ -58,7 +58,6 @@
  "ui.exchange.orders.none": "No order is waiting to be filled.",
  "ui.exchange.outlook": "expectations",
  "ui.exchange.pe": "price/earnings",
- "ui.exchange.portfolio": "The state's portfolio",
  "ui.exchange.premium": "risk premium",
  "ui.exchange.price": "share price",
  "ui.exchange.private_orders": "Your orders on the exchange",
@@ -108,7 +107,6 @@
  "ui.exchange.whole_world": "Whole world",
  "ui.exchange.why": "What moved prices this month",
  "ui.exchange.why.none": "Prices hardly changed.",
- "ui.exchange.world_index": "world index",
  "ui.exchange.year": "year",
  "ui.exchange.yield": "dividend"
 }

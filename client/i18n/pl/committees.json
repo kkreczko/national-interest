@@ -3,8 +3,6 @@
  "effect.votes": "głosy za",
  "effect.votes_needed": "potrzebne głosy",
  "committees.none": "Parlament tego kraju nie ma niezależnych komisji. Sprawy badają po cichu partia albo służby.",
- "committees.inquiries": "Komisje śledcze",
- "committees.no_inquiry": "Żadna komisja śledcza nie pracowała w ostatnich latach.",
  "committees.rule.minority": "Komisję śledczą może powołać mniejszość: wystarczy {n} głosów z {all}.",
  "committees.rule.majority": "Komisję śledczą powołuje większość: potrzeba {n} głosów z {all}.",
  "committees.rule.quiet": "O dochodzeniu decydujesz sam. Nikt poza władzami się o nim nie dowie.",
