@@ -62,9 +62,12 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
     let mut other = ctx.rng("nations.land", me.0 as u64);
     let gdp = c.econ.m.gdp.max(1e-6);
     let strapped = ((c.econ.m.debt / gdp - 0.6).max(0.0) + (0.95 - c.econ.x.funding).max(0.0) * 3.0).min(3.0);
+    let mut teams = ni_people::crew::free(w, ctx.data, me);
     let mut scored: Vec<(f64, Cost, Candidate)> = options.into_iter().filter_map(|o| {
+        let alone = ni_people::crew::alone(ctx.data, &o.action);
+        if alone && teams == 0 { return None; }
         let k = key(&o);
-        if c.ai.recent.iter().any(|r| r.1 == k && w.date.months_since(r.0) < 9) { return None; }
+        if !alone && c.ai.recent.iter().any(|r| r.1 == k && w.date.months_since(r.0) < 9) { return None; }
         let worth = worth(c, &o);
         if worth <= 0.02 { return None; }
         let sys = ctx.systems.iter().find(|s| o.action.split('.').next() == Some(s.id()))?;
@@ -81,13 +84,16 @@ pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse:
     let mut out: Vec<(Command, Candidate)> = vec![];
     let mut own = 0;
     for (_, cost, o) in scored {
-        let apart = matches!(o.action.as_str(), "economy.arms_order" | "nations.demand" | "nations.trade_answer") || crate::answers::owns(&o.action);
+        let alone = ni_people::crew::alone(ctx.data, &o.action);
+        if alone && teams == 0 { continue; }
+        let apart = alone || matches!(o.action.as_str(), "economy.arms_order" | "nations.demand" | "nations.trade_answer") || crate::answers::owns(&o.action);
         if !apart && own >= most { continue; }
         if cost.capital > capital || cost.covert > covert || cost.money > money { continue; }
-        if out.iter().any(|x| x.0.action == o.action) { continue; }
+        if !alone && out.iter().any(|x| x.0.action == o.action) { continue; }
         capital -= cost.capital;
         covert -= cost.covert;
         money -= cost.money;
+        teams -= usize::from(alone);
         own += usize::from(!apart);
         out.push((Command::new(me, Source::Algorithm, &o.action, o.params.clone()), o));
     }

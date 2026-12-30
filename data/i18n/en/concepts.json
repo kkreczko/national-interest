@@ -352,7 +352,7 @@
  "concept.covert": "covert points",
  "concept.covert.about": "What your intelligence and counter-intelligence can take on. Secret operations use them up and the [[covert_gain|monthly gain]] restores them. The stock has a ceiling.",
  "concept.covert_gain": "covert point gain",
- "concept.covert_gain.about": "How many [[covert|covert points]] arrive each month. It depends on how strong intelligence and counter-intelligence are, and on whether the services are loyal.",
+ "concept.covert_gain.about": "How many [[covert|covert points]] arrive each month. It depends on how strong intelligence and counter-intelligence are, on how many teams the money for the services can keep abroad, and on whether the services are loyal. An operation abroad ties up a team until it ends.",
  "concept.credibility": "the bank's credibility",
  "concept.credibility.about": "Whether people believe the bank will keep its word. It takes years of inflation near the target to build, and government pressure and broken promises spoil it.",
  "concept.crime": "crime",

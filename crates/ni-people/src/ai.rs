@@ -1,5 +1,5 @@
 use crate::rules::rules;
-use crate::{attitude::*, make::*, ops::*, press};
+use crate::{attitude::*, crew, make::*, ops::*, press};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 use EntityRef as E;
@@ -109,14 +109,16 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     let able = means(w, d, a);
     let mut rivals: Vec<(CountryId, f64)> = w.country_ids().filter(|x| *x != a && w.country(*x).full()).map(|x| (x, w.diplomacy.design(a, x)[0] * able)).filter(|x| x.1 > 0.0).collect();
     rivals.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
-    for (n, (r, h)) in rivals.iter().take(rule.rivals).enumerate() {
+    for (n, (r, h)) in rivals.iter().enumerate() {
         let there = json!(E::Country(*r));
         let it = w.country(*r);
         let args = args! {"country" => E::Country(*r)};
         let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -w.diplomacy.design(a, *r)[1] * k.wrong * traced(w, a, *r, k, true, rs));
-        if !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
-        if n > 1 { continue; }
-        put("cyberattack", json!({"country": there, "sector": if at_war(w, a, *r) { "military" } else { "government" }}), &[("security", rule.cyber[0] * h + risk("cyberattack")), ("power", rule.cyber[1] * h)], args.clone());
+        if n < rule.rivals && !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
+        for (sector, part) in &crew::rules(d).sectors {
+            let g = h * if at_war(w, a, *r) && sector == "military" { 1.0 } else { *part };
+            put("cyberattack", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("cyberattack")), ("power", rule.cyber[1] * g)], args.clone());
+        }
         if !w.info.campaigns.iter().any(|c| c.actor == a && c.target == *r && c.until > w.date) {
             let bluff = co.military.nukes == 0 || co.military.nuke_reliability > rule.bluff_from;
             let soft = (1.0 - it.society.trust) * policy(w, d, *r, "press_freedom").max(rule.soft_least);
@@ -124,6 +126,8 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
             if bluff { order["metric"] = json!("military"); order["level"] = json!(rule.bluff_level); order["subject"] = own_ref.clone(); }
             put("disinformation", order, &[("security", rule.lie[0] * h + risk("disinformation")), ("power", rule.lie[1] * h * soft)], args.clone());
         }
+        if co.econ.x.funding < 1.0 && (!co.politics.regime.democratic() || t.integrity < rule.steal_from) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", rule.steal[0] * (1.0 - co.econ.x.funding)), ("power", rule.steal[1] * (1.0 - co.econ.x.funding)), ("security", risk("steal_crypto"))], args.clone()); }
+        if n > 1 { continue; }
         if it.politics.regime.democratic() || it.politics.parties.len() > 1 {
             let mine = gov(w, a, rs).views;
             if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", rule.party[0] * h), ("security", rule.party[1] * h + risk("fund_party"))], args.clone()); }
@@ -131,11 +135,10 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let plotter = !co.politics.regime.democratic() || !it.politics.regime.democratic() && t.integrity < rule.coup_abroad;
         if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h), ("security", rule.coup[1] * h + risk("support_coup"))], args.clone()); }
         if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", rule.sabotage[0]), ("power", rule.sabotage[1])], args.clone()); }
-        if co.econ.x.funding < 1.0 && (!co.politics.regime.democratic() || t.integrity < rule.steal_from) && w.crypto.iter().any(|x| x.holdings.iter().any(|y| y.0 == E::Country(*r) && y.1 > 0.0)) { put("steal_crypto", json!({"holder": there}), &[("wealth", rule.steal[0] * (1.0 - co.econ.x.funding)), ("power", rule.steal[1] * (1.0 - co.econ.x.funding)), ("security", risk("steal_crypto"))], args); }
     }
     let mut watched: Vec<(CountryId, f64)> = w.country_ids().filter(|x| *x != a && w.country(*x).full()).map(|x| { let k = w.diplomacy.design(a, x); (x, (k[0] + k[2]) * able * (1.0 - f64::from(co.services.intel.get(x.i()).copied().unwrap_or(0.0)))) }).filter(|x| x.1 > 0.0).collect();
     watched.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
-    for (r, h) in watched.iter().take(rule.rivals) {
+    for (r, h) in watched.iter().take(crew::free(w, d, a)) {
         let it = w.country(*r);
         let post = |p: &Person| p.office.is_some() || matches!(p.roles[0], Role::Officer | Role::Spy);
         if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target[0] && post(p) && Some(p.id) != Some(it.politics.leader()) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| { let f = |p: &Person| p.influence - rule.target[1] * p.opinion_of(E::Country(*r)); f(x).total_cmp(&f(y)).then(y.id.cmp(&x.id)) }) {

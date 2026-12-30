@@ -186,6 +186,7 @@ fn exposed_operation_abroad_is_a_scandal_at_home_only_when_the_victim_is_a_frien
             let before = sum(&w);
             ops::expose(&mut w, &e.ctx(), op, "leak");
             out.push(sum(&w) - before);
+            e.world.ops[op].status = OpStatus::Aborted;
         }
         out
     };

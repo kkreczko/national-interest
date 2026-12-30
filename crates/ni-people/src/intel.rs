@@ -72,7 +72,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let rule = &rs.intel;
     hunt_thieves(w, ctx, rule);
     let people = by_country(w);
-    let upd: Vec<([f64; 3], f64, Vec<f32>)> = (0..w.countries.len()).into_par_iter().map(|i| {
+    let upd: Vec<([f64; 3], f64, Vec<f32>, f64)> = (0..w.countries.len()).into_par_iter().map(|i| {
         let c = CountryId(i as u16);
         let s = &w.country(c).services;
         let own = E::Country(c);
@@ -84,17 +84,17 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let t = clamp01(s.foreign * closeness(w, c, b, rs) * if s.focus.contains(&b) { rule.focus[0] } else if s.focus.is_empty() { 1.0 } else { rule.focus[1] } - rule.known[0] * w.country(b).services.counter + rule.known[1] + if shared { rule.known[2] } else { 0.0 });
             (cur + (t - cur) * rule.known_speed) as f32
         }).collect();
-        (service_target(w, ctx.data, c), if n > 0.0 { rule.loyal[0] + rule.loyal[1] * sum / n } else { rule.loyal[2] }, intel)
+        (service_target(w, ctx.data, c), if n > 0.0 { rule.loyal[0] + rule.loyal[1] * sum / n } else { rule.loyal[2] }, intel, crate::crew::gain(w, ctx.data, c))
     }).collect();
     let now = w.date;
-    for (co, (t, loyal, intel)) in w.countries.iter_mut().zip(upd) {
+    for (co, (t, loyal, intel, crews)) in w.countries.iter_mut().zip(upd) {
         let s = &mut co.services;
         s.foreign += (t[0] - s.foreign) * rule.level_speed;
         s.counter += (t[1] - s.counter) * rule.level_speed;
         s.cyber += (t[2] - s.cyber) * rule.level_speed;
         s.loyalty += (loyal - s.loyalty) * rule.loyal_speed;
         s.intel = intel;
-        s.points_gain = rule.points[0] + rule.points[1] * (s.foreign + s.counter);
+        s.points_gain = rule.points[0] + rule.points[1] * (s.foreign + s.counter) + crews;
         s.points = (s.points + s.points_gain * (rule.points_loyal[0] + rule.points_loyal[1] * s.loyalty)).min(s.points_gain * rule.points_months);
         s.watched.retain(|x| x.1 >= now);
         s.dossiers.retain(|_, v| { *v *= rule.dossier_keep as f32; *v > rule.dossier_least as f32 });

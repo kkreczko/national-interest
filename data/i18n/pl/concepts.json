@@ -352,7 +352,7 @@
  "concept.covert": "punkty służb",
  "concept.covert.about": "Możliwości wywiadu i kontrwywiadu. Zużywają je tajne operacje, a odnawia [[covert_gain|miesięczny przyrost]]. Zapas ma górną granicę.",
  "concept.covert_gain": "przyrost punktów służb",
- "concept.covert_gain.about": "Ile [[covert|punktów służb]] przybywa co miesiąc. Zależy od siły wywiadu i kontrwywiadu oraz od tego, czy służby są lojalne.",
+ "concept.covert_gain.about": "Ile [[covert|punktów służb]] przybywa co miesiąc. Zależy od siły wywiadu i kontrwywiadu, od tego, ile zespołów za granicą utrzymują pieniądze na służby, oraz od tego, czy służby są lojalne. Operacja za granicą zajmuje zespół do końca.",
  "concept.credibility": "wiarygodność banku",
  "concept.credibility.about": "Czy ludzie wierzą, że bank dotrzyma słowa. Buduje się latami, gdy inflacja jest blisko celu, a psują ją naciski rządu i złamane zapowiedzi.",
  "concept.crime": "przestępczość",

@@ -28,7 +28,7 @@ static func services(p: PanelBase) -> void:
 	if s == null:
 		return
 	var ink := Book.ink("world")
-	p.add(Poster.facts([Poster.fact(I18n.num(s.points, 0), Poster.capital(Kit.t("ui.cost.covert")), "covert"), Poster.fact("+" + I18n.num(s.points_gain * (0.5 + 0.5 * s.loyalty), 1), Poster.capital(Kit.t("ui.per_month")), "covert_gain")], 4))
+	p.add(Poster.facts([Poster.fact(I18n.num(s.points, 0), Poster.capital(Kit.t("ui.cost.covert")), "covert"), Poster.fact("+" + I18n.num(s.points_gain * (0.5 + 0.5 * s.loyalty), 1), Poster.capital(Kit.t("ui.per_month")), "covert_gain"), Poster.fact(I18n.num(s.teams_free, 0), Poster.capital(Kit.t("shell.intel.teams", {"n": I18n.num(s.teams, 0)})), "covert_gain")], 4))
 	for k: String in ["foreign", "counter", "cyber", "loyalty"]:
 		p.add(_share("service." + k, Kit.t("service." + k), Kit.t("shell.intel.%s.about" % k), float(s[k]), ink if k != "loyalty" else Look.TEXT))
 	p.section(Kit.t("ui.agencies"))

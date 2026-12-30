@@ -34,7 +34,7 @@ pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
         "covert" => Card::of(s.points).fact("#concept.covert_gain", s.points_gain * (rs.intel.points_loyal[0] + rs.intel.points_loyal[1] * s.loyalty), "gain", "covert_gain").fact("#card.covert_cap", s.points_gain * rs.intel.points_months, "points", ""),
         "covert_gain" => {
             let k = rs.intel.points_loyal[0] + rs.intel.points_loyal[1] * s.loyalty;
-            Card::of(s.points_gain * k).part("#card.covert_base", rs.intel.points[0] * k, "").part("#card.covert_foreign", rs.intel.points[1] * s.foreign * k, "").part("#card.covert_counter", rs.intel.points[1] * s.counter * k, "").fact("#card.covert_loyalty", s.loyalty, "percent", "").note("card.covert_scaled")
+            Card::of(s.points_gain * k).part("#card.covert_base", rs.intel.points[0] * k, "").part("#card.covert_foreign", rs.intel.points[1] * s.foreign * k, "").part("#card.covert_counter", rs.intel.points[1] * s.counter * k, "").part("#card.covert_teams", crate::crew::gain(w, ctx.data, ask.country) * k, "").fact("#card.covert_loyalty", s.loyalty, "percent", "").note("card.covert_scaled")
         }
         _ => return None,
     })

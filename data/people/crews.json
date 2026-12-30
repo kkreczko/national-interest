@@ -1,0 +1,12 @@
+{
+ "sources": {
+  "incomes": "second_hand: average incomes of a year behind one team that works abroad: 52.6 billion dollars of national intelligence of the United States in 2013, 53,100 dollars of output a head, 13 national and 27 combat mission teams",
+  "points": "estimate: points of a team-month: the price of a cyberattack over the months it ties a team",
+  "alone": "estimate: orders a service runs without a minister, those with no office in `ops.kinds`",
+  "sectors": "read: receivers of the incidents with a state behind them since 2010 in EuRepoC 1.2 (CC BY 4.0): state institutions without the armed forces 225, media 78, armed forces 72, energy 51, finance 51, as parts of the largest"
+ },
+ "incomes": 24800.0,
+ "points": 3.4,
+ "alone": ["cyberattack", "disinformation", "recruit", "turn_officer", "steal_crypto", "steal_tech"],
+ "sectors": {"government": 1.0, "media": 0.347, "military": 0.32, "power": 0.227, "banks": 0.227}
+}

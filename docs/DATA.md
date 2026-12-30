@@ -289,6 +289,8 @@ Choices of governments towards each other: the threat, the worth of a demand, th
 
 `answers.json`: cost and worth of sanctions on persons, of charges and of broken off talks; each has its mark in `sources`.
 
+`data/people/crews.json`: how many average incomes stand behind one team abroad, the points of a team-month, the operations a service runs without a minister and how often each sector is attacked; each has its mark in `sources`.
+
 `designs.json`: weights of secret designs and of the price of exposure; each has its mark in `sources`. The yardstick is the EuRepoC Global Dataset of Cyber Incidents 1.2 (735 incidents of states and groups tied to states since 2010); no number is taken from it, and it is not shipped.
 
 ## `data/nations/orgs.json`
