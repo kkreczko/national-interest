@@ -352,6 +352,8 @@
   "shell.bank.why": "Z czego składa się stopa",
   "shell.currency.weaker": "za jednego dolara. Waluta jest słabsza o {n} niż na początku.",
   "shell.currency.stronger": "za jednego dolara. Waluta jest mocniejsza o {n} niż na początku.",
+  "shell.yes": "tak",
+  "shell.no": "nie",
   "shell.logistics.same": "Kreska znaczy: bez zmian od początku gry.",
   "shell.exchange.start": "Od początku gry",
   "shell.closed": "Niedostępne: {what}. {why}",
