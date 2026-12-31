@@ -140,13 +140,18 @@ fn offered(rule: &Rules, c: &Country, kin: &setup::Kin, room: &[f64], n: usize, 
     l.dividend = rule.corporate.dividend * l.flow;
     let parent = f.owners.iter().find_map(|o| if let EntityRef::Firm(x) = o.0 && o.1 > 0.5 { Some(x) } else { None });
     l.fair = belief::fair(rule, c, &l, f);
+    let price = l.fair * belief::shift(rule, c).exp();
+    let bought = |part: f64| {
+        let value = belief::fair(rule, c, &Listing { last: l.fair, ..l.clone() }, f) * belief::shift(rule, c).exp() / (1.0 - rule.corporate.fresh * rule.corporate.opening * part);
+        part.min((rule.corporate.room * c.econ.m.gdp + c.market.abroad[2]).max(0.0) / (value * rule.corporate.opening * c.market.foreign).max(1e-9))
+    };
     let sold = match parent {
         Some(p) if p.country() != c.id => {
             let most = (rule.corporate.room * c.econ.m.gdp - c.market.abroad[2]).min(room[p.country().i()] * c.econ.m.fx.max(1e-12));
-            (most / (l.fair * belief::shift(rule, c).exp() * (1.0 - rule.corporate.fresh)).max(1e-9)).min(rule.corporate.spin)
+            (most / (price * (1.0 - rule.corporate.fresh)).max(1e-9)).min(rule.corporate.spin)
         }
-        Some(_) => rule.corporate.spin,
-        None => rule.corporate.sold,
+        Some(_) => bought(rule.corporate.spin),
+        None => bought(rule.corporate.sold),
     };
     (l, parent, sold)
 }
