@@ -126,7 +126,8 @@ pub fn share_portfolio(p: &mut Politics) {
 }
 
 pub fn signature(set: impl Iterator<Item = u8>) -> f64 { (set.map(|i| ni_core::rng::mix(i as u64 + 1)).fold(0u64, u64::wrapping_add) >> 12) as f64 }
-pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure::Weights, terms: u32) -> Option<(Vec<u8>, Vec<(u8, u32)>)> {
+pub struct Deal { pub set: Vec<u8>, pub laws: Vec<(u8, Vec<usize>)>, pub help: Vec<(u8, u32)> }
+pub fn best_coalition(p: &Politics, r: &tenure::Rules, k: &tenure::Weights, x: &tenure::Round) -> Option<Deal> {
     let mut ids: Vec<usize> = (0..p.parties.len()).filter(|i| p.parties[*i].seats > 0 && !p.parties[*i].banned).collect();
     ids.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i].seats), *i));
     ids.truncate(12);
@@ -135,7 +136,7 @@ pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure
     let fallen = p.anchors.get("fallen").copied();
     let bare = k.bare.get(&r.investiture).copied().unwrap_or(0.0);
     let shut = p.tenure.bench.filter(|_| p.tenure.say == Some(false)).map(usize::from);
-    let mut best: Option<(f64, Vec<u8>, Vec<(u8, u32)>)> = None;
+    let mut best: Option<(f64, Deal)> = None;
     for mask in 1u32..(1 << ids.len()) {
         let mut help = vec![];
         let set: Vec<usize> = ids.iter().enumerate().filter(|(k, _)| mask >> k & 1 == 1).map(|x| *x.1).collect();
@@ -146,33 +147,36 @@ pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure
         let n = set.len() as f64;
         let with = p.tenure.bench.is_some_and(|b| set.contains(&(b as usize)));
         let word = |i: usize| tenure::word(p, k, i as u8, with);
-        if set.len() > 1 {
-            let mine = tenure::line(p, &set.iter().map(|i| *i as u8).collect::<Vec<_>>());
-            if set.iter().any(|i| *i != head && tenure::consent(p, k, *i as u8, &mine) + word(*i) + patience < 0.0) { continue; }
+        let team: Vec<u8> = set.iter().map(|i| *i as u8).collect();
+        let mine = tenure::line(p, &team);
+        let mut laws = vec![];
+        for i in team.iter().skip(1) {
+            let y = tenure::answer(p, k, x, &team, *i, &mine, with);
+            if y.refusal.is_some() { break; }
+            laws.push((*i, y.laws));
         }
+        if laws.len() + 1 < team.len() { continue; }
         let mut spread: f64 = 0.0;
         for a in &set { for b in &set { spread = spread.max(view_distance(&p.parties[*a].views, &p.parties[*b].views)); } }
         let outcasts = set.iter().filter(|i| p.parties[**i].outcast).count() as f64;
         let pariah = if set.len() == 1 && seats >= need { 0.0 } else if outcasts > 0.0 && outcasts < n { 0.7 } else { outcasts * 0.15 };
         let feud = set.iter().filter(|i| **i != head).map(|i| (-p.parties[*i].relation - 0.3).max(0.0) * if p.governing(head as u8) { 0.5 } else { 0.0 }).sum::<f64>();
         let score = if seats >= need { 1.0 } else {
-            let b = tenure::backers(p, r, k, &set.iter().map(|i| *i as u8).collect::<Vec<_>>(), &[], terms);
+            let b = tenure::backers(p, r, k, &team, &[], x.terms);
             if !b.holds && r.investiture != "none" { continue; }
             help = b.list;
             0.08 - bare + 0.4 * (seats as f64 / need as f64) + if b.holds { 0.15 } else { -0.3 }
         } - spread * 1.35 - 0.05 * (n - 1.0) - 0.35 * (seats as f64 - need as f64).max(0.0) / p.seats_total.max(1) as f64 - pariah - feud + set.iter().map(|i| word(*i)).sum::<f64>() / n + if set.contains(&largest) { 0.12 } else { 0.0 } + 0.25 * p.parties[head].seats as f64 / p.seats_total.max(1) as f64;
-        if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
-            let mut v: Vec<u8> = set.iter().map(|i| *i as u8).collect();
-            v.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i as usize].seats), *i));
-            best = Some((score, v, help));
-        }
+        let settled = seats >= need && (outcasts == 0.0 || outcasts == n);
+        if !settled && score <= k.talk - x.patience { continue; }
+        if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) { best = Some((score, Deal { set: team, laws, help })); }
     }
-    best.filter(|b| b.0 > k.talk - patience).map(|b| (b.1, b.2))
+    best.map(|b| b.1)
 }
 
 pub struct Refusal { pub party: u8, pub why: &'static str, pub of: Option<u8> }
 pub struct Attempt { pub set: Vec<u8>, pub refused: Vec<Refusal> }
-pub fn attempt(p: &Politics, patience: f64, k: &tenure::Weights) -> Option<Attempt> {
+pub fn attempt(p: &Politics, k: &tenure::Weights, x: &tenure::Round) -> Option<Attempt> {
     let mut ids: Vec<u8> = (0..p.parties.len() as u8).filter(|i| { let q = &p.parties[*i as usize]; q.seats > 0 && !q.banned }).collect();
     ids.sort_by_key(|i| (std::cmp::Reverse(p.parties[*i as usize].seats), *i));
     ids.truncate(12);
@@ -192,16 +196,15 @@ pub fn attempt(p: &Politics, patience: f64, k: &tenure::Weights) -> Option<Attem
         for i in set.iter().copied() {
             if mixed && p.parties[i as usize].outcast { shunned += 1; refused.push(Refusal { party: i, why: "shunned", of: None }); continue; }
             if i == set[0] { continue; }
-            let will = tenure::consent(p, k, i, &mine) + tenure::word(p, k, i, with) + patience;
-            if will >= 0.0 { continue; }
-            short -= will;
-            if let Some(x) = tenure::costs(p, k, i, &mine).into_iter().max_by(|a, b| a.value.total_cmp(&b.value)) { refused.push(Refusal { party: i, why: x.why, of: x.of }); }
+            let y = tenure::answer(p, k, x, &set, i, &mine, with);
+            short += y.short;
+            if let Some(y) = y.refusal { refused.push(Refusal { party: i, why: y.why, of: y.of }); }
         }
         let wide = set.iter().map(|i| view_distance(&p.parties[*i as usize].views, &mine)).fold(0.0, f64::max);
         let rank = (shunned, short, wide);
         if best.as_ref().is_none_or(|b| (rank.0, rank.1, rank.2) < b.0) { best = Some((rank, Attempt { set, refused })); }
     }
-    best.map(|b| b.1).map(|mut x| { if x.refused.is_empty() && x.set.len() > 1 { x.refused.push(Refusal { party: x.set[0], why: "apart", of: None }); } x })
+    best.map(|b| b.1)
 }
 fn tell(w: &mut World, c: CountryId, key: &str, months: i32, x: &Attempt) {
     let p = &w.country(c).politics;
@@ -381,19 +384,21 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
     if months < 1 && !alone { return; }
     let limit = r.talks;
     let waits = (months as f64 + 1.5 * p.tenure.failed as f64) * k.patience;
-    let found = best_coalition(p, waits, r, k, k.terms.min(1 + months.max(0) as u32));
-    let tried = attempt(p, waits, k);
+    let wishes = tenure::wishes(w, ctx.data, c);
+    let round = tenure::Round { wishes: &wishes, terms: k.terms.min(1 + months.max(0) as u32), patience: waits };
+    let found = best_coalition(p, r, k, &round);
+    let tried = attempt(p, k, &round);
     if let (None, Some(x)) = (&found, &tried) { tell(w, c, "politics.talks", months, x); }
     match found {
-        Some((co, _)) if invited(w, ctx, c, &co) => {}
-        Some((co, help)) => {
+        Some(x) if invited(w, ctx, c, &x.set) => {}
+        Some(Deal { set: co, laws, help }) => {
             if let Some(x) = tried.as_ref().filter(|x| x.set[0] != co[0] && !x.refused.is_empty()) { tell(w, c, "politics.talks_passed", months, x); }
             let short = co.iter().map(|i| w.country(c).politics.parties[*i as usize].seats).sum::<u32>() < majority(&w.country(c).politics);
             if co.len() > 1 || short {
                 let refused = tried.filter(|x| short && x.set[0] == co[0]).map_or(vec![], |x| x.refused.into_iter().filter(|r| !co.contains(&r.party)).collect());
                 tell(w, c, if short { "politics.talks_minority" } else { "politics.talks_done" }, months, &Attempt { set: co.clone(), refused });
             }
-            let reason = w.country(c).politics.anchors.get("fall").map_or("election", |x| FALLS[(*x as usize).min(FALLS.len() - 1)]).to_string(); { let a = &mut w.country_mut(c).politics.anchors; a.remove("fall"); a.remove("fallen"); } change(w, ctx, c, co, None, &reason, None); tenure::sign(w, ctx, c, &help); }
+            let reason = w.country(c).politics.anchors.get("fall").map_or("election", |x| FALLS[(*x as usize).min(FALLS.len() - 1)]).to_string(); { let a = &mut w.country_mut(c).politics.anchors; a.remove("fall"); a.remove("fallen"); } change(w, ctx, c, co, None, &reason, None); for (i, n) in laws { let list = n.into_iter().map(|n| wishes[i as usize][n].ops.clone()).collect(); tenure::agree(w, ctx, c, i, list); } tenure::sign(w, ctx, c, &help); }
         None if limit > 0 && months >= limit && !w.country(c).politics.emergency.is_some_and(|e| e >= date) => {
             let p = &mut w.country_mut(c).politics;
             p.tenure.failed += 1;

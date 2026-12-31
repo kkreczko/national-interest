@@ -1,4 +1,6 @@
 {
+ "event.politics.partner_terms.body": "{country}: {party} obejmuje ministerstwa w gabinecie, którym kieruje {leader}, i wpisuje do umowy własne ustawy. Liczba obiecanych ustaw: {count}.",
+ "event.politics.partner_terms.title": "{party} stawia warunki wejścia do koalicji",
  "event.politics.talks.body": "Rząd próbuje utworzyć: {party}. Gotowość do wejścia: {agreed}. Odmowa: {refused}. Zwolennicy porozumienia mają {seats} z {total} miejsc, a potrzeba {need}. Liczba miesięcy rozmów: {months}.",
  "event.politics.talks.title": "{country}: trwają rozmowy o rządzie, większości wciąż nie ma",
  "event.politics.talks_done.body": "Rząd tworzy: {party}. Do gabinetu wchodzą: {agreed}. Razem mają {seats} z {total} miejsc, a potrzeba {need}. Liczba miesięcy rozmów: {months}.",
@@ -8,11 +10,13 @@
  "event.politics.talks_passed.body": "Jako pierwsza próbuje największa partia w parlamencie: {party}. Gotowość do wejścia: {agreed}. Odmowa: {refused}. Zwolennicy porozumienia mają {seats} z {total} miejsc, a potrzeba {need}, więc zadanie przechodzi na inną partię.",
  "event.politics.talks_passed.title": "{country}: rządu nie uda się utworzyć największej partii ({party})",
  "list.part": "{part}",
- "why.talks.apart": "partnerów za dużo dzieli",
+ "why.talks.claim": "chce sam stanąć na czele rządu",
  "why.talks.election": "liczy na zysk w nowych wyborach",
+ "why.talks.laws": "partnerzy nie zagłosują za ustawami, których żąda",
  "why.talks.nobody": "nikt",
  "why.talks.party": "{party} ({why})",
  "why.talks.policy": "daleko mu do linii tego gabinetu",
  "why.talks.relation": "jest skłócony z rządem",
- "why.talks.shunned": "inni nie chcą z nim zasiadać"
+ "why.talks.shunned": "inni nie chcą z nim zasiadać",
+ "why.talks.with": "wyborcy nie wybaczyliby mu wspólnego rządu z: {of}"
 }

@@ -128,12 +128,54 @@ pub fn stance(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
     k.oppose.get("trust").copied().unwrap_or(0.0) + k.oppose_far * (view_distance(&q.views, mine) - k.far) - k.oppose_liking * q.relation + k.oppose_mood * (0.45 - p.approval) + k.oppose_fear * gain(p, i).min(0.4) + k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0)
 }
 pub struct Cost { pub why: &'static str, pub of: Option<u8>, pub value: f64 }
-pub fn costs(p: &Politics, k: &Weights, i: u8, mine: &Views) -> Vec<Cost> {
-    let q = &p.parties[i as usize];
-    let cost = |why, value| Cost { why, of: None, value };
-    vec![cost("policy", k.policy * (view_distance(&q.views, mine) - 0.12)), cost("relation", -k.liking * (q.relation - k.ease).min(0.0)), cost("election", k.fear * gain(p, i))]
+pub struct Wish { pub ops: Vec<LawOp>, pub worth: Vec<f64> }
+pub struct Answer { pub laws: Vec<usize>, pub refusal: Option<Cost>, pub short: f64 }
+pub struct Round<'a> { pub wishes: &'a [Vec<Wish>], pub terms: u32, pub patience: f64 }
+pub fn wishes(w: &World, data: &GameData, c: CountryId) -> Vec<Vec<Wish>> {
+    let p = &w.country(c).politics;
+    (0..p.parties.len() as u8).map(|i| {
+        let q = &p.parties[i as usize];
+        if q.seats == 0 || q.banned { return vec![]; }
+        agenda::wishes(w, data, c, i).into_iter().map(|x| x.ops).filter(|o| !o.iter().all(|y| parliament::in_force(w.country(c), data, y)))
+            .map(|ops| { let worth = p.parties.iter().enumerate().map(|(j, x)| parliament::ideology(w, data, c, &ops, &x.views, Some(j as u8))).collect(); Wish { ops, worth } }).collect()
+    }).collect()
 }
-pub fn consent(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 { k.office - costs(p, k, i, mine).iter().map(|x| x.value).sum::<f64>() }
+pub fn costs(p: &Politics, k: &Weights, set: &[u8], i: u8, mine: &Views) -> Vec<Cost> {
+    let q = &p.parties[i as usize];
+    let others: Vec<u8> = set.iter().copied().filter(|x| *x != i).collect();
+    let cost = |why, value| Cost { why, of: None, value };
+    let again = government::lead(p).is_some_and(|l| others.first() == Some(&l));
+    let mut list = vec![cost("policy", k.policy * (view_distance(&q.views, mine) - 0.12)), cost("relation", if again { -k.liking * (q.relation - k.ease).min(0.0) } else { 0.0 }), cost("election", k.fear * gain(p, i))];
+    let head = others.first().map_or(0.0, |l| p.parties[*l as usize].polls);
+    if contender(p, &others) == Some(i) { list.push(cost("claim", k.office * q.polls / (q.polls + head).max(1e-9))); }
+    let shame: Vec<(u8, f64)> = others.iter().map(|j| (*j, strayed(k, &q.core, &p.parties[*j as usize].views))).collect();
+    let all: f64 = shame.iter().map(|x| x.1).sum();
+    if all > 0.0 { list.extend(shame.iter().map(|(j, x)| Cost { why: "with", of: Some(*j), value: k.oppose_fear * (1.0 - (-all).exp()) * x / all })); }
+    list
+}
+pub fn answer(p: &Politics, k: &Weights, x: &Round, set: &[u8], i: u8, mine: &Views, with: bool) -> Answer {
+    let list = costs(p, k, set, i, mine);
+    let will = k.office - list.iter().map(|x| x.value).sum::<f64>() + word(p, k, i, with) + x.patience;
+    let step = k.accord * k.accord_step;
+    let price = (-will / step).ceil().max(0.0) as usize;
+    let mut laws: Vec<usize> = x.wishes.get(i as usize).into_iter().flatten().enumerate().filter(|(_, y)| set.iter().all(|j| *j == i || -y.worth[*j as usize] <= y.worth[i as usize])).map(|y| y.0).collect();
+    let paid = laws.len().min(x.terms as usize);
+    let refusal = if price > x.terms as usize { list.into_iter().max_by(|a, b| a.value.total_cmp(&b.value)) } else if price > laws.len() { Some(Cost { why: "laws", of: None, value: 0.0 }) } else { None };
+    laws.truncate(price);
+    Answer { laws, refusal, short: (-will - step * paid as f64).max(0.0) }
+}
+pub fn agree(w: &mut World, ctx: &Ctx, c: CountryId, i: u8, laws: Vec<Vec<LawOp>>) {
+    if laws.is_empty() { return; }
+    let count = laws.len();
+    promise(w, &book(ctx.data).w, c, i, laws);
+    let f = government::weight(w.country(c));
+    let (me, leader) = (E::Party(c, i), government::leader_name(w, c));
+    w.emit(Event::new("politics.partner_terms", 50.0 * f).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "leader" => leader, "count" => count}));
+}
+fn promise(w: &mut World, k: &Weights, c: CountryId, i: u8, laws: Vec<Vec<LawOp>>) {
+    let now = w.date;
+    for (n, ops) in laws.into_iter().enumerate() { w.country_mut(c).politics.pledges.push(Pledge { to: Some(i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months * (n as i32 + 1)), kept: None }); }
+}
 pub fn word(p: &Politics, k: &Weights, i: u8, with: bool) -> f64 {
     if p.tenure.bench.is_none_or(|b| b == i) { return 0.0; }
     let a = k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0);
@@ -184,8 +226,8 @@ pub fn sign(w: &mut World, ctx: &Ctx, c: CountryId, list: &[(u8, u32)]) {
         let wishes: Vec<Vec<LawOp>> = agenda::wishes(w, ctx.data, c, *i).into_iter().map(|x| x.ops).filter(|o| !o.iter().all(|y| parliament::in_force(w.country(c), ctx.data, y))).take(*price as usize).collect();
         let price = *price;
         if wishes.is_empty() || wishes.len() < price as usize { continue; }
+        promise(w, k, c, *i, wishes);
         let p = &mut w.country_mut(c).politics;
-        for (n, ops) in wishes.into_iter().enumerate() { p.pledges.push(Pledge { to: Some(*i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months * (n as i32 + 1)), kept: None }); }
         p.tenure.backers.insert(*i, Compact { since: now, price, notice: None });
         let f = government::weight(w.country(c));
         let (me, leader) = (E::Party(c, *i), government::leader_name(w, c));

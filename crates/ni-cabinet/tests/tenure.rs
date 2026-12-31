@@ -363,6 +363,31 @@ fn every_month_of_talks_is_told_with_those_who_refuse_and_why() {
 }
 
 #[test]
+fn partners_agree_by_their_own_price_and_two_ends_do_not_sit_together() {
+    let run = |outgoing: u8, third: f64, shunned: &[usize]| {
+        let (mut e, c) = game(5, "POL");
+        talks(&mut e, c, [0.0, 0.9, third, -0.3, 0.9], shunned);
+        let p = &mut e.world.country_mut(c).politics;
+        p.government.coalition = vec![outgoing];
+        p.parties[2].relation = -0.7;
+        for _ in 0..3 { if pol(&e, c).forming.is_some() { e.step_month(&[]); } }
+        println!("{}", log(&e, c));
+        let p = pol(&e, c);
+        (p.forming.is_none(), p.government.coalition.clone(), p.pledges.iter().filter(|x| x.to == Some(2)).count(), news(&e, c, "partner_terms"))
+    };
+    let (formed, set, laws, told) = run(0, 0.44, &[1, 4]);
+    assert!(formed && set == vec![0, 2, 3], "{set:?}");
+    assert!(laws > 0 && told > 0, "a partner with old wrongs asks for laws: {laws} {told}");
+    let (formed, set, fewer, _) = run(1, 0.44, &[1, 4]);
+    assert!(formed && set == vec![0, 2, 3], "{set:?}");
+    assert!(fewer < laws, "bad blood with the cabinet that leaves is no debt of the next one: {fewer} {laws}");
+    let (_, _, more, _) = run(1, 0.9, &[1, 4]);
+    assert!(more > fewer, "the price grows with the distance to the partners: {more} {fewer}");
+    let (_, set, ..) = run(1, 0.9, &[]);
+    assert!(!(set.contains(&2) && set.contains(&3)), "parties from both ends sit together: {set:?}");
+}
+
+#[test]
 fn a_state_with_the_enemy_on_its_soil_votes_only_after_the_war() {
     let run = |iso: &str, over: bool| {
         let mut e = ni_server::new_engine(data(), 5, "en");
