@@ -134,6 +134,7 @@ pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: 
             let key = match (k, g) { (Some(_), Some(_)) => "law.op.tariff_both", (Some(_), None) => "law.op.tariff_country", (None, Some(_)) => "law.op.tariff_good", _ => "law.op.tariff_all" };
             fill(key, &[("country", k.as_deref().map(country).unwrap_or_default()), ("good", g.as_deref().map(good).unwrap_or_default()), ("rate", pct(*rate))])
         }
+        LawOp::Ratify { country: k } => fill("law.op.ratify", &[("country", country(k))]),
         LawOp::Embargo { country: k, good: g, on } => fill(match (g, on) { (Some(_), true) => "law.op.embargo_good", (None, true) => "law.op.embargo", (Some(_), false) => "law.op.embargo_good_off", _ => "law.op.embargo_off" }, &[("country", country(k)), ("good", g.as_deref().map(good).unwrap_or_default())]),
         LawOp::Border { country: k, matter, level, rate, quota } => fill(&format!("law.op.border.{matter}.{level}"), &[("country", k.as_deref().map_or_else(|| word("border.everyone".into()), country)), ("rate", pct(*rate)), ("quota", trim_num(*quota, 1))]),
         LawOp::ExportBan { good: g, on } => fill(if *on { "law.op.export_ban" } else { "law.op.export_ban_off" }, &[("good", good(g))]),
@@ -205,7 +206,7 @@ pub fn size(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
     let pol: f64 = changes(c, data, ops).iter().map(|(p, _, _, d)| d.abs() * (0.35 + axis_norm(&data.policies[p.i()].axes))).sum();
     let other: f64 = ops.iter().map(|o| match o {
         LawOp::SetPolicy { .. } => 0.0, LawOp::ChangeRegime { .. } => 1.0, LawOp::BanParty { .. } => 0.6, LawOp::Nationalize { compensation, .. } => 0.35 + 0.3 * (1.0 - compensation), LawOp::Privatize { share, .. } => 0.3 * share,
-        LawOp::TermLength { .. } => 0.3, LawOp::Embargo { good, .. } => if good.is_some() { 0.2 } else { 0.5 }, LawOp::Tariff { good, country, rate } => rate.min(1.0) * match (country, good) { (None, None) => 0.8, (Some(_), None) => 0.4, _ => 0.2 },
+        LawOp::TermLength { .. } => 0.3, LawOp::Ratify { .. } => crate::rules::rules(data).liking.scope[0], LawOp::Embargo { good, .. } => if good.is_some() { 0.2 } else { 0.5 }, LawOp::Tariff { good, country, rate } => rate.min(1.0) * match (country, good) { (None, None) => 0.8, (Some(_), None) => 0.4, _ => 0.2 },
         LawOp::Program { budget, .. } => (budget * 25.0).min(0.8), LawOp::Subsidy { rate, .. } => rate.abs() * 0.6, LawOp::PriceControl { .. } => 0.25, LawOp::GoodLegality { .. } => 0.3, LawOp::ExportBan { .. } => 0.2, LawOp::Border { level, .. } => 0.08 + 0.3 * Bar::parse(level).map_or(0.0, Bar::weight), LawOp::CancelProgram { .. } => 0.1,
         LawOp::Institution { institution, months, .. } => match (c.institutions.list.get(institution), data.book.institution(institution)) { (Some(i), Some(d)) => { let new = statute::change(i.now, o); (0.6 * d.weight * ((new.market() - i.now.market()).abs() + (new.presence() - i.now.presence()).abs()).min(1.8)) / (1.0 + *months as f64 / 240.0) } _ => 0.0 },
         LawOp::IndustryRule { rule, compensation, .. } => match rule { Rule::State | Rule::Monopoly => 0.5 + 0.5 * (1.0 - compensation), Rule::Closed => 0.6, Rule::Private => 0.35, Rule::Normal => 0.1, _ => 0.2 },

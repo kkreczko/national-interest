@@ -49,7 +49,7 @@ pub fn tally(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], f: &Foreca
         let mut by = vec![(0.0, 0.0); p.parties.len()];
         for (g, k) in p.powers.governors.iter().zip(weights(co, data)) {
             let line = Line::of(w, data, c, ops, Some(g.party), &f.parties);
-            let s = match g.person.map(|x| w.person(x)).filter(|x| x.active()) { Some(x) => parliament::voice(w, data, c, ops, who, exposures, x, &Line { score: line.score * set.party_line, ..line }).score, None => line.score } + set.relation * g.relation * who.government;
+            let s = match g.person.map(|x| w.person(x)).filter(|x| x.active()) { Some(x) => parliament::voice(w, data, c, ops, who, exposures, x, &Line { score: line.score * set.party_line, ..line }).score, None => line.score } + set.relation * g.relation * who.government + exposures.iter().filter(|x| x.target == EntityRef::Region(g.region)).map(|x| x.magnitude).sum::<f64>() * crate::rules::rules(data).votes.voters[0];
             let v = if s > 0.0 { 1.0 } else { 0.0 };
             yes += k * v;
             if let Some(x) = by.get_mut(g.party as usize) { x.0 += k; x.1 += k * v; }

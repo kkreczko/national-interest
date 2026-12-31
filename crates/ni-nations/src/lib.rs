@@ -6,6 +6,7 @@ pub mod borders;
 pub mod brain;
 pub mod calls;
 mod card;
+pub mod deals;
 pub mod designs;
 pub mod menace;
 pub mod peace;
@@ -40,6 +41,7 @@ impl System for NationsSystem {
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
         war::month(w, ctx);
+        deals::month(w, ctx);
         diplomacy::month(w, ctx);
         reprisal::month(w, ctx);
         guard::month(w, ctx);

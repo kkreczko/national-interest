@@ -236,7 +236,8 @@ pub fn transfer(w: &mut World, from: CountryId, to: CountryId, amount: f64) -> f
     b.econ.ledger.pay(fx, gov, sent / rate * back, Flow::ForeignAid);
     sent
 }
-pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret: bool, months: Option<i32>) {
+pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret: bool, months: Option<i32>) { conclude(w, a, b, kind, secret, months, "treaty_signed") }
+pub fn conclude(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret: bool, months: Option<i32>, news: &str) {
     if w.diplomacy.treaty(a, b, kind) { return; }
     let since = w.date;
     w.diplomacy.treaties.push(Treaty { kind, members: vec![a, b], since, until: months.map(|m| since.plus(m)), name: None, secret });
@@ -244,7 +245,7 @@ pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret:
     shift(w, a, b, 6.0, 0.7);
     let cause = w.cause(Some(a), "cause.treaty", args! {"kind" => format!("#treaty.{}", kind_id(kind)), "a" => cref(a), "b" => cref(b)}, secret);
     let weight = match kind { TreatyKind::Alliance => 60.0, TreatyKind::DefensePact => 55.0, TreatyKind::CustomsUnion => 48.0, _ => 32.0 };
-    let e = Event::new("treaty_signed", weight).country(a).country(b).cause(cause).args(args! {"a" => cref(a), "b" => cref(b), "kind" => format!("#treaty.{}", kind_id(kind))});
+    let e = Event::new(news, weight).country(a).country(b).cause(cause).args(args! {"a" => cref(a), "b" => cref(b), "kind" => format!("#treaty.{}", kind_id(kind))});
     w.emit(if secret { e.secret(vec![a, b]) } else { e });
 }
 pub fn scope_goods(scope: &str) -> Vec<Option<String>> { match scope { "technology" => TECH.iter().map(|g| Some(g.to_string())).collect(), "energy" => ENERGY.iter().map(|g| Some(g.to_string())).collect(), "finance" => vec![Some("finance".into())], _ => vec![None] } }
@@ -261,6 +262,7 @@ pub fn sanction(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId, scope: &st
 }
 pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
     match &o.what {
+        OfferKind::Treaty { treaty, secret } if crate::deals::covers(*treaty) => crate::deals::open(w, ctx.data, o.from, o.to, *treaty, *secret),
         OfferKind::Treaty { treaty, secret } => sign(w, o.from, o.to, *treaty, *secret, None),
         OfferKind::Contract { good, weekly, price, months, sell } => {
             let (from, to) = if *sell { (o.from, o.to) } else { (o.to, o.from) };

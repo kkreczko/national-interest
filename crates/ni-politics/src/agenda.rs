@@ -238,7 +238,7 @@ pub fn desk(data: &GameData, ops: &[LawOp]) -> Office {
     match ops.first() {
         Some(LawOp::SetPolicy { policy, .. }) => data.find_policy(policy).map_or(Office::Economy, |p| office_for(&data.policies[p.i()].domain)),
         Some(LawOp::Tariff { .. } | LawOp::Subsidy { .. } | LawOp::PriceControl { .. } | LawOp::ExportBan { .. }) => Office::Economy,
-        Some(LawOp::Embargo { .. } | LawOp::Border { .. }) => Office::Foreign,
+        Some(LawOp::Embargo { .. } | LawOp::Border { .. } | LawOp::Ratify { .. }) => Office::Foreign,
         Some(LawOp::Nationalize { .. } | LawOp::Privatize { .. } | LawOp::Program { .. } | LawOp::CancelProgram { .. }) => Office::Finance,
         Some(LawOp::ChangeRegime { .. } | LawOp::TermLength { .. } | LawOp::BanParty { .. } | LawOp::GoodLegality { .. } | LawOp::Declaration { .. } | LawOp::Amnesty { .. }) => Office::Justice,
         Some(op) => office_for(domain_of(data, op)),

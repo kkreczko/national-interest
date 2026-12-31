@@ -164,7 +164,7 @@ impl Tally {
             "people.op_success" if own => "operations_done",
             "people.op_failure" if own => "operations_failed",
             "people.op_exposed" | "people.op_intercepted" | "people.plan_leaked" | "people.plan_intercepted" if acting && e.entities.first() == Some(&EntityRef::Country(c)) => "operations_exposed",
-            "treaty_signed" if acting => "treaties_signed",
+            "treaty_signed" | "treaty_in_force" if acting => "treaties_signed",
             "treaty_broken" => if is(e, "a", c) { if !acting { return; } "treaties_broken" } else { "treaties_betrayed" },
             "treaty_expired" => "treaties_expired",
             "ultimatum" => if is(e, "from", c) { if !acting { return; } "ultimatums_sent" } else { "ultimatums_received" },

@@ -60,6 +60,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if crate::pacts::broken(w, me, t) { return Err("diplomatic ties must be restored first".into()); }
             if w.diplomacy.treaty(me, t, k) { return Err("such a treaty is already in force".into()); }
             if matches!(k, TreatyKind::FreeTrade | TreatyKind::CustomsUnion) && !crate::blocs::trades_alone(w, me, t) { return Err("a member of a customs union has no trade treaties of its own".into()); }
+            if crate::deals::covers(k) {
+                if let Some(x) = crate::deals::between(w, me, t) { return Err(if x.refused.is_some() { "a legislature has refused this treaty; only a new government may ask again" } else { "talks on a trade treaty are already under way" }.into()); }
+                p.warnings.push("warn.ratified".into());
+            }
             let v = willing(w, t, me, k);
             if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
@@ -218,7 +222,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.treaty" => {
             let (t, k) = (other(w, ctx, cmd)?, parse_kind(cmd.str("kind")?).ok_or("unknown type of treaty")?);
             let o = OfferKind::Treaty { treaty: k, secret: cmd.flag("secret") };
-            propose(w, ctx, me, t, o, |w| sum(&willing(w, t, me, k)))
+            let mut out = propose(w, ctx, me, t, o, |w| sum(&willing(w, t, me, k)))?;
+            if let Some(x) = crate::deals::between(w, me, t).filter(|_| crate::deals::covers(k)) { out.key = "result.talks_open".into(); out.args.insert("months".into(), json!(x.work.ceil())); }
+            Ok(out)
         }
         "nations.contract" => {
             let t = other(w, ctx, cmd)?;

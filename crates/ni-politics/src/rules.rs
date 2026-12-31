@@ -45,6 +45,7 @@ pub struct LikingRules {
     pub scope: [f64; 2],
     pub tariff_axes: [f64; 4],
     pub tariff: [f64; 2],
+    pub treaty: f64,
     pub embargo_axes: [f64; 4],
     pub embargo: [f64; 4],
     pub border_open: f64,
