@@ -3,6 +3,8 @@ use std::sync::Arc;
 
 struct Month { debt: f64, cash: f64, gdp: f64, fx: f64 }
 
+fn m_debt(c: &Country) -> f64 { c.econ.m.debt }
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (seed, years): (u64, i32) = (args[1].parse().expect("seed"), args[2].parse().expect("years"));
@@ -29,6 +31,11 @@ fn main() {
             if watch.contains(&c.id) && (month == 1 || month % 12 == 0) && std::env::var("NI_ITEMS").is_ok() {
                 let list = |v: &[BudgetItem]| v.iter().map(|k| format!("{}={:.2}", k.key, 100.0 * k.year / y)).collect::<Vec<_>>().join(" ");
                 println!("I {} {:>3} + {} | - {}", c.iso3, month, list(&b.revenue), list(&b.spending));
+                for v in &c.tech.ventures { println!("V {} {:>3} {} mega {} yearly {:.3} budget {:.3}", c.iso3, month, v.what, v.mega, 1200.0 * v.monthly / y, 100.0 * v.budget); }
+                for j in e.world.network.projects.iter().filter(|j| j.owner == c.id && !j.done && !j.cancelled) { println!("J {} {:>3} {:?} yearly {:.3} by {}", c.iso3, month, j.kind, 1200.0 * j.cost / j.months as f64 / y, e.world.causes[j.cause.0 as usize].key); }
+                let arms: f64 = x.arms.orders.iter().filter(|o| o.state == OrderState::Open).map(|o| o.rate * o.unit * c.econ.price[o.good.i()]).sum();
+                println!("A {} {:>3} arms ordered by name yearly {:.3}", c.iso3, month, 1200.0 * arms / y);
+                println!("K {} {:>3} debt {:.2} bank {:.2} abroad {:.2} home {:.2} central {:.2} average {:.3} market {:.3} rate paid {:.3}", c.iso3, month, 100.0 * m_debt(c) / y, 100.0 * x.bonds.bank / y, 100.0 * x.bonds.foreign / y, 100.0 * x.bonds.domestic / y, 100.0 * x.bonds.central / y, 100.0 * x.avg_yield, 100.0 * c.econ.m.bond_yield, 100.0 * b.spending.iter().filter(|k| k.key.starts_with("bond_") || k.key == "official_interest").map(|k| k.year).sum::<f64>() / m_debt(c).max(1e-9));
             }
             if watch.contains(&c.id) && month % 6 == 1 {
                 let f = &x.fiscal;
