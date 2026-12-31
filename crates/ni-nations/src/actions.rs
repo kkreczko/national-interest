@@ -264,7 +264,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let sent = transfer(w, me, t, cost.money);
             let weight = usd(w.country(me), sent) / (usd(w.country(t), w.country(t).econ.m.gdp)).max(1.0);
             shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5);
-            if !supplies(w, me, t) { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false }); }
+            let held = w.diplomacy.treaties.iter_mut().find(|a| a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t));
+            if let Some(a) = held { a.until = a.until.map(|u| u.max(today.plus(12))); } else { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false }); }
             let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
             w.emit(Event::new("aid", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => usd(w.country(me), sent).round()}));
             done("result.aid", cause, named(t))

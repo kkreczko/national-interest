@@ -381,3 +381,22 @@ fn a_state_at_peace_wants_the_defence_of_its_peace_years_and_not_of_its_war() {
     guard::month(&mut e.world, &ctx);
     assert!(!e.world.diplomacy.guards[peru.i()].falling);
 }
+
+#[test]
+fn aid_that_goes_on_keeps_its_treaty_and_aid_that_stops_lets_it_lapse() {
+    let run = |again: bool| {
+        let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Idle), 5, "en");
+        let give = || play("CAN", "nations.aid", json!({"country": "KEN", "share": 0.0004}));
+        let bound = |e: &Engine| e.world.diplomacy.treaties.iter().filter(|t| t.kind == TreatyKind::Aid && t.members == [id("CAN"), id("KEN")]).count();
+        e.execute(give()).unwrap();
+        months(&mut e, 8);
+        if again { e.execute(give()).unwrap(); }
+        assert_eq!(bound(&e), 1);
+        months(&mut e, 6);
+        let after = bound(&e);
+        months(&mut e, 8);
+        (after, bound(&e))
+    };
+    assert_eq!(run(true), (1, 0));
+    assert_eq!(run(false), (0, 0));
+}
