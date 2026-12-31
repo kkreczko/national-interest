@@ -878,6 +878,7 @@ dependencies = [
  "ni-economy",
  "ni-god",
  "ni-nations",
+ "ni-people",
  "ni-politics",
  "ni-server",
  "serde",

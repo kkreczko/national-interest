@@ -164,9 +164,10 @@ impl Q<'_> {
 fn pct(v: f64, lang: &str) -> String { let s = format!("{:.1}", v * 100.0); let s = s.trim_end_matches('0').trim_end_matches('.').to_string(); if lang == "pl" { s.replace('.', ",") } else { s } }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
-    if !matches!(method, "overview" | "matters" | "report" | "inbox") { return None; }
+    if !matches!(method, "overview" | "matters" | "report" | "inbox" | "sway") { return None; }
     let c = p["country"].as_str().and_then(|k| ctx.data.find_country(k)).or(v.country);
     let Some(c) = c else { return Some(Err("choose a country".into())) };
+    if method == "sway" { return Some(crate::sway::view(w, ctx, v, c, p)); }
     if !v.sees(c) { return Some(Err("you do not see how this government works".into())); }
     let q = Q { w, ctx, c, lang: p["lang"].as_str().unwrap_or(&w.settings.lang), all: v.omniscient && v.country.is_none() };
     Some(Ok(match method { "overview" => q.overview(), "matters" => q.matters(), "inbox" => q.inbox(), _ => q.report(p["back"].as_i64().unwrap_or(0) as i32) }))
