@@ -46,7 +46,7 @@ static func rate(p: PanelBase) -> void:
 	if b.pressure > 0.01:
 		p.add(Poster.share(Kit.t("money.pressure"), b.pressure, Look.fill(Look.RED), "bank_pressure"))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.set_rate"), Panels.act("economy.pressure_bank"), Panels.act("economy.rate_promise"), Panels.act("politics.appoint", {"office": "central_bank_governor"}, Kit.t("money.new_governor"))]))
+		p.add(moves(["economy.set_rate", "economy.pressure_bank", "economy.rate_promise"], x.closed, [Panels.act("politics.appoint", {"office": "central_bank_governor"}, Kit.t("money.new_governor"))]))
 	var s: Dictionary = x.balance_sheet
 	p.section(Kit.t("money.balance_sheet"))
 	p.add(Poster.facts([
@@ -58,7 +58,24 @@ static func rate(p: PanelBase) -> void:
 	if s.program_months > 0:
 		p.add(Cards.attach(Kit.para(Kit.t("money.program", {"n": I18n.percent(absf(s.program_gdp)), "months": int(s.program_months)}), 15), "bond_buying"))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.bond_program"), Panels.act("economy.print_money"), Panels.act("economy.rescue_bank"), Panels.act("economy.deposit_freeze")]))
+		p.add(moves(["economy.bond_program", "economy.print_money", "economy.rescue_bank", "economy.deposit_freeze"], x.closed))
+
+static func moves(ids: Array, closed: Dictionary, more: Array = []) -> Control:
+	var c := Kit.col(8)
+	var open: Array = []
+	var why := {}
+	for id: String in ids:
+		if closed.has(id):
+			why.get_or_add(str(closed[id]), []).append(id)
+		else:
+			open.append(Panels.act(id))
+	open.append_array(more)
+	if not open.is_empty():
+		c.add_child(Poster.actions(open))
+	for reason: String in why:
+		var names := ", ".join(why[reason].map(func(id: String) -> String: return Game.action_text(id)))
+		c.add_child(Cards.attach(Kit.para(Kit.t("shell.closed", {"what": names, "why": reason}), 14, Look.TEXT_DIM), "action." + str(why[reason][0])))
+	return c
 
 static func currency(p: PanelBase) -> void:
 	var x: Variant = await p.get_data("economy.monetary")
@@ -106,7 +123,7 @@ static func currency(p: PanelBase) -> void:
 	for k in v.credits:
 		p.add(Cards.attach(Kit.para(Kit.t("money.credit." + str(k.kind), {"n": p._usd(k.owed_usd), "rate": I18n.percent(k.rate)}), 15, Look.TEXT if k.missed == 0 else Look.RED), "official_credit"))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.intervene"), Panels.act("economy.reserve_mix"), Panels.act("economy.swap_line"), Panels.act("economy.redenominate")]))
+		p.add(moves(["economy.intervene", "economy.reserve_mix", "economy.swap_line", "economy.redenominate"], x.closed))
 	p.section(Kit.t("money.other_regimes"), "fx_regime")
 	var last := ""
 	for g in x.regimes:

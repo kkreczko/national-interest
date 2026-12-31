@@ -261,7 +261,9 @@ fn pressure_on_the_governor_weakens_the_currency() {
 fn shared_currency_ties_hands_and_leaving_hurts() {
     let mut e = engine();
     set(&mut e, "ITA", |c| { let p = data().policy("cb_independence"); c.policies[p.i()] = 0.1; });
-    for (a, p) in [("set_rate", json!({"rate": 0.01})), ("intervene", json!({"side": "buy", "amount": 0.1})), ("redenominate", json!({"zeros": 1}))] { assert!(run(&mut e, "ITA", &format!("economy.{a}"), p).is_err(), "{a}"); }
+    for (a, p) in [("set_rate", json!({"rate": 0.01})), ("intervene", json!({"side": "buy", "amount": 0.1})), ("redenominate", json!({"zeros": 1})), ("print_money", json!({"amount": 0.01})), ("pressure_bank", json!({"direction": "lower"})), ("rate_promise", json!({"direction": "lower", "months": 6}))] {
+        for who in ["ITA", "MNE"] { assert!(run(&mut e, who, &format!("economy.{a}"), p.clone()).is_err(), "{who} {a}"); }
+    }
     assert!(run(&mut e, "POL", "economy.set_rate", json!({"rate": 0.01})).is_err());
     let debt = e.world.country(id("ITA")).econ.x.bonds.foreign;
     assert!(run(&mut e, "ITA", "economy.currency_regime", json!({"regime": "float"})).is_err());

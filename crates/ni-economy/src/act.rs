@@ -281,6 +281,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if c.econ.x.panic < 0.1 { p.warnings.push("warn.banks_healthy".into()); }
         }
         "economy.print_money" => {
+            if let Some(k) = crate::bank::closed(st, w, c, "print_money") { return Err(d.text(&w.settings.lang, k).to_string()); }
             let k = cmd.num("amount")?.clamp(0.0, 0.2);
             p.cost.capital = 2.0 + 14.0 * c.policies[st.p.cb_independence] * (0.4 + (k / 0.05).min(2.0));
             p.effects.insert("money".into(), k * y);

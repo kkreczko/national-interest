@@ -337,8 +337,13 @@ impl Q<'_> {
             "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0, "capital_inflow_usd": self.l().capital_in / m.fx * 12.0, "foreign_assets_usd": x.foreign_assets},
             "bonds": {"debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "spread": self.l().spread, "funding": x.funding, "default_months": x.default_months, "holders": holders.iter().map(|(k, v)| json!({"id": k, "name": self.t(&format!("holder.{k}")), "value": v, "share": ratio(*v, m.debt)})).collect::<Vec<_>>()},
             "banks": {"equity": e.bank_equity, "required": need, "health": e.bank_equity / need, "loans": e.loans, "bad_loans": e.bad_loans, "bad_share": ratio(e.bad_loans, e.loans), "deposits": deposits, "loan_rate": m.loan_rate, "credit": x.credit, "panic": x.panic, "firm_debt": firm_debt, "small_debt": small, "household_debt": x.hh_loans},
+            "closed": self.closed(),
             "stocks": {"index": m.stock_index, "value": listed.iter().map(|f| act::value(f)).sum::<f64>(), "top": listed.iter().take(12).map(|f| self.firm_row(f)).collect::<Vec<_>>()},
         })
+    }
+
+    fn closed(&self) -> serde_json::Map<String, Value> {
+        crate::bank::SOVEREIGN.iter().filter_map(|a| Some((format!("economy.{a}"), json!(self.t(crate::bank::closed(self.st, self.w, self.c(), a)?))))).collect()
     }
 
     fn monetary(&self) -> Value {
@@ -359,6 +364,7 @@ impl Q<'_> {
         let members: Vec<Value> = self.w.countries.iter().filter(|o| o.id != c.id && o.currency.code == c.currency.code).map(|o| self.entity(EntityRef::Country(o.id))).collect();
         json!({
             "money": self.money(),
+            "closed": self.closed(),
             "regime": {"id": money::regime_id(cur.regime), "name": self.t(&format!("regime.{}", money::regime_id(cur.regime))), "about": self.t(&format!("regime.{}.desc", money::regime_id(cur.regime))), "anchor": if money::fixed(cur.regime) || cur.regime == FxRegime::Adopted { json!(cur.anchor) } else { Value::Null }, "band": cur.band, "parity": if cur.parity > 0.0 { json!(c.currency.per_usd * cur.parity) } else { Value::Null }, "since": cur.since, "pressure": late.threat, "street": late.street, "overvalued": late.gap, "defence": late.cover, "members": members,
                 "moving": cur.moving.as_ref().map(|v| json!({"to": money::regime_id(v.to), "name": self.t(&format!("regime.{}", money::regime_id(v.to))), "anchor": v.anchor, "ready": v.ready}))},
             "currency": {"code": c.currency.code, "name": if self.lang == "pl" { &c.currency.name_pl } else { &c.currency.name_en }, "per_usd": c.currency.per_usd * m.fx, "change": m.fx - 1.0},

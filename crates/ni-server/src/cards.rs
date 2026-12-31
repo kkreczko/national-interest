@@ -82,6 +82,7 @@ impl Desk<'_> {
                 let (id, q) = rest.split_once('?').unwrap_or((&rest, ""));
                 let params: serde_json::Map<String, Value> = q.split('&').filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), json!(v))).collect();
                 if params.values().any(|v| v == "") { return None; }
+                if self.v.country.zip(id.strip_prefix("economy.")).is_some_and(|(c, name)| ni_economy::bank::closed(&ni_economy::stat::Stat::new(self.d()), self.w(), self.w().country(c), name).is_some()) { return None; }
                 json!({"text": self.t(&format!("action.{id}")), "topic": format!("action.{id}"), "action": id, "params": params})
             }
             "panel" => { let (panel, tab) = rest.split_once('/').unwrap_or((&rest, "")); json!({"text": self.t(&format!("card.panel.{}", rest.replace('/', "."))), "panel": panel, "tab": tab}) }
