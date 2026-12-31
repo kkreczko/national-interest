@@ -192,6 +192,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     Ok(p)
 }
 fn level(cmd: &Command) -> Result<u8, String> { match cmd.str("level")? { "peace" => Ok(0), "partial" => Ok(1), "full" => Ok(2), _ => Err("unknown state".into()) } }
+fn helped(w: &mut World, t: CountryId, musd: f64) {
+    let c = w.country_mut(t);
+    c.forces.aided += musd * c.econ.m.fx;
+}
 fn peace_reasons(w: &World, d: &GameData, i: usize, me: CountryId, t: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
     if !led(&w.wars[i], me) { return war::released(w, d, i, t, me, terms); }
     if !led(&w.wars[i], t) { return war::verdict(w, d, i, t, terms, 0.0); }
@@ -268,6 +272,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.aid" => {
             let t = other(w, ctx, cmd)?;
             let sent = transfer(w, me, t, cost.money);
+            helped(w, t, usd(w.country(me), sent));
             let weight = usd(w.country(me), sent) / (usd(w.country(t), w.country(t).econ.m.gdp)).max(1.0);
             shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5);
             let held = w.diplomacy.treaties.iter_mut().find(|a| a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t));
@@ -286,6 +291,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let b = &mut w.country_mut(t).military;
             b.supplies = (b.supplies + 0.6 * sent / b.equipment.max(1.0)).min(1.0);
             b.equipment += sent;
+            helped(w, t, sent);
             shift(w, me, t, 8.0, 0.6);
             let foes: Vec<CountryId> = wars_of(w, t).flat_map(|x| if x.attackers.contains(&t) { x.defenders.clone() } else { x.attackers.clone() }).collect();
             for f in foes { shift(w, me, f, -10.0, 0.4); }

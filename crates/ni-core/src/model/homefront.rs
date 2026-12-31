@@ -11,7 +11,7 @@ pub struct Will { pub attacked: f64, pub sent: f64, pub per_decade: f64, pub few
 pub struct HomeRules {
     pub ages: [f64; AGE_BANDS], pub poor: f64, pub idle: f64, pub away: f64, pub prime: f64, pub young: f64,
     pub per_decade: f64, pub few: f64, pub pass: f64, pub just: f64, pub success: f64,
-    pub will: Will, pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
+    pub rest: f64, pub will: Will, pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
 }
 pub fn home_rules(d: &GameData) -> &'static HomeRules { d.table(|d| serde_json::from_value(d.extra("society/homefront.json").expect("data/society/homefront.json is missing")).expect("data/society/homefront.json does not hold every rule of the home front")) }
 
