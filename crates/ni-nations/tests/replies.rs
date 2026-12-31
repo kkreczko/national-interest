@@ -87,3 +87,21 @@ fn a_struck_state_weighs_the_new_answers_and_a_blow_is_returned_once() {
     assert!(!keys(&e, "RUS").contains(&"option.expel_back".to_string()) && !keys(&e, "GBR").contains(&"option.expel_back".to_string()));
     for k in new.iter().chain(&["option.expel_back", "option.list_back", "option.resume_talks"]) { assert!(data().has_text(k), "{k}"); }
 }
+
+#[test]
+fn a_peace_closes_the_operations_of_the_war_and_not_those_begun_after_it() {
+    let mut e = engine();
+    let x = officer(&e, "RUS");
+    let (rus, ukr) = (id("RUS"), id("UKR"));
+    let halts = |e: &Engine| e.candidates(ukr).into_iter().any(|k| k.key == "option.halt_talks" && k.args["country"] == json!(EntityRef::Country(rus)));
+    let anger = |e: &Engine| designs::grievance(&e.world, &e.data, ukr, rus);
+    e.world.info.unmasked.clear();
+    exposed(&mut e, "RUS", "UKR", x, 0.9);
+    assert!(anger(&e) > 0.8 && !halts(&e), "at war there are no talks to break off");
+    let date = e.world.date;
+    for r in e.world.wars.iter_mut().filter(|r| r.until.is_none() && r.attackers.contains(&rus) && r.defenders.contains(&ukr)) { r.until = Some(date); }
+    e.world.date = date.plus(1);
+    assert!(anger(&e) == 0.0 && !halts(&e));
+    exposed(&mut e, "RUS", "UKR", x, 0.9);
+    assert!(anger(&e) > 0.8 && halts(&e));
+}

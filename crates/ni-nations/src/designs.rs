@@ -7,13 +7,18 @@ use std::collections::BTreeMap;
 pub struct Rules { pub aid: f64, pub trade: f64, pub ally: f64, pub grave: f64, pub months: i32 }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/designs.json").expect("nations/designs.json")).expect("nations/designs.json")) }
 
+fn closed(w: &World, u: &Unmasked) -> bool {
+    let sides = |x: &War| x.attackers.contains(&u.by) && x.defenders.contains(&u.against) || x.defenders.contains(&u.by) && x.attackers.contains(&u.against);
+    let begun = w.ops.iter().rev().find(|o| o.cause == u.cause).map_or(u.date, |o| o.started.min(u.date));
+    w.wars.iter().any(|x| x.until.is_some_and(|t| begun <= t) && sides(x))
+}
 pub fn grievance(w: &World, d: &GameData, of: CountryId, on: CountryId) -> f64 {
     let k = rules(d);
-    1.0 - w.info.unmasked.iter().filter(|u| u.against == of && u.by == on && w.date.months_since(u.date) < k.months).map(|u| 1.0 - u.weight).product::<f64>()
+    1.0 - w.info.unmasked.iter().filter(|u| u.against == of && u.by == on && w.date.months_since(u.date) < k.months && !closed(w, u)).map(|u| 1.0 - u.weight).product::<f64>()
 }
 pub fn solidarity(w: &World, d: &GameData, of: CountryId, on: CountryId) -> f64 {
     let k = rules(d);
-    w.info.unmasked.iter().filter(|u| u.by == on && u.against != of && u.weight > k.grave && w.date.months_since(u.date) < k.months && allied(w, of, u.against)).map(|u| k.ally * u.weight).fold(0.0, f64::max)
+    w.info.unmasked.iter().filter(|u| u.by == on && u.against != of && u.weight > k.grave && w.date.months_since(u.date) < k.months && allied(w, of, u.against) && !closed(w, u)).map(|u| k.ally * u.weight).fold(0.0, f64::max)
 }
 
 pub fn settle(w: &mut World, d: &GameData) {
