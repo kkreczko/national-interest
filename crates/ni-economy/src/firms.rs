@@ -453,7 +453,7 @@ pub fn entry(st: &Stat, d: &GameData, c: &mut Country, names: &crate::init::Name
     p.broken -= new.broken;
     let value = new.capacity * p.utilization * WEEKS_PER_YEAR;
     if let Some(a) = c.regions[r].econ.small_acc { let v = c.econ.ledger.balance(a) * (value / (c.regions[r].econ.small_avg.revenue * 12.0).max(1e-9)).min(0.3); c.econ.ledger.pay(a, acc, v, Flow::Investment); }
-    let firm = Firm { id, name, industry: IndustryId(i as u16), hq: c.regions[r].id, ownership: if foreign { Ownership::Foreign } else { Ownership::Private }, acc, debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: value, profit_y: value * 0.05, workers: new.workers, bankrupt: false, tax_evasion: 0.1, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0 };
+    let firm = Firm { id, name, industry: IndustryId(i as u16), hq: c.regions[r].id, ownership: if foreign { Ownership::Foreign } else { Ownership::Private }, acc, debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: value, profit_y: value * 0.05, workers: new.workers, bankrupt: false, tax_evasion: 0.1, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0, since: Some(out.date) };
     c.econ.plants.push(new);
     c.firms.push(firm);
     out.notes.push(Note { key: "cause.good_margins".into(), event: Some(Event::new("new_firm", 15.0).country(c.id).entity(EntityRef::Firm(id)).region(c.regions[r].id).args(args! {"firm" => EntityRef::Firm(id), "industry" => EntityRef::Industry(c.id, IndustryId(i as u16)), "region" => EntityRef::Region(c.regions[r].id)})), ..Default::default() });

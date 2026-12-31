@@ -239,7 +239,7 @@ pub struct CorporateRules {
     pub heavy: [f64; 2],
     pub flows: [f64; 2],
     pub typical: f64,
-    pub history_least: usize,
+    pub history_least: i32,
     pub far: f64,
     pub list_size: [f64; 2],
     pub list_debt: f64,

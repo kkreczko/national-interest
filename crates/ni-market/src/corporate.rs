@@ -100,7 +100,17 @@ pub fn rate(rule: &Rules, c: &mut Country) {
     }
 }
 
-fn whim(rule: &Rules, f: &Firm, year: i32) -> f64 { (ni_core::rng::mix(f.id.0 as u64 ^ 0x51ab ^ ((year + (f.id.0 % rule.corporate.whim_years) as i32) / rule.corporate.whim_years as i32) as u64 * 0x9e3779b9) >> 11) as f64 / (1u64 << 53) as f64 }
+pub fn spell(rule: &Rules, f: &Firm, date: Date) -> i32 { let n = 12 * rule.corporate.whim_years; (date.0 + (f.id.0 % n) as i32).div_euclid(n as i32) }
+fn whim(rule: &Rules, c: &Country, f: &Firm, date: Date) -> f64 {
+    let n = spell(rule, f, date);
+    let own = (ni_core::rng::mix(f.id.0 as u64 ^ 0x51ab ^ n as u64 * 0x9e3779b9) >> 11) as f64 / (1u64 << 53) as f64;
+    match c.market.kept.get(&(f.id.idx() as u32)) { Some((k, least)) if *k == n => least + (1.0 - least).max(0.0) * own, _ => own }
+}
+pub fn settle(rule: &Rules, c: &mut Country, d: &GameData, date: Date) {
+    let kept = floats(rule, c, d, date).into_iter().filter(|x| x.0 > 0.0).map(|(wish, n)| { let f = &c.firms[n]; (n as u32, (spell(rule, f, date), whim(rule, c, f, date) + wish / rule.corporate.list_whim)) }).collect();
+    c.market.kept = kept;
+}
+pub fn ripe(rule: &Rules, f: &Firm, date: Date) -> bool { f.since.map_or(f.profit_hist.len() as i32, |s| date.months_since(s)) >= rule.corporate.history_least }
 
 fn usual(rule: &Rules, c: &Country) -> (f64, f64, f64) {
     let m = &c.market;
@@ -115,13 +125,13 @@ pub fn floats(rule: &Rules, c: &Country, d: &GameData, date: Date) -> Vec<(f64, 
     let warm = belief::shift(rule, c);
     let (heavy, _, typical) = usual(rule, c);
     let mut out = vec![];
-    for f in c.firms.iter().filter(|f| !f.bankrupt && matches!(f.ownership, Ownership::Private | Ownership::Foreign) && f.profit_y > 0.0 && d.industries[f.industry.i()].sector != "public" && f.profit_hist.len() >= rule.corporate.history_least) {
+    for f in c.firms.iter().filter(|f| !f.bankrupt && matches!(f.ownership, Ownership::Private | Ownership::Foreign) && f.profit_y > 0.0 && d.industries[f.industry.i()].sector != "public" && ripe(rule, f, date)) {
         if f.ownership == Ownership::Foreign && !f.owners.iter().any(|o| matches!(o.0, EntityRef::Firm(_)) && o.1 > 0.5) { continue; }
         if c.market.at(f.id.idx()).is_some() || c.market.offers.iter().any(|o| o.0 == f.id) { continue; }
         let size = (f.revenue_y / typical.max(1e-9)).max(1e-3).ln();
         let hungry = (f.debt / (heavy * f.revenue_y).max(1e-9)).clamp(0.0, 1.0);
         let far = if f.ownership == Ownership::Foreign { rule.corporate.far } else { 0.0 };
-        out.push((warm + c.market.mind.lean + rule.corporate.private + rule.corporate.list_size[0] * size.min(rule.corporate.list_size[1]) + rule.corporate.list_debt * hungry - rule.corporate.cost - far - rule.corporate.list_whim * whim(rule, f, date.year()), f.id.idx()));
+        out.push((warm + c.market.mind.lean + rule.corporate.private + rule.corporate.list_size[0] * size.min(rule.corporate.list_size[1]) + rule.corporate.list_debt * hungry - rule.corporate.cost - far - rule.corporate.list_whim * whim(rule, c, f, date), f.id.idx()));
     }
     out.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     out

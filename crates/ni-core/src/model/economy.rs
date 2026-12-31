@@ -49,6 +49,8 @@ pub struct Firm {
     pub pnl_avg: Pnl,
     #[serde(default)]
     pub hidden: f64,
+    #[serde(default)]
+    pub since: Option<Date>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]

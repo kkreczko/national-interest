@@ -669,7 +669,7 @@ fn state_firm(st: &Stat, d: &GameData, c: &mut Country, i: IndustryId, region: R
     let name = names.make(st, d, &c.iso3, i.i(), true, &c.firms, rng);
     let acc = c.econ.ledger.open(AccKind::Firm, false);
     let id = FirmId::new(c.id, c.firms.len());
-    c.firms.push(Firm { id, name, industry: i, hq: region, ownership: Ownership::State, acc, debt: 0.0, owners: vec![(EntityRef::Country(c.id), 1.0)], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 0.0, profit_y: 0.0, workers: 0.0, bankrupt: false, tax_evasion: 0.02, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0 });
+    c.firms.push(Firm { id, name, industry: i, hq: region, ownership: Ownership::State, acc, debt: 0.0, owners: vec![(EntityRef::Country(c.id), 1.0)], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 0.0, profit_y: 0.0, workers: 0.0, bankrupt: false, tax_evasion: 0.02, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0, since: None });
     id
 }
 fn add_plant(c: &mut Country, region: u16, i: IndustryId, owner: Option<FirmId>, capacity: f64) {

@@ -9,7 +9,7 @@ pub fn all(st: &Stat, w: &mut World, ctx: &Ctx) {
     let names = w.market.origins.len();
     crate::month::kin(rule, w);
     let kin = std::mem::take(&mut w.market.kin);
-    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(rule, c, names, ctx.data.start, w.date, &kin); }
+    for c in w.countries.iter_mut().filter(|c| c.alive() && !c.market.ready) { country(rule, c, names, ctx.data, w.date, &kin); }
     w.market.kin = kin;
 }
 
@@ -66,8 +66,8 @@ fn fit(rule: &Rules, c: &mut Country, home: &[f64; BOOKS], names: usize, kin: &K
     c.market.mind.news = (goal / sum.max(1e-9)).ln().clamp(-rule.setup.mood, rule.setup.mood);
 }
 
-pub fn country(rule: &Rules, c: &mut Country, names: usize, year: i32, date: Date, kin: &Kin) {
-    let home = shares::holders(c, year);
+pub fn country(rule: &Rules, c: &mut Country, names: usize, d: &GameData, date: Date, kin: &Kin) {
+    let home = shares::holders(c, d.start);
     let rich = (c.econ.m.gdp / c.econ.m.fx.max(1e-12) / c.population().max(1e-9) / rule.setup.rich).clamp(0.0, 1.0);
     c.market.roots = home;
     let real = belief::real_yield(rule, c);
@@ -114,6 +114,7 @@ pub fn country(rule: &Rules, c: &mut Country, names: usize, year: i32, date: Dat
     c.market.cap = list.iter().map(|l| l.last).sum();
     c.market.cap0 = c.market.cap / c.econ.m.gdp.max(1e-9);
     c.market.list = list;
+    crate::corporate::settle(rule, c, d, date);
 }
 
 pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
@@ -128,7 +129,7 @@ pub fn moved(w: &mut World, ctx: &Ctx, change: &Change) {
         if !c.market.ready {
             let old = std::mem::take(&mut c.market.list);
             c.market = Floor { list: old, ..Default::default() };
-            country(rule, c, names, ctx.data.start, date, &kin);
+            country(rule, c, names, ctx.data, date, &kin);
             if index > 0.0 { c.market.index = index; c.market.total = index; c.market.peak = index; }
             continue;
         }

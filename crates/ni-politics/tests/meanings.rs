@@ -19,7 +19,7 @@ impl Bench {
         let at = data.find_country("POL").unwrap();
         let home = engine.world.country(at).regions[0].id;
         for (i, k) in ["hospitality_ind", "retail_ind", "arms_ind"].iter().enumerate() {
-            let firm = Firm { id: FirmId::new(at, i), name: format!("Company {i}"), industry: data.find_industry(k).unwrap(), hq: home, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+            let firm = Firm { id: FirmId::new(at, i), name: format!("Company {i}"), industry: data.find_industry(k).unwrap(), hq: home, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0, since: None };
             engine.world.country_mut(at).firms.push(firm);
         }
         let pay = ni_politics::average_pay(engine.world.country(at));
