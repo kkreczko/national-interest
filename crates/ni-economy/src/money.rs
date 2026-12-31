@@ -762,6 +762,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     cut(price);
     for v in [loans, bad_loans, bank_equity, &mut m.gdp, &mut m.cpi, &mut m.wage, &mut m.fx, &mut m.exports, &mut m.imports, &mut m.revenue, &mut m.spending, &mut m.debt] { *v /= k; }
     for v in [&mut x.pd, &mut x.landed, &mut x.pool, &mut x.import_bill, &mut x.import_duty, &mut x.import_freight, &mut x.ex_paid, &mut x.cost, &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods, &mut x.army.keep.plan, &mut x.army.build.plan, &mut x.army.rest.plan, &mut x.price_prev, &mut x.gdp_months, &mut x.cpi_months, &mut x.core_months] { cut(v); }
+    if let Some(p) = &mut x.fiscal.procedure { for v in [&mut p.base, &mut p.path, &mut p.raised] { *v /= k; } }
     cut(&mut x.wage);
     cut(&mut x.cur.invoice);
     cut(&mut x.va_month);

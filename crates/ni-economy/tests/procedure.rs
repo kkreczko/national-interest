@@ -12,6 +12,7 @@ fn engine(months: usize) -> (Arc<GameData>, Engine) {
 fn seen(e: &Engine, id: CountryId, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key && x.countries.contains(&id)).count() }
 fn session(e: &mut Engine, d: &GameData, month: u32) { let y = e.world.date.year(); e.world.date = Date::new(if e.world.date.month() < month { y } else { y + 1 }, month); procedure::month(d, &mut e.world); }
 fn path(e: &mut Engine, id: CountryId) -> &mut Procedure { e.world.country_mut(id).econ.x.fiscal.procedure.as_mut().unwrap() }
+fn stray(e: &mut Engine, id: CountryId, by: f64) { let p = path(e, id); p.from -= by; p.path -= by * p.base; }
 fn balance(e: &mut Engine, id: CountryId, deficit: f64) { let m = &mut e.world.country_mut(id).econ.m; m.revenue = m.spending - deficit * m.gdp; e.world.country_mut(id).econ.x.fiscal.now = deficit; }
 
 #[test]
@@ -32,14 +33,14 @@ fn a_state_with_its_own_currency_loses_funds_and_is_never_fined() {
     let r = procedure::rules(&d);
     let id = d.find_country("POL").unwrap();
     balance(&mut e, id, 0.09);
-    path(&mut e, id).from -= 0.05;
+    stray(&mut e, id, 0.05);
     session(&mut e, &d, 7);
     assert_eq!(seen(&e, id, "procedure_failed"), 1);
     assert_eq!(seen(&e, id, "procedure_held"), 1);
     let p = path(&mut e, id).clone();
     assert!(p.failures == 1 && !p.notice && !p.fined && p.holds == Some(Date::new(2028, 1)) && p.paying == [0.0; 2], "{p:?}");
     assert!((p.held - (r.held[0] * r.funds["POL"]).min(r.held[1])).abs() < 1e-12 && p.stake == p.held);
-    path(&mut e, id).from -= 0.05;
+    stray(&mut e, id, 0.05);
     session(&mut e, &d, 1);
     let p = path(&mut e, id).clone();
     assert!(p.failures == 2 && !p.fined && p.paying[1] == p.held, "{p:?}");
@@ -55,18 +56,18 @@ fn a_euro_state_is_fined_only_when_the_ministers_have_no_deficits_of_their_own()
     let id = d.find_country("FRA").unwrap();
     for month in [7, 1] {
         balance(&mut e, id, 0.09);
-        path(&mut e, id).from -= 0.05;
+        stray(&mut e, id, 0.05);
         session(&mut e, &d, month);
     }
     assert_eq!((seen(&e, id, "procedure_notice"), seen(&e, id, "procedure_spared"), seen(&e, id, "procedure_fine")), (1, 1, 0));
     let others: Vec<CountryId> = e.world.countries.iter().filter(|c| c.id != id && c.in_bloc("EU")).map(|c| c.id).collect();
     for o in others { balance(&mut e, o, 0.01); e.world.country_mut(o).econ.x.fiscal.procedure = None; }
-    path(&mut e, id).from -= 0.05;
+    stray(&mut e, id, 0.05);
     session(&mut e, &d, 7);
     assert_eq!(seen(&e, id, "procedure_fine"), 1);
     let p = path(&mut e, id).clone();
     assert!(p.fined && (p.paying[0] - 2.0 * procedure::rules(&d).fine).abs() < 1e-12);
-    path(&mut e, id).from += 0.2;
+    stray(&mut e, id, -0.2);
     session(&mut e, &d, 1);
     assert!(!path(&mut e, id).fined && seen(&e, id, "procedure_back") == 1);
 }
@@ -76,7 +77,7 @@ fn a_law_that_limits_the_deficit_counts_as_action() {
     let (d, mut e) = engine(2);
     let id = d.find_country("POL").unwrap();
     balance(&mut e, id, 0.09);
-    path(&mut e, id).from -= 0.05;
+    stray(&mut e, id, 0.05);
     let since = e.world.date;
     let op = LawOp::Limit { matter: "deficit".into(), label: String::new(), who: String::new(), min: None, max: Some(0.03), on: true, months: 24 };
     let cause = e.world.cause(Some(id), "cause.procedure", Default::default(), false);
@@ -98,4 +99,29 @@ fn it_closes_under_the_limit_and_opens_above_it() {
     let p = path(&mut e, nld).clone();
     assert!((p.pace * f64::from(p.due.months_since(p.set)) / 12.0 - 0.03).abs() < 1e-9, "{p:?}");
     assert!(e.world.country(gbr).econ.x.fiscal.procedure.is_none(), "a state outside the Union is not judged by it");
+}
+
+fn months_of(e: &mut Engine, d: &GameData, id: CountryId, n: usize, change: impl Fn(&mut Country)) -> f64 {
+    for _ in 0..n { change(e.world.country_mut(id)); e.world.date = e.world.date.plus(1); procedure::month(d, &mut e.world); }
+    path(e, id).gap
+}
+
+#[test]
+fn a_better_year_does_not_make_a_state_stray_and_a_higher_tax_buys_room() {
+    let (d, mut e) = engine(2);
+    let r = procedure::rules(&d);
+    let id = d.find_country("POL").unwrap();
+    let save = e.save().unwrap();
+    let mut again = || Engine::load(d.clone(), vec![Box::new(Economy)], Box::new(Idle), &save).unwrap();
+    let plain = months_of(&mut e, &d, id, 4, |_| {});
+    let boom = months_of(&mut again(), &d, id, 4, |c| { c.econ.m.unemployment *= 0.97; c.econ.m.revenue *= 1.01; let k = c.econ.x.budget.spending.iter_mut().find(|i| i.key == "unemployment").unwrap(); k.year *= 0.97; });
+    assert!((boom - plain).abs() < 1e-3, "{boom} {plain}");
+    let vat = d.policy("vat").i();
+    let taxed = months_of(&mut again(), &d, id, 4, |c| c.policies[vat] = 0.28);
+    assert!(taxed < plain - 0.003, "{taxed} {plain}");
+    let mut e = again();
+    let y = e.world.country(id).econ.m.gdp;
+    let spends = months_of(&mut e, &d, id, 1, |c| c.econ.x.budget.spending.iter_mut().find(|i| i.key == "administration").unwrap().year += 0.01 * y);
+    let one = months_of(&mut again(), &d, id, 1, |_| {});
+    assert!((spends - one - 0.01).abs() < 1e-6 && r.over < 0.01, "{spends} {one}");
 }

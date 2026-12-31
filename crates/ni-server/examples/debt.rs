@@ -40,7 +40,7 @@ fn main() {
             if watch.contains(&c.id) && month % 6 == 1 {
                 let f = &x.fiscal;
                 let p = f.procedure.clone().unwrap_or_default();
-                println!("F {} {:>3} usual {:5.2} allowed {:5.2} now {:5.2} cut {:5.2} held {:5.2} | path gap {:5.2} pace {:4.2} underlying {:5.2} stake {:4.2} paid {:4.2} | lent {:?}", c.iso3, month, 100.0 * f.habit, 100.0 * f.limit, 100.0 * f.now, 100.0 * f.cut, 100.0 * f.held, 100.0 * p.gap, 100.0 * p.pace, 100.0 * ni_economy::procedure::underlying(ni_economy::procedure::rules(&data), c), 100.0 * p.stake, 100.0 * p.paid / y, x.lent.unwrap_or_default().since.map(|v| (1e4 * v).round() / 100.0));
+                println!("F {} {:>3} usual {:5.2} allowed {:5.2} now {:5.2} cut {:5.2} held {:5.2} | path gap {:5.2} pace {:4.2} net spending {:5.2} stake {:4.2} paid {:4.2} | lent {:?}", c.iso3, month, 100.0 * f.habit, 100.0 * f.limit, 100.0 * f.now, 100.0 * f.cut, 100.0 * f.held, 100.0 * p.gap, 100.0 * p.pace, 100.0 * ni_economy::procedure::net(ni_economy::procedure::rules(&data), c), 100.0 * p.stake, 100.0 * p.paid / y, x.lent.unwrap_or_default().since.map(|v| (1e4 * v).round() / 100.0));
             }
             if watch.contains(&c.id) && month % 12 == 0 {
                 let s = &sums[i];

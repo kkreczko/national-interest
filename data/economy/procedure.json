@@ -1,5 +1,5 @@
 {
-"about": "history: months of opening and closing, pages of the Commission on each state, read 31.12.2026",
+"about": "history: months of opening and closing, pages of the Commission on each state, read 31.12.2026; aside: Regulation 2024/1263, article 2(2), net expenditure leaves out interest, discretionary revenue measures, spending on Union programmes matched by its funds, national co-financing, cyclical unemployment benefits and one-offs; of the last only the rescue of banks has a line of its own here, and national co-financing has none; taxes: the policies by whose rates a discretionary revenue measure is known",
 "deficit": 0.03,
 "debt": 0.6,
 "close": 0.005,
@@ -8,7 +8,8 @@
 "months": [1, 7],
 "over": 0.006,
 "deadline": [2.0, 57.0],
-"cycle": 1.0,
+"aside": ["bond_interest", "bond_interest_home", "bond_indexation", "official_interest", "bailouts", "union_fine", "union_held"],
+"taxes": {"income_tax": ["income_tax_low", "income_tax_mid", "income_tax_high"], "social_contributions": ["social_contributions"], "corporate_tax": ["corporate_tax"], "vat": ["vat", "vat_food"], "excise": ["excise_fuel", "excise_alcohol_tobacco"], "property_tax": ["property_tax"], "wealth_tax": ["wealth_tax"], "capital_gains_tax": ["capital_gains_tax"], "bank_levy": ["bank_levy"], "carbon_tax": ["carbon_tax"], "windfall_tax": ["windfall_tax"]},
 "downturn": -0.03,
 "fine": 0.0005,
 "held": [0.25, 0.0025],
@@ -40,7 +41,6 @@
 "second_hand": {
 "close": "what the Commission calls close to the reference value in its reports under article 126(3)",
 "months": "the Council decided in January and in June or July of 2025 and 2026; the reports fall due on 1 April and 1 October",
-"cycle": "half a point of balance for a point of output (semi-elasticity of the Commission, 0.5 on average) times two points of output for a point of unemployment (Okun)",
 "rescued": "years of the programmes of the Union and the Fund; used only by tools/fit_procedure.py"
 },
 "fitted": {

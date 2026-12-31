@@ -25,7 +25,7 @@
  "concept.procedure_path": "deficit allowed by the EU",
  "concept.procedure_path.about": "The deficit the Council's path leaves for today. It falls month by month until the deadline. The [[balance_gdp|balance]] is compared with it twice a year.",
  "concept.procedure_gap": "distance from the EU path",
- "concept.procedure_gap.about": "How far the budget has moved from the path set by the Council. Interest and unemployment are left out. Above zero the state is behind, and above the tolerance it counts as taking no action.",
+ "concept.procedure_gap.about": "How much more the state spends than the path set by the Council allows. Interest and benefits of a downturn are left out, and higher tax rates allow more. Above zero the state is behind, and above the tolerance it counts as taking no action.",
  "concept.procedure_fine": "possible EU fine",
  "concept.procedure_fine.about": "What a euro state pays in a year if the ministers vote for a fine after two failed assessments.",
  "concept.procedure_funds": "EU funds at stake",
