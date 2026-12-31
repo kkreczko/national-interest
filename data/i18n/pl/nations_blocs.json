@@ -6,5 +6,7 @@
  "event.bloc_vote_no.title": "{country}: obywatele mówią „nie” ({bloc})",
  "event.bloc_vote_no.body": "Za wejściem zagłosowało {yes}%. Rząd zostawia wniosek w szufladzie.",
  "event.bloc_vote_yes.title": "{country}: obywatele mówią „tak” ({bloc})",
- "event.bloc_vote_yes.body": "Za wejściem zagłosowało {yes}% i odmowa sprzed lat przestała obowiązywać. Rząd wysyła wniosek."
+ "event.bloc_vote_yes.body": "Za wejściem zagłosowało {yes}% i odmowa sprzed lat przestała obowiązywać. Rząd wysyła wniosek.",
+ "treaty.customs_union.Mercosur": "unia celna Mercosur",
+ "treaty.customs_union.SACU": "Południowoafrykańska Unia Celna"
 }

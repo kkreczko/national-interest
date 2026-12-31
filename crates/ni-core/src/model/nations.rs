@@ -64,6 +64,7 @@ pub struct Diplomacy {
     #[serde(default)] pub offers: Vec<Offer>,
     #[serde(default)] pub accessions: Vec<Accession>,
     #[serde(default)] pub refusals: Vec<Refusal>,
+    #[serde(default)] pub trade_alone: Vec<String>,
     #[serde(default)] pub next_id: u32,
     #[serde(default)] pub resolve: Vec<f64>,
     #[serde(default)] pub broken: Vec<(CountryId, CountryId, Date)>,

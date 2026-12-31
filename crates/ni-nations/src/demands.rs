@@ -157,7 +157,8 @@ fn subjects(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<(&'stat
     let iso = |c: CountryId| w.country(c).iso3.clone();
     let mut v = vec![];
     if wars_of(w, me).next().is_none() {
-        v.extend([("open_market", json!({})), ("tribute", json!({}))]);
+        if crate::blocs::trades_alone(w, me, x) { v.push(("open_market", json!({}))); }
+        v.push(("tribute", json!({})));
         if embargoed(w, x, me) > 0 { v.push(("lift_sanctions", json!({}))); }
     }
     if w.country(me).regions.iter().any(|r| r.occupied_by == Some(x)) || w.wars.iter().any(|z| z.until.is_none() && z.attackers.first() == Some(&x) && w.diplomacy.score(me, z.defenders[0]) > rules(d).friend) { v.push(("withdraw", json!({}))); }

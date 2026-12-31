@@ -77,7 +77,7 @@ fn soften(w: &mut World, ctx: &Ctx, ch: &Change) {
     let (score, trust) = match ch.basis { Basis::Consent => (25.0, 0.6), Basis::Plebiscite => (5.0, 0.5), Basis::Treaty => (-10.0, 0.4), Basis::Declaration => (-60.0, 0.15), Basis::Conquest => (-70.0, 0.1) };
     if !ch.ended { let r = w.diplomacy.rel_mut(a, b); (r.score, r.base, r.trust) = (score, score, [trust; 2]); }
     if let Some(s) = ch.by.filter(|s| *s != a && *s != b) { let r = w.diplomacy.rel_mut(s, b); (r.score, r.base) = (r.score.max(55.0), r.base.max(50.0)); }
-    if ch.basis == Basis::Consent && !ch.ended { sign(w, a, b, TreatyKind::FreeTrade, false, None); sign(w, a, b, TreatyKind::NonAggression, false, Some(120)); }
+    if ch.basis == Basis::Consent && !ch.ended { if crate::blocs::trades_alone(w, a, b) { sign(w, a, b, TreatyKind::FreeTrade, false, None); } sign(w, a, b, TreatyKind::NonAggression, false, Some(120)); }
 }
 
 pub fn retire(w: &mut World, ch: &Change) {

@@ -240,7 +240,7 @@ pub fn settle(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId) {
             LawOp::Embargo { country, good, .. } => Some(LawOp::Embargo { country: country.clone(), good: good.clone(), on: false }),
             _ => None,
         }).collect();
-        if off.is_empty() { sign(w, g.by, g.on, TreatyKind::FreeTrade, false, Some(60)); } else { ni_core::laws::enact(w, ctx.data, g.by, &off, cause); }
+        if off.is_empty() { if crate::blocs::trades_alone(w, g.by, g.on) { sign(w, g.by, g.on, TreatyKind::FreeTrade, false, Some(60)); } else if !free(w, g.by, g.on) { let (since, members) = (w.date, sides.concat()); w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members, since, until: Some(since.plus(60)), name: None, secret: false }); } } else { ni_core::laws::enact(w, ctx.data, g.by, &off, cause); }
         w.diplomacy.grudges[i].until = Some(w.date);
     }
     let k = rules(ctx.data);

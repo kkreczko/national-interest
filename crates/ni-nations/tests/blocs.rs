@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{blocs, power::neighbors, *};
+use ni_nations::{blocs, brain, power::neighbors, *};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -64,4 +64,20 @@ fn neutrality_is_given_up_only_under_a_threat_next_door() {
     let next = *neighbors(&e.world)[id("AUT").i()].iter().next().unwrap();
     *e.world.diplomacy.threat_mut(id("AUT"), next) = 0.6;
     assert!(asks(&e, "AUT", "NATO"));
+}
+
+#[test]
+fn a_member_of_a_customs_union_signs_no_trade_treaty_of_its_own() {
+    let mut e = at(data());
+    let free = |a: &str, b: &str| blocs::trades_alone(&e.world, id(a), id(b));
+    assert!(!free("ISR", "DEU") && !free("DEU", "ISR") && !free("BRA", "CHN") && !free("KAZ", "TUR") && free("ARE", "IND") && free("GBR", "NZL"));
+    let treaty = |k: &str| json!({"country": k, "kind": "free_trade"});
+    assert!(act(&mut e, "ISR", "nations.treaty", treaty("DEU")).unwrap_err().contains("customs union"));
+    assert!(act(&mut e, "BRA", "nations.treaty", treaty("CHN")).unwrap_err().contains("customs union"));
+    let r = e.world.diplomacy.rel_mut(id("ISR"), id("DEU"));
+    r.score = 90.0;
+    let r = e.world.diplomacy.rel_mut(id("ISR"), id("GBR"));
+    r.score = 90.0;
+    let offers: Vec<String> = brain::candidates(&e.world, &e.ctx(), id("ISR")).into_iter().filter(|c| c.key == "option.free_trade").map(|c| c.params["country"].as_str().unwrap().to_string()).collect();
+    assert!(offers.contains(&"GBR".to_string()) && !offers.contains(&"DEU".to_string()), "{offers:?}");
 }

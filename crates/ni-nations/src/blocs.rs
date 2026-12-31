@@ -4,7 +4,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize)]
-pub struct Rules { pub open: BTreeMap<String, Open>, pub refusals: Vec<Record>, pub outlook: f64 }
+pub struct Rules { pub open: BTreeMap<String, Open>, pub refusals: Vec<Record>, pub outlook: f64, pub trade_alone: Vec<String> }
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct Open { pub continent: Option<String>, pub states: Vec<String>, pub outside: Vec<String> }
@@ -19,6 +19,7 @@ pub fn mood(c: &Country) -> f64 {
 }
 pub fn init(w: &mut World, ctx: &Ctx) {
     let k = rules(ctx.data);
+    w.diplomacy.trade_alone = k.trade_alone.clone();
     let mut past: Vec<(Date, &Record)> = k.refusals.iter().filter_map(|r| { let (y, m) = r.date.split_once('-')?; Some((Date::new(y.parse().ok()?, m.parse().ok()?), r)) }).filter(|r| r.0 < w.date).collect();
     past.sort_by_key(|r| r.0);
     for (since, r) in past {
@@ -59,3 +60,6 @@ pub fn would_ask(w: &World, ctx: &Ctx, near: &[BTreeSet<CountryId>], me: Country
     let wants = p.government.coalition.first().and_then(|i| p.parties.get(*i as usize)).is_some_and(|q| q.views[3] < 0.0);
     wants && p.elections.iter().any(|e| e.date > r.bound && e.date < p.government.since.plus(1)) && support(w, ctx.data, r).is_none_or(|x| x > 0.5)
 }
+
+pub fn union_of(w: &World, c: CountryId) -> Option<&Treaty> { w.diplomacy.treaties.iter().find(|t| t.kind == TreatyKind::CustomsUnion && t.members.contains(&c) && t.name.as_ref().is_some_and(|n| !w.diplomacy.trade_alone.contains(n))) }
+pub fn trades_alone(w: &World, a: CountryId, b: CountryId) -> bool { union_of(w, a).is_none() && union_of(w, b).is_none() }

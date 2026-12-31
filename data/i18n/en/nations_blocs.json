@@ -6,5 +6,7 @@
  "event.bloc_vote_no.title": "{country}: the people say no to {bloc}",
  "event.bloc_vote_no.body": "{yes}% voted for joining. The government keeps its application in the drawer.",
  "event.bloc_vote_yes.title": "{country}: the people say yes to {bloc}",
- "event.bloc_vote_yes.body": "{yes}% voted for joining and lifted the refusal of years ago. The government sends the application."
+ "event.bloc_vote_yes.body": "{yes}% voted for joining and lifted the refusal of years ago. The government sends the application.",
+ "treaty.customs_union.Mercosur": "Mercosur customs union",
+ "treaty.customs_union.SACU": "Southern African Customs Union"
 }
