@@ -32,7 +32,8 @@ pub fn actions() -> Vec<ActionDef> {
 }
 pub fn owns(a: &str) -> bool { matches!(a, "people.take_offer" | "people.refuse_offer" | "people.renege" | "people.pay" | "people.fund_campaign" | "people.kickbacks" | "people.skim" | "people.trade_shares" | "people.stash" | "people.donate" | "people.declaration" | "people.buy_private" | "people.probe" | "people.drop_probe") }
 
-fn boss(w: &World, c: CountryId) -> Result<PersonId, String> { if !w.interest.on() { return Err("private affairs open with the first month of the game".into()); } leader(w, c).ok_or("this state has no leader who could pay".into()) }
+pub fn begun(w: &World) -> Result<(), String> { if w.interest.on() { Ok(()) } else { Err("private affairs open with the first month of the game".into()) } }
+fn boss(w: &World, c: CountryId) -> Result<PersonId, String> { begun(w)?; leader(w, c).ok_or("this state has no leader who could pay".into()) }
 fn firm(w: &World, cmd: &Command) -> Result<FirmId, String> { match cmd.entity("firm")? { E::Firm(f) if f.country() == cmd.actor && w.country(cmd.actor).firms.len() > f.idx() && !w.firm(f).bankrupt => Ok(f), _ => Err("choose a company from your own country".into()) } }
 fn way<'a>(cmd: &'a Command) -> Result<&'a str, String> { let s = cmd.str("way").unwrap_or(""); if s.is_empty() || WAYS.contains(&s) { Ok(s) } else { Err("unknown way of keeping money".into()) } }
 fn sum(cmd: &Command) -> Result<f64, String> { let x = cmd.num("amount")?; if x > 0.0 { Ok(x) } else { Err("give an amount".into()) } }

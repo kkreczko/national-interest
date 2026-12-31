@@ -47,6 +47,28 @@ fn money_moves_odds_by_the_fitted_power_and_nothing_moves_nothing() {
 }
 
 #[test]
+fn the_first_day_shows_every_way_and_says_that_money_waits_for_the_first_month() {
+    let mut e = ni_server::new_engine(data(), 5, "en");
+    let c = id("POL");
+    e.execute(ni_server::game::control(&data(), c, &Controller::Player { player: 0 })).expect("control");
+    e.open();
+    let first = view(&e, c, 0, 1e-3);
+    let refused = act(&mut e, c, "people.fund_campaign", json!({"amount": 1e-3, "party": E::Party(c, 0), "way": "open"})).unwrap_err();
+    let ways = first["gift"]["ways"].as_array().unwrap();
+    assert!(ways.len() == GiftWay::OWN.len() && ways.iter().all(|x| x["stop"] == refused.as_str()), "{first}");
+    e.step_month(&[]);
+    let later = view(&e, c, 0, 1e-3);
+    let (a, b) = (first["gift"]["free"].as_f64().unwrap(), later["gift"]["free"].as_f64().unwrap());
+    println!("at hand on the first day {a:.3}, after a month {b:.3}");
+    assert!(a > 0.0 && (a / b - 1.0).abs() < 0.5, "{a} {b}");
+    assert!(later["gift"]["ways"][0]["stop"].is_null(), "{later}");
+    for k in ["date", "rules", "ahead", "press", "policies"] { assert!(first[k].is_object(), "{k}"); }
+    for k in ["districts", "threshold", "court", "settled"] { assert_eq!(first["rules"][k], later["rules"][k], "{k}"); }
+    assert_eq!(first["press"], later["press"]);
+    assert_eq!(first["ahead"]["kinds"].as_array().unwrap().len(), later["ahead"]["kinds"].as_array().unwrap().len());
+}
+
+#[test]
 fn the_law_of_the_state_decides_what_a_gift_is() {
     let of = |k: &str| { let (e, c) = game(5, k); let l = party_law(&data(), e.world.country(c)); (l.limit.map(|x| (x * 1e6).round()), l.foreign, l.firms) };
     assert_eq!(of("FRA"), (Some(7500.0), true, true));

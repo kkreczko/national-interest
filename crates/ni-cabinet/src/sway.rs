@@ -32,10 +32,11 @@ pub fn view(w: &World, ctx: &Ctx, v: Viewer, c: CountryId, params: &Value) -> Re
     let own = campaign_money(d, co);
     let rules = ballot_rules(d);
     let law = party_law(d, co);
-    let me = interest::leader(w, c).filter(|_| w.interest.on());
+    let late = w.late();
+    let me = interest::leader(late, c).filter(|_| late.interest.on());
     let mine = me.and_then(|m| w.person(m).party);
     let party = params["party"].as_str().and_then(|s| match s.parse() { Ok(E::Party(k, i)) if k == c => Some(i), _ => None }).filter(|i| names.contains(&(*i as usize))).or(mine.filter(|i| names.contains(&(*i as usize)))).unwrap_or(names[0] as u8);
-    let free = me.map_or(0.0, |m| purse::can_pay(w, m, ni_people::rules::rules(d)));
+    let free = me.map_or(0.0, |m| purse::can_pay(late, m, ni_people::rules::rules(d)));
     let sum = params["amount"].as_f64().filter(|x| *x > 0.0).unwrap_or(free.min(law.limit.unwrap_or(pot * rules.floor)));
     let before = elections::forecast(w, d, c, vote.kind);
     let given = |i: usize| if q.knows { p.given(i as u8) } else { me.map_or(0.0, |m| p.given_by(i as u8, E::Person(m))) + p.parties[i].chest.iter().filter(|g| !g.way.hidden() && Some(g.from) != me.map(E::Person)).map(|g| g.sum).sum::<f64>() };
@@ -45,19 +46,21 @@ pub fn view(w: &World, ctx: &Ctx, v: Viewer, c: CountryId, params: &Value) -> Re
         "parties": list, "pot": pot, "law": {"limit": law.limit, "anonymous": law.anonymous, "foreign": law.foreign, "firms": law.firms}, "free_vote": p.regime.democratic(), "sees": q.sees,
     });
     if let (true, Some(me)) = (q.sees, me) {
-        let head = chest::head(w, c, party, Some(me));
-        let strength = interest::strength(w, d, c);
+        let head = chest::head(late, c, party, Some(me));
+        let strength = interest::strength(late, d, c);
         let found = elections::gift_effect(w, d, c, vote.kind, party, sum);
         let ways: Vec<Value> = GiftWay::OWN.into_iter().map(|way| {
-            let via = if way == GiftWay::Between { chest::go_between(w, c, me, head) } else { None };
-            let firm = if way == GiftWay::Firm { chest::front(w, c, me) } else { None };
-            let r = chest::read(w, d, c, me, party, way, sum);
-            let stop = chest::check(w, d, c, me, &chest::Give { party, amount: sum, way, via, firm }).err();
+            let via = if way == GiftWay::Between { chest::go_between(late, c, me, head) } else { None };
+            let firm = if way == GiftWay::Firm { chest::front(late, c, me) } else { None };
+            let r = chest::read(late, d, c, me, party, way, sum);
+            let stop = interest::acts::begun(w).and_then(|_| chest::check(w, d, c, me, &chest::Give { party, amount: sum, way, via, firm })).err();
             let gap = if way.hidden() { (sum - r.shown).max(0.0) } else { 0.0 };
             let part = gap / (own[party as usize] + p.given(party) + sum).max(1e-12);
             json!({"id": way.id(), "broken": r.broken, "stop": stop, "via": via.map(|v| q.shown(E::Person(v))), "firm": firm.map(|f| q.shown(E::Firm(f))), "know": match way { GiftWay::Open => 0, GiftWay::Quiet | GiftWay::Between => 2 + i32::from(way == GiftWay::Between), _ => 4 }, "gap": part, "seen": rules.materiality / strength.max(1e-9), "found": gap > 0.0 && part * strength >= rules.materiality})
         }).collect();
         out["gift"] = json!({"party": q.party(party), "sum": sum, "free": free, "room": campaign_room(d, co, party), "effect": effect(found), "ways": ways, "audit_months": rules.audit_months, "strength": strength});
+    }
+    if q.sees {
         out["date"] = json!({"stop": tenure::dissolves(w, d, c).err()});
         let ch = &p.chamber;
         let seats = |k: f64, t: f64| elections::seats_under(co, d, k, t);
@@ -72,16 +75,17 @@ pub fn view(w: &World, ctx: &Ctx, v: Viewer, c: CountryId, params: &Value) -> Re
         out["policies"] = json!(["election_threshold", "district_seats", "state_media"].into_iter().map(|k| (k.to_string(), json!(name(k)))).collect::<serde_json::Map<_, _>>());
         let st = ni_economy::stat::Stat::new(d);
         let a = &co.econ.x.ahead;
+        let paid = late.country(c);
         let kinds: Vec<Value> = ni_economy::ahead::KINDS.into_iter().filter_map(|k| {
-            let (to, all) = ni_economy::ahead::monthly(&st, co, k);
+            let (to, all) = ni_economy::ahead::monthly(&st, paid, k);
             if all <= 0.0 { return None; }
             let top = (0..10).max_by(|x, y| to[*x].total_cmp(&to[*y]))?;
-            Some(json!({"kind": k, "monthly": all, "group": E::Group(c, top as u8), "name": w.name(d, E::Group(c, top as u8), q.lang), "share": to[top] / all, "of_income": to[top] / ni_economy::ahead::income(co, top).max(1e-9)}))
+            Some(json!({"kind": k, "monthly": all, "group": E::Group(c, top as u8), "name": w.name(d, E::Group(c, top as u8), q.lang), "share": to[top] / all, "of_income": to[top] / ni_economy::ahead::income(paid, top).max(1e-9)}))
         }).collect();
         out["ahead"] = json!({"kinds": kinds, "running": a.runs().then(|| json!({"kind": a.kind, "part": a.part, "left": a.left, "owed": a.owed, "monthly": a.monthly}))});
         out["press"] = json!({"state": co.policy(d.policy("state_media")), "free": co.policy(d.policy("press_freedom")), "fair": co.policy(d.policy("election_fairness")), "owned": co.media.iter().filter(|m| m.owner == Some(E::Country(c))).count(), "all": co.media.len()});
         out["past"] = json!(p.elections.iter().rev().filter(|e| !e.chests.is_empty()).filter_map(|e| {
-            let v: Vec<Value> = e.chests.iter().filter(|x| q.knows || x.gifts.iter().any(|g| g.from == E::Person(me))).map(|x| json!({"party": q.party(x.party), "own": x.own, "given": if q.knows { x.given() } else { x.gifts.iter().filter(|g| g.from == E::Person(me)).map(|g| g.sum).sum() }, "effect": {"votes": x.votes, "seats": x.seats}, "audited": x.audited})).collect();
+            let v: Vec<Value> = e.chests.iter().filter(|x| q.knows || x.gifts.iter().any(|g| Some(g.from) == me.map(E::Person))).map(|x| json!({"party": q.party(x.party), "own": x.own, "given": if q.knows { x.given() } else { x.gifts.iter().filter(|g| Some(g.from) == me.map(E::Person)).map(|g| g.sum).sum() }, "effect": {"votes": x.votes, "seats": x.seats}, "audited": x.audited})).collect();
             (!v.is_empty()).then(|| json!({"date": e.date, "list": v}))
         }).collect::<Vec<_>>());
     }
