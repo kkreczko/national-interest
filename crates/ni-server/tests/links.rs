@@ -163,11 +163,33 @@ fn a_legal_trade_in_hard_drugs_in_one_state_feeds_the_underworld_of_another() {
 }
 
 #[test]
-fn retirement_at_55_fills_the_pension_rolls_and_empties_the_budget_and_the_exchange() {
+fn retirement_at_55_fills_the_pension_rolls_and_empties_the_exchange() {
     moves("retire_early", "economy.budget.spending[pensions].month", 0.1);
-    shifts("retire_early", "core.balance_to_gdp", -0.003);
     moves("retire_early", "economy.finance.stocks.index", -0.05);
     moves("retire_early", "core.debt_to_gdp", 0.01);
+}
+
+const RETIRED: [&str; 2] = ["POL", "BRA"];
+
+fn balances(seed: u64, on: bool) -> [f64; 2] {
+    let d = data();
+    let at = RETIRED.map(|k| d.find_country(k).unwrap());
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    if on { for c in at { ni_server::programme::enact(&mut e, c, MORE[0].1).unwrap(); } }
+    let mut kept = None;
+    for n in 0..MONTHS {
+        month_under_the_same_laws(&mut e, &at, &mut kept);
+        if n == 0 && on { for laws in kept.iter_mut().flatten() { laws[d.policy("retirement_age").i()] = 55.0; } }
+    }
+    at.map(|c| figures(&e, c)["core.balance_to_gdp"])
+}
+
+#[test]
+fn retirement_at_55_empties_the_budget_while_the_government_mends_nothing() {
+    let games = std::thread::scope(|s| [4, 5].map(|seed| (seed, [false, true].map(|on| s.spawn(move || balances(seed, on))))).map(|(seed, runs)| (seed, runs.map(|r| r.join().unwrap()))));
+    for (seed, [base, with]) in &games { for (k, at) in RETIRED.iter().enumerate() { println!("retirement at 55 alone in {at}, game {seed}: balance {:.4} -> {:.4}", base[k], with[k]); } }
+    for (seed, [base, with]) in games { for (k, at) in RETIRED.iter().enumerate() { assert!(with[k] - base[k] <= -0.003, "{at}, game {seed}: balance went from {:.4} to {:.4}", base[k], with[k]); } }
 }
 
 #[test]
@@ -197,18 +219,22 @@ struct Work { output: [f64; 2], months: Vec<[[f64; 3]; 2]> }
 
 const SHORT: [&str; 2] = ["JPN", "USA"];
 
+fn month_under_the_same_laws(e: &mut Engine, at: &[CountryId; 2], kept: &mut Option<[Vec<f64>; 2]>) {
+    e.step(&[]);
+    for (c, laws) in at.iter().zip(kept.iter().flatten()) { let c = e.world.country_mut(*c); c.policies.clone_from(laws); c.institutions.phases.clear(); }
+    e.step_month(&[]);
+    kept.get_or_insert_with(|| at.map(|c| e.world.country(c).policies.clone()));
+}
+
 fn work(seed: u64, on: bool) -> Work {
     let d = data();
     let at = SHORT.map(|k| d.find_country(k).unwrap());
     let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
     if on { for c in at { ni_server::programme::enact(&mut e, c, MORE[4].1).unwrap(); } }
-    let mut kept: Option<[Vec<f64>; 2]> = None;
+    let mut kept = None;
     let months = (0..MONTHS).map(|_| {
-        e.step(&[]);
-        for (c, laws) in at.iter().zip(kept.iter().flatten()) { let c = e.world.country_mut(*c); c.policies.clone_from(laws); c.institutions.phases.clear(); }
-        e.step_month(&[]);
-        kept.get_or_insert_with(|| at.map(|c| e.world.country(c).policies.clone()));
+        month_under_the_same_laws(&mut e, &at, &mut kept);
         at.map(|c| {
             let c = e.world.country(c);
             let (jobs, made) = c.econ.plants.iter().fold((0.0, 0.0), |s, p| (s.0 + p.workers, s.1 + p.workers * p.tfp));
