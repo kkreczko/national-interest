@@ -123,9 +123,11 @@ static func ties(p: PanelBase) -> void:
 		by[str(x.id)] = x
 	var root := str(n.root)
 	var own: Array = n.edges.filter(func(e: Dictionary) -> bool: return root in [str(e.from), str(e.to)])
-	own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(float(a.strength)) > absf(float(b.strength)))
+	own = _once(own, root)
 	p.add(Cards.skip(Poster.lead(str(own.size()), I18n.count("shell.ties.lead", own.size(), {"name": str(by[root].name)}))))
 	p.add(Poster.note(Kit.t("shell.ties.bar")))
+	if root.begins_with("person:"):
+		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("tab.card"), func() -> void: Game.open_panel.emit("people", {"tab": "card", "person": root})))]))
 	for hostile: bool in [false, true]:
 		var list: Array = own.filter(func(e: Dictionary) -> bool: return (float(e.strength) < 0.0) == hostile)
 		if list.is_empty():
@@ -137,17 +139,27 @@ static func ties(p: PanelBase) -> void:
 static func _other(e: Dictionary, id: String) -> String:
 	return str(e.to) if str(e.from) == id else str(e.from)
 
+static func _once(edges: Array, id: String) -> Array:
+	var list := edges.duplicate()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(float(a.strength)) > absf(float(b.strength)))
+	var seen := {}
+	return list.filter(func(e: Dictionary) -> bool:
+		var key := "%s %s" % [_other(e, id), e.kind]
+		var fresh := not seen.has(key)
+		seen[key] = true
+		return fresh)
+
 static func _tie(e: Dictionary, root: String, by: Dictionary, edges: Array) -> Control:
 	var id := _other(e, root)
 	var words := Kit.col(1)
 	words.add_child(Kit.entity(id, str(by[id].name), 16))
 	words.add_child(Kit.row([Kit.text(Poster.capital(str(e.text)), 14, Look.TEXT_DIM)] + ([Sign.of("mask", 15, Look.HOT), Kit.text(Kit.t("shell.ties.secret"), 13, Look.HOT)] if e.secret else []), 7))
-	var far: Array = edges.filter(func(x: Dictionary) -> bool: return id in [str(x.from), str(x.to)] and not root in [str(x.from), str(x.to)])
+	var far := _once(edges.filter(func(x: Dictionary) -> bool: return id in [str(x.from), str(x.to)] and not root in [str(x.from), str(x.to)]), id)
 	if not far.is_empty():
 		var f := Kit.flow([], 12)
 		for x in far.slice(0, 6):
 			var to := _other(x, id)
-			f.add_child(Kit.row([Sign.of("minus" if float(x.strength) < 0.0 else "plus", 9, Look.fill(Look.RED) if float(x.strength) < 0.0 else Look.TEXT_DIM), Kit.entity(to, str(by[to].name), 13), Kit.dim(str(x.text), 12)], 5))
+			f.add_child(Kit.row([Sign.of("minus" if float(x.strength) < 0.0 else "plus", 9, Look.fill(Look.RED) if float(x.strength) < 0.0 else Look.TEXT_DIM), Kit.entity(to, str(by[to].name), 13), Kit.text(str(x.text), 12, Look.TEXT_DIM)], 5))
 		words.add_child(f)
 	var who := {"id": id, "ref": id, "name": by[id].name}
 	var face: Control = Posts.token(who, 44) if id.begins_with("person:") and Posts.known(who) else Sign.of("man" if id.begins_with("person:") else "state", 32, Look.TEXT_DIM)

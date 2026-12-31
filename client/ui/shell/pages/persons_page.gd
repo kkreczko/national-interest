@@ -115,8 +115,14 @@ static func card(p: PanelBase) -> void:
 			p.add(Kit.row([Kit.wide(n), Cards.skip(Kit.text(str(f.relation) + ("" if f.alive else " †"), 14, Look.TEXT_DIM))]))
 	if not x.ties.is_empty():
 		p.section(Kit.t("ui.ties"))
-		for t in x.ties.slice(0, 14):
-			p.add(Kit.row([Kit.wide(Kit.entity(str(t.other), str(t.name))), Cards.skip(Kit.text(str(t.text) + (" · " + Kit.t("ui.secret") if t.secret else ""), 14, Look.TEXT_DIM)), Cards.skip(Kit.fixed(Pull.of(float(t.strength), 1.0, 1, NAN, null, 10.0), 90))], 12))
+		var met := {}
+		for t in x.ties:
+			var tie := "%s %s" % [t.other, t.text]
+			if met.has(tie) or met.size() >= 14:
+				continue
+			met[tie] = true
+			p.add(Kit.row([Kit.wide(Kit.entity(str(t.other), str(t.name))), Cards.skip(Kit.text(str(t.text) + (" · " + Kit.t("ui.secret") if t.secret else ""), 14, Look.TEXT_DIM)), Cards.skip(Poster.hold(Pull.of(float(t.strength), 1.0, 1, NAN, null, 10.0), 180))], 12))
+		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("ui.ties.whole"), func() -> void: Game.open_panel.emit("people", {"tab": "network", "person": own})))]))
 	if not x.secrets.is_empty():
 		p.section(Kit.t("ui.secrets"))
 		for s in x.secrets:

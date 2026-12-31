@@ -236,6 +236,7 @@
  "ui.views": "Political views",
  "ui.family": "Family",
  "ui.ties": "Connections",
+ "ui.ties.whole": "Show the whole network",
  "ui.secret": "secret",
  "ui.secrets": "Secrets",
  "ui.fake": "fabricated",
