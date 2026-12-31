@@ -54,8 +54,11 @@ pub fn risk(w: &World, ctx: &Ctx, c: CountryId) -> (Vec<(&'static str, f64)>, [f
     let o = b.odds(0);
     let mut v = onset::terms(f, o);
     v.retain(|x| x.0 != "why.conflict.faith");
-    v.extend(f.shocks.iter().copied());
+    v.extend(f.shocks.iter().map(|x| (if x.1 < 0.0 { eased(x.0) } else { x.0 }, x.1)));
     (v, pace)
+}
+fn eased(k: &'static str) -> &'static str {
+    match k { "why.conflict.neighbour" => "why.conflict.neighbour_calmer", "why.conflict.radical" => "why.conflict.radical_less", "why.conflict.unrest" => "why.conflict.unrest_less", "why.conflict.anger" => "why.conflict.anger_less", _ => k }
 }
 
 pub fn seen(w: &World, ctx: &Ctx, v: Viewer, m: &Movement) -> Value { Look { w, ctx, v, lang: &w.settings.lang }.movement(m, false) }
