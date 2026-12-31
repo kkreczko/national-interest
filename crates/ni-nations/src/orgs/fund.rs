@@ -49,7 +49,7 @@ pub fn met(w: &World, ctx: &Ctx, me: CountryId, x: &Condition) -> bool {
         "deficit" => deficit(c) <= x.target + 0.003 || c.measures.iter().any(|m| matches!(&m.op, LawOp::Limit { matter, max: Some(v), on: true, .. } if matter == "deficit" && *v <= x.target + 0.002)),
         "float" => matches!(c.econ.x.cur.regime, FxRegime::Float) || c.econ.x.cur.moving.as_ref().is_some_and(|m| m.to == FxRegime::Float),
         "privatize" => x.firm.and_then(|f| c.firms.get(f.idx())).is_none_or(|f| f.ownership != Ownership::State || f.bankrupt) || c.pending_ops.iter().any(|(o, _)| matches!(o, LawOp::Privatize { firm, .. } if Some(*firm) == x.firm)),
-        k => { let v = c.policy(ctx.data.policy(k)); if x.target >= x.from { v >= x.target - 0.004 } else { v <= x.target + 0.004 } }
+        k => { let v = c.enacted(ctx.data, ctx.data.policy(k)); if x.target >= x.from { v >= x.target - 0.004 } else { v <= x.target + 0.004 } }
     }
 }
 fn ops(w: &World, me: CountryId, x: &Condition) -> Vec<LawOp> {
