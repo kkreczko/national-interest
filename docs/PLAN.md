@@ -1212,6 +1212,8 @@ Three worlds without a player were read from January 2027 to 2036 (seeds 1, 2, 3
 - Public services are state firms that the budget pays more than they cost, and the surplus returns as dividends: the budget pays itself (hidden from the list of firms, not mended in the books).
 - Issues of new shares by listed firms are not held to the room for capital from abroad; only debuts are.
 - The cost of a refugee after the first year, in camps and in poor hosts, is an estimate.
+- No firm goes public anywhere until March 2028, then one in each of 67 states in the same month: a debut asks for 24 months of profits, the opening calibration gives every firm nine, and nine and fifteen played months make 24 for all of them together. Firms at a start need histories of their own length.
+- Ukraine's output at the end of 2028 is 73 to 94% of January 2027 across three worlds, with peace made in 2027 or January 2028; the cause is not traced. The Vatican reports a shortage of food.
 
 **Diplomacy and war.**
 
@@ -1219,6 +1221,7 @@ Three worlds without a player were read from January 2027 to 2036 (seeds 1, 2, 3
 - Relations of the United States and China fall to -75 to -100 in two years: half of every blow of exposed spying stays for good; a recorded rate of forgetting is needed.
 - Trade treaties: the client has no list of talks; the lower house of the United States votes yes more readily than its record; older starts lack the treaties in force; treaties signed by a union itself and the present candidates of the Union are not in the data.
 - The president of the United States can be exposed as a foreign spy; the Vatican and Andorra enlarge armies they do not have.
+- A month after a peace is signed Russia can still "break off talks"; the talks are not closed by the peace they led to.
 - Help for a losing government is now rare: Mali and Sudan lose alone; excluded groups by region are missing from the data, and jihadists and cartels are not limited by region.
 
 **Politics and persons.**
