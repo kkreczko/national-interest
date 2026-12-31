@@ -50,6 +50,7 @@ fn a_legislature_that_refuses_keeps_the_treaty_on_paper_until_a_new_government()
     assert!(!free(&e) && told(&e, "treaty_refused") == 1);
     let again = |e: &Engine| e.preview(&Command::new(us, Source::Editor, "nations.treaty", json!({"country": "TWN", "kind": "free_trade"})));
     assert!(again(&e).unwrap_err().contains("only a new government"));
+    assert!(e.preview(&Command::new(us, Source::Player, "nations.leave_talks", json!({"country": "TWN"}))).unwrap_err().contains("has refused this treaty"));
     e.step_month(&[]);
     assert!(again(&e).is_err());
     let later = e.world.date.plus(1);
@@ -83,4 +84,28 @@ fn a_treaty_is_found_by_its_pair_as_soon_as_the_list_changes() {
     for t in &mut w.diplomacy.treaties { t.members.retain(|m| *m != tw); }
     assert!(!w.diplomacy.treaty(us, tw, TreatyKind::FreeTrade));
     same(&w);
+}
+
+#[test]
+fn the_talks_of_a_state_are_shown_and_can_be_left() {
+    let (us, tw) = (id("USA"), id("TWN"));
+    let mut e = ni_server::new_engine(data(), 3, "en");
+    let ask = |e: &Engine, c: CountryId, q: &str| e.query(Viewer { country: Some(c), omniscient: false }, q, &json!({"country": c})).expect("view");
+    let leave = Command::new(us, Source::Player, "nations.leave_talks", json!({"country": "TWN"}));
+    assert!(e.preview(&leave).unwrap_err().contains("no talks"));
+    agree(&mut e);
+    let v = ask(&e, us, "nations.deals");
+    let t = &v["talks"][0];
+    let gaps: Vec<f64> = t["chapters"].as_array().unwrap().iter().map(|x| x["gap"].as_f64().unwrap()).collect();
+    assert!(t["with"] == json!(tw) && t["work"].as_f64().unwrap() > 3.0 && gaps.windows(2).all(|x| x[0] >= x[1]) && gaps[0] > 0.0, "{t}");
+    let votes = ask(&e, us, "politics.ratifying");
+    for (i, c) in [us, tw].into_iter().enumerate() { let s = &votes[0]["sides"][i]; assert!(s["country"] == json!(c) && s["forecast"]["needed"].as_f64().unwrap() > 0.0 && s["bill"].is_null(), "{s}"); }
+    assert_eq!(ask(&e, id("CAN"), "nations.deals")["world"].as_array().unwrap().len(), 1);
+    e.world.diplomacy.talks[0].secret = true;
+    assert!(ask(&e, id("CAN"), "nations.deals")["world"].as_array().unwrap().is_empty(), "secret talks were seen by a third state");
+    e.world.diplomacy.talks[0].secret = false;
+    let poland = ask(&e, id("POL"), "nations.deals");
+    assert!(poland["union"].is_object() && !poland["force"].as_array().unwrap().is_empty() && poland["talks"].as_array().unwrap().is_empty());
+    e.execute(leave).expect("left");
+    assert!(deals::between(&e.world, us, tw).is_none() && told(&e, "treaty_talks_ended") == 1 && !free(&e));
 }

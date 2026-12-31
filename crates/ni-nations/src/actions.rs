@@ -9,6 +9,7 @@ pub fn list() -> Vec<ActionDef> {
     vec![
         action("nations.treaty", "foreign", false, vec![who(), param("kind", choice(&kinds)), optional("secret", ParamKind::Bool)]),
         action("nations.end_treaty", "foreign", false, vec![who(), param("kind", choice(&kinds))]),
+        action("nations.leave_talks", "foreign", false, vec![who()]),
         action("nations.contract", "foreign", false, vec![who(), param("good", ParamKind::Good), param("side", choice(&["buy", "sell"])), param("weekly", num(0.1, 100_000.0, "musd")), param("price", num(0.1, 10.0, "index")), param("months", num(6.0, 120.0, "months"))]),
         action("nations.sanction", "foreign", false, vec![who(), param("scope", choice(&SCOPES))]),
         action("nations.lift_sanctions", "foreign", false, vec![who()]),
@@ -76,6 +77,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = cost(8.0);
             p.warnings.push("warn.trust".into());
         }
+        "nations.leave_talks" => crate::deals::leaves(w, me, other(w, ctx, cmd)?)?,
         "nations.contract" => {
             let t = other(w, ctx, cmd)?;
             if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
@@ -252,6 +254,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let cause = w.cause(Some(me), "cause.treaty_end", args! {"a" => cref(me), "b" => cref(t), "kind" => format!("#treaty.{}", kind_id(k))}, false);
             w.emit(Event::new("treaty_broken", 46.0).country(me).country(t).cause(cause).args(args! {"a" => cref(me), "b" => cref(t), "kind" => format!("#treaty.{}", kind_id(k))}));
             done("result.treaty_ended", cause, named(t))
+        }
+        "nations.leave_talks" => {
+            let t = other(w, ctx, cmd)?;
+            let cause = w.cause(Some(me), "cause.deal_left", args! {"from" => cref(me), "to" => cref(t)}, false);
+            crate::deals::leave(w, ctx, me, t);
+            done("result.deal_left", cause, named(t))
         }
         "nations.sanction" => {
             let t = other(w, ctx, cmd)?;

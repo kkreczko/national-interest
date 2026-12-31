@@ -1,7 +1,7 @@
 use crate::{diplomacy::*, power::*};
 use ni_core::prelude::*;
 
-fn round(x: f64, d: i32) -> f64 { let k = 10f64.powi(d); (x * k).round() / k }
+pub fn round(x: f64, d: i32) -> f64 { let k = 10f64.powi(d); (x * k).round() / k }
 pub fn weariness(w: &World, d: &GameData, me: CountryId, foe: CountryId) -> Value { ni_people::estimate(w, me, foe, "exhaustion", ni_people::rules::rules(d)).map_or(Value::Null, |e| json!({"from": round(e.low, 2), "to": round(e.high, 2)})) }
 fn once(list: impl Iterator<Item = String>) -> Vec<String> { let mut out: Vec<String> = vec![]; for x in list { if !out.contains(&x) { out.push(x); } } out }
 pub fn known(w: &World, ctx: &Ctx, near: &std::collections::BTreeSet<CountryId>, me: CountryId, x: CountryId) -> Value {
@@ -68,6 +68,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     Some(match method {
         "relations" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(json!(w.country_ids().filter(|x| *x != me).map(|x| json!({"country": x, "score": round(w.diplomacy.score(me, x), 1), "trust": if v.sees(me) { json!(round(w.diplomacy.trust(me, x), 2)) } else { Value::Null }, "threat": if v.sees(me) { json!(round(w.diplomacy.threat(me, x), 2)) } else { Value::Null }, "trade": round(trade_share(w, me, x), 4), "allied": allied(w, me, x), "war": at_war(w, me, x), "broken": crate::pacts::broken(w, me, x), "sanctions": [embargoed(w, me, x), embargoed(w, x, me)], "credibility": round(w.diplomacy.resolve[x.i()], 2)})).collect::<Vec<_>>())) }
         "orgs" => Ok(crate::orgs::query(w, ctx, v, me)),
+        "deals" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(crate::deals::view(w, ctx, v, me)) }
         "answers" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(crate::answers::view(w, ctx, me)) }
         "treaties" => Ok(json!(w.diplomacy.treaties.iter().filter(|t| me.is_none_or(|m| t.members.contains(&m)) && (!t.secret || t.members.iter().any(|m| v.sees(*m)))).map(|t| json!({"kind": kind_id(t.kind), "text": crate::diplomacy::title(ctx.data, lang, t), "members": t.members, "since": t.since, "until": t.until, "secret": t.secret})).collect::<Vec<_>>())),
         "wars" => Ok(json!(w.wars.iter().map(|x| json!({"name": if x.name.is_empty() { w.render(ctx.data, lang, "war.generic", &args! {"a" => cref(x.attackers[0]), "b" => cref(x.defenders[0])}) } else { text(&x.name) }, "attackers": x.attackers, "defenders": x.defenders, "since": x.since, "until": x.until, "outcome": x.outcome.as_ref().map(|o| text(&format!("peace.{o}"))), "score": round(x.score, 1), "exhaustion": x.exhaustion, "losses": x.losses.map(|l| (l / 1000.0).round()), "civilian": (x.civilian / 1000.0).round(), "front": x.front, "goal": text(&format!("goal.{}", x.goal))})).collect::<Vec<_>>())),

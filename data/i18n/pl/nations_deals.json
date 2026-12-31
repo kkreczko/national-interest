@@ -14,5 +14,10 @@
  "event.treaty_refused.title": "{a} nie ratyfikuje umowy z państwem: {b}",
  "event.treaty_refused.body": "Rodzaj umowy: {kind}. Tekst zostaje na papierze przynajmniej do czasu, aż {a} będzie mieć nowy rząd.",
  "event.treaty_talks_ended.title": "{a} i {b} kończą rozmowy o umowie",
- "event.treaty_talks_ended.body": "Rodzaj umowy: {kind}. Zadecydowało: {why}."
+ "event.treaty_talks_ended.body": "Rodzaj umowy: {kind}. Zadecydowało: {why}.",
+ "action.nations.leave_talks": "Odejdź od rozmów o umowie",
+ "action.nations.leave_talks.desc": "Kończy rozmowy o umowie handlowej z tym państwem, także wtedy, gdy tekst czeka już na parlamenty. Nowe rozmowy zaczęłyby się od początku.",
+ "why.deal.left": "decyzja jednej ze stron ({who})",
+ "result.deal_left": "Rozmowy o umowie zakończone: {country}.",
+ "cause.deal_left": "Odejście od rozmów o umowie ({from} i {to})"
 }
