@@ -18,6 +18,7 @@ pub struct Plague {
     pub lab: bool,
     pub traced: bool,
     pub known: Option<Date>,
+    pub knocks: Vec<f64>,
     pub r0: f64,
     pub lethal: Vec<f64>,
     pub lethal0: Vec<f64>,
@@ -69,13 +70,13 @@ pub struct Response {
     pub research: f64, pub orders: f64, pub orders_until: Date,
     pub stock: f64, pub dosed: f64,
     pub fatigue: f64, pub doubt: f64, pub fear: f64, pub load: f64, pub activity: f64, pub compliance: f64,
-    pub cases: f64, pub dead: f64, pub dead_total: f64, pub cost: f64, pub base: f64, pub hoard: f64, pub plant: f64, pub plant_budget: f64, pub plant_until: Date,
+    pub cases: f64, pub before: f64, pub dead: f64, pub dead_total: f64, pub cost: f64, pub base: f64, pub hoard: f64, pub plant: f64, pub plant_budget: f64, pub plant_until: Date,
     pub since: Option<Date>,
     pub told: BTreeMap<String, Date>,
 }
 impl Default for Response {
     fn default() -> Self {
-        Response { borders: 0.0, lockdown: 0.0, testing: 0.0, masks: 0.0, mandate: 0.0, secrecy: 0.0, schools: 0.0, shut: BTreeMap::new(), alone: Default::default(), shut_share: 0.0, home: 0.0, research: 0.0, orders: 0.0, orders_until: Date(0), stock: 0.0, dosed: 0.0, fatigue: 0.0, doubt: 0.0, fear: 0.0, load: 0.0, activity: 1.0, compliance: 0.7, cases: 0.0, dead: 0.0, dead_total: 0.0, cost: 0.0, base: 1.0, hoard: 0.0, plant: 0.0, plant_budget: 0.0, plant_until: Date(0), since: None, told: BTreeMap::new() }
+        Response { borders: 0.0, lockdown: 0.0, testing: 0.0, masks: 0.0, mandate: 0.0, secrecy: 0.0, schools: 0.0, shut: BTreeMap::new(), alone: Default::default(), shut_share: 0.0, home: 0.0, research: 0.0, orders: 0.0, orders_until: Date(0), stock: 0.0, dosed: 0.0, fatigue: 0.0, doubt: 0.0, fear: 0.0, load: 0.0, activity: 1.0, compliance: 0.7, cases: 0.0, before: 0.0, dead: 0.0, dead_total: 0.0, cost: 0.0, base: 1.0, hoard: 0.0, plant: 0.0, plant_budget: 0.0, plant_until: Date(0), since: None, told: BTreeMap::new() }
     }
 }
 

@@ -118,6 +118,64 @@ fn ai_reacts_to_an_epidemic_and_saving_measures_survives_a_save() {
 }
 
 #[test]
+fn a_lethal_disease_far_away_closes_borders_and_not_shops() {
+    let mut e = engine(14);
+    let i = outbreak(&mut e, "filovirus", "COD-00");
+    let origin = e.world.plagues.list[i].origin;
+    let d = data();
+    let near = e.world.network.edges.iter().filter_map(|x| if x.a == origin.0 { Some(x.b) } else if x.b == origin.0 { Some(x.a) } else { None }).filter(|r| (*r as usize) < e.world.region_loc.len()).map(|r| e.world.region_loc[r as usize].0).find(|c| *c != id("COD")).unwrap();
+    let ctx = Ctx { data: &d, seed: 14, tick: 0, systems: &[] };
+    let keys = |e: &Engine, c: CountryId| plague::candidates(&e.world, &ctx, c).into_iter().map(|x| x.key).collect::<Vec<_>>();
+    let shuts = |v: &[String]| v.iter().any(|k| ["option.health_light", "option.health_medium", "option.health_hard"].contains(&k.as_str()));
+    let now = e.world.date;
+    e.world.plagues.list[i].known = Some(now);
+    let kept = e.world.countries.len();
+    e.world.plagues.list[i].knocks = vec![0.0; kept];
+    e.world.plagues.list[i].knocks[near.i()] = 0.5;
+    let (far, door) = (keys(&e, id("CAN")), keys(&e, near));
+    println!("far {far:?}, at the border {door:?}");
+    assert!(!shuts(&far) && !far.contains(&"option.health_borders".to_string()));
+    assert!(!shuts(&door) && door.contains(&"option.health_borders".to_string()));
+    let q = &mut e.world.country_mut(near).society.response;
+    (q.borders, q.testing) = (0.5, 0.3);
+    assert!(!keys(&e, near).contains(&"option.health_ease".to_string()), "a guarded border is held while the disease is at it");
+    e.world.plagues.list[i].knocks[near.i()] = 0.0;
+    assert!(keys(&e, near).contains(&"option.health_ease".to_string()), "and opened when it is gone");
+    let people = e.world.country(id("CAN")).population();
+    let sick = |e: &mut Engine, before: f64, cases: f64| { let q = &mut e.world.country_mut(id("CAN")).society.response; (q.before, q.cases, q.dead) = (before * people, cases * people, 0.45 * cases * people); };
+    sick(&mut e, 1e-7, 1e-7);
+    let few = keys(&e, id("CAN"));
+    sick(&mut e, 1e-5, 2e-5);
+    let grows = keys(&e, id("CAN"));
+    sick(&mut e, 2e-5, 2e-5);
+    let level = keys(&e, id("CAN"));
+    println!("few at home {few:?}\ngrowing {grows:?}\nlevel {level:?}");
+    assert!(!shuts(&few) && grows.contains(&"option.health_medium".to_string()) && !level.contains(&"option.health_medium".to_string()));
+}
+
+#[test]
+fn few_shut_down_for_a_small_outbreak_and_many_for_a_pandemic() {
+    let run = |kind: &str, region: &str, n: u32| {
+        let mut e = Engine::new(data(), vec![Box::new(SocietySystem)], Box::new(ni_nations::Strategist), 14, "pl");
+        for c in &mut e.world.countries { c.politics.capital = 100.0; c.tech.level.insert("biotech".into(), 2019.0); }
+        e.world.plagues.calm = true;
+        let i = outbreak(&mut e, kind, region);
+        let (mut shut, mut guarded) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+        for _ in 0..n {
+            months(&mut e, 1);
+            for c in &e.world.countries { let q = &c.society.response; if q.lockdown > 0.05 { shut.insert(c.id); } if q.borders > 0.2 { guarded.insert(c.id); } }
+        }
+        let g = &e.world.plagues.list[i];
+        println!("{kind}: known {:?}, cases {:.0}, dead {:.0}, reached {}, shut down {}, borders guarded {}", g.known, g.cases * 1000.0, g.dead * 1000.0, g.reached.len(), shut.len(), guarded.len());
+        (shut.len(), g.reached.len(), g.known.is_some())
+    };
+    let small = run("filovirus", "COD-00", 14);
+    let wide = run("coronavirus", "ITA-LOM", 14);
+    assert!(small.2 && small.0 <= small.1, "a shut-down where the disease never came: {small:?}");
+    assert!(wide.0 > 60, "{wide:?}");
+}
+
+#[test]
 fn hiding_the_data_can_be_exposed_and_texts_exist() {
     let mut e = engine(15);
     let i = outbreak(&mut e, "filovirus", "COD-00");
