@@ -59,11 +59,11 @@ S.append(["USA", "CUB", None])
 for g in ("advanced_chips", "chip_equipment", "advanced_weapons"): S += [["USA", "CHN", g]]
 for c in ("NLD", "JPN"): S += [[c, "CHN", "chip_equipment"]]
 S += [["UKR", "RUS", None], ["RUS", "UKR", None], ["ISR", "IRN", None], ["IRN", "ISR", None], ["SRB", "KOS", None], ["IND", "PAK", None], ["PAK", "IND", None], ["ARM", "AZE", None], ["AZE", "ARM", None]]
-W = [dict(name="war.rus_ukr", attackers=["RUS"], defenders=["UKR"], since="2022-02", goal="regions", targets=["UKR-CRI", "UKR-LUH", "UKR-DON", "UKR-ZAP", "UKR-KHE"], occupied=["UKR-CRI", "UKR-LUH", "UKR-DON"], front={"UKR-ZAP": .55, "UKR-KHE": .5, "UKR-KHA": .12, "UKR-DNI": .05, "UKR-SUM": .06}, score=12, exhaustion=[.42, .5], losses=[1100000, 600000], civilian=60000,
+W = [dict(name="war.rus_ukr", attackers=["RUS"], defenders=["UKR"], since="2022-02", goal="regions", targets=["UKR-CRI", "UKR-LUH", "UKR-DON", "UKR-ZAP", "UKR-KHE"], occupied=["UKR-CRI", "UKR-LUH", "UKR-DON"], front={"UKR-ZAP": .55, "UKR-KHE": .5, "UKR-KHA": .12, "UKR-DNI": .05, "UKR-SUM": .06}, score=12, exhaustion=[.42, .5], losses=[1590000, 600000], civilian=60000,
           damage={"UKR-DON": .6, "UKR-LUH": .5, "UKR-ZAP": .35, "UKR-KHE": .4, "UKR-KHA": .35, "UKR-DNI": .15, "UKR-SUM": .2, "UKR-MYK": .15, "UKR-ODE": .12, "UKR-KYI": .1, "UKR-CHN": .12, "UKR-POL": .08, "RUS-BEL": .08})]
 ids = {x["id"] for x in json.load(open(R / "data/world/regions.json"))}
 for w in W: assert set(w["targets"]) | set(w["front"]) | set(w["damage"]) <= ids
 goods = {g["id"] for g in json.load(open(R / "data/goods.json"))}; assert all(g is None or g in goods for _, _, g in S)
 MARKS = {"relations": "", "nukes": "", "military": "", "wars": "front, score, losses and the dead of wars under way, from general knowledge", "wars.0.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it"}
-json.dump(dict(sources=dict(estimate=MARKS), relations=rel, treaties=T, nukes=NUKES, military=MIL, embargoes=S, wars=W), open(R / "data/nations/setup.json", "w"), ensure_ascii=False)
+json.dump(dict(sources=dict(second_hand={"wars.0.losses": "Russian dead and wounded from the estimate of CSIS of July 2026 as reported by the press, carried on to the end of the year at its monthly pace; the Ukrainian ones lie within the range of the same estimate"}, estimate=MARKS), relations=rel, treaties=T, nukes=NUKES, military=MIL, embargoes=S, wars=W), open(R / "data/nations/setup.json", "w"), ensure_ascii=False)
 print(len(rel), len(T), len(S))
