@@ -107,6 +107,8 @@ func num(x: float, decimals := 0) -> String:
 func money(millions: float, unit := "") -> String:
 	var a := absf(millions)
 	var tail := (" " + unit) if unit != "" else ""
+	if a == 0.0:
+		return "0" + tail
 	if a >= 1e6:
 		return num(millions / 1e6, 2) + " " + t("unit.trillion") + tail
 	if a >= 1e3:
