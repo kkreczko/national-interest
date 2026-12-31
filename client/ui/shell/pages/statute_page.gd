@@ -201,7 +201,7 @@ static func _lever(p: PanelBase, x: Dictionary, changed: VBoxContainer) -> Contr
 	var pct: bool = x.unit in ["share", "gdp", "rate", "percent", "level"]
 	var k := 100.0 if pct else 1.0
 	var digits: int = p._digits(x, k)
-	var say := func(v: float) -> String: return I18n.num(v, digits) + ("%" if pct else "")
+	var say := func(v: float) -> String: return Kit.t("shell.yes" if v > 0.5 else "shell.no") if x.unit == "bool" else I18n.num(v, digits) + ("%" if pct else "")
 	var name := Kit.para(Poster.capital(str(x.name)), 15)
 	name.custom_minimum_size.x = 196
 	name.size_flags_horizontal = Control.SIZE_FILL
