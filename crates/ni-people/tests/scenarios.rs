@@ -545,3 +545,16 @@ fn a_published_operation_gives_the_victim_a_grievance_and_a_domestic_one_does_no
     let list: Vec<_> = w.info.unmasked.iter().filter(|u| u.by == c).map(|u| (u.against, u.weight)).collect();
     assert_eq!(list, vec![(t, 0.45)]);
 }
+
+#[test]
+fn what_services_can_see_of_a_state_hangs_on_its_capital() {
+    let mut e = engine(1);
+    let rs = ni_people::rules::rules(&e.data);
+    let (can, usa, mex, rus) = (id("CAN"), id("USA"), id("MEX"), id("RUS"));
+    let see = |e: &Engine, b: CountryId| make::closeness(&e.world, can, b, rs);
+    assert!(e.world.country(usa).regions[0].id != e.world.country(usa).capital);
+    assert!(make::closeness(&e.world, mex, usa, rs) > make::closeness(&e.world, mex, rus, rs) + 0.05);
+    let before = (see(&e, usa), see(&e, rus));
+    for c in [usa, rus] { e.world.country_mut(c).regions.reverse(); }
+    assert_eq!(before, (see(&e, usa), see(&e, rus)));
+}
