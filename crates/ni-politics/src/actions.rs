@@ -461,6 +461,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let p = &mut w.country_mut(c).politics;
             p.offices.retain(|x| x.0 != o && x.1 != who);
             p.offices.push((o, who));
+            p.left.retain(|x| *x != who);
+            if let Some(x) = old.filter(|x| *x != who && !p.left.contains(x)) { p.left.push(x); }
             w.person_mut(who).office = Some(o);
             w.impact(EntityRef::Person(who), 0.5, 0.0, cause);
             let party = w.person(who).party;

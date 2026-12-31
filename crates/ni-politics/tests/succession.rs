@@ -183,3 +183,46 @@ fn a_minister_forced_to_resign_does_not_come_back_with_the_next_reshuffle() {
         assert!(after.holder(Office::Finance) == next && e.world.person(x).office != Some(Office::Finance), "{iso}: the one who resigned is back");
     }
 }
+
+#[test]
+fn a_minister_who_left_gets_no_other_post_from_the_same_cabinet() {
+    let mut e = engine(3);
+    months(&mut e, 1);
+    for iso in ["POL", "USA", "RUS"] {
+        let c = id(iso);
+        let x = e.world.country(c).politics.holder(Office::Finance).expect("a minister of finance");
+        ni_people::ops::resign(&mut e.world, x, None, false, ni_people::rules::rules(&e.data));
+        let sacked = ni_politics::step_down(&mut e.world, c, Office::Defense).expect("a minister of defence");
+        for o in [Office::Health, Office::Interior, Office::Foreign, Office::Education, Office::Economy, Office::Justice] {
+            ni_politics::step_down(&mut e.world, c, o);
+            for y in [x, sacked] { assert!(e.world.country(c).politics.offices.iter().all(|z| z.1 != y), "{iso}: {y:?} is back after a change at {o:?}: {:?}", e.world.person(y).office); }
+        }
+        assert!(e.world.country(c).politics.left.contains(&x));
+        let old = kill(&mut e, c);
+        months(&mut e, 4);
+        let p = &e.world.country(c).politics;
+        assert!(p.leader() != old && !p.left.contains(&x), "{iso}: a new cabinet holds the old one's quarrel");
+    }
+}
+
+#[test]
+fn heads_of_government_and_of_state_who_resign_are_replaced() {
+    let mut e = engine(3);
+    months(&mut e, 1);
+    for (iso, o) in [("POL", Office::HeadOfGovernment), ("POL", Office::HeadOfState), ("USA", Office::HeadOfState), ("RUS", Office::HeadOfState), ("GBR", Office::HeadOfState), ("DEU", Office::OppositionLeader)] {
+        let c = id(iso);
+        let x = e.world.country(c).politics.holder(o).expect("a head");
+        ni_people::ops::resign(&mut e.world, x, None, true, ni_people::rules::rules(&e.data));
+        months(&mut e, 1);
+        let p = &e.world.country(c).politics;
+        assert!(p.offices.iter().all(|y| y.1 != x), "{iso} {o:?}: still in office a month later: {:?}", e.world.person(x).office);
+        assert!(p.holder(o).is_some(), "{iso} {o:?}: nobody took over");
+        months(&mut e, 4);
+        let p = &e.world.country(c).politics;
+        println!("{iso} {o:?}: {x:?} gave way to {:?}", p.holder(o));
+        assert!(p.offices.iter().all(|y| y.1 != x) && p.leader() != x && p.quit.is_empty(), "{iso} {o:?}: back after five months");
+        assert!(p.holder(o).is_some_and(|y| e.world.person(y).active()), "{iso} {o:?}: vacant");
+        assert_eq!(events(&e, c, "politics.ruler_died") + events(&e, c, "politics.monarch_died") + events(&e, c, "politics.leader_died"), 0, "{iso} {o:?}: told as a death");
+    }
+    assert_eq!(events(&e, id("GBR"), "politics.monarch_abdicated"), 1);
+}

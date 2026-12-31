@@ -71,6 +71,8 @@
  "event.politics.heir_named.title": "Następca wskazany publicznie",
  "event.politics.leader_died.body": "Odchodzi {leader}. Obowiązki przejmuje {who} ({title}).",
  "event.politics.leader_died.title": "{country} traci szefa rządu",
+ "event.politics.monarch_abdicated.body": "{country}: {leader} zrzeka się tronu. Koronę przejmuje {next}.",
+ "event.politics.monarch_abdicated.title": "Abdykacja",
  "event.politics.monarch_died.body": "{country} żegna monarchę. Zmarł(a) {leader}. Koronę przejmuje {next}.",
  "event.politics.monarch_died.title": "Zmiana na tronie",
  "event.politics.party_race.body": "{country}, {party}: delegaci dzielą się na dwa obozy. Prowadzą {a} i {b}.",

@@ -14,6 +14,8 @@ pub fn calling(q: &Person) -> &'static str { match q.roles.first() { Some(Role::
 pub fn chief(w: &World, c: CountryId) -> Option<PersonId> { w.chief(c) }
 pub fn personal(p: &Politics) -> bool { p.ruler.is_some() && p.regime != Regime::ConstitutionalMonarchy }
 pub fn gone(w: &World, c: CountryId, x: Option<PersonId>) -> bool { x.and_then(|x| w.people.get(x.i())).is_some_and(|x| x.country == c && matches!(x.status, LifeStatus::Dead | LifeStatus::Missing | LifeStatus::Exiled | LifeStatus::Retired)) }
+fn quit(w: &World, c: CountryId, x: Option<PersonId>) -> bool { x.is_some_and(|x| w.country(c).politics.quit.contains(&x)) }
+fn lost(w: &World, c: CountryId, x: Option<PersonId>) -> bool { gone(w, c, x) || quit(w, c, x) }
 pub fn rule(d: &GameData, co: &Country) -> &'static str {
     match co.politics.regime {
         Regime::Presidential => if rules(d).speaker.contains(&co.iso3) { "speaker" } else { "vice" },
@@ -31,7 +33,7 @@ pub fn clarity(p: &Politics) -> f64 {
     (base + 0.55 * p.succession.backing * (1.0 - base) + if p.succession.testament.is_some() { 0.12 } else { 0.0 }).clamp(0.0, 0.97)
 }
 fn top<'a>(w: &'a World, c: CountryId, not: &[PersonId], f: impl Fn(&Person) -> bool, k: impl Fn(&Person) -> f64) -> Option<&'a Person> {
-    w.people.iter().filter(|x| x.country == c && x.active() && !not.contains(&x.id) && f(x)).max_by(|a, b| k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)))
+    w.people.iter().filter(|x| x.country == c && x.active() && !not.contains(&x.id) && !quit(w, c, Some(x.id)) && f(x)).max_by(|a, b| k(a).total_cmp(&k(b)).then(b.id.cmp(&a.id)))
 }
 fn political(x: &Person) -> bool { x.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister | Role::Senator | Role::Governor)) }
 fn pull(x: &Person) -> f64 { x.influence + 0.4 * x.traits.ambition + 0.25 * x.skill(Skill::Organisation) }
@@ -39,7 +41,7 @@ fn pull(x: &Person) -> f64 { x.influence + 0.4 * x.traits.ambition + 0.25 * x.sk
 pub fn deputy(w: &World, d: &GameData, c: CountryId) -> (Option<PersonId>, &'static str) {
     let p = &w.country(c).politics;
     let lead = government::lead(p);
-    let not: Vec<PersonId> = chief(w, c).into_iter().collect();
+    let not: Vec<PersonId> = chief(w, c).into_iter().chain(p.quit.iter().copied()).collect();
     let ok = |x: Option<PersonId>| government::valid(w, c, x).filter(|x| !not.contains(x) && w.person(*x).fit(w.date));
     let senior = || [Office::Interior, Office::Foreign, Office::Finance, Office::Defense, Office::Justice, Office::Economy].into_iter().filter_map(|o| ok(p.holder(o))).find(|x| lead.is_none() || w.person(*x).party == lead).or_else(|| Office::CABINET.into_iter().find_map(|o| ok(p.holder(o)))).or_else(|| top(w, c, &not, |x| political(x) && x.party == lead, pull).map(|x| x.id));
     match rule(d, w.country(c)) {
@@ -57,7 +59,7 @@ pub fn deputy(w: &World, d: &GameData, c: CountryId) -> (Option<PersonId>, &'sta
 pub fn rivals(w: &World, d: &GameData, c: CountryId) -> Vec<Rival> {
     let co = w.country(c);
     let p = &co.politics;
-    let not: Vec<PersonId> = chief(w, c).into_iter().filter(|x| !gone(w, c, Some(*x))).collect();
+    let not: Vec<PersonId> = chief(w, c).into_iter().filter(|x| !gone(w, c, Some(*x))).chain(p.quit.iter().copied()).collect();
     let mut out: Vec<Rival> = vec![];
     let mut add = |person: PersonId, base: &str, force: f64| if !not.contains(&person) && government::valid(w, c, Some(person)).is_some() {
         match out.iter_mut().find(|r| r.person == person) { Some(r) => r.force += 0.5 * force, None => out.push(Rival { person, base: base.into(), force, backed: 0.0 }) }
@@ -94,6 +96,7 @@ fn interim(w: &mut World, c: CountryId, who: Option<PersonId>) {
     let who = who.or_else(|| government::stand_in(w, c, &w.country(c).politics.government.coalition));
     let info = who.map(|x| { let q = w.person(x); (q.name(), q.female, q.born) });
     let p = &mut w.country_mut(c).politics;
+    p.offices.retain(|o| !p.quit.contains(&o.1));
     p.government.leader = who.unwrap_or_default();
     p.government.leader_name = info.as_ref().map_or(String::new(), |x| x.0.clone());
     let head = personal(p);
@@ -113,26 +116,30 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     if gone(w, c, line) { let p = &mut w.country_mut(c).politics; if let Some(r) = &mut p.ruler { r.heir = None; r.clarity *= 0.45; } p.succession.backing *= 0.3; }
     if w.country(c).politics.succession.contest.is_some() { contest(w, ctx, c); return; }
     if ghost(w, ctx, c) { return; }
-    if vacant(w, c, boss) { pass(w, ctx, c, boss, false); return; }
+    if vacant(w, c, boss) { let left = quit(w, c, boss); pass(w, ctx, c, boss, left); return; }
     state_head(w, ctx, c);
     away(w, ctx, c, boss);
 }
 fn vacant(w: &World, c: CountryId, boss: Option<PersonId>) -> bool {
     let p = &w.country(c).politics;
-    gone(w, c, boss) || gone(w, c, Some(p.government.leader)) && p.forming.is_none() && boss.is_none_or(|b| b == p.government.leader)
+    lost(w, c, boss) || lost(w, c, Some(p.government.leader)) && p.forming.is_none() && boss.is_none_or(|b| b == p.government.leader)
 }
 pub fn vacancies(w: &mut World, ctx: &Ctx) {
     for c in w.country_ids() {
         let boss = chief(w, c);
         if vacant(w, c, boss) {
-            if w.country(c).politics.succession.contest.is_some() { let next = deputy(w, ctx.data, c).0; interim(w, c, next); } else { pass(w, ctx, c, boss, false); }
+            if w.country(c).politics.succession.contest.is_some() { let next = deputy(w, ctx.data, c).0; interim(w, c, next); } else { let left = quit(w, c, boss); pass(w, ctx, c, boss, left); }
         } else if !head_lost(w, c) { continue; } else { state_head(w, ctx, c); }
         if government::needs_staff(w, c) { government::staff(w, c); }
     }
 }
+fn throne(w: &World, c: CountryId) -> Option<Ruler> {
+    let p = &w.country(c).politics;
+    p.ruler.clone().or_else(|| p.holder(Office::HeadOfState).and_then(|x| w.people.get(x.i())).map(|x| Ruler { person: Some(x.id), name: x.name(), female: x.female, born: x.born, ..Default::default() }))
+}
 fn head_lost(w: &World, c: CountryId) -> bool {
     let p = &w.country(c).politics;
-    if p.regime == Regime::ConstitutionalMonarchy { gone(w, c, p.ruler.as_ref().and_then(|r| r.person)) } else { gone(w, c, p.presidency.as_ref().and_then(|x| x.person)) }
+    if p.regime == Regime::ConstitutionalMonarchy { lost(w, c, throne(w, c).and_then(|r| r.person)) } else { lost(w, c, p.presidency.as_ref().and_then(|x| x.person)) }
 }
 fn ghost(w: &mut World, ctx: &Ctx, c: CountryId) -> bool {
     let date = w.date;
@@ -148,21 +155,42 @@ fn state_head(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let p = &w.country(c).politics;
     if p.regime == Regime::ConstitutionalMonarchy {
-        let Some(r) = p.ruler.clone().filter(|r| gone(w, c, r.person)) else { return };
+        let Some(r) = throne(w, c).filter(|r| lost(w, c, r.person)) else { return };
+        let left = quit(w, c, r.person);
         let next = r.heir.clone().filter(|h| !gone(w, c, h.person)).or_else(|| top(w, c, &[], |x| x.roles.contains(&Role::Royal), pull).map(|x| Heir { person: Some(x.id), name: x.name(), female: x.female, born: x.born }));
         let k = government::weight(w.country(c));
-        w.emit(Event::new("politics.monarch_died", 58.0 * k).country(c).args(args! {"country" => E::Country(c), "leader" => r.name.clone(), "next" => person_or(w, next.as_ref().and_then(|h| h.person))}));
-        if let Some(x) = &mut w.country_mut(c).politics.ruler { let h = next.unwrap_or(Heir { born: date.year() - 45, ..Default::default() }); (x.person, x.name, x.female, x.born, x.heir) = (h.person, h.name, h.female, h.born, None); }
+        w.emit(Event::new(if left { "politics.monarch_abdicated" } else { "politics.monarch_died" }, 58.0 * k).country(c).args(args! {"country" => E::Country(c), "leader" => r.name.clone(), "next" => person_or(w, next.as_ref().and_then(|h| h.person))}));
+        let seat = &mut w.country_mut(c).politics.ruler;
+        if seat.is_none() && next.is_some() { *seat = Some(r.clone()); }
+        if let Some(x) = seat { let h = next.unwrap_or(Heir { born: date.year() - 45, ..Default::default() }); (x.person, x.name, x.female, x.born, x.heir) = (h.person, h.name, h.female, h.born, None); }
+        settled(w, c, r.person);
         return;
     }
-    if p.regime == Regime::Presidential || personal(p) { return; }
-    let Some(pr) = p.presidency.clone().filter(|x| gone(w, c, x.person)) else { return };
+    if p.regime == Regime::Presidential { return; }
+    if personal(p) {
+        let (seat, r) = (p.presidency.as_ref().and_then(|x| x.person), p.ruler.clone().unwrap_or_default());
+        if seat != r.person && quit(w, c, seat) {
+            if let Some(x) = &mut w.country_mut(c).politics.presidency { (x.person, x.name, x.female) = (r.person, r.name, r.female); }
+            settled(w, c, seat);
+        }
+        return;
+    }
+    if p.presidency.is_none() { let who = p.holder(Office::HeadOfState); settled(w, c, who); return; }
+    let Some(pr) = p.presidency.clone().filter(|x| lost(w, c, x.person)) else { return };
     let stand = government::valid(w, c, p.holder(Office::Speaker));
     let early = date.plus(rules(ctx.data).early_months);
     let (name, female) = stand.map_or((String::new(), false), |x| (w.person(x).name(), w.person(x).female));
     let k = government::weight(w.country(c));
     w.emit(Event::new("politics.president_lost", 62.0 * k).country(c).args(args! {"country" => E::Country(c), "leader" => pr.name.clone(), "who" => person_or(w, stand), "months" => rules(ctx.data).early_months}));
     if let Some(x) = &mut w.country_mut(c).politics.presidency { x.person = stand; x.name = name; x.female = female; x.next = x.next.min(early); }
+    settled(w, c, pr.person);
+}
+fn settled(w: &mut World, c: CountryId, x: Option<PersonId>) {
+    let p = &mut w.country_mut(c).politics;
+    let Some(x) = x.filter(|x| p.quit.contains(x)) else { return };
+    p.quit.retain(|y| *y != x);
+    p.left.push(x);
+    p.offices.retain(|o| o.1 != x);
 }
 fn away(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>) {
     let date = w.date;

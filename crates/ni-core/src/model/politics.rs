@@ -150,6 +150,8 @@ pub struct Politics {
     pub parties: Vec<Party>,
     pub offices: Vec<(Office, PersonId)>,
     #[serde(default)] pub resigned: Vec<PersonId>,
+    #[serde(default)] pub left: Vec<PersonId>,
+    #[serde(default)] pub quit: Vec<PersonId>,
     pub seats_total: u32,
     pub government: Government,
     pub past: Vec<Government>,
@@ -193,8 +195,9 @@ impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }
     pub fn leader(&self) -> PersonId { self.government.leader }
     pub fn vacate(&mut self, x: PersonId) {
-        let leads = |o: Office| matches!(o, Office::HeadOfGovernment | Office::HeadOfState | Office::OppositionLeader);
-        if self.offices.iter().any(|y| y.1 == x && leads(y.0)) { return; }
+        let leads = |o: Office| matches!(o, Office::HeadOfGovernment | Office::HeadOfState);
+        if self.offices.iter().any(|y| y.1 == x && leads(y.0)) { if !self.quit.contains(&x) { self.quit.push(x); } return; }
+        if self.holder(Office::OppositionLeader) == Some(x) { for q in self.parties.iter_mut().filter(|q| q.leader == Some(x)) { q.leader = None; q.leader_name.clear(); } }
         let held = self.offices.len();
         self.offices.retain(|y| y.1 != x);
         if self.offices.len() < held { self.resigned.push(x); }
