@@ -117,7 +117,9 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     if x.other_exp > 0.0 { let mut sum = 0.0; for (r, h) in regions.iter_mut().zip(&heads) { if *h > 0.0 { for g in &r.groups { sum += ledger.pay(gov, g.acc, x.other_exp * y * funding * g.size / all, Flow::SocialAid); } for (k, g) in r.groups.iter().enumerate() { r.econ.other_income[k] += x.other_exp * y * funding * g.size / all; } } } x.enter("other_transfers", -sum, Flow::SocialAid); }
     let gdp_pc = m.gdp / 12.0 / all;
     let rich_all: f64 = regions.iter().zip(&heads).filter(|h| *h.1 > 0.0).flat_map(|(r, _)| r.groups.iter().enumerate().map(|(k, g)| g.size * RICH[k])).sum::<f64>().max(1e-9);
-    let [fees, rent] = firms::other_income(st, x, m.gdp);
+    let [fees, rent, more] = firms::other_income(st, x, m.gdp);
+    let taken_in = |r: &Region, k: usize| (r.econ.earned[k] + r.econ.other_income[k]).max(0.0);
+    let takings = regions.iter().zip(&heads).filter(|h| *h.1 > 0.0).flat_map(|(r, _)| (0..10).map(|k| taken_in(r, k))).sum::<f64>().max(1e-9);
     let deposit_rate = saver_rate(m.policy_rate) / 12.0;
     let domestic = x.bonds.domestic;
     let mut bond_paid = 0.0;
@@ -132,6 +134,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
         let mortgage: [f64; 10] = std::array::from_fn(|k| crate::housing::interest(r, k, x, m.loan_rate));
         let homes = r.econ.home.count > 0.0;
         for k in 0..10 {
+            let part = taken_in(r, k) / takings;
             let g = &mut r.groups[k];
             let e = &mut r.econ;
             let share = g.size * RICH[k] / rich_all;
@@ -152,7 +155,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
                 income -= t + s;
             }
             let dep = ledger.balance(g.acc);
-            let t = ledger.pay(g.acc, gov, prop * m.gdp * 2.2 / 12.0 * share * effort, Flow::PropertyTax) + ledger.pay(g.acc, gov, y * 0.5 * (fees * g.size / all + rent * share), Flow::Fee);
+            let t = ledger.pay(g.acc, gov, prop * m.gdp * 2.2 / 12.0 * share * effort, Flow::PropertyTax) + ledger.pay(g.acc, gov, y * 0.5 * (fees * g.size / all + rent * share + more * part), Flow::Fee);
             income -= t;
             for (due, flow) in [(&top.wealth, Flow::WealthTax), (&top.incomes, Flow::IncomeTax)] { if due.0 > 0.0 { taken += ledger.pay(g.acc, gov, due.0 * g.size * RICH[k].powf(due.1) / due.2, flow); } }
             if top.leaving > 0.0 { ledger.pay(g.acc, dealer, (top.leaving * g.size * RICH[k].powf(st.tails.wealth.alpha) / top.wealth.2).min(0.2 * dep.max(0.0)), Flow::Other); }
