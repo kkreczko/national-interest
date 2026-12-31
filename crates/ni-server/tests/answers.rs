@@ -115,12 +115,15 @@ fn a_dispute_ends_when_the_other_side_gives_way() {
 
 #[test]
 fn a_heavy_tariff_is_answered_and_a_light_one_is_not() {
-    let run = |rate: f64| { let mut e = engine(3); months(&mut e, 2); let before = e.world.diplomacy.score(id("USA"), id("CHN")); if rate > 0.0 { tariff(&mut e, "USA", Some("CHN"), None, rate); } months(&mut e, 8); let after = e.world.diplomacy.score(id("USA"), id("CHN")); (e, after - before) };
+    let pair = [id("USA"), id("CHN")];
+    let openly = |e: &mut Engine, n: u32| for _ in 0..n { for c in pair { e.world.country_mut(c).policies[data().policy("spend_intelligence").i()] = 0.0; } months(e, 1); };
+    let run = |rate: f64| { let mut e = engine(3); openly(&mut e, 2); let before = e.world.diplomacy.score(id("USA"), id("CHN")); if rate > 0.0 { tariff(&mut e, "USA", Some("CHN"), None, rate); } openly(&mut e, 8); let after = e.world.diplomacy.score(id("USA"), id("CHN")); (e, after - before) };
     let (calm, still) = run(0.0);
     let (hard, fell) = run(0.6);
     assert!(calm.world.diplomacy.grudges.iter().all(|g| !(g.by == id("USA") && g.on == id("CHN"))));
     let g = hard.world.diplomacy.grudges.iter().find(|g| g.by == id("USA") && g.on == id("CHN")).expect("a grudge");
     assert!(["duties", "controls"].contains(&g.answer.as_str()), "{g:?}");
+    println!("relations of the two in eight months: {still:+.1} in peace, {fell:+.1} after the tariff");
     assert!(fell < still - 8.0, "{fell} against {still}");
     let back = hard.world.country(id("CHN")).measures.iter().filter(|m| matches!(&m.op, LawOp::Tariff { country: Some(c), good: Some(_), .. } | LawOp::Embargo { country: c, good: Some(_), on: true } if c == "USA")).count();
     assert!(back > 0);
