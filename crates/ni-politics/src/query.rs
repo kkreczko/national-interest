@@ -264,7 +264,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
                 let ops = actions::parse_ops(w, ctx.data, c, &params["ops"])?;
                 let ex = ctx.exposure(w, c, &ops);
                 let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
-                let court = |bypass: bool| crate::powers::court::risk(q.co(), ctx.data, &ops, bypass).map(|g| g.iter().map(|x| ctx.data.text(lang, &format!("ground.{x}")).to_string()).collect::<Vec<_>>());
+                let court = |bypass: bool| crate::powers::court::risk(q.co(), ctx.data, w.date, &ops, bypass).map(|g| g.iter().map(|x| ctx.data.text(lang, &format!("ground.{x}")).to_string()).collect::<Vec<_>>());
                 let decreed = laws::decree_cost(q.co(), ctx.data, w.date, &ops).and_then(|x| court(x > 0.0));
                 json!({"court": {"law": court(false), "decree": decreed}, "ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops), "decree_capital": laws::decree_capital(q.co(), ctx.data, &ops), "rollout": crate::drive::estimate(w, ctx.data, c, &ops)})
             }

@@ -65,11 +65,10 @@ pub fn allocate(ch: &Chamber, regions: &[Vec<f64>], total: u32) -> Vec<u32> {
         for (r, k) in regions.iter().zip(per) { let q: Vec<f64> = r.iter().map(|x| (x / r.iter().sum::<f64>().max(1e-9)).powf(2.6)).collect(); for (i, x) in largest_remainder(&q, k).into_iter().enumerate() { out[i] += x; } }
         out
     };
-    match ch.voting {
-        Voting::Proportional => list(total),
-        Voting::Majoritarian => districts(total),
-        Voting::Mixed => { let a = list(total / 2); districts(total - total / 2).iter().zip(a).map(|(x, y)| x + y).collect() }
-    }
+    let local = total - (total as f64 * (1.0 - ch.district_part())).floor() as u32;
+    if local == 0 { return list(total); }
+    if local == total { return districts(total); }
+    districts(local).iter().zip(list(total - local)).map(|(x, y)| x + y).collect()
 }
 
 fn scandal(w: &mut World, ctx: &Ctx, c: CountryId, stolen: f64) {
@@ -141,6 +140,25 @@ fn chests(co: &Country, data: &GameData, reg: &[Vec<f64>], run: &dyn Fn(&[Vec<f6
         let (votes, seats) = effect(co, data, reg, i, 0.0, run);
         Chest { party: i as u8, own: own[i], gifts: q.chest.clone(), votes, seats, audited: false }
     }).collect()
+}
+pub fn seats_under(co: &Country, data: &GameData, districts: f64, threshold: f64) -> Vec<u32> {
+    let (reg, _) = regional_votes(co);
+    let p = &co.politics;
+    let ch = Chamber { districts: Some(districts), threshold, ..p.chamber.clone() };
+    let mut seats = allocate(&ch, &parties::pooled(p, data, &reg), p.seats_total);
+    let all: f64 = reg.iter().flatten().sum::<f64>().max(1e-12);
+    let shares: Vec<f64> = (0..p.parties.len()).map(|i| reg.iter().map(|r| r[i]).sum::<f64>() / all).collect();
+    parties::share_out(p, &shares, &mut seats);
+    seats
+}
+pub fn law_gain(co: &Country, data: &GameData, ops: &[LawOp]) -> Option<Vec<f64>> {
+    let of = |k: &str, was: f64| ops.iter().rev().find_map(|o| match o { LawOp::SetPolicy { policy, value } if policy == k => Some(*value), _ => None }).unwrap_or(was);
+    let ch = &co.politics.chamber;
+    let (d, t) = (ch.district_part(), ch.threshold);
+    let (nd, nt) = (of("district_seats", d), of("election_threshold", t));
+    if co.politics.parties.is_empty() || (nd - d).abs() < 1e-9 && (nt - t).abs() < 1e-9 { return None; }
+    let (was, now) = (seats_under(co, data, d, t), seats_under(co, data, nd, nt));
+    Some(was.iter().zip(&now).map(|(a, b)| (*b as f64 - *a as f64) / co.politics.seats_total.max(1) as f64).collect())
 }
 pub struct Forecast { pub votes: Vec<f64>, pub seats: Vec<u32>, pub turnout: f64 }
 pub fn forecast(w: &World, data: &GameData, c: CountryId, kind: ElectionKind) -> Option<Forecast> {

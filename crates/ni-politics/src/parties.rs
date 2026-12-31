@@ -637,7 +637,14 @@ fn stains(w: &mut World) {
 
 pub fn sync(w: &mut World, ctx: &Ctx) {
     let t = ctx.data.policy("election_threshold");
-    for c in &mut w.countries { if let Some(x) = c.policies.get(t.i()) { c.politics.chamber.threshold = *x; } }
+    let s = ctx.data.policy("district_seats");
+    for c in &mut w.countries {
+        if let Some(x) = c.policies.get(t.i()) { c.politics.chamber.threshold = *x; }
+        let ch = &mut c.politics.chamber;
+        if ch.districts.is_none() { c.policies[s.i()] = ch.district_part(); }
+        ch.districts = Some(c.policies[s.i()]);
+        ch.voting = match c.policies[s.i()] { x if x <= 0.0 => Voting::Proportional, x if x >= 1.0 => Voting::Majoritarian, _ => Voting::Mixed };
+    }
 }
 pub fn start(w: &mut World, ctx: &Ctx) { sync(w, ctx); stains(w); appeal::refresh(w, ctx); }
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId]) {

@@ -11,6 +11,7 @@ pub mod crisis;
 pub mod drafting;
 mod drive;
 pub mod elections;
+pub fn court_merit(co: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> (f64, Vec<String>) { powers::court::merit(co, data, date, ops, false) }
 pub mod formateur;
 pub mod god;
 pub mod government;
@@ -54,7 +55,7 @@ pub struct PoliticsSystem;
 
 impl System for PoliticsSystem {
     fn id(&self) -> &'static str { "politics" }
-    fn init(&self, w: &mut World, ctx: &Ctx) { setup::init(w, ctx); powers::init(w, ctx); }
+    fn init(&self, w: &mut World, ctx: &Ctx) { setup::init(w, ctx); parties::sync(w, ctx); powers::init(w, ctx); }
     fn week(&self, w: &mut World, ctx: &Ctx) {
         if w.week + 1 != WEEKS_PER_MONTH { return; }
         for c in w.country_ids() {
@@ -123,12 +124,14 @@ impl System for PoliticsSystem {
         let by = |k: &str| changes.iter().find(|x| ctx.data.policies[x.0.i()].id == k).map_or(0.0, |x| x.3);
         let (fair, closed, funds) = (by("election_fairness"), by("party_restrictions"), by("party_funding_limits"));
         let mut out = vec![];
+        let gain = elections::law_gain(c, ctx.data, ops);
         for (i, p) in c.politics.parties.iter().enumerate().filter(|x| x.1.dissolved.is_none()) {
             let target = EntityRef::Party(actor, i as u8);
             let belief = parliament::ideology(w, ctx.data, actor, ops, &p.views, Some(i as u8)) * 0.5;
             if belief.abs() > 0.01 { out.push(Exposure { target, magnitude: belief.clamp(-1.0, 1.0), money: 0.0, key: "why.vote.ideology".into() }); }
             let side = if c.politics.governing(i as u8) { -0.4 } else { 0.8 };
             let rules = side * (fair - closed) - funds * (p.funds - 0.15) * 1.2;
+            if let Some(x) = gain.as_ref().map(|g| g[i] * ballot_rules(ctx.data).own_seats).filter(|x| x.abs() > 0.01) { out.push(Exposure { target, magnitude: x.clamp(-1.0, 1.0), money: 0.0, key: "why.party_seats".into() }); }
             if rules.abs() > 0.01 { out.push(Exposure { target, magnitude: rules.clamp(-1.0, 1.0), money: 0.0, key: "why.party_rules".into() }); }
         }
         out.extend(reform::exposure(w, ctx.data, actor, ops));

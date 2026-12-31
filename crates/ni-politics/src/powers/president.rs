@@ -41,7 +41,7 @@ pub fn signature(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: &
         let sum: f64 = exposures.iter().filter_map(|x| match x.target { EntityRef::Group(k, g) if k == c => Some(x.magnitude * e.get(g as usize).copied().unwrap_or(0.0)), _ => None }).sum();
         add("voters", (sum * set.voters[0]).clamp(-set.voters[1], set.voters[1]));
     }
-    if p.powers.court.is_some() { add("constitution", -set.constitution[0] * (court::merit(co, data, ops, false).0 - set.constitution[1]).max(0.0)); }
+    if p.powers.court.is_some() { add("constitution", -set.constitution[0] * (court::merit(co, data, w.date, ops, false).0 - set.constitution[1]).max(0.0)); }
     for d in deals.iter().filter(|d| d.0 == PRESIDENT) { add("deal", d.1); }
     if let Some(h) = holder(w, c) { for d in who.promises.iter().filter(|d| d.0 == h) { add("promise", d.1); } }
     if let Some(h) = holder(w, c) { let x = w.person(h); add("fear", x.fear * gov * set.fear); let hold: f64 = w.ties.of(EntityRef::Person(h)).filter(|t| t.to == EntityRef::Country(c) && matches!(t.kind, TieKind::Leverage | TieKind::Funds)).map(|t| t.strength).sum(); add("leverage", gov * hold * set.leverage); }
