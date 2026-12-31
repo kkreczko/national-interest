@@ -9,5 +9,15 @@
  "host_most": 0.2,
  "host_year": 0.137,
  "fields": 0.0033333333333333335,
- "memory": 60.0
+ "memory": 60.0,
+ "keep": {"first": 0.223, "later": 0.004, "camps": 0.02},
+ "sources": {
+  "second_hand": {
+   "keep.first": "cost to the budget of a refugee in the first twelve months, as a share of the host's GDP per head: Poland 2022, 5225 EUR a head, of which lodging and direct aid 6.2 of 8.36 billion EUR (schools and health are paid by their own budgets here), against 17380 EUR of GDP per head; OECD, International Migration Outlook 2022, quoted by the Polish government on 20.12.2022"
+  },
+  "estimate": {
+   "keep.later": "the same after the first twelve months, beside the benefits, schools and health they use like everybody else",
+   "keep.camps": "what the best organised reception adds"
+  }
+ }
 }
