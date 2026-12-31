@@ -27,6 +27,13 @@ impl Stand {
     }
 }
 
+fn losing(e: &mut Engine, host: &str) {
+    let (d, systems) = (data(), ni_server::systems());
+    let cause = e.world.cause(None, "cause.history", args! {}, false);
+    let ctx = Ctx { data: &d, seed: e.world.seed, tick: e.tick(), systems: &systems };
+    ni_conflict::god::civil_war(&mut e.world, &ctx, find(host), 0.3, None, cause).unwrap();
+}
+
 #[test]
 fn a_year_of_questions_tells_each_actor_what_it_would_know() {
     let dir = std::env::temp_dir().join(format!("ni-minds-told-{}", std::process::id()));
@@ -37,7 +44,8 @@ fn a_year_of_questions_tells_each_actor_what_it_would_know() {
     s.hub.set_config(Config { providers: vec![p], ..Default::default() }).unwrap();
     s.new_game(&json!({"mode": "play", "country": "POL", "seed": 7, "lang": "en", "name": "told", "turn_months": 1})).unwrap();
     ni_server::views::handle(&s, 0, "minds.set", &json!({"settings": {"on": true, "kinds": ["state", "bank", "firm", "person"], "reach": "named", "states": ["RUS", "USA", "CHN"], "wait": "all"}})).unwrap();
-    for _ in 0..8 {
+    for n in 0..8 {
+        if n == 2 { s.with_idle(|g| { losing(&mut g.engine, "PHL"); Ok(()) }).unwrap(); }
         s.end_turn(0).unwrap();
         let t = Instant::now();
         while s.busy() { assert!(t.elapsed() < Duration::from_secs(120), "the turn did not finish"); std::thread::sleep(Duration::from_millis(20)); }
