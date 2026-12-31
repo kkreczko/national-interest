@@ -16,7 +16,7 @@ static func fill(p: PanelBase, c: int) -> void:
 	p.add(Poster.facts([
 		Cards.attach(Poster.fact(str(int(d.year.disasters)), Kit.t("ui.climate.this_year")), "disasters_year" + at, who),
 		Cards.attach(Poster.fact(I18n.num(d.year.dead), Kit.t("ui.climate.dead_year")), "disaster_deaths_year" + at, who),
-		Cards.attach(Poster.fact(I18n.money(d.year.loss_usd, "USD"), Kit.t("ui.climate.loss_year")), "disaster_losses_year" + at, who),
+		Cards.attach(Poster.fact(I18n.local(d.year.loss, p._place(d.year.purse) if d.year.purse != null else -1), Kit.t("ui.climate.loss_year")), "disaster_losses_year" + at, who),
 	], 3))
 	if d.active.is_empty():
 		p.add(Kit.para(Kit.t("ui.climate.calm"), 15))
@@ -55,7 +55,7 @@ static func _card(p: PanelBase, x: Dictionary, ours: bool) -> Control:
 		var unit := maxf(Poster.unit(y[2], 10), 1.0)
 		c.add_child(Cards.attach(Poster.line(Poster.capital(Kit.t(y[0])), Kit.row([Kit.wide(Count.of([[y[1], Look.TEXT, y[2] / unit]], 24.0, 26.0)), Kit.text(Kit.t("shell.hazards.unit", {"n": _many(unit)}), 13, Look.TEXT_DIM)], 8), _many(y[2])), "%s/%d" % [y[3], id], land))
 	if float(x.loss) >= 0.05:
-		c.add_child(Cards.attach(Kit.row([Kit.wide(Kit.text(Poster.capital(Kit.t("ui.climate.loss")), 15)), Kit.number(I18n.local(x.loss, where), Look.TEXT, 18)]), "disaster_loss/%d" % id, land))
+		c.add_child(Cards.attach(Kit.row([Kit.wide(Kit.text(Poster.capital(Kit.t("ui.climate.loss")), 15)), Kit.number(I18n.local(x.loss, p._place(x.purse)), Look.TEXT, 18)]), "disaster_loss/%d" % id, land))
 	var sites: Array = x.sites
 	if sites.size() > 1:
 		for s in sites.slice(0, 5):
@@ -68,11 +68,11 @@ static func _card(p: PanelBase, x: Dictionary, ours: bool) -> Control:
 		if a.accepted:
 			sent += a.ours
 	if sent > 0.0:
-		c.add_child(Cards.skip(Kit.dim(Kit.t("ui.climate.aid_got", {"n": x.aid.size() - offers.size(), "amount": I18n.local(sent, where)}), 13)))
+		c.add_child(Cards.skip(Kit.dim(Kit.t("ui.climate.aid_got", {"n": x.aid.size() - offers.size(), "amount": I18n.local(sent, p._place(x.purse))}), 13)))
 	if ours and Game.can_act():
 		for a in offers:
 			var from: int = p._place(a.from)
-			c.add_child(Kit.row([Kit.wide(Panels.country(from, 15)), Cards.skip(Kit.number(I18n.local(a.ours, where), Look.TEXT, 15)), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": true}, Kit.t("ui.climate.accept")), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": false}, Kit.t("ui.climate.refuse"))]))
+			c.add_child(Kit.row([Kit.wide(Panels.country(from, 15)), Cards.skip(Kit.number(I18n.local(a.ours, p._place(x.purse)), Look.TEXT, 15)), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": true}, Kit.t("ui.climate.accept")), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": false}, Kit.t("ui.climate.refuse"))]))
 	if Game.can_act():
 		if x.get("decisions") is Array and not x.decisions.is_empty():
 			c.add_child(p._decisions(x.decisions))

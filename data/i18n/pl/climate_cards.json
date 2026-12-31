@@ -7,7 +7,7 @@
  "concept.disaster_deaths_year": "Ofiary klęsk w dwunastu miesiącach",
  "concept.disaster_deaths_year.about": "Osoby, które zginęły w klęskach rozpoczętych w ostatnich dwunastu miesiącach. Za granicą to liczby podane przez tamtejsze rządy, a te bywają niższe od prawdziwych.",
  "concept.disaster_losses_year": "Straty z klęsk w dwunastu miesiącach",
- "concept.disaster_losses_year.about": "Budynki, instalacje i plony utracone w klęskach rozpoczętych w ostatnich dwunastu miesiącach, w dolarach.",
+ "concept.disaster_losses_year.about": "Budynki, instalacje i plony utracone w klęskach rozpoczętych w ostatnich dwunastu miesiącach.",
  "concept.disaster_force": "Siła klęski",
  "concept.disaster_force.about": "Siła klęski na skali właściwej dla jej rodzaju: 100% to najgorsza możliwa powódź, pożar czy trzęsienie ziemi. Liczba ofiar zależy równie mocno od tego, kto tam mieszka i jak przygotowane jest państwo.",
  "concept.disaster_dead": "Ofiary klęski",

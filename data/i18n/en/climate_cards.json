@@ -7,7 +7,7 @@
  "concept.disaster_deaths_year": "Killed by disasters in twelve months",
  "concept.disaster_deaths_year.about": "People killed by disasters that began in the last twelve months. Abroad this is what the governments there announced, and that can be less than the truth.",
  "concept.disaster_losses_year": "Losses from disasters in twelve months",
- "concept.disaster_losses_year.about": "Buildings, works and crops lost in disasters that began in the last twelve months, in dollars.",
+ "concept.disaster_losses_year.about": "Buildings, works and crops lost in disasters that began in the last twelve months.",
  "concept.disaster_force": "Strength of the disaster",
  "concept.disaster_force.about": "How strong the disaster is on a scale of its own kind: 100% is the worst a flood, a fire or an earthquake can be. How many people it kills depends as much on who lives there and how well the state is prepared.",
  "concept.disaster_dead": "Killed by the disaster",

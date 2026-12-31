@@ -62,6 +62,7 @@ pub struct Card {
     pub facts: Vec<CardPart>,
     pub note: String,
     pub range: Option<(f64, f64)>,
+    pub purse: Option<CountryId>,
 }
 pub const FIRST_MONTH: &str = "#card.first_month";
 
@@ -74,6 +75,7 @@ impl Card {
     pub fn fact(mut self, name: &str, value: f64, unit: &str, topic: &str) -> Self { self.facts.push(CardPart::new(name, value).unit(unit).topic(topic)); self }
     pub fn soon(self, name: &str, value: Option<f64>, unit: &str, topic: &str) -> Self { match value { Some(v) => self.fact(name, v, unit, topic), None => self.told(name, FIRST_MONTH, topic) } }
     pub fn told(mut self, name: &str, text: impl Into<String>, topic: &str) -> Self { self.facts.push(CardPart::new(name, 0.0).text(text).topic(topic)); self }
+    pub fn purse(mut self, whose: CountryId) -> Self { self.purse = Some(whose); self }
     pub fn note(mut self, key: &str) -> Self { self.note = key.into(); self }
     pub fn past(mut self, series: impl IntoIterator<Item = f64>) -> Self {
         self.series = series.into_iter().collect();

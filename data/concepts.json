@@ -7944,7 +7944,7 @@
  },
  "disaster_losses_year": {
   "kind": "metric",
-  "unit": "usd",
+  "unit": "money",
   "good": -1,
   "panel": "climate",
   "tab": "disasters",
