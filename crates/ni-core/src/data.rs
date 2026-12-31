@@ -178,6 +178,8 @@ impl GameData {
                 if let Some(k) = now.keys().next() { return Err(format!("scenario {start}, network.json: unknown link {k}")); }
             }
         }
+        let guests = root.join("society/refugees.json");
+        if guests.exists() { read::<crate::model::RefugeBook>(guests)?.admit(start, &mut countries, &mut regions); }
         let states = root.join("world/dormant.json");
         let mut dormant: Vec<DormantDef> = if states.exists() { read_era(root, start, "dormant.json", |x| x["iso3"].as_str().unwrap_or_default().into())? } else { vec![] };
         dormant.retain(|k| countries.iter().all(|c| c.iso3 != k.iso3));
