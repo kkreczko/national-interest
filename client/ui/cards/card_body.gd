@@ -65,10 +65,9 @@ static func _title(s: String) -> Control:
 	return c
 
 static func _name(x: Dictionary, subject: String, size := 15) -> Control:
-	var c: Control = link(str(x.name), str(x.topic), subject, size) if x.has("topic") else Kit.text(str(x.name), size)
-	c.clip_text = true
+	var c: Control = link(Poster.capital(str(x.name)), str(x.topic), subject, size) if x.has("topic") else Kit.text(Poster.capital(str(x.name)), size)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return c
 
 static func build(box: Container, d: Dictionary, topic: String, subject: String) -> void:
@@ -93,7 +92,7 @@ static func build(box: Container, d: Dictionary, topic: String, subject: String)
 
 static func _head(box: Container, d: Dictionary, unit: String, money: Dictionary, subject: String) -> void:
 	var names := Kit.col(0)
-	var title := Kit.para(str(d.name), 20, Look.TEXT, Look.caps_bold)
+	var title := Kit.para(Poster.capital(str(d.name)), 20, Look.TEXT, Look.caps_bold)
 	title.add_theme_constant_override("line_spacing", -3)
 	names.add_child(title)
 	var v: Dictionary = d.get("value", {})
@@ -195,6 +194,9 @@ static func _parts(box: Container, d: Dictionary, unit: String, money: Dictionar
 	var top := 1e-12
 	for x in list:
 		top = maxf(top, absf(float(x.value)))
+	var room := 0.0
+	for x in list:
+		room = maxf(room, ceilf(Look.condensed_bold.get_string_size(show(float(x.value), unit, money, mixed), HORIZONTAL_ALIGNMENT_LEFT, -1, Look.sized(15)).x) + 6.0)
 	var c := Kit.col(2)
 	var others := 0.0
 	for i in list.size():
@@ -202,21 +204,21 @@ static func _parts(box: Container, d: Dictionary, unit: String, money: Dictionar
 		if i >= LIMIT and list.size() > LIMIT + 1:
 			others += float(x.value)
 			continue
-		c.add_child(_part(x, unit, money, good, mixed, top, subject))
+		c.add_child(_part(x, unit, money, good, mixed, top, subject, room))
 	if absf(others) > 1e-9:
-		c.add_child(_part({"name": Kit.t("cards.others"), "value": others}, unit, money, good, mixed, top, subject))
+		c.add_child(_part({"name": Kit.t("cards.others"), "value": others}, unit, money, good, mixed, top, subject, room))
 	if d.has("total"):
 		c.add_child(Kit.row([Kit.wide(Kit.text(str(d.total.name), 15, Look.TEXT, Look.ui_bold)), Kit.number(show(float(d.total.value), unit, money), Look.TEXT, 15)], 8))
 	box.add_child(c)
 
-static func _part(x: Dictionary, unit: String, money: Dictionary, good: float, mixed: bool, top: float, subject: String) -> Control:
+static func _part(x: Dictionary, unit: String, money: Dictionary, good: float, mixed: bool, top: float, subject: String, room := 112.0) -> Control:
 	var v := float(x.value)
 	var tone := Look.score(signf(v) * (good if good != 0.0 else 1.0) * 0.6) if mixed else Look.TEXT
 	var bar: Control = Kit.signed_bar(v / top, 74) if mixed else Kit.bar(absf(v) / top, Look.BLUE, 7, 74)
 	if mixed:
 		bar.color = tone
-	var name: Control = _name(x, subject) if x.has("topic") else Kit.wide(Kit.para(str(x.name), 15))
-	return Kit.row([name, bar, Kit.fixed(Kit.number(show(v, unit, money, mixed), tone, 15), 112)], 8)
+	var name: Control = _name(x, subject) if x.has("topic") else Kit.wide(Kit.para(Poster.capital(str(x.name)), 15))
+	return Kit.row([name, bar, Kit.fixed(Kit.number(show(v, unit, money, mixed), tone, 15), room)], 8)
 
 static func _changes(box: Container, d: Dictionary, good: float) -> void:
 	var list: Array = d.get("changes", []).filter(func(x: Dictionary) -> bool: return absf(float(x.value)) >= 0.0005)
