@@ -228,7 +228,7 @@ Map layer `borders` of `world.map`: for each region the share of its links abroa
 | `drafts` | drafts and history: `{id, kind, scope, target, victim, sponsor, assembly, vote_on, stage: tabled|passed|failed|vetoed|withdrawn, yes, no, unknown, passes, ballots:[{country, vote, veto, sure, why}], voting, may_veto, mine}` |
 | `regimes`, `mandates` | UN sanctions with the number of enforcers, the known evaders and the review date; mandates to use force, for a no-fly zone and for inspections |
 | `missions` | peacekeeping missions with contingents, effectiveness and losses |
-| `programmes`, `loans`, `trouble` | programmes of the Fund (`phase: asked|active|held|repaying|closed|refused|broken`, conditions, votes of the creditors), loans of the Bank, our troubles and share of votes |
+| `programmes`, `loans`, `trouble` | programmes of the Fund (`phase: asked|active|held|repaying|closed|refused|broken`, conditions (one on a policy is met when the law that sets it is passed, whatever the offices have carried out), votes of the creditors), loans of the Bank, our troubles and share of votes |
 | `cases` | cases of the Court: `stage: watch|inquiry|indicted|closed`, evidence, facts, suspects |
 | `atom`, `disputes`, `isolation`, `me` | nuclear inspections, trade disputes, isolation of countries, our arrears and status |
 
@@ -311,7 +311,7 @@ Parameters `country` (ISO code, number or `country:<id>`, the player's country b
 
 | Method | Parameters | Result |
 |---|---|---|
-| `politics.government` | | `regime, regime_name, leader, coalition[], seats, majority, president, ruler, offices[{id, name, party, person}], next_election, emergency, forming, approval, stability, legitimacy, past[]`; for one's own country also `capital, capital_gain, domains[{id, name, office, delegated}], pledges[]` |
+| `politics.government` | | `regime, regime_name, leader, coalition[], seats, majority, president, ruler, offices[{id, name, party, person}], next_election, emergency, forming, approval, stability, legitimacy, past[]` (`approval`, `stability` and `legitimacy` of another state as our services estimate them); for one's own country also `capital, capital_gain, domains[{id, name, office, delegated}], pledges[]` |
 | `politics.parliament` | | name of the chamber, `seats_total, majority, constitutional, parties[], bills[]` (bills under way) |
 | `politics.parties` | `all?` | without `all: true` dissolved parties are skipped, so look up by `id`, not by position. Fields: `views, seats, vote, polls, relation, leader, voters[], strongholds[], governing, leads, live, founded, pending, dissolved, heir, list, former[{until, name}], origin{kind, name, founder, from[], issue, region, cause, op}, trend[]` (support over 12 months), `owns[{issue, name, value}]`, `drivers[{text, value}]` (where the support comes from), `backers[{ref, name, strength, hidden}]` (only those known to the asker), `scandal, underground`; own: `join_will, split_risk`, and `origin.op` is the number of a secret operation |
 | `politics.pressure` (O) | | room for a new party: `value` (1 = a party is formed), `level, barrier, rising, room, threshold, parts[{text, value}], groups[{group, name, unmet, share}], region, issue, views, founders[{person, ready, readiness, confidence}]` (only persons known to counter-intelligence or to the public), `underground[], waiting[]` (waiting for registration) |
