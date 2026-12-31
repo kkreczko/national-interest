@@ -24,6 +24,10 @@ fn hosts(e: &Engine, k: &str) -> Vec<(String, f64)> {
     v.sort_by(|a, b| b.1.total_cmp(&a.1));
     v
 }
+fn fled(e: &Engine, k: &str) -> [f64; 2] {
+    let r = &e.world.country(id(k)).society.refuge;
+    [r.displaced, r.abroad() - e.world.countries.iter().map(|c| c.society.refuge.early(id(k))).sum::<f64>()]
+}
 fn got(e: &Engine, host: &str, from: &str) -> f64 {
     e.world.country(id(host)).society.refuge.hosted.iter().find(|x| x.0 == id(from)).map_or(0.0, |x| x.1)
 }
@@ -112,11 +116,13 @@ fn flight_survives_a_save_and_a_quiet_world_stays_put() {
     assert!((a - b).abs() < 1e-9, "{a} {b}");
     let mut q = engine(36);
     months(&mut q, 36);
-    let worst = q.world.countries.iter().map(|c| c.society.refuge.abroad() / c.population().max(1e-9)).fold(0.0, f64::max);
-    let moved: f64 = q.world.countries.iter().map(|c| c.society.refuge.abroad()).sum();
-    let mut guests: Vec<(String, f64)> = q.world.countries.iter().map(|c| (c.iso3.clone(), c.society.refuge.guests() / c.population().max(1e-9))).collect();
+    let known = |o: CountryId| q.world.countries.iter().map(|c| c.society.refuge.early(o)).sum::<f64>();
+    let later = |c: &Country| c.society.refuge.guests() - c.society.refuge.counted.iter().map(|x| x.1).sum::<f64>();
+    let worst = q.world.countries.iter().map(|c| (c.society.refuge.abroad() - known(c.id)) / c.population().max(1e-9)).fold(0.0, f64::max);
+    let moved: f64 = q.world.countries.iter().map(later).sum();
+    let mut guests: Vec<(String, f64)> = q.world.countries.iter().map(|c| (c.iso3.clone(), later(c) / c.population().max(1e-9))).collect();
     guests.sort_by(|a, b| b.1.total_cmp(&a.1));
-    println!("quiet world: {moved:.0}k refugees in total, worst sender {:.2}% of its people, biggest hosts {:?}", worst * 100.0, &guests[..4]);
+    println!("quiet world: {moved:.0}k new refugees in total, worst sender {:.2}% of its people, biggest hosts {:?}", worst * 100.0, &guests[..4]);
     assert!(worst < 0.03, "{worst}");
     assert!(guests[0].1 < 0.02, "{:?}", &guests[..3]);
 }
@@ -157,10 +163,9 @@ fn killing_moves_people_in_step_with_the_dead() {
     let run = |dead: f64| {
         let mut e = engine(37);
         let r = e.world.country(id("SDN")).regions[0].id;
-        let before = e.world.country(id("SDN")).society.refuge.displaced + e.world.country(id("SDN")).society.refuge.abroad();
         for _ in 0..24 { e.world.warfare.spill(r, dead); months(&mut e, 1); }
-        let f = &e.world.country(id("SDN")).society.refuge;
-        ((f.displaced + f.abroad() - before) * 1000.0, f.abroad() / (f.displaced + f.abroad()).max(1e-9))
+        let [home, abroad] = fled(&e, "SDN");
+        ((home + abroad) * 1000.0, abroad / (home + abroad).max(1e-9))
     };
     let ((few, _), (many, out)) = (run(100.0), run(1000.0));
     println!("2400 dead move {few:.0}, 24000 dead move {many:.0} ({:.0} and {:.0} per death), abroad {out:.2}", few / 2400.0, many / 24_000.0);
@@ -176,8 +181,8 @@ fn lost_harvests_move_few_people_and_mostly_at_home() {
             for r in e.world.country(id("NER")).regions.iter().map(|r| r.id).collect::<Vec<_>>() { let n = r.i(); if e.world.climate.effects.len() <= n { e.world.climate.effects.resize(n + 1, Default::default()); } e.world.climate.effects[n].crops = crops; }
             months(&mut e, 1);
         }
-        let c = e.world.country(id("NER"));
-        ((c.society.refuge.displaced + c.society.refuge.abroad()) / c.population(), c.society.refuge.abroad() / (c.society.refuge.displaced + c.society.refuge.abroad()).max(1e-9))
+        let [home, abroad] = fled(&e, "NER");
+        ((home + abroad) / e.world.country(id("NER")).population(), abroad / (home + abroad).max(1e-9))
     };
     let ((none, _), (some, out)) = (run(1.0), run(0.8));
     println!("five years of harvests a fifth lower move {:.2}% of the people, {:.0}% of them abroad; good harvests {:.2}%", 100.0 * some, 100.0 * out, 100.0 * none);
@@ -194,4 +199,75 @@ fn a_refugee_costs_most_in_the_first_year_and_a_poor_host_pays_little_of_it() {
     assert!(poor < 0.1 * new && poor > k.later * 1000.0, "{poor}");
     assert_eq!(refuge::upkeep(&k, 1000.0, 5000.0, 0.0, 1.0), refuge::upkeep(&k, 1000.0, 1000.0, 0.0, 1.0));
     assert!(refuge::upkeep(&k, 1000.0, 0.0, 1.0, 1.0) > refuge::upkeep(&k, 1000.0, 0.0, 0.0, 1.0));
+}
+
+fn world(year: i32) -> Engine {
+    let d = if year == 2027 { data() } else { Arc::new(GameData::load_start(&GameData::locate(), year).unwrap()) };
+    Engine::new(d, vec![Box::new(SocietySystem)], Box::new(Idle), 41, "en")
+}
+
+#[test]
+fn every_start_opens_with_the_refugees_on_record() {
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let e = world(year);
+        let (w, d) = (&e.world, &e.data);
+        let there = |k: &str| w.countries.iter().find(|c| c.iso3 == k && c.alive());
+        let mut pairs: Vec<(&String, &String, f64)> = refuge_book(d).starts[&year].iter().flat_map(|(h, v)| v.iter().map(move |(o, x)| (h, o, x.people))).collect();
+        pairs.sort_by(|a, b| b.2.total_cmp(&a.2));
+        let all: f64 = pairs.iter().map(|x| x.2).sum();
+        let held: f64 = w.countries.iter().map(|c| c.society.refuge.guests()).sum::<f64>() * 1000.0;
+        println!("{year}: {held:.0} of {all:.0}; largest {:?}", &pairs[..5]);
+        for (h, o, n) in &pairs { if let (Some(h), Some(o)) = (there(h), there(o)) { assert!((h.society.refuge.early(o.id) * 1000.0 / n - 1.0).abs() < 0.001, "{year} {} {}", h.iso3, o.iso3); } }
+        assert!(held > 0.97 * all, "{year}: {held} of {all}");
+        for c in &w.countries {
+            assert!(c.society.refuge.above() < 1e-9 && c.society.refuge.strain == 0.0, "{}", c.iso3);
+            assert!((c.society.refuge.abroad() - w.countries.iter().map(|h| h.society.refuge.early(c.id)).sum::<f64>()).abs() < 1e-6, "{}", c.iso3);
+        }
+    }
+}
+
+#[test]
+fn refugees_the_record_leaves_out_are_added_and_nobody_else_is() {
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let e = world(year);
+        let book = refuge_book(&e.data);
+        let beyond = book.beyond.get(&year);
+        let era = e.data.root.join(format!("scenarios/{year}/countries.json"));
+        let raw: Value = serde_json::from_str(&std::fs::read_to_string(if year == 2027 { e.data.root.join("world/countries.json") } else { era }).unwrap()).unwrap();
+        let was = |iso: &str, k: &str| { let v = match &raw { Value::Array(a) => a.iter().find(|x| x["iso3"] == iso).cloned().unwrap_or_default(), v => v[iso].clone() }; v["ind"][k].as_f64().or(v[k].as_f64()) };
+        let mut seen = 0;
+        for c in e.world.countries.iter().filter(|c| c.alive()) {
+            let Some(people) = was(&c.iso3, "population") else { continue };
+            let more: f64 = beyond.and_then(|b| b.get(&c.iso3)).into_iter().flatten().map(|(home, _)| book.pair(year, &c.iso3, home).unwrap().people).sum();
+            assert!((c.population() * 1000.0 / (people + more) - 1.0).abs() < 1e-3, "{year} {}: {} and {people} + {more}", c.iso3, c.population());
+            let d = &e.data.countries[c.id.i()];
+            let (Some(force), Some(idle), Some(head)) = (was(&c.iso3, "labor_force"), was(&c.iso3, "unemployment"), was(&c.iso3, "gdp_pc_ppp")) else { continue };
+            let sum = |f: &dyn Fn(&Beyond) -> f64| beyond.and_then(|b| b.get(&c.iso3)).into_iter().flatten().map(|(home, b)| book.pair(year, &c.iso3, home).unwrap().people * f(b)).sum::<f64>();
+            let (hands, waiting) = (sum(&|b| b.grown * b.active), sum(&|b| b.grown * b.active * b.jobless));
+            assert!((d.ind("labor_force") / (force + hands) - 1.0).abs() < 1e-6, "{year} {}", c.iso3);
+            assert!((d.ind("unemployment") * d.ind("labor_force") - idle * force - waiting).abs() < 1.0, "{year} {}", c.iso3);
+            assert!((d.ind("gdp_pc_ppp") * d.ind("population") / (head * people) - 1.0).abs() < 1e-6, "{year} {}", c.iso3);
+            if more > 0.0 { seen += 1; println!("{year} {}: {people:.0} on record and {more:.0} beside it, {hands:.0} of them in the labour force", c.iso3); }
+        }
+        assert_eq!(seen, beyond.map_or(0, |b| b.len()), "{year}");
+    }
+}
+
+#[test]
+fn refugees_of_the_start_go_home_slowly_and_once() {
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let (mut a, mut b) = (world(year), world(year));
+        for c in &mut b.world.countries { let r = &mut c.society.refuge; r.hosted.clear(); r.counted.clear(); r.out.clear(); (r.known, r.came_y) = (0.0, 0.0); }
+        let sum = |e: &Engine| e.world.countries.iter().flat_map(|c| &c.society.refuge.counted).map(|x| x.1).sum::<f64>();
+        let before = sum(&a);
+        months(&mut a, 12);
+        months(&mut b, 12);
+        let left = sum(&a) / before;
+        let mut far: Vec<(f64, String)> = a.world.countries.iter().zip(&b.world.countries).filter(|x| x.0.alive() && x.1.alive()).map(|(x, y)| (x.population() / y.population() - 1.0, x.iso3.clone())).collect();
+        far.sort_by(|x, y| y.0.abs().total_cmp(&x.0.abs()));
+        let strain = a.world.countries.iter().zip(&b.world.countries).map(|(x, y)| x.society.refuge.strain - y.society.refuge.strain).fold(0.0, f64::max);
+        println!("{year}: {:.1}% still counted after a year, strain up by at most {strain:.3}, population moved most in {:?}", left * 100.0, &far[..5]);
+        assert!((0.90..0.925).contains(&left), "{year}: {left}");
+        assert!(strain < 0.01, "{year}: {strain}");
+    }
 }

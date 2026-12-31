@@ -81,6 +81,8 @@ impl System for SocietySystem {
         plague::init(w, ctx.data);
         cohorts::init(w, ctx.data);
         refuge::init(w);
+        let at_war = in_war(w);
+        refuge::lodge(w, ctx.data, &at_war);
     }
     fn opening(&self, w: &mut World, ctx: &Ctx) {
         let (p, now) = (P::new(ctx.data), w.date);

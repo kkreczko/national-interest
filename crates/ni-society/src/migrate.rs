@@ -24,11 +24,12 @@ pub fn init(w: &mut World, d: &GameData, p: &P) {
             let Some(from) = d.find_country(home).filter(|x| *x != c.id) else { continue };
             let (now, was) = (v[0] / 1000.0, v[1] / 1000.0);
             let usual = r.kin_new * now * crowd[from.i()] * even;
-            let own = (now - was) / r.kin_years + (r.kin_home + r.kin_dead) * (now + was) / 2.0;
-            let extra = (goes(c, r) - r.kin_home) * now;
+            let fled = refuge_book(d).pair(w.date.year(), &c.iso3, home).map_or([0.0; 2], |x| [(x.people / 1000.0).min(now), (x.before / 1000.0).min(was)]);
+            let own = (now - fled[0] - was + fled[1]) / r.kin_years + (r.kin_home + r.kin_dead) * (now - fled[0] + was - fled[1]) / 2.0;
+            let extra = (goes(c, r) - r.kin_home) * (now - fled[0]);
             let yearly = (usual + r.kin_own * (own - usual)).clamp(r.kin_bound[0] * usual, r.kin_bound[1] * usual) + extra;
-            list.push(Kin { from, people: now, yearly, first: now, came: yearly, back: goes(c, r) * now });
-            let more = yearly - goes(c, r) * now;
+            list.push(Kin { from, people: now, yearly, first: now, came: yearly, back: goes(c, r) * (now - fled[0]) });
+            let more = yearly - goes(c, r) * (now - fled[0]);
             net[c.id.i()] += more;
             net[from.i()] -= more;
         }
@@ -72,7 +73,7 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
             let gate = if union(c, w.country(x.from)) { 1.0 } else { b.gate };
             let change = (x.people.max(1e-9) / x.first.max(1e-9)).powf(r.kin_pull) * a.grown.powf(1.0 - r.kin_pull) * b.wealth.powf(r.wage_there) * a.wealth.powf(-r.wage_here * a.afford) * (r.jobs_here * a.jobs - r.jobs_there * b.jobs).exp() * gate * crowd[o];
             moves.push((i, o, k, x.yearly * change.clamp(r.change_bound[0], r.change_bound[1]) * entry / 12.0));
-            back.push((i, o, k, x.people * (goes(c, r) * (r.jobs_there * b.jobs - r.jobs_here * a.jobs).clamp(-1.5, 1.5).exp() / 12.0).min(0.2) * (1.0 - a.hunger)));
+            back.push((i, o, k, (x.people - c.society.refuge.early(x.from)).max(0.0) * (goes(c, r) * (r.jobs_there * b.jobs - r.jobs_here * a.jobs).clamp(-1.5, 1.5).exp() / 12.0).min(0.2) * (1.0 - a.hunger)));
         }
     }
     let mut out = vec![0.0; n];
