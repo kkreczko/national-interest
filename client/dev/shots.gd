@@ -337,9 +337,19 @@ func _run() -> void:
 			a.erase("focus")
 			a.erase("near")
 			await get_tree().create_timer(2.5).timeout
+		var held := int(a.get("held", -1))
+		a.erase("held")
+		for n in get_tree().get_nodes_in_group("night"):
+			n.closed.emit()
 		if parts[0] != "-":
 			Game.open_panel.emit(parts[0], a)
 			await _settled()
+		if held >= 0:
+			for n in get_tree().get_nodes_in_group("night"):
+				while is_instance_valid(n) and n.is_inside_tree() and not n.built:
+					await get_tree().process_frame
+				if is_instance_valid(n) and n.built:
+					n.hold(held / 100.0)
 		if keep:
 			await get_tree().create_timer(1.5).timeout
 			for page: Page in get_tree().root.find_children("*", "Page", true, false):

@@ -101,7 +101,7 @@ func _draw() -> void:
 		for i in int(g.seats):
 			if at < _spots.size():
 				var who: Variant = _people[at] if at < _people.size() else null
-				if who != null and who.vote != null and float(who.vote) <= 0.0:
+				if who != null and who.vote != null and float(who.vote) <= 0.0 or i >= int(g.get("firm", g.seats)):
 					draw_circle(_spot(at), _dot - 0.8, tone, false, 1.6, true)
 				else:
 					draw_circle(_spot(at), _dot, tone, true, -1, true)

@@ -93,6 +93,7 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"law/parliament": await AssemblyPage.parliament(p)
 		"law/parties": await AssemblyPage.parties(p)
 		"law/elections": await AssemblyPage.elections(p)
+		"law/night": await NightPage.fill(p)
 		"law/sway": await SwayPage.fill(p)
 		"law/new_law": DraftPage.fill(p)
 		"law/bills": await StatutePage.bills(p)

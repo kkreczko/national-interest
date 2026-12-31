@@ -65,7 +65,7 @@ void fragment() {
 		vec4 held = info(own, 1);
 		vec4 a = info(own, 0);
 		vec3 tone = mix(land, srgb(a.rgb), a.a);
-		if (held.a > 0.5 && fract((at.x + at.y) / (px * 9.0)) < 0.42) {
+		if (held.a > 0.5 && fract((FRAGCOORD.x + FRAGCOORD.y + float(i % 2 + i / 2) * 0.5) / 9.0) < 0.42) {
 			tone = mix(tone, srgb(held.rgb), 0.8);
 		}
 		body += tone;
