@@ -1,5 +1,7 @@
 extends Node
 
+const Watch := preload("res://dev/watch.gd")
+
 const SHOTS := {
 	"world": [4096, 2035, 9999, ""],
 	"atlantic": [2900, 1500, 2300, ""],
@@ -48,7 +50,7 @@ func _ready() -> void:
 	map._veil.hide()
 	for name: String in (SHOTS.keys() if pick.is_empty() else pick):
 		await _shot(name, bench)
-	get_tree().quit()
+	Watch.finish(get_tree())
 
 func _shot(name: String, bench: bool) -> void:
 	var s: Array = SHOTS[name]

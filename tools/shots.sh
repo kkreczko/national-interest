@@ -38,10 +38,18 @@ for _ in $(seq 100); do
 done
 [ -S "$room/wayland-1" ] || { cat "$room/log" >&2; echo "the private screen did not start" >&2; exit 1; }
 env -u DISPLAY -u WAYLAND_SOCKET -u HYPRLAND_INSTANCE_SIGNATURE -u SWAYSOCK DBUS_SESSION_BUS_ADDRESS=disabled: XDG_RUNTIME_DIR="$room" WAYLAND_DISPLAY=wayland-1 \
-  XDG_DATA_HOME="$home/data" NI_CONFIG="${NI_CONFIG:-$home/config}" NI_SIZE="$size" NI_SHOTS="$out" RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}" \
+  XDG_DATA_HOME="$home/data" NI_CONFIG="${NI_CONFIG:-$home/config}" NI_SIZE="$size" NI_SHOTS="$out" NI_DONE="$room/done" RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}" \
   nice -n 10 "$main/tools/bin/godot" --display-driver wayland --audio-driver Dummy --path "$root/client" "$scene" &
 game=$!
 code=0
+left=50
+while kill -0 "$game" 2>/dev/null; do
+  sleep 0.1
+  [ -s "$room/done" ] || continue
+  left=$((left - 1))
+  [ "$left" -gt 0 ] || { kill "$game" 2>/dev/null || true; break; }
+done
 wait "$game" || code=$?
+[ -s "$room/done" ] && code=$(cat "$room/done")
 game=
 exit "$code"
