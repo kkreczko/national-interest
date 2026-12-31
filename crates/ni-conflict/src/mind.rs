@@ -63,12 +63,14 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             let money = (m.fighters * rule.mind.back_money[0]).min(rich * rule.mind.back_money[1]).max(rule.mind.back_money[2]);
             add("conflict.back", json!({"movement": m.id, "money": money, "arms": money * rule.mind.back_arms, "training": true, "haven": close, "_turn": tag}), "back", who.clone(), &[("security", gain), ("power", rule.mind.back_feel[0] * gain), ("prestige", if free { rule.mind.back_feel[1] } else { rule.mind.back_feel[2] }), ("stability", if close { rule.mind.back_feel[3] } else { 0.0 })]);
         }
-        if score > rule.mind.help_from[0] && m.opened.is_some() && m.phase.armed() && c.military.personnel > rule.mind.help_from[1] && !own.iter().any(|x| x.held > rule.mind.help_from[2]) {
+        let spare = c.military.personnel > rule.mind.help_from[1] && !own.iter().any(|x| x.held > rule.mind.help_from[2]) && strapped(rule, c) < rule.mind.cut_from[1] && !w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me)));
+        if score > rule.mind.help_from[0] && m.opened.is_some() && asks(rule, m) && spare {
             let danger = m.held.max(m.toll() / rule.mind.danger).min(1.0);
             let need = (rule.mind.help_need[0] + rule.mind.help_need[1] * danger.sqrt() + rule.mind.help_need[2] * (rule.mind.help_need[3] - m.odds).clamp(0.0, 1.0)).min(1.0);
             let kin = f64::from(u8::from(w.diplomacy.treaty(me, host, TreatyKind::Alliance) || w.diplomacy.treaty(me, host, TreatyKind::DefensePact)));
             let spill = f64::from(u8::from(close && own.iter().any(|x| x.band == m.band && x.phase.armed())));
             let rival = f64::from(u8::from(m.backing.iter().any(|b| !b.state && (b.public || b.known.contains(&me)) && w.diplomacy.score(me, b.country) < rule.mind.rival)));
+            if !close && kin + spill + rival <= 0.0 { continue; }
             let gain = need * ((score / 100.0) * rule.mind.help[0] * far.max(rule.mind.help[1]) + rule.mind.help[2] * kin + rule.mind.help[3] * f64::from(u8::from(close)) + rule.mind.help[4] * spill + rule.mind.help[5] * rival + rule.mind.help[6] * c.military.projection.min(1.0) + if m.band == Band::Jihadist { rule.mind.help[7] } else { 0.0 });
             let men = (rule.mind.help_men[0] * c.military.personnel).min(rule.mind.help_men[1]).max(rule.mind.help_men[2]).min(m.fighters * rule.mind.help_men[3]);
             add("conflict.troops", json!({"movement": m.id, "men": men.round(), "_turn": tag}), "intervene", who, &[("power", gain), ("security", rule.mind.help_feel[0] * gain), ("prestige", rule.mind.help_feel[1] * gain), ("growth", rule.mind.help_feel[2]), ("survival", if free { rule.mind.help_feel[3] } else { rule.mind.help_feel[4] })]);
@@ -88,4 +90,5 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     out
 }
+pub fn asks(rule: &Rules, m: &Movement) -> bool { m.phase.armed() && m.held > rule.mind.dismiss_held && m.odds < rule.mind.losing }
 fn strapped(rule: &Rules, c: &Country) -> f64 { ((c.econ.m.debt / c.econ.m.gdp.max(1e-9) - rule.mind.strapped[0]).max(0.0) + (rule.mind.strapped[1] - c.econ.x.funding).max(0.0) * rule.mind.strapped[2]).min(rule.mind.strapped[3]) }
