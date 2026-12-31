@@ -4,7 +4,7 @@
   "why.border_shut": "zamknięta granica dla uchodźców",
   "why.refuge_open": "otwarcie granicy dla uchodźców",
   "warn.border_shut": "Zamknięcie granicy przed uchodźcami psuje stosunki z państwami, z których uciekają ludzie, i z sąsiadami, którzy przyjmą ich zamiast nas.",
-  "budget.refugees": "Pomoc uchodźcom",
+  "budget.refugees": "Pomoc nowym uchodźcom",
   "action.society.refugees": "Polityka wobec uchodźców",
   "action.society.refugees.desc": "Otwarcie albo zamknięcie granicy dla uciekających przed wojną i prześladowaniem oraz pieniądze na ich utrzymanie, mieszkania i naukę języka. Zamknięta granica kieruje strumień do sąsiadów, ale ludzie i tak znajdują drogę.",
   "param.society.refugees.method": "Decyzja",
