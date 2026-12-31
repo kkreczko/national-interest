@@ -20,8 +20,7 @@
   "read": {
    "sample": "stations and voters asked at each: Ipsos in Poland 2019, OKO.press; the fewer of these and of the stations of the state",
    "answers": "18 of 100 refused in Poland in 2023, Ipsos through OKO.press",
-   "most": "most voters of one station, Polish electoral code, article 12",
-   "zones": "states with several time zones on their mainland, tz database"
+   "most": "most voters of one station, Polish electoral code, article 12"
   },
   "fitted": {
    "stations": "mean and spread of the logarithm of voters of a station in villages, towns and cities above 80,000 voters: tools/fit_night.py on the PKW record of 2023",
