@@ -11,6 +11,7 @@
 "just": 0.5,
 "success": 0.6,
 "rest": 2,
+"wear": {"cost": 0.0021, "losses": 0.2, "most": 0.02, "disliked": 0.004, "liked": 0.45, "home": 0.85, "struck": {"energy": 0.05, "cities": 0.035, "firms": 0.03, "fuel": 0.03, "other": 0.015}},
 "will": {"attacked": 0.977, "sent": 0.214, "per_decade": 0.905, "few": 2000},
 "rally": {"attacked": 0.36, "ally": 0.17, "attacker": 0.17},
 "hold": 0.34,
@@ -40,6 +41,7 @@
 "just": "part of the wearing down that is left when the country defends itself",
 "success": "how far a war that is being won or lost weakens or strengthens the wearing down, after Gelpi, Feaver and Reifler, who give the direction and no figure that carries over",
 "rest": "times a month's need, of men or of money, up to which fresh men and help from abroad count: at one they cancel what the losses or the cost of the war add to exhaustion, at two they rest the side as fast as the war would wear it",
+"wear": "what a month of war adds to exhaustion, from 0 to 1, as the first version of the war had it: cost for a month of fighting that the state pays alone; losses for each casualty per head so far, up to most casualties per head, while nobody replaces them; disliked for approval of the government below liked; home is the part of all this that counts for the attacked. struck: what a strike on the rear adds for each whole of the target that it hits",
 "grief": "months in which the dead of a region stop being recent, and what each tenfold of its recent dead per hundred thousand takes from approval and mood there; that places with more dead turn on the government is Karol and Miguel's finding, the size is not"
 }
 }

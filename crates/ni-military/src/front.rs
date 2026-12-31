@@ -1,4 +1,4 @@
-use crate::{book::*, supply};
+use crate::{book::*, supply, wear};
 use ni_core::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -187,7 +187,7 @@ pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: Coun
     if n <= 0.0 { return; }
     w.warfare.spill(r, KILLED * n);
     let co = w.country_mut(c);
-    co.forces.wounded += 0.58 * n;
+    co.forces.wounded += crate::upkeep::HURT * n;
     co.forces.lost += n;
     co.mourn(h, KILLED * n);
     match co.forces.toll.iter_mut().find(|x| x.0 == war as u32) { Some(x) => x.1 += n, None => co.forces.toll.push((war as u32, n)) }
@@ -261,18 +261,21 @@ pub fn settle(w: &mut World, spend: usize, most: f64) {
     }
 }
 
-pub fn score(w: &mut World, b: &Book, war: usize, spend: usize) {
-    let x = w.wars[war].clone();
-    let (a, d) = (x.attackers[0], x.defenders[0]);
+pub struct Scale { pub total: [f64; 2], pub contact: bool, pub edge: f64, pub heat: f64 }
+pub fn scale(w: &World, b: &Book, war: usize) -> Scale {
+    let x = &w.wars[war];
     let mut total = [0.0f64; 2];
-    let mut men = [0.0f64; 2];
     let ids: BTreeSet<u32> = w.warfare.sectors.iter().filter(|s| s.war == war as u32).map(|s| s.id).collect();
-    for s in 0..2 { for c in members(&x, s) { for u in &w.country(*c).forces.units { if u.sector.is_some_and(|k| ids.contains(&k)) || *c == members(&x, s)[0] { let k = if u.sector.is_some() { 1.0 } else { 0.5 }; total[s] += k * power(b, u); men[s] += u.men; } } } }
-    let contact = !ids.is_empty();
+    for s in 0..2 { for c in members(x, s) { for u in &w.country(*c).forces.units { if u.sector.is_some_and(|k| ids.contains(&k)) || *c == members(x, s)[0] { total[s] += if u.sector.is_some() { 1.0 } else { 0.5 } * power(b, u); } } } }
     let hot = w.warfare.sectors.iter().any(|s| s.war == war as u32 && s.power[0] > 0.0 && s.power[1] > 0.0);
     let edge = (total[0] / (total[1] * 1.45).max(1e-6)).max(1e-3).ln().clamp(-1.6, 1.6);
+    Scale { total, contact: !ids.is_empty(), edge, heat: if hot { (1.0 - 0.3 * edge.abs()).clamp(0.4, 1.0) } else { 0.25 } }
+}
+pub fn score(w: &mut World, b: &Book, war: usize, spend: usize) {
+    let Scale { total, contact, edge, heat } = scale(w, b, war);
+    let x = w.wars[war].clone();
+    let (a, d) = (x.attackers[0], x.defenders[0]);
     let grip = if w.warfare.sectors.iter().any(|s| s.war == war as u32 && !beach(w, s)) { 30.0 } else { 10.0 };
-    let heat = if hot { (1.0 - 0.3 * edge.abs()).clamp(0.4, 1.0) } else { 0.25 };
     let part = |c: CountryId, foe: usize| {
         let co = w.country(c);
         let all = co.population().max(1e-9);
@@ -280,8 +283,12 @@ pub fn score(w: &mut World, b: &Book, war: usize, spend: usize) {
     };
     let (lost_d, lost_a) = (part(d, 0), part(a, 1));
     let recent = |s: usize| w.warfare.battles.iter().filter(|q| q.war == war as u32 && q.verdict.as_ref().is_some_and(|v| w.date.months_since(v.date) < 6 && v.winner as usize == s && v.reason != "called_off")).count() as f64;
-    let tired = |c: CountryId, s: usize| { let co = w.country(c); let lost = x.losses[s]; let [men, aid] = relief(co, spend, b.home.rest); 0.0021 * heat * (1.0 - aid) + 0.02 * (lost / co.population().max(1.0) / 1000.0 * 10.0).min(0.2) * heat * (1.0 - men) + 0.004 * (0.45 - co.politics.approval).max(0.0) };
-    let (ta, td) = (tired(a, 0), tired(d, 1) * 0.85);
+    let tired = |c: CountryId, s: usize| {
+        let co = w.country(c);
+        let [men, aid] = relief(co, spend, b.home.rest);
+        wear::month(&b.home.wear, &wear::Month { heat, aid, men, hurt: x.losses[s] / 1000.0 / co.population().max(1.0), approval: co.politics.approval, home: s == 1 })
+    };
+    let (ta, td) = (tired(a, 0), tired(d, 1));
     let goal = (edge * grip + 160.0 * lost_d - 160.0 * lost_a + 1.5 * (recent(0) - recent(1)) + 25.0 * (x.exhaustion[1] - x.exhaustion[0])).clamp(-100.0, 100.0);
     let mut front: Vec<(RegionId, f64)> = w.warfare.gains.iter().filter(|(_, h)| h.war == war as u32).map(|(r, h)| (*r, h.share.clamp(0.0, 1.0))).collect();
     for q in w.warfare.battles.iter().filter(|q| q.war == war as u32 && q.active()) { if !front.iter().any(|f| f.0 == q.region) { front.push((q.region, 0.02)); } }

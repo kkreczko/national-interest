@@ -20,6 +20,7 @@ mod supply;
 mod territory;
 mod upkeep;
 mod view;
+pub mod wear;
 
 use book::*;
 use ni_core::{prelude::*, rayon::prelude::*};
