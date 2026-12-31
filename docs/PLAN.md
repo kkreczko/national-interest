@@ -1189,3 +1189,47 @@ The tenth batch was closed for new work on the evening of 30.12.2026: only mends
 
 **Tests whose bounds were read off a run.** Three bounds of the shorter-week test (output, investment, share prices) came in one commit without a source and looked loosened from one run; two were withdrawn and one restated from the mechanism. Two tests of war were met by artefacts (a collapsing grid, a darkened state). Owed: an audit of every bound in the standing tests for a source or a mechanism, starting with the commit that brought those five tests.
 
+
+## Found on 31.12.2026: the reading of the world before the owner's playtest
+
+Three worlds without a player were read from January 2027 to 2036 (seeds 1, 2, 3) before the day's work and again after it, and the client was walked as a player would walk it (Poland, the United States, Montenegro, 107 pages, both screen sizes). Eighteen findings of the first reading and forty-three defects of the walk were worked through; what follows is what stayed open. After the playtest the owner's own list goes before all of this.
+
+**First, by how soon a player meets it.**
+
+- A dug-in defender loses as many men as the attacker in the exchange of fire every battle shares (`field.rs`); the record is several times fewer. Ukraine loses 17,000 to 22,000 men a month where its start implies 10,000, and this drives its side of the peace.
+- The exhaustion of Russia and Ukraine at the start (0.42 and 0.50) is set by hand; with it the war still ends in 2027 in every world, now for causes that can be named (the line is no longer a gain for Russia, the will of a people and the stake of a ruler are weighed). The ruler's stake has no sourced weight and does not ask who began the war.
+- The player who leads a government chooses neither his coalition partners nor the laws promised to them, and sees the talks only as events. In Poland the main opposition party forms the cabinet after October 2027 in every world read.
+- The protector failed its second claim: no treaty ally would come (0 of 1,058), since the game has no worth for a great power's word to its other allies or for troops already on the spot. With the mends of threats and without a protector Taiwan gives way in the first month, so the six mends of threats wait outside the batch (`protector`, `nations11-mends`).
+- Ultimatums: 23 to 29 in ten years before the day's work, 4 after it, all in 2027 (see the hand-over for the state of the mend).
+- The rate of new conflicts stands at about 3.6 a year against 5.6 on record: after movements were seated only where their cause lives, a refit of the one free number would triple the count of small movements instead. The size of a movement at its birth (`homewar`) has to be joined first and both fitted together.
+
+**Economy.**
+
+- Fiscal policy aims at the deficit of the first day for ever; no procedure of the Union for excessive deficits exists; Poland's yields fall from 5.1 to 3.7% while its debt goes from 73 to 106% of output.
+- The pass-through of a currency to prices looks too strong (Canada: nearly four of 8.5 points of inflation after a fall of 21%); booms and slumps in calm rich economies stay (Japan, Korea).
+- Every state that burns gas exports 12% of it as liquefied gas, plant or no plant (China and Iran sell to Poland); the mend belongs with recorded energy use (`use11`, whose own test is red: Ukraine uses 41 TWh at the 2000 start against 761 on record).
+- The United States dig .266 of the world's crude against .199 on record; the verdict that an oil shock costs jobs as in 1973 was withdrawn for it.
+- Public services are state firms that the budget pays more than they cost, and the surplus returns as dividends: the budget pays itself (hidden from the list of firms, not mended in the books).
+- Issues of new shares by listed firms are not held to the room for capital from abroad; only debuts are.
+- The cost of a refugee after the first year, in camps and in poor hosts, is an estimate.
+
+**Diplomacy and war.**
+
+- Relations inside a group of states are one number set by hand (the Union +62, the West +48); what a service knows of near allies is capped at one level (42%).
+- Relations of the United States and China fall to -75 to -100 in two years: half of every blow of exposed spying stays for good; a recorded rate of forgetting is needed.
+- Trade treaties: the client has no list of talks; the lower house of the United States votes yes more readily than its record; older starts lack the treaties in force; treaties signed by a union itself and the present candidates of the Union are not in the data.
+- The president of the United States can be exposed as a foreign spy; the Vatican and Andorra enlarge armies they do not have.
+- Help for a losing government is now rare: Mali and Sudan lose alone; excluded groups by region are missing from the data, and jihadists and cartels are not limited by region.
+
+**Politics and persons.**
+
+- A court never reads its own independence when it strikes a ruler's decree (`court.rs::opinion`); Russia's court (0.1) strikes the Kremlin's.
+- Stability triggers almost nothing by itself and carries a wartime constant that never fades.
+- A minister who resigned may return a month later in another ministry; heads of government and of state who resign keep their posts; states invaded later declare no emergency.
+- The weight `stray` (what a party pays with its voters for whom it sits with) is an estimate and now shapes who governs with whom.
+- 59 states (most of Europe, the United States, Russia, China, India) still draw names from a hand list of 90; peoples inside a state are not told apart.
+- Research, factories and hoarding of vaccines still carry a fixed worth whatever the disease does; the first sick at the source are not counted as cases.
+
+**Tests.** Of 1,055 rows of assertions 517 still hold a size without a cause. Restated today from their mechanism: heavy tariff, medicines, prisons, sale abroad, shorter week, transit fee, broken shops; withdrawn: a lag under one year for a middle state that stakes all on one technology.
+
+**Client.** Two overlaps of names on the map (Berlin, northern Albania); the hang on quitting is the native Wayland driver of the engine (3 of 36 quits; none through XWayland).
