@@ -252,3 +252,10 @@ fn pay_below_the_usual_costs_soldiers_and_is_bought_back_by_a_budget() {
     whole.forces.salary = 1.0;
     assert!(class(&reckon(&poor), "pay") < 0.75 * class(&reckon(&whole), "pay"));
 }
+
+#[test]
+fn guards_on_record_without_a_defence_budget_are_not_paid_twice() {
+    let c = world().country(id("VAT"));
+    assert!(c.military.spend0 == 0.0 && c.military.personnel > 50.0, "{}", c.military.personnel);
+    assert!(c.forces.extra_cost < 1e-6 * c.econ.m.gdp, "{} of {}", c.forces.extra_cost, c.econ.m.gdp);
+}

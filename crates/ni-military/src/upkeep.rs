@@ -234,9 +234,10 @@ fn spirit(c: &mut Country, d: &GameData, a: &Around) {
 }
 
 fn pay(c: &mut Country, d: &GameData) {
-    let share = c.policies[d.policy("spend_military").i()] / c.military.spend0.max(1e-4);
+    let spend = c.policies[d.policy("spend_military").i()];
+    let share = spend / c.military.spend0.max(1e-4);
     let growth = c.econ.m.gdp_real / (d.countries[c.id.i()].ind("gdp_musd")).max(1e-9);
-    let paid = c.forces.funded * share * growth.max(0.5);
+    let paid = if spend <= 0.0 && c.military.spend0 <= 0.0 { c.forces.funded } else { c.forces.funded * share * growth.max(0.5) };
     let extra = (c.military.personnel - paid * 1.05).max(0.0);
     let cost = extra * c.econ.m.wage.max(0.0) * 1.5 / 1e6;
     c.forces.extra_cost = 0.0;
