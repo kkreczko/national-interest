@@ -51,6 +51,9 @@ static func face(x: Dictionary, wide: float) -> Control:
 static func whose(x: Dictionary) -> String:
 	return Reins.first(str(x.asks.name if x.asks != null and (x.who == null or str(x.who.ref) != str(x.asks.ref)) else x.class_name))
 
+static func gist(x: Dictionary) -> String:
+	return Poster.capital(RichCard.plain(str(x.details[0] if not x.details.is_empty() else x.text)))
+
 func _entry(x: Dictionary) -> Control:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -80,9 +83,10 @@ func _entry(x: Dictionary) -> Control:
 		var words := Kit.col(3)
 		words.add_child(Kit.text(whose(x), 13, Look.TEXT_DIM))
 		words.add_child(Kit.para(RichCard.plain(str(x.title)), 15, Look.TEXT, Look.ui_bold))
-		if not x.details.is_empty():
-			var what := Kit.para(Poster.capital(RichCard.plain(str(x.details[0]))), 13, Look.TEXT_DIM)
-			what.max_lines_visible = 2
+		var known := gist(x)
+		if known != "":
+			var what := Kit.para(known, 13, Look.TEXT_DIM)
+			what.max_lines_visible = 3
 			what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			words.add_child(what)
 		words.add_child(Kit.gap(1))
