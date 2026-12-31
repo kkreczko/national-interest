@@ -30,9 +30,10 @@ pub fn plan(st: &Stat, d: &GameData, c: &Country, f: &Firm) -> (f64, f64) {
 
 pub fn digging(st: &Stat, x: &EconX, gdp: f64) -> f64 { x.ind_avg.iter().enumerate().filter(|(i, _)| st.sec[*i] == Sec::Mining).map(|(_, p)| p.revenue).sum::<f64>() * 12.0 / gdp.max(1e-9) }
 
-pub fn other_income(st: &Stat, x: &EconX, gdp: f64) -> [f64; 2] {
-    if x.ore < 0.08 || x.other_rev <= 0.04 { return [x.other_rev, 0.0]; }
-    [0.04, (x.other_rev - 0.04) * (digging(st, x, gdp) / x.ore).clamp(0.0, 4.0)]
+pub fn other_income(st: &Stat, x: &EconX, gdp: f64) -> [f64; 3] {
+    let more = (x.other_rev - 0.04).max(0.0);
+    if x.ore < 0.08 { return [x.other_rev - more, 0.0, more]; }
+    [x.other_rev - more, more * (digging(st, x, gdp) / x.ore).clamp(0.0, 4.0), 0.0]
 }
 
 pub struct Rates { pub corp: f64, pub audit_large: f64, pub audit_small: f64, pub royalty: f64, pub windfall: f64, pub capital: f64, pub effort: f64 }

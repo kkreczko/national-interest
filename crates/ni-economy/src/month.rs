@@ -291,7 +291,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.ore = firms::digging(st, x, m.gdp);
         let split = firms::other_income(st, x, m.gdp);
         if split[1] > 0.0 && let Some(i) = x.budget.revenue.iter().position(|i| i.key == "fees") {
-            let part = split[1] / (split[0] + split[1]);
+            let part = split[1] / split.iter().sum::<f64>();
             let ore = x.budget.revenue[i].cede("resource_income", part);
             x.budget.revenue.push(ore);
         }

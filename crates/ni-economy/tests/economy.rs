@@ -816,3 +816,20 @@ fn incomes_by_tenths_give_the_gini_of_the_state_and_nobody_less_than_nothing() {
     }
     assert!(ni_economy::view::tenths(&[], 0.3).is_empty());
 }
+
+#[test]
+fn a_state_that_lives_on_other_revenue_does_not_take_it_from_those_without_wages() {
+    let mut e = engine();
+    months(&mut e, 2);
+    for k in ["VAT", "TLS", "KIR", "MHL"] {
+        let c = e.world.country(id(k));
+        assert!(c.econ.x.other_rev > 0.1, "{k}: {}", c.econ.x.other_rev);
+        for r in &c.regions {
+            let old = &r.groups[GroupKind::Retirees as usize];
+            let all: f64 = r.groups.iter().map(|g| g.size).sum();
+            let mean = r.groups.iter().map(|g| g.size * g.income).sum::<f64>() / all;
+            println!("{k} pensioner {:.0} mean {mean:.0}", old.income);
+            assert!(old.income > 0.0, "{k}: a pensioner has {} a month where people have {mean}", old.income);
+        }
+    }
+}
