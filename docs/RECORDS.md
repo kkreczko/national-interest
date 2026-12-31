@@ -62,6 +62,8 @@ Tolerances follow one rule for all episodes, half to double the record, and are 
 
 `crates/ni-server/tests/records.rs` replays the cheapest cases and compares the verdicts with `verdicts.json`. A line that is known to fail stands there as failing; when a repair makes it pass, the test fails until the new verdict is accepted.
 
+**Withdrawn, 31.12.2026: `oil/jobs/asleep`.** The table said that the wells of the Gulf shut for two years raise unemployment by 4.0 points (two seeds), within the band that begins at 2.2. Measured again on six seeds it is 2.1, and the verdict is "fails". Two seeds alone give 2.3 and one gives 1.9: the figure stands at the edge, so the row was judged on six. The row of the whole world was not measured again. What the shock itself adds is 1.5 points against 1.6 in the old table; the rest of the old figure was the rise that comes without it. Just before the opening of mines was held to the record the shock added 1.8 points and made crude 1.89 times as dear after a year, just after it 1.3 points and 1.66 times (two seeds; 1.75 times now). The United States then dug 0.29 of the world's crude against 0.16 before and 0.20 on record, because states that keep to their record take over what others cannot dig. That surplus is not mended; when it is, the row is to be measured again.
+
 ## What the table does not say
 
 - Most cases are transplanted: the world of 2027 with one feature of the case prepared. The states of the table are not the state of the record.
