@@ -26,7 +26,7 @@ static func country(p: PanelBase) -> void:
 	var head := Kit.col(0)
 	if c.politics.leader_name != null:
 		head.add_child(Kit.row([Cards.skip(Kit.text(Poster.capital(Kit.t("ui.leader")), 14, Look.TEXT_DIM)), Kit.entity("person:%d" % int(c.politics.leader), c.politics.leader_name, 17)], 8))
-	head.add_child(Cards.skip(Kit.para(", ".join(c.blocs), 14, Look.TEXT_DIM)))
+	head.add_child(Cards.skip(Kit.para(I18n.blocs(c.blocs), 14, Look.TEXT_DIM)))
 	p.add(Kit.row([Panels.swatch(id, 56), Kit.wide(head)], 16))
 	if c.has("relation"):
 		p.add(Poster.line(Poster.capital(Kit.t("ui.relation")), Pull.of(float(c.relation), 100.0), Kit.signed(c.relation, false)))
