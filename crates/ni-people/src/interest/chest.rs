@@ -4,6 +4,7 @@ use crate::{attitude::*, make::*, ops::*, press, talk::money};
 use ni_core::prelude::*;
 use EntityRef as E;
 
+#[derive(Clone, Copy)]
 pub struct Give { pub party: u8, pub amount: f64, pub way: GiftWay, pub via: Option<PersonId>, pub firm: Option<FirmId> }
 pub struct Read { pub law: PartyLaw, pub broken: Vec<&'static str>, pub shown: f64, pub before: f64 }
 
@@ -96,11 +97,23 @@ pub fn give(w: &mut World, ctx: &Ctx, c: CountryId, me: PersonId, g: Give) -> Re
     if via.is_none() { remember(w.person_mut(taker), Memory { cause: Some(cause), args: args! {"who" => boss}, ..Memory::new(now, boss, rule.paid, "memory.interest_paid") }, rs); }
     Ok(Outcome { args: args! {"party" => party}, data: json!({"deal": id}), ..Outcome::ok("result.people.fund_campaign", cause) })
 }
+fn insiders(w: &World, c: CountryId, i: u8, taker: Option<PersonId>, giver: Option<PersonId>, via: Option<PersonId>, firm: Option<FirmId>) -> Vec<PersonId> {
+    let mut knows: Vec<PersonId> = member(w, c, i, &[taker, giver, via]).into_iter().collect();
+    if let Some(p) = firm.and_then(|f| w.firm(f).ceo).filter(|p| w.person(*p).active() && Some(*p) != giver) { knows.push(p); }
+    knows
+}
+pub fn circle(w: &World, c: CountryId, me: PersonId, g: &Give) -> Vec<PersonId> {
+    if !g.way.hidden() { return vec![]; }
+    let taker = head(w, c, g.party, Some(me));
+    let via = match g.way { GiftWay::Between => g.via, GiftWay::Firm => g.firm.and_then(|f| deals::face(w, E::Firm(f))), _ => None };
+    let mut all: Vec<PersonId> = taker.into_iter().chain(via).collect();
+    for p in insiders(w, c, g.party, taker, Some(me), via, g.firm.filter(|_| g.way == GiftWay::Firm)) { if !all.contains(&p) { all.push(p); } }
+    all
+}
 pub fn hide(w: &mut World, ctx: &Ctx, c: CountryId, i: u8, from: E, taker: PersonId, via: Option<PersonId>, firm: Option<FirmId>, sum: f64, kind: &'static str) -> u32 {
     let rs = rules(ctx.data);
     let giver = if let E::Person(p) = from { Some(p) } else { None };
-    let mut knows: Vec<PersonId> = member(w, c, i, &[Some(taker), giver, via]).into_iter().collect();
-    if let Some(p) = firm.and_then(|f| w.firm(f).ceo).filter(|p| w.person(*p).active() && Some(*p) != giver) { knows.push(p); }
+    let knows = insiders(w, c, i, Some(taker), giver, via, firm);
     deals::record(w, New { country: c, what: kind, payer: from, by: None, taker, via, matter: format!("party:{i}"), firm, amount: sum, rest: 0.0, months: rs.giving.months, state: DealState::Done, knows }, rs)
 }
 

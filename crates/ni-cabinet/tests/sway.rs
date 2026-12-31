@@ -211,3 +211,27 @@ fn a_rich_giver_stops_where_money_stops_moving_votes_and_pays_from_his_own_purse
     println!("gave {sum:.2}, room {room:.2}, wealth {had:.2} then {:.2}", w.person(giver).wealth);
     assert!(ni_people::interest::chest::from_circle(&mut w, &ctx, c, who, giver, 1e6, true) <= room - sum + UNIT);
 }
+
+#[test]
+fn as_many_people_know_of_a_gift_as_the_page_said() {
+    let (mut e, c) = game(5, "POL");
+    let who = rival(&e, c);
+    endow(&mut e, c, 20.0);
+    let cause = e.world.cause(Some(c), "cause.law", args! {}, false);
+    ni_core::laws::enact(&mut e.world, &data(), c, &[LawOp::SetPolicy { policy: "party_funding_limits".into(), value: 0.0 }], cause);
+    let g = view(&e, c, who, 0.5);
+    let mut told = 0;
+    for w in g["gift"]["ways"].as_array().unwrap().iter().filter(|w| w["id"] != "open" && w["stop"].is_null()) {
+        let mut trial = e.world.clone();
+        let id = |k: &str| w[k]["id"].as_str().map(|s| s.parse::<E>().unwrap());
+        let give = ni_people::interest::chest::Give { party: who, amount: 0.5, way: GiftWay::parse(w["id"].as_str().unwrap()).unwrap(), via: id("via").map(|x| match x { E::Person(p) => p, _ => panic!() }), firm: id("firm").map(|x| match x { E::Firm(f) => f, _ => panic!() }) };
+        let out = ni_people::interest::chest::give(&mut trial, &e.ctx(), c, boss(&e, c), give).expect("the gift");
+        let Some(d) = out.data["deal"].as_u64().and_then(|n| trial.interest.deal(n as u32)) else { continue };
+        let mut all: Vec<PersonId> = d.knows.iter().copied().chain([d.taker]).chain(d.via).filter(|p| *p != boss(&e, c)).collect();
+        all.sort();
+        all.dedup();
+        assert_eq!(json!(all.len()), w["know"], "{w}");
+        told += 1;
+    }
+    assert!(told > 0);
+}
