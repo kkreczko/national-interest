@@ -156,7 +156,7 @@ pub fn best_coalition(p: &Politics, patience: f64, r: &tenure::Rules, k: &tenure
         let pariah = if set.len() == 1 && seats >= need { 0.0 } else if outcasts > 0.0 && outcasts < n { 0.7 } else { outcasts * 0.15 };
         let feud = set.iter().filter(|i| **i != head).map(|i| (-p.parties[*i].relation - 0.3).max(0.0) * if p.governing(head as u8) { 0.5 } else { 0.0 }).sum::<f64>();
         let score = if seats >= need { 1.0 } else {
-            let b = tenure::backers(p, r, k, &set.iter().map(|i| *i as u8).collect::<Vec<_>>(), terms);
+            let b = tenure::backers(p, r, k, &set.iter().map(|i| *i as u8).collect::<Vec<_>>(), &[], terms);
             if !b.holds && r.investiture != "none" { continue; }
             help = b.list;
             0.08 - bare + 0.4 * (seats as f64 / need as f64) + if b.holds { 0.15 } else { -0.3 }

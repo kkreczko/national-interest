@@ -17,7 +17,7 @@ pub struct Weights {
     pub oppose: BTreeMap<String, f64>, pub far: f64, pub oppose_far: f64, pub oppose_liking: f64, pub oppose_mood: f64, pub oppose_fear: f64, pub oppose_gain: f64, pub accord: f64, pub leak: f64, pub vote_no: f64, pub vote_yes: f64,
     pub honeymoon: i32, pub close: i32, pub gesture: [f64; 3], pub deal: f64, pub bargain: f64,
     pub talk: f64, pub patience: f64, pub viable: f64, pub repeat: i32, pub refusals: u32, pub president_lead: f64, pub president_rest: i32, pub snap_gain: f64,
-    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64, pub martial: i32,
+    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64, pub martial: i32, pub stray: [f64; 2],
 }
 #[derive(Clone, Debug, Deserialize)]
 struct Raw { rules: BTreeMap<String, Value>, weights: Weights }
@@ -136,28 +136,43 @@ pub fn word(p: &Politics, k: &Weights, i: u8, with: bool) -> f64 {
     let a = k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0);
     if with { a } else { -a.max(0.0) }
 }
+pub fn strayed(k: &Weights, core: &Views, to: &Views) -> f64 { k.stray[0] * (view_distance(core, to) - k.stray[1]).max(0.0) }
+fn contender(p: &Politics, set: &[u8]) -> Option<u8> {
+    (0..p.parties.len() as u8).filter(|i| !set.contains(i)).filter(|i| { let q = &p.parties[*i as usize]; q.seats > 0 && !q.banned && !q.outcast }).max_by(|a, b| p.parties[*a as usize].polls.total_cmp(&p.parties[*b as usize].polls).then(b.cmp(a)))
+}
+pub fn price_of_backing(p: &Politics, k: &Weights, set: &[u8], i: u8, mine: &Views) -> [(&'static str, f64); 2] {
+    let q = &p.parties[i as usize];
+    let lost = 1.0 - (-strayed(k, &q.core, mine)).exp();
+    let head = set.first().map_or(0.0, |l| p.parties[*l as usize].polls);
+    let claim = if contender(p, set) == Some(i) { q.polls / (q.polls + head).max(1e-9) } else { 0.0 };
+    [("desert", k.oppose_fear * lost), ("claim", k.office * claim)]
+}
 pub struct Backers { pub list: Vec<(u8, u32)>, pub holds: bool }
-pub fn backers(p: &Politics, r: &Rules, k: &Weights, set: &[u8], terms: u32) -> Backers {
+pub fn backers(p: &Politics, r: &Rules, k: &Weights, set: &[u8], signed: &[u8], terms: u32) -> Backers {
     let mine = line(p, set);
     let own: u32 = set.iter().map(|i| p.parties[*i as usize].seats).sum();
     let step = k.accord * k.accord_step;
     let (mut against, mut open) = (0u32, vec![]);
-    for (i, q) in p.parties.iter().enumerate().filter(|(i, q)| q.seats > 0 && !q.banned && !set.contains(&(*i as u8))) {
+    let given: u32 = signed.iter().map(|i| p.parties[*i as usize].seats).sum();
+    for (i, q) in p.parties.iter().enumerate().filter(|(i, q)| q.seats > 0 && !q.banned && !set.contains(&(*i as u8)) && !signed.contains(&(*i as u8))) {
         let lean = stance(p, k, i as u8, &mine);
-        let price = ((lean + k.vote_yes) / step).ceil().max(1.0) as u32;
+        let whole = lean + price_of_backing(p, k, set, i as u8, &mine).iter().map(|x| x.1).sum::<f64>();
+        let price = ((whole + k.vote_yes) / step).ceil().max(1.0) as u32;
         if lean > k.vote_no { against += q.seats; }
-        if !q.outcast && price <= terms { open.push((lean, price, q.seats, i as u8)); }
+        if !q.outcast && price <= terms { open.push((whole, lean, price, q.seats, i as u8)); }
     }
-    open.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.3.cmp(&b.3)));
-    let (mut support, mut list) = (own, vec![]);
+    open.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.4.cmp(&b.4)));
+    let (mut support, mut list) = (own + given, vec![]);
     let holds = |against: u32, support: u32| match r.investiture.as_str() { "positive" => support > against, "negative" => against < government::majority(p), _ => support >= against };
-    for (lean, price, seats, i) in open {
-        if support >= government::majority(p) { break; }
+    let need = government::majority(p);
+    for (_, lean, price, seats, i) in open {
+        if support >= need { break; }
         support += seats;
-        if lean > k.vote_no { against -= seats; }
-        list.push((i, price));
+        list.push((i, price, seats, lean));
     }
-    Backers { holds: holds(against, support), list }
+    for n in (0..list.len()).rev() { if support - list[n].2 >= need { support -= list.remove(n).2; } }
+    against -= list.iter().filter(|x| x.3 > k.vote_no).map(|x| x.2).sum::<u32>();
+    Backers { holds: holds(against, support), list: list.into_iter().map(|x| (x.0, x.1)).collect() }
 }
 pub fn sign(w: &mut World, ctx: &Ctx, c: CountryId, list: &[(u8, u32)]) {
     let now = w.date;
@@ -188,8 +203,8 @@ fn seek(w: &mut World, ctx: &Ctx, c: CountryId) {
     let p = &co.politics;
     let k = &book(ctx.data).w;
     if co.played() || covered(p) || left(p, w.date) <= k.close || w.date.months_since(p.government.since) % k.repeat != 0 { return; }
-    let have = &p.tenure.backers;
-    let list: Vec<(u8, u32)> = backers(p, rules(ctx.data, co), k, &p.government.coalition, k.terms).list.into_iter().filter(|x| !have.contains_key(&x.0)).collect();
+    let signed: Vec<u8> = p.tenure.backers.keys().copied().collect();
+    let list = backers(p, rules(ctx.data, co), k, &p.government.coalition, &signed, k.terms).list;
     sign(w, ctx, c, &list);
 }
 fn support(w: &mut World, ctx: &Ctx, c: CountryId) {
@@ -243,6 +258,7 @@ pub fn tally(w: &World, data: &GameData, c: CountryId, kind: MotionKind, next: O
             if let Some(b) = p.tenure.backers.get(&me) {
                 parts.push(("backing", -k.accord * k.accord_step * b.price as f64));
                 parts.push(("rupture", -k.rupture));
+                parts.extend(price_of_backing(p, k, set, me, &mine).into_iter().filter(|x| x.1 > 0.0));
                 if let Some(x) = p.tenure.books.get(&me) { parts.push(("pledges", k.sore * x.sore)); }
             }
         }
