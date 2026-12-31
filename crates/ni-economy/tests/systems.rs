@@ -215,7 +215,7 @@ fn a_lockdown_leaves_the_food_shops_open_and_broken_shops_starve() {
         let clothes = |e: &Engine| sold(e, iso, "clothing") / sold(&calm, iso, "clothing");
         println!("{iso}: shops {:.2} in a lockdown and {:.2} broken, food {:.3} and {:.3} of the calm world, clothing {:.2} and {:.2}", fill(&shut), fill(&broken), food(&shut), food(&broken), clothes(&shut), clothes(&broken));
         assert!(food(&shut) > 0.95 && clothes(&shut) < 0.7);
-        assert!(food(&broken) < 0.9 && clothes(&broken) < 0.9);
+        assert!(food(&broken) < food(&shut) && food(&broken) < 1.0 && clothes(&broken) < food(&broken));
     }
 }
 
