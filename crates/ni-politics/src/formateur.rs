@@ -3,19 +3,18 @@ use EntityRef as E;
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
-const IDS: [&str; 3] = ["politics.form_cabinet", "politics.join_cabinet", "politics.return_task"];
+const IDS: [&str; 2] = ["politics.form_cabinet", "politics.return_task"];
 const NOBODY: &str = "nobody is forming a government now";
 pub fn owns(a: &str) -> bool { IDS.contains(&a) }
 pub fn defs() -> Vec<ActionDef> {
     vec![
         action(IDS[0], "power", false, vec![param("parties", ParamKind::Law), optional("laws", ParamKind::Law)]),
-        action(IDS[1], "power", false, vec![param("on", ParamKind::Bool)]),
-        action(IDS[2], "power", false, vec![]),
+        action(IDS[1], "power", false, vec![]),
     ]
 }
 
-pub fn task(p: &Politics) -> Option<u8> { let shut = tenure::shut(p); government::asked(p).into_iter().find(|i| shut != Some(*i)) }
-fn has_task(co: &Country) -> bool { let p = &co.politics; co.human() && p.forming.is_some() && task(p).is_some() && task(p) == tenure::own(p) }
+pub fn task(p: &Politics) -> Option<u8> { government::asked(p).into_iter().find(|i| !p.tenure.passed.contains(i)) }
+fn has_task(co: &Country) -> bool { let p = &co.politics; co.human() && p.forming.is_some() && task(p).is_some() }
 pub fn held(w: &World, c: CountryId) -> Option<Attempt> {
     let co = w.country(c);
     co.politics.tenure.bid.as_ref().filter(|b| b.date == w.date && has_task(co) && b.set.first() == task(&co.politics).as_ref()).map(|b| Attempt { set: b.set.clone(), refused: b.refused.clone() })
@@ -46,10 +45,8 @@ impl<'a> Table<'a> {
     }
     fn round(&self) -> Round<'_> { tenure::round(self.p, self.k, &self.wishes, self.months) }
     fn best(&self) -> Option<Deal> { government::best_coalition(self.p, self.r, self.k, &self.round()) }
-    fn invitation(&self) -> Option<Deal> { let me = tenure::own(self.p)?; self.best().filter(|x| x.set[0] != me && x.set.contains(&me)) }
     fn order(&self, set: &[u8]) -> Vec<u8> { government::asked(self.p).into_iter().filter(|i| set.contains(i)).collect() }
-    fn answer(&self, set: &[u8], i: u8) -> tenure::Answer { tenure::answer(self.p, self.k, &self.round(), set, i, &tenure::line(self.p, set), self.with(set)) }
-    fn with(&self, set: &[u8]) -> bool { self.p.tenure.bench.is_some_and(|b| set.contains(&b)) }
+    fn answer(&self, set: &[u8], i: u8) -> tenure::Answer { tenure::answer(self.p, self.k, &self.round(), set, i, &tenure::line(self.p, set)) }
     fn refusal(&self, set: &[u8], i: u8, vows: Option<&Vows>) -> Vec<No> {
         let y = self.answer(set, i);
         if let Some(x) = y.refusal { return vec![No::new(i, x.why, x.of)]; }
@@ -121,7 +118,7 @@ fn check(w: &World, c: CountryId) -> Result<(), String> { if w.country(c).human(
 fn mine<'a>(w: &'a World, data: &'a GameData, c: CountryId) -> Result<Table<'a>, String> {
     check(w, c)?;
     if w.country(c).politics.forming.is_none() { return Err(NOBODY.into()); }
-    if !has_task(w.country(c)) { return Err("another party has been asked to form the government".into()); }
+    if !has_task(w.country(c)) { return Err("every party has given the task back".into()); }
     Table::open(w, data, c)
 }
 fn bid(t: &Table, c: CountryId, cmd: &Command) -> Result<(Vec<u8>, Verdict), String> {
@@ -142,11 +139,6 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             out.success = Some(f64::from(u8::from(v.deal.is_some())));
             for i in set.iter().skip(1).filter(|i| v.refused.iter().all(|r| r.party != **i)) { out.winners.push((E::Party(c, *i), t.k.office, "why.talks.pro.office".into())); }
             for r in &v.refused { out.losers.push((E::Party(c, r.party), -t.k.office, if r.of.is_some() { "why.talks.partners".into() } else { format!("why.talks.{}", r.why) })); }
-        }
-        "politics.join_cabinet" => {
-            check(w, c)?;
-            let t = Table::open(w, ctx.data, c)?;
-            if t.p.tenure.say.is_some() || t.invitation().is_none() && !t.p.audience.waits("join", None) { return Err("no party invites yours to its cabinet now".into()); }
         }
         "politics.return_task" => { mine(w, ctx.data, c)?; }
         _ => return Err(format!("unknown action {}", cmd.action)),
@@ -170,23 +162,17 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 let list = x.laws.iter().map(|(i, n)| (*i, n.iter().map(|n| t.wishes[*i as usize][*n].ops.clone()).collect())).collect();
                 let outside = t.outside(&set, &x.help, t.vows(c, &cmd.params["laws"])?.as_ref());
                 government::conclude(w, ctx, c, months, x.set, list, &x.help, &outside, None);
-                crate::bench::back(w, c);
                 return done("cabinet_formed", a);
             }
             let why = if v.refused.is_empty() { json!(format!("#why.talks.{}", v.fault.unwrap_or("early"))) } else { json!(government::refusals(c, &v.refused)) };
             w.country_mut(c).politics.tenure.bid = Some(Bid { date: now, set, refused: v.refused, fault: v.fault.map(String::from) });
             done("cabinet_refused", args! {"country" => E::Country(c), "refused" => why})
         }
-        "politics.join_cabinet" => {
-            let p = &mut w.country_mut(c).politics;
-            p.tenure.say = Some(cmd.flag("on"));
-            for x in p.audience.list.iter_mut().filter(|x| x.kind == "join" && x.closed.is_none()) { (x.answer, x.closed) = (Some(if cmd.flag("on") { "yes" } else { "no" }.into()), Some(now)); }
-            done(if cmd.flag("on") { "invitation_taken" } else { "invitation_declined" }, args! {"country" => E::Country(c)})
-        }
         _ => {
-            let me = tenure::own(&w.country(c).politics).ok_or(NOBODY)?;
+            let me = task(&w.country(c).politics).ok_or(NOBODY)?;
             let t = &mut w.country_mut(c).politics.tenure;
-            (t.say, t.bid) = (Some(false), None);
+            t.passed.push(me);
+            t.bid = None;
             let f = government::weight(w.country(c));
             let next = task(&w.country(c).politics).map_or(json!("#politics.nobody"), |i| json!(E::Party(c, i)));
             let a = args! {"country" => E::Country(c), "party" => E::Party(c, me), "next" => next};
@@ -211,21 +197,13 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
     let p = &co.politics;
     if !co.human() || p.forming.is_none() { return vec![]; }
     let Ok(t) = Table::open(w, ctx.data, c) else { return vec![] };
-    let Some(me) = tenure::own(p) else { return vec![] };
-    let class = if p.tenure.bench.is_some() { "opposition" } else { "coalition" };
-    let make = |what: &str, a: Args| { let mut k = Call::new(format!("{what}:{}", w.date.0), class, &format!("call.{what}"), a, w.date, w.date).room("cabinet", json!({"tab": "talks"})).lapses(&format!("lapse.{what}")); (k.sole, k.grave) = (true, true); k };
-    if has_task(co) {
-        let q = &p.parties[me as usize];
-        let mut k = make("task", args! {"country" => E::Country(c), "party" => E::Party(c, me), "seats" => q.seats, "need" => government::majority(p)}).because("call.why.task_seats", args! {"n" => q.seats, "need" => government::majority(p)});
-        if t.r.talks > 0 { k = k.because("call.why.task_months", args! {"n" => t.months, "limit" => t.r.talks}); }
-        k.asks = Some(E::Country(c));
-        return vec![k.reply(Answer::quiet("leave", "reply.task.leave")).reply(Answer::new("back", "reply.task.back", IDS[2], json!({})))];
-    }
-    if p.tenure.bench.is_some() || p.tenure.say.is_some() { return vec![]; }
-    let Some(x) = t.invitation() else { return vec![] };
+    let Some(me) = task(p) else { return vec![] };
     let q = &p.parties[me as usize];
-    let answer = |on: bool| Answer::new(if on { "yes" } else { "no" }, if on { "reply.invited.yes" } else { "reply.invited.no" }, IDS[1], json!({"on": on}));
-    vec![make("invited", args! {"country" => E::Country(c), "leader" => E::Party(c, x.set[0]), "party" => E::Party(c, me)}).from(E::Party(c, x.set[0]), government::valid(w, c, p.parties[x.set[0] as usize].leader)).because("call.why.join_seats", args! {"n" => q.seats}).reply(answer(true)).reply(answer(false))]
+    let a = args! {"country" => E::Country(c), "party" => E::Party(c, me), "seats" => q.seats, "need" => government::majority(p)};
+    let mut k = Call::new(format!("task:{}:{me}", w.date.0), "coalition", "call.task", a, w.date, w.date).room("cabinet", json!({"tab": "talks"})).lapses("lapse.task").because("call.why.task_seats", args! {"n" => q.seats, "need" => government::majority(p)});
+    if t.r.talks > 0 { k = k.because("call.why.task_months", args! {"n" => t.months, "limit" => t.r.talks}); }
+    (k.sole, k.grave, k.asks) = (true, true, Some(E::Country(c)));
+    vec![k.reply(Answer::quiet("leave", "reply.task.leave")).reply(Answer::new("back", "reply.task.back", IDS[1], json!({})))]
 }
 
 pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
@@ -236,18 +214,16 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
     let r = tenure::rules(data, co);
     let phase = government::phase(w, data, c);
     let name = match phase { Phase::Quiet => "quiet", Phase::Vote => "vote", Phase::Snap => "snap", Phase::Early => "early", Phase::Open(_) => "open" };
-    let me = tenure::own(p).filter(|_| q.sees && co.human());
-    let mut out = json!({"phase": name, "next_election": p.next_election, "need": government::majority(p), "seats_total": p.seats_total, "limit": r.talks, "mine": me.map(|i| q.party(i)), "role": "watch"});
+    let mut out = json!({"phase": name, "next_election": p.next_election, "need": government::majority(p), "seats_total": p.seats_total, "limit": r.talks, "role": "watch"});
     let Phase::Open(months) = phase else { return Ok(out) };
     let t = Table::new(w, data, c, months);
     let round = t.round();
-    let first = task(p).ok_or(NOBODY)?;
-    let leads = me.is_some() && has_task(co);
+    let Some(first) = task(p) else { return Ok(out) };
+    let leads = q.sees && has_task(co);
     let best = t.best();
-    let invited = best.as_ref().filter(|x| me.is_some_and(|m| x.set[0] != m && x.set.contains(&m)));
-    let role = if leads { "task" } else if me.is_some() && p.tenure.say == Some(false) { "out" } else if invited.is_some() { "invited" } else { "watch" };
+    let role = if leads { "task" } else { "watch" };
     let last = p.tenure.bid.as_ref().filter(|b| leads && b.date == w.date);
-    let set = if leads && params["parties"].is_array() { t.parties(c, &params["parties"])? } else if let Some(b) = last { t.order(&b.set) } else if let Some(x) = invited { x.set.clone() } else { vec![first] };
+    let set = if leads && params["parties"].is_array() { t.parties(c, &params["parties"])? } else if let Some(b) = last { t.order(&b.set) } else { vec![first] };
     let asks = t.vows(c, &params["laws"]);
     let (vows, trouble) = match asks { Ok(v) => (v, None), Err(e) => (None, Some(e)) };
     let word = |n: &No| { let k = q.t(&format!("why.talks.{}", n.why)); match n.of { Some(i) => k.replace("{of}", q.party(i)["name"].as_str().unwrap_or_default()), None => k } };
@@ -257,7 +233,7 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
     let rows: Vec<Value> = p.parties.iter().enumerate().filter(|x| x.1.seats > 0 && !x.1.banned).map(|(i, x)| {
         let i = i as u8;
         let mut v = json!({"party": q.party(i), "seats": x.seats, "polls": x.polls, "shunned": x.outcast, "chosen": set.contains(&i), "leads": set[0] == i, "asked": government::asked(p).contains(&i)});
-        if set[0] == i || !government::asked(p).contains(&i) || tenure::shut(p) == Some(i) || role != "task" && !set.contains(&i) { return v; }
+        if set[0] == i || !government::asked(p).contains(&i) || role != "task" && !set.contains(&i) { return v; }
         let mut with = set.clone();
         with.push(i);
         let with = t.order(&with);
@@ -268,8 +244,6 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
             if x.value.abs() < 0.005 { continue; }
             why.push(json!({"text": word(&No::new(i, &if x.value > 0.0 { x.why.to_string() } else { format!("pro.{}", x.why) }, x.of)), "value": -x.value}));
         }
-        let accord = tenure::word(p, t.k, i, t.with(&with));
-        if accord.abs() >= 0.005 { why.push(json!({"text": q.t(if accord > 0.0 { "why.talks.pro.accord" } else { "why.talks.accord" }), "value": accord})); }
         if round.patience >= 0.005 { why.push(json!({"text": q.t("why.talks.pro.patience"), "value": round.patience})); }
         why.sort_by(|a, b| b["value"].as_f64().unwrap_or(0.0).abs().total_cmp(&a["value"].as_f64().unwrap_or(0.0).abs()));
         let shunned = government::mixed(p, &with) && x.outcast;
@@ -284,7 +258,7 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
     }).collect();
     let v = t.judge(&set, vows.as_ref());
     let more = json!({
-        "months": months, "terms": round.terms, "role": role, "task": q.party(first), "chosen": set, "parties": rows, "answered": p.tenure.say, "trouble": trouble,
+        "months": months, "terms": round.terms, "role": role, "task": q.party(first), "chosen": set, "parties": rows, "trouble": trouble,
         "seats": set.iter().map(|i| p.parties[*i as usize].seats).sum::<u32>(),
         "verdict": {"agreed": v.deal.is_some(), "refused": no(&v.refused), "fault": v.fault.map(|x| q.t(&format!("why.talks.{x}"))), "help": v.help.iter().map(|(i, n)| {
             let (open, usual) = (t.open_to(&set, *i), t.usual(&set, *i, *n));

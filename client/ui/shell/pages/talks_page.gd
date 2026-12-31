@@ -39,7 +39,7 @@ static func fill(p: PanelBase) -> void:
 			if g == null:
 				return
 	var over: bool = int(g.seats) >= int(g.need)
-	p.add(Poster.lead("%d / %d" % [int(g.seats), int(g.seats_total)], Kit.t("ui.talks.lead" if task or g.role == "invited" else "ui.talks.first", {"n": int(g.need)}), 0, 1, "majority"))
+	p.add(Poster.lead("%d / %d" % [int(g.seats), int(g.seats_total)], Kit.t("ui.talks.lead" if task else "ui.talks.first", {"n": int(g.need)}), 0, 1, "majority"))
 	p.add(Kit.para(Kit.t("ui.talks.role." + str(g.role), {"party": g.task.name}), 18, Look.TEXT, Look.ui_medium))
 	p.add(Poster.note(Kit.t("ui.talks.month" if int(g.limit) > 0 else "ui.talks.month_free", {"n": int(g.months), "limit": int(g.limit)})))
 	if task and g.others != null:
@@ -50,12 +50,6 @@ static func fill(p: PanelBase) -> void:
 			said.append(str(g.last.fault))
 		p.add(MajorityPage._alarm(Kit.t("ui.talks.last", {"why": "; ".join(said)}), "coalition"))
 	p.add(_hall(g, over))
-	if g.role == "invited":
-		p.section(Kit.t("ui.talks.invited", {"party": g.task.name if g.chosen.is_empty() else _named(g, int(g.chosen[0]))}), "coalition")
-		if g.answered == null and Game.can_act():
-			p.add(Poster.actions([_do(p, "politics.join_cabinet", {"on": true}, "ui.talks.join", true), _do(p, "politics.join_cabinet", {"on": false}, "ui.talks.decline")]))
-		elif g.answered != null:
-			p.add(Kit.para(Kit.t("ui.talks.taken"), 15))
 	p.section(Kit.t("ui.talks.table" if task else "ui.talks.parties"), "coalition")
 	var order: Array = g.parties.duplicate()
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.seats) > int(b.seats))
@@ -78,12 +72,6 @@ static func _closed(p: PanelBase, g: Dictionary) -> void:
 	if g.next_election != null:
 		p.add(Cards.attach(Kit.para(Kit.t("ui.next_election", {"date": I18n.date(int(g.next_election))}), 15, Look.TEXT_DIM), "next_election"))
 	p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("ui.inbox.room.coalition"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "majority"})))]))
-
-static func _named(g: Dictionary, i: int) -> String:
-	for x in g.parties:
-		if int(x.party.id) == i:
-			return str(x.party.name)
-	return ""
 
 static func _list(laws: Dictionary) -> Array:
 	var out := []

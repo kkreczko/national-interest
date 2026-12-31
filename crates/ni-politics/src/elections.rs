@@ -204,7 +204,7 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     if p.elections.len() > 40 { p.elections.remove(0); }
     p.next_election = Some(date.plus(p.term_months.max(12)));
     if democratic { p.legitimacy = (p.legitimacy + 0.03 * turnout).min(1.0); }
-    if p.regime.needs_majority() { p.forming = Some(date); (p.tenure.say, p.tenure.bid) = (None, None); p.anchors.remove("fall"); p.anchors.remove("fallen"); }
+    if p.regime.needs_majority() { p.forming = Some(date); p.tenure.passed.clear(); p.tenure.bid = None; p.anchors.remove("fall"); p.anchors.remove("fallen"); }
     else if p.regime == Regime::Presidential { allies(p); }
     let k = government::weight(w.country(c));
     if let Some(i) = winner {

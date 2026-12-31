@@ -106,7 +106,7 @@ impl Look<'_> {
                 Card::of(0.5 + 0.5 * x.value).parts([CardPart::new("#why.tenure.even", 0.5)].into_iter().chain(x.parts.iter().filter(|y| y.1.abs() > 5e-3).map(|y| CardPart::new(format!("#why.tenure.{}", y.0), 0.5 * y.1))))
             }
             "censure" => {
-                if !(self.ask.sees || p.tenure.bench.is_some()) || !tenure::runs(p) || p.forming.is_some() { return None; }
+                if !self.ask.sees || !tenure::runs(p) || p.forming.is_some() { return None; }
                 let t = tenure::tally(w, data, c.id, MotionKind::Censure, None);
                 match item.parse::<u8>() {
                     Ok(i) => { let v = t.voters.iter().find(|v| v.party == i)?; Card::of(v.seats as f64).fact("#card.lean", v.lean, "signed", "").parts(vec![]).told("#card.tenure_vote", format!("#card.side_{}", match v.side { -1 => "against", 1 => "for", _ => "away" }), "") }
@@ -114,7 +114,6 @@ impl Look<'_> {
                 }
             }
             "rolled_budget" => Card::words(if p.tenure.rolled { "#card.in_force" } else { "#card.not_in_force" }),
-            "opposition_voice" => Card::of(p.tenure.voice),
             "office.*" => {
                 let o = Office::parse(item)?;
                 let h = government::valid(w, c.id, p.holder(o));

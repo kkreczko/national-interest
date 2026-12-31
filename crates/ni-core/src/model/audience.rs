@@ -2,7 +2,7 @@ use super::{Args, Date};
 use crate::{ids::*, laws::LawOp};
 use serde::{Deserialize, Serialize};
 
-pub const PETITIONS: [(&str, &str); 12] = [("enter", "coalition"), ("motion", "coalition"), ("join", "opposition"), ("lost", "opposition"), ("coalition", "coalition"), ("money", "minister"), ("resign", "minister"), ("congress", "congress"), ("strike", "strike"), ("guard", "general"), ("front", "general"), ("press", "press")];
+pub const PETITIONS: [(&str, &str); 10] = [("enter", "coalition"), ("motion", "coalition"), ("coalition", "coalition"), ("money", "minister"), ("resign", "minister"), ("congress", "congress"), ("strike", "strike"), ("guard", "general"), ("front", "general"), ("press", "press")];
 pub const SILENCE: &str = "silence";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

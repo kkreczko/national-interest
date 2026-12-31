@@ -45,10 +45,8 @@ pub struct Tenure {
     pub rolled: bool,
     pub failed: u32,
     pub accords: BTreeMap<u8, f64>,
-    pub mine: Option<u8>,
-    pub bench: Option<u8>,
-    pub voice: f64,
-    pub say: Option<bool>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub passed: Vec<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bid: Option<Bid>,
 }

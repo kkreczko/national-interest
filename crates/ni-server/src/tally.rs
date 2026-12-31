@@ -7,7 +7,7 @@ pub const SERIES: u32 = 1;
 const LONGEST: usize = 600;
 
 pub const SECTIONS: [(&str, &[&str]); 8] = [
-    ("time", &["time", "turns", "ruled", "opposition"]),
+    ("time", &["time", "turns", "ruled"]),
     ("law", &["own_words", "bills", "bills_passed", "bills_rejected", "bills_amended", "bills_vetoed", "vetoes_overridden", "laws_struck", "decrees", "decrees_struck"]),
     ("cabinet", &["cabinets_formed", "cabinets_fallen", "partners_joined", "partners_left", "elections_won", "elections_lost", "appointed", "dismissed", "resigned", "decided"]),
     ("people", &["talks", "words", "bribes_offered", "bribes_taken", "bribes_refused", "bribes_reported", "operations", "operations_done", "operations_failed", "operations_exposed"]),
@@ -31,7 +31,7 @@ pub struct Fight { pub side: usize, pub base: [f64; 3], pub dead: [f64; 3], pub 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Tally {
-    pub country: Option<CountryId>, pub since: Date, pub late: bool, pub away: bool, pub party: Option<u8>,
+    pub country: Option<CountryId>, pub since: Date, pub late: bool, pub party: Option<u8>,
     pub events: usize, pub orders: usize, pub deed: u32, pub operations: usize, pub months: usize,
     pub run: u32, pub boom: u32, pub wealth: f64,
     pub counts: BTreeMap<String, f64>, pub ministers: BTreeMap<String, f64>,
@@ -42,6 +42,7 @@ pub struct Tally {
 fn side(x: &War, c: CountryId) -> Option<usize> { if x.attackers.contains(&c) { Some(0) } else if x.defenders.contains(&c) { Some(1) } else { None } }
 fn entity(e: &Event, k: &str) -> Option<EntityRef> { e.args.get(k).and_then(|v| serde_json::from_value(v.clone()).ok()) }
 fn is(e: &Event, k: &str, c: CountryId) -> bool { entity(e, k) == Some(EntityRef::Country(c)) }
+fn helm(c: &Country) -> Option<u8> { if c.politics.forming.is_none() { ni_politics::lead(&c.politics) } else { None } }
 fn operation(action: &str) -> bool { action.strip_prefix("people.").is_some_and(|k| ni_people::ops::KINDS.contains(&k)) }
 fn shared(action: &str) -> Option<&'static str> {
     Some(match action { "politics.bill" => "bills", "politics.decree" => "decrees", "politics.appoint" => "appointed", "politics.dismiss" => "dismissed", x if operation(x) => "operations", _ => return None })
@@ -51,7 +52,7 @@ impl Tally {
     pub fn begin(e: &Engine, country: Option<CountryId>) -> Self {
         let w = &e.world;
         let mut t = Tally { country, since: w.date, events: w.events.len(), orders: e.log.len(), operations: w.ops.len(), ..Default::default() };
-        if let Some(c) = country { let c = w.country(c); t.months = c.history.get("approval").map_or(0, Vec::len); t.deed = c.politics.cabinet.next; t.party = c.politics.tenure.mine; }
+        if let Some(c) = country { let c = w.country(c); t.months = c.history.get("approval").map_or(0, Vec::len); t.deed = c.politics.cabinet.next; t.party = helm(c); }
         t.enlist(w, true);
         t
     }
@@ -97,13 +98,11 @@ impl Tally {
         if me != self.country { self.moved(w, me); }
         let Some(c) = me else { self.events = w.events.len(); return };
         let co = w.country(c);
-        let held = co.played();
-        let acting = held && !self.away;
-        for x in &w.events[self.events.min(w.events.len())..] { if x.countries.contains(&c) { self.event(w, x, c, acting, now); } }
+        for x in &w.events[self.events.min(w.events.len())..] { if x.countries.contains(&c) { self.event(w, x, c, now); } }
         self.enlist(w, false);
         self.finish(w, c, now);
         self.events = w.events.len();
-        for o in &w.ops[self.operations.min(w.ops.len())..] { if o.actor == c && acting { self.add("operations", 1.0, o.started, now); } }
+        for o in &w.ops[self.operations.min(w.ops.len())..] { if o.actor == c { self.add("operations", 1.0, o.started, now); } }
         self.operations = w.ops.len();
         let b = &co.politics.cabinet;
         let first = self.deed;
@@ -114,9 +113,8 @@ impl Tally {
         }
         self.deed = self.deed.max(b.next);
         self.talked(w, c, now);
-        self.sample(w, co, held, now);
-        self.away = !held;
-        self.party = co.politics.tenure.mine;
+        self.sample(w, co, now);
+        self.party = helm(co).or(self.party);
     }
     fn moved(&mut self, w: &World, me: Option<CountryId>) {
         self.country = me;
@@ -135,42 +133,41 @@ impl Tally {
             _ => {}
         }
     }
-    fn event(&mut self, w: &World, e: &Event, c: CountryId, acting: bool, now: Option<u64>) {
+    fn event(&mut self, w: &World, e: &Event, c: CountryId, now: Option<u64>) {
         let home = e.countries.first() == Some(&c);
-        let own = home && acting;
         let k = match e.key.as_str() {
-            "politics.bill_government" if own => "bills",
-            "politics.decree" | "politics.decree_bypass" if own => "decrees",
-            "politics.appointment" if own => "appointed",
-            "politics.dismissal" if own => "dismissed",
+            "politics.bill_government" if home => "bills",
+            "politics.decree" | "politics.decree_bypass" if home => "decrees",
+            "politics.appointment" if home => "appointed",
+            "politics.dismissal" if home => "dismissed",
             "politics.law_passed" if home => "bills_passed",
             "politics.veto_overridden" if home => { self.add("vetoes_overridden", 1.0, e.date, now); "bills_passed" }
             "politics.law_rejected" | "politics.law_blocked" if home => "bills_rejected",
             "politics.law_vetoed" | "politics.veto_accepted" if home => "bills_vetoed",
-            "politics.bill_amended" if own => "bills_amended",
+            "politics.bill_amended" if home => "bills_amended",
             "politics.court_struck" if home => if w.country(c).politics.laws.iter().any(|l| Some(l.cause) == e.cause && l.decree) { "decrees_struck" } else { "laws_struck" },
             "politics.government_new" if home => "cabinets_formed",
             "politics.government_fall" if home => "cabinets_fallen",
-            "politics.coalition_join" if own => "partners_joined",
-            "politics.coalition_exit" if own => "partners_left",
+            "politics.coalition_join" if home => "partners_joined",
+            "politics.coalition_exit" if home => "partners_left",
             "politics.election" | "politics.election_president" if home => {
                 let won = entity(e, if e.key == "politics.election" { "winner" } else { "party" });
                 match (won, self.party) { (Some(EntityRef::Party(_, i)), Some(m)) => if i == m { "elections_won" } else { "elections_lost" }, _ => return }
             }
-            "cabinet.resigned" if own => "resigned",
-            "people.resigned" | "people.resigned_personal" if own && e.args.get("office").and_then(Value::as_str).is_some_and(|o| o != "#post.none") => "resigned",
-            "people.interest_offer" if own => "bribes_offered",
-            "people.interest_reported" if own => "bribes_reported",
-            "people.op_success" if own => "operations_done",
-            "people.op_failure" if own => "operations_failed",
-            "people.op_exposed" | "people.op_intercepted" | "people.plan_leaked" | "people.plan_intercepted" if acting && e.entities.first() == Some(&EntityRef::Country(c)) => "operations_exposed",
-            "treaty_signed" | "treaty_in_force" if acting => "treaties_signed",
-            "treaty_broken" => if is(e, "a", c) { if !acting { return; } "treaties_broken" } else { "treaties_betrayed" },
+            "cabinet.resigned" if home => "resigned",
+            "people.resigned" | "people.resigned_personal" if home && e.args.get("office").and_then(Value::as_str).is_some_and(|o| o != "#post.none") => "resigned",
+            "people.interest_offer" if home => "bribes_offered",
+            "people.interest_reported" if home => "bribes_reported",
+            "people.op_success" if home => "operations_done",
+            "people.op_failure" if home => "operations_failed",
+            "people.op_exposed" | "people.op_intercepted" | "people.plan_leaked" | "people.plan_intercepted" if e.entities.first() == Some(&EntityRef::Country(c)) => "operations_exposed",
+            "treaty_signed" | "treaty_in_force" => "treaties_signed",
+            "treaty_broken" => if is(e, "a", c) { "treaties_broken" } else { "treaties_betrayed" },
             "treaty_expired" => "treaties_expired",
-            "ultimatum" => if is(e, "from", c) { if !acting { return; } "ultimatums_sent" } else { "ultimatums_received" },
+            "ultimatum" => if is(e, "from", c) { "ultimatums_sent" } else { "ultimatums_received" },
             "threat_obeyed" => if is(e, "from", c) { "ultimatums_obeyed" } else { "ultimatums_yielded" },
             "bluff_called" if is(e, "from", c) => "bluffs_called",
-            "war_declared" => if is(e, "from", c) { if !acting { return; } "wars_begun" } else { "wars_suffered" },
+            "war_declared" => if is(e, "from", c) { "wars_begun" } else { "wars_suffered" },
             "war_joined" if is(e, "country", c) => "wars_joined",
             "politics.coup" if home => "coups",
             "politics.revolution" if home => "revolutions",
@@ -219,12 +216,11 @@ impl Tally {
         self.reach("talks", talks as f64, w.date, now);
         self.reach("words", words as f64, w.date, now);
     }
-    fn sample(&mut self, w: &World, co: &Country, held: bool, now: Option<u64>) {
+    fn sample(&mut self, w: &World, co: &Country, now: Option<u64>) {
         let past = |k: &str| co.history.get(k).map(Vec::as_slice).unwrap_or_default();
         let (approval, growth) = (past("approval"), past("growth"));
         for i in self.months..approval.len() {
             let date = w.settings.start.plus(i as i32);
-            if !held { self.run = 0; self.boom = 0; self.add("opposition", 1.0, date, now); continue; }
             self.add("ruled", 1.0, date, now);
             self.run += 1;
             self.peak("longest_rule", f64::from(self.run), date);
@@ -236,7 +232,6 @@ impl Tally {
             if self.boom > 0 { self.peak("longest_boom", f64::from(self.boom), date); }
         }
         self.months = self.months.max(approval.len());
-        if !held { return; }
         let p = &co.politics;
         if p.regime.democratic() && p.seats_total > 0 { self.peak("largest_majority", f64::from(p.coalition_seats()) / f64::from(p.seats_total), w.date); }
         self.wealth = co.econ.m.gdp / co.econ.m.fx.max(1e-9) / co.population().max(1e-9) * 1000.0;
@@ -257,7 +252,7 @@ pub fn packed(start: Date, list: &[(&str, Vec<f64>)]) -> Value {
     json!({"version": SERIES, "start": start, "step": step, "lines": list.iter().map(|(k, v)| (k.to_string(), json!(thin(v)))).collect::<serde_json::Map<_, _>>()})
 }
 
-fn unit(k: &str) -> &'static str { match k { "time" => "hours", "ruled" | "opposition" => "months", _ => "number" } }
+fn unit(k: &str) -> &'static str { match k { "time" => "hours", "ruled" => "months", _ => "number" } }
 pub fn row(d: &GameData, lang: &str, k: &str, counts: &BTreeMap<String, f64>, ministers: &BTreeMap<String, f64>) -> Value {
     let raw = counts.get(k).copied().unwrap_or(0.0);
     let mut v = json!({"id": k, "name": d.text(lang, &format!("tally.{k}")), "about": d.text(lang, &format!("concept.tally.{k}.about")), "unit": unit(k), "value": if k == "time" { raw / 3600.0 } else { raw }});

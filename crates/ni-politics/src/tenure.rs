@@ -17,7 +17,7 @@ pub struct Weights {
     pub oppose: BTreeMap<String, f64>, pub far: f64, pub oppose_far: f64, pub oppose_liking: f64, pub oppose_mood: f64, pub oppose_fear: f64, pub oppose_gain: f64, pub accord: f64, pub leak: f64, pub vote_no: f64, pub vote_yes: f64,
     pub honeymoon: i32, pub close: i32, pub gesture: [f64; 3], pub deal: f64, pub bargain: f64,
     pub talk: f64, pub patience: f64, pub viable: f64, pub repeat: i32, pub refusals: u32, pub president_lead: f64, pub president_rest: i32, pub snap_gain: f64,
-    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64, pub martial: i32, pub stray: [f64; 2],
+    pub accord_step: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64, pub martial: i32, pub stray: [f64; 2],
 }
 #[derive(Clone, Debug, Deserialize)]
 struct Raw { rules: BTreeMap<String, Value>, weights: Weights }
@@ -132,8 +132,6 @@ pub struct Wish { pub ops: Vec<LawOp>, pub worth: Vec<f64> }
 pub struct Answer { pub laws: Vec<usize>, pub open: Vec<usize>, pub price: usize, pub refusal: Option<Cost>, pub short: f64 }
 pub struct Round<'a> { pub wishes: &'a [Vec<Wish>], pub terms: u32, pub patience: f64 }
 pub fn round<'a>(p: &Politics, k: &Weights, wishes: &'a [Vec<Wish>], months: i32) -> Round<'a> { Round { wishes, terms: k.terms.min(1 + months.max(0) as u32), patience: (months as f64 + 1.5 * p.tenure.failed as f64) * k.patience } }
-pub fn own(p: &Politics) -> Option<u8> { p.tenure.bench.or(p.tenure.mine.filter(|i| p.parties.get(*i as usize).is_some_and(|q| q.live()))).or(government::lead(p)) }
-pub fn shut(p: &Politics) -> Option<u8> { if p.tenure.say == Some(false) { own(p) } else { None } }
 pub fn wishes(w: &World, data: &GameData, c: CountryId) -> Vec<Vec<Wish>> {
     let p = &w.country(c).politics;
     (0..p.parties.len() as u8).map(|i| {
@@ -156,9 +154,9 @@ pub fn costs(p: &Politics, k: &Weights, set: &[u8], i: u8, mine: &Views) -> Vec<
     if all > 0.0 { list.extend(shame.iter().map(|(j, x)| Cost { why: "with", of: Some(*j), value: k.oppose_fear * (1.0 - (-all).exp()) * x / all })); }
     list
 }
-pub fn answer(p: &Politics, k: &Weights, x: &Round, set: &[u8], i: u8, mine: &Views, with: bool) -> Answer {
+pub fn answer(p: &Politics, k: &Weights, x: &Round, set: &[u8], i: u8, mine: &Views) -> Answer {
     let list = costs(p, k, set, i, mine);
-    let will = k.office - list.iter().map(|x| x.value).sum::<f64>() + word(p, k, i, with) + x.patience;
+    let will = k.office - list.iter().map(|x| x.value).sum::<f64>() + x.patience;
     let step = k.accord * k.accord_step;
     let price = (-will / step).ceil().max(0.0) as usize;
     let open: Vec<usize> = x.wishes.get(i as usize).into_iter().flatten().enumerate().filter(|(_, y)| set.iter().all(|j| *j == i || -y.worth[*j as usize] <= y.worth[i as usize])).map(|y| y.0).collect();
@@ -178,11 +176,6 @@ pub fn agree(w: &mut World, ctx: &Ctx, c: CountryId, i: u8, laws: Vec<Vec<LawOp>
 fn promise(w: &mut World, k: &Weights, c: CountryId, i: u8, laws: Vec<Vec<LawOp>>) {
     let now = w.date;
     for (n, ops) in laws.into_iter().enumerate() { w.country_mut(c).politics.pledges.push(Pledge { to: Some(i), who: None, what: PledgeKind::Law { ops }, made: now, due: now.plus(k.promise_months * (n as i32 + 1)), kept: None }); }
-}
-pub fn word(p: &Politics, k: &Weights, i: u8, with: bool) -> f64 {
-    if p.tenure.bench.is_none_or(|b| b == i) { return 0.0; }
-    let a = k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0);
-    if with { a } else { -a.max(0.0) }
 }
 pub fn strayed(k: &Weights, core: &Views, to: &Views) -> f64 { k.stray[0] * (view_distance(core, to) - k.stray[1]).max(0.0) }
 fn contender(p: &Politics, set: &[u8]) -> Option<u8> {
@@ -473,7 +466,7 @@ fn oppose(w: &mut World, ctx: &Ctx, c: CountryId, other: Option<Vec<u8>>) {
     let p = &w.country(c).politics;
     let real = hopeful && t.falls;
     let Some(by) = movers(p, &t).filter(|_| signed(p, &r, &t)) else { w.country_mut(c).politics.anchors.insert("censure".into(), heat.min(1.0)); return };
-    if !real && heat < 1.0 || p.tenure.bench == Some(by) { w.country_mut(c).politics.anchors.insert("censure".into(), heat); return; }
+    if !real && heat < 1.0 { w.country_mut(c).politics.anchors.insert("censure".into(), heat); return; }
     w.country_mut(c).politics.anchors.insert("censure".into(), 0.0);
     lay(w, ctx, c, MotionKind::Censure, Some(by), other, &t);
 }
