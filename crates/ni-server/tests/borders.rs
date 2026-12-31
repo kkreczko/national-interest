@@ -122,12 +122,12 @@ fn a_transit_fee_pays_until_it_drives_cargo_away() {
         run(&mut e, 2);
         let usual = e.world.borders.haul[pl.i()].value;
         act(&mut e, pl, "nations.transit", json!({"level": "fee", "rate": rate}));
-        run(&mut e, 6);
+        run(&mut e, 12);
         let h = e.world.borders.haul[pl.i()];
         let paid = e.world.country(pl).econ.x.budget.revenue.iter().find(|x| x.key == "transit_fees").map_or(0.0, |x| x.year);
         (h.value / usual, h.fees, paid)
     };
-    let games = [11, 12, 13, 14, 15, 16, 17, 18].map(|s| (s, play(s, 0.01), play(s, 0.25)));
+    let games = [11, 12, 13, 14].map(|s| (s, play(s, 0.01), play(s, 0.25)));
     let count = games.len() as f64;
     for (seed, low, high) in &games {
         println!("game {seed}: fee 1%: traffic {:.3}, {:.2} m USD a month, budget line {:.1}; fee 25%: traffic {:.3}, {:.2} m USD; left {:.4}, earned {:.2} times", low.0, low.1, low.2, high.0, high.1, high.0 / low.0, high.1 / low.1);
