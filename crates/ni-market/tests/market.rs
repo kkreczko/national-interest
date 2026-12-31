@@ -230,15 +230,23 @@ fn money_from_a_sale_adds_its_own_worth_to_the_price_and_no_more() {
 #[test]
 fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
     let mut e = engine();
-    let mut worst = (0.0, String::new());
+    let usd = |c: &Country| c.econ.m.gdp / c.econ.m.fx;
+    let mut bare: Vec<&Country> = e.world.countries.iter().filter(|c| c.alive() && c.market.list.is_empty() && c.firms.iter().any(|f| !f.bankrupt)).collect();
+    bare.sort_by(|a, b| usd(b).total_cmp(&usd(a)));
+    let homes: Vec<FirmId> = bare[..6].iter().map(|c| c.firms.iter().filter(|f| !f.bankrupt).max_by(|a, b| a.revenue_y.total_cmp(&b.revenue_y)).unwrap().id).collect();
+    for c in e.world.countries.iter_mut().filter(|c| !c.market.list.is_empty()) {
+        for f in c.firms.iter_mut().filter(|f| !f.bankrupt && f.ownership == Ownership::Private) { f.ownership = Ownership::Foreign; f.owners = vec![(EntityRef::Firm(homes[f.id.idx() % homes.len()]), 1.0)]; }
+    }
+    let (mut worst, mut months_paid) = ((0.0, String::new()), 0);
     for _ in 0..18 {
         let was: Vec<f64> = e.world.countries.iter().map(|c| c.market.abroad[2]).collect();
         months(&mut e, 1);
         for (c, was) in e.world.countries.iter().zip(was).filter(|x| x.0.alive() && x.0.market.list.is_empty()) {
             let came = (was - c.market.abroad[2]) / c.econ.m.gdp;
+            if came > 1e-6 { months_paid += 1; }
             if came > worst.0 { worst = (came, c.iso3.clone()); }
         }
     }
-    println!("the most that came home in a month: {:.4} of output in {}", worst.0, worst.1);
+    println!("money came home {months_paid} times to {} states without an exchange, the most in a month: {:.4} of output in {}", homes.len(), worst.0, worst.1);
     assert!(worst.0 > 0.0 && worst.0 <= 0.016, "{worst:?}");
 }
