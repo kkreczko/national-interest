@@ -71,6 +71,8 @@ impl Q<'_> {
         let one = |k: Kind| { let l = level(self.w, c, k, Some(r)); if own { json!({"level": r2(l.level), "goal": r2(l.goal), "cause": self.why(l.cause)}) } else { json!({"level": (l.level * 5.0).round() / 5.0}) } };
         json!({"levees": one(Kind::Levees), "reservoirs": one(Kind::Reservoirs)})
     }
+    pub fn purse(&self, home: CountryId) -> CountryId { self.v.country.unwrap_or(home) }
+    fn ours(&self, home: CountryId, v: f64) -> f64 { ni_people::ops::fx(self.w, home, self.purse(home), v) }
     pub fn disaster(&self, g: &Disaster) -> Value {
         let w = self.w;
         let own = self.v.sees(g.country);
@@ -81,8 +83,8 @@ impl Q<'_> {
         let a = facts(g);
         let mut out = json!({"id": g.id, "kind": g.kind.id(), "name": self.t(&format!("disaster.{}", g.kind.id())), "title": w.render(self.ctx.data, &w.settings.lang, &format!("event.climate.start.{}.title", g.kind.id()), &a), "country": E::Country(g.country), "country_name": self.name(E::Country(g.country)), "started": g.started, "ended": g.ended, "active": g.active(),
             "force": r2(self.strength(g, g.force)), "magnitude": a.get("magnitude"), "industry": g.source.map(|i| self.name(E::Industry(g.country, i))), "sites": sites, "warned": g.warned,
-            "dead": tidy(g.dead * k), "displaced": tidy(g.displaced * 1000.0), "loss": tidy(g.loss), "loss_crops": tidy(g.loss_crops), "currency": self.ctx.data.countries[g.country.i()].currency.code,
-            "importance": r1(importance(w, g)), "appeal": g.appeal, "aid": g.offers.iter().map(|o| json!({"from": E::Country(o.from), "name": self.name(E::Country(o.from)), "amount": o.amount, "currency": self.ctx.data.countries[o.from.i()].currency.code, "ours": ni_people::ops::fx(w, o.from, g.country, o.amount), "accepted": o.accepted, "date": o.date})).collect::<Vec<_>>(),
+            "dead": tidy(g.dead * k), "displaced": tidy(g.displaced * 1000.0), "loss": tidy(self.ours(g.country, g.loss)), "loss_crops": tidy(self.ours(g.country, g.loss_crops)), "purse": E::Country(self.purse(g.country)),
+            "importance": r1(importance(w, g)), "appeal": g.appeal, "aid": g.offers.iter().map(|o| json!({"from": E::Country(o.from), "name": self.name(E::Country(o.from)), "amount": o.amount, "currency": self.ctx.data.countries[o.from.i()].currency.code, "ours": self.ours(o.from, o.amount), "accepted": o.accepted, "date": o.date})).collect::<Vec<_>>(),
             "measures": r2(g.measures), "revealed": g.revealed});
         if let Some((_, catch, lethal)) = g.strain { out["strain"] = json!({"spread": r2(catch), "lethality": (lethal * 10000.0).round() / 10000.0, "sick": tidy(g.sites.iter().map(|s| s.sick).sum::<f64>() * 1000.0 * k)}); }
         if own {
@@ -127,8 +129,13 @@ impl Q<'_> {
         let (on, off) = (list(true), list(false));
         let year = |g: &&&Disaster| self.w.date.months_since(g.started) < 12;
         let dead: f64 = on.iter().chain(&off).filter(year).map(|g| if self.v.sees(g.country) { g.dead } else { g.official() }).sum();
-        let loss: f64 = on.iter().chain(&off).filter(year).map(|g| (g.loss + g.loss_crops) / self.w.country(g.country).econ.m.fx.max(1e-9)).sum();
-        json!({"date": self.w.date, "active": on.iter().take(60).map(|g| self.disaster(g)).collect::<Vec<_>>(), "ended": off.iter().take(40).map(|g| self.disaster(g)).collect::<Vec<_>>(), "count": {"active": on.len(), "ended": off.len()}, "year": {"disasters": on.iter().chain(&off).filter(year).count(), "dead": tidy(dead), "loss_usd": tidy(loss)}})
+        let purse = self.common(only);
+        let loss: f64 = on.iter().chain(&off).filter(year).map(|g| self.lost(g, purse)).sum();
+        json!({"date": self.w.date, "active": on.iter().take(60).map(|g| self.disaster(g)).collect::<Vec<_>>(), "ended": off.iter().take(40).map(|g| self.disaster(g)).collect::<Vec<_>>(), "count": {"active": on.len(), "ended": off.len()}, "year": {"disasters": on.iter().chain(&off).filter(year).count(), "dead": tidy(dead), "loss": tidy(loss), "purse": purse.map(E::Country)}})
+    }
+    pub fn common(&self, only: Option<CountryId>) -> Option<CountryId> { self.v.country.or(only).or_else(|| self.w.countries.iter().find(|c| c.currency.code == "USD").map(|c| c.id)) }
+    pub fn lost(&self, g: &Disaster, purse: Option<CountryId>) -> f64 {
+        (g.loss + g.loss_crops) / self.w.country(g.country).econ.m.fx.max(1e-9) * purse.map_or(1.0, |c| self.w.country(c).econ.m.fx)
     }
     pub fn preparedness(&self, c: CountryId) -> Value {
         let (w, d) = (self.w, self.ctx.data);

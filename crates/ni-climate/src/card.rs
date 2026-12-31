@@ -58,7 +58,7 @@ fn one(q: &Q, what: &str, g: &Disaster, at: &str) -> Option<Card> {
         let topic = format!("disaster_{what}/{}", g.id);
         return Some(Card::of(s[what].as_f64()?).fact("#card.climate.whole", v[what].as_f64()?, if what == "force" { "percent0" } else { "number" }, &topic).fact("#card.climate.evacuated", s["evacuated"].as_f64()?, "percent0", ""));
     }
-    let mut x = Card::of(v[what].as_f64()?);
+    let mut x = Card::of(v[what].as_f64()?).purse(q.purse(g.country));
     let sites = v["sites"].as_array()?;
     match what {
         "force" => { if let Some(m) = v["magnitude"].as_f64() { x = x.fact("#card.climate.magnitude", m, "number1", ""); } x = x.fact("#card.climate.regions", sites.len() as f64, "number", ""); }
@@ -76,17 +76,19 @@ fn one(q: &Q, what: &str, g: &Disaster, at: &str) -> Option<Card> {
 
 fn many(q: &Q, name: &str, only: Option<CountryId>) -> Card {
     let (w, v) = (q.w, q.disasters(&Value::Null, only));
-    let value = match name { "disasters_active" => &v["count"]["active"], "disasters_year" => &v["year"]["disasters"], "disaster_deaths_year" => &v["year"]["dead"], _ => &v["year"]["loss_usd"] }.as_f64().unwrap_or(0.0);
+    let value = match name { "disasters_active" => &v["count"]["active"], "disasters_year" => &v["year"]["disasters"], "disaster_deaths_year" => &v["year"]["dead"], _ => &v["year"]["loss"] }.as_f64().unwrap_or(0.0);
+    let purse = q.common(only);
     let size = |g: &Disaster| match name {
         "disaster_deaths_year" => if q.v.sees(g.country) { g.dead } else { g.official() },
-        "disaster_losses_year" => (g.loss + g.loss_crops) / w.country(g.country).econ.m.fx.max(1e-9),
+        "disaster_losses_year" => q.lost(g, purse),
         _ => 1.0,
     };
     let mut by = [0.0; DisasterKind::ALL.len()];
     for g in w.climate.disasters.iter().filter(|g| only.is_none_or(|c| g.country == c) && if name == "disasters_active" { g.active() } else { w.date.months_since(g.started) < 12 }) { if let Some(i) = DisasterKind::ALL.iter().position(|k| *k == g.kind) { by[i] += size(g); } }
     let mut parts: Vec<(DisasterKind, f64)> = DisasterKind::ALL.into_iter().zip(by).filter(|x| x.1 > 0.0).collect();
     parts.sort_by(|a, b| b.1.total_cmp(&a.1));
-    Card::of(value).parts(parts.into_iter().map(|(k, n)| CardPart::new(format!("#disaster.{}", k.id()), n)))
+    let card = Card::of(value).parts(parts.into_iter().map(|(k, n)| CardPart::new(format!("#disaster.{}", k.id()), n)));
+    match purse { Some(c) => card.purse(c), None => card }
 }
 
 fn place(q: &Q, name: &str, r: RegionId) -> Option<Card> {
