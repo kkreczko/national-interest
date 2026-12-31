@@ -163,6 +163,29 @@ fn rescue_programme_pays_for_reforms_and_stops_after_a_breach() {
 }
 
 #[test]
+fn the_fund_counts_a_law_that_is_passed_and_not_the_pace_of_the_offices() {
+    use ni_core::model::rollout::{RollStep, Rollout};
+    let run = |passed: bool| {
+        let mut e = engine(5);
+        e.world.country_mut(id("ARG")).controller = Controller::Player { player: 0 };
+        crisis(&mut e, "ARG");
+        let bank = data().policy("cb_independence");
+        e.world.country_mut(id("ARG")).policies[bank.i()] = 0.3;
+        act(&mut e, "ARG", "fund_program", json!({"share": 0.05})).unwrap();
+        let x = e.world.orgs.programmes[0].conditions.iter().find(|x| x.key == "cb_independence").unwrap().clone();
+        if passed {
+            let step = RollStep::Policy { policy: x.key.clone(), from: x.from, to: x.target, set: x.from, need: 4.0 };
+            e.world.country_mut(id("ARG")).politics.delivery.list.push(Rollout { steps: vec![step], ..Default::default() });
+        }
+        months(&mut e, 5);
+        assert!(e.world.country(id("ARG")).policy(bank) < x.target - 0.1);
+        e.world.orgs.programmes[0].conditions.iter().find(|y| y.key == x.key).unwrap().met
+    };
+    assert!(run(true));
+    assert!(!run(false));
+}
+
+#[test]
 fn creditors_refuse_an_isolated_enemy() {
     let mut e = engine(6);
     for k in ["USA", "DEU", "JPN", "FRA", "GBR", "ITA", "CAN", "ESP", "KOR", "AUS", "IND", "CHN", "BRA"] { relation(&mut e, k, "ARG", -70.0); }
