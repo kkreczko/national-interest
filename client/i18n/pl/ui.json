@@ -236,6 +236,7 @@
  "ui.views": "Poglądy polityczne",
  "ui.family": "Rodzina",
  "ui.ties": "Powiązania",
+ "ui.ties.whole": "Pokaż całą sieć",
  "ui.secret": "tajne",
  "ui.secrets": "Tajemnice",
  "ui.fake": "spreparowane",
