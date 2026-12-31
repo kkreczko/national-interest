@@ -64,7 +64,7 @@ static func _known(s: String) -> Control:
 		for l: String in Kit.t("shell.matter." + side).split("|"):
 			if s.begins_with(l):
 				return Poster.reason(Reins.first(RichCard.plain(s.trim_prefix(l))), 0.05 if side == "pro" else -0.05, 14.0)
-	return Cards.rich(s, 15, Look.TEXT)
+	return Cards.rich(Poster.capital(s), 15, Look.TEXT)
 
 static func act(r: Dictionary) -> String:
 	var key := "shell.act.%s.%s" % [r.action, r.id]
