@@ -79,6 +79,17 @@ pub fn fire(b: &Book, u: &Unit) -> [f64; 3] {
     }
     out
 }
+pub fn above(b: &Book, u: &Unit) -> [f64; 2] {
+    let all = fire(b, u);
+    let crew = (u.men / u.full.max(1.0)).clamp(0.0, 1.1);
+    let mut out = [0.0; 2];
+    for (i, g) in b.gear.iter().enumerate().filter(|x| b.field.above[x.0]) {
+        let n = u.gear[i] * age(u.year[i]) * crew.min(1.0).sqrt();
+        out[0] += n * g.soft;
+        out[1] += n * g.hard;
+    }
+    [out[0] / all[0].max(1e-9), out[1] / all[1].max(1e-9)]
+}
 pub fn power(b: &Book, u: &Unit) -> f64 {
     let f = fire(b, u);
     (f[0] + 0.7 * f[1]) / 400.0 * skill(u) * (0.35 + 0.65 * u.morale) * (0.25 + 0.75 * u.org) * (0.2 + 0.8 * u.supply.min(0.3 + u.ammo))

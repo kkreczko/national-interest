@@ -111,7 +111,7 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
                 pieces.push(Piece {
                     unit: u.id, owner: *c, side: k as u8, arm: u.arm, x: px, y: py, tx: px, ty: py, men: u.men / n, full: u.full / n, soft: f[0] / n, hard: f[1] / n, armor: f[2] / n,
                     range: a.range, speed: a.speed * (0.5 + 0.5 * (u.gear[6] / u.need[6].max(1.0)).min(1.0)) * (0.4 + 0.6 * u.fuel), skill: skill(u) / 0.8, morale: u.morale, org: u.org, ammo: u.ammo.max(0.05), dug: if attack { 0.0 } else { (0.4 * u.dug + 0.6 * fort).min(1.0) },
-                    seen: if attack { 0.3 } else { 0.15 + 0.4 * s.recon[side] }, task: if back { Task::Support } else if reserve { Task::Reserve } else if attack { Task::Advance } else { Task::Hold }, ..Default::default()
+                    seen: if attack { 0.3 } else { 0.15 + 0.4 * s.recon[side] }, task: if back { Task::Support } else if reserve { Task::Reserve } else if attack { Task::Advance } else { Task::Hold }, above: above(b, u), ..Default::default()
                 });
             }
         }

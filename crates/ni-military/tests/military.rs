@@ -32,7 +32,7 @@ fn clash(seed: u64, site: field::Site, change: impl Fn(&mut Battle)) -> Battle {
             let p = a.pieces as f64;
             let back = field::support(arm);
             let y = match (side, back) { (0, true) => 2.0, (0, _) => 7.0, (_, true) => 27.0, _ => 13.0 };
-            for k in 0..a.pieces { let at = 3.0 + 30.0 * (i as f64 + (k as f64 + 0.5) / p) / n as f64; x.pieces.push(Piece { unit: side as u32 * 100 + i, side, arm, x: at, y, tx: at, ty: y, men: a.men / p, full: a.men / p, soft: f[0] / p, hard: f[1] / p, armor: f[2] / p, range: a.range, speed: a.speed, skill: book::skill(&unit) / 0.8, morale: 0.65, org: 0.9, ammo: 0.9, dug: if side == 1 { 0.45 + 0.5 * site.fort } else { 0.0 }, seen: 0.3, task: if back { Task::Support } else if side == 0 { Task::Advance } else { Task::Hold }, ..Default::default() }); }
+            for k in 0..a.pieces { let at = 3.0 + 30.0 * (i as f64 + (k as f64 + 0.5) / p) / n as f64; x.pieces.push(Piece { unit: side as u32 * 100 + i, above: book::above(&b, &unit), side, arm, x: at, y, tx: at, ty: y, men: a.men / p, full: a.men / p, soft: f[0] / p, hard: f[1] / p, armor: f[2] / p, range: a.range, speed: a.speed, skill: book::skill(&unit) / 0.8, morale: 0.65, org: 0.9, ammo: 0.9, dug: if side == 1 { 0.45 + 0.5 * site.fort } else { 0.0 }, seen: 0.3, task: if back { Task::Support } else if side == 0 { Task::Advance } else { Task::Hold }, ..Default::default() }); }
             x.men[side as usize] += a.men;
         }
     }
@@ -74,6 +74,25 @@ fn defence_is_cheaper_in_mountains_and_towns_than_in_the_open() {
     tell("mountains", || field::Site { hills: 0.9, forest: 0.4, ..plain() }, |_| ());
     println!("open field {open:?} mountains {hills:?} town {town:?} fortifications {works:?}");
     for x in [hills, town, works] { assert!(x.0 < open.0, "wins {} against {}", x.0, open.0); assert!(x.2 / x.1 < open.2 / open.1, "loss ratio {:.2} against {:.2}", x.2 / x.1, open.2 / open.1); }
+}
+
+#[test]
+fn a_dug_in_side_loses_less_and_shells_reach_it_least() {
+    let rules = field::Rules { dig: field::Digging { pace: 0.0, ..book::book(&data()).field.dig.clone() }, ..book::book(&data()).field.clone() };
+    let fight = |dug: bool, above: Option<f64>, hours: u32| {
+        let all: Vec<Battle> = (0..30).map(|s| {
+            let mut x = clash(s, plain(), |b| for p in &mut b.pieces { if p.side == 1 { p.dug = if dug { 0.8 } else { 0.0 }; p.y = if p.task == Task::Support { 26.0 } else { 13.0 + 4.0 * (p.unit & 1) as f64 }; p.ty = p.y; } if let Some(k) = above { p.above = [k; 2]; } });
+            field::run(&mut x, &rules, hours);
+            x
+        }).collect();
+        [0, 1].map(|s| all.iter().map(|b| b.losses[s]).sum::<f64>() / 30.0)
+    };
+    let day = |k: f64| { let (open, hole) = (fight(false, Some(k), 24), fight(true, Some(k), 24)); println!("fire from above {k}: open {open:.0?} dug in {hole:.0?}"); hole[1] / open[1] };
+    let (rifles, shells) = (day(0.0), day(1.0));
+    assert!(shells < rifles && rifles < 1.0, "part of the losses that is left in a position: rifles {rifles:.2} shells {shells:.2}");
+    let (open, hole) = (fight(false, None, 5000), fight(true, None, 5000));
+    println!("whole battle: open {open:.0?} dug in {hole:.0?}");
+    assert!(hole[0] / hole[1] > open[0] / open[1]);
 }
 
 #[test]

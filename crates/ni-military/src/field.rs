@@ -2,12 +2,18 @@ use ni_core::prelude::*;
 use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize)]
-pub struct Cover { pub direct: f64, pub advance: f64, pub ground: f64, pub reserve: f64 }
+pub struct Cover { pub direct: f64, pub above: f64, pub roof: f64, pub advance: f64, pub ground: f64, pub reserve: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Digging { pub pace: f64, pub field: f64, pub works: f64, pub ready: f64, pub keep: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rules { pub cover: Cover, pub dig: Digging }
+pub struct Rules { pub above: [bool; 8], pub cover: Cover, pub dig: Digging }
 impl Rules {
+    fn under(&self, dug: f64) -> [f64; 2] {
+        let k = &self.cover;
+        let front = k.direct * dug;
+        let roof = ((dug - k.roof) / (1.0 - k.roof)).clamp(0.0, 1.0);
+        [1.0 - front, 1.0 - if dug < k.roof { front } else { k.direct * k.roof + (k.above - k.direct * k.roof) * roof }]
+    }
     fn place(&self, q: &Piece, ground: u8) -> f64 {
         let k = &self.cover;
         match q.task { Task::Advance => cover(ground).powf(k.ground) * k.advance, Task::Reserve => cover(ground) * k.reserve, _ => cover(ground) }
@@ -263,7 +269,8 @@ fn step(b: &mut Battle, rules: &Rules) {
         if far > 0.05 && go > 0.0 { let k = (go / far).min(1.0); p.x += dx * k; p.y += dy * k; if go * k > 0.25 { p.dug = 0.0; } }
         if matches!(p.task, Task::Hold | Task::Support) && far < 1.5 {
             let k = &rules.dig;
-            p.dug = (p.dug + k.pace).min(k.field + k.works * b.fort).max(if p.side != b.attacker { k.ready * b.fort } else { 0.0 });
+            let most = if p.hit > 0.0 || !support(p.arm) && near < p.range { rules.cover.roof } else { k.field + k.works * b.fort };
+            p.dug = (p.dug + k.pace).min(most).max(p.dug).max(if p.side != b.attacker { k.ready * b.fort } else { 0.0 });
         }
         p.x = p.x.clamp(0.3, b.width - 0.3);
         p.y = p.y.clamp(0.0, DEPTH);
@@ -289,15 +296,20 @@ fn step(b: &mut Battle, rules: &Rules) {
         let q = &b.pieces[j];
         let d = (p.x - q.x).hypot(p.y - q.y);
         let plate = q.armor / (q.armor + 55.0);
-        let might = p.soft * (1.0 - plate) + p.hard * plate * 0.8;
+        let (soft, hard) = (p.soft * (1.0 - plate), p.hard * plate * 0.8);
+        let might = soft + hard;
+        let above = (soft * p.above[0] + hard * p.above[1]) / might.max(1e-9);
         let reach = if long { (0.45 + 0.55 * sight[s]) * (0.35 + 0.65 * q.seen) } else { (1.15 - 0.55 * d / p.range).clamp(0.4, 1.1) };
         let ground = cell(b, q.x, q.y);
-        let shelter = rules.place(q, ground) * (1.0 - rules.cover.direct * q.dug);
+        let [front, roof] = rules.under(q.dug);
+        let shelter = rules.place(q, ground) * front;
+        let pierce = (1.0 - above) + above * roof / front;
         let river = if p.task == Task::Advance && cell(b, p.x, p.y) == WATER { 0.4 } else { 1.0 };
         let shot = KILL * might * reach * shelter * river * p.skill * (0.25 + 0.75 * p.org) * (p.men / p.full.max(1.0)).min(1.0) * b.command[s] * (0.5 + 0.5 * b.supply[s].min(1.0)) * if night { 0.55 } else { 1.0 } * rng.range(0.7, 1.3);
         let shot = shot * if p.ammo < 0.25 { p.ammo * 4.0 } else { 1.0 };
-        shots.push(Shot { hour: b.hour, act: if long { Act::Shell } else { Act::Fire }, side: p.side, from: Some(i as u16), to: Some(j as u16), at: [p.x as f32, p.y as f32], goal: [q.x as f32, q.y as f32], area: if long { 0.9 } else { 0.0 }, n: shot as f32 });
-        hurt[j].0 += shot;
+        let kill = shot * pierce;
+        shots.push(Shot { hour: b.hour, act: if long { Act::Shell } else { Act::Fire }, side: p.side, from: Some(i as u16), to: Some(j as u16), at: [p.x as f32, p.y as f32], goal: [q.x as f32, q.y as f32], area: if long { 0.9 } else { 0.0 }, n: kill as f32 });
+        hurt[j].0 += kill;
         hurt[j].1 += shot * if long { 1.4 } else { 1.0 };
     }
     for s in 0..2usize {

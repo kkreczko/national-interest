@@ -34,7 +34,7 @@ fn clash(seed: u64, air: [f64; 2]) -> bool {
             let p = a.pieces as f64;
             let back = field::support(arm);
             let y = match (side, back) { (0, true) => 2.0, (0, _) => 7.0, (_, true) => 27.0, _ => 13.0 };
-            for k in 0..a.pieces { let at = 3.0 + 30.0 * (i as f64 + (k as f64 + 0.5) / p) / n as f64; x.pieces.push(Piece { unit: side as u32 * 100 + i, side, arm, x: at, y, tx: at, ty: y, men: a.men / p, full: a.men / p, soft: f[0] / p, hard: f[1] / p, armor: f[2] / p, range: a.range, speed: a.speed, skill: book::skill(&unit) / 0.8, morale: 0.65, org: 0.9, ammo: 0.9, dug: if side == 1 { 0.45 } else { 0.0 }, seen: 0.3, task: if back { Task::Support } else if side == 0 { Task::Advance } else { Task::Hold }, ..Default::default() }); }
+            for k in 0..a.pieces { let at = 3.0 + 30.0 * (i as f64 + (k as f64 + 0.5) / p) / n as f64; x.pieces.push(Piece { unit: side as u32 * 100 + i, above: book::above(&b, &unit), side, arm, x: at, y, tx: at, ty: y, men: a.men / p, full: a.men / p, soft: f[0] / p, hard: f[1] / p, armor: f[2] / p, range: a.range, speed: a.speed, skill: book::skill(&unit) / 0.8, morale: 0.65, org: 0.9, ammo: 0.9, dug: if side == 1 { 0.45 } else { 0.0 }, seen: 0.3, task: if back { Task::Support } else if side == 0 { Task::Advance } else { Task::Hold }, ..Default::default() }); }
             x.men[side as usize] += a.men;
         }
     }
