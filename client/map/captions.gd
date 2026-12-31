@@ -17,6 +17,11 @@ var blocked: Array[Rect2] = []
 var _clear := Rect2()
 var _pins: Array[Rect2] = []
 var _strays: Array = []
+var states_at: Array = []
+var _lands: Array = []
+var named: Array[Rect2] = []
+var muted := PackedVector2Array()
+var mutes := 0
 var handed := false
 var round := 0
 const STRAY := 26
@@ -25,6 +30,9 @@ const STRAY_FROM := 900.0
 const RUNS := 8
 const SMALL := 2.0e5
 const SMALL_FROM := 190.0
+const Names := preload("res://map/names.gd")
+const MUTED := 48
+const CITIES := 820.0
 const SIDES := [0, 1, 3, 2, 4, 5, 6, 7]
 
 func setup(store: RefCounted, rig: Camera3D, names: Node) -> void:
@@ -76,8 +84,6 @@ func _choose() -> void:
 	var span: float = _rig.span
 	for s: Array in _shown.values():
 		s[1] = false
-	if span > 820.0:
-		return
 	var least := 4.0e6 if span > 520.0 else 1.4e6 if span > 330.0 else 5.0e5 if span > 190.0 else 1.6e5 if span > 90.0 else 0.0
 	if least != _picked_for:
 		_picked_for = least
@@ -89,6 +95,8 @@ func _choose() -> void:
 	var ratio: float = size.y / maxf(get_window().size.y, 1.0) / _rig.pixel
 	var mid: Vector2 = _rig.focus
 	var seen := {}
+	states_at = []
+	_lands = []
 	for f: Array in _names.frames:
 		var spot: Vector2 = f[0]
 		if absf(spot.y - mid.y) > half.y:
@@ -99,10 +107,13 @@ func _choose() -> void:
 		if em > 9.0 and em < 900.0 and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
+			var half_long: float = w if f[4] == 0.0 else float(f[5]) / f[1] * em
+			var shrunk := 1.0
 			var box := Vector2(absf(cos(f[3])) * w + absf(sin(f[3])) * em * 0.4, absf(sin(f[3])) * w + em * 0.4)
 			if Game.clear.has_area():
 				var small := minf(1.0, Looks.LAND.most * (1.0 if f[4] == 0.0 else 0.62) / em)
 				box *= small
+				shrunk = small
 				var room := Game.clear.grow(-12.0)
 				var into := c.clamp(room.position + box, (room.end - box).max(room.position + box))
 				if f[4] == 0.0:
@@ -113,7 +124,16 @@ func _choose() -> void:
 					into = c + way
 				c = into
 			soft.append(Rect2(c - box, box * 2.0))
-	_gather(seen, soft, ratio)
+			if f[4] == 0.0:
+				states_at.append([c, f[3], half_long * shrunk, em * shrunk * 0.5])
+			else:
+				_lands.append([c, f[3], half_long * shrunk, em * shrunk * 0.5, spot])
+	_strays = []
+	if span <= CITIES:
+		_gather(seen, soft, ratio)
+	_mute()
+	if span > CITIES:
+		return
 	for i: int in _picked:
 		var c: Array = _cities[i]
 		if absf(c[5] - mid.y) > half.y or absf(wrapf(c[4] - mid.x, -4096.0, 4096.0)) > half.x:
@@ -127,6 +147,20 @@ func _choose() -> void:
 		var fs := _size(c)
 		var w := _wide(i, c, fs)
 		_place(i, c, at, w, fs, soft, ratio)
+
+func _mute() -> void:
+	muted = PackedVector2Array()
+	for x: Array in _lands:
+		for s: Array in states_at:
+			if x[0].distance_to(s[0]) < x[2] + s[2] + x[3] + s[3] and Names.over(x[0], x[1], x[2], x[3], s) > 0.0:
+				muted.append(x[4])
+				break
+	named.clear()
+	for s: Array in states_at:
+		var reach := Vector2(absf(cos(s[1])) * s[2] + absf(sin(s[1])) * s[3], absf(sin(s[1])) * s[2] + absf(cos(s[1])) * s[3])
+		named.append(Rect2(s[0] - reach, reach * 2.0))
+	mutes = mini(muted.size(), MUTED)
+	muted.resize(MUTED)
 
 func _whose(at: Vector2, home: Vector2, ratio: float) -> int:
 	var land: int = _store.pick(_rig.focus + (at - home) / ratio)
@@ -186,7 +220,6 @@ func _slide(f: Array, ratio: float) -> Variant:
 	return off
 
 func _gather(seen: Dictionary, soft: Array[Rect2], ratio: float) -> void:
-	_strays = []
 	var room := Game.clear.grow(-20.0)
 	if room.size.x < 80.0 or room.size.y < 80.0 or _rig.span > STRAY_FROM:
 		return
@@ -239,6 +272,7 @@ func _gather(seen: Dictionary, soft: Array[Rect2], ratio: float) -> void:
 			spot += (at - point(spot)) / ratio
 		_strays.append([name, spot, w, who])
 		soft.append(Rect2(at - Vector2(w * 0.5, STRAY * 0.45), Vector2(w, STRAY * 0.9)))
+		states_at.append([at, 0.0, w * 0.5, STRAY * 0.5])
 
 func _wet(at: Vector2, w: float, who: int, home: Vector2, ratio: float) -> float:
 	var bad := 0.0

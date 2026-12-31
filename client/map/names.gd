@@ -1,6 +1,9 @@
 extends MeshInstance3D
 
 const WIDEST := 15.0
+const SCREEN := 1080.0
+const LESSER := 0.62
+const SPOTS := 9
 var material: ShaderMaterial
 var frames: Array = []
 var _store: RefCounted
@@ -31,6 +34,7 @@ func build() -> void:
 	for c: Array in _store.atlas.cities:
 		if c[6] > 0:
 			seats[_store.owner_of[int(c[0])]] = Vector2(c[4], c[5])
+	var held := {}
 	for i in _store.countries.size():
 		var p: Variant = _store.place(i)
 		if p != null:
@@ -38,6 +42,8 @@ func build() -> void:
 			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], 0.0, i])
 			_lay(_store.country_name(i), "bold", _grown(_store.country_name(i), p), _ink(i), Looks.LAND.loose)
 			frames[-1].append_array([_reach[-1], _custom[-2]])
+			var em := minf(_custom[-2], _capped(1.0))
+			held[i] = [Vector2(p[0], p[1]), p[2], minf(_natural(_store.country_name(i), "bold") * em * 1.04, p[5]) * 0.5, em * 0.5]
 	for i in _store.regions.size():
 		var p: Variant = spots.regions[i].get(I18n.lang)
 		if p != null:
@@ -45,7 +51,8 @@ func build() -> void:
 			var above: float = home[4] if home != null else 60.0
 			if _store.count_of[_store.home_of[i]] < 2:
 				continue
-			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above])
+			p = _clear_of(i, p, held.get(_store.home_of[i]))
+			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above, minf(_natural(_store.region_name(i), "italic") * p[4] * 1.22, p[5]) * 0.5])
 			_lay(_store.region_name(i), "italic", p, 1.0 + _ink(_store.home_of[i]), 0.22)
 	for sea: Dictionary in spots.seas:
 		var p: Variant = sea.get(I18n.lang)
@@ -92,6 +99,49 @@ func _aside(country: int, p: Array, seat: Variant) -> Array:
 				for y: float in [-0.4, 0.4]:
 					if not _store._within(at + way * long * (x - 2) * 0.5 + down * em * y, country):
 						worth += 1.6
+			if worth < least:
+				least = worth
+				best = at
+	var q := p.duplicate()
+	q[0] = fposmod(best.x, 8192.0)
+	q[1] = best.y
+	return q
+
+func _capped(part: float) -> float:
+	return Looks.LAND.most * part * Looks.LAND.regions / SCREEN
+
+static func over(a: Vector2, angle: float, half: float, em: float, state: Array) -> float:
+	var hit := 0
+	for k in SPOTS:
+		var at := a + Vector2.from_angle(angle) * half * (2.0 * k / (SPOTS - 1) - 1.0) - Vector2(state[0])
+		at.x = wrapf(at.x, -4096.0, 4096.0)
+		at = at.rotated(-state[1])
+		if absf(at.x) < state[2] + em and absf(at.y) < state[3] + em:
+			hit += 1
+	return float(hit) / SPOTS
+
+func _clear_of(region: int, p: Array, state: Variant) -> Array:
+	if state == null:
+		return p
+	var small: float = minf(p[4], _capped(LESSER)) / p[4]
+	var em: float = p[4] * small * 0.5
+	var half: float = minf(_natural(_store.region_name(region), "italic") * p[4] * 1.22, p[5]) * small * 0.5
+	var home := Vector2(p[0], p[1])
+	if over(home, p[2], half, em, state) == 0.0:
+		return p
+	var best := home
+	var least := INF
+	var way := Vector2.from_angle(p[2])
+	var down := way.orthogonal() * -1.0
+	for k in range(-10, 11):
+		for j in range(-4, 5):
+			var at: Vector2 = home + down * em * k + way * half * 0.4 * j
+			var worth: float = absf(k) * 0.3 + absf(j) * 0.4 + 40.0 * over(at, p[2], half, em, state)
+			if worth >= least:
+				continue
+			for x in 5:
+				if _store.pick(Vector2(fposmod(at.x + way.x * half * (x - 2) * 0.5, 8192.0), at.y + way.y * half * (x - 2) * 0.5)) != region:
+					worth += 4.0
 			if worth < least:
 				least = worth
 				best = at

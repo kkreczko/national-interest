@@ -34,6 +34,7 @@ var layers: Layers
 var names: Names
 var captions: Captions
 var markers: Markers
+var _heard := -1
 var scenery: Scenery
 var ribbons: Ribbons
 var traffic: Traffic
@@ -188,6 +189,10 @@ func _process(dt: float) -> void:
 	if over != null and over.mouse_filter != Control.MOUSE_FILTER_IGNORE and hover >= 0:
 		_hover(-1)
 	captions.step(dt, moved)
+	if captions.round != _heard:
+		_heard = captions.round
+		shade.put("mutes", captions.mutes)
+		shade.put("muted", captions.muted)
 	markers.step(dt, moved)
 	war.step(dt, moved)
 	streams.step(dt, moved)
@@ -213,6 +218,7 @@ func _look_through() -> void:
 		var z := Screen.zone()
 		shade.put("wings", Vector2(z.position.x, z.end.x) * k.x)
 		shade.put("map_most", Looks.LAND.most * k.y)
+		shade.put("map_least", Captions.LEAST * k.y)
 
 func _track() -> void:
 	var span := rig.span
