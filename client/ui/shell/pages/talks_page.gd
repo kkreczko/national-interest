@@ -157,8 +157,10 @@ static func _deal(p: PanelBase, g: Dictionary, laws: Dictionary) -> void:
 			_pick.parties = g.advice.parties.map(func(x: Variant) -> int: return int(x))
 			_pick.laws = {}
 			p.reload())))
-	list.append(_do(p, "politics.return_task", {}, "ui.talks.back"))
+	if not g.keeps:
+		list.append(_do(p, "politics.return_task", {}, "ui.talks.back"))
 	p.add(Poster.actions(list))
+	p.add(Poster.note(Kit.t("ui.talks.bounds" if g.keeps else "ui.talks.free")))
 
 static func _party(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool, most: int) -> Control:
 	var i := int(x.party.id)

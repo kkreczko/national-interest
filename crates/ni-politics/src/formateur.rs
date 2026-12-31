@@ -54,7 +54,7 @@ impl<'a> Table<'a> {
         self.pay(set, i, &given, &y.open, y.price)
     }
     fn pay(&self, set: &[u8], i: u8, given: &[usize], open: &[usize], price: usize) -> Vec<No> {
-        let mut out: Vec<No> = given.iter().filter(|n| !open.contains(n)).flat_map(|n| set.iter().copied().filter(|j| *j != set[0] && !self.bears(*j, i, *n)).map(|j| No::new(j, "bear", Some(i)))).collect();
+        let mut out: Vec<No> = given.iter().filter(|n| !open.contains(n)).flat_map(|n| set.iter().copied().filter(|j| !self.bears(*j, i, *n)).map(|j| No::new(j, "bear", Some(i)))).collect();
         if given.iter().filter(|n| open.contains(n)).count() < price { out.push(No::new(i, "price", None)); }
         out
     }
@@ -68,9 +68,16 @@ impl<'a> Table<'a> {
         help.iter().map(|(i, price)| { let list = vows.and_then(|v| v.get(i).cloned()).unwrap_or_else(|| self.usual(set, *i, *price)); (*i, list.into_iter().map(|n| self.wishes[*i as usize][n].ops.clone()).collect()) }).collect()
     }
     fn bears(&self, j: u8, i: u8, n: usize) -> bool { let x = &self.wishes[i as usize][n].worth; j == i || -x[j as usize] <= x[i as usize] }
+    fn leadership(&self, set: &[u8]) -> Option<No> {
+        let list: Vec<tenure::Cost> = tenure::costs(self.p, self.k, set, set[0], &tenure::line(self.p, set)).into_iter().filter(|x| x.why != "claim").collect();
+        if list.iter().map(|x| x.value).sum::<f64>() <= self.k.office + self.round().patience || self.best().is_some_and(|x| x.set == set) { return None; }
+        list.into_iter().max_by(|a, b| a.value.total_cmp(&b.value)).map(|x| No::new(set[0], x.why, x.of))
+    }
+    fn holds_on(&self) -> bool { self.best().is_some_and(|x| Some(x.set[0]) == task(self.p)) }
     fn judge(&self, set: &[u8], vows: Option<&Vows>) -> Verdict {
         let mut refused: Vec<No> = vec![];
         for x in set.iter().skip(1).flat_map(|i| self.refusal(set, *i, vows)) { if !refused.contains(&x) { refused.push(x); } }
+        if set.len() > 1 { refused.extend(self.leadership(set)); }
         let mut fault = None;
         let found = match government::weigh(self.p, self.r, self.k, &self.round(), set.to_vec(), set[0]) {
             Ok(x) => Some(x.1),
@@ -140,7 +147,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             for i in set.iter().skip(1).filter(|i| v.refused.iter().all(|r| r.party != **i)) { out.winners.push((E::Party(c, *i), t.k.office, "why.talks.pro.office".into())); }
             for r in &v.refused { out.losers.push((E::Party(c, r.party), -t.k.office, if r.of.is_some() { "why.talks.partners".into() } else { format!("why.talks.{}", r.why) })); }
         }
-        "politics.return_task" => { mine(w, ctx.data, c)?; }
+        "politics.return_task" => if mine(w, ctx.data, c)?.holds_on() { return Err("the leadership of this party can lead a cabinet itself and will not give the task back".into()); },
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(out)
@@ -258,7 +265,7 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
     }).collect();
     let v = t.judge(&set, vows.as_ref());
     let more = json!({
-        "months": months, "terms": round.terms, "role": role, "task": q.party(first), "chosen": set, "parties": rows, "trouble": trouble,
+        "months": months, "terms": round.terms, "role": role, "task": q.party(first), "chosen": set, "parties": rows, "trouble": trouble, "keeps": leads && best.as_ref().is_some_and(|x| x.set[0] == first),
         "seats": set.iter().map(|i| p.parties[*i as usize].seats).sum::<u32>(),
         "verdict": {"agreed": v.deal.is_some(), "refused": no(&v.refused), "fault": v.fault.map(|x| q.t(&format!("why.talks.{x}"))), "help": v.help.iter().map(|(i, n)| {
             let (open, usual) = (t.open_to(&set, *i), t.usual(&set, *i, *n));

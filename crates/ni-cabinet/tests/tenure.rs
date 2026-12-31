@@ -441,6 +441,8 @@ fn a_silent_player_changes_nothing_and_one_who_talks_is_waited_for() {
 fn a_player_passes_with_the_task_to_the_next_party() {
     let (mut e, c) = after_a_vote(7, [0.0, 0.2, 0.3, 0.25, 0.2], false);
     for q in &mut e.world.country_mut(c).politics.parties { q.outcast = false; }
+    assert!(table(&e, c, json!({}))["keeps"] == true && act(&mut e, c, "politics.return_task", json!({})).unwrap_err().contains("leadership"), "a party gave away a cabinet it could lead");
+    e.world.country_mut(c).politics.parties[0].outcast = true;
     let calls = |e: &Engine| ni_cabinet::inbox::open(&e.world, &e.ctx(), c).into_iter().filter(|x| x.call.id.starts_with("task:")).map(|x| x.call.id).collect::<Vec<_>>();
     let first = calls(&e);
     act(&mut e, c, "politics.return_task", json!({})).expect("returned");
@@ -450,6 +452,19 @@ fn a_player_passes_with_the_task_to_the_next_party() {
     assert!(calls(&e).len() == 1 && calls(&e) != first, "{first:?} {:?}", calls(&e));
     act(&mut e, c, "politics.form_cabinet", v["advice"].clone()).expect("the next party forms its cabinet");
     assert!(pol(&e, c).government.coalition[0] == 1 && !pol(&e, c).governing(0) && pol(&e, c).forming.is_none(), "{}", log(&e, c));
+}
+
+#[test]
+fn the_party_with_the_task_has_a_word_of_its_own() {
+    let (mut e, c) = after_a_vote(5, [-0.9, 0.9, -0.6, -0.8, 0.9], false);
+    let v = table(&e, c, json!({}));
+    assert!(v["verdict"]["refused"].as_array().unwrap().iter().all(|x| x["party"]["id"] != 0), "{}", v["verdict"]);
+    for q in &mut e.world.country_mut(c).politics.parties { q.outcast = false; }
+    let v = table(&e, c, json!({"parties": [0, 1]}));
+    println!("{}", v["verdict"]);
+    assert!(v["verdict"]["refused"].as_array().unwrap().iter().any(|x| x["party"]["id"] == 0), "the leadership sat down with the far end: {}", v["verdict"]);
+    act(&mut e, c, "politics.form_cabinet", json!({"parties": [0, 1]})).expect("asked");
+    assert!(pol(&e, c).forming.is_some(), "a cabinet was formed against the will of the party that leads it");
 }
 
 #[test]
