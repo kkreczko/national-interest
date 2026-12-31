@@ -18,14 +18,18 @@ fn main() {
         for c in &mut e.world.countries { c.why.off = off; }
         e.step_month(&[]);
         let (t, b) = (Instant::now(), busy());
+        let mut odd: Vec<(f64, String)> = vec![];
         let mut left: Vec<Vec<f64>> = vec![vec![]; FIGURES.len()];
         for _ in 1..months {
             e.step_month(&[]);
+            for c in e.world.countries.iter().filter(|c| c.alive()) { for f in ["approval", "stability", "polls"] { if let Some(x) = c.why.change(f, 1) { odd.push((x.rest().abs(), format!("{f} {} {}-{} rest {:+.4} of {:.4} -> {:.4}", c.iso3, e.world.date.year(), e.world.date.month(), x.rest(), x.from, x.to))); } } }
             for (n, f) in FIGURES.iter().enumerate() { if let Some(x) = e.world.country(me).why.change(f, 1) { left[n].push(x.rest().abs() / x.moved().max(1e-12)); } }
         }
         let raw = e.raw().expect("save");
         println!("kept {}: {:.0} ms a month, {:.0} ms of processor, save {} kB raw, {} kB packed", !off, t.elapsed().as_secs_f64() * 1000.0 / (months - 1) as f64, (busy() - b) / (months - 1) as f64, raw.len() >> 10, Engine::pack(&raw).expect("pack").len() >> 10);
         if off { continue; }
+        odd.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for f in ["approval", "stability", "polls"] { for x in odd.iter().filter(|x| x.1.starts_with(f)).take(12) { println!("largest left: {}", x.1); } }
         let mut sizes = Default::default();
         for c in &e.world.countries { let v = json!(c.why); weigh("", &v, &mut sizes); weigh("book.", &v["book"], &mut sizes); weigh("trail.", &v["trails"], &mut sizes); }
         let mut sizes: Vec<_> = sizes.into_iter().collect();

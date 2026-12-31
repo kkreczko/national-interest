@@ -68,7 +68,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let fresh = c.society.drivers.is_empty();
     let pace = if fresh { 1.0 } else { PACE };
     let mut now = [0.0; DRIVERS.len()];
-    let mut size = 0.0;
+    let (mut size, mut held) = (0.0, 0.0);
     let before = average(c, |g| g.approval);
     let migrants = (c.society.migration.max(0.0) / c.regions.iter().map(|r| r.pop.total()).sum::<f64>().max(1e-9)).min(0.03);
     let ill = ills::burden(c);
@@ -108,7 +108,9 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 if [0, 2, 9].contains(&k) { slums } else { 0.0 },
                 works,
             ];
-            let target = (BASE + parts.iter().sum::<f64>()).clamp(0.02, 0.97);
+            let free = BASE + parts.iter().sum::<f64>();
+            let target = free.clamp(0.02, 0.97);
+            held += (target - free) * g.size;
             for (n, x) in now.iter_mut().zip(parts) { *n += x * g.size; }
             size += g.size;
             g.approval += (target - g.approval) * pace;
@@ -128,6 +130,13 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
                 g.roots[a] += (g.views[a] - g.roots[a]) * 0.003;
             }
         }
+    }
+    if c.why.on() {
+        let held = held / f64::max(size, 1e-9);
+        let old = c.why.book.held.unwrap_or(held);
+        let bound = if fresh { held } else { old + (held - old) * PACE };
+        c.why.book.held = Some(bound);
+        if !fresh { c.why.add("approval", "why.bound", None, bound - old); }
     }
     let mut settled = 0.0;
     for (k, x) in DRIVERS.iter().zip(now) {

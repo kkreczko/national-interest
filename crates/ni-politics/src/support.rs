@@ -105,4 +105,8 @@ pub fn approval(c: &Country) -> f64 {
     for g in c.regions.iter().flat_map(|r| &r.groups) { s += g.size * g.approval; n += g.size; }
     if n > 0.0 { s / n } else { c.politics.approval }
 }
-pub fn update_approval(c: &mut Country) { c.politics.approval = approval(c).clamp(0.0, 1.0); }
+pub fn update_approval(c: &mut Country) {
+    c.politics.approval = approval(c).clamp(0.0, 1.0);
+    let gone = c.why.struck("approval");
+    c.why.add("approval", "why.passed", None, -gone);
+}

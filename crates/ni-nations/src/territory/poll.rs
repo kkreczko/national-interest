@@ -146,7 +146,7 @@ pub fn declare(w: &mut World, d: &GameData, regions: &[RegionId], leader: Option
     let was = c.stability;
     c.stability = (c.stability - 0.06).max(0.05);
     let fall = c.stability - was;
-    w.country_mut(country).why.add("stability", "why.stability.shock", Some(cause), fall);
+    w.country_mut(country).why.strike("stability", "why.stability.shock", Some(cause), fall);
     w.impact(cref(country), -0.35, 0.0, cause);
     Some(id)
 }

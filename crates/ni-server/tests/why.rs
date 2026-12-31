@@ -62,8 +62,13 @@ fn little_of_a_change_is_left_unexplained() {
     for f in FIGURES {
         let mut v: Vec<f64> = c.why.trails[f].months.iter().map(|m| { let k = &c.why.trails[f].keys; let (rest, all) = m.steps.iter().fold((0.0, 0.0), |a, s| (a.0 + if k[s.0 as usize].0 == ni_core::why::REST { s.1.abs() as f64 } else { 0.0 }, a.1 + s.1.abs() as f64)); rest / all.max(1e-12) }).collect();
         v.sort_by(f64::total_cmp);
-        let (mid, bound) = (v[v.len() / 2], if ["wage", "approval", "stability", "polls"].contains(&f) { 0.1 } else { 0.02 });
+        let (mid, bound) = (v[v.len() / 2], if f == "wage" { 0.1 } else { 0.02 });
         if mid > bound { bad.push(format!("{f}: {:.1}%", mid * 100.0)); }
+    }
+    for f in ["approval", "stability"] {
+        let mut v: Vec<f64> = played().world.countries.iter().filter_map(|c| c.why.change(f, 12)).map(|x| x.rest().abs() / x.moved().max(1e-12)).collect();
+        v.sort_by(f64::total_cmp);
+        if v[v.len() * 9 / 10] > 0.05 { bad.push(format!("{f} of all states: {:.1}%", v[v.len() * 9 / 10] * 100.0)); }
     }
     assert!(bad.is_empty(), "{}", bad.join(", "));
 }
@@ -105,7 +110,7 @@ fn a_figure_can_be_followed_down_to_its_roots() {
         assert!(ask("explain.why", json!({"figure": "supply.natural_gas", "lang": lang})).unwrap()["parts"].as_array().unwrap().iter().any(|p| p["key"].as_str().unwrap().starts_with("country:")));
         let chain = ask("explain.chain", json!({"figure": "inflation", "depth": 4, "lang": lang})).unwrap();
         let rows = chain["rows"].as_array().unwrap();
-        assert!(rows.len() > 8 && rows.iter().enumerate().skip(1).all(|(i, r)| r["id"] == i && (r["parent"].as_u64().unwrap() as usize) < i && !raw(&r["name"])), "{chain}");
+        assert!(rows.len() > 8 && rows.iter().enumerate().skip(1).all(|(i, r)| r["id"] == i && (r["parent"].as_u64().unwrap() as usize) < i && !raw(&r["name"]) && !r["name"].as_str().unwrap().contains("war.")), "{chain}");
     }
     let them = EntityRef::Country(data().find_country("DEU").unwrap());
     assert!(ask("explain.why", json!({"figure": "inflation", "subject": them})).is_ok());

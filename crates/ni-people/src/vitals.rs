@@ -234,7 +234,10 @@ fn assassins(w: &mut World, ctx: &Ctx, c: CountryId) {
     q.stress = clamp01(q.stress + rule.hit_stress);
     public_event(w, &[c], if hurt { "people.leader_shot" } else { "people.leader_attempt" }, rule.loud_shot, args! {"who" => me, "hand" => shooter}, &[me, shooter], Some(cause));
     let co = w.country_mut(c);
-    co.politics.approval = clamp01(co.politics.approval + rule.rally);
+    let was = co.politics.approval;
+    co.politics.approval = clamp01(was + rule.rally);
+    let rise = co.politics.approval - was;
+    co.why.strike("approval", "why.rally", Some(cause), rise);
     if hurt { let m = 1 + rng.below(rule.wound_months) as i32; w.person_mut(boss).vitals.open = true; fell(w, ctx, boss, m, "wound", false); }
 }
 pub fn loose(w: &World, rs: &Rules, x: PersonId, s: &Secret) -> f64 {

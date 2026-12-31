@@ -321,6 +321,7 @@ pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8, weak: O
     retire(w, ctx.data, c, from, Some(into));
     enter(w, ctx, c, into as usize, sa + keep * sb);
     support::polls(w.country_mut(c));
+    crate::ballot::moved(w.country_mut(c), cause);
     if let Some(x) = government::valid(w, c, old) { let m = Memory { cause: Some(cause), args: args! {"party" => me, "old" => gone}, ..Memory::new(w.date, me, set.merge_memory, "memory.party_merged") }; w.person_mut(x).memories.push(m); }
     w.emit(Event::new("politics.party_merged", (set.loud_merged[0] + set.loud_merged[1] * (pa.min(pb))).min(set.loud_merged[2]) * k).country(c).entity(me).cause(cause).args(args! {"country" => E::Country(c), "party" => me, "old" => gone}));
     keep
@@ -385,6 +386,7 @@ pub fn split(w: &mut World, ctx: &Ctx, c: CountryId, i: u8, f: &Faction, front: 
     let co = w.country_mut(c);
     support::fit(co, &[(i as usize, (nation - taken).max(rules(ctx.data).parties.share[0])), (j as usize, taken.max(rules(ctx.data).parties.share[0]))]);
     support::polls(co);
+    crate::ballot::moved(co, cause);
     let lost = governed && had && co.politics.coalition_seats() < government::majority(&co.politics);
     let date = w.date;
     let crowd: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.active() && x.party == Some(i)).map(|x| x.id).collect();
