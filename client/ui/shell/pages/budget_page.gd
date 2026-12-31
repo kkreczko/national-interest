@@ -75,7 +75,34 @@ static func flow(p: PanelBase) -> void:
 		Poster.fact(I18n.percent(x.collection, 0), Kit.t("eco.collection"), "collection"),
 		Poster.fact(I18n.percent(x.funding, 0), Kit.t("eco.funding"), "funding"),
 	], 3))
+	_procedure(p, x.get("procedure"))
 	_debt(p, x, ink)
+
+static func _procedure(p: PanelBase, x: Variant) -> void:
+	if x == null:
+		return
+	p.section(Kit.t("eco.procedure"), "balance_gdp")
+	p.add(Poster.note(Kit.t("eco.procedure.ask", {"limit": I18n.percent(x.limit), "year": floori(float(x.due) / 12.0), "pace": I18n.percent(x.pace)})))
+	var facts := [
+		Poster.fact(I18n.percent(x.asked), Kit.t("eco.procedure.asked"), "procedure_path"),
+		Poster.fact(I18n.percent(x.gap), Kit.t("eco.procedure.gap"), "procedure_gap"),
+	]
+	if x.euro:
+		facts.append(Poster.fact(p._cash(x.fine), Kit.t("eco.procedure.fine"), "procedure_fine"))
+	if float(x.funds) > 0.0:
+		facts.append(Poster.fact(p._cash(x.funds), Kit.t("eco.procedure.funds"), "procedure_funds"))
+	p.add(Poster.facts(facts, 3))
+	var words := [Kit.t("eco.procedure.bad", {"n": I18n.percent(x.over)}) if x.strayed else Kit.t("eco.procedure.good")]
+	if x.fined:
+		words.append(Kit.t("eco.procedure.fined"))
+	elif x.notice:
+		words.append(Kit.t("eco.procedure.notice"))
+	if x.holds != null:
+		words.append(Kit.t("eco.procedure.held", {"date": I18n.date(int(x.holds))}))
+	if x.next != null:
+		words.append(Kit.t("eco.procedure.next", {"date": I18n.date(int(x.next))}))
+	words.append(Kit.t("eco.procedure.reading"))
+	p.add(Poster.note(" ".join(words)))
 
 static func _debt(p: PanelBase, x: Dictionary, ink: Color) -> void:
 	var w: Variant = x.get("debt_window")

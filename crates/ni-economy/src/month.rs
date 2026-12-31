@@ -418,6 +418,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     trade::variety(st, w);
     crate::effects::embargoes(d, w);
     crate::fiscal::union(d, w);
+    crate::procedure::month(d, w);
     crate::fiscal::access(d, w);
     crate::lanes::mend(w);
     crate::lanes::collect(w);

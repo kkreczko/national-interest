@@ -144,6 +144,16 @@ impl Look<'_> {
                 if (goal - sum).abs() > 1e-6 { card = card.part("#card.limit", goal - sum, ""); }
                 card
             }
+            "procedure_path" | "procedure_gap" | "procedure_fine" | "procedure_funds" => {
+                let p = x.fiscal.procedure.as_ref()?;
+                let r = crate::procedure::rules(self.ctx.data);
+                match id {
+                    "procedure_path" => Card::of(crate::procedure::asked(r, p, self.w.date)).fact("#concept.balance_gdp", ratio(m.revenue - m.spending, m.gdp), "percent", "balance_gdp").fact("#card.procedure_pace", p.pace, "percent", "").fact("#card.procedure_limit", r.deficit, "percent", ""),
+                    "procedure_gap" => Card::of(p.gap).fact("#card.procedure_tolerance", r.over, "percent", ""),
+                    "procedure_fine" => Card::of(2.0 * r.fine * m.gdp).fact("#concept.gdp", m.gdp, "money", "gdp"),
+                    _ => Card::of(crate::procedure::withheld(r, c) * m.gdp).fact("#concept.gdp", m.gdp, "money", "gdp"),
+                }
+            }
             "funding" => { let limit = 0.09 + 0.05 * (1.0 - self.policy(self.st.p.cb_independence)); Card::of(x.funding).fact("#concept.spread", x.spread, "rate", "spread").fact("#card.funding_limit", limit, "rate", "") }
             "collection" => Card::of(x.tax_effort).fact("#concept.undeclared", x.shadow.undeclared, "percent", "undeclared"),
             _ => return None,

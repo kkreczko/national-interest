@@ -1,0 +1,101 @@
+use ni_core::laws::{LawOp, Measure};
+use ni_core::prelude::*;
+use ni_economy::{Economy, procedure};
+use std::sync::Arc;
+
+fn engine(months: usize) -> (Arc<GameData>, Engine) {
+    let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
+    let mut e = Engine::new(d.clone(), vec![Box::new(Economy)], Box::new(Idle), 1, "en");
+    for _ in 0..months { e.step_month(&[]); }
+    (d, e)
+}
+fn seen(e: &Engine, id: CountryId, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key && x.countries.contains(&id)).count() }
+fn session(e: &mut Engine, d: &GameData, month: u32) { let y = e.world.date.year(); e.world.date = Date::new(if e.world.date.month() < month { y } else { y + 1 }, month); procedure::month(d, &mut e.world); }
+fn path(e: &mut Engine, id: CountryId) -> &mut Procedure { e.world.country_mut(id).econ.x.fiscal.procedure.as_mut().unwrap() }
+fn balance(e: &mut Engine, id: CountryId, deficit: f64) { let m = &mut e.world.country_mut(id).econ.m; m.revenue = m.spending - deficit * m.gdp; e.world.country_mut(id).econ.x.fiscal.now = deficit; }
+
+#[test]
+fn the_states_on_record_start_under_the_procedure() {
+    let (d, e) = engine(2);
+    let r = procedure::rules(&d);
+    let listed = &r.open["2027"];
+    for c in &e.world.countries {
+        let p = c.econ.x.fiscal.procedure.as_ref();
+        assert_eq!(p.is_some(), listed.contains_key(&c.iso3), "{}", c.iso3);
+        if let Some(p) = p { assert!(p.due == Date::new(listed[&c.iso3].due, 12) && p.pace >= r.step, "{} {p:?}", c.iso3); }
+    }
+}
+
+#[test]
+fn a_state_with_its_own_currency_loses_funds_and_is_never_fined() {
+    let (d, mut e) = engine(2);
+    let r = procedure::rules(&d);
+    let id = d.find_country("POL").unwrap();
+    balance(&mut e, id, 0.09);
+    path(&mut e, id).from -= 0.05;
+    session(&mut e, &d, 7);
+    assert_eq!(seen(&e, id, "procedure_failed"), 1);
+    assert_eq!(seen(&e, id, "procedure_held"), 1);
+    let p = path(&mut e, id).clone();
+    assert!(p.failures == 1 && !p.notice && !p.fined && p.holds == Some(Date::new(2028, 1)) && p.paying == [0.0; 2], "{p:?}");
+    assert!((p.held - (r.held[0] * r.funds["POL"]).min(r.held[1])).abs() < 1e-12 && p.stake == p.held);
+    path(&mut e, id).from -= 0.05;
+    session(&mut e, &d, 1);
+    let p = path(&mut e, id).clone();
+    assert!(p.failures == 2 && !p.fined && p.paying[1] == p.held, "{p:?}");
+    e.step_month(&[]);
+    let c = e.world.country(id);
+    let paid = c.econ.x.budget.spending.iter().find(|b| b.key == "union_held").map_or(0.0, |b| 12.0 * b.month / c.econ.m.gdp);
+    assert!((paid - p.held).abs() < 0.1 * p.held, "{paid} {}", p.held);
+}
+
+#[test]
+fn a_euro_state_is_fined_only_when_the_ministers_have_no_deficits_of_their_own() {
+    let (d, mut e) = engine(2);
+    let id = d.find_country("FRA").unwrap();
+    for month in [7, 1] {
+        balance(&mut e, id, 0.09);
+        path(&mut e, id).from -= 0.05;
+        session(&mut e, &d, month);
+    }
+    assert_eq!((seen(&e, id, "procedure_notice"), seen(&e, id, "procedure_spared"), seen(&e, id, "procedure_fine")), (1, 1, 0));
+    let others: Vec<CountryId> = e.world.countries.iter().filter(|c| c.id != id && c.in_bloc("EU")).map(|c| c.id).collect();
+    for o in others { balance(&mut e, o, 0.01); e.world.country_mut(o).econ.x.fiscal.procedure = None; }
+    path(&mut e, id).from -= 0.05;
+    session(&mut e, &d, 7);
+    assert_eq!(seen(&e, id, "procedure_fine"), 1);
+    let p = path(&mut e, id).clone();
+    assert!(p.fined && (p.paying[0] - 2.0 * procedure::rules(&d).fine).abs() < 1e-12);
+    path(&mut e, id).from += 0.2;
+    session(&mut e, &d, 1);
+    assert!(!path(&mut e, id).fined && seen(&e, id, "procedure_back") == 1);
+}
+
+#[test]
+fn a_law_that_limits_the_deficit_counts_as_action() {
+    let (d, mut e) = engine(2);
+    let id = d.find_country("POL").unwrap();
+    balance(&mut e, id, 0.09);
+    path(&mut e, id).from -= 0.05;
+    let since = e.world.date;
+    let op = LawOp::Limit { matter: "deficit".into(), label: String::new(), who: String::new(), min: None, max: Some(0.03), on: true, months: 24 };
+    let cause = e.world.cause(Some(id), "cause.procedure", Default::default(), false);
+    e.world.country_mut(id).measures.push(Measure { op, since, until: None, cause });
+    session(&mut e, &d, 7);
+    assert_eq!(seen(&e, id, "procedure_failed"), 0);
+}
+
+#[test]
+fn it_closes_under_the_limit_and_opens_above_it() {
+    let (d, mut e) = engine(2);
+    let (pol, nld, gbr) = (d.find_country("POL").unwrap(), d.find_country("NLD").unwrap(), d.find_country("GBR").unwrap());
+    balance(&mut e, pol, 0.025);
+    balance(&mut e, nld, 0.06);
+    balance(&mut e, gbr, 0.09);
+    session(&mut e, &d, 7);
+    assert!(e.world.country(pol).econ.x.fiscal.procedure.is_none() && seen(&e, pol, "procedure_closed") == 1);
+    assert_eq!(seen(&e, nld, "procedure_open"), 1);
+    let p = path(&mut e, nld).clone();
+    assert!((p.pace * f64::from(p.due.months_since(p.set)) / 12.0 - 0.03).abs() < 1e-9, "{p:?}");
+    assert!(e.world.country(gbr).econ.x.fiscal.procedure.is_none(), "a state outside the Union is not judged by it");
+}

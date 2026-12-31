@@ -119,7 +119,7 @@ fn reforms(w: &World, data: &GameData, c: CountryId, views: &Views, party: Optio
     }
     out
 }
-fn strain(c: &Country) -> f64 { let m = &c.econ.m; let g = m.gdp.max(1.0); (((m.spending - m.revenue) / g - 0.03).max(0.0) * 10.0 + (m.debt / g - 0.9).max(0.0) * 0.6).min(1.0) }
+fn strain(c: &Country) -> f64 { let m = &c.econ.m; let g = m.gdp.max(1.0); let stake = c.econ.x.fiscal.procedure.as_ref().map_or(0.0, |p| p.stake); (((m.spending - m.revenue) / g + stake - 0.03).max(0.0) * 10.0 + (m.debt / g - 0.9).max(0.0) * 0.6).min(1.0) }
 
 fn guard(w: &World, data: &GameData, c: CountryId, views: &Views, party: Option<u8>, sense: f64) -> Option<Idea> {
     let co = w.country(c);

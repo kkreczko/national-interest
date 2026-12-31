@@ -1,0 +1,15 @@
+{
+ "eco.procedure": "EU excessive deficit procedure",
+ "eco.procedure.ask": "The Council wants the deficit under {limit} by the end of {year}, {pace} of GDP a year. Cut spending or raise taxes to stay on the path.",
+ "eco.procedure.asked": "deficit allowed today",
+ "eco.procedure.gap": "distance from the path",
+ "eco.procedure.next": "The Council looks at the budget next in {date}.",
+ "eco.procedure.fine": "possible fine a year",
+ "eco.procedure.funds": "EU funds at stake",
+ "eco.procedure.good": "The budget keeps to the path.",
+ "eco.procedure.bad": "The budget has strayed further than the {n} of GDP the Council allows.",
+ "eco.procedure.notice": "The country has been given notice. If it does not act, the ministers vote on a fine.",
+ "eco.procedure.fined": "The country is paying a fine.",
+ "eco.procedure.held": "EU funds are withheld from {date}.",
+ "eco.procedure.reading": "The path is judged without interest and without the effect of the business cycle. Growth in defence spending is partly left out until 2028."
+}

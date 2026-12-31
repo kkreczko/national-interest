@@ -121,7 +121,18 @@ impl Q<'_> {
         json!({
             "money": self.money(), "gdp": m.gdp, "revenue": list(&x.budget.revenue), "spending": list(&x.budget.spending), "revenue_total": m.revenue, "spending_total": m.spending, "balance": m.revenue - m.spending, "balance_gdp": ratio(m.revenue - m.spending, m.gdp),
             "debt": m.debt, "debt_gdp": ratio(m.debt, m.gdp), "yield": m.bond_yield, "average_yield": crate::state::debt_rate(&self.st.debt, x), "interest_year": crate::state::interest(&self.st.debt, x)[0], "indexation_year": crate::state::interest(&self.st.debt, x)[1], "debt_window": self.debt_window(), "funding": x.funding, "cash": if self.sees { json!(c.econ.ledger.balance(c.econ.gov)) } else { Value::Null },
-            "collection": x.tax_effort, "restraint": {"cut_gdp": self.l().fiscal.cut, "held": self.l().fiscal.held, "deficit": self.l().fiscal.now, "limit": if self.l().fiscal.by_law || !c.played() { json!(self.l().fiscal.limit) } else { Value::Null }, "by_law": self.l().fiscal.by_law}, "default_months": x.default_months,
+            "collection": x.tax_effort, "restraint": {"cut_gdp": self.l().fiscal.cut, "held": self.l().fiscal.held, "deficit": self.l().fiscal.now, "limit": if self.l().fiscal.by_law || !c.played() { json!(self.l().fiscal.limit) } else { Value::Null }, "by_law": self.l().fiscal.by_law}, "default_months": x.default_months, "procedure": self.procedure(),
+        })
+    }
+
+    fn procedure(&self) -> Value {
+        let c = self.c();
+        let Some(p) = &c.econ.x.fiscal.procedure else { return Value::Null };
+        let (r, now, y) = (crate::procedure::rules(self.d), self.w.date, c.econ.m.gdp);
+        let next = (1..=12).map(|n| now.plus(n)).find(|x| r.months.contains(&(x.month() as i32)) && x.months_since(p.set) >= r.act);
+        json!({
+            "since": p.since.0, "due": p.due.0, "deficit": crate::procedure::deficit(c), "limit": r.deficit, "asked": crate::procedure::asked(r, p, now), "pace": p.pace, "gap": p.gap, "over": r.over, "strayed": p.gap > r.over,
+            "next": next.map(|x| x.0), "notice": p.notice, "failures": p.failures, "fined": p.fined, "euro": crate::procedure::euro(c), "fine": 2.0 * r.fine * y, "funds": crate::procedure::withheld(r, c) * y, "holds": p.holds.map(|x| x.0), "held": p.held * y, "paid": p.paid,
         })
     }
 
