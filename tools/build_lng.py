@@ -40,7 +40,8 @@ def main():
         starts[str(start)] = {i: {k: round(v, 2) for k, v in sorted(rows[i].items())} for i in sorted(rows)}
     marks = {"physical": {"rules.heat": "net heat of a tonne of methane, 50 MJ a kilogram, in megawatt-hours"},
              "read": {"starts": REGISTER + ": units built before the start and not closed by then, nameplate"},
-             "second_hand": {"began": "first year of exports, where the register gives the year of the older terminal for imports", "closed": "last year of work of a unit the register no longer counts as working; the register gives no year. Only whether the unit still worked at a start is read from it"}}
+             "second_hand": {"began": "first year of exports, where the register gives the year of the older terminal for imports", "closed": "last year of work of a unit the register no longer counts as working; the register gives no year. Only whether the unit still worked at a start is read from it"},
+             "estimate": {f"closed.{k}": "no source found for the year; the state landed 71 TWh in 2021 (data/world/energy_use.json) and the register counts its next terminal, Al Zour, from 2022, so the floating ones are held to have worked until it took over" for k in KEPT["closed"] if k.startswith("Mina Al-Ahmadi")}}
     head = {"unit": "TWh a year, net heat"} | {k: KEPT[k] for k in ("rules", "names", "began", "closed")}
     body = ",\n".join(f'"{y}": {{\n' + ",\n".join(f"{json.dumps(i)}: {json.dumps(r)}" for i, r in rows.items()) + "\n}" for y, rows in starts.items())
     FILE.write_text("{\n" + json.dumps(head, ensure_ascii=False)[1:-1] + ',\n"starts": {\n' + body + '\n},\n"sources": ' + json.dumps(marks) + "\n}\n")
