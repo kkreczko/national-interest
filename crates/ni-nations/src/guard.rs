@@ -40,7 +40,8 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let danger = chance(w, k, *c);
         let push = pushed(k, danger, web(w, ctx.data, &f, *c));
         let mut g = was.get(c.i()).filter(|g| g.usual != GONE).cloned().unwrap_or_else(|| Guard { usual: share / push, share, last: share, before: danger, want: share, ..Default::default() });
-        if (share - g.last).abs() > k.least && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; g.falling = false; }
+        let slipped = g.falling && w.country(*c).enacted(ctx.data, ctx.data.policy("spend_military")) < g.last;
+        if !slipped && (share - g.last).abs() > k.least && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; g.falling = false; }
         let fights = wars_of(w, *c).next().is_some();
         if fights && g.peace.is_none() { g.peace = Some(before_war(w, ctx.data, &f, *c).unwrap_or(g.usual)); }
         if !fights { if let Some(usual) = g.peace.take() { g.usual = usual; g.falling = true; } }
