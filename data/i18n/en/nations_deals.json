@@ -14,5 +14,10 @@
  "event.treaty_refused.title": "{a} does not ratify the treaty with {b}",
  "event.treaty_refused.body": "Type of treaty: {kind}. The text stays on paper, at least until {a} has a new government.",
  "event.treaty_talks_ended.title": "{a} and {b} end their talks on a treaty",
- "event.treaty_talks_ended.body": "Type of treaty: {kind}. What decided: {why}."
+ "event.treaty_talks_ended.body": "Type of treaty: {kind}. What decided: {why}.",
+ "action.nations.leave_talks": "Leave the talks on a treaty",
+ "action.nations.leave_talks.desc": "Ends the talks on a trade treaty with this country, even when the text already waits for the legislatures. New talks would start from the beginning.",
+ "why.deal.left": "a decision of one side ({who})",
+ "result.deal_left": "Talks on the treaty ended: {country}.",
+ "cause.deal_left": "Leaving the talks on a treaty ({from} and {to})"
 }

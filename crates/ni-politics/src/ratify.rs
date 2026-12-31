@@ -1,4 +1,4 @@
-use crate::{agenda, government, parliament::{self, Sponsor}, rules::rules};
+use crate::{agenda, government, parliament::{self, Sponsor}, query::Q, rules::rules};
 use ni_core::prelude::*;
 
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
@@ -25,4 +25,25 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         let e = Event::new("treaty_refused", rules(ctx.data).passage.loud_lost[0]).country(c).country(with).args(args! {"a" => home, "b" => EntityRef::Country(with), "kind" => format!("#treaty.{}", if kind == TreatyKind::CustomsUnion { "customs_union" } else { "free_trade" })});
         w.emit(if secret { e.secret(vec![c, with]) } else { e });
     }
+}
+
+pub fn view(q: &Q) -> Value {
+    let (w, me) = (q.w, q.c);
+    let hidden = |t: &Talks| t.secret && !t.sides.iter().any(|c| q.eye.sees(*c));
+    json!(w.diplomacy.talks.iter().filter(|t| t.sides.contains(&me) && t.refused.is_none() && !hidden(t)).map(|t| {
+        let mine = usize::from(t.sides[1] == me);
+        let sides = [mine, 1 - mine].map(|i| {
+            let (c, with) = (t.sides[i], t.sides[1 - i]);
+            let p = &w.country(c).politics;
+            let bill = t.bills[i].and_then(|id| p.bills.iter().find(|b| b.id == id && b.stage == BillStage::Debate));
+            let mut out = json!({"country": c, "assent": t.assent[i], "seats": p.seats_total, "bill": bill.map(|b| json!({"id": b.id, "vote_on": b.vote_on}))});
+            if t.assent[i] || p.seats_total == 0 { return out; }
+            let ops = vec![LawOp::Ratify { country: w.country(with).iso3.clone() }];
+            let who = bill.map_or(Sponsor::GOVERNMENT, Sponsor::of);
+            let f = parliament::forecast(w, q.ctx.data, c, &ops, who, bill.map_or(&[], |b| &b.support), &q.ctx.exposure(w, c, &ops));
+            out["forecast"] = Q { w, ctx: q.ctx, c, sees: q.eye.sees(c), knows: q.knows, eye: q.eye, lang: q.lang }.forecast(&f);
+            out
+        });
+        json!({"with": t.sides[1 - mine], "sides": sides})
+    }).collect::<Vec<_>>())
 }
