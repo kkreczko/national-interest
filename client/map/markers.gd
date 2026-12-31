@@ -13,6 +13,9 @@ var _tones := {"battle": Look.RED, "people": Look.BRASS, "power": Look.BLUE, "de
 var _store: RefCounted
 var _rig: Camera3D
 var _captions: Control
+const WAYS := [Vector2(0, -1), Vector2(0.8, -0.6), Vector2(-0.8, -0.6), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0.8, 0.6), Vector2(-0.8, 0.6)]
+var _side := {}
+var _choice := 0
 var _items: Array = []
 var _age := 0.0
 var _moved := true
@@ -25,7 +28,7 @@ func setup(store: RefCounted, rig: Camera3D, captions: Control) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 func refresh() -> void:
-	var r: Dictionary = await Net.ask("world.events", {"since": Game.date() - 3, "min": 25})
+	var r: Dictionary = await Net.ask("world.events", {"since": Game.date() - 3, "min": RecordPage.NOTED})
 	if r.ok:
 		feed(r.result)
 
@@ -81,23 +84,43 @@ func _draw() -> void:
 		if not view.has_point(at):
 			continue
 		var r := 10.0 + clampf((it[2] - 25.0) / 14.0, 0.0, 5.0)
-		var pin := at - Vector2(0, r * 2.1 + 6.0)
+		var pin := _seat(it, at, r, view)
 		var hidden := false
 		for t in taken:
 			hidden = hidden or t.distance_to(pin) < r * 2.1
 		if hidden:
 			continue
 		taken.append(pin)
-		covered.append(Rect2(at - Vector2(5.0, r + 6.0), Vector2(10.0, r + 8.0)))
-		covered.append(Rect2(pin - Vector2(r + 3.0, r + 3.0), Vector2(r * 2.0 + 6.0, r * 1.8 + 3.0)))
+		covered.append(Rect2(at, Vector2.ZERO).expand(at.lerp(pin, 0.6)).grow(5.0))
+		covered.append(Rect2(pin, Vector2.ZERO).grow(r + 3.0))
 		_pin(pin, at, r * smoothstep(0.0, 1.0, _age), it[1])
 	_captions.blocked = covered
+
+func _seat(it: Array, at: Vector2, r: float, view: Rect2) -> Vector2:
+	var best := at - Vector2(0, r * 2.1 + 6.0)
+	var least := INF
+	for k in WAYS.size():
+		var c: Vector2 = at + WAYS[k] * (r * 2.1 + 6.0)
+		var body := Rect2(c, Vector2.ZERO).grow(r + 2.0).merge(Rect2(at, Vector2.ZERO))
+		var worth := 0.0 if _side.get(it[0], 0) == k else 0.02 + 0.01 * k
+		for b: Rect2 in _captions.named:
+			worth += b.intersection(body).get_area() / body.get_area()
+		if not view.encloses(body):
+			worth += 1.0
+		if worth < least:
+			least = worth
+			best = c
+			_choice = k
+	_side[it[0]] = _choice
+	return best
 
 func _pin(c: Vector2, tip: Vector2, r: float, group: String) -> void:
 	if r < 1.0:
 		return
 	var tone: Color = _tones[group]
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, r * 0.72), c + Vector2(r * 0.55, r * 0.72), tip]), Look.INK)
+	var way := (tip - c).normalized()
+	var wing := way.orthogonal() * r * 0.55
+	draw_colored_polygon(PackedVector2Array([c + way * r * 0.72 - wing, c + way * r * 0.72 + wing, tip]), Look.INK)
 	draw_circle(c, r + 2.0, Look.INK, true, -1.0, true)
 	draw_circle(c, r, Look.PAPER, true, -1.0, true)
 	draw_circle(c, r * 0.8, tone, true, -1.0, true)

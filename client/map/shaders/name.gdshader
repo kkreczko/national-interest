@@ -8,10 +8,13 @@ uniform vec3 ink : source_color;
 uniform vec3 paper : source_color;
 uniform vec3 deep : source_color;
 uniform float map_most = 0.0;
+uniform float map_least = 10.0;
 uniform float map_regions = 0.0;
 uniform float states = 1.0;
 uniform vec4 window = vec4(0.0);
 uniform vec2 wings = vec2(0.0);
+uniform int mutes = 0;
+uniform vec2 muted[48];
 
 varying flat float kind;
 varying float show;
@@ -31,11 +34,17 @@ void vertex() {
 	at = anchor + vec2(shift, 0.0) + (VERTEX.xz - anchor) * cap;
 	float roomy = VIEWPORT_SIZE.y / 900.0 * mix(1.0, 2.0, drawn);
 	if (kind < 0.5) {
-		show = smoothstep(7.5, 12.0, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86 * states;
+		show = smoothstep(map_least, map_least * 1.1, em) * (1.0 - smoothstep(82.0, 104.0, em / roomy)) * 0.86 * states;
 	} else if (kind < 2.5) {
-		show = smoothstep(8.0, 11.0, em) * (1.0 - smoothstep(map_regions * 0.88, map_regions, span)) * 0.5;
+		float heard = 1.0;
+		for (int i = 0; i < mutes; i++) {
+			if (distance(muted[i], anchor) < 0.01) {
+				heard = 0.0;
+			}
+		}
+		show = heard * smoothstep(map_least, map_least * 1.1, em) * (1.0 - smoothstep(map_regions * 0.88, map_regions, span)) * 0.5;
 	} else {
-		show = smoothstep(9.0, 13.0, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
+		show = smoothstep(map_least, map_least * 1.1, em) * (1.0 - smoothstep(70.0, 130.0, em)) * 0.72;
 	}
 	if (window.z > window.x) {
 		float k = em / (size * cap);
