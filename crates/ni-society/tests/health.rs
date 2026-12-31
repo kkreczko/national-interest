@@ -154,27 +154,56 @@ fn a_lethal_disease_far_away_closes_borders_and_not_shops() {
 }
 
 #[test]
+fn vaccines_are_ordered_before_a_disease_that_will_come_and_not_against_one_that_will_not() {
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 14, tick: 0, systems: &[] };
+    let world = |kind: &str| {
+        let mut e = engine(14);
+        let i = outbreak(&mut e, kind, "COD-00");
+        let (now, n) = (e.world.date, e.world.countries.len());
+        let g = &mut e.world.plagues.list[i];
+        (g.known, g.vaccine, g.knocks) = (Some(now), Some(now), vec![0.0; n]);
+        (e, i)
+    };
+    let orders = |e: &Engine| e.world.countries.iter().filter(|c| plague::candidates(&e.world, &ctx, c.id).iter().any(|x| x.key == "option.vaccines_buy")).count();
+    let (mut fever, f) = world("filovirus");
+    let (mut virus, v) = world("coronavirus");
+    let all = virus.world.countries.len();
+    let still = [orders(&fever), orders(&virus)];
+    for (e, i) in [(&mut fever, f), (&mut virus, v)] { e.world.plagues.list[i].knocks = vec![0.5; all]; }
+    let coming = [orders(&fever), orders(&virus)];
+    for r in &mut virus.world.plagues.list[v].spots { (r.r, r.primed) = (0.9, 0.9); }
+    let immune = orders(&virus);
+    println!("states of {all} that order against a fever and a coronavirus: nobody arrives {still:?}, the sick arrive {coming:?}, all are immune {immune}");
+    assert!(still[0] <= 1 && still[1] <= 1, "only the state where it broke out has a reason: {still:?}");
+    assert!(coming[1] > all / 2 && coming[0] < all / 10 && immune == 0, "{coming:?} {immune}");
+}
+
+#[test]
 fn few_shut_down_for_a_small_outbreak_and_many_for_a_pandemic() {
-    let run = |kind: &str, region: &str, n: u32| {
+    let run = |kind: &str, region: &str, n: u32, cure: bool| {
         let mut e = Engine::new(data(), vec![Box::new(SocietySystem)], Box::new(ni_nations::Strategist), 14, "pl");
         for c in &mut e.world.countries { c.politics.capital = 100.0; c.tech.level.insert("biotech".into(), 2019.0); }
         e.world.plagues.calm = true;
         let i = outbreak(&mut e, kind, region);
-        let (mut shut, mut guarded) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+        let (mut shut, mut guarded, mut ordered) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
         for _ in 0..n {
+            if cure && let Some(g) = e.world.plagues.list.get_mut(i) && g.vaccine.is_none() { g.vaccine = g.known; }
             months(&mut e, 1);
-            for c in &e.world.countries { let q = &c.society.response; if q.lockdown > 0.05 { shut.insert(c.id); } if q.borders > 0.2 { guarded.insert(c.id); } }
+            for c in &e.world.countries { let q = &c.society.response; if q.lockdown > 0.05 { shut.insert(c.id); } if q.borders > 0.2 { guarded.insert(c.id); } if q.orders > 0.0 { ordered.insert(c.id); } }
         }
         let g = &e.world.plagues.list[i];
-        println!("{kind}: known {:?}, cases {:.0}, dead {:.0}, reached {}, shut down {}, borders guarded {}", g.known, g.cases * 1000.0, g.dead * 1000.0, g.reached.len(), shut.len(), guarded.len());
+        println!("{kind}: known {:?}, cases {:.0}, dead {:.0}, reached {}, shut down {}, borders guarded {}, vaccines ordered {}", g.known, g.cases * 1000.0, g.dead * 1000.0, g.reached.len(), shut.len(), guarded.len(), ordered.len());
         for c in &e.world.countries { let (sick, gone) = c.regions.iter().map(|r| &g.spots[r.id.i()]).fold((0.0, 0.0), |a, s| (a.0 + s.cases, a.1 + s.dead)); assert!(gone <= sick, "{kind} in {}: {gone} dead of {sick} cases", c.iso3); }
         assert!(g.dead < g.cases, "{kind}: {} dead of {} cases", g.dead, g.cases);
-        (shut.len(), g.reached.len(), g.known.is_some())
+        (shut.len(), g.reached.len(), g.known.is_some(), ordered.len())
     };
-    let small = run("filovirus", "COD-00", 14);
-    let wide = run("coronavirus", "ITA-LOM", 14);
+    let small = run("filovirus", "COD-00", 14, false);
+    let wide = run("coronavirus", "ITA-LOM", 14, false);
     assert!(small.2 && small.0 <= small.1, "a shut-down where the disease never came: {small:?}");
     assert!(wide.0 > 60, "{wide:?}");
+    let (small, wide) = (run("filovirus", "COD-00", 14, true), run("coronavirus", "ITA-LOM", 14, true));
+    assert!(small.3 <= small.1 && wide.3 > 60, "orders of vaccines: {small:?} {wide:?}");
 }
 
 #[test]

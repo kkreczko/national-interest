@@ -25,7 +25,9 @@ struct Gauge { full: f64, #[serde(default)] most: f64, weight: f64 }
 #[derive(serde::Deserialize)]
 struct Door { borders: f64, testing: f64, stability: f64, survival: f64, growth: f64 }
 #[derive(serde::Deserialize)]
-struct Alarm { ahead: f64, deaths: Gauge, cases: Gauge, beds: Gauge, most: f64, door: Door }
+struct Order { months: i32, budget: f64, dosed: f64, stability: f64, survival: f64, growth: f64, wealth: f64 }
+#[derive(serde::Deserialize)]
+struct Alarm { ahead: f64, deaths: Gauge, cases: Gauge, beds: Gauge, most: f64, door: Door, vaccine: Order }
 fn alarm(d: &GameData) -> &'static Alarm { d.table(|d| serde_json::from_value(d.extra("society/alarm_rules.json").expect("data/society/alarm_rules.json is missing")).expect("data/society/alarm_rules.json does not hold every rule of the alarm")) }
 fn harsh(g: &Plague) -> f64 { (g.lethal.iter().sum::<f64>() / g.lethal.len().max(1) as f64 * 20.0).min(1.0).sqrt() }
 fn growth(g: &Plague, c: &Country) -> f64 {
@@ -45,6 +47,24 @@ fn danger(g: &Plague, c: &Country, a: &Alarm) -> f64 {
 fn kept_out(list: &[&Plague], c: &Country, a: &Alarm) -> f64 {
     let caught = |g: &Plague, bar: f64| 1.0 - (-g.knocks.get(c.id.i()).copied().unwrap_or(0.0) * a.ahead * (1.0 - BAR * bar)).exp();
     list.iter().map(|g| harsh(g) * (caught(g, 0.0) - caught(g, a.door.borders))).fold(0.0, f64::max)
+}
+fn wave(g: &Plague, c: &Country, p: &P, d: &GameData) -> [f64; 2] {
+    let (homes, people) = (ni_core::model::towns::town_rules(d), c.population().max(1e-9));
+    let over = |f: &dyn Fn(&Region) -> f64| c.regions.iter().map(|r| f(r) * r.pop.total()).sum::<f64>() / people;
+    let open = over(&|r| { let s = &g.spots[r.id.i()]; (1.0 - s.r - s.v).max(0.0) });
+    let each = g.r0 * over(&|r| crowd(r, homes)) * caution(c, p, g, 0.0);
+    if each * open <= 1.0 { return [0.0; 2]; }
+    let ill = (0..60).fold(open, |z, _| open * (1.0 - (-each * z).exp()));
+    let kill = c.regions.iter().map(|r| { let k = 1.0 - 0.96 * g.spots[r.id.i()].primed; r.pop.ages.iter().zip(&g.lethal).map(|(a, l)| a.iter().sum::<f64>() * l * k).sum::<f64>() }).sum::<f64>() / people;
+    [ill, ill * kill]
+}
+fn at_stake(g: &Plague, c: &Country, p: &P, d: &GameData, a: &Alarm) -> f64 {
+    let year = f64::from(a.vaccine.months);
+    let here = c.regions.iter().any(|r| { let s = &g.spots[r.id.i()]; s.e + s.i > 0.0 });
+    let comes = if here { 1.0 } else { 1.0 - (-g.knocks.get(c.id.i()).copied().unwrap_or(0.0) * year).exp() };
+    if comes <= 0.0 { return 0.0; }
+    let [ill, dead] = wave(g, c, p, d);
+    comes * (a.deaths.weight * (dead * 1e6 / year / a.deaths.full).min(a.deaths.most) + a.cases.weight * (ill / year / a.cases.full).min(1.0) * harsh(g))
 }
 fn draw(rng: &mut Rng) -> f64 { -(1.0 - rng.f()).ln() }
 fn income(c: &Country) -> f64 { (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(300.0) }
@@ -196,12 +216,17 @@ fn trips(w: &World) -> Vec<Vec<f32>> {
 
 fn effort(q: &Response) -> f64 { 1.0 - 0.27 * q.lockdown * (0.4 + 0.6 * q.compliance) - 0.03 * q.borders - 0.1 * q.fear * (1.0 - q.lockdown) }
 pub fn severity(g: &Plague) -> f64 { (g.lethal.iter().sum::<f64>() / g.lethal.len().max(1) as f64 * 12.0).min(1.0) }
-fn contact(c: &Country, p: &P, g: &Plague, new: f64, lock: f64) -> f64 {
+fn crowd(r: &Region, homes: &ni_core::model::towns::TownRules) -> f64 { (1.0 + 0.06 * (r.pop.total() * 1000.0 / r.area.max(50.0) / 100.0).max(0.02).ln()).clamp(0.8, 1.25) * crate::towns::contacts(r, homes) }
+fn caution(c: &Country, p: &P, g: &Plague, new: f64) -> f64 {
     let q = &c.society.response;
     let good = ready(c);
     let trace = (0.3 * p.get(c, "public_health") + 0.65 * q.testing * if g.test.is_some() { 1.0 } else { 0.4 }).min(0.85) * good * (1.0 - g.hidden) / (1.0 + new * 900.0);
     let shun = 1.0 - 0.7 * severity(g) * (1.0 - g.hidden) * (0.45 + 0.55 * good);
-    (1.0 - lock * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.4 * q.fear * (1.0 - q.lockdown)) * (1.0 - trace) * shun
+    (1.0 - trace) * shun
+}
+fn contact(c: &Country, p: &P, g: &Plague, new: f64, lock: f64) -> f64 {
+    let q = &c.society.response;
+    (1.0 - lock * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.4 * q.fear * (1.0 - q.lockdown)) * caution(c, p, g, new)
 }
 
 pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
@@ -279,8 +304,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         let i = r.id.i();
         let tilt = (r.lat / 40.0).clamp(-1.0, 1.0);
         let season = 1.0 + g.season * tilt * ((month - 0.5) / 12.0 * std::f64::consts::TAU).cos();
-        let crowd = (1.0 + 0.06 * (pops[i] * 1000.0 / r.area.max(50.0) / 100.0).max(0.02).ln()).clamp(0.8, 1.25) * crate::towns::contacts(r, homes);
-        (i, g.r0 / g.sick * season * crowd * contact(c, p, g, before[i] / pops[i].max(1e-9), locked) * crate::schools::damp(c, r, rules, now))
+        (i, g.r0 / g.sick * season * crowd(r, homes) * contact(c, p, g, before[i] / pops[i].max(1e-9), locked) * crate::schools::damp(c, r, rules, now))
     }).fold(vec![0.0; nr], |mut v, (i, x)| { v[i] = x; v });
     let (wake, heal) = (1.0 - (-DAYS / g.latent).exp(), 1.0 - (-DAYS / g.sick).exp());
     let mut knocks = vec![0.0; nc];
@@ -645,7 +669,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             None => {
                 let q = &mut w.country_mut(cmd.actor).society.response;
-                match how.as_str() { "buy" => { q.orders = b; q.orders_until = now.plus(12); } "factories" => { q.plant_budget = b; q.plant_until = now.plus(24); } "hoard" => q.hoard = 1.0, "release" => q.hoard = 0.0, _ => q.research = b }
+                match how.as_str() { "buy" => { q.orders = b; q.orders_until = now.plus(alarm(ctx.data).vaccine.months); } "factories" => { q.plant_budget = b; q.plant_until = now.plus(24); } "hoard" => q.hoard = 1.0, "release" => q.hoard = 0.0, _ => q.research = b }
                 if how == "hoard" {
                     let mine = crate::remedy::makers(w)[cmd.actor.i()];
                     for o in w.country_ids().filter(|o| *o != cmd.actor).collect::<Vec<_>>() { let k = (25.0 * mine).min(9.0) * if w.plagues.accord.members.contains(&o) { 1.0 } else { 0.6 }; let r = w.diplomacy.rel_mut(cmd.actor, o); r.score = (r.score - k).max(-100.0); }
@@ -730,7 +754,16 @@ pub fn candidates(w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         out.push(make(json!({"borders": (q.borders * k).max(stay[0].min(q.borders)), "lockdown": q.lockdown * k * 0.6, "testing": (q.testing * (0.3 + k)).max(stay[1].min(q.testing)), "masks": q.masks * k, "schools": if k == 0.0 || learnt > rules.ease_lost { 0.0 } else { q.schools }, "_turn": turn}), "society.health_policy", "option.health_ease", &[("growth", 0.35 * q.lockdown + 0.05), ("survival", 0.45 * relief), ("stability", 0.35 * relief), ("ideology", if open { 0.08 } else { 0.0 })]));
     }
     if g.known.is_some() && g.vaccine.is_none() && q.research <= 0.0 && c.tech.year("biotech") > 2005.0 && c.population() > 5000.0 { out.push(make(json!({"method": "research", "budget": 0.0008}), "society.vaccines", "option.vaccines_research", &[("prestige", 0.25 * harsh + 0.1), ("stability", 0.3 * danger), ("security", 0.15), ("wealth", -0.05)])); }
-    if g.vaccine.is_some() && q.orders <= 0.0 && q.dosed < 0.6 { out.push(make(json!({"method": "buy", "budget": 0.002, "_turn": turn}), "society.vaccines", "option.vaccines_buy", &[("stability", 0.35 * danger + 0.15), ("survival", 0.35 * danger + 0.12), ("growth", 0.1), ("wealth", -0.08)])); }
+    let deal = &rule.vaccine;
+    if q.orders <= 0.0 && q.dosed < deal.dosed {
+        let p = P::new(ctx.data);
+        let best = known.iter().filter(|g| g.vaccine.is_some()).map(|g| (*g, self::danger(g, c, rule).max(at_stake(g, c, &p, ctx.data, rule)))).max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((g, worth)) = best && (deal.stability + deal.survival) * worth > deal.wealth {
+            let mut o = make(json!({"method": "buy", "budget": deal.budget, "_turn": turn}), "society.vaccines", "option.vaccines_buy", &[("stability", deal.stability * worth), ("survival", deal.survival * worth), ("growth", deal.growth * worth), ("wealth", -deal.wealth)]);
+            o.args = args! {"plague" => g.name.clone()};
+            out.push(o);
+        }
+    }
     let mine = crate::remedy::makers(w)[actor.i()];
     if mine > 0.015 && c.full() {
         if q.plant_budget <= 0.0 && g.known.is_some() { out.push(make(json!({"method": "factories", "budget": 0.0006, "_turn": turn}), "society.vaccines", "option.vaccines_factories", &[("stability", 0.25 * danger), ("growth", 0.08), ("prestige", 0.1), ("wealth", -0.07)])); }
