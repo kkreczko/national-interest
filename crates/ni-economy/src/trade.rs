@@ -164,6 +164,8 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
             me.econ.x.import_freight[g] = s.freight[g];
             if q > 0.0 && !frozen { let x = &mut me.econ.x; if x.rise.len() != st.ng { x.rise = vec![0.0; st.ng]; } x.rise[g] = 0.5 * x.rise[g] + 0.5 * s.rise[g] / q; }
             if q > 0.0 { let l = (s.bill[g] + s.duty[g] + s.freight[g]) / q; let x = &mut me.econ.x.landed[g]; *x = if *x > 0.0 { *x * 0.5 + l * 0.5 } else { l }; }
+            if q > 0.0 && !frozen && !st.illegal[g] && let Some(p) = &mut me.why.prices { crate::why::land(p, st, g, crate::money::invoice(&me.econ, st.sigma[g] >= 3.5), s.bill[g] / q, s.duty[g] / q, s.freight[g] / q, me.econ.x.landed[g]); }
+            if !frozen && me.why.on() && !st.illegal[g] { crate::why::flow(&mut me.why, st, g, 1, s.bill[g]); }
             if st.storable[g] && sent > 0.0 {
                 me.econ.x.book.imported[g] += q;
                 if one { me.regions[0].econ.stock[g] += q; } else {
@@ -174,6 +176,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
             }
         }
         me.econ.x.month_imports += s.usd * me.econ.m.fx;
+        if !frozen && let Some(p) = &mut me.why.prices { crate::why::came(p, st, &s.by); }
     }
     for (e, qs) in paid.into_iter().enumerate() {
         let c = &mut w.countries[e];
@@ -183,7 +186,7 @@ pub fn ship(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, frozen: bool) {
             let v = c.econ.ledger.pay(dealer, m, q * c.econ.x.pd[g], Flow::Export);
             c.econ.x.pool[g] += v;
             c.econ.x.ex_paid[g] = v;
-            if !st.illegal[g] { c.econ.x.month_exports += v; }
+            if !st.illegal[g] { c.econ.x.month_exports += v; if !frozen { crate::why::flow(&mut c.why, st, g, 0, v); } }
         }
     }
     load_network(w, frozen);

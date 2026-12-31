@@ -247,7 +247,10 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
     }
 }
 
-struct Zone { ids: Vec<usize>, regime: FxRegime, anchor: String, rate: f64, rate0: f64, push: f64, step: f64, hold: f64, crawl: f64, slide: f64, done: bool }
+const ANCHOR: &str = "why.fx.anchor";
+const FORCES: [&str; 5] = ["why.fx.trade", "why.fx.prices", "why.fx.rates", "why.fx.level", "why.fx.trust"];
+
+struct Zone { parts: [f64; 5], ids: Vec<usize>, regime: FxRegime, anchor: String, rate: f64, rate0: f64, push: f64, step: f64, hold: f64, crawl: f64, slide: f64, done: bool }
 
 pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     transitions(w, data);
@@ -256,6 +259,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     loans(w);
     program(w);
     flows(st, w, env);
+    let dollar = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     let mut map: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, c) in w.countries.iter().enumerate() { if c.econ.x.cur.regime != FxRegime::Adopted { map.entry(c.currency.code.clone()).or_default().push(i); } }
     let mut zones: BTreeMap<String, Zone> = BTreeMap::new();
@@ -296,9 +300,10 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let hold = if b > 0.0 && !fixed(regime) { hold * left.clamp(0.0, 1.0) } else { hold };
         let slide = (race - env.world_infl).max(0.0);
         let far = 0.03 * level.max(-1.5) + 0.1 * (level - 1.0).max(0.0);
-        let push = 0.05 * b.clamp(-3.0, 4.0) + (race - env.world_infl) / 12.0 - 0.25 * ((rate - exp) - still).clamp(-0.1, 0.1) / 12.0 + far + 0.5 * (1.0 - hot) * ((yearly(infl) - yearly(exp)) / 12.0).clamp(-0.02, 0.2);
+        let parts = [0.05 * b.clamp(-3.0, 4.0), (race - env.world_infl) / 12.0, -(0.25 * ((rate - exp) - still).clamp(-0.1, 0.1) / 12.0), far, 0.5 * (1.0 - hot) * ((yearly(infl) - yearly(exp)) / 12.0).clamp(-0.02, 0.2)];
+        let push: f64 = parts[0] + parts[1] + parts[2] + parts[3] + parts[4];
         let crawl = slide / 12.0 * (hold - hold / (1.0 + 10.0 * slide));
-        let zone = Zone { regime, anchor: m.anchor.clone(), rate: own, rate0: rate, push, step: 0.0, hold, crawl, slide: slide / 12.0, done: false, ids };
+        let zone = Zone { parts, regime, anchor: m.anchor.clone(), rate: own, rate0: rate, push, step: 0.0, hold, crawl, slide: slide / 12.0, done: false, ids };
         for i in &zone.ids {
             let c = &mut w.countries[*i];
             c.econ.x.cur.reasons = why.clone();
@@ -324,6 +329,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     for (i, step, rate) in followers {
         let c = &mut w.countries[i];
         c.econ.x.ext_value = (c.econ.x.ext_value * step.exp()).clamp(1e-15, 1e15);
+        if c.why.on() { c.why.book.coin = vec![(ANCHOR.into(), step)]; }
         c.econ.m.policy_rate = rate;
         c.econ.x.cur.next = rate;
         c.econ.x.cur.reasons = vec![("why.rate_foreign".into(), rate)];
@@ -332,10 +338,12 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         settle_neutral(&mut c.econ.x, goal, infl);
     }
     let usd = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
+    let slip = (usd / dollar).max(1e-12).ln();
     for c in &mut w.countries {
         let old = c.econ.m.fx;
         let now = c.econ.x.ext_value / usd;
         c.econ.m.fx = now;
+        if c.why.on() { let coin = &mut c.why.book.coin; match coin.iter_mut().find(|v| v.0 == ANCHOR) { Some(v) => v.1 -= slip, None => coin.push(("why.fx.dollar".into(), -slip)) } }
         burden(c, now / old.max(1e-12));
         let e = &mut c.econ;
         let (r, m) = (e.m.reserves, &e.m);
@@ -364,6 +372,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let mut gap = cur.gap;
     let step;
     let mut goal = z.rate;
+    let mut told: Vec<(&str, f64)>;
     if let Some((a_step, a_rate, a_push)) = base {
         let rel = push - a_push;
         gap += rel;
@@ -381,6 +390,8 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let costly = threat > 0.35 && c.econ.x.u_base > 0.0 && c.econ.m.unemployment > c.econ.x.u_base + 0.06;
         broken = settled && over > 0.02 && if board { left < 0.4 && (!shared(&z.anchor) || gap > 0.2) } else { left < 1.0 || costly || threat > 0.35 && cover < 0.3 };
         step = if broken { a_step + 0.55 * gap.max(0.05) } else { a_step };
+        told = vec![(ANCHOR, a_step)];
+        if broken { told.push(("why.fx.break", step - a_step)); }
     } else {
         gap *= 0.9;
         let natural = push * (1.0 - z.hold) + z.crawl;
@@ -395,6 +406,10 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let left = sum(&|c| usable(c)) / sum(&|c| c.econ.m.imports / c.econ.m.fx / 12.0).max(1e-9);
         if z.regime == FxRegime::Managed && cur.band < 0.14 && gap > 0.05 && (left < 1.0 || threat > 0.4 && cover < 0.3) { broken = true; }
         step = want.max(-0.06) + if broken { 0.5 * gap } else { 0.0 };
+        told = FORCES.into_iter().zip(z.parts).chain([("why.fx.shock", release), ("why.fx.bought", felt)]).map(|(k, v)| (k, v * (1.0 - z.hold))).collect();
+        told.push(("why.fx.crawl", z.crawl));
+        told.push(("why.fx.band", want.max(-0.06) - natural));
+        if broken { told.push(("why.fx.break", 0.5 * gap)); }
         goal += 0.15 * threat;
     }
     let _ = env;
@@ -415,6 +430,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         let c = &mut w.countries[*i];
         let (target, now) = (aim(st, c), c.econ.m.inflation);
         c.econ.x.ext_value = (c.econ.x.ext_value * step.exp()).clamp(1e-15, 1e15);
+        if c.why.on() { c.why.book.coin = told.iter().map(|(k, v)| (k.to_string(), *v)).collect(); }
         c.econ.m.policy_rate = next;
         if z.regime == FxRegime::Managed { c.econ.x.cur.parity *= z.slide.exp(); }
         let share = c.econ.m.gdp / c.econ.m.fx / y_usd;
@@ -739,8 +755,9 @@ fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p
 pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     if !(k.is_finite() && k > 0.0) || k == 1.0 { return; }
     for p in w.network.projects.iter_mut().filter(|p| p.owner == id) { for v in [&mut p.cost, &mut p.spent, &mut p.price] { *v /= k; } }
-    let Country { regions, firms, econ, history, market, .. } = w.country_mut(id);
+    let Country { regions, firms, econ, history, market, why, .. } = w.country_mut(id);
     market.money(1.0 / k);
+    why.reform(k);
     econ.x.stake /= k;
     for key in ["gdp", "cpi", "wage", "fx", "exports", "imports", "revenue", "spending", "debt"] { if let Some(v) = history.get_mut(key) { v.iter_mut().for_each(|q| *q = (*q as f64 / k) as f32); } }
     econ.x.cur.history.iter_mut().for_each(|h| h[0] /= k);
