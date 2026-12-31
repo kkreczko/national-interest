@@ -44,11 +44,14 @@ fn main() {
             for r in rows.iter().filter(|r| SHOWN.contains(&r.iso.as_str()) || buyers.iter().take(12).any(|b| b.iso == r.iso)) {
                 println!("  {} use {:.1} / {:.1}, output {:.1} / {:.1}, import part {:.2} / {:.2}", r.iso, r.record[0], r.game[0], r.field, r.game[1], r.parts[0], r.parts[1]);
             }
+            let mut use_: Vec<(f64, &Row)> = rows.iter().filter(|r| r.record[0] > 5.0).map(|r| (r.game[0] / r.record[0], r)).filter(|r| (r.0 - 1.0).abs() > 0.1).collect();
+            use_.sort_by(|a, b| (b.1.record[0] * (b.0 - 1.0).abs()).total_cmp(&(a.1.record[0] * (a.0 - 1.0).abs())));
+            println!("  {year} {good} use over record where a tenth off, {} states, the largest first: {}", use_.len(), use_.iter().take(40).map(|(k, r)| format!("{} {k:.2}", r.iso)).collect::<Vec<_>>().join(" "));
             let mut dug: Vec<(f64, &Row)> = rows.iter().filter(|r| r.field > LARGE).map(|r| (r.game[1] / r.field, r)).collect();
             dug.sort_by(|a, b| b.0.total_cmp(&a.0));
             println!("  {year} {good} output over record, {:.2} for the world: {}", rows.iter().map(|r| r.game[1]).sum::<f64>() / rows.iter().map(|r| r.field).sum::<f64>(), dug.iter().map(|(k, r)| format!("{} {k:.2}", r.iso)).collect::<Vec<_>>().join(" "));
         }
-        for iso in ["UKR", "DEU", "URY"] {
+        for iso in ["UKR", "DEU", "POL", "ITA", "TUR", "HUN", "FRA", "CHN", "JPN", "URY"] {
             let c = w.country(d.find_country(iso).unwrap());
             let mut from: Vec<_> = w.trade.shares[c.id.i()][d.good("natural_gas").i()].iter().map(|s| (s.1, w.country(s.0).iso3.as_str())).collect();
             from.sort_by(|a, b| b.0.total_cmp(&a.0));
