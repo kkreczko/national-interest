@@ -292,8 +292,11 @@ fn brigades_stand_where_the_threat_is_and_some_stay_back() {
     assert!(tense.0 > calm.0 + 0.25 && tense.0 < 0.9 && tense.1 > 0.03);
 }
 
+const RUSSIA_A_YEAR: [f64; 2] = [30_000.0 * 12.0, 34_000.0 * 12.0];
+const UKRAINE_A_YEAR: [f64; 2] = [525_000.0 / 52.0 * 12.0, 625_000.0 / 52.0 * 12.0];
+
 #[test]
-fn losses_match_the_wars_we_know() {
+fn losses_go_on_at_the_pace_the_start_records() {
     let n = 6;
     let (mut r, mut u) = (0.0, 0.0);
     for seed in 1..=n {
@@ -310,7 +313,8 @@ fn losses_match_the_wars_we_know() {
         r += p / n as f64;
         u += q / n as f64;
     }
-    assert!((90_000.0..260_000.0).contains(&r) && (40_000.0..160_000.0).contains(&u), "Russia {r:.0}, Ukraine {u:.0}");
+    println!("a year of war costs Russia {r:.0} and Ukraine {u:.0} dead and wounded; the record behind the start {RUSSIA_A_YEAR:.0?} and {UKRAINE_A_YEAR:.0?}");
+    assert!((RUSSIA_A_YEAR[0]..=RUSSIA_A_YEAR[1]).contains(&r) && (UKRAINE_A_YEAR[0]..=UKRAINE_A_YEAR[1]).contains(&u), "Russia {r:.0}, Ukraine {u:.0}");
 }
 
 #[test]
