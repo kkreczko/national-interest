@@ -296,6 +296,13 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
         let v = if x.union > 0.0 { ledger.pay(dealer, gov, x.union * y, Flow::ForeignAid) } else { -ledger.pay(gov, dealer, -x.union * y, Flow::ForeignAid) };
         x.enter("eu_funds", v, Flow::ForeignAid);
     }
+    let price = x.fiscal.procedure.as_ref().map_or([0.0; 2], |p| p.paying);
+    for (v, key) in price.into_iter().zip(["union_fine", "union_held"]) {
+        if v <= 0.0 { continue; }
+        let paid = ledger.pay(gov, dealer, v * y, Flow::ForeignAid);
+        x.enter(key, -paid, Flow::ForeignAid);
+        if let Some(p) = &mut x.fiscal.procedure { p.paid += paid; }
+    }
     x.enter("foreign_aid", -aid, Flow::ForeignAid);
     ledger.pay(bank, gov, c.policies[st.p.bank_levy] * (*loans + x.bonds.bank) / 12.0, Flow::BankLevy);
     let (r, hard, abroad) = (coupon(&st.debt, x.avg_yield) / 12.0, x.owing.hard / 12.0, x.cur.fx_debt.clamp(0.0, 1.0));

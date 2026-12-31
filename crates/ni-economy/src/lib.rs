@@ -24,6 +24,7 @@ pub mod money;
 pub mod month;
 pub mod net;
 pub mod own;
+pub mod procedure;
 pub mod shadow;
 pub mod shares;
 pub mod stat;

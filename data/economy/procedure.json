@@ -1,0 +1,54 @@
+{
+"about": "history: months of opening and closing, pages of the Commission on each state, read 31.12.2026",
+"deficit": 0.03,
+"debt": 0.6,
+"close": 0.005,
+"step": 0.005,
+"act": 6,
+"months": [1, 7],
+"over": 0.006,
+"deadline": [2.0, 57.0],
+"cycle": 1.0,
+"downturn": -0.03,
+"fine": 0.0005,
+"held": [0.25, 0.0025],
+"vote": [0.55, 0.65],
+"news": {"open": 60.0, "failed": 62.0, "notice": 64.0, "fine": 70.0, "spared": 50.0, "held": 64.0, "back": 46.0, "later": 44.0, "closed": 54.0},
+"guns": {"most": 0.015, "until": [2028, 12], "usual": {"AUT": 0.006, "BEL": 0.009, "BGR": 0.015, "CZE": 0.01, "DEU": 0.011, "DNK": 0.012, "ESP": 0.009, "EST": 0.02, "FIN": 0.012, "GRC": 0.027, "HRV": 0.01, "HUN": 0.01, "LTU": 0.015, "LVA": 0.025, "POL": 0.016, "PRT": 0.008, "SVK": 0.014, "SVN": 0.012}},
+"funds": {"AUT": 0.00016, "BEL": 0.00027, "BGR": 0.00975, "CYP": 0.00265, "CZE": 0.00793, "DEU": 0.00038, "DNK": 6e-05, "ESP": 0.00196, "EST": 0.00972, "FIN": 0.00055, "FRA": 0.00046, "GRC": 0.00898, "HRV": 0.0105, "HUN": 0.01091, "IRL": 0.0001, "ITA": 0.0017, "LTU": 0.00903, "LUX": 3e-05, "LVA": 0.01332, "MLT": 0.00406, "NLD": 9e-05, "POL": 0.01039, "PRT": 0.0073, "ROU": 0.00949, "SVK": 0.01177, "SVN": 0.005, "SWE": 0.00022},
+"open": {"2027": {"AUT": {"due": 2028}, "BEL": {"due": 2029}, "BGR": {"due": 2029, "failures": 1, "notice": true}, "FIN": {"due": 2028}, "FRA": {"due": 2029}, "HUN": {"due": 2029, "failures": 1}, "ITA": {"due": 2026}, "POL": {"due": 2028}, "ROU": {"due": 2030}, "SVK": {"due": 2027}}},
+"history": {"AUT": [["2009-12", "2014-06"], ["2025-07"]], "BEL": [["2009-12", "2014-06"], ["2024-07"]], "BGR": [["2010-07", "2012-06"], ["2026-07"]], "HRV": [["2014-01", "2017-06"]], "CYP": [["2004-07", "2006-07"], ["2010-07", "2016-06"]], "CZE": [["2004-07", "2008-06"], ["2009-12", "2014-06"]], "DNK": [["2010-07", "2014-06"]], "FIN": [["2010-07", "2011-07"], ["2026-01"]], "FRA": [["2003-06", "2007-01"], ["2009-04", "2018-06"], ["2024-07"]], "DEU": [["2003-01", "2007-06"], ["2009-12", "2012-06"]], "GRC": [["2004-07", "2007-06"], ["2009-04", "2017-09"]], "HUN": [["2004-07", "2013-06"], ["2024-07"]], "IRL": [["2009-04", "2016-06"]], "ITA": [["2005-07", "2008-06"], ["2009-12", "2013-06"], ["2024-07"]], "LVA": [["2009-07", "2013-06"]], "LTU": [["2009-07", "2013-06"]], "MLT": [["2004-07", "2007-06"], ["2009-07", "2012-12"], ["2013-06", "2015-06"], ["2024-07", "2026-06"]], "NLD": [["2004-06", "2005-06"], ["2009-12", "2014-06"]], "POL": [["2004-07", "2008-07"], ["2009-07", "2015-06"], ["2024-07"]], "PRT": [["2005-09", "2008-06"], ["2009-12", "2017-06"]], "ROU": [["2009-07", "2013-06"], ["2020-04"]], "SVK": [["2004-07", "2008-06"], ["2009-12", "2014-06"], ["2024-07"]], "SVN": [["2009-12", "2016-06"]], "ESP": [["2009-04", "2019-06"]], "GBR": [["2006-01", "2007-10"], ["2008-09", "2017-12"]]},
+"paces": {"POL": {"deficit": 5.8, "years": 4}, "FRA": {"deficit": 6.2, "years": 5}, "ITA": {"deficit": 3.8, "years": 2}, "SVK": {"deficit": 5.8, "years": 3}, "HUN": {"deficit": 7.3, "years": 3}, "BGR": {"deficit": 5.0, "years": 3}, "AUT": {"deficit": 4.4, "years": 3}, "BEL": {"deficit": 5.4, "years": 4}, "ROU": {"deficit": 9.3, "years": 6}, "FIN": {"deficit": 4.5, "years": 3}},
+"rescued": {"GRC": [2010, 2018], "IRL": [2010, 2013], "PRT": [2011, 2014], "CYP": [2013, 2016], "LVA": [2008, 2011], "HUN": [2008, 2010], "ROU": [2009, 2015]},
+"sources": {
+"read": {
+"deficit": "Protocol 12 on the excessive deficit procedure, article 1: 3% of output",
+"debt": "the same: 60% of output",
+"step": "Council Regulation 1467/97 as amended by 2024/1264, article 3(4): at least 0.5% of output a year while the deficit is over the reference value",
+"act": "the same: at most six months to take effective action",
+"over": "Commission recommendation COM(2026) 1052 on Bulgaria: deviations above 0.3% of output in a year or 0.6% cumulated open the assessment; the cumulated one is used",
+"fine": "Regulation 1467/97, article 12: up to 0.05% of output for each six months",
+"held": "Regulation 2021/1060, article 19(12): at most a quarter of the next year's commitments or 0.25% of output, whichever is lower",
+"vote": "Treaty, article 238(3)(a): 55% of the states and 65% of their people",
+"guns.most": "Council Recommendation on Hungary of 22.12.2026, recital 17: 1.5% of output",
+"guns.until": "the same: until 2028",
+"guns.usual": "defence of general government in 2021 (Spain 2024), Eurostat gov_10a_exp, GF02; the keys are the states with the escape clause",
+"funds": "commitments of 2027 from the ERDF, the Cohesion Fund and the Just Transition Fund, Cohesion Open Data v7xe-nn2c and sjb7-h2cf (CC0), over output of 2027 in data/world/countries.json; tools/build_procedure.py",
+"open": "recommendations of the Council in force and of the Commission of December 2026 (Hungary, Bulgaria), overview of the Commission read 31.12.2026: due is the year by which the excess must end",
+"paces": "deficit of the year before the path and years to the deadline, the ten recommendations of 2025 and 2026"
+},
+"second_hand": {
+"close": "what the Commission calls close to the reference value in its reports under article 126(3)",
+"months": "the Council decided in January and in June or July of 2025 and 2026; the reports fall due on 1 April and 1 October",
+"cycle": "half a point of balance for a point of output (semi-elasticity of the Commission, 0.5 on average) times two points of output for a point of unemployment (Okun)",
+"rescued": "years of the programmes of the Union and the Fund; used only by tools/fit_procedure.py"
+},
+"fitted": {
+"deadline": "years = 2.0 + 0.57 for each point over 3%, least squares on `paces`; tools/fit_procedure.py"
+},
+"estimate": {
+"downturn": "yearly fall of the Union's output from which every path is put off: the general clause was used at -5.6% (2020) and not at -0.7% (2012)",
+"news": "weight of each piece of news"
+}
+}
+}

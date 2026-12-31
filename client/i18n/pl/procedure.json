@@ -1,0 +1,15 @@
+{
+ "eco.procedure": "Unijna procedura nadmiernego deficytu",
+ "eco.procedure.ask": "Rada chce deficytu poniżej {limit} do końca {year} r., po {pace} PKB rocznie. Żeby trzymać się ścieżki, trzeba ciąć wydatki albo podnieść podatki.",
+ "eco.procedure.asked": "dozwolony deficyt na dziś",
+ "eco.procedure.gap": "odchylenie od ścieżki",
+ "eco.procedure.next": "Najbliższa ocena Rady: {date}.",
+ "eco.procedure.fine": "możliwa kara w ciągu roku",
+ "eco.procedure.funds": "zagrożone fundusze unijne",
+ "eco.procedure.good": "Budżet trzyma się ścieżki.",
+ "eco.procedure.bad": "Budżet odbiega od ścieżki bardziej niż o dopuszczalne {n} PKB.",
+ "eco.procedure.notice": "Kraj dostał wezwanie. Jeśli nic nie zrobi, ministrowie zagłosują nad karą.",
+ "eco.procedure.fined": "Kraj płaci karę.",
+ "eco.procedure.held": "Fundusze unijne są wstrzymane od: {date}.",
+ "eco.procedure.reading": "Ścieżkę ocenia się bez odsetek i bez wpływu koniunktury. Wzrost wydatków na obronę jest do 2028 r. częściowo pomijany."
+}

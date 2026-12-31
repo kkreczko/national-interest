@@ -299,7 +299,11 @@ impl Army {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub habit: f64, pub effort0: f64 }
+pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub habit: f64, pub procedure: Option<Procedure>, pub effort0: f64 }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Procedure { pub since: Date, pub set: Date, pub due: Date, pub opening: bool, pub from: f64, pub over: f64, pub pace: f64, pub guns: f64, pub gap: f64, pub judged: Option<Date>, pub notice: bool, pub failures: u32, pub fined: bool, pub held: f64, pub holds: Option<Date>, pub paying: [f64; 2], pub paid: f64, pub stake: f64 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

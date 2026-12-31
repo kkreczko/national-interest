@@ -1,11 +1,15 @@
 use crate::{firms::{Note, Out}, state::Quiet};
 use ni_core::prelude::*;
 
+const SETTLED: i32 = 18;
+
 pub fn paid(x: &EconX) -> f64 { x.funding * (1.0 - x.fiscal.held) }
 
 pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
     c.measures.iter().rev().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, months, .. } if matter == "deficit" => Some((max.or(*min).unwrap_or(0.0), m.since, (*months).max(0))), _ => None })
 }
+
+pub fn settled(date: Date, since: Date, months: i32) -> f64 { (f64::from(date.months_since(since)) / f64::from(SETTLED + months)).clamp(0.0, 1.0) }
 
 pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out) {
     let law = law(c);
@@ -31,7 +35,7 @@ pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out)
     let step = match law {
         Some((max, since, months)) => {
             if f.since != Some(since) { f.since = Some(since); f.from = f.now; }
-            let part = (date.months_since(since) as f64 / (18 + months) as f64).clamp(0.0, 1.0);
+            let part = settled(date, since, months);
             f.limit = f.from.max(max) + (max - f.from.max(max)) * part;
             (0.35 * (f.now - f.limit)).clamp(-0.004, 0.012 + 0.01 * part)
         }
@@ -46,7 +50,7 @@ pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out)
             let pull = (0.06 * (goal - debt)).clamp(-0.025, 0.02);
             let pull = if pull < 0.0 { pull * (1.0 - slack / 0.05).clamp(0.0, 1.0) } else { pull };
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
-            f.limit = (usual + pull - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0);
+            f.limit = (usual + pull - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0) - f.procedure.as_ref().map_or(0.0, |p| p.stake);
             let shut = x.funding < 0.9;
             let steady = debt < goal + 0.05 && f.now + grown < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
             let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };

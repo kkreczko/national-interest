@@ -501,6 +501,83 @@
    "~balance"
   ]
  },
+ "procedure_path": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "+balance_gdp"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "procedure_gap": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "+procedure_fine",
+   "+procedure_funds"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "procedure_fine": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "~balance"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "procedure_funds": {
+  "kind": "metric",
+  "unit": "money",
+  "good": -1,
+  "panel": "budget",
+  "tab": "revenue",
+  "affects": [
+   "~balance"
+  ],
+  "levers": [
+   "panel:budget/taxes",
+   "panel:budget/spending"
+  ]
+ },
+ "budget.union_fine": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "spending",
+  "name": "budget.union_fine",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.union_held": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "spending",
+  "name": "budget.union_held",
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.eu_funds": {
   "kind": "metric",
   "unit": "money",

@@ -414,6 +414,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     crate::money::debt_terms(&st.debt, &st.yields, d, w);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);
+    crate::procedure::start(d, w);
     crate::housing::start(w, ctx.data);
 }
 
