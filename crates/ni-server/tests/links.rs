@@ -326,16 +326,95 @@ fn laws_on_prisons_and_courts_reach_whom_they_name() {
     }
 }
 
+struct Cells { prisons: Prisons, harsh: f64, gdp: f64, paid: f64 }
+
+const JAILED: [&str; 3] = ["POL", "BRA", "DEU"];
+
+fn cells(seed: u64, law: &str) -> Vec<Vec<Cells>> {
+    let d = data();
+    let at = JAILED.map(|k| d.find_country(k).unwrap());
+    let look = |e: &Engine| at.iter().map(|c| {
+        let c = e.world.country(*c);
+        Cells { prisons: c.society.prisons.clone(), harsh: c.policies[d.policy("sentencing").i()], gdp: c.econ.m.gdp, paid: c.econ.x.budget.spending.iter().find(|i| i.key == "prisons").map_or(0.0, |i| i.month) }
+    }).collect::<Vec<_>>();
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    let mut months = vec![look(&e)];
+    if !law.is_empty() { for c in at { ni_server::programme::enact(&mut e, c, law).unwrap(); } }
+    for _ in 0..12 { e.step_month(&[]); months.push(look(&e)); }
+    months
+}
+
+fn pardoned(run: &[&Cells]) -> Vec<f64> { run.windows(2).map(|w| if w[1].prisons.amnesty != w[0].prisons.amnesty { w[1].prisons.freed } else { 0.0 }).collect() }
+
+fn stock(r: &PrisonRules, start: &Prisons, harsh: &[f64], freed: &[f64]) -> Vec<f64> {
+    let mut x = start.clone();
+    let caught: [f64; 4] = std::array::from_fn(|k| start.returning(r, k) * start.out[k]);
+    harsh.iter().zip(freed).map(|(h, pardoned)| {
+        let more = h - start.at("harsh");
+        for k in 0..4 {
+            let back = x.returning(r, k) * x.out[k];
+            let judged = x.wait[k] / start.stay;
+            let [brief, long] = x.leaving(r, k);
+            x.wait[k] += start.wait[k] / start.stay + start.first[k] * ((r.oftener * more).exp() - 1.0) + back - caught[k] - judged;
+            x.term[k] += (start.term0[k] * (r.longer * more).exp() - x.term[k]) * judged / (x.held[k] + judged);
+            x.held[k] += judged - brief - long;
+            x.long[k] += judged * r.long_entries() - long;
+            x.out[k] += brief + long - back - x.out[k] / r.watched;
+        }
+        let short: f64 = (0..4).map(|k| x.held[k] - x.long[k]).sum();
+        for k in 0..4 { x.held[k] -= pardoned * (x.held[k] - x.long[k]) / short; }
+        (0..4).map(|k| x.cause(k)).sum()
+    }).collect()
+}
+
 #[test]
 fn harsher_sentences_cost_the_budget() {
-    let base = world(&[], 12);
-    let with = world(&[("POL", "Much harsher sentences for all crimes."), ("BRA", "Much harsher sentences for all crimes.")], 12);
-    for at in ["POL", "BRA"] {
-        let c = |k: &str| change(base[at][k], with[at][k]);
-        let (held, cost) = (c("society.prisons.inmates"), c("economy.budget.spending[prisons].month"));
-        println!("{at}: inmates {:+.1}%, prisons in the budget {:+.1}%", 100.0 * held, 100.0 * cost);
-        assert!(held > 0.05 && cost > 0.02, "{at}: harsher sentences cost nothing");
+    let d = data();
+    let r = prison_rules(&d);
+    let mut effects = [vec![], vec![]];
+    let mut wrong = vec![];
+    for seed in [13, 14, 15] {
+        let [base, calm, with] = std::thread::scope(|s| ["", "Increase lobbying transparency.", "Much harsher sentences for all crimes."].map(|law| s.spawn(move || cells(seed, law))).map(|x| x.join().unwrap()));
+        for (k, at) in JAILED.iter().enumerate() {
+            let [base, calm, with] = [&base, &calm, &with].map(|run| run.iter().map(|m| &m[k]).collect::<Vec<_>>());
+            let start = &calm[0].prisons;
+            let path = |run: &[&Cells], pardons: bool| stock(r, start, &run[..run.len() - 1].iter().map(|m| m.harsh).collect::<Vec<_>>(), &if pardons { pardoned(run) } else { vec![0.0; run.len() - 1] });
+            let rise = |pardons: bool| path(&with, pardons).iter().zip(path(&calm, pardons)).map(|(a, b)| a / b - 1.0).collect::<Vec<_>>();
+            let (due, law) = (rise(true), rise(false));
+            let last = due.len() - 1;
+            let held = |run: &[&Cells]| run[last + 1].prisons.total();
+            let (more, noise) = (change(held(&calm), held(&with)), change(held(&base), held(&calm)));
+
+            let year = |run: &[&Cells]| run[1..].iter().map(|m| m.paid).sum::<f64>();
+            let bill = |run: &[&Cells]| run.windows(2).enumerate().map(|(n, w)| {
+                let was = &run[n.saturating_sub(1)].prisons;
+                let now = &w[0].prisons;
+                (now.cost(r) / 12.0 + (now.room - was.room).max(0.0) * r.place_price * now.price * 1e-5) * w[1].gdp
+            }).sum::<f64>();
+            let keep = |rise: &[f64]| calm[1..].iter().zip(std::iter::once(&0.0).chain(rise)).map(|(m, x)| m.prisons.total() * x * r.keep * 1e-5 / 12.0 * m.gdp).sum::<f64>();
+            let whole = year(&calm);
+            let (paid, owed) = ((year(&with) - whole) / whole, (bill(&with) - bill(&calm)) / whole);
+            let (own, spared) = (keep(&law) / whole, (keep(&due) - keep(&law)) / whole);
+            let still = (whole - year(&base)) / year(&base);
+
+            println!("game {seed}, {at}: inmates {:+.2}% where the law and pardons give {:+.2}% and the law alone {:+.2}%, placebo {:+.2}%; bill of the year {:+.2}% where inmates, staff and places give {:+.2}% and the law's inmates alone {:+.2}%, placebo {:+.2}%; pardoned {:.1} with the law and {:.1} without",
+                100.0 * more, 100.0 * due[last], 100.0 * law[last], 100.0 * noise, 100.0 * paid, 100.0 * owed, 100.0 * own, 100.0 * still, pardoned(&with).iter().sum::<f64>(), pardoned(&calm).iter().sum::<f64>());
+            if (more - due[last]).abs() > law[last] / 3.0 { wrong.push(format!("game {seed}, {at}: inmates {more:+.4}, expected {:+.4}", due[last])); }
+            if (paid - owed).abs() > own / 3.0 { wrong.push(format!("game {seed}, {at}: bill {paid:+.4}, expected {owed:+.4}")); }
+            effects[0].push((more - due[last] + law[last], noise));
+            effects[1].push((paid - spared, still));
+        }
     }
+    for (name, list) in ["inmates", "the bill"].iter().zip(&effects) {
+        let n = list.len() as f64;
+        let mean = list.iter().map(|x| x.0).sum::<f64>() / n;
+        let error = (list.iter().map(|x| (x.0 - mean).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+        let noise = list.iter().map(|x| x.1.abs()).sum::<f64>() / n;
+        println!("mean of {name} without the part of pardons: {:+.2}%, standard error {:.2}, size of the placebo {:.2}", 100.0 * mean, 100.0 * error, 100.0 * noise);
+        if !(list.iter().all(|x| x.0 > 0.0) && mean > 3.0 * error && mean > 3.0 * noise) { wrong.push(format!("{name} does not clear the bar")); }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("; "));
 }
 
 #[test]
