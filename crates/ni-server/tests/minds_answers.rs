@@ -165,28 +165,43 @@ impl Answers for Post<'_> {
     }
 }
 const SENDER: &str = "RUS";
-fn press(e: &mut Engine) -> [(CountryId, u32); 2] {
+const SOFT: &str = "BLR";
+const HARD: &str = "BRA";
+fn ultimatum(id: u32, from: CountryId, to: CountryId, demand: &str, made: Date) -> Threat {
+    serde_json::from_value(json!({"id": id, "from": from, "to": to, "demand": demand, "action": "sanctions", "params": {}, "made": made, "deadline": made.plus(4), "nuclear": false, "believed": 0.0, "resolved": false})).unwrap()
+}
+fn sender(on: bool) -> Engine {
+    let mut e = world_of(SENDER, on);
     let me = find(SENDER);
+    let w = &mut e.world;
+    for (k, part) in [(SOFT, 0.9f32), (HARD, 0.0)] {
+        let c = find(k);
+        let rest: f32 = (0..w.countries.len()).filter(|x| *x != me.i()).map(|x| w.trade.flow[c.i()][x] + w.trade.flow[x][c.i()]).sum();
+        let each = 0.5 * rest * part / (1.0 - part);
+        (w.trade.flow[c.i()][me.i()], w.trade.flow[me.i()][c.i()]) = (each, each);
+    }
+    w.diplomacy.resolve[me.i()] = 1.0;
+    w.country_mut(me).politics.capital = 1e4;
+    e
+}
+fn threaten(e: &mut Engine, k: &str) -> (CountryId, u32) {
+    e.execute(Command::new(find(SENDER), Source::Player, "nations.demand", json!({"country": k, "demand": "open_market", "means": "sanctions", "months": 4}))).unwrap();
+    (find(k), e.world.diplomacy.threats.last().unwrap().id)
+}
+fn press(e: &mut Engine) -> [(CountryId, u32); 2] {
     let (w, d) = (&e.world, &e.data);
     let field = Field::new(w, d);
-    let v: Vec<(f64, CountryId)> = w.countries.iter().filter(|c| by_model(w, c.id)).map(|c| (would_comply(w, d, &field, &Threat { id: 0, from: me, to: c.id, demand: "open_market".into(), action: "sanctions".into(), params: json!({}), made: w.date, deadline: w.date.plus(4), nuclear: false, believed: 0.0, resolved: false, why: vec![], defied: false }), c.id)).collect();
-    let soft = v.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
-    let hard = v.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
-    println!("softest {} {:.3}, hardest {} {:.3}", w.country(soft.1).iso3, soft.0, w.country(hard.1).iso3, hard.0);
-    assert!(soft.0 > 0.0 && hard.0 < 0.0);
-    let list = [soft.1, hard.1];
-    e.world.country_mut(me).politics.capital = 1e4;
-    list.map(|to| {
-        let iso = e.world.country(to).iso3.clone();
-        e.execute(Command::new(me, Source::Player, "nations.demand", json!({"country": iso, "demand": "open_market", "means": "sanctions", "months": 4}))).unwrap();
-        (to, e.world.diplomacy.threats.last().unwrap().id)
-    })
+    let score = |k: &str| { assert!(by_model(w, find(k)), "{k}"); would_comply(w, d, &field, &ultimatum(0, find(SENDER), find(k), "open_market", w.date)) };
+    let (soft, hard) = (score(SOFT), score(HARD));
+    println!("{SOFT} {soft:.3}, {HARD} {hard:.3}");
+    assert!(soft > 0.0 && hard < 0.0, "{SOFT} {soft}, {HARD} {hard}");
+    [SOFT, HARD].map(|k| threaten(e, k))
 }
 fn told(e: &Engine, key: &str, c: CountryId) -> bool { e.world.events.iter().any(|x| x.key == key && x.countries.contains(&c) && x.countries.contains(&find(SENDER))) }
 
 #[test]
 fn a_leader_answers_an_ultimatum_and_a_refusal_stands() {
-    let mut firm = world_of(SENDER, true);
+    let mut firm = sender(true);
     let [(soft, id), _] = press(&mut firm);
     let f = Post { start: "threat.", yes: Some(false), asked: Default::default() };
     round(&mut firm, &f);
@@ -199,7 +214,7 @@ fn a_leader_answers_an_ultimatum_and_a_refusal_stands() {
     let x = firm.world.events.iter().find(|x| x.key == "defiance_said" && x.countries.contains(&soft)).unwrap();
     for lang in ["en", "pl"] { let t = firm.world.render(&firm.data, lang, "event.defiance_said.body", &x.args); assert!(t.contains("we owe it") && !t.contains(['{', '#']), "{t}"); }
 
-    let mut meek = world_of(SENDER, true);
+    let mut meek = sender(true);
     let [_, (hard, id)] = press(&mut meek);
     round(&mut meek, &Post { start: "threat.", yes: Some(true), asked: Default::default() });
     assert!(told(&meek, "threat_obeyed", hard) && meek.world.diplomacy.threats.iter().find(|t| t.id == id).is_none_or(|t| t.resolved));
@@ -207,7 +222,7 @@ fn a_leader_answers_an_ultimatum_and_a_refusal_stands() {
 
 #[test]
 fn an_ultimatum_without_an_answer_is_judged_by_the_rules_a_month_later() {
-    let mut e = world_of(SENDER, true);
+    let mut e = sender(true);
     let [(soft, a), (hard, b)] = press(&mut e);
     let f = Post { start: "threat.", yes: None, asked: Default::default() };
     round(&mut e, &f);
@@ -215,11 +230,8 @@ fn an_ultimatum_without_an_answer_is_judged_by_the_rules_a_month_later() {
     round(&mut e, &f);
     assert!(told(&e, "threat_obeyed", soft) && !told(&e, "threat_obeyed", hard));
     assert!([a, b].iter().all(|id| e.world.diplomacy.threats.iter().all(|t| t.id != *id || !t.defied)));
-    let mut off = world_of(SENDER, false);
-    let me = find(SENDER);
-    off.world.country_mut(me).politics.capital = 1e4;
-    let iso = off.world.country(soft).iso3.clone();
-    off.execute(Command::new(me, Source::Player, "nations.demand", json!({"country": iso, "demand": "open_market", "means": "sanctions", "months": 4}))).unwrap();
+    let mut off = sender(false);
+    threaten(&mut off, SOFT);
     off.step_month(&[]);
     assert!(told(&off, "threat_obeyed", soft));
 }
@@ -250,9 +262,8 @@ fn a_leader_is_asked_only_about_a_demand_that_can_still_be_met() {
     let mut e = world(true);
     let me = find("POL");
     let to = e.world.countries.iter().find(|c| by_model(&e.world, c.id) && ni_nations::power::embargoed(&e.world, c.id, me) == 0).unwrap().id;
-    let (made, deadline) = (e.world.date, e.world.date.plus(4));
-    let ask = |id: u32, demand: &str| Threat { id, from: me, to, demand: demand.into(), action: "sanctions".into(), params: json!({}), made, deadline, nuclear: false, believed: 0.0, resolved: false, why: vec![], defied: false };
-    e.world.diplomacy.threats.extend([ask(900_001, "lift_sanctions"), ask(900_002, "open_market")]);
+    let made = e.world.date;
+    e.world.diplomacy.threats.extend([ultimatum(900_001, me, to, "lift_sanctions", made), ultimatum(900_002, me, to, "open_market", made)]);
     assert_eq!(e.world.diplomacy.threats.iter().rev().take(2).map(|t| grantable(&e.world, t)).collect::<Vec<_>>(), [true, false]);
     let f = Post { start: "threat.", yes: Some(false), asked: Default::default() };
     minds::month(&mut e, &f, &[]);
