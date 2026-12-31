@@ -201,7 +201,8 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     let mut others: Vec<(f64, CountryId)> = w.country_ids().filter(|x| *x != me).map(|x| (d.score(me, x).abs() / 100.0 + 3.0 * trade_share(w, me, x) + d.threat(me, x) + crate::demands::quarrel(w, ctx.data, me, x) + if near[me.i()].contains(&x) { 0.3 } else { 0.0 }, x)).collect();
     others.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mine = strength(c);
-    for (_, x) in others.into_iter().take(if c.full() { 24 } else { 8 }) {
+    let first = if c.full() { 24 } else { 8 };
+    for x in others.into_iter().enumerate().filter(|(i, (_, x))| *i < first || crate::demands::patron(w, me, *x)).map(|(_, (_, x))| x) {
         let (s, t, trade) = (d.score(me, x), d.threat(me, x), trade_share(w, me, x));
         let shared = common_threat(w, me, x);
         let other = w.country(x);
