@@ -421,6 +421,8 @@
   "shell.industry.lead": "tyle branża wytwarza w ciągu roku.",
   "shell.firm.gain": "tyle firma zarobiła w ostatnim roku.",
   "shell.firm.loss": "tyle firma straciła w ostatnim roku.",
+  "shell.service.gain": "tyle zostało usłudze publicznej w ostatnim roku po opłaceniu pracy i materiałów. To nie jest zarobek: pieniądze idą na budynki i sprzęt, a reszta wraca do budżetu.",
+  "shell.service.loss": "tyle zabrakło w ostatnim roku tej usłudze publicznej.",
   "shell.firm.past": "Zysk miesiąc po miesiącu",
   "shell.energy.lead": "bezpieczeństwo dostaw: jak kraj poradziłby sobie bez energii z zagranicy.",
   "shell.energy.bolt": "Jedna błyskawica to jedna z każdych stu jednostek prądu.",

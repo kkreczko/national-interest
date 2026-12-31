@@ -47,6 +47,9 @@ const SOURCES := {
 	"persons": "people.list", "talks": "people.conversations", "media": "people.media",
 }
 
+static func asked(key: String) -> Dictionary:
+	return {"country": Game.me(), "services": false} if key == "firms" else {"country": Game.me()}
+
 const HEADLINES := {
 	"society/population": "population", "society/opinion": "overview", "society/groups": "overview", "society/faith": "faith", "society/health": "health", "society/hospitals": "hospitals", "society/justice": "prisons",
 	"climate/disasters": "disasters", "climate/preparedness": "prepared",

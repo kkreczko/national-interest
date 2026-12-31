@@ -83,7 +83,7 @@ static func firms(p: PanelBase) -> void:
 		p.args.offset = 0
 		p.reload())
 	p.add(Kit.row([Kit.wide(find), o, p._picker(p.FIRM_SORT, p.args.get("sort", "revenue"), "eco.sort.", "sort")], 10))
-	var q := {"sort": p.args.get("sort", "revenue"), "offset": p.args.get("offset", 0), "limit": 25}
+	var q := {"services": str(p.args.get("search", "")) != "", "sort": p.args.get("sort", "revenue"), "offset": p.args.get("offset", 0), "limit": 25}
 	for k: String in ["search", "ownership"]:
 		if str(p.args.get(k, "")) != "":
 			q[k] = p.args[k]
@@ -111,7 +111,8 @@ static func firm(p: PanelBase) -> void:
 	var own := str(p.args.firm)
 	MarketPage.back(p, str(f.name))
 	p.add(Cards.attach(Kit.dim("%s · %s%s" % [f.industry_name, f.ownership_name, " · " + Kit.t("eco.bankrupt") if f.bankrupt else ""], 15), own))
-	p.add(Cards.attach(Poster.lead(p._cash(absf(f.profit)), Kit.t("shell.firm.gain" if f.profit >= 0.0 else "shell.firm.loss")), "firm.profit", id))
+	var service := str(f.sector) == "public"
+	p.add(Cards.attach(Poster.lead(p._cash(absf(f.profit)), Kit.t(("shell.service.gain" if service else "shell.firm.gain") if f.profit >= 0.0 else ("shell.service.loss" if service else "shell.firm.loss"))), "firm.profit", id))
 	p.add(Poster.facts([
 		_fact(p._cash(f.revenue), "eco.revenue", "firm.revenue", id), _fact(p._cash(f.value), "eco.value", "firm.value", id), _fact(p._cash(f.debt), "eco.debt", "firm.debt", id),
 		_fact(p._cash(f.cash) if f.cash != null else Kit.t("shell.firm.hidden"), "eco.cash", "firm.cash", id), _fact(_workers(f.workers), "eco.workers", "firm.workers", id), _fact(I18n.percent(f.market_share, 0), "eco.market_share", "firm.market_share", id),
