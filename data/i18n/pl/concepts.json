@@ -23,7 +23,7 @@
  "card.country": "państwo",
  "card.country_mean": "średnia w kraju",
  "card.coup_balance": "Bilans zagrożenia",
- "card.coup_curve": "Składniki to punkty zagrożenia, a nie procenty. Przy bilansie 0,22 ryzyko wynosi 50%, a każda dalsza dziesiąta mocno je zmienia.",
+ "card.coup_curve": "Składniki to części bilansu zagrożenia, a nie szansa zamachu. Gdy bilans wynosi 22%, ryzyko wynosi 50%, a każde dalsze 10% bilansu mocno je zmienia.",
  "card.covert_base": "podstawa",
  "card.covert_cap": "największy możliwy zapas",
  "card.covert_counter": "siła kontrwywiadu",

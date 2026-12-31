@@ -12,7 +12,7 @@
  "ui.people.why.none": "Nic nie odchyla urodzeń od ich długiego trendu.",
  "ui.people.causes": "Zgony według przyczyn w ciągu roku",
  "ui.people.moves": "Migracje",
- "ui.people.moves.sum": "W ostatnim roku przyjechało {a}, a wyjechało {b}. Za granicą mieszka {c} osób urodzonych tutaj.",
+ "ui.people.moves.sum": "W ostatnim roku przyjechało {a}, a wyjechało {b}, nie licząc uchodźców. Za granicą mieszka {c} osób urodzonych tutaj.",
  "ui.people.from": "Urodzeni za granicą, mieszkający tutaj",
  "ui.people.to": "Urodzeni tutaj, mieszkający za granicą",
  "ui.people.head.country": "Państwo",
