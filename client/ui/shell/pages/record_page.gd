@@ -105,6 +105,8 @@ static func _event(e: Dictionary) -> Control:
 		foot.append(Kit.entity("region:%d" % int(e.region), Game.region_name(int(e.region)), 14))
 	if e.by_model:
 		foot.append(Kit.link(Kit.t("minds.mark"), func() -> void: Game.open_panel.emit("minds", {"decision": int(e.decision)}), 13) if e.decision != null else Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM))
+	if str(e.key) == "politics.task_given":
+		foot.append(Kit.link(Kit.t("ui.talks.open"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "talks"}), 14))
 	if not foot.is_empty():
 		c.add_child(Kit.flow(foot, 14))
 	var s := Sign.of(sign_for(str(e.key)), 30.0 if great else 22.0, ink() if great else Look.TEXT_DIM)

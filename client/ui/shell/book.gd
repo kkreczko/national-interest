@@ -3,7 +3,7 @@ extends RefCounted
 
 const DOMAINS := [
 	{"id": "state", "sign": "state", "areas": [
-		{"id": "government", "of": "cabinet", "tabs": ["government", "majority", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
+		{"id": "government", "of": "cabinet", "tabs": ["government", "majority", "talks", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
 		{"id": "law", "of": "law", "tabs": ["parliament", "parties", "elections", "programme", "new_law", "bills", "laws", "policies"]},
 		{"id": "powers", "of": "powers", "tabs": ["president", "upper", "committees", "court", "regions"]},
 		{"id": "people", "of": "people", "tabs": ["list", "conversations", "media"]},

@@ -17,6 +17,7 @@ static func fill(p: PanelBase, tab: String) -> bool:
 		"climate/forecast": await HazardsPage.forecast(p)
 		"climate/preparedness": await HazardsPage.preparedness(p)
 		"cabinet/majority": await MajorityPage.fill(p)
+		"cabinet/talks": await TalksPage.fill(p)
 		"cabinet/government": await CabinetPage.fill(p)
 		"cabinet/matters": await MattersPage.fill(p)
 		"cabinet/reins": await ReinsPage.fill(p)
