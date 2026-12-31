@@ -5,7 +5,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rules { pub investiture: String, pub motion: String, pub absolute: bool, pub signatures: f64, pub pause: i32, pub dissolve: String, pub share: f64, pub guard: i32, pub talks: i32, pub budget: String }
+pub struct Rules { pub investiture: String, pub motion: String, pub absolute: bool, pub signatures: f64, pub pause: i32, pub dissolve: String, pub share: f64, pub guard: i32, pub talks: i32, pub budget: String, pub wartime: String }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Bring { pub petition: f64, pub bring: f64 }
 #[derive(Clone, Debug, Deserialize)]
@@ -17,7 +17,7 @@ pub struct Weights {
     pub oppose: BTreeMap<String, f64>, pub far: f64, pub oppose_far: f64, pub oppose_liking: f64, pub oppose_mood: f64, pub oppose_fear: f64, pub oppose_gain: f64, pub accord: f64, pub leak: f64, pub vote_no: f64, pub vote_yes: f64,
     pub honeymoon: i32, pub close: i32, pub gesture: [f64; 3], pub deal: f64, pub bargain: f64,
     pub talk: f64, pub patience: f64, pub viable: f64, pub repeat: i32, pub refusals: u32, pub president_lead: f64, pub president_rest: i32, pub snap_gain: f64,
-    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64,
+    pub voice: [f64; 3], pub motion_voice: f64, pub accord_voice: f64, pub rally_voice: f64, pub accord_step: f64, pub rally: f64, pub terms: u32, pub hurt: f64, pub union: i32, pub veto: Veto, pub renew: i32, pub aid: f64, pub martial: i32,
 }
 #[derive(Clone, Debug, Deserialize)]
 struct Raw { rules: BTreeMap<String, Value>, weights: Weights }

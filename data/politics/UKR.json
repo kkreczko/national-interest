@@ -11,6 +11,7 @@
  },
  "term_months": 60,
  "next_election": "2027-10",
+ "emergency": "2027-01",
  "parties": [
   {
    "short": "SLU",

@@ -88,7 +88,7 @@ impl System for PoliticsSystem {
             reform::month(w, ctx, c);
             succession::month(w, ctx, c);
             if government::needs_staff(w, c) { government::staff(w, c); }
-            power::emergency(w, c);
+            power::emergency(w, ctx, c);
             power::legitimacy(w, ctx, c);
             power::pillars(w, ctx, c);
             power::stability(w, c);
