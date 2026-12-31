@@ -230,12 +230,10 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
     }
     for b in BLOCS {
         if c.in_bloc(b) || d.accessions.iter().any(|a| a.country == me && a.bloc == b) { continue; }
-        let europe = ctx.data.countries[me.i()].continent == "Europe";
         let members: Vec<CountryId> = w.countries.iter().filter(|m| m.in_bloc(b)).map(|m| m.id).collect();
         let warm = members.iter().map(|m| d.score(me, *m)).sum::<f64>() / members.len().max(1) as f64;
-        let fits = match b { "EU" => europe, "NATO" => europe && d.threat(me, me) >= 0.0, "EFTA" => false, "CSTO" | "EAEU" => ["ARM", "AZE", "UZB", "TJK", "MDA", "GEO", "TKM", "KGZ"].contains(&c.iso3.as_str()), _ => !c.in_bloc("NATO") && !c.in_bloc("EU") };
         let fear = w.country_ids().map(|x| d.threat(me, x)).fold(0.0, f64::max);
-        if fits && warm > 15.0 { out.push(Candidate { action: "nations.bloc".into(), params: json!({"bloc": b, "step": "apply"}), key: "option.bloc_apply".into(), args: args! {"bloc" => b}, value: [("growth", if b == "EU" { 0.4 } else { 0.1 }), ("security", if b == "NATO" { 0.2 + fear } else { 0.1 }), ("ideology", warm / 200.0)].map(|(k, v)| (k.to_string(), v)).into() }); }
+        if warm > 15.0 && crate::blocs::would_ask(w, ctx, near, me, b) { out.push(Candidate { action: "nations.bloc".into(), params: json!({"bloc": b, "step": "apply"}), key: "option.bloc_apply".into(), args: args! {"bloc" => b}, value: [("growth", if b == "EU" { 0.4 } else { 0.1 }), ("security", if b == "NATO" { 0.2 + fear } else { 0.1 }), ("ideology", warm / 200.0)].map(|(k, v)| (k.to_string(), v)).into() }); }
     }
     if c.full() {
         let mut short: Vec<(f64, usize)> = c.econ.x.fill.iter().enumerate().filter(|(g, f)| **f < 0.93 && c.econ.demand.get(*g).is_some_and(|x| *x > 0.0) && !["drugs", "illegal", "illicit"].contains(&ctx.data.goods[*g].category.as_str())).map(|(g, f)| ((1.0 - f) * c.econ.demand[g].sqrt(), g)).collect();

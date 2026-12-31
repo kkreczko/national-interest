@@ -1,0 +1,10 @@
+{
+ "why.peoples_vote": "support in a vote of the people",
+ "warn.bloc_vote": "The people have refused this before, so they will be asked again before the application goes out. If they refuse once more, there is no application.",
+ "cause.bloc_vote": "Vote of the people on joining {bloc} ({country}): {yes}% in favour",
+ "result.bloc_vote_no": "The people voted against joining: {bloc}. The application will not be sent.",
+ "event.bloc_vote_no.title": "{country}: the people say no to {bloc}",
+ "event.bloc_vote_no.body": "{yes}% voted for joining. The government keeps its application in the drawer.",
+ "event.bloc_vote_yes.title": "{country}: the people say yes to {bloc}",
+ "event.bloc_vote_yes.body": "{yes}% voted for joining and lifted the refusal of years ago. The government sends the application."
+}

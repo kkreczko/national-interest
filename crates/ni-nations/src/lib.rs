@@ -1,6 +1,7 @@
 mod actions;
 pub mod answers;
 pub mod barter;
+pub mod blocs;
 pub mod borders;
 pub mod brain;
 pub mod calls;
@@ -30,7 +31,7 @@ use ni_core::prelude::*;
 pub struct NationsSystem;
 impl System for NationsSystem {
     fn id(&self) -> &'static str { "nations" }
-    fn init(&self, w: &mut World, ctx: &Ctx) { power::init(w, ctx); orgs::init(w, ctx); territory::standing(w, ctx); borders::ai::init(w, ctx); }
+    fn init(&self, w: &mut World, ctx: &Ctx) { power::init(w, ctx); blocs::init(w, ctx); orgs::init(w, ctx); territory::standing(w, ctx); borders::ai::init(w, ctx); }
     fn opening(&self, w: &mut World, ctx: &Ctx) {
         orgs::member::heads(w);
         borders::opening(w);
