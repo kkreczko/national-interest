@@ -48,8 +48,9 @@ fn case(e: &Engine, id: FirmId) -> Case {
     if let Some(l) = c.market.of(id.idx()).filter(|_| c.market.closed == 0) {
         if corporate::may_raise(market, f, l, w.date) {
             let tidy = |q: f64| (q * 1e3).round() / 1e3;
-            let need = corporate::need(market, belief::shift(market, c), f, l).map(|n| tidy(n.0));
-            let mut sizes: Vec<f64> = rules.issues.iter().copied().chain(need).collect();
+            let fits = |q: f64| corporate::issued(market, c.econ.m.gdp, c.market.abroad[2], l, q).map(tidy);
+            let need = corporate::need(market, belief::shift(market, c), f, l).and_then(|n| fits(n.0));
+            let mut sizes: Vec<f64> = rules.issues.iter().filter_map(|q| fits(*q)).chain(need).collect();
             sizes.sort_by(f64::total_cmp);
             sizes.dedup();
             for q in sizes { out.add(ISSUE, json!({"share": q}), "minds.firm.issue", args! {"share" => (q * 1e3).round() / 10.0}, need == Some(q)); let (new, back) = corporate::proceeds(market, f, l, q); out.tell(json!({"new_cash": new.round(), "debt_repaid_from_it": back.round()})); }

@@ -1,6 +1,7 @@
 use crate::{rules::{Rules, rules}, belief, funds, month::note, setup};
 use ni_core::{ledger::Ledger, model::market::*, prelude::*};
 use ni_economy::{firms::{Note, Out, Remit}, shares, stat::Stat};
+use std::collections::BTreeMap;
 
 
 pub struct Till<'a> { pub ledger: &'a mut Ledger, pub books: &'a [Book; BOOKS], pub dealer: Acc, pub fx: f64, pub bills: Vec<(usize, f64)> }
@@ -29,10 +30,11 @@ pub fn add(l: &mut Listing, home: &[f64; BOOKS], away: &[f64]) {
 }
 
 fn fits(rule: &Rules, c: &Country, v: f64) -> bool {
-    let (now, then) = (c.market.abroad[2], c.market.abroad[2] + v);
-    then.abs() <= rule.corporate.room * c.econ.m.gdp || then.abs() < now.abs()
+    (c.market.abroad[2] + v) * v.signum() <= rule.corporate.room * c.econ.m.gdp
 }
-fn takes(rule: &Rules, c: &Country) -> f64 { ((rule.corporate.room * c.econ.m.gdp + c.market.abroad[2]) / c.econ.m.fx.max(1e-12)).max(0.0) }
+pub fn entry(rule: &Rules, gdp: f64, net: f64) -> f64 { (rule.corporate.room * gdp + net).max(0.0) }
+pub fn part(most: f64, cost: f64) -> f64 { if cost > 0.0 { most.max(0.0) / cost } else { f64::INFINITY } }
+fn takes(rule: &Rules, c: &Country) -> f64 { entry(rule, c.econ.m.gdp, c.market.abroad[2]) / c.econ.m.fx.max(1e-12) }
 fn home(e: &EntityRef) -> Option<CountryId> { match e { EntityRef::Firm(f) => Some(f.country()), EntityRef::Country(k) => Some(*k), _ => None } }
 fn returns(outs: &mut [Out], w: &mut World, from: CountryId, to: Remit, usd: f64) {
     let k = match to { Remit::Firm(f) | Remit::Sale(f) => f.country(), Remit::Country(k) | Remit::People(k) => k };
@@ -65,7 +67,6 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         if !w.countries[n].alive() { continue; }
         let to = w.countries[n].id;
         let away = shares::spread(&pull, to, &origins, w.countries[n].market.foreign);
-        let before = w.countries[n].econ.ledger.balance(w.countries[n].econ.fx_dealer);
         due.extend(crate::act::sales(rule, st, w, n, &away, &mut outs[n]));
         let c = &mut w.countries[n];
         if !c.alive() || c.market.city[0].is_empty() || c.market.closed > 0 { continue; }
@@ -75,7 +76,6 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx, outs: &mut [Out]) {
         let (bills, sent) = debut(rule, c, ctx.data, &w.minds, &away, &kin, &room, &mut outs[n]);
         due.extend(bills);
         due.extend(raise(rule, c, &w.minds, &mut outs[n]));
-        c.market.abroad[2] += c.econ.ledger.balance(c.econ.fx_dealer) - before;
         if let Some((f, usd)) = sent { returns(outs, w, to, Remit::Sale(f), usd); room[f.country().i()] = takes(rule, w.country(f.country())); }
         room[n] = takes(rule, &w.countries[n]);
     }
@@ -140,18 +140,16 @@ fn offered(rule: &Rules, c: &Country, kin: &setup::Kin, room: &[f64], n: usize, 
     l.dividend = rule.corporate.dividend * l.flow;
     let parent = f.owners.iter().find_map(|o| if let EntityRef::Firm(x) = o.0 && o.1 > 0.5 { Some(x) } else { None });
     l.fair = belief::fair(rule, c, &l, f);
-    let price = l.fair * belief::shift(rule, c).exp();
-    let bought = |part: f64| {
-        let value = belief::fair(rule, c, &Listing { last: l.fair, ..l.clone() }, f) * belief::shift(rule, c).exp() / (1.0 - rule.corporate.fresh * rule.corporate.opening * part);
-        part.min((rule.corporate.room * c.econ.m.gdp + c.market.abroad[2]).max(0.0) / (value * rule.corporate.opening * c.market.foreign).max(1e-9))
-    };
+    let price = belief::fair(rule, c, &Listing { last: l.fair, ..l.clone() }, f) * belief::shift(rule, c).exp();
+    let within = |sold: f64, most: f64, across: f64| sold.min(part(most, price * rule.corporate.opening * across / (1.0 - rule.corporate.fresh * rule.corporate.opening * sold)));
+    let most = entry(rule, c.econ.m.gdp, c.market.abroad[2]);
     let sold = match parent {
         Some(p) if p.country() != c.id => {
-            let most = (rule.corporate.room * c.econ.m.gdp - c.market.abroad[2]).min(room[p.country().i()] * c.econ.m.fx.max(1e-12));
-            (most / (price * (1.0 - rule.corporate.fresh)).max(1e-9)).min(rule.corporate.spin)
+            let (leaves, home) = (rule.corporate.room * c.econ.m.gdp - c.market.abroad[2], 1.0 - rule.corporate.fresh);
+            within(within(rule.corporate.spin, leaves.min(room[p.country().i()] * c.econ.m.fx.max(1e-12)), home), most, c.market.foreign - home)
         }
-        Some(_) => bought(rule.corporate.spin),
-        None => bought(rule.corporate.sold),
+        Some(_) => within(rule.corporate.spin, most, c.market.foreign),
+        None => within(rule.corporate.sold, most, c.market.foreign),
     };
     (l, parent, sold)
 }
@@ -196,6 +194,7 @@ fn list(rule: &Rules, c: &mut Country, n: usize, l: &mut Listing, parent: Option
     let Country { firms, econ, market, regions, .. } = c;
     let f = &mut firms[n];
     let hub = market.hub.unwrap_or(econ.bank);
+    let before = econ.ledger.balance(econ.fx_dealer);
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
     let got = till.collect(&home, &away, value * rule.corporate.opening, hub);
     let due = till.bills;
@@ -214,6 +213,7 @@ fn list(rule: &Rules, c: &mut Country, n: usize, l: &mut Listing, parent: Option
         }
         None => { funds::give(&mut econ.ledger, regions, &h, all, hub, got - fresh); }
     }
+    market.abroad[2] += econ.ledger.balance(econ.fx_dealer) - before;
     let f = &mut firms[n];
     f.ownership = Ownership::Listed;
     setup::units(f, value);
@@ -227,8 +227,19 @@ fn list(rule: &Rules, c: &mut Country, n: usize, l: &mut Listing, parent: Option
     (due, sent)
 }
 
-fn place(rule: &Rules, econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>, f: &mut Firm, l: &mut Listing, q: f64, due: &mut Vec<(usize, f64)>) -> f64 {
+pub fn placed(rule: &Rules, gdp: f64, net: f64, l: &Listing, q: f64) -> f64 {
+    let away: f64 = portion(l, 1.0).1.iter().sum();
+    let k = (q / (1.0 - q)).min(part(entry(rule, gdp, net), away * l.last * rule.corporate.cut));
+    k / (1.0 + k)
+}
+pub fn issued(rule: &Rules, gdp: f64, net: f64, l: &Listing, q: f64) -> Option<f64> {
+    let most = placed(rule, gdp, net, l, q);
+    (most >= q.min(rule.corporate.raise[1] / (1.0 + rule.corporate.raise[1])) * (1.0 - 1e-9)).then_some(most)
+}
+#[allow(clippy::too_many_arguments)]
+fn place(rule: &Rules, econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>, net: &mut f64, f: &mut Firm, l: &mut Listing, q: f64, due: &mut Vec<(usize, f64)>) -> f64 {
     let hub = hub.unwrap_or(econ.bank);
+    let before = econ.ledger.balance(econ.fx_dealer);
     let price = l.last / (1.0 - q) * rule.corporate.cut;
     l.scale(1.0 - q);
     for o in &mut f.owners { o.1 *= 1.0 - q; }
@@ -237,6 +248,7 @@ fn place(rule: &Rules, econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>,
     let mut till = Till { ledger: &mut econ.ledger, books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
     let got = till.collect(&home, &away, price, hub);
     due.extend(till.bills);
+    *net += econ.ledger.balance(econ.fx_dealer) - before;
     add(l, &home, &away);
     l.once += econ.ledger.pay(hub, f.acc, got, Flow::AssetSale);
     l.last += got;
@@ -265,7 +277,8 @@ fn raise(rule: &Rules, c: &mut Country, minds: &Minds, out: &mut Out) -> Vec<(us
         let need = need(rule, warm, f, l);
         let board = minds.board(f.id, out.date);
         let (q, strained) = match board { Some(b) => { let Some(q) = b.share() else { continue }; (q, need.is_some_and(|n| n.1)) } None => { let Some(n) = need else { continue }; n } };
-        let got = place(rule, econ, &market.books, market.hub, f, l, q, &mut due);
+        let Some(q) = issued(rule, econ.m.gdp, market.abroad[2], l, q) else { continue };
+        let got = place(rule, econ, &market.books, market.hub, &mut market.abroad[2], f, l, q, &mut due);
         let back = econ.ledger.retire(f.acc, (rule.corporate.retired * got).min(f.debt), Flow::Repayment);
         f.debt -= back;
         econ.loans -= back;
@@ -314,7 +327,11 @@ fn appetite(rule: &Rules, c: &Country, l: &Listing, p: &Prey, date: Date) -> Opt
     if cap < rule.corporate.afford[0] * p.price || (f.debt / fx + p.price) > rule.corporate.afford[1] * l.capital / fx + rule.corporate.afford[2] * cap || l.rating < rule.corporate.afford[3] { return None; }
     Some(l.rating + rule.corporate.appetite[0] * l.belief + rule.corporate.appetite[1] * (cap / p.price).ln().min(rule.corporate.appetite[2]) + if c.id == p.firm.country() { rule.corporate.appetite[3] } else { 0.0 })
 }
-fn settles(rule: &Rules, w: &World, p: &Prey) -> bool { !w.firm(p.firm).owners.iter().any(|(e, s)| home(e).is_some_and(|k| k != p.firm.country() && !fits(rule, w.country(k), -p.price * s * w.country(k).econ.m.fx))) }
+fn settles(rule: &Rules, w: &World, p: &Prey) -> bool {
+    let mut parts: BTreeMap<CountryId, f64> = BTreeMap::new();
+    for (e, s) in &w.firm(p.firm).owners { if let Some(k) = home(e).filter(|k| *k != p.firm.country() && *s > 0.0) { *parts.entry(k).or_default() += s; } }
+    parts.iter().all(|(k, s)| fits(rule, w.country(*k), -p.price * s * w.country(*k).econ.m.fx))
+}
 fn buyer(rule: &Rules, st: &Stat, w: &World, p: &Prey, minds: Option<&Minds>) -> Option<(FirmId, Option<u32>)> {
     if !settles(rule, w, p) { return None; }
     let mut best: Option<(bool, f64, FirmId, Option<u32>)> = None;
@@ -360,7 +377,7 @@ fn merge(rule: &Rules, w: &mut World, by: FirmId, mind: Option<u32>, p: &Prey, o
     let price = p.price * c.econ.m.fx;
     let mut due = vec![];
     let f = &mut c.firms[by.idx()];
-    let fresh = match c.market.at(by.idx()) { Some(n) => { let l = &mut c.market.list[n]; let q = (rule.corporate.in_shares * price / l.last).min(rule.corporate.shares_most); let got = place(rule, &mut c.econ, &c.market.books, c.market.hub, f, l, q / (1.0 + q), &mut due); l.once = (l.once - got).max(0.0); got } None => 0.0 };
+    let fresh = match c.market.at(by.idx()) { Some(n) => { let l = &mut c.market.list[n]; let q = (rule.corporate.in_shares * price / l.last).min(rule.corporate.shares_most); let q = placed(rule, c.econ.m.gdp, c.market.abroad[2], l, q / (1.0 + q)); let got = place(rule, &mut c.econ, &c.market.books, c.market.hub, &mut c.market.abroad[2], f, l, q, &mut due); l.once = (l.once - got).max(0.0); got } None => 0.0 };
     let loan = c.econ.ledger.issue(f.acc, (price - fresh).max(0.0), Flow::Loan);
     f.debt += loan;
     c.econ.loans += loan;

@@ -293,10 +293,14 @@ pub fn sales(rule: &Rules, st: &Stat, w: &mut World, n: usize, away: &[f64], out
         let had = c.firms.get(i).filter(|f| !f.bankrupt).map_or(0.0, |f| state_share(c, f));
         let q = s.pace.min(s.left).min(had);
         if q <= 1e-6 { finish(rule, c, &s, out); continue; }
-        let first = c.market.at(i).is_none();
+        let (at, gone) = (c.market.at(i), away.iter().sum::<f64>());
+        let first = at.is_none();
+        let value = at.map_or_else(|| guess(rule, st, c, &c.firms[i]), |k| c.market.list[k].last);
+        let price = if first { rule.act.float_price[0] } else { rule.act.float_price[1] };
+        let q = q.min(crate::corporate::part(crate::corporate::entry(rule, c.econ.m.gdp, c.market.abroad[2]), value * price * gone));
+        if q <= 1e-6 { c.market.sales.push(s); continue; }
         if first {
             let f = &c.firms[i];
-            let value = guess(rule, st, c, f);
             let mut l = Listing { firm: s.firm, since: date, moved: date, capital: rule.act.debut[0] * f.revenue_y, flow: rule.act.debut[1] * f.profit_y.max(0.0), var: rule.act.debut[2], rating: rule.act.debut[3], ..Default::default() };
             l.earn = f.profit_y - rule.month.wear * l.capital;
             l.dividend = rule.act.debut[4] * l.flow;
@@ -312,13 +316,15 @@ pub fn sales(rule: &Rules, st: &Stat, w: &mut World, n: usize, away: &[f64], out
         let at = c.market.at(i).unwrap_or(0);
         let Country { firms, econ, market, .. } = &mut *c;
         let l = &mut market.list[at];
-        let gone: f64 = away.iter().sum::<f64>().min(rule.act.away_most);
+        let gone = gone.min(rule.act.away_most);
         let mine: [f64; BOOKS] = home.map(|v| v * (1.0 - gone) * q);
         let theirs: Vec<f64> = away.iter().map(|v| v * q).collect();
         let hub = market.hub.unwrap_or(econ.bank);
+        let before = econ.ledger.balance(econ.fx_dealer);
         let mut till = crate::corporate::Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
-        let got = till.collect(&mine, &theirs, l.last * if first { rule.act.float_price[0] } else { rule.act.float_price[1] }, hub);
+        let got = till.collect(&mine, &theirs, l.last * price, hub);
         due.extend(till.bills);
+        market.abroad[2] += econ.ledger.balance(econ.fx_dealer) - before;
         econ.ledger.pay(hub, econ.gov, got, Flow::AssetSale);
         econ.x.enter("privatization", got, Flow::AssetSale);
         crate::corporate::add(l, &mine, &theirs);
