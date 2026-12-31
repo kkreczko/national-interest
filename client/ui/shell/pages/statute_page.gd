@@ -152,13 +152,13 @@ static func laws(p: PanelBase) -> void:
 		var words := Kit.col(2)
 		words.add_child(Cards.attach(Kit.para(str(l.title), 16, Look.TEXT_DIM if l.repealed else Look.TEXT, Look.ui_bold), "law/%d" % int(l.id)))
 		for x in l.changes:
-			words.add_child(Kit.para(Poster.capital(str(x)), 14, Look.TEXT_DIM))
+			words.add_child(Cards.attach(Kit.para(Poster.capital(str(x)), 14, Look.TEXT_DIM), "law/%d" % int(l.id)))
 		var how := I18n.date(int(l.date))
 		if l.get("decree", false):
 			how += " · " + Kit.t("shell.laws.decree")
 		if l.repealed:
 			how += " · " + Kit.t("shell.laws.repealed")
-		words.add_child(Kit.dim(how, 13))
+		words.add_child(Cards.attach(Kit.dim(how, 13), "law/%d" % int(l.id)))
 		var row := Kit.row([Sign.of("stamp" if l.get("decree", false) else "paper", 26, Look.TEXT_DIM if l.repealed else Look.TEXT), Kit.wide(words)], 14)
 		if l.reversible and Game.can_act():
 			var b := Panels.act("politics.repeal", {"law": int(l.id)}, Kit.t("ui.repeal"))
