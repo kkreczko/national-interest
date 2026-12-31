@@ -190,6 +190,38 @@ fn a_quiet_world_keeps_its_borders() {
     assert_eq!((t.claims.len(), t.states.len(), t.contests.len()), (island, 1, 1));
 }
 
+fn victims(e: &Engine, me: CountryId) -> std::collections::BTreeSet<CountryId> {
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(x) = ni_tech::theft_wish(&e.world, &e.data, me, |o| if seen.contains(&o) { (0.0, 1e9) } else { (1.0, 0.0) }) { if !seen.insert(x.from) { break; } }
+    seen
+}
+
+#[test]
+fn the_world_goes_on_without_the_states_that_ended() {
+    let mut e = game(2027, 13);
+    run(&mut e, 1);
+    let ended = [("SVK", "CZE"), ("BTN", "IND"), ("LSO", "ZAF")].map(|(x, heir)| (who(&e, x), heir));
+    for (x, heir) in ended {
+        let regions: Vec<&str> = e.world.country(x).regions.iter().map(|r| e.data.regions[r.id.i()].id.as_str()).collect();
+        let order = json!({"regions": regions, "country": heir, "kind": "union", "basis": "consent"});
+        edit(&mut e, "editor.border", order).unwrap();
+    }
+    run(&mut e, 12);
+    let gone = ended.map(|x| x.0);
+    println!("{} states, ended {gone:?}", e.world.countries.len());
+    assert!(gone.iter().all(|x| !e.world.country(*x).alive()));
+    let mut asked = 0;
+    for me in ["POL", "CHN", "RUS", "IND", "IRN"].map(|k| who(&e, k)) {
+        for x in victims(&e, me) {
+            let found = ni_tech::theft_wish(&e.world, &e.data, me, |o| if o == x { (1.0, 0.0) } else { (0.0, 1e9) }).unwrap();
+            assert!(!gone.contains(&x) && found.from == x, "{}: {} is worth robbing, {} was chosen", e.world.country(me).iso3, e.world.country(x).iso3, e.world.country(found.from).iso3);
+            asked += 1;
+        }
+    }
+    println!("{asked} victims weighed");
+    assert!(asked > 0);
+}
+
 #[test]
 fn union_and_breakup_repeat_exactly() {
     let play = || {
