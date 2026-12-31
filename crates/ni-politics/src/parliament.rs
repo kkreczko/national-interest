@@ -56,9 +56,10 @@ pub fn lifts(op: &LawOp) -> bool {
         _ => false,
     }
 }
+pub fn near(data: &GameData, p: PolicyId, a: f64, b: f64) -> bool { (a - b).abs() <= laws::span(&data.policies[p.i()]) * rules(data).passage.same }
 pub fn in_force(c: &Country, data: &GameData, op: &LawOp) -> bool {
     match op {
-        LawOp::SetPolicy { policy, value } => data.find_policy(policy).is_some_and(|p| (c.enacted(data, p) - value).abs() <= laws::span(&data.policies[p.i()]) * rules(data).passage.same),
+        LawOp::SetPolicy { policy, value } => data.find_policy(policy).is_some_and(|p| near(data, p, c.enacted(data, p), *value)),
         LawOp::ChangeRegime { regime } => c.politics.regime == *regime,
         LawOp::TermLength { months } => c.politics.term_months == *months,
         LawOp::BanParty { party, on } => c.politics.parties.get(*party as usize).is_some_and(|p| p.banned == *on),

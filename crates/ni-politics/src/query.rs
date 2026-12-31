@@ -240,7 +240,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 25] = ["tenure", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 26] = ["tenure", "mandate", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("choose a country".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, eye: viewer, lang };
@@ -254,6 +254,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "tenure" => crate::standing::view(&q),
             "talks" => crate::formateur::view(&q, params)?,
             "ratifying" => crate::ratify::view(&q),
+            "mandate" => { private()?; crate::mandate::view(&q) }
             "parliament" => q.parliament(),
             "parties" => q.parties(params["all"].as_bool().unwrap_or(false)),
             "pressure" => { private()?; q.pressure() }
@@ -266,7 +267,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
                 let f = parliament::forecast(w, ctx.data, c, &ops, Sponsor::GOVERNMENT, &[], &ex);
                 let court = |bypass: bool| crate::powers::court::risk(q.co(), ctx.data, w.date, &ops, bypass).map(|g| g.iter().map(|x| ctx.data.text(lang, &format!("ground.{x}")).to_string()).collect::<Vec<_>>());
                 let decreed = laws::decree_cost(q.co(), ctx.data, w.date, &ops).and_then(|x| court(x > 0.0));
-                json!({"court": {"law": court(false), "decree": decreed}, "ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops), "decree_capital": laws::decree_capital(q.co(), ctx.data, &ops), "rollout": crate::drive::estimate(w, ctx.data, c, &ops)})
+                json!({"court": {"law": court(false), "decree": decreed}, "ops": ops, "changes": q.describe(&ops), "parts": laws::parts(w, ctx.data, c, lang, &ops), "constitutional": parliament::constitutional(q.co(), ctx.data, &ops), "forecast": q.forecast(&f), "exposure": q.exposures(&ex), "felt": crate::mandate::shown(&q, &ops), "budget": -laws::fiscal(q.co(), ctx.data, &ops) * q.co().econ.m.gdp, "size": laws::size(q.co(), ctx.data, &ops), "cost": agenda::bill_cost(q.co(), ctx.data, &ops), "decree": laws::decree_cost(q.co(), ctx.data, w.date, &ops), "decree_capital": laws::decree_capital(q.co(), ctx.data, &ops), "rollout": crate::drive::estimate(w, ctx.data, c, &ops)})
             }
             "laws" => q.laws(),
             "succession" => crate::succession::view(w, ctx, c, q.sees, lang),
