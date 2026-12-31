@@ -4,7 +4,7 @@
  "ui.grounds.found": "What else came to light",
  "ui.grounds.none": "Nobody in power has an affair in the open.",
  "ui.grounds.open": "Call an inquiry",
- "ui.grounds.other": "Call an inquiry into somebody else",
+ "ui.grounds.other": "Call an inquiry, choose the person",
  "ui.grounds.trail": "{date}. Place: {body}. Brought to light by: {by}. Sum: {sum}. State: {end}.",
  "ui.grounds.votes": "Votes for"
 }
