@@ -10,6 +10,7 @@
 "pass": 0.5,
 "just": 0.5,
 "success": 0.6,
+"will": {"attacked": 0.991, "sent": 0.133, "per_decade": 0.927, "few": 2000},
 "rally": {"attacked": 0.36, "ally": 0.17, "attacker": 0.17},
 "hold": 0.34,
 "fade": 19,
@@ -24,6 +25,7 @@
 },
 "fitted": {
 "after": "to Gallup alone: approval of the president of the United States from 28 February 1991, 89%, to the end of October, 59%, against 58% before the war; months in which the part above that falls to 37% of itself",
+"will": "the will to fight on, from -1 to 1: the share for fighting less the share for talks. Attacked, to Ukraine alone: polls of KIIS as reported by the press, no land to be given up under any circumstances less ready to give some up, twelve polls from May 2022 to December 2025. Sent abroad, to Russia alone: polls of Levada as reported by the press, go on with the war less begin talks, seven polls from August 2022 to February 2026. One slope for both; casualties of each month are the total of the start of 2027 spread evenly over the war. Root of the mean square error 9 and 3 points; few is the smallest figure at which the will of the attacked before any loss stays within 1",
 "rally.attacked, hold, fade": "to Ukraine alone: trust in the president in the polls of KIIS as reported by the press, 37% in February 2022, 90% in May 2022, 77, 64, 59, 52% from December 2023 to December 2024, 53 to 65% in 2025 and 2026, twelve points, root of the mean square error 5 points; casualties of those months are rounded guesses from the state's own statements",
 "rally.attacker, rally.ally": "to Russia alone, taken for every attacker and every ally who joins: approval of its president by Levada, 69% in January 2022, 83% in March, 77 to 87% until the end of 2024"
 },
