@@ -52,7 +52,7 @@ static func _card(p: PanelBase, x: Dictionary, ours: bool) -> Control:
 	for y: Array in [["ui.climate.dead", "grave", float(x.dead), "disaster_dead"], ["ui.climate.displaced", "refugee", float(x.displaced), "disaster_displaced"]]:
 		if y[2] < 0.5:
 			continue
-		var unit := Poster.unit(y[2], 10)
+		var unit := maxf(Poster.unit(y[2], 10), 1.0)
 		c.add_child(Cards.attach(Poster.line(Poster.capital(Kit.t(y[0])), Kit.row([Kit.wide(Count.of([[y[1], Look.TEXT, y[2] / unit]], 24.0, 26.0)), Kit.text(Kit.t("shell.hazards.unit", {"n": _many(unit)}), 13, Look.TEXT_DIM)], 8), _many(y[2])), "%s/%d" % [y[3], id], land))
 	if float(x.loss) >= 0.05:
 		c.add_child(Cards.attach(Kit.row([Kit.wide(Kit.text(Poster.capital(Kit.t("ui.climate.loss")), 15)), Kit.number(I18n.local(x.loss, where), Look.TEXT, 18)]), "disaster_loss/%d" % id, land))
