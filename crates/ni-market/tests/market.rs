@@ -251,20 +251,64 @@ fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
     assert!(worst.0 > 0.0 && worst.0 <= 0.016, "{worst:?}");
 }
 
+struct Gate { room: f64, most: Vec<f64> }
+impl Gate {
+    fn new(e: &Engine) -> Self { Gate { room: data().extra("market/rules.json").unwrap()["corporate"]["room"].as_f64().unwrap(), most: e.world.countries.iter().map(|c| (-c.market.abroad[2]).max(0.0)).collect() } }
+    fn month(&mut self, e: &Engine) -> (f64, String) {
+        let kept = 11.0 / 12.0;
+        let mut worst = (0.0, String::new());
+        for (c, most) in e.world.countries.iter().zip(&mut self.most).filter(|x| x.0.alive()) {
+            *most = most.max(self.room * c.econ.m.gdp) * kept;
+            let came = -c.market.abroad[2];
+            assert!(came <= *most * (1.0 + 1e-6), "{} {:?}: {came} came in, {most} may, of output {}", c.iso3, e.world.date, c.econ.m.gdp);
+            if came / c.econ.m.gdp > worst.0 { worst = (came / c.econ.m.gdp, c.iso3.clone()); }
+        }
+        worst
+    }
+}
+
 #[test]
 fn foreigners_buy_no_more_of_new_shares_than_the_country_can_take_in() {
     let mut e = engine();
+    let mut gate = Gate::new(&e);
     let mut worst = (0.0, String::new());
     let mut floats = 0.0;
-    let room = data().extra("market/rules.json").unwrap()["corporate"]["room"].as_f64().unwrap();
     for _ in 0..24 {
         months(&mut e, 1);
-        for c in e.world.countries.iter().filter(|c| c.alive() && !c.market.list.is_empty()) {
-            floats = c.market.year.ipos.max(floats);
-            let came = -c.market.abroad[2] / c.econ.m.gdp;
-            if came > worst.0 { worst = (came, c.iso3.clone()); }
-        }
+        for c in e.world.countries.iter().filter(|c| c.alive()) { floats = c.market.year.ipos.max(floats); }
+        let now = gate.month(&e);
+        if now.0 > worst.0 { worst = now; }
     }
     println!("up to {floats} floats in a state in a year, the most net sale of companies abroad in a year: {:.4} of output in {}", worst.0, worst.1);
-    assert!(floats > 0.0 && worst.0 > 0.0 && worst.0 <= 1.1 * room, "{worst:?} against {room}");
+    assert!(floats > 0.0 && worst.0 > 0.0 && worst.0 <= gate.room, "{worst:?} against {}", gate.room);
+}
+
+#[test]
+fn new_shares_of_companies_in_need_and_sales_by_the_state_wait_for_the_same_room() {
+    let mut e = engine();
+    let long = e.world.date.year() - 5;
+    for c in e.world.countries.iter_mut().filter(|c| c.alive() && !c.market.list.is_empty()) {
+        for l in &mut c.market.list {
+            l.moved = Date::new(long, 1);
+            let f = &mut c.firms[l.firm as usize];
+            let more = c.econ.ledger.issue(f.acc, (2.0 * l.last - f.debt).max(0.0), Flow::Loan);
+            f.debt += more;
+            c.econ.loans += more;
+        }
+        let state: Vec<usize> = c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && c.market.at(f.id.idx()).is_none()).map(|f| f.id.idx()).collect();
+        for n in state { c.market.sales.push(Sale { firm: n as u32, left: 0.6, pace: 0.6, cause: None, got: 0.0 }); }
+    }
+    let mut gate = Gate::new(&e);
+    let (mut issues, mut sold, mut waits) = (0.0, 0, 0);
+    let mut worst = (0.0, String::new());
+    for _ in 0..6 {
+        months(&mut e, 1);
+        let now = gate.month(&e);
+        if now.0 > worst.0 { worst = now; }
+        issues = e.world.countries.iter().map(|c| c.market.year.issues).sum::<f64>().max(issues);
+        sold = e.world.events.iter().filter(|v| v.key == "market.floated").count().max(sold);
+        waits = e.world.countries.iter().map(|c| c.market.sales.len()).sum::<usize>().max(waits);
+    }
+    println!("{issues} issues of listed companies and {sold} finished sales by the state, {waits} sales waited, the most net sale abroad in a year {:.4} of output in {}", worst.0, worst.1);
+    assert!(issues > 0.0 && sold > 0 && waits > 0 && worst.0 <= gate.room, "{worst:?} against {}", gate.room);
 }
