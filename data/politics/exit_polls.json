@@ -1,0 +1,36 @@
+{
+ "polls": [
+  {"iso3": "ESP", "year": 1993, "house": "Demoscopia", "asked": null, "pairs": [[37.1, 38.8], [34.4, 34.8], [10.2, 9.6], [5.0, 4.9]]},
+  {"iso3": "ESP", "year": 2008, "house": "Ipsos", "asked": 210000, "pairs": [[45.0, 43.9], [38.6, 39.9], [3.4, 3.8], [3.1, 3.0]]},
+  {"iso3": "ESP", "year": 2008, "house": "TNS", "asked": 40000, "pairs": [[43.3, 43.9], [38.0, 39.9], [5.2, 3.8], [3.1, 3.0]]},
+  {"iso3": "ESP", "year": 2008, "house": "Opina", "asked": null, "pairs": [[44.5, 43.9], [37.5, 39.9], [5.0, 3.8], [2.5, 3.0]]},
+  {"iso3": "ESP", "year": 2008, "house": "Demometrica", "asked": null, "pairs": [[44.9, 43.9], [36.9, 39.9], [5.2, 3.8], [2.7, 3.0]]},
+  {"iso3": "PRT", "year": 2005, "house": "Eurosondagem", "asked": null, "pairs": [[25.2, 28.8], [48.8, 45.0], [7.0, 7.2], [8.4, 7.5], [7.0, 6.4]]},
+  {"iso3": "PRT", "year": 2005, "house": "Intercampus", "asked": null, "pairs": [[28.1, 28.8], [46.2, 45.0], [6.8, 7.2], [7.7, 7.5], [6.4, 6.4]]},
+  {"iso3": "PRT", "year": 2011, "house": "Eurosondagem", "asked": 42712, "pairs": [[27.6, 28.1], [40.4, 38.7], [12.5, 11.7], [5.6, 5.2], [7.9, 7.9]]},
+  {"iso3": "PRT", "year": 2011, "house": "Intercampus", "asked": 29636, "pairs": [[26.6, 28.1], [40.1, 38.7], [11.9, 11.7], [5.4, 5.2], [7.8, 7.9]]},
+  {"iso3": "PRT", "year": 2016, "house": "Eurosondagem", "asked": 43678, "pairs": [[52.5, 52.0], [4.05, 4.2], [22.95, 22.9], [3.55, 3.9], [10.05, 10.1]]},
+  {"iso3": "PRT", "year": 2016, "house": "Intercampus", "asked": 15481, "pairs": [[53.3, 52.0], [4.4, 4.2], [21.3, 22.9], [3.4, 3.9], [10.6, 10.1]]},
+  {"iso3": "PRT", "year": 2022, "house": "ICS", "asked": 18361, "pairs": [[39.4, 41.4], [28.9, 29.1], [4.5, 4.4], [4.5, 4.3], [6.5, 7.2], [6.2, 4.9]]},
+  {"iso3": "PRT", "year": 2022, "house": "Intercampus", "asked": 23848, "pairs": [[39.6, 41.4], [29.7, 29.1], [4.4, 4.4], [4.5, 4.3], [5.8, 7.2], [5.5, 4.9]]},
+  {"iso3": "PRT", "year": 2022, "house": "Pitagorica", "asked": 33157, "pairs": [[40.0, 41.4], [29.2, 29.1], [5.0, 4.4], [4.5, 4.3], [6.5, 7.2], [6.5, 4.9]]},
+  {"iso3": "PRT", "year": 2025, "house": "ICS", "asked": 22056, "pairs": [[32.5, 31.8], [23.7, 22.8], [22.0, 22.8], [5.8, 5.4], [4.9, 4.1]]},
+  {"iso3": "PRT", "year": 2025, "house": "Pitagorica", "asked": 24792, "pairs": [[32.1, 31.8], [22.4, 22.8], [22.5, 22.8], [6.5, 5.4], [4.7, 4.1]]},
+  {"iso3": "PRT", "year": 2025, "house": "Intercampus", "asked": 23365, "pairs": [[33.9, 31.8], [22.4, 22.8], [23.6, 22.8], [5.3, 5.4], [3.65, 4.1]]},
+  {"iso3": "IRL", "year": 2016, "house": "B&A", "asked": null, "pairs": [[24.8, 25.5], [7.1, 6.6], [21.1, 24.3], [16.0, 13.8]]},
+  {"iso3": "IRL", "year": 2016, "house": "Ipsos", "asked": null, "pairs": [[26.1, 25.5], [7.8, 6.6], [22.9, 24.3], [14.9, 13.8]]},
+  {"iso3": "IRL", "year": 2020, "house": "Ipsos", "asked": 5300, "pairs": [[22.4, 20.9], [22.2, 22.2], [22.3, 24.5], [4.6, 4.4], [7.9, 7.1]]},
+  {"iso3": "IRL", "year": 2024, "house": "Ipsos", "asked": 5018, "pairs": [[21.1, 19.0], [19.5, 21.9], [21.0, 20.8], [4.0, 3.0], [5.0, 4.7], [5.8, 4.8]]},
+  {"iso3": "POL", "year": 2019, "house": "Ipsos", "asked": 90000, "pairs": [[43.6, 43.6], [27.4, 27.4], [11.9, 12.6], [9.6, 8.6], [6.4, 6.8]]},
+  {"iso3": "POL", "year": 2023, "house": "OGB", "asked": null, "pairs": [[33.5, 35.38], [31.4, 30.7], [9.8, 8.61], [13.9, 14.4], [7.7, 7.16]]},
+  {"iso3": "POL", "year": 2023, "house": "Ipsos", "asked": 90000, "pairs": [[36.8, 35.38], [31.6, 30.7], [8.6, 8.61], [13.0, 14.4], [6.2, 7.16]]},
+  {"iso3": "POL", "year": 2025, "house": "OGB", "asked": 92108, "pairs": [[29.8, 29.54], [31.6, 31.36], [4.7, 4.99], [4.4, 4.23], [6.0, 4.86], [14.0, 14.81], [5.4, 6.34]]},
+  {"iso3": "POL", "year": 2025, "house": "Ipsos", "asked": null, "pairs": [[29.1, 29.54], [30.8, 31.36], [4.8, 4.99], [4.1, 4.23], [5.2, 4.86], [15.4, 14.81], [6.2, 6.34]]},
+  {"iso3": "CZE", "year": 2021, "house": "STEM/MARK", "asked": null, "pairs": [[27.8, 27.1], [26.4, 27.8], [15.0, 15.6], [10.0, 9.6], [5.0, 4.7]]},
+  {"iso3": "MDA", "year": 2021, "house": "CBS-AXA", "asked": 3337, "pairs": [[23.1, 27.2], [55.8, 52.8], [8.1, 5.7], [4.5, 4.1]]}
+ ],
+ "sources": {"read": {
+  "polls": "Wikipedia, Opinion polling for each election, rows of exit polls and of the result; the middle of a range where a range was published; parties of 3% and more; read 2026-12-31",
+  "polls.asked": "people asked as printed there, null where not printed"
+ }}
+}

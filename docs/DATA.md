@@ -381,6 +381,18 @@ The conditions that set a crisis off are not in the data but in `crates/ni-polit
 
 Money of campaigns and the law on it, read by `crates/ni-core/src/model/ballot.rs`. The weight of a party with a gift is `((own + gift + floor) / (own + floor)) ^ elasticity`, on the odds of a voter; `floor` is a part of the money of all campaigns, and the ratio is held at `e ^ reach`, the edge of what the record holds. `tools/fit_campaign.py` gives `elasticity`, `floor` and `reach` from `data/raw/sway/` (candidate totals of the FEC, House results of the MIT Election Data and Science Lab, the price index `CPIAUCSL`). `pot` and `pots`: money of all campaigns as a part of a year's output. `laws`: `[limit for one giver, largest gift with no name, foreign money banned, firms banned]`, money in the state's currency, null for none; `unknown` stands for a state not listed. The policy `party_funding_limits` moved by `step` from its start changes one of the four. `settled_months`, `ballot_grounds` and `own_seats` are for laws on voting.
 
+## `data/politics/night.json` and `data/politics/exit_polls.json`
+
+How the votes of an election are counted through a night and how far an exit poll is from them, read by `crates/ni-politics/src/night.rs`. `tools/fit_night.py` prints every fitted number from the record of the PKW by station (`data/raw/night/`) and from the exit polls.
+
+- `stations`: mean and spread of the logarithm of the voters of one station in villages, towns and cities; `most`: the largest station the law allows.
+- `open`, `ballot`: hours until a station reads its first ballot, and hours for each ballot. A station is ready at `open + ballot x ballots`, so small stations are first because they have less to count.
+- `lean`: how far the share of a list climbs from the smallest to the largest stations of one kind of place in one region, over the gap between towns and villages there. This is why an early lead melts. `drift`: how far the later half of such a place is from the earlier, which the projection knows only as a spread.
+- `sample`, `cluster`, `answers`, `refusal`: stations and voters asked, how much stations differ, how many answer, and how much less often the voters of a party answer when the media treat it badly (`why.party.media`). `record`: the error of real exit polls, over the root of p(1-p), the spread the projection begins with.
+- `draws`, `steps`, `band`, `kept`: ways the missing votes may fall, pictures kept for one night, the part of the ways a range holds, nights kept for one state.
+
+The spread of exit polls and of projections is measured with `tools/build.sh run --release -p ni-server --example nights -- <seeds> <months>`.
+
 `district_seats` in `data/policies.json` starts from the way a chamber votes in `data/politics/<ISO3>.json`: 0 for lists, 1 for districts, 0.5 for both.
 
 ## `data/politics/power_rules.json`
