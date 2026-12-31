@@ -98,6 +98,14 @@ static func open_tabs(panel: String) -> Array:
 
 const TOPICS := {"society/faith": "", "cabinet/pillars": "coup_risk"}
 
+const BASIS := {
+	"cabinet/ask": "approval", "law/bills": "majority", "law/new_law": "law", "law/programme": "pledge", "powers/regions": "autonomy", "people/conversations": "influence",
+	"foreign/offers": "offer", "intel/operations": "covert", "intel/new_operation": "covert", "intel/web": "covert", "interest/private_deals": "purse", "interest/private_offers": "purse",
+}
+
+static func basis(key: String) -> String:
+	return str(BASIS.get(key, "stability"))
+
 static func topic(key: String) -> String:
 	return str(TOPICS.get(key, _topics.get(key, "")))
 
