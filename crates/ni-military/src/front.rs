@@ -189,6 +189,7 @@ pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: Coun
     w.warfare.spill(r, KILLED * n);
     let co = w.country_mut(c);
     co.forces.wounded += 0.58 * n;
+    co.forces.lost += n;
     co.mourn(h, KILLED * n);
     match co.forces.toll.iter_mut().find(|x| x.0 == war as u32) { Some(x) => x.1 += n, None => co.forces.toll.push((war as u32, n)) }
     w.wars[war].losses[side] += n;
@@ -249,7 +250,19 @@ pub fn mend(w: &mut World, infra: usize) {
     for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
 }
 
-pub fn score(w: &mut World, b: &Book, war: usize) {
+fn bill(c: &Country, spend: usize) -> f64 { c.policies[spend] * c.econ.m.gdp / 12.0 + c.forces.extra_cost }
+pub fn relief(c: &Country, spend: usize, most: f64) -> [f64; 2] {
+    let (f, need) = (&c.forces, bill(c, spend));
+    [if f.lost > 0.0 { (f.joined / f.lost).min(most) } else { 1.0 }, if need > 0.0 { (f.aided / need).min(most) } else { 0.0 }]
+}
+pub fn settle(w: &mut World, spend: usize, most: f64) {
+    for c in &mut w.countries {
+        c.forces.aided = (c.forces.aided - most * bill(c, spend)).max(0.0);
+        c.forces.lost = 0.0;
+    }
+}
+
+pub fn score(w: &mut World, b: &Book, war: usize, spend: usize) {
     let x = w.wars[war].clone();
     let (a, d) = (x.attackers[0], x.defenders[0]);
     let mut total = [0.0f64; 2];
@@ -268,7 +281,7 @@ pub fn score(w: &mut World, b: &Book, war: usize) {
     };
     let (lost_d, lost_a) = (part(d, 0), part(a, 1));
     let recent = |s: usize| w.warfare.battles.iter().filter(|q| q.war == war as u32 && q.verdict.as_ref().is_some_and(|v| w.date.months_since(v.date) < 6 && v.winner as usize == s && v.reason != "called_off")).count() as f64;
-    let tired = |c: CountryId, s: usize| { let co = w.country(c); let lost = x.losses[s]; 0.0021 * heat + 0.02 * (lost / co.population().max(1.0) / 1000.0 * 10.0).min(0.2) * heat + 0.004 * (0.45 - co.politics.approval).max(0.0) };
+    let tired = |c: CountryId, s: usize| { let co = w.country(c); let lost = x.losses[s]; let [men, aid] = relief(co, spend, b.home.rest); 0.0021 * heat * (1.0 - aid) + 0.02 * (lost / co.population().max(1.0) / 1000.0 * 10.0).min(0.2) * heat * (1.0 - men) + 0.004 * (0.45 - co.politics.approval).max(0.0) };
     let (ta, td) = (tired(a, 0), tired(d, 1) * 0.85);
     let goal = (edge * grip + 160.0 * lost_d - 160.0 * lost_a + 1.5 * (recent(0) - recent(1)) + 25.0 * (x.exhaustion[1] - x.exhaustion[0])).clamp(-100.0, 100.0);
     let mut front: Vec<(RegionId, f64)> = w.warfare.gains.iter().filter(|(_, h)| h.war == war as u32).map(|(r, h)| (*r, h.share.clamp(0.0, 1.0))).collect();
@@ -276,8 +289,8 @@ pub fn score(w: &mut World, b: &Book, war: usize) {
     front.sort_by(|p, q| q.1.total_cmp(&p.1).then(p.0.cmp(&q.0)));
     let z = &mut w.wars[war];
     z.front = front;
-    z.exhaustion[0] = (z.exhaustion[0] + ta).min(1.0);
-    z.exhaustion[1] = (z.exhaustion[1] + td).min(1.0);
+    z.exhaustion[0] = (z.exhaustion[0] + ta).clamp(0.0, 1.0);
+    z.exhaustion[1] = (z.exhaustion[1] + td).clamp(0.0, 1.0);
     z.score += (goal - z.score) * 0.15;
     let taken = |c: CountryId| w.region(w.country(c).capital).occupied_by.is_some();
     let ratio = total[0] / total[1].max(1e-6);

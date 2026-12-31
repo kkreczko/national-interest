@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_military::{MilitarySystem, book, field};
+use ni_military::{MilitarySystem, book, field, front};
 use ni_nations::{NationsSystem, Strategist};
 use std::sync::{Arc, OnceLock};
 
@@ -315,4 +315,32 @@ fn roads_speed_up_and_rivers_slow_down() {
     let (road, wood, river, bridge) = (run(1, false), run(0, false), run(0, true), run(1, true));
     println!("after a day: road {road:.1} km, forest {wood:.1} km, river {river:.1} km, bridge {bridge:.1} km");
     assert!(road > 1.1 * wood && wood > 1.2 * river && bridge > 1.5 * river);
+}
+
+#[test]
+fn fresh_men_and_help_from_abroad_rest_a_side_that_would_wear_down() {
+    let mut e = engine(5);
+    months(&mut e, 1);
+    let (b, spend, ua) = (book::book(&data()), data().policy("spend_military").i(), id("UKR"));
+    let i = e.world.wars.iter().position(|x| x.until.is_none() && x.defenders.contains(&ua)).unwrap();
+    let month = |e: &Engine, joined: f64, aided: f64| {
+        let mut w = e.world.clone();
+        let c = w.country_mut(ua);
+        let bill = c.policies[spend] * c.econ.m.gdp / 12.0 + c.forces.extra_cost;
+        (c.forces.lost, c.forces.joined, c.forces.aided) = (10000.0, 10000.0 * joined, bill * aided);
+        let was = w.wars[i].exhaustion;
+        front::score(&mut w, &b, i, spend);
+        front::settle(&mut w, spend, b.home.rest);
+        assert!(w.country(ua).forces.aided <= (bill * (aided - 1.0)).max(0.0) && w.country(ua).forces.lost == 0.0);
+        [w.wars[i].exhaustion[0] - was[0], w.wars[i].exhaustion[1] - was[1]]
+    };
+    let (alone, manned, helped, both) = (month(&e, 0.0, 0.0), month(&e, 1.0, 0.0), month(&e, 0.0, 1.0), month(&e, 2.0, 2.0));
+    println!("a month of war, of the attacker and the defender: alone {alone:.4?}, ranks filled {manned:.4?}, cost met {helped:.4?}, twice both {both:.4?}");
+    assert!(alone[1] > 0.0 && manned[1] < alone[1] && helped[1] < alone[1] && both[1] < 0.0);
+    assert!([manned, helped, both].iter().all(|x| x[0] == alone[0]));
+    e.world.country_mut(ua).forces.aided = 0.0;
+    e.execute(play("USA", "nations.aid", json!({"country": "UKR", "share": 0.001}))).unwrap();
+    let money = e.world.country(ua).forces.aided;
+    e.execute(play("USA", "nations.arms", json!({"country": "UKR", "share": 0.01}))).unwrap();
+    assert!(money > 0.0 && e.world.country(ua).forces.aided > money);
 }

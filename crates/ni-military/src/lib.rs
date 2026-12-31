@@ -5,7 +5,7 @@ pub mod battle;
 pub mod book;
 mod card;
 pub mod field;
-mod front;
+pub mod front;
 pub mod kit;
 pub mod need;
 pub mod nuclear;
@@ -109,7 +109,9 @@ impl System for MilitarySystem {
         nuclear::ladders(w, ctx, &b);
         nuclear::alarms(w, ctx, &b);
         staff::dig(w);
-        for i in 0..w.wars.len() { if w.wars[i].until.is_none() { front::score(w, &b, i); } }
+        let spend = ctx.data.policy("spend_military").i();
+        for i in 0..w.wars.len() { if w.wars[i].until.is_none() { front::score(w, &b, i, spend); } }
+        front::settle(w, spend, b.home.rest);
         occupy::month(w, ctx);
         front::mend(w, ctx.data.policy("spend_infrastructure").i());
         nuclear::aftermath(w);

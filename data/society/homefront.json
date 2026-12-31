@@ -10,6 +10,7 @@
 "pass": 0.5,
 "just": 0.5,
 "success": 0.6,
+"rest": 2,
 "will": {"attacked": 0.991, "sent": 0.133, "per_decade": 0.927, "few": 2000},
 "rally": {"attacked": 0.36, "ally": 0.17, "attacker": 0.17},
 "hold": 0.34,
@@ -38,6 +39,7 @@
 "pass": "how much of a change in support for the war reaches approval of the government",
 "just": "part of the wearing down that is left when the country defends itself",
 "success": "how far a war that is being won or lost weakens or strengthens the wearing down, after Gelpi, Feaver and Reifler, who give the direction and no figure that carries over",
+"rest": "times a month's need, of men or of money, up to which fresh men and help from abroad count: at one they cancel what the losses or the cost of the war add to exhaustion, at two they rest the side as fast as the war would wear it",
 "grief": "months in which the dead of a region stop being recent, and what each tenfold of its recent dead per hundred thousand takes from approval and mood there; that places with more dead turn on the government is Karol and Miguel's finding, the size is not"
 }
 }

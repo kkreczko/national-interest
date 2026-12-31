@@ -77,7 +77,8 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let rewarded = salary(c);
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
-    f.pool += f.school.remove(0) + f.wounded * 0.12;
+    f.joined = f.school.remove(0) + f.wounded * 0.12;
+    f.pool += f.joined;
     f.returned += f.wounded * 0.12;
     f.wounded *= 0.8;
     f.school.push(0.0);
