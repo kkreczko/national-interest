@@ -7,7 +7,7 @@ pub fn majority(p: &Politics) -> u32 { p.seats_total / 2 + 1 }
 pub fn lead_views(p: &Politics) -> Views { lead(p).and_then(|i| p.parties.get(i as usize)).map_or(p.center, |q| q.views) }
 pub fn valid(w: &World, c: CountryId, id: Option<PersonId>) -> Option<PersonId> { id.filter(|p| w.people.get(p.i()).is_some_and(|x| x.country == c && x.active())) }
 pub fn stand_in(w: &World, c: CountryId, coalition: &[u8]) -> Option<PersonId> {
-    w.people.iter().filter(|x| x.country == c && x.active()).max_by(|a, b| {
+    w.people.iter().filter(|x| x.country == c && x.active() && !w.country(c).politics.quit.contains(&x.id)).max_by(|a, b| {
         let rank = |x: &Person| (f64::from(x.party.is_some_and(|k| coalition.contains(&k))) * 2.0 + f64::from(x.office.is_some()), x.influence);
         let (ra, rb) = (rank(a), rank(b));
         ra.0.total_cmp(&rb.0).then(ra.1.total_cmp(&rb.1)).then(b.id.0.cmp(&a.id.0))
@@ -231,9 +231,11 @@ pub fn step_down(w: &mut World, c: CountryId, o: Office) -> Option<PersonId> {
 }
 pub fn staff_except(w: &mut World, c: CountryId, not: PersonId) { fill(w, c, Some(not)) }
 fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
-    let resigned = std::mem::take(&mut w.country_mut(c).politics.resigned);
+    let p = &mut w.country_mut(c).politics;
+    let fresh = std::mem::take(&mut p.resigned);
+    for x in fresh.into_iter().chain(not) { if !p.left.contains(&x) { p.left.push(x); } }
     let pol = &w.country(c).politics;
-    let gov: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.age(w.date) >= 25 && Some(p.id) != not && !resigned.contains(&p.id)).map(|p| p.id).collect();
+    let gov: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.age(w.date) >= 25 && !pol.left.contains(&p.id) && !pol.quit.contains(&p.id)).map(|p| p.id).collect();
     if gov.is_empty() { return; }
     let lead_party = lead(pol);
     let politician = |p: &Person| p.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister));
@@ -342,6 +344,8 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     p.government = Government { since: date, coalition, leader: person.unwrap_or_default(), leader_name: name, ..Default::default() };
     p.forming = None;
     p.delegated.clear();
+    p.offices.retain(|o| !p.quit.contains(&o.1));
+    p.left = std::mem::take(&mut p.quit);
     p.tenure.books.clear();
     p.tenure.backers.clear();
     p.tenure.motion = None;

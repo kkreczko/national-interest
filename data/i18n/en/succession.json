@@ -71,6 +71,8 @@
  "event.politics.heir_named.title": "A successor named in public",
  "event.politics.leader_died.body": "{leader} is gone. {who} takes over ({title}).",
  "event.politics.leader_died.title": "{country} loses its head of government",
+ "event.politics.monarch_abdicated.body": "{country}: {leader} abdicates. The crown passes to {next}.",
+ "event.politics.monarch_abdicated.title": "An abdication",
  "event.politics.monarch_died.body": "{country} says farewell to its monarch, {leader}. The crown passes to {next}.",
  "event.politics.monarch_died.title": "A change on the throne",
  "event.politics.party_race.body": "{country}, {party}: delegates split into two camps. Leading: {a} and {b}.",
