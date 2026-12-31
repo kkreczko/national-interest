@@ -1,0 +1,115 @@
+use ni_core::prelude::*;
+use ni_server::{game::Shared, views::handle};
+use std::{path::Path, sync::{Arc, OnceLock}};
+
+const FIGURES: [&str; 14] = ["growth", "inflation", "unemployment", "balance", "balance_gdp", "debt", "debt_gdp", "bond_yield", "approval", "stability", "fx", "wage", "polls", "trade.balance"];
+const MONTHS: usize = 15;
+
+fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap())).clone() }
+fn world(seed: u64, kept: bool) -> Engine {
+    let d = data();
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    e.execute(ni_server::game::control(&d, d.find_country("POL").unwrap(), &Controller::Player { player: 0 })).unwrap();
+    for c in &mut e.world.countries { c.why.off = !kept; }
+    e
+}
+fn told(e: &Engine) -> Vec<u8> {
+    let mut w: World = serde_json::from_value(serde_json::to_value(&e.world).unwrap()).unwrap();
+    for c in &mut w.countries { c.why = Default::default(); }
+    serde_json::to_vec(&w).unwrap()
+}
+fn played() -> &'static Engine { static E: OnceLock<Engine> = OnceLock::new(); E.get_or_init(|| { let mut e = world(11, true); for _ in 0..MONTHS { e.step_month(&[]); } e }) }
+
+#[test]
+fn keeping_the_reasons_changes_no_result() {
+    let (mut a, mut b) = (world(3, true), world(3, false));
+    let me = data().find_country("POL").unwrap();
+    for month in 0..6 {
+        if month == 2 { for e in [&mut a, &mut b] { let v = data().policy("vat"); e.world.country_mut(me).policies[v.i()] += 0.02; } }
+        a.step_month(&[]);
+        b.step_month(&[]);
+    }
+    assert!(b.world.countries.iter().all(|c| c.why.trails.is_empty()));
+    assert!(a.world.country(me).why.trails.len() > FIGURES.len());
+    assert!(told(&a) == told(&b), "the world is another one when the reasons are kept");
+}
+
+#[test]
+fn parts_add_up_to_the_change_in_every_state() {
+    let e = played();
+    let mut seen = 0;
+    for c in e.world.countries.iter().filter(|c| c.alive()) {
+        for (name, t) in &c.why.trails {
+            for months in [1, 12] {
+                let Some(x) = t.change(months) else { continue };
+                let sum: f64 = x.steps.iter().map(|s| s.value).sum();
+                let size = x.moved().max(x.from.abs()).max(x.to.abs()).max(1e-9);
+                assert!((sum - (x.to - x.from)).abs() < 1e-6 * size, "{} {name}, {months} months: {} -> {}, parts {sum}", c.iso3, x.from, x.to);
+                seen += 1;
+            }
+            if let Some(v) = ni_core::why::figure(c, name) { assert!((t.months.back().map_or(v, |m| m.value) - v).abs() < 1e-12 * v.abs().max(1.0), "{} {name}: the record ends at another value", c.iso3); }
+        }
+    }
+    assert!(seen > 3000, "{seen}");
+    let me = e.world.country(data().find_country("POL").unwrap());
+    for f in FIGURES { for m in [1, 12] { let x = me.why.change(f, m).unwrap_or_else(|| panic!("nothing kept of {f}")); assert_eq!(x.months, m, "{f}"); } }
+}
+
+#[test]
+fn little_of_a_change_is_left_unexplained() {
+    let c = played().world.country(data().find_country("POL").unwrap());
+    let mut bad = vec![];
+    for f in FIGURES {
+        let mut v: Vec<f64> = c.why.trails[f].months.iter().map(|m| { let k = &c.why.trails[f].keys; let (rest, all) = m.steps.iter().fold((0.0, 0.0), |a, s| (a.0 + if k[s.0 as usize].0 == ni_core::why::REST { s.1.abs() as f64 } else { 0.0 }, a.1 + s.1.abs() as f64)); rest / all.max(1e-12) }).collect();
+        v.sort_by(f64::total_cmp);
+        let (mid, bound) = (v[v.len() / 2], if ["wage", "approval", "stability", "polls"].contains(&f) { 0.1 } else { 0.02 });
+        if mid > bound { bad.push(format!("{f}: {:.1}%", mid * 100.0)); }
+    }
+    assert!(bad.is_empty(), "{}", bad.join(", "));
+}
+
+fn game() -> Arc<Shared> {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("why-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let s = Shared::new(data(), dir.join("saves"), dir.join("config"));
+    s.new_game(&json!({"name": "why", "mode": "play", "country": "POL", "seed": 11, "lang": "en"})).unwrap();
+    s
+}
+
+#[test]
+fn a_figure_can_be_followed_down_to_its_roots() {
+    let s = game();
+    let ask = |method: &str, p: Value| handle(&s, 0, method, &p);
+    assert!(ask("explain.why", json!({"figure": "inflation"})).is_err());
+    s.with_idle(|g| { g.engine.world.countries.clone_from(&played().world.countries); g.engine.world.date = played().world.date; g.engine.world.causes.clone_from(&played().world.causes); g.engine.world.events.clone_from(&played().world.events); g.engine.world.people.clone_from(&played().world.people); Ok(()) }).unwrap();
+    let raw = |v: &Value| v.as_str().is_none_or(|t| t.is_empty() || !t.contains(' ') && t.contains('.'));
+    let us = EntityRef::Country(data().find_country("POL").unwrap());
+    let lead = s.with(|g| Ok(g.engine.world.country(data().find_country("POL").unwrap()).politics.government.coalition[0])).unwrap();
+    for lang in ["pl", "en"] {
+        for f in FIGURES.iter().map(|f| if *f == "polls" { EntityRef::Party(data().find_country("POL").unwrap(), lead).to_string() } else { f.to_string() }) {
+            for months in [1, 12] {
+                let v = ask("explain.why", json!({"figure": f, "months": months, "lang": lang})).unwrap_or_else(|e| panic!("{f}: {e}"));
+                let sum: f64 = v["parts"].as_array().unwrap().iter().map(|p| p["value"].as_f64().unwrap()).sum();
+                let (a, b) = (v["from"].as_f64().unwrap(), v["to"].as_f64().unwrap());
+                assert!((b - a - sum).abs() < 1e-6 * a.abs().max(b.abs()).max(sum.abs()), "{f}: {a} -> {b}, {sum}");
+                assert!(!raw(&v["name"]) && v["parts"].as_array().unwrap().iter().all(|p| !raw(&p["name"])), "{lang} {f}: {v}");
+            }
+            assert_eq!(ask("explain.card", json!({"topic": f, "subject": if f.starts_with("party") { json!(f) } else { json!(us) }})).unwrap()["why"], true, "{f}");
+        }
+        let top = ask("explain.why", json!({"figure": "inflation", "lang": lang})).unwrap();
+        assert_eq!(top["sides"].as_array().unwrap().len(), 2);
+        let energy = top["parts"].as_array().unwrap().iter().find(|p| p["key"] == "why.shelf.energy").unwrap()["next"].clone();
+        let second = ask("explain.why", json!({"figure": energy, "lang": lang})).unwrap();
+        let good = second["parts"].as_array().unwrap().iter().find(|p| p["next"].as_str().is_some_and(|n| n.starts_with("shop."))).unwrap()["next"].clone();
+        assert!(ask("explain.why", json!({"figure": good, "lang": lang})).unwrap()["parts"].as_array().unwrap().len() > 3);
+        assert!(ask("explain.why", json!({"figure": "supply.natural_gas", "lang": lang})).unwrap()["parts"].as_array().unwrap().iter().any(|p| p["key"].as_str().unwrap().starts_with("country:")));
+        let chain = ask("explain.chain", json!({"figure": "inflation", "depth": 4, "lang": lang})).unwrap();
+        let rows = chain["rows"].as_array().unwrap();
+        assert!(rows.len() > 8 && rows.iter().enumerate().skip(1).all(|(i, r)| r["id"] == i && (r["parent"].as_u64().unwrap() as usize) < i && !raw(&r["name"])), "{chain}");
+    }
+    let them = EntityRef::Country(data().find_country("DEU").unwrap());
+    assert!(ask("explain.why", json!({"figure": "inflation", "subject": them})).is_ok());
+    assert!(ask("explain.why", json!({"figure": "approval", "subject": them})).is_err());
+    assert!(ask("explain.why", json!({"figure": "good.natural_gas", "subject": them})).is_err());
+    assert!(ask("explain.why", json!({"figure": "nothing"})).is_err());
+}

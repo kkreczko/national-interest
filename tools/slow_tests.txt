@@ -49,6 +49,7 @@ ni-server/tally_played
 ni-server/territory
 ni-server/war_hunger
 ni-server/wars
+ni-server/why
 ni-server/world_books
 ni-society/people
 ni-tech/tech
