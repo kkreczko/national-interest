@@ -114,6 +114,11 @@ static func treaties(p: PanelBase) -> void:
 	if list == null:
 		return
 	p.add(Cards.skip(Poster.lead(str(list.size()), I18n.count("shell.world.treaties", list.size()))))
+	var trade: Array = list.filter(func(t: Dictionary) -> bool: return t.kind in ["free_trade", "customs_union"])
+	list = list.filter(func(t: Dictionary) -> bool: return not trade.has(t))
+	if not trade.is_empty():
+		p.add(Kit.row([Kit.wide(Kit.term(I18n.count("ui.deals.count", trade.size(), {"n": trade.size()}), "free_trade", 17, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.button(Kit.t("tab.deals"), func() -> void: Game.open_panel.emit("foreign", {"tab": "deals"})))], 10))
+		p.add(Kit.line())
 	var often := {}
 	for t in list:
 		for m in t.members:

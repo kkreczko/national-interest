@@ -20,7 +20,7 @@ const DOMAINS := [
 		{"id": "hazards", "of": "climate", "tabs": ["disasters", "forecast", "preparedness", "world_disasters"]},
 	]},
 	{"id": "world", "sign": "globe", "areas": [
-		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "treaties", "blocs", "borders", "crossings", "orgs"]},
+		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "deals", "treaties", "blocs", "borders", "crossings", "orgs"]},
 		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "web", "new_operation", "findings"]},
 	]},
 	{"id": "force", "sign": "shield", "areas": [
@@ -42,7 +42,7 @@ const SOURCES := {
 	"budget": "economy.budget", "money": "economy.monetary", "projects": "economy.projects", "economy": "economy.overview", "industries": "economy.industries", "firms": "economy.firms", "trade": "economy.trade", "energy": "economy.energy", "finance": "economy.finance", "housing": "economy.housing", "shadow": "economy.shadow",
 	"floor": "market.exchange", "listed": "market.screen", "bourses": "market.world", "tech": "tech.overview", "breaks": "tech.breakthroughs",
 	"generations": "society.generations", "country": "world.country", "forecast": "climate.forecast",
-	"relations": "nations.relations", "offers": "nations.offers", "treaties": "nations.treaties", "services": "people.services", "stories": "people.narratives", "operations": "people.operations", "findings": "people.findings",
+	"relations": "nations.relations", "offers": "nations.offers", "treaties": "nations.treaties", "deals": "nations.deals", "services": "people.services", "stories": "people.narratives", "operations": "people.operations", "findings": "people.findings",
 	"army": "military.overview", "air": "military.air", "navy": "military.navy", "wars": "nations.wars", "fights": "conflict.world", "battles": "military.battles", "occupied": "military.occupation",
 	"persons": "people.list", "talks": "people.conversations", "media": "people.media",
 }
@@ -61,7 +61,7 @@ const HEADLINES := {
 	"economy/overview": "economy", "economy/market": "economy", "economy/industry": "industries", "economy/firms": "firms", "economy/trade": "trade", "economy/energy": "energy", "economy/finance": "finance", "economy/housing": "housing", "economy/shadow": "shadow",
 	"exchange/floor": "floor", "exchange/companies": "listed", "exchange/exchanges": "bourses", "tech/tech_fields": "tech", "tech/tech_ranking": "tech", "tech/tech_breaks": "breaks",
 	"society/generations": "generations", "society/services": "country", "climate/forecast": "forecast",
-	"foreign/relations": "relations", "foreign/offers": "offers", "foreign/treaties": "treaties", "foreign/blocs": "country",
+	"foreign/relations": "relations", "foreign/offers": "offers", "foreign/treaties": "treaties", "foreign/deals": "deals", "foreign/blocs": "country",
 	"intel/agencies": "services", "intel/information": "stories", "intel/operations": "operations", "intel/findings": "findings",
 	"military/forces": "army", "military/military_units": "army", "military/military_air": "air", "military/military_navy": "navy", "military/wars": "wars", "military/conflicts": "fights", "military/military_battles": "battles", "military/military_occupation": "occupied",
 }
@@ -100,7 +100,7 @@ const TOPICS := {"society/faith": "", "cabinet/pillars": "coup_risk"}
 
 const BASIS := {
 	"cabinet/ask": "approval", "law/bills": "majority", "law/new_law": "law", "law/programme": "pledge", "powers/regions": "autonomy", "people/conversations": "influence",
-	"country/events_here": "gdp", "country/diplomacy": "gdp", "foreign/offers": "offer", "intel/operations": "covert", "intel/new_operation": "covert", "intel/web": "covert", "interest/private_deals": "purse", "interest/private_offers": "purse",
+	"country/events_here": "gdp", "country/diplomacy": "gdp", "foreign/offers": "offer", "foreign/deals": "free_trade", "intel/operations": "covert", "intel/new_operation": "covert", "intel/web": "covert", "interest/private_deals": "purse", "interest/private_offers": "purse",
 }
 
 static func basis(key: String) -> String:
@@ -195,6 +195,7 @@ static func _headline(key: String, d: Variant) -> Array:
 		"foreign/relations":
 			var friends: int = d.filter(func(x: Dictionary) -> bool: return x.allied).size()
 			return [str(friends), float(friends), 1, ""]
+		"foreign/deals": return [str(d.talks.size()), float(d.talks.size()), 0, ""]
 		"foreign/blocs": return [str(d.blocs.size()), float(d.blocs.size()), 0, ""]
 		"intel/agencies": return [I18n.percent(d.foreign, 0), float(d.foreign), 1, "", 0.005]
 		"intel/information": return [str(d.stories.size()), float(d.stories.size()), 0, ""]
