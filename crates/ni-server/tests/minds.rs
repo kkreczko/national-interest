@@ -1189,16 +1189,29 @@ fn a_general_departs_from_the_plan_of_the_staff() {
     assert!(orders > 0);
 }
 
+const DONE_TO_HIM: [&str; 2] = ["arrested", "missing"];
+
 #[test]
 fn persons_in_office_act_or_keep_quiet_as_decided() {
     let mut quiet = world(Some("POL"), &[]);
-    by_post(&mut quiet, 8, "sign", &[], Some(0));
+    let f = by_post(&mut quiet, 0, "sign", &[], Some(0));
+    let mut held = 0;
+    for _ in 0..8 {
+        months(&mut quiet, &f, 1);
+        let w = &quiet.world;
+        for d in of_post(w, "act.") {
+            let EntityRef::Person(p) = d.actor else { panic!() };
+            let own = w.person(p).last_act.as_ref().filter(|a| !DONE_TO_HIM.contains(&a.1.as_str()));
+            assert!(own.is_none_or(|a| a.0 < d.date || a.0 >= d.date.plus(3)), "{p:?} was to keep quiet from {:?} and did {own:?}", d.date);
+            held += usize::from(w.date <= d.date.plus(3));
+        }
+    }
+    println!("{held} months of silence looked at");
     let w = &quiet.world;
     let still: Vec<&Decision> = of_post(w, "act.").collect();
     println!("{} questions in 8 months, {} states in full", w.minds.record.len(), w.countries.iter().filter(|c| c.alive() && c.full()).count());
     println!("{} asked about a step of their own, the rules would have acted in {}", still.len(), still.iter().filter(|d| d.differs()).count());
     assert!(!still.is_empty());
-    for d in &still { let EntityRef::Person(p) = d.actor else { panic!() }; assert!(w.person(p).last_act.as_ref().is_none_or(|a| a.0 < d.date || a.0 >= d.date.plus(3))); }
     let mut loud = world(Some("POL"), &[]);
     by_post(&mut loud, 8, "sign", &[], Some(1));
     let w = &loud.world;
