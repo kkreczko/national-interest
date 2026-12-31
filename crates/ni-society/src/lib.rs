@@ -61,7 +61,7 @@ impl System for SocietySystem {
         let culture = ctx.data.extra("society/culture.json").unwrap_or_default();
         let p = P::new(ctx.data);
         let calm = Sway::default();
-        let (fights, home) = (homefront::fights(w), home_rules(ctx.data));
+        let (fights, home) = (home_fights(w), home_rules(ctx.data));
         for c in &mut w.countries {
             let d = &ctx.data.countries[c.id.i()];
             let base: Views = serde_json::from_value(culture[&c.iso3].clone()).unwrap_or_else(|_| {
@@ -116,7 +116,7 @@ impl System for SocietySystem {
         pact::month(w);
         let gifts = pact::gifts(w);
         let help = pact::help(w);
-        let fights = homefront::fights(w);
+        let fights = home_fights(w);
         let home = home_rules(ctx.data);
         let (info, sky) = (&w.info, &w.climate);
         let events: Vec<Vec<Event>> = w.countries.par_iter_mut().map(|c| {

@@ -55,6 +55,27 @@ fn a_tired_nation_wants_peace_sooner() {
 }
 
 #[test]
+fn a_people_defends_its_land_longer_than_it_sends_its_men_abroad() {
+    let mut e = engine();
+    let d = data();
+    let sides = [e.world.wars[0].attackers[0], e.world.wars[0].defenders[0]];
+    let mut wills = |share: f64, score: f64| {
+        let people = sides.map(|c| e.world.country(c).population() * 1000.0);
+        for c in sides { e.world.country_mut(c).forces.toll.clear(); }
+        let x = &mut e.world.wars[0];
+        (x.losses, x.civilian, x.score) = (people.map(|n| n * share), 0.0, score);
+        let will = sides.map(|c| will(&e.world, home_rules(&d), 0, c));
+        let peace = sides.map(|c| peace_value(&e.world, &d, 0, c, "status_quo", 0.0).iter().find(|p| p.0 == "why.war_support").unwrap().1);
+        (will, peace)
+    };
+    let (fresh, bled, ahead) = (wills(0.0001, 0.0), wills(0.01, 0.0), wills(0.01, 50.0));
+    println!("few lost {fresh:.2?}, many lost {bled:.2?}, the attacker ahead {ahead:.2?}");
+    assert!([&fresh, &bled].iter().all(|x| x.0[1] > x.0[0] + 0.3 && x.1[1] < x.1[0]));
+    assert!((0..2).all(|s| bled.0[s] < fresh.0[s] - 0.2 && bled.1[s] > fresh.1[s]));
+    assert!(ahead.0[0] > bled.0[0] && ahead.0[1] < bled.0[1]);
+}
+
+#[test]
 fn a_war_without_a_result_wears_out_both_sides() {
     let mut e = engine();
     let x = &e.world.wars[0];

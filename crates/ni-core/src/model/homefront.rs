@@ -6,10 +6,12 @@ pub struct Rally { pub attacked: f64, pub ally: f64, pub attacker: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Grief { pub fade: f64, pub approval: f64, pub mood: f64, pub few: f64 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct Will { pub attacked: f64, pub sent: f64, pub per_decade: f64, pub few: f64 }
+#[derive(Clone, Debug, Deserialize)]
 pub struct HomeRules {
     pub ages: [f64; AGE_BANDS], pub poor: f64, pub idle: f64, pub away: f64, pub prime: f64, pub young: f64,
     pub per_decade: f64, pub few: f64, pub pass: f64, pub just: f64, pub success: f64,
-    pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
+    pub will: Will, pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
 }
 pub fn home_rules(d: &GameData) -> &'static HomeRules { d.table(|d| serde_json::from_value(d.extra("society/homefront.json").expect("data/society/homefront.json is missing")).expect("data/society/homefront.json does not hold every rule of the home front")) }
 
@@ -54,4 +56,35 @@ impl Country {
 }
 impl Population {
     pub fn lame(&self) -> f64 { self.maimed.iter().take(13).skip(3).sum() }
+}
+
+pub struct Fight { pub war: u32, pub months: f64, pub attacked: bool, pub leads: bool, pub hurt: f64, pub civil: f64, pub winning: f64 }
+
+pub fn fight(w: &World, i: usize, c: CountryId) -> Option<Fight> {
+    let x = &w.wars[i];
+    let s = if x.attackers.contains(&c) { 0 } else if x.defenders.contains(&c) { 1 } else { return None };
+    let (side, foes) = if s == 0 { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
+    let toll = |c: CountryId| w.country(c).forces.toll.iter().find(|t| t.0 == i as u32).map_or(0.0, |t| t.1);
+    let leads = side[0] == c;
+    let unnamed = if leads { (x.losses[s] - side.iter().map(|c| toll(*c)).sum::<f64>()).max(0.0) } else { 0.0 };
+    let hit = |r: &Region| r.occupied_by.is_some_and(|o| foes.contains(&o)) || w.warfare.gains.get(&r.id).is_some_and(|g| g.war == i as u32 && g.side as usize != s);
+    let per = 1000.0 / w.country(c).population().max(1e-9);
+    Some(Fight {
+        war: i as u32, months: w.date.months_since(x.since).max(0) as f64, leads,
+        attacked: s == 1 && (leads || w.country(c).regions.iter().any(hit)),
+        hurt: (toll(c) + unnamed) * per, civil: if s == 1 && leads { x.civilian * per } else { 0.0 },
+        winning: (x.score / 100.0 * if s == 0 { 1.0 } else { -1.0 }).clamp(-1.0, 1.0),
+    })
+}
+pub fn home_fights(w: &World) -> Vec<Vec<Fight>> {
+    let mut out: Vec<Vec<Fight>> = w.countries.iter().map(|_| vec![]).collect();
+    for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
+        for c in x.attackers.iter().chain(&x.defenders) { if let Some(f) = fight(w, i, *c) { out[c.i()].push(f); } }
+    }
+    out
+}
+pub fn will(w: &World, h: &HomeRules, i: usize, c: CountryId) -> f64 {
+    let (Some(f), k) = (fight(w, i, c), &h.will) else { return 0.0 };
+    let worn = k.per_decade * (1.0 + (f.hurt + f.civil) / k.few).log10() * (1.0 - h.success * f.winning);
+    (if f.attacked { k.attacked } else { k.sent } - worn).clamp(-1.0, 1.0)
 }

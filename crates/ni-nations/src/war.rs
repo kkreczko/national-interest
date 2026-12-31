@@ -101,9 +101,10 @@ pub fn peace_value(w: &World, data: &GameData, i: usize, me: CountryId, terms: &
     let trend = x.score / 100.0 * if attacker { 1.0 } else { -1.0 };
     let deal = k.deal(terms, s, held) - if terms == "demand" && !attacker { x.ask.as_ref().map_or(1.0, |q| q.price) } else { 0.0 };
     let months = w.date.months_since(x.since) as f64;
+    let will = will(w, home_rules(data), i, me) + w.info.sway(me).map_or(0.0, |s| s.war_support());
     vec![
         ("why.exhaustion", k.exhaustion * x.exhaustion[s]),
-        ("why.war_support", -k.will * w.info.sway(me).map_or(0.0, |s| s.war_support())),
+        ("why.war_support", -k.will * will.clamp(-1.0, 1.0)),
         ("why.war_trend", -k.trend * trend),
         ("why.terms", deal),
         ("why.reparations", reparations_for_me),

@@ -1,9 +1,9 @@
 use ni_core::prelude::*;
-use ni_society::homefront::{backing, lift, Fight};
+use ni_society::homefront::{backing, lift};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
-fn fight(months: f64, attacked: bool, hurt: f64, winning: f64) -> Fight { Fight { war: 0, months, attacked, leads: true, hurt, winning } }
+fn fight(months: f64, attacked: bool, hurt: f64, winning: f64) -> Fight { Fight { war: 0, months, attacked, leads: true, hurt, civil: 0.0, winning } }
 fn state() -> Country {
     let e = Engine::new(data(), vec![Box::new(ni_society::SocietySystem)], Box::new(Idle), 1, "en");
     let mut c = e.world.country(data().find_country("POL").unwrap()).clone();

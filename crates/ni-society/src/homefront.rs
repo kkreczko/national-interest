@@ -1,27 +1,5 @@
 use ni_core::prelude::*;
 
-pub struct Fight { pub war: u32, pub months: f64, pub attacked: bool, pub leads: bool, pub hurt: f64, pub winning: f64 }
-
-pub fn fights(w: &World) -> Vec<Vec<Fight>> {
-    let mut out: Vec<Vec<Fight>> = w.countries.iter().map(|_| vec![]).collect();
-    for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
-        let toll = |c: CountryId| w.country(c).forces.toll.iter().find(|t| t.0 == i as u32).map_or(0.0, |t| t.1);
-        for (s, side) in [&x.attackers, &x.defenders].into_iter().enumerate() {
-            let foes = if s == 0 { &x.defenders } else { &x.attackers };
-            let unnamed = (x.losses[s] - side.iter().map(|c| toll(*c)).sum::<f64>()).max(0.0);
-            for (n, c) in side.iter().enumerate() {
-                let hit = |r: &Region| r.occupied_by.is_some_and(|o| foes.contains(&o)) || w.warfare.gains.get(&r.id).is_some_and(|g| g.war == i as u32 && g.side as usize != s);
-                out[c.i()].push(Fight {
-                    war: i as u32,
-                    months: w.date.months_since(x.since).max(0) as f64, attacked: s == 1 && (n == 0 || w.country(*c).regions.iter().any(hit)), leads: n == 0,
-                    hurt: (toll(*c) + if n == 0 { unnamed } else { 0.0 }) / w.country(*c).population().max(1e-9) * 1000.0, winning: (x.score / 100.0 * if s == 0 { 1.0 } else { -1.0 }).clamp(-1.0, 1.0),
-                });
-            }
-        }
-    }
-    out
-}
-
 pub fn backing(f: &Fight, press: f64, h: &HomeRules) -> f64 {
     let fresh = (-f.months / h.fade).exp();
     let rally = if f.attacked { h.rally.attacked * fresh + h.hold } else { (if f.leads { h.rally.attacker } else { h.rally.ally }) * (press * fresh + 1.0 - press) };
