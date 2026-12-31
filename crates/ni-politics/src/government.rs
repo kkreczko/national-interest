@@ -572,7 +572,7 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
             None => {
                 let d = if kept { 0.01 } else { -0.02 };
                 p.legitimacy = (p.legitimacy + d).clamp(0.0, 1.0);
-                if let Some(l) = lead(p) { p.parties[l as usize].appeal += d * 4.0; }
+                if let Some(l) = lead(p) { let q = &mut p.parties[l as usize]; q.appeal += d * 4.0; q.word[usize::from(!kept)] += 1.0; }
             }
         }
         if !kept { broken.entry(to).or_default().push(what); }

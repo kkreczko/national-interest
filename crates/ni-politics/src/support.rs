@@ -2,6 +2,7 @@ use ni_core::prelude::*;
 
 pub const UNDECIDED: f64 = 0.15;
 pub const DRIFT: f64 = 0.18;
+pub const MOOD: f64 = 2.4;
 
 pub fn blame(p: &Politics, i: usize) -> f64 {
     let co = &p.government.coalition;
@@ -16,7 +17,7 @@ pub fn draw(pull: f64, views: &Views, extreme: f64, b: f64, local: f64, voters: 
     let d2: f64 = views.iter().zip(voters).map(|(a, b)| (a - b).powi(2)).sum();
     let anger = if b < 0.0 { radicalism * extreme * 2.0 } else { -radicalism * 0.6 };
     let fear = if b > 0.0 { fear * 0.6 } else { 0.0 };
-    let u = pull - 1.5 * d2 + 2.4 * b * (approval - 0.5) + anger + local + fear;
+    let u = pull - 1.5 * d2 + MOOD * b * (approval - 0.5) + anger + local + fear;
     u.clamp(-30.0, 30.0).exp()
 }
 pub fn target(p: &Politics, pulls: &[f64], g: &Group, kind: usize, region: RegionId, out: &mut Vec<f64>) {
@@ -54,6 +55,15 @@ pub fn settle(c: &mut Country) {
     let pull = pulls(&c.politics);
     let Country { politics, regions, .. } = c;
     for r in regions { for (k, g) in r.groups.iter_mut().enumerate() { let mut buf = std::mem::take(&mut g.party_support); target(politics, &pull, g, k, r.id, &mut buf); g.party_support = buf; } }
+}
+pub fn cast(c: &Country, g: &Group, at: usize, k: usize, lifts: Option<&[Vec<[f64; 10]>]>) -> Vec<f64> {
+    let live = |i: usize, x: f64| if c.politics.parties[i].live() { x } else { 0.0 };
+    let n = c.politics.parties.len();
+    let was: Vec<f64> = g.party_support.iter().enumerate().take(n).map(|(i, x)| live(i, *x)).collect();
+    let Some(l) = lifts else { return was };
+    let up: Vec<f64> = was.iter().enumerate().map(|(i, x)| x * l[i].get(at).map_or(0.0, |r| r[k]).exp()).collect();
+    let sum = 1.0 - was.iter().sum::<f64>() + up.iter().sum::<f64>();
+    up.iter().map(|x| x / sum.max(1e-9)).collect()
 }
 pub fn national(c: &Country, party: usize) -> f64 { let t = totals(c, |_, _| 1.0); let n: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum(); t.get(party).copied().unwrap_or(0.0) / n.max(1e-9) }
 

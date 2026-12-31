@@ -2,6 +2,7 @@ ni-cabinet/audience
 ni-cabinet/cabinet
 ni-cabinet/handover
 ni-cabinet/inbox
+ni-cabinet/night
 ni-cabinet/sway
 ni-cabinet/tenure
 ni-climate/climate
