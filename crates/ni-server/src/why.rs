@@ -103,7 +103,10 @@ impl<'a> Reader<'a> {
             let levers: Vec<String> = self.d().concepts.find(&part.key).map(|x| x.1.levers.iter().filter_map(|l| l.strip_prefix("policy:")).map(String::from).collect()).unwrap_or_default();
             out.extend(self.laws(&levers, since.plus(-12)));
         } else if let Some(list) = self.k.laws.get(&part.key) { out.extend(self.laws(list, since)); }
-        if self.k.wars.contains(&part.key) { out.extend(w.wars.iter().filter(|x| (x.attackers.contains(&c.id) || x.defenders.contains(&c.id)) && x.until.is_none_or(|u| u >= since)).map(|x| self.war(x))); }
+        if self.k.wars.contains(&part.key) {
+            out.extend(w.wars.iter().filter(|x| (x.attackers.contains(&c.id) || x.defenders.contains(&c.id)) && x.until.is_none_or(|u| u >= since)).map(|x| self.war(x)));
+            out.extend(w.conflict.of(c.id).filter(|m| m.against() == c.id && m.phase.armed()).map(|m| json!({"id": m.cause.0, "text": m.name, "date": m.opened.unwrap_or(m.founded).0})));
+        }
         if self.k.flights.contains(&part.key) {
             let mut from = c.society.refuge.hosted.clone();
             from.sort_by(|a, b| b.1.total_cmp(&a.1));
