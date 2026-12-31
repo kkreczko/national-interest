@@ -84,6 +84,7 @@ fn a_blockade_of_medicines_renewed_for_nine_months_thins_the_pharmacies() {
     let at = ["POL", "MEX", "KOR"];
     for seed in [1, 2] {
         let shut = |on: &'static [&'static str]| { let mut kept = None; move |e: &mut Engine, _: i32| {
+            e.step(&[]);
             let since = e.world.date;
             let cause = *kept.get_or_insert_with(|| e.world.cause(None, "cause.law", args! {}, false));
             for c in &mut e.world.countries { c.measures.retain(|m| m.cause != cause); }
