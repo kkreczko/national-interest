@@ -1,0 +1,5 @@
+{
+ "event.people.agent_risen.body": "Kraj: {country}. Kto stoi na czele państwa, nie słucha już oficera prowadzącego, ale teczka zostaje u nas.",
+ "event.people.agent_risen.title": "{who}: nasz agent stoi na czele państwa",
+ "why.ai.people.spy": "Kontrwywiad ma dowody: {who} pracuje dla obcego wywiadu"
+}

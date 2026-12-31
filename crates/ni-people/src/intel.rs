@@ -58,6 +58,24 @@ pub fn tell(w: &mut World, a: CountryId, x: PersonId, rs: &'static Rules) -> usi
     n
 }
 
+pub fn leads(w: &World, p: PersonId) -> bool {
+    let x = w.person(p);
+    let q = &w.country(x.country).politics;
+    q.leader() == p || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment)) || [Office::HeadOfState, Office::HeadOfGovernment].iter().any(|o| q.holder(*o) == Some(p))
+}
+pub fn spies(w: &World, c: CountryId) -> impl Iterator<Item = (PersonId, &Finding)> { w.country(c).services.findings.iter().filter(|f| f.key == "finding.people.tie" && f.args.get("kind").is_some_and(|k| k == "#tie.agent")).filter_map(|f| if let E::Person(p) = f.about { Some((p, f)) } else { None }) }
+pub fn risen(w: &mut World, rule: &IntelRules) {
+    let up: Vec<(usize, PersonId, CountryId)> = w.ties.list.iter().enumerate().filter_map(|(i, t)| match (t.kind, t.from, t.to) { (TieKind::Agent, E::Person(p), E::Country(x)) if w.person(p).country != x && w.person(p).active() && leads(w, p) => Some((i, p, x)), _ => None }).collect();
+    for (i, p, x) in up {
+        let at = E::Country(w.person(p).country);
+        let t = &mut w.ties.list[i];
+        t.kind = TieKind::Leverage;
+        let (strength, year, known) = (t.strength, t.since.year(), t.known_to.iter().map(|c| E::Country(*c)).collect());
+        w.person_mut(p).secrets.push(Secret { key: "foreign_contacts".into(), args: args! {"year" => year}, severity: strength, known_by: known, public: false, fake: false });
+        secret_event(w, x, "people.agent_risen", rule.loud_spy[0] + rule.loud_spy[1] * w.person(p).influence, args! {"who" => E::Person(p), "country" => at}, &[E::Person(p), at]);
+    }
+}
+
 fn trail(rule: &IntelRules, counter: f64, craft: f64) -> f64 { rule.trail[0] * counter * (rule.trail[1] - craft) }
 fn hunt_thieves(w: &mut World, ctx: &Ctx, rule: &IntelRules) {
     let nets: Vec<(CountryId, CountryId, usize)> = w.countries.iter().flat_map(|c| c.tech.spying.iter().filter_map(|h| Some((c.id, h.from, h.op?.0 as usize)))).filter(|x| !w.ops[x.2].detected_by.contains(&x.1)).collect();
@@ -123,6 +141,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             finding(w, c, E::Person(p), "finding.people.rumor", args! {"who" => E::Person(p), "secret" => format!("#secret.{k}")}, q, false, rs);
         } else if !dig(w, c, p, &mut rng, rs) { learn(w, c, p, rule.spy_learn, rs); }
     }
+    risen(w, rule);
     let agents: Vec<usize> = (0..w.ties.list.len()).filter(|i| { let t = &w.ties.list[*i]; t.kind == TieKind::Agent && t.hidden && matches!((t.from, t.to), (E::Person(p), E::Country(x)) if w.person(p).country != x && w.person(p).active() && !t.known_to.contains(&w.person(p).country)) }).collect();
     for i in agents {
         let (E::Person(p), E::Country(x)) = (w.ties.list[i].from, w.ties.list[i].to) else { continue };
