@@ -421,6 +421,8 @@
   "shell.industry.lead": "is what the industry makes in a year.",
   "shell.firm.gain": "earned in the last year.",
   "shell.firm.loss": "lost in the last year.",
+  "shell.service.gain": "left to this public service in the last year after work and materials were paid for. It is not earnings: the money goes into buildings and equipment, and the rest returns to the budget.",
+  "shell.service.loss": "was missing in the last year in this public service.",
   "shell.firm.past": "Profit month by month",
   "shell.energy.lead": "security of supply: how well the country would do without energy from abroad.",
   "shell.energy.bolt": "One bolt is one of every hundred units of electricity.",

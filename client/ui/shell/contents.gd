@@ -77,7 +77,7 @@ func show_domain(d: Dictionary, area: String, panel: String, tab: String) -> voi
 static func collect(keys: Array) -> Dictionary:
 	var out := {}
 	for k: String in keys:
-		var r: Dictionary = await Net.ask(Book.SOURCES[k], {"country": Game.me()})
+		var r: Dictionary = await Net.ask(Book.SOURCES[k], Book.asked(k))
 		out[k] = r.result if r.ok else null
 	return out
 
