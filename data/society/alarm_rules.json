@@ -5,6 +5,7 @@
  "beds": {"full": 0.6, "weight": 0.4},
  "most": 1.4,
  "door": {"borders": 0.5, "testing": 0.3, "stability": 0.6, "survival": 0.55, "growth": 0.1},
+ "vaccine": {"months": 12, "budget": 0.002, "dosed": 0.6, "stability": 0.35, "survival": 0.35, "growth": 0.1, "wealth": 0.08},
  "sources": {
   "estimate": {
    "ahead": "months ahead for which a government reckons cases, deaths and beds at the growth it sees: an order given this month works in the next one and shows in the one after",
@@ -12,7 +13,8 @@
    "cases": "share of the people falling ill in a month that counts as full, and the part of cases in the alarm, multiplied by how lethal the disease is; before 31.12.2026 the same numbers stood in the code",
    "beds": "part of the free hospital beds taken at which the alarm begins, and the part of beds in it; before 31.12.2026 the same numbers stood in the code",
    "most": "the highest alarm; before 31.12.2026 it stood in the code",
-   "door": "measures at the border against a disease that is still abroad: how far traffic is held and how much is tested, what a case kept out is worth to order and to the government as in the plans at home, and the price in growth of a border wholly closed"
+   "door": "measures at the border against a disease that is still abroad: how far traffic is held and how much is tested, what a case kept out is worth to order and to the government as in the plans at home, and the price in growth of a border wholly closed",
+   "vaccine": "an order of vaccines: how many months it lasts and so how far ahead the disease is reckoned, its yearly budget as a share of output, the share of people vaccinated from which no more is ordered, what a full alarm averted is worth to order, to the government and to growth, and the price; before 31.12.2026 the same numbers stood in the code"
   }
  }
 }
