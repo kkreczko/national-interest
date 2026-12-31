@@ -1,4 +1,12 @@
 {
+ "sources": {
+  "fitted": {
+   "targets.0.wreck": "part of the capacity of power plants put out by a strike that hits the whole of them: to the International Energy Agency, Ukraine's Energy Security 2026 (CC BY 4.0), 8.5 GW damaged or destroyed in the winter of 2025 and 2026 of the 20 GW that stood before it, as twelve equal months that each put out the same part of what still stands (0.0451), against the mean monthly hit on the target in the first twelve months from January 2027 in the game, seeds 4, 5 and 6: 0.131, 0.132, 0.133"
+  },
+  "estimate": {
+   "stores, countries, targets, programs, nuclear": "from general knowledge"
+  }
+ },
  "dollars": {"2027": ["stores.*.price"]},
  "starts": [2000, 2008, 2014, 2022, 2027],
  "stores": [
@@ -57,11 +65,13 @@
   {
    "id": "energy",
    "civil": 0.35,
+   "wreck": 0.34,
    "odium": 0.5
   },
   {
    "id": "fuel",
    "civil": 0.2,
+   "wreck": 1.0,
    "odium": 0.2
   },
   {
@@ -72,6 +82,7 @@
   {
    "id": "arms",
    "civil": 0.3,
+   "wreck": 1.0,
    "odium": 0.1
   },
   {

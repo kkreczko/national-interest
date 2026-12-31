@@ -162,10 +162,10 @@ fn raid(w: &mut World, b: &Book, id: u32, v: &Volley) {
     let kit = &b.kit;
     let mut firms: BTreeMap<FirmId, f64> = BTreeMap::new();
     match c.target {
-        Target::Energy => { firms = wreck(w, c.foe, |p| kit.power.contains(&p.industry), 0.85 * x); roads(w, c.foe, &[Mode::Power], 0.6 * x); }
-        Target::Fuel => { firms = wreck(w, c.foe, |p| kit.fuel.contains(&p.industry), x); roads(w, c.foe, &[Mode::PipelineOil, Mode::PipelineGas], 0.4 * x); w.country_mut(c.foe).forces.fuel *= 1.0 - 0.5 * x; }
+        Target::Energy => { firms = wreck(w, c.foe, |p| kit.power.contains(&p.industry), def.wreck * x); roads(w, c.foe, &[Mode::Power], 0.6 * x); }
+        Target::Fuel => { firms = wreck(w, c.foe, |p| kit.fuel.contains(&p.industry), def.wreck * x); roads(w, c.foe, &[Mode::PipelineOil, Mode::PipelineGas], 0.4 * x); w.country_mut(c.foe).forces.fuel *= 1.0 - 0.5 * x; }
         Target::Transport => roads(w, c.foe, &[Mode::Rail, Mode::Road, Mode::Sea], 0.6 * x),
-        Target::Arms => { firms = wreck(w, c.foe, |p| kit.arms.contains(&p.industry), x); let f = &mut w.country_mut(c.foe).forces; f.ruin = 1.0 - (1.0 - f.ruin) * (1.0 - 0.8 * x); }
+        Target::Arms => { firms = wreck(w, c.foe, |p| kit.arms.contains(&p.industry), def.wreck * x); let f = &mut w.country_mut(c.foe).forces; f.ruin = 1.0 - (1.0 - f.ruin) * (1.0 - 0.8 * x); }
         Target::Firms => {
             let picked: Vec<FirmId> = match c.firm { Some(f) => vec![f], None => { let mut v: Vec<(f64, FirmId)> = w.country(c.foe).firms.iter().filter(|f| !f.bankrupt).map(|f| (f.revenue_y, f.id)).collect(); v.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.1.cmp(&z.1))); v.into_iter().take(6).map(|q| q.1).collect() } };
             let force = (x * if picked.len() == 1 { 4.0 } else { 1.8 }).min(0.7);
