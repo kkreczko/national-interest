@@ -242,17 +242,18 @@ pub fn plans(c: &mut Country) {
 }
 
 pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
-    let x = &c.econ.x;
-    let y = if frozen { x.gdp0 } else { x.plan_gdp };
-    let pw = c.policies[st.p.public_wages] / x.pw0.max(0.1);
-    let ordered = crate::army::ordered(&x.army);
+    let y = if frozen { c.econ.x.gdp0 } else { c.econ.x.plan_gdp };
+    let pw = c.policies[st.p.public_wages] / c.econ.x.pw0.max(0.1);
+    let ordered = crate::army::ordered(&c.econ.x.army);
     let basket = if ordered { Default::default() } else { crate::army::initial(st, d, c.id, &c.policies) };
+    let kept = crate::works::share(st, d, c, &basket, 0.35 + 0.65 * pw);
+    let x = &c.econ.x;
     let mut plan = vec![0.0; st.ng];
     let mut keys: std::collections::BTreeMap<&'static str, f64> = Default::default();
     let public = [st.id.education, st.id.healthcare, st.id.public, st.id.research];
     {
         let (p1, k1) = (std::cell::RefCell::new(&mut plan), std::cell::RefCell::new(&mut keys));
-        let add = |g: usize, v: f64, key: &'static str| { let v = v * if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 }; p1.borrow_mut()[g] += v; *k1.borrow_mut().entry(key).or_default() += v; };
+        let add = |g: usize, v: f64, key: &'static str| { let v = v * if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 } * kept.of(st, &basket, key, g); p1.borrow_mut()[g] += v; *k1.borrow_mut().entry(key).or_default() += v; };
         calib::gov_demand(st, d, &c.policies, &basket, add, add);
     }
     let mut extra = 0.0;
@@ -266,9 +267,11 @@ pub fn spending(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     if extra > 0.0 { keys.insert("programs", extra); }
     let k = y / WEEKS_PER_YEAR * crate::fiscal::paid(x);
     let build: f64 = x.program_goods.iter().sum::<f64>() * 12.0 / y;
-    if build > 0.0 { keys.insert("projects", build); }
+    let arms = x.named.arms.min(build);
+    if arms > 0.0 { *keys.entry("military").or_default() += arms; }
+    if build > arms { keys.insert("projects", build - arms); }
     let (price, x) = (&c.econ.price, &mut c.econ.x);
-    if ordered { crate::army::plan(st, &mut x.army, price, x.funding, y / WEEKS_PER_YEAR); } else { crate::army::follow(&mut x.army, st.ng, &basket, |g| if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 } * k); }
+    if ordered { crate::army::plan(st, &mut x.army, price, x.funding, y / WEEKS_PER_YEAR); } else { crate::army::follow(&mut x.army, st.ng, &basket, |g| if public.contains(&g) { 0.35 + 0.65 * pw } else { 1.0 } * kept.of(st, &basket, "military", g) * k); }
     for g in 0..st.ng { x.gov_plan[g] = plan[g] * k + x.program_goods[g] / 4.0 * crate::fiscal::paid(x) + if ordered { x.army.keep.plan[g] + x.army.build.plan[g] + x.army.rest.plan[g] } else { 0.0 }; }
     x.army.ordered = ordered;
     x.gov_keys = keys.into_iter().map(|(a, b)| (a.to_string(), b)).collect();
@@ -673,7 +676,8 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
 pub fn infrastructure(st: &Stat, d: &GameData, c: &mut Country, frozen: bool) {
     let rules = upkeep_rules(d);
     let p = |k: usize| c.policies[k];
-    let (infra, housing) = (p(st.p.spend_infrastructure) + crate::programmes::roads(st, c), p(st.p.spend_housing) + crate::programmes::budget(c, "housing"));
+    let taken = c.econ.x.named.taken;
+    let (infra, housing) = (p(st.p.spend_infrastructure) - taken[0] + crate::programmes::roads(st, c), p(st.p.spend_housing) - taken[3] + crate::programmes::budget(c, "housing"));
     let real = crate::fiscal::paid(&c.econ.x) / (c.econ.price[st.id.construction] / c.econ.m.cpi).clamp(0.5, 2.0) * c.econ.x.fill[st.id.construction];
     if frozen { c.econ.x.infra0 = [infra, housing]; }
     let base = (c.econ.x.infra0[0], c.econ.x.infra0[1]);

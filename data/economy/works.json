@@ -1,0 +1,13 @@
+{
+"about": "lines: COFOG 1999, divisions 04.3, 04.5, 04.6 (energy, transport, communication), 09, 07 and 06.1: the line of the budget in which the state's own building of each kind is recorded",
+"lines": {"road": "infrastructure", "rail": "infrastructure", "port": "infrastructure", "lng": "infrastructure", "pipeline_oil": "infrastructure", "pipeline_gas": "infrastructure", "power_line": "infrastructure", "power_plant": "infrastructure", "digital": "infrastructure", "university": "education", "hospital": "health", "housing": "housing"},
+"research": {"ALB": 0.214, "AUT": 0.262, "BEL": 0.522, "CHE": 0.319, "CZE": 0.434, "DEU": 0.404, "FRA": 0.073, "GRC": 0.359, "HUN": 0.751, "IRL": 0.537, "ISL": 0.262, "LUX": 0.364, "NLD": 0.384, "NOR": 0.388, "POL": 0.292, "PRT": 0.262, "SRB": 0.009, "SVK": 0.299, "TUR": 0.174, "*": 0.319},
+"sources": {
+"read": {
+"research": "share of government budget allocations for research that is paid to projects and not to institutions, Eurostat gba_fundmod, PRJ in PC_GBA, the last year each state reports (2013 for France and Iceland, 2023 to 2025 for the others)"
+},
+"fitted": {
+"research.*": "the median of the states that report"
+}
+}
+}

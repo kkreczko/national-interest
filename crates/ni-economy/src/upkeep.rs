@@ -128,6 +128,7 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
     let share = c.policies[share].clamp(0.0, 1.0);
     let b = buys(r, br, c);
     let money = yearly(st, c);
+    let fresh_part = (1.0 - share - c.econ.x.named.taken[0] / c.policies[st.p.spend_infrastructure].max(1e-9)).max(0.0);
     let used = usage(st, c);
     let gdp = c.econ.x.plan_gdp.max(1e-9) / c.econ.m.cpi.max(1e-9);
     let Country { regions, econ, .. } = c;
@@ -142,7 +143,7 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
     let mine = |x: &Region| x.occupied_by.is_none();
     let need: f64 = regions.iter().filter(|x| mine(x)).flat_map(|x| (0..5).map(|k| x.econ.assets[k].stock * r.restore * u.plan[k])).sum::<f64>().max(1e-12);
     let level = (worth - urgent) * 12.0 / need;
-    let fresh = money * (1.0 - share) * real;
+    let fresh = money * fresh_part * real;
     let total: f64 = regions.iter().filter(|x| mine(x)).flat_map(|x| x.econ.assets.iter().map(|x| x.stock)).sum::<f64>().max(1e-12);
     let (mut spare, mut timely, mut late) = (0.0, 0.0, 0.0);
     let before: Vec<(f64, f64)> = regions.iter().map(|x| (hauled(&x.econ.assets, r), u.wired(&x.econ.assets[GRID], r))).collect();
@@ -168,7 +169,7 @@ fn care(st: &Stat, r: &UpkeepRules, br: &BureauRules, c: &mut Country, share: us
     let built = fresh / 12.0 + spare;
     for x in regions.iter_mut().filter(|x| x.occupied_by.is_none()) { for a in &mut x.econ.assets { a.grow(built * a.stock / total); } }
     u.fresh = (fresh + 12.0 * spare) / gdp / u.fresh0.max(1e-15);
-    (u.money, u.paid, u.built) = (money, money * share, money * (1.0 - share));
+    (u.money, u.paid, u.built) = (money, money * share, money * fresh_part);
     u.bought = worth * 12.0;
     (u.timely, u.late) = (timely * 12.0, late * 12.0);
     u.bill = regions.iter().flat_map(|x| (0..5).map(|k| x.econ.assets[k].stock * r.restore * u.plan[k] * strain[k] + trouble(r, k, &x.econ.assets[k], x.pop.total()))).sum::<f64>();

@@ -283,6 +283,7 @@ fn step(st: &Stat, w: &mut World, bans: &trade::Bans, ci: usize, o: &mut ArmsOrd
     o.rate = pace;
     let value = pace * o.unit;
     c.econ.x.program_goods[g] += value * price;
+    c.econ.x.named.arms += value * price * 12.0 / c.econ.x.plan_gdp.max(1e-9);
     if let Some(s) = o.seller {
         let weekly = value * (1.0 - o.offset) / 4.0;
         let cost = usd(w.country(s), g);
@@ -295,6 +296,14 @@ fn step(st: &Stat, w: &mut World, bans: &trade::Bans, ci: usize, o: &mut ArmsOrd
         }
         w.countries[s.i()].econ.x.arms.sold += value * (1.0 - o.offset) * cost;
     }
+}
+
+fn bill(c: &Country, paid: &dyn Fn(usize) -> f64) -> f64 { (0..c.econ.price.len()).map(|g| (c.forces.wearing.get(g).copied().unwrap_or(0.0) * c.econ.price[g] / c.econ.m.fx.max(1e-12)).max(paid(g))).sum() }
+fn bought(c: &Country, g: usize) -> f64 { c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open && o.good.i() == g).map(|o| o.rate * o.unit * c.econ.price[g] / c.econ.m.fx.max(1e-12)).sum() }
+pub fn spare(d: &GameData, c: &Country) -> f64 {
+    if !c.forces.armed || c.forces.asked <= 0.0 { return 0.0; }
+    let y = c.econ.m.gdp / c.econ.m.fx.max(1e-12) / 12.0;
+    c.policies[d.policy("spend_military").i()] - (c.forces.asked - bill(c, &|g| bought(c, g))) / y.max(1e-12)
 }
 
 fn shift(d: &GameData, c: &mut Country) {
@@ -460,10 +469,8 @@ fn choose(st: &Stat, d: &GameData, w: &World, me: CountryId, q: &Desk) -> Option
     let open = || q.orders.iter().filter(|o| o.state == OrderState::Open);
     let value = |o: &ArmsOrder| o.unit * c.econ.price[o.good.i()] / c.econ.m.fx.max(1e-12);
     let wears = |g: usize| c.forces.wearing.get(g).copied().unwrap_or(0.0) * c.econ.price[g] / c.econ.m.fx.max(1e-12);
-    let bill = |paid: &dyn Fn(usize) -> f64| (0..c.econ.price.len()).map(|g| wears(g).max(paid(g))).sum::<f64>();
-    let bought = |g: usize| c.econ.x.arms.orders.iter().filter(|o| o.state == OrderState::Open && o.good.i() == g).map(|o| o.rate * value(o)).sum::<f64>();
     let owed = |g: usize| open().filter(|o| o.good.i() == g).map(|o| o.count * value(o) / h.building(o)).sum::<f64>();
-    let spare = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bill(&bought) + bill(&owed));
+    let spare = y * c.policies[d.policy("spend_military").i()] - (c.forces.asked - bill(c, &|g| bought(c, g)) + bill(c, &owed));
     let room = |g: usize| spare + (wears(g) - owed(g)).max(0.0);
     let coming: f64 = open().map(|o| (o.count - o.handed) * o.unit).sum();
     let worn: f64 = q.worn.iter().map(|(k, n)| k.price * n).sum();

@@ -80,6 +80,7 @@ fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         if b.id == "hydrogen_bomb" && c.military.nukes == 0 { return None; }
         let (cost, months) = bill(w, d, me, &b.id, false)?;
         let yearly = cost * hurdle(&st.r.venture, margin) / months.max(st.r.venture.least_months) * 12.0 / gdp;
+        let room = held(c, m, room, weapon(&b.id, &b.effects));
         if yearly > rule.slow * room || yearly / rule.slow > rule.share_most { return None; }
         let gain = b.prestige * if open { rule.gain_fame[0] } else { rule.gain_fame[1] } * (rule.gain_rich[0] + rule.gain_rich[1] * m.rich) + if arms { rule.gain_arms[0] + rule.gain_arms[1] * m.fear + if m.war { rule.gain_arms[2] } else { 0.0 } } else { 0.0 } + if race && open { rule.gain_race } else { 0.0 } + if b.id == "atomic_bomb" { rule.gain_bomb } else { 0.0 };
         Some((gain - rule.gain_cost * yearly, b, yearly))
@@ -107,6 +108,7 @@ fn use_of(rule: &AiRules, c: &Country, m: &Mood, x: &Mega) -> f64 {
     let arms = if x.effects.iter().any(|e| e.0.starts_with("military.")) { rule.project_arms[0] * m.fear - rule.project_arms[1] } else { 0.0 };
     (rule.project_gain[0] + rule.project_gain[1] * x.prestige + rule.project_gain[2] * x.effects.iter().map(|e| e.1.abs()).sum::<f64>().min(rule.project_gain[3]) + arms) * taste
 }
+fn held(c: &Country, m: &Mood, room: f64, weapon: bool) -> f64 { if m.war { room } else { room.min(c.econ.x.named.projects[usize::from(weapon)]) } }
 fn room_of(rule: &AiRules, c: &Country, m: &Mood) -> f64 { (rule.project_room[0] + rule.project_room[1] * m.rich) * saved(c) }
 
 fn doubts(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
@@ -138,7 +140,7 @@ fn projects(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         if blocked(w, d, me, &x.id, true).is_some() || lead(c, &x.needs) < 0.0 { return None; }
         let (cost, months) = bill(w, d, me, &x.id, true)?;
         let yearly = cost / months * 12.0 / gdp;
-        if yearly + burden > room_of(rule, c, m) { return None; }
+        if yearly + burden > room_of(rule, c, m) || yearly > held(c, m, yearly, weapon(&x.id, &x.effects)) { return None; }
         let gain = use_of(rule, c, m, x) - rule.project_cost * yearly;
         Some((gain, x, yearly))
     }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.id.cmp(&a.1.id)));
