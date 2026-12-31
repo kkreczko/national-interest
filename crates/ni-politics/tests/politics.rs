@@ -618,3 +618,21 @@ fn stability_falls_with_the_dead_of_a_war_at_home_and_comes_back_with_the_peace(
         assert!((calm.1 - war.1).abs() < 0.1 * due, "{iso}: the war is over and still weighs");
     }
 }
+
+#[test]
+fn a_state_invaded_during_the_game_declares_an_emergency() {
+    let run = |attacked: bool, played: bool, taken: bool| {
+        let mut e = engine(4);
+        e.step_month(&[]);
+        let (c, foe) = (id("POL"), id("BLR"));
+        if played { play(&mut e, c); }
+        if attacked { war(&mut e, foe, c); } else { war(&mut e, c, foe); }
+        if taken { e.world.country_mut(c).regions[0].occupied_by = Some(foe); }
+        e.step_month(&[]);
+        (e.world.country(c).politics.emergency.is_some(), events(&e, c, "emergency"))
+    };
+    assert_eq!(run(true, false, true), (true, 1), "an invaded state goes on as in peace");
+    assert_eq!(run(true, false, false), (false, 0), "nobody has crossed the border yet");
+    assert_eq!(run(false, false, true), (false, 0), "the one who attacks is not invaded");
+    assert_eq!(run(true, true, true), (false, 0), "a player who keeps the office of the interior decides himself");
+}

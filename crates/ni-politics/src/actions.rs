@@ -519,18 +519,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "emergency" => {
             let m = cmd.num("months")?.round() as i32;
             if m < 1 { w.country_mut(c).politics.emergency = None; w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => home})); return Ok(done(w, c, "emergency_off", args! {})); }
-            let need = crate::power::need_for_emergency(w, c);
             let out = done(w, c, "emergency", args! {"months" => m});
-            let co = w.country_mut(c);
-            let hit = 0.12 * (1.0 - need) * if co.politics.regime.democratic() { 1.0 } else { 0.5 };
-            let p = &mut co.politics;
-            p.emergency = Some(date.plus(m));
-            p.legitimacy = (p.legitimacy - hit).max(0.0);
-            p.revolt = (p.revolt - 0.2 * p.pillars[1]).max(0.0);
-            co.explain.add("legitimacy", "why.legitimacy.emergency", -hit, out.cause);
-            let cause = out.cause.unwrap_or_default();
-            for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.12 * (1.0 - need), 0.0, cause); }
-            w.emit(Event::new("politics.emergency", (55.0 + 15.0 * (1.0 - need)) * k).country(c).cause(cause).args(args! {"country" => home, "months" => m}));
+            crate::power::declare(w, c, m, out.cause.unwrap_or_default());
             out
         }
         "delegate" => {
