@@ -83,6 +83,11 @@
    "power": 0.4,
    "low": 0.15,
    "high": 6.0
+  },
+  "gas": {
+   "power": 0.4,
+   "low": 0.0001,
+   "high": 1000.0
   }
  },
  "bounds": {
@@ -91,10 +96,6 @@
   "capital": [
    0.2,
    5.0
-  ],
-  "gas_use": [
-   0.35,
-   3.0
   ],
   "exports_least": 0.05,
   "unanchored_least": 0.12,
@@ -113,6 +114,7 @@
   0.03
  ],
  "tilt_back": 0.01,
+ "gas_margin": 0.5,
  "sources": {
   "estimate": {
    "slack": "how far the balance of trade the solver has reached may stand from the recorded one when consumption is worked out, part of output",
@@ -121,11 +123,13 @@
    "bought": "purchases of food abroad, part of output, below which they do not have to fit the recorded imports",
    "steps": "how fast and how far the solver turns each of its multipliers: power of the ratio of the record to the present figure, least and most; a path to the solution, but a multiplier that rests on its bound is part of the solution",
    "steps.farming_taste.high": "most times over its usual diet that a farming state eats what it grows and does not sell",
+   "steps.gas": "wide enough that no state but one rests on it: Turkmenistan in 2022, whose gas reaches part of its users only",
    "steps.mining.high": "no mine starts above its recorded output",
    "bounds": "least and most of the parts of output the solver may reach",
    "bounds.exports_met": "recorded exports are aimed at from below, imports from above, so that the two-way trade added at the end has room",
    "bounds.import_part": "most of a home market that imports take: slope on how far the good is traded, constant, most",
    "mine_back": "how fast mines come back to their recorded output when there is room, and the most in one round",
+   "gas_margin": "part of the margin an industry's recipe leaves its owner that gas burnt above the recipe may take in a state recorded as burning much of it; the rest of the record is put on households. No source for how the use of such states divides was found. At the least margin the recipes allow, power stations in Iran stopped at the first small rise in the price of gas",
    "tilt_back": "how fast the diet of a farming state comes back to the usual one"
   }
  }

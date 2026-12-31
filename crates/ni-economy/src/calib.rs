@@ -101,6 +101,7 @@ struct Pumps { thrift: f64, #[serde(flatten)] rest: std::collections::BTreeMap<S
 fn pumps(d: &GameData) -> &'static (f64, std::collections::BTreeMap<String, Pump>) {
     d.table(|d| { let all: Pumps = crate::tables::read(d, "fuel_prices"); (all.thrift, all.rest.get(&d.start.to_string()).map(|v| serde_json::from_value(v.clone()).expect("data/economy/fuel_prices.json")).unwrap_or_default()) })
 }
+pub fn gas_margin(d: &GameData) -> f64 { *d.table(|d| crate::tables::read::<Opening>(d, "opening").gas_margin) }
 pub fn pump(d: &GameData, def: &CountryDef) -> Option<&'static Pump> { pumps(d).1.get(&def.iso3) }
 
 pub fn fit_government(st: &Stat, d: &GameData, id: CountryId, def: &CountryDef, pol: &mut [f64]) {
@@ -169,7 +170,7 @@ fn wired(d: &GameData) -> Vec<bool> {
 }
 
 #[derive(serde::Deserialize)]
-struct Opening { slack: f64, free: f64, felt: f64, bought: f64, steps: Steps, bounds: Bounds, mine_back: [f64; 2], tilt_back: f64 }
+struct Opening { slack: f64, free: f64, felt: f64, bought: f64, steps: Steps, bounds: Bounds, mine_back: [f64; 2], tilt_back: f64, gas_margin: f64 }
 
 #[derive(serde::Deserialize)]
 struct Turn { power: f64, low: f64, high: f64 }
@@ -179,11 +180,11 @@ impl Turn { fn by(&self, k: f64, ratio: f64) -> f64 { (k * ratio.powf(self.power
 struct Steps {
     rounds: usize, early: usize, first: f64, later: f64, ratio: [f64; 2],
     exports: Turn, imports: Turn, manufacturing: Turn, manufacturing_taste: Turn, farming: Turn, farming_taste: Turn, services: Turn, mining: Turn,
-    world_fuel: Turn, world_gas: Turn, world_manufacturing: Turn, world_farming: Turn, world_goods: Turn, world_goods_early: usize, world_goods_first: f64, electricity: Turn,
+    world_fuel: Turn, world_gas: Turn, world_manufacturing: Turn, world_farming: Turn, world_goods: Turn, world_goods_early: usize, world_goods_first: f64, electricity: Turn, gas: Turn,
 }
 
 #[derive(serde::Deserialize)]
-struct Bounds { investment_least: f64, consumption_least: f64, capital: [f64; 2], gas_use: [f64; 2], exports_least: f64, unanchored_least: f64, sold_most: f64, mining_least: f64, exports_met: f64, imports_met: f64, import_part: [f64; 3] }
+struct Bounds { investment_least: f64, consumption_least: f64, capital: [f64; 2], exports_least: f64, unanchored_least: f64, sold_most: f64, mining_least: f64, exports_met: f64, imports_met: f64, import_part: [f64; 3] }
 
 const OIL_FOR_GAS: f64 = 1.25;
 
@@ -271,8 +272,9 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             c.intensity[st.id.motor] = gl.fuel * burn[ci];
             c.intensity[st.id.aviation] = gl.fuel;
             let field = def.production.natural_gas_twh / gwh_gas(d) * 1e3;
-            let gas_rich = field / c.gdp;
-            c.intensity[st.id.gas] = gl.gas * (0.35 + 1.6 * mixp("gas") + 6.0 * gas_rich).clamp(bounds.gas_use[0], bounds.gas_use[1]);
+            let burns = ways.record[ci].map(|v| v.r#use / gwh_gas(d) * 1e3);
+            if burns == Some(0.0) { (c.gasless, c.intensity[st.id.gas]) = (1.0, 0.0); }
+            else if burns.is_none() { c.intensity[st.id.gas] = gl.gas; }
             if !ways.landed(ci) {
                 if field > 0.0 { c.gasless = 1.0 - served(field, c.demand[st.id.gas], 1.0 - c.gasless); } else { (c.gasless, c.intensity[st.id.gas]) = (1.0, 0.0); }
                 c.intensity[st.id.motor] *= 1.0 + (OIL_FOR_GAS - 1.0) * c.gasless;
@@ -320,6 +322,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let phys = def.production.electricity_twh * 1e3 / GWH_ELECTRICITY;
             let el = if phys > 0.05 * c.gdp { 0.05 * c.gdp * (phys / (0.05 * c.gdp)).powf(0.4) } else { phys };
             c.gwh = GWH_ELECTRICITY * if el > 0.0 { phys / el } else { 1.0 };
+            if let Some(v) = burns && v > 0.0 { let i = &mut c.intensity[st.id.gas]; *i = turns.gas.by(*i, v / c.demand[st.id.gas].max(1e-9)); }
             if el > 0.0 { let i = &mut c.intensity[st.id.electricity]; *i = turns.electricity.by(*i, el / c.demand[st.id.electricity].max(1e-9)); }
         });
         gl.world.fill(0.0);
