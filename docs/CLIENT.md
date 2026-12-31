@@ -382,6 +382,7 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The plans of a government show its goals by weight and its moves by what they are worth to those goals. The worth is the sum the simulation compares (`worth` in `crates/ni-nations/src/brain.rs`): what a move gives to each goal times the weight of the goal. The card of a move lists the parts.
 - The settings list their pages down the left side, so that none hides behind a count.
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
+- The chronicle and the events of a state are folded by month (`RecordPage.told`): the weightiest first, events of one kind (one key) under the first of them, and all events lighter than 35 under one line with their number; a click opens a fold. The newspaper prints the first article of a kind in full and the others of that kind as headlines under “In brief”. The weights are the server's.
 
 ### Two camps and the lines of a lesson
 

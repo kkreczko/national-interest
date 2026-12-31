@@ -589,6 +589,8 @@
   "shell.force.ship.one": "Jeden znak to jeden okręt.",
   "shell.force.ship.few": "Jeden znak to {n} okręty.",
   "shell.force.ship.many": "Jeden znak to {n} okrętów.",
+  "shell.record.minor": "Drobniejsze sprawy: {n}",
+  "shell.record.alike": "Podobne w tym miesiącu: {n}",
   "shell.record.quiet": "W ostatnich pięciu latach nic takiego się nie wydarzyło.",
   "shell.record.rule": "Rządy",
   "shell.record.economy": "Gospodarka",

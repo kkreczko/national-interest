@@ -589,6 +589,8 @@
   "shell.force.ship.one": "One sign is one ship.",
   "shell.force.ship.few": "One sign is {n} ships.",
   "shell.force.ship.many": "One sign is {n} ships.",
+  "shell.record.minor": "Smaller matters: {n}",
+  "shell.record.alike": "Similar this month: {n}",
   "shell.record.quiet": "Nothing like this happened in the last five years.",
   "shell.record.rule": "The rule",
   "shell.record.economy": "The economy",

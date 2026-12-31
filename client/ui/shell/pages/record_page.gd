@@ -5,6 +5,7 @@ const KINDS := {"politics": "ballot", "people": "man", "crisis": "siren", "clima
 const METRICS := [["shell.record.rule", ["approval", "stability", "mood"]], ["shell.record.economy", ["growth", "inflation", "unemployment"]], ["shell.record.size", ["gdp_real", "population"]]]
 const GOOD := {"approval": 1, "stability": 1, "mood": 1, "growth": 1, "inflation": -1, "unemployment": -1, "gdp_real": 1, "population": 0}
 const MARKS := 7
+const NOTED := 35.0
 
 static func ink() -> Color:
 	return Book.ink("record")
@@ -32,13 +33,66 @@ static func events(p: PanelBase) -> void:
 		return
 	if list.is_empty():
 		p.add(Poster.note(Kit.t("shell.record.quiet")))
-	list.reverse()
-	var month := -1
-	for e in list.slice(0, 150):
-		if int(e.date) != month:
-			month = int(e.date)
-			p.section(Poster.capital(I18n.date(month)))
-		p.add(_event(e))
+	told(p, list, 150)
+
+static func told(p: PanelBase, list: Array, most: int) -> void:
+	var months := {}
+	for e: Dictionary in list:
+		months.get_or_add(int(e.date), []).append(e)
+	var dates := months.keys()
+	dates.sort()
+	dates.reverse()
+	var shown := 0
+	for month: int in dates:
+		if shown >= most:
+			return
+		p.section(Poster.capital(I18n.date(month)))
+		for one: Array in kinds(months[month]):
+			p.add(_folded(one))
+			shown += 1
+
+static func kinds(month: Array) -> Array:
+	var great := {}
+	var small: Array = []
+	for e: Dictionary in month:
+		if float(e.importance) < NOTED:
+			small.append(e)
+		else:
+			great.get_or_add(str(e.key), []).append(e)
+	var out: Array = great.values()
+	var heavy := func(a: Dictionary, b: Dictionary) -> bool: return float(a.importance) > float(b.importance)
+	for one: Array in out:
+		one.sort_custom(heavy)
+	out.sort_custom(func(a: Array, b: Array) -> bool: return heavy.call(a[0], b[0]))
+	small.sort_custom(heavy)
+	if small.size() < 3:
+		out.append_array(small.map(func(e: Dictionary) -> Array: return [e]))
+	else:
+		out.append(small)
+	return out
+
+static func _folded(one: Array) -> Control:
+	if one.size() == 1:
+		return _event(one[0])
+	var small := float(one[0].importance) < NOTED
+	var c := Kit.col(6)
+	if not small:
+		c.add_child(_event(one[0]))
+	var rest: Array = one if small else one.slice(1)
+	var under := Kit.col(8)
+	var words := Kit.t("shell.record.minor" if small else "shell.record.alike", {"n": rest.size()})
+	var b := Kit.link("▸ " + words, func() -> void: pass, 14)
+	b.pressed.connect(func() -> void:
+		if under.get_child_count() == 0:
+			for e: Dictionary in rest:
+				under.add_child(_event(e))
+			b.text = "▾ " + words
+		else:
+			Kit.clear(under)
+			b.text = "▸ " + words)
+	c.add_child(Kit.row([Poster.hold(Kit.col(0), 34), Kit.wide(Cards.skip(b))], 12))
+	c.add_child(under)
+	return c
 
 static func _event(e: Dictionary) -> Control:
 	var great: bool = e.importance >= 60
