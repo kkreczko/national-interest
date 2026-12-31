@@ -450,7 +450,8 @@ pub fn closeness(w: &World, a: CountryId, b: CountryId, rs: &'static Rules) -> f
     let rule = &rs.make;
     let (x, y) = (w.country(a), w.country(b));
     let allies = x.blocs.iter().any(|k| matches!(k.as_str(), "EU" | "NATO" | "CSTO" | "GCC" | "EAEU") && y.in_bloc(k));
-    let near = match (x.regions.first(), y.regions.first()) { (Some(p), Some(q)) => { let d = (p.lat - q.lat).hypot((p.lon - q.lon) * p.lat.to_radians().cos()); (1.0 - d / rule.near_degrees).max(0.0) } _ => 0.0 };
+    let seat = |c: &Country| c.regions.iter().find(|r| r.id == c.capital).or(c.regions.first()).map(|r| (r.lat, r.lon));
+    let near = match (seat(x), seat(y)) { (Some(p), Some(q)) => { let d = (p.0 - q.0).hypot((p.1 - q.1) * p.0.to_radians().cos()); (1.0 - d / rule.near_degrees).max(0.0) } _ => 0.0 };
     clamp01(rule.near_level[0] + rule.near_level[1] * near + if allies { rule.near_level[2] } else { 0.0 } + rule.near_level[3] * clamp01((y.econ.m.gdp.max(1.0).log10() - rule.near_size[0]) / rule.near_size[1]))
 }
 pub fn init_services(w: &mut World, d: &GameData) {
