@@ -30,7 +30,6 @@
   {"iso3": "MDA", "year": 2021, "house": "CBS-AXA", "asked": 3337, "pairs": [[23.1, 27.2], [55.8, 52.8], [8.1, 5.7], [4.5, 4.1]]}
  ],
  "sources": {"read": {
-  "polls": "Wikipedia, Opinion polling for each election, rows of exit polls and of the result; the middle of a range where a range was published; parties of 3% and more; read 2026-12-31",
-  "polls.asked": "people asked as printed there, null where not printed"
+  "polls": "Wikipedia, Opinion polling for each election, rows of exit polls and of the result; the middle of a range where a range was published; parties of 3% and more; people asked as printed there, null where not printed; read 2026-12-31"
  }}
 }
