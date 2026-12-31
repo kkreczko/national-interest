@@ -100,7 +100,12 @@ func _draw() -> void:
 			_left = maxf(_left, Look.ui.get_string_size(say.call(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0)
 			t += step
 		var v := ceilf(_low / step) * step
+		var told := ""
 		while v <= _high:
+			if say.call(v) == told:
+				v += step
+				continue
+			told = say.call(v)
 			var y := roundf(_y(v))
 			if absf(v) > step * 0.01:
 				draw_rect(Rect2(_left, y, size.x - _right - _left, 1), Look.NIGHT_RULE)

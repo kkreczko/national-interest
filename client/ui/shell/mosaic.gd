@@ -13,6 +13,7 @@ var start := 0
 var say: Callable
 var ramp := PackedColorArray()
 var span := [0.0, 1.0]
+var _names := NAMES
 var _at := Vector2i(-1, -1)
 
 static func of(list: Array, from: int, words: Callable, colours: PackedColorArray, low: float, high: float) -> Mosaic:
@@ -22,6 +23,8 @@ static func of(list: Array, from: int, words: Callable, colours: PackedColorArra
 	m.say = words
 	m.ramp = colours
 	m.span = [low, high if high > low else low + 1e-9]
+	for r: Dictionary in list:
+		m._names = maxf(m._names, Look.ui.get_string_size(str(r.name), HORIZONTAL_ALIGNMENT_LEFT, -1, m._px()).x + 12.0)
 	m.custom_minimum_size = Vector2(420.0, m._row() * list.size() + FOOT)
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -33,6 +36,9 @@ static func of(list: Array, from: int, words: Callable, colours: PackedColorArra
 func _row() -> float:
 	return clampf(520.0 / maxf(rows.size(), 1.0), SHORTEST, TALLEST)
 
+func _px() -> int:
+	return 14 if _row() > 19.0 else 12
+
 func _long() -> int:
 	return rows[0].values.size() if not rows.is_empty() else 0
 
@@ -40,7 +46,7 @@ func _step() -> int:
 	var n := 1
 	for k: int in [1, 3, 6, 12, 24, 60]:
 		n = k
-		if (size.x - NAMES - LAST) / ceilf(float(_long()) / k) >= NARROW:
+		if (size.x - _names - LAST) / ceilf(float(_long()) / k) >= NARROW:
 			break
 	return n
 
@@ -52,12 +58,12 @@ func _value(r: int, k: int) -> float:
 	return NAN if part.is_empty() else part.reduce(func(n: float, v: float) -> float: return n + v, 0.0) / part.size()
 
 func _wide() -> float:
-	return minf((size.x - NAMES - LAST) / maxf(_fields(), 1.0), WIDEST)
+	return minf((size.x - _names - LAST) / maxf(_fields(), 1.0), WIDEST)
 
 func _field(r: int, k: int) -> Rect2:
 	var wide := _wide()
-	var from := Vector2(roundf(NAMES + k * wide), roundf(r * _row()))
-	return Rect2(from, Vector2(roundf(NAMES + (k + 1) * wide), roundf((r + 1) * _row())) - from - Vector2.ONE)
+	var from := Vector2(roundf(_names + k * wide), roundf(r * _row()))
+	return Rect2(from, Vector2(roundf(_names + (k + 1) * wide), roundf((r + 1) * _row())) - from - Vector2.ONE)
 
 func _colour(v: float) -> Color:
 	var x := clampf(inverse_lerp(span[0], span[1], v), 0.0, 1.0) * (ramp.size() - 1)
@@ -66,11 +72,11 @@ func _colour(v: float) -> Color:
 
 func _draw() -> void:
 	var tall := _row()
-	var px := 14 if tall > 19.0 else 12
+	var px := _px()
 	for r in rows.size():
 		var y := r * tall + tall * 0.5 + px * 0.36
 		var on := r == _at.y
-		draw_string(Look.ui_bold if on else Look.ui, Vector2(0, y), str(rows[r].name), HORIZONTAL_ALIGNMENT_LEFT, NAMES - 10.0, px, Look.TEXT)
+		draw_string(Look.ui_bold if on else Look.ui, Vector2(0, y), str(rows[r].name), HORIZONTAL_ALIGNMENT_LEFT, _names - 10.0, px, Look.TEXT)
 		var last := NAN
 		for k in _fields():
 			var v := _value(r, k)
@@ -112,7 +118,7 @@ func _gui_input(e: InputEvent) -> void:
 		var now := Vector2i(-1, -1)
 		var r := int(e.position.y / _row())
 		if r >= 0 and r < rows.size() and e.position.x >= 0.0 and e.position.y < rows.size() * _row():
-			now = Vector2i(clampi(int((e.position.x - NAMES) / _wide()), 0, _fields() - 1), r)
+			now = Vector2i(clampi(int((e.position.x - _names) / _wide()), 0, _fields() - 1), r)
 		if now != _at:
 			_at = now
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if now.y >= 0 else Control.CURSOR_ARROW
