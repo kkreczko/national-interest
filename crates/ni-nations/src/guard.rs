@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
-pub struct Rules { pub clash: f64, pub answer: f64, pub race: f64, pub habit: f64, pub news: [f64; 2] }
+pub struct Rules { pub clash: f64, pub answer: f64, pub race: f64, pub habit: f64, pub least: f64, pub news: [f64; 2] }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json")) }
 
 pub fn chance(w: &World, k: &Rules, c: CountryId) -> f64 { 1.0 - w.country_ids().filter(|x| *x != c).map(|x| 1.0 - k.clash * w.diplomacy.threat(c, x)).product::<f64>() }
@@ -25,7 +25,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let danger = chance(w, k, *c);
         let push = (k.answer * danger).exp() * (1.0 + web(w, ctx.data, &f, *c)).powf(k.race);
         let mut g = was.get(c.i()).filter(|g| g.usual != GONE).cloned().unwrap_or_else(|| Guard { usual: share / push, share, last: share, before: danger, want: share, ..Default::default() });
-        if (share - g.last).abs() > 1e-9 && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; }
+        if (share - g.last).abs() > k.least && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; }
         g.last = share;
         g.usual += (share / push - g.usual) / k.habit;
         g.danger = danger;
