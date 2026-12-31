@@ -1,0 +1,44 @@
+{
+ "stations": [[6.419, 0.657], [7.074, 0.535], [7.192, 0.554]],
+ "most": 4000,
+ "open": 1.155,
+ "ballot": 0.007786,
+ "lean": [1.03, 0.283, 0.356],
+ "drift": [0.1107, 0.0389, 0.0488],
+ "sample": [900, 100],
+ "cluster": 0.0235,
+ "answers": 0.82,
+ "refusal": 1.2,
+ "record": 0.0331,
+ "voice": 0.04,
+ "draws": 200,
+ "steps": 40,
+ "band": 0.9,
+ "kept": 3,
+ "zones": ["USA", "RUS", "CAN", "AUS", "BRA", "MEX", "IDN", "MNG", "COD", "KAZ"],
+ "sources": {
+  "read": {
+   "sample": "stations and voters asked at each: Ipsos in Poland 2019, OKO.press; the fewer of these and of the stations of the state",
+   "answers": "18 of 100 refused in Poland in 2023, Ipsos through OKO.press",
+   "most": "most voters of one station, Polish electoral code, article 12",
+   "zones": "states with several time zones on their mainland, tz database"
+  },
+  "fitted": {
+   "stations": "mean and spread of the logarithm of voters of a station in villages, towns and cities above 80,000 voters: tools/fit_night.py on the PKW record of 2023",
+   "cluster": "variance between stations of one kind of place in one voivodship over p(1-p), lists of 4% and more: tools/fit_night.py on the PKW record of 2023",
+   "open": "hours before a station has its first ballot counted, and hours for one ballot: half of the stations by 02:00 and 99.49% by 13:00 after the vote of 13 October 2019, on the sizes of stations of 2023; tools/fit_night.py",
+   "ballot": "with open",
+   "lean": "how far the share of a list climbs from the smallest to the largest stations of one kind of place in one voivodship, over the gap between towns and villages there: tools/fit_night.py on the PKW record of 2023",
+   "drift": "gap between the later and the earlier half of the votes of one kind of place in one voivodship, stations in order of size, over the root of p(1-p): tools/fit_night.py on the PKW record of 2023",
+   "refusal": "to the error of data/politics/exit_polls.json, by crates/ni-server/examples/nights.rs on seeds 11 to 16",
+   "record": "error of an exit poll over the root of p(1-p), 28 polls of 15 elections: tools/fit_night.py on data/politics/exit_polls.json",
+   "voice": "smallest list whose error is judged against the record, as in the record"
+  },
+  "estimate": {
+   "draws": "ways the uncounted votes may fall that a projection goes through; 200 leave an error of 1.5 points in a chance near a tenth",
+   "steps": "pictures of the count kept for one night, equal parts of the votes",
+   "band": "part of the ways that a range of seats holds",
+   "kept": "last votes of a state whose night can be opened"
+  }
+ }
+}
