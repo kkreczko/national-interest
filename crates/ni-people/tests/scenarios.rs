@@ -3,6 +3,7 @@ use EntityRef as E;
 use common::*;
 use ni_core::prelude::*;
 use ni_people::*;
+use std::collections::HashSet;
 
 fn adult_staff(e: &Engine, c: CountryId, n: usize) -> Vec<PersonId> { e.world.people.iter().filter(|p| p.country == c && p.active() && p.office.is_none() && matches!(p.roles[0], Role::Officer | Role::Spy)).take(n).map(|p| p.id).collect() }
 fn soul(e: &mut Engine, p: PersonId, loyal: bool) {
@@ -557,4 +558,32 @@ fn what_services_can_see_of_a_state_hangs_on_its_capital() {
     let before = (see(&e, usa), see(&e, rus));
     for c in [usa, rus] { e.world.country_mut(c).regions.reverse(); }
     assert_eq!(before, (see(&e, usa), see(&e, rus)));
+}
+
+#[test]
+fn people_of_a_nation_bear_names_of_that_nation() {
+    let e = engine(5);
+    let d = data();
+    let map = d.extra("people/cultures.json").unwrap();
+    let nations = map["nations"].as_object().unwrap();
+    let forms = |v: &Value| -> Vec<String> { v.as_array().unwrap().iter().flat_map(|x| { let x = x.as_str().unwrap(); ["pl", "en"].map(|l| spelled(x, l).to_string()) }).flat_map(|x| x.split('/').map(String::from).collect::<Vec<_>>()).collect() };
+    let mut held = 0;
+    let mut odd = vec![];
+    for c in &e.world.countries {
+        let Some(mix) = nations.get(&c.iso3) else { continue };
+        let pools: Vec<(HashSet<String>, HashSet<String>)> = mix.as_object().unwrap().keys().map(|k| {
+            let v = d.extra(&format!("people/names/nations/{k}.json")).unwrap();
+            ([forms(&v["male"]), forms(&v["female"])].concat().into_iter().collect(), forms(&v["last"]).into_iter().collect())
+        }).collect();
+        let written = d.extra(&format!("politics/{}.json", c.iso3)).map_or(String::new(), |v| v.to_string());
+        for p in e.world.people.iter().filter(|p| p.country == c.id) {
+            if written.contains(&p.called("en")) || written.contains(&p.name()) { continue; }
+            held += 1;
+            if !["pl", "en"].iter().all(|l| pools.iter().any(|(first, last)| first.contains(spelled(&p.first, l)) && last.contains(spelled(&p.last, l)))) { odd.push(format!("{} {}", c.iso3, p.called("en"))); }
+        }
+    }
+    println!("{held} people of {} nations", nations.len());
+    assert!(held > 1000 && odd.is_empty(), "{} of {held}: {:?}", odd.len(), &odd[..odd.len().min(40)]);
+    let shared = |a: &str, b: &str| { let of = |k: &str| -> HashSet<String> { forms(&d.extra(&format!("people/names/nations/{k}.json")).unwrap()["last"]).into_iter().collect() }; let (a, b) = (of(a), of(b)); a.intersection(&b).count() as f64 / a.len() as f64 };
+    for (a, b) in [("IDN", "MMR"), ("IDN", "PHL"), ("AFG", "BTN"), ("COD", "ZAF"), ("HTI", "TTO")] { assert!(shared(a, b) < 0.25, "{a} and {b} share {:.2} of their surnames", shared(a, b)); }
 }
