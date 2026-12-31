@@ -160,7 +160,7 @@ pub struct Piece {
     pub x: f64, pub y: f64, pub tx: f64, pub ty: f64,
     pub men: f64, pub full: f64, pub soft: f64, pub hard: f64, pub armor: f64, pub range: f64, pub speed: f64,
     pub skill: f64, pub morale: f64, pub org: f64, pub ammo: f64, pub dug: f64, pub seen: f64,
-    pub task: Task, pub fate: Fate, pub lost: f64, pub hit: f64, pub own: Option<Plan>,
+    pub task: Task, pub fate: Fate, pub lost: f64, pub hit: f64, pub own: Option<Plan>, pub above: [f64; 2],
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

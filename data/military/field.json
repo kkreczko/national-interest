@@ -1,9 +1,12 @@
 {
-"cover": {"direct": 0.5, "advance": 1.6, "ground": 0.35, "reserve": 0.8},
+"above": [false, false, true, true, false, true, false, false],
+"cover": {"direct": 0.5, "above": 0.9, "roof": 0.545, "advance": 1.6, "ground": 0.35, "reserve": 0.8},
 "dig": {"pace": 0.02, "field": 0.6, "works": 0.4, "ready": 0.7, "keep": 6.0},
 "sources": {
 "read": {
-"cover.direct": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: almost twice as many soldiers are killed or wounded by small calibre fire where the position has no frontal cover; part of direct fire that a full position takes off"
+"cover.direct": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: almost twice as many soldiers are killed or wounded by small calibre fire where the position has no frontal cover; part of direct fire that a full position takes off",
+"cover.above": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: soldiers in a hole with overhead cover are at least ten times more protected from indirect fire; part of fire from above that a full position takes off, the least that the manual gives",
+"cover.roof": "the same manual, table on page 4-3: 6 man-hours for the position of two soldiers without overhead cover, 11 with it; part of the work after which the roof begins. Up to there fire from above is stopped no better than direct fire. For one soldier 3 of 8"
 },
 "estimate": {
 "cover.advance, cover.ground": "how much more fire a side on the move takes than men who lie still in the open, and the power at which the ground covers it",
