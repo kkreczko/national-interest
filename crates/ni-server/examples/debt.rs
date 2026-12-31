@@ -26,6 +26,14 @@ fn main() {
             for (s, v) in sums[i].iter_mut().zip([now[i].debt - last[i].debt, gap, now[i].cash - last[i].cash, turned]) { *s += v / y; }
             let o = &x.owing.month;
             for (s, v) in named[i].iter_mut().zip([o.rest, o.rest.abs(), o.assets, o.assumed, o.relief]) { *s += v / y; }
+            if watch.contains(&c.id) && (month == 1 || month % 12 == 0) && std::env::var("NI_ITEMS").is_ok() {
+                let list = |v: &[BudgetItem]| v.iter().map(|k| format!("{}={:.2}", k.key, 100.0 * k.year / y)).collect::<Vec<_>>().join(" ");
+                println!("I {} {:>3} + {} | - {}", c.iso3, month, list(&b.revenue), list(&b.spending));
+            }
+            if watch.contains(&c.id) && month % 6 == 1 {
+                let f = &x.fiscal;
+                println!("F {} {:>3} usual {:5.2} allowed {:5.2} now {:5.2} cut {:5.2} held {:5.2} | lent {:?}", c.iso3, month, 100.0 * f.habit, 100.0 * f.limit, 100.0 * f.now, 100.0 * f.cut, 100.0 * f.held, x.lent.unwrap_or_default().since.map(|v| (1e4 * v).round() / 100.0));
+            }
             if watch.contains(&c.id) && month % 12 == 0 {
                 let s = &sums[i];
                 let m = &c.econ.m;

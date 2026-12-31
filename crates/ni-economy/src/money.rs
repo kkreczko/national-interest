@@ -513,14 +513,14 @@ fn collapse(w: &mut World, big: usize, ids: &[usize], step: f64) {
 
 pub fn dollar_yield(b: &Debt, w: &World) -> f64 { leader(w, "USD").map_or(b.dollar_yield, |c| w.country(c).econ.m.bond_yield) }
 
-pub fn debt_terms(b: &Debt, d: &GameData, w: &mut World) {
+pub fn debt_terms(b: &Debt, r: &Yields, d: &GameData, w: &mut World) {
     let dollar = dollar_yield(b, w);
     for c in &mut w.countries {
         let hard = debt_share(d, c);
         let def = &d.countries[c.id.i()];
         let (m, x) = (&c.econ.m, &mut c.econ.x);
         x.cur.fx_debt = hard;
-        let dear = (m.bond_yield - m.policy_rate - crate::state::term(x.expected, m.policy_rate)).max(0.0);
+        let dear = (m.bond_yield - m.policy_rate - crate::state::term(r, x.expected, m.policy_rate)).max(0.0);
         x.owing.hard = (dollar + dear).min(m.bond_yield.max(dollar)) * b.seasoned * x.cheap[0];
         let paying = (x.bonds.total() - x.bonds.central).max(1e-9);
         let abroad = x.bonds.foreign * hard / paying;
