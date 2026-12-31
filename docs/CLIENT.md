@@ -408,3 +408,50 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `NI_ONLY='budget/revenue/press=Interest on the debt'` presses the text with a real mouse event, after scrolling to it, and leaves the pointer there. `click` only emits the signal of a button, so it neither tests a control that listens to the mouse nor shows what lights up under it.
 - Text drawn by hand goes through `Drawn.put`, which notes the words that do not fit, and `dev/screen` reads those notes. `dev/screen` also reports a wrapped label that shows fewer lines than it has: a label with `clip_text` in a row can shrink to no height at all.
 - `dev/screen` looks at the contents and the rail beside every page, because the open entry is set in bold and is wider than the others.
+
+## The wall
+
+A page of the player's own (`client/ui/wall/`): tiles pinned from anywhere, on as many named walls as he likes. It is opened by the last entry of the rail. On a wide screen it takes the whole width between the rail and the desk, or stands beside an open page where that leaves at least `Shell.BESIDE` of room; elsewhere an open page covers it and closing the page brings it back.
+
+### Pinning
+
+There is no code for it on any page.
+
+- `Tack` is the one button that follows the pointer over a page: over a chart (anything with `table()`, the same rule as "Save a chart") it offers the chart, elsewhere the whole section with its heading. A control with the meta `pin` offers what stands there. "To the wall" in the head of a page lists every section and chart of that page for those who do not find the button.
+- A card of a figure, person, firm, region or state has the button in `CardView`, and the box of the map layers has it for the layer that is shown. All of them send `Game.pinned`.
+- `Excerpt` turns a part of a page into a description that can be saved: the panel, its tab and arguments, the choices made on the page, and the section by the key of its heading, its place and the number of the chart in it. The key finds it again after a change of language, the first words when a heading grows ("What changed the debt", later "... over twelve months"). A section that the page does not have this month leaves a sentence in the tile, and it comes back with the section. `Excerpt.CLOSED` lists the pages with nothing but forms.
+
+### Tiles
+
+| Kind | Keeps | Filled from |
+|---|---|---|
+| `figure` | the topic of a card, the subject when it is not our state | `office.figures` and `office.series` in one question for all tiles, `explain.card` for the rest. Low tile: the number, its change in twelve months and a small line; high tile: a chart with axes |
+| `series` | a figure of `Published`, the states or a group of them, the shape (lines, ranking, slope, small charts) | `world.histories`, one question for all tiles. More than three other states split the lines into small charts |
+| `page` | a section or a chart, see above | the page itself |
+| `map` | a layer, its good, the look (state, neighbours, world) | `map.layer` through an own `map/layers.gd`, with the textures the map has loaded already, drawn flat by `plate.gdshader` |
+| `news` | ours or the world's, the subject | `world.events`; a tile one row high becomes a moving line |
+| `event` | the id, with its words for the case that the game no longer has it | `world.events` with `ids` |
+| `entity` | person, firm, region, state, party, medium | `explain.card` |
+
+- A `page` tile is not a copy of the page. `Hosts` keeps the page alive out of sight, reloads it when the wall refreshes, and the section or chart is moved from it into the tile, so a pinned table sorts and its buttons work. Tiles from one page share one host. Pages that keep their choice in static variables are listed in `Pages.VIEWS`: `Pages.fill` lends the variables to the page being filled and gives them back, so a pinned chart of inflation stays with inflation when the player looks at the debt.
+- What does not fit is first made smaller, to 83 per cent at most, and only then scrolls with the wheel. `Tile.Field` never enlarges it again while the size of the tile stays, because a wrapped line changes its height with its width and the two would go round for ever.
+- A click on the head of a tile opens the page it came from, with the choices it was pinned with. The pointer brings out three buttons (open, settings, take down) and the corner for the size. The settings change what is shown, the name, and the wall it hangs on.
+
+### The grid
+
+- `Pack` counts the columns from the width: 18 on 3440x1440 (24 at most), 12 on 1920x1080, 6 beside a page. A row is 66 pixels. A tile keeps a place for every number of columns it was laid on by hand; for another number the wall is packed from the nearest one, so moving tiles on a laptop does not spoil the wide screen.
+- A tile is drawn by its head. The others give way under it and close up from below; near the edge the wall scrolls. Let go over the name of another wall, it moves there.
+- The order goes to `wall.keep` after every change.
+
+### Ready walls
+
+`ready.json` holds three walls (economy; war and security; politics and polls), each with a place for 18 and for 12 columns, and the kinds of events that belong to a subject of the news. They are offered on an empty wall as small drawings (`Small`) and under "Ready walls". Taking one makes an ordinary wall that can be changed.
+
+### What it costs
+
+The wall asks only while it is seen, and starts after the month has ended. With thirty tiles on 3440x1440 the refresh takes 270 to 360 ms, of which 90 to 130 ms are answers of the server and 20 to 30 ms drawing the tiles that are not pages; the dearest of these takes 7 to 11 ms. The rest are the pages, one per frame. The longest frame is 45 to 65 ms, against 22 to 40 ms without the wall. The time of a month shows no difference between the wall open and shut: over five runs, two months each way in a run, it was longer with the wall open in two and shorter in three.
+
+### Trial
+
+- `dev/wall.tscn` (works with `--headless`) lays 1200 random walls, pins every section and chart of every page and finds it again after a trip through JSON, fills the ready walls, moves and sizes tiles with the mouse, reads back what the game kept, and measures the refresh with thirty tiles. `NI_LIST=1` lists what can be pinned.
+- Shots: `NI_MAP=1 NI_ONLY='wall//take=economy/wait=4'` with `dev/shots.tscn` (`take=war`, `take=politics`). `point=words` puts the pointer over a text and leaves it there, `pull=-700x150` beside it draws what is under the pointer by that much and does not let go.
