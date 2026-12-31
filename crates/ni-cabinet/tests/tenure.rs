@@ -531,3 +531,32 @@ fn a_vote_gives_the_largest_party_of_a_player_the_task() {
         }
     }
 }
+
+#[test]
+fn a_player_chooses_the_laws_promised_to_a_supporter_outside() {
+    let (mut e, c) = game(5, "SWE");
+    cabinet(&mut e, c, &[0.4, 0.25, 0.35], &[0]);
+    e.world.country_mut(c).politics.parties[0].views = [0.0; 4];
+    far(&mut e, c, 1, 0.34);
+    far(&mut e, c, 2, -0.9);
+    let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    (p.next_election, p.forming, p.tenure.mine) = (Some(now.plus(44)), Some(now.plus(-1)), Some(0));
+    let v = table(&e, c, json!({"parties": [0]}));
+    let x = v["verdict"]["help"][0].clone();
+    let (i, price) = (x["party"]["id"].clone(), x["price"].as_u64().expect("no support from outside") as usize);
+    let of = |f: &dyn Fn(&Value) -> bool| x["laws"].as_array().unwrap().iter().filter(|l| f(l)).map(|l| json!({"party": i, "ops": l["ops"]})).collect::<Vec<_>>();
+    let usual = of(&|l| l["usual"] == true);
+    let other: Vec<Value> = of(&|l| l["open"] == true).into_iter().rev().take(price).collect();
+    assert!(price >= 1 && x["choice"] == true && usual.len() == price && other != usual, "nothing to choose from: {x}");
+    let few = table(&e, c, json!({"parties": [0], "laws": [{"party": i, "ops": usual[0]["ops"]}]}))["verdict"].clone();
+    assert_eq!(few["agreed"], price == 1, "{few}");
+    let none = table(&e, c, json!({"parties": [0], "laws": [{"party": i}]}))["verdict"].clone();
+    assert!(none["agreed"] == false && none["refused"][0]["party"]["id"] == i, "a promise taken back was made all the same: {none}");
+    act(&mut e, c, "politics.form_cabinet", json!({"parties": [0], "laws": other})).expect("formed");
+    let p = pol(&e, c);
+    assert!(p.forming.is_none() && p.tenure.backers.len() == 1, "{}", log(&e, c));
+    let given: Vec<Value> = p.pledges.iter().filter(|x| x.to.is_some()).map(|x| serde_json::to_value(&x.what).unwrap()).collect();
+    assert_eq!(given.len(), price, "{given:?}");
+    for l in &other { assert!(given.iter().any(|g| g.to_string().contains(&l["ops"].to_string())), "{l} is not among {given:?}"); }
+}
