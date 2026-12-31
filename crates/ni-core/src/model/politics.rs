@@ -146,7 +146,8 @@ pub enum ElectionKind { Parliament, President, Congress }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Election { pub date: Date, pub kind: ElectionKind, pub votes: Vec<f64>, pub seats: Vec<u32>, pub turnout: f64,
     pub fraud: f64, pub winner: Option<u8>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub chests: Vec<super::Chest> }
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub chests: Vec<super::Chest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub night: Option<Box<super::Night>> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Politics {

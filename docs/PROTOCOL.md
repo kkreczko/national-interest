@@ -355,7 +355,7 @@ Parameters `country` (ISO code, number or `country:<id>`, the player's country b
 | `politics.wishes` | `party` | what the party wants: `[{ops, changes[], value}]` |
 | `politics.offer` (O) | `bill, party` | the best offer `{params, cost}` ready for `politics.negotiate`, or `null` |
 | `politics.laws` | | `[{id, title, date, decree, repealed, reversible, changes[]}]`; `id` goes to `politics.repeal` |
-| `politics.elections` | | `next, president_next, polls[], past[]` |
+| `politics.elections` | | `next, president_next, polls[], past[]` (`night`: its night can be opened) |
 | `politics.pillars` (O) | | `pillars[{id, name, loyalty, power, why[]}], coup_risk, coup_parts[], revolt, plot, grievances[]` |
 | `politics.assessment` | | `score` 0–100, `grades[{id, name, value, text}]`, `verdict`, `current_government`, `governments[]` |
 | `politics.policies` | | all the dials: `value, shown, usual, min, max, unit, domain, decree` |
@@ -539,6 +539,17 @@ Orders:
 An election keeps `chests[]`: for each party with gifts its own money, the gifts, and the votes and seats they are counted to have moved.
 
 Not there: borders of districts (the game has none), governments of the computer paying benefits ahead, and a trail of an order given to state media.
+
+## Election night (`politics.night`)
+
+`politics.night {country?, date?, kind?}` answers for the last vote whose night is kept, or for the one named. Every past vote in `politics.elections` says in `night` whether it can be opened. Asking changes nothing in the world: the count is worked out from the result.
+
+- `country, date, kind, kind_name, turnout, chamber, seats_total` (0 for a president), `majority, threshold, winner, ruled[]` (parties in government before the vote), `band` (part of the ways a range holds).
+- `parties[]`: `party, votes, seats, first` (share in the first round of a presidential vote). Every list of votes below is in this order.
+- `regions[]`: `id, name`. `places[]`: villages, towns and the largest city of a region: `region` (index), `kind` (`village`, `town`, `city`), `voters` and `votes[]` in thousands, `lean[]`, `closes` (hours after the first closing), `asked` (stations of the exit poll), `exit[]` or null. With a part `f` of a place counted, a party has `votes x f - lean x f x (1 - f) / 2` there.
+- `frames[]`: `hour, counted, stations` (parts of votes and of stations), `done[]` (part counted of each place), `votes[]` (shares so far), `ahead` (null without an exit poll or before the last closing): `votes[]` and `seats[]` as `[low, middle, high]`, `lead[]` and `majority[]` (chance of each party), `stays` (chance that the government keeps its majority).
+- `moments[]`: `hour, claim, party`. A claim is made when no way of the missing votes can undo it: `first`, `elected`, `majority`, `hung`, `keeps`, `loses`, `enters`.
+- `exit`: `stations, people, answers, votes[], error`, or null where votes are not free.
 
 ## Crisis staff (`crisis.*`)
 
