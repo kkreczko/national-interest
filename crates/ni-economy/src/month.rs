@@ -16,6 +16,7 @@ pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
     let sky: Vec<Vec<ni_core::model::climate::Effects>> = w.countries.iter().map(|c| if frozen || w.climate.calm { vec![] } else { c.regions.iter().map(|r| w.climate.effect(r.id)).collect() }).collect();
     if !frozen { trade::parity(st, w); }
     if w.week == 0 { for c in &mut w.countries { crate::army::open(&mut c.econ.x.army, st.ng); } }
+    if !frozen { for c in &mut w.countries { let played = c.human(); crate::why::begin(&mut c.why, played); } }
     w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };
@@ -131,6 +132,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
     for c in &mut w.countries {
         c.explain = Default::default();
+        c.why = ni_core::why::Why { off: c.why.off, ..Default::default() };
         let Econ { ledger, gov, m, x, .. } = &mut c.econ;
         let queued = ledger.take_treasury();
         firms::level(ledger, *gov, m.spending / 12.0 * st.debt.cash_target);
@@ -431,7 +433,9 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
         state::stats(st, c, false);
+        crate::why::office(st, c);
         crate::effects::track_policies(d, c);
+        crate::why::stats(st, d, c);
         firms::run(st, d, c, &mut out, false, &mut rng);
         let heirs = crate::laws::read(st, d, c, e.date).heirs;
         state::households(st, c, false, heirs);
@@ -469,6 +473,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::arms::month(st, d, w);
     crate::ahead::month(w);
     prices(st, w);
+    crate::why::month(st, d, w);
     crate::upkeep::month(st, d, w, ctx);
     net::expand(w);
     crate::money::reforms(st, w);

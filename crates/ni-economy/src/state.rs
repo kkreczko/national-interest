@@ -374,6 +374,7 @@ pub fn risk(st: &Stat, m: &Macro, x: &EconX, trust: f64) -> [f64; 3] {
 }
 pub fn burden(b: &Debt, m: &Macro, x: &EconX) -> f64 { (m.debt - x.bonds.central) * (debt_rate(b, x) - b.real_part * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6) }
 
+const LAG: f64 = 0.3;
 pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let (indep, capital, guarantee, openness) = (p(st.p.cb_independence), p(st.p.bank_capital), p(st.p.deposit_guarantee), 1.0 - p(st.p.capital_controls));
@@ -448,16 +449,19 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     if book.shared != coin { book = Lent { shared: coin, first: std::array::from_fn(|i| level[i] - book.since[i]), since: book.since }; }
     book.since = std::array::from_fn(|i| level[i] - book.first[i]);
     x.lent = Some(book);
-    let risk = risk(st, m, x, trust).iter().sum::<f64>() + book.since.iter().sum::<f64>();
+    let doubts = risk(st, m, x, trust);
+    let risk = doubts.iter().sum::<f64>() + book.since.iter().sum::<f64>();
     if x.risk0 <= 0.0 { x.risk0 = risk + 1e-9; }
     let term = term(rules, x.expected, m.policy_rate);
     let base = (m.bond_yield - m.policy_rate - term).max(0.0);
     if x.spread <= 0.0 { x.spread = base.max(1e-4); x.spread_base = x.spread - risk; }
     x.spread_base += (x.spread_base.max(rules.base_least) - x.spread_base) / rules.base_months;
     let spread = (risk + x.spread_base).clamp(rules.least, rules.most);
+    let before = [m.bond_yield, x.spread];
     x.spread += (spread - x.spread) * rules.pace;
     let shift = crate::money::yield_shift(x, y);
-    m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
+    m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * LAG;
+    crate::why::bond(&mut c.why, before, [m.bond_yield, x.spread], [m.policy_rate, term, shift], x.spread_base, doubts, book.since, [rules.pace, LAG]);
     let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);
     x.cheap[0] += (1.0 - x.cheap[0]) * (freer / 18.0).min(0.1);
     let aid = (0.025 + x.expected.clamp(0.0, 1.0)).min(m.bond_yield);
@@ -639,14 +643,20 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     if x.skill0[0] <= 0.0 { x.skill0 = ratio; }
     let avg = x.wage.iter().sum::<f64>() / 3.0;
     let give = 0.18 + (2.5 * (u + crate::own::slack(x) - x.u_natural - 0.04)).clamp(0.0, 0.3);
+    let mut grown = [[0.0; 6]; 3];
     for k in 0..3 {
         let scarce = (ratio[k] / x.skill0[k].max(1e-6)).clamp(0.3, 3.0).powf(0.7);
         let goal = scarce;
         let relative = 0.1 * (goal - x.wage[k] / avg).clamp(-0.3, 0.3);
-        let g = yearly(x.expected.max(if x.cur.pact > 0 { 0.4 } else { 0.9 } * m.inflation.min(5.0) - 0.07)) + prod + catch + heat + relative;
+        let dear = yearly(x.expected.max(if x.cur.pact > 0 { 0.4 } else { 0.9 } * m.inflation.min(5.0) - 0.07));
+        let g = dear + prod + catch + heat + relative;
+        let whole = g;
         let g = if g < 0.0 { g * give } else { g };
-        x.wage[k] = (x.wage[k] * (g / 12.0).clamp(-0.02, 0.4).exp()).max(1e-6);
+        let step = (g / 12.0).clamp(-0.02, 0.4);
+        grown[k] = [dear / 12.0, prod / 12.0, catch / 12.0, heat / 12.0, relative / 12.0, step - whole / 12.0];
+        x.wage[k] = (x.wage[k] * step.exp()).max(1e-6);
     }
+    crate::why::raise(&mut c.why, &use_, &x.wage, grown);
     let target = target.max(path);
     x.cur.pact = (x.cur.pact - 1).max(0);
     if !played && m.inflation > 0.35 && x.expected > 0.25 && x.fiscal.now < 0.08 && x.quiet_ok("stabilisation", env.date) {
