@@ -3,7 +3,7 @@
  "menu.scenarios.watch": "Oglądam jako obserwator",
  "menu.scenarios.watch.about": "Program wchodzi w życie dekretami pierwszego dnia, a Polską dalej rządzi algorytm. Ty patrzysz, co z tego wynika.",
  "menu.scenarios.play": "Gram i sam przeprowadzam program",
- "menu.scenarios.play.about": "Prowadzisz Polskę. Program czeka w panelu Prawo → Program: sam składasz ustawy, zbierasz większość i ponosisz koszty.",
+ "menu.scenarios.play.about": "Prowadzisz Polskę. Program czeka na stronie Państwo → Parlament i prawo → Program: sam składasz ustawy, zbierasz większość i ponosisz koszty.",
  "menu.scenarios.decreed": "Gram po wprowadzeniu programu",
  "menu.scenarios.decreed.about": "Program wchodzi w życie dekretami pierwszego dnia, a ty przejmujesz Polskę i mierzysz się ze skutkami.",
  "programme.decreed": "Wprowadzone dekretami pierwszego dnia:",
