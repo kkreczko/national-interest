@@ -80,6 +80,7 @@ impl System for PoliticsSystem {
             support::update(c);
             power::norms(c);
         });
+        power::after_war(w, ctx.data);
         let crowds = parties::members(w);
         let heads = rollout::heads(w);
         for c in w.country_ids() {

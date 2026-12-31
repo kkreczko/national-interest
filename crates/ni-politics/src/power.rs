@@ -438,6 +438,11 @@ pub fn capital(w: &mut World, ctx: &Ctx, c: CountryId) {
     p.capital_gain = gain;
     p.capital = (p.capital + gain.min(room) + spread).clamp(0.0, 100.0);
 }
+pub fn after_war(w: &mut World, d: &GameData) {
+    let i = d.policy("spend_military").i();
+    let World { countries, diplomacy, .. } = w;
+    for c in countries.iter_mut() { if let (Some(g), Some(n)) = (diplomacy.guards.get(c.id.i()).filter(|g| g.falling), c.politics.norms.get_mut(i)) { *n = g.want; } }
+}
 pub fn norms(c: &mut Country) { let Country { politics, policies, .. } = c; for (n, v) in politics.norms.iter_mut().zip(policies.iter()) { *n += (v - *n) / 140.0; } }
 pub fn at_war(w: &World, c: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) }
 pub fn need_for_emergency(w: &World, c: CountryId) -> f64 {
