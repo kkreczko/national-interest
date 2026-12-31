@@ -352,6 +352,7 @@
   "shell.bank.why": "What the rate is made of",
   "shell.currency.weaker": "for one dollar. The currency is weaker by {n} than at the start.",
   "shell.currency.stronger": "for one dollar. The currency is stronger by {n} than at the start.",
+  "shell.logistics.same": "A dash means: no change since the start of the game.",
   "shell.closed": "Not available: {what}. {why}",
   "shell.currency.dollar": "is our currency. The world counts the rates of other currencies in dollars.",
   "shell.currency.same": "for one dollar, as at the start.",

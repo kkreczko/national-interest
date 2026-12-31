@@ -162,7 +162,8 @@ static func regions(p: PanelBase) -> void:
 		var cells: Array = [MarketPage.cut(Kit.entity(at, r.name))]
 		var by: Array = [str(r.name)]
 		for k: String in kinds:
-			cells.append(MarketPage.figure(I18n.percent(r[k], 0), "region." + k, at, Look.RED if r[k] < 0.7 else Look.TEXT))
+			var same: bool = k != "digital" and I18n.percent(r[k], 0) == I18n.percent(1.0, 0)
+			cells.append(MarketPage.none() if same else MarketPage.figure(I18n.percent(r[k], 0), "region." + k, at, Look.RED if r[k] < 0.7 else Look.TEXT))
 			by.append(float(r[k]))
 		cells.append(MarketPage.figure(I18n.percent(r.unemployment, 0), "unemployment", at))
 		cells.append(MarketPage.figure(I18n.percent(r.damage, 0), "region.damage", at, Look.RED) if r.damage > 0.005 else MarketPage.none())
@@ -173,6 +174,7 @@ static func regions(p: PanelBase) -> void:
 		heads.append({"name": Kit.t("layer." + k), "wide": 82.0, "figure": true, "topic": "region." + k})
 	heads.append_array([{"name": Kit.t("eco.jobless"), "wide": 104.0, "figure": true, "topic": "unemployment"}, {"name": Kit.t("layer.damage"), "wide": 80.0, "figure": true, "topic": "region.damage"}])
 	p.add(Ledger.of(heads, rows, 1, false))
+	p.add(Poster.note(Kit.t("shell.logistics.same")))
 	await _works(p)
 
 static func _works(p: PanelBase) -> void:
