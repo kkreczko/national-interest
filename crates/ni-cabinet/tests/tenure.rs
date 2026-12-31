@@ -328,6 +328,40 @@ fn a_cabinet_takes_only_the_votes_it_needs_and_from_those_whose_voters_are_near(
     assert_eq!(run(3, 1).0, vec![3], "a party whose voters are far leaves the place to another");
 }
 
+fn talks(e: &mut Engine, c: CountryId, views: [f64; 5], outcast: &[usize]) {
+    let shares = [0.3, 0.3, 0.15, 0.12, 0.13];
+    cabinet(e, c, &shares, &[0]);
+    for g in e.world.country_mut(c).regions.iter_mut().flat_map(|r| &mut r.groups) { for (i, x) in g.party_support.iter_mut().enumerate() { *x = shares.get(i).copied().unwrap_or(0.0); } }
+    for (i, v) in views.into_iter().enumerate() { far(e, c, i as u8, v); }
+    let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    for q in &mut p.parties { (q.core, q.outcast) = (q.views, false); }
+    for i in outcast { p.parties[*i].outcast = true; }
+    (p.next_election, p.forming) = (Some(now.plus(44)), Some(now));
+    p.anchors.remove("fallen");
+}
+
+#[test]
+fn every_month_of_talks_is_told_with_those_who_refuse_and_why() {
+    let (mut e, c) = game(5, "POL");
+    talks(&mut e, c, [-0.9, 0.9, 0.9, 0.9, 0.9], &[1, 4]);
+    for i in [2, 3] { e.world.country_mut(c).politics.parties[i].relation = -1.0; }
+    months(&mut e, 4);
+    println!("{}", log(&e, c));
+    let told: Vec<Event> = e.world.events.iter().filter(|x| x.key == "politics.talks" && x.countries.contains(&c)).cloned().collect();
+    assert!(told.len() >= 2 && news(&e, c, "talks_failed") == 1, "{}", told.len());
+    for x in &told {
+        assert_eq!(x.args["party"], json!(EntityRef::Party(c, 0)));
+        let refused = x.args["refused"].as_array().expect("somebody refused");
+        assert!(refused.iter().all(|r| r["party"] != x.args["party"] && r["why"] != json!("")), "{refused:?}");
+        for lang in ["pl", "en"] {
+            let text = e.world.render(&data(), lang, "event.politics.talks.body", &x.args);
+            let name = e.world.name(&data(), serde_json::from_value(refused[0]["party"].clone()).unwrap(), lang);
+            assert!(text.contains(&format!("{name} (")) && !text.contains(['{', '#', '[']) && !text.contains("why."), "{text}");
+        }
+    }
+}
+
 #[test]
 fn a_state_with_the_enemy_on_its_soil_votes_only_after_the_war() {
     let run = |iso: &str, over: bool| {
