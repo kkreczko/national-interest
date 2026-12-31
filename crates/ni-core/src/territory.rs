@@ -106,7 +106,7 @@ fn blank(w: &World, id: CountryId, parent: CountryId, def: &CountryDef, capital:
     Country {
         id, iso3: def.iso3.clone(), tier: p.tier, color: def.color.clone(), capital, currency: p.currency.clone(), blocs: vec![], controller: Controller::Algorithm,
         policies: p.policies.clone(), measures: p.measures.iter().filter(|m| keep(&m.op)).cloned().collect(), pending_ops: vec![], institutions: p.institutions.clone(), regions: vec![], firms: vec![],
-        econ, society, politics: Politics::default(), services, military: Military::default(), forces: Forces::default(), tech, media: vec![], ai: AiState::default(), history: p.history.clone(), explain: Default::default(), market: Default::default(), bureaus: p.bureaus.clone(),
+        econ, society, politics: Politics::default(), services, military: Military::default(), forces: Forces::default(), tech, media: vec![], ai: AiState::default(), history: p.history.clone(), explain: Default::default(), why: Default::default(), market: Default::default(), bureaus: p.bureaus.clone(),
     }
 }
 
