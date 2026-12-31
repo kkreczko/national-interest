@@ -65,9 +65,11 @@ pub fn goal(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Goal {
     Goal { foe: t.foe, fear: t.fear, duty: pledged > alone, ..bounded(st, d, w, me, alone.max(pledged), if gap > 0.0 || c.forces.plan.is_none() && pledged > now { will } else { 0.0 }) }
 }
 
+fn settling(w: &World, me: CountryId) -> bool { w.diplomacy.guards.get(me.i()).is_some_and(|g| g.falling || g.peace.is_some()) }
+
 pub fn candidate(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Candidate> {
     let (c, r) = (w.country(me), rates(d));
-    if !c.forces.armed || arms::at_war(w, me) || c.econ.x.funding < 0.9 { return None; }
+    if !c.forces.armed || arms::at_war(w, me) || settling(w, me) || c.econ.x.funding < 0.9 { return None; }
     if c.forces.plan.as_ref().is_some_and(|p| w.date.months_since(p.since) < r.pause) { return None; }
     let now = c.policies[d.policy("spend_military").i()];
     let held = c.forces.plan.as_ref().filter(|p| p.until > w.date).map_or(now, |p| p.spend[1]).max(now);

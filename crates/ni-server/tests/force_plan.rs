@@ -115,3 +115,24 @@ fn a_book_of_orders_at_the_start_needs_no_enemy() {
     let some = w.countries.iter().filter(|c| c.forces.armed).filter(|c| !c.econ.x.arms.orders.is_empty()).count();
     println!("{some} of {} armed states have orders", w.countries.iter().filter(|c| c.forces.armed).count());
 }
+
+#[test]
+fn a_state_plans_its_forces_after_a_war_from_the_level_of_its_peace_years() {
+    let (d, mut w) = (data(), world());
+    let (c, st, policy) = (id("UKR"), Stat::new(&d), d.policy("spend_military").i());
+    let at_war = spend(&w, "UKR");
+    let now = w.date;
+    for x in &mut w.wars { x.until = Some(now); }
+    w.country_mut(c).econ.x.funding = 1.0;
+    let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
+    assert!(buildup::candidate(&st, &d, &w, c).is_none(), "a plan in the month of the peace");
+    ni_nations::guard::month(&mut w, &ctx);
+    assert!(w.diplomacy.guards[c.i()].falling && w.diplomacy.guards[c.i()].want < 0.5 * at_war);
+    assert!(buildup::candidate(&st, &d, &w, c).is_none(), "a plan from the budget of the war");
+    w.country_mut(c).policies[policy] = w.diplomacy.guards[c.i()].want;
+    ni_nations::guard::month(&mut w, &ctx);
+    assert!(!w.diplomacy.guards[c.i()].falling);
+    let plan = buildup::candidate(&st, &d, &w, c);
+    println!("war {at_war:.3} peace {:.3} plan {:?}", spend(&w, "UKR"), plan.as_ref().map(|x| &x.params));
+    assert!(plan.is_none_or(|x| x.params["share"].as_f64().unwrap() < 0.5 * at_war));
+}
