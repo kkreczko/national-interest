@@ -89,9 +89,9 @@ The tab "population" of the society panel (`ui/shell/pages/population_page.gd`, 
 
 ### The talks on a government
 
-`TalksPage` (`ui/shell/pages/talks_page.gd`, the tab `talks` of the cabinet) draws `politics.talks`. While a government is being formed the pages `government` and `majority`, the call `task` or `invited` and the event `politics.task_given` lead to it. The dots in colour are the cabinet being put together. A switch beside a party takes it into the cabinet and asks the server again, so every answer on the page is the answer to the set on the page; below, each chosen party says why and which laws it wants, and a switch promises them. Until the player touches the laws of a party it is promised what a played party would promise it. The choice lives in `TalksPage._pick` until the month passes. Texts: `client/i18n/<lang>/talks.json`.
+`TalksPage` (`ui/shell/pages/talks_page.gd`, the tab `talks` of the cabinet) draws `politics.talks`. While a government is being formed the pages `government` and `majority`, the call `task` or `invited` and the event `politics.task_given` lead to it. The dots in colour are the cabinet being put together. A switch beside a party takes it into the cabinet and asks the server again, so every answer on the page is the answer to the set on the page; below, each chosen party says why and which laws it wants, and a switch promises them. Until the player touches the laws of a party it is promised what a played party would promise it. Parties that would support the cabinet from outside have their own cards below with the same switches (`_helper`); their laws are sent to the server only when it says there is a choice. The choice lives in `TalksPage._pick` until the month passes. Texts: `client/i18n/<lang>/talks.json`.
 
-- Screenshots: `NI_SEED=11 NI_TURNS=5 NI_ONLY="cabinet/majority,cabinet/talks/press=Układ według kierownictwa partii"` with the scene `dev/shots.tscn` (`NI_SEED` picks the world, 7 when absent; the first page takes the call that covers the screen after a turn).
+- Screenshots: `NI_SEED=11 NI_TURNS=5 NI_ONLY="cabinet/majority,cabinet/talks/press=Układ według kierownictwa partii"` with the scene `dev/shots.tscn` (`NI_SAVE=<name>` opens a save instead of a new game, `NI_SEED` picks the world, 7 when absent; the first page takes the call that covers the screen after a turn).
 
 ## Threats and trade quarrels
 The threat column in Foreign affairs opens the card `threat_from/<number of the state>`: what the fear of that state is made of. An ultimatum in the inbox says what the other side wants it for. A trade barrier against us is an entry of the inbox with four answers (duties, export controls, talks, nothing) and the reasons for and against. A state that arms against somebody is in the news every January.
@@ -107,7 +107,7 @@ The threat column in Foreign affairs opens the card `threat_from/<number of the 
 
 - The Information tab is in `ui/shell/pages/intel_page.gd` (`information`): the pressure on moods, the stories in the country, the tools (defence, own message, control), our campaigns and a look at another country, where a story can be amplified. Data: `people.narratives` and `people.campaigns`. An observer sees every campaign, and the buttons are inactive.
 - Texts: `i18n/{pl,en}/info.json`, errors: `i18n/errors/info.json`.
-- Screenshots: `NI_ONLY='intel/information/click=×/scroll=900'` with the scene `dev/shots.tscn`: `click` closes the newspaper, `scroll` moves the panel down by that many pixels. `-//layer=flow_trade` shows a map layer without a panel.
+- Screenshots: `NI_ONLY='intel/information/click=×/scroll=900'` with the scene `dev/shots.tscn`: `click` closes the newspaper, `press=words#3` presses the third button with these words, `scroll` moves the panel down by that many pixels. `-//layer=flow_trade` shows a map layer without a panel.
 
 ## Private ledger
 
@@ -266,6 +266,7 @@ The look is called the night print: the statistics of the state printed as a pos
 - The editor and the observer keep the strip of tools (`GodBar`). The strip reaches from the rail or the open page to the desk (`GodBar.right`), the box of map layers stands on it, and the map treats its upper edge as the floor.
 - The size can be changed in a running game: `Screen.changed` lays the shell out again and redraws every control. `dev/shots.gd` does it with `size=0`, `1` or `2` among the arguments of a view.
 - Names on the map, both rules at once: the shader `name.gdshader` moves the name of a state into the free part of the window, or hides it, and `captions.gd` counts the same thing again to know which states need a name written for them. Both must have the same limits. The projection matrix of the shader has its vertical axis turned over in Vulkan, which is why the shader asks for its sign. A name written by `captions.gd` tries eight stretches of the state, three places in each, and takes the one with the least sea, border and foreign land under it and no capital.
+- Names of regions: `names.gd: _aside` moves the name of a region off the name of its state, but never to a place where more of it lies outside the region than before; a name with no room gives way (`captions.muted`). A region that bears the name of one of its cities (Berlin, Vienna, Prague) gives way while that city is named (`_twin`), so `captions.gd` places the cities first and mutes the regions after. To look at one place: `NI_ONLY="-/clear=1/focus=region:138/near=40"`, where `near` is the distance of the camera.
 
 ### The pages of the state
 
@@ -347,6 +348,8 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - `Grid` is the wide grid: a column of names, square fields and a sign with a card over every column. Rules at the border use it twice side by side, ours and theirs, so that an answer in kind shows as the same pattern in both halves. A field is open, limited (a minus) or closed (a cross).
 - Relations are a table with the strength of the tie drawn from the middle. Its order counts trade, the tie, the threat and the size of the economy.
 - A treaty names six states and unfolds the rest. The states met in the fewest treaties come first, because they tell apart agreements that share all other members.
+- Trade treaties have a page of their own (`DealsPage`, the tab `deals`). Each of our talks is a card: months behind against months needed, the share of trade, the five rules that divide the sides most (`Pair`: a full circle for us, an empty one for them, on the scale of the rule), what the other government thinks, and the forecast of the vote in both parliaments. Below are the treaties in force and the talks of other states. A member of a customs union reads that the union makes such treaties for it and has no button. The page of treaties counts the trade treaties in one line and leads here. Texts: `client/i18n/<lang>/deals.json`.
+- Screenshots of the talks: `NI_COUNTRY=USA NI_DO='[{"action":"nations.treaty","params":{"country":133,"kind":"free_trade"}},{"method":"turn"}]' NI_ONLY="foreign/deals"`.
 - Organisations have five views. A vote is a bar with a mark where it passes, and the states behind it are grouped by how they voted. What the Council can do in a matter is listed with the votes each step would get.
 - Figures of intelligence that the server has no card for (what a service is for, how much is known of a state, who believes a story) carry a card made in the client under `own.intel.*`.
 
