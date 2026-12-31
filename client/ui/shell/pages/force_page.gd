@@ -56,7 +56,7 @@ static func forces(p: PanelBase) -> void:
 	if known:
 		top.append(fact(Kit.t("mobilization." + ["peace", "partial", "full"][int(o.mobilization)]), "ui.military.mobilization", "mobilisation"))
 		if m.nukes > 0:
-			top.append(fact(str(int(m.nukes)), "ui.warheads", "warheads"))
+			top.append(fact(I18n.num(m.nukes, 0), "ui.warheads", "warheads"))
 	p.add(Poster.facts(top, 4))
 	if not known:
 		_arms(p, o)

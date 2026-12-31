@@ -26,7 +26,7 @@ static func _against(p: PanelBase, key: String, mine: Variant, theirs: Variant, 
 	var b := Kit.text(_men(p, theirs), 15, Look.RED if ours else Look.TEXT, Look.condensed_bold)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return Poster.line(Poster.capital(Kit.t(key)), Kit.row([Kit.fixed(a, 86), Kit.wide(c), Kit.fixed(b, 86)], 10), "", topic)
+	return Poster.line(Poster.capital(Kit.t(key)), Kit.row([Kit.fixed(a, 100), Kit.wide(c), Kit.fixed(b, 100)], 10), "", topic)
 
 static func _lead(w: Dictionary) -> Control:
 	var me := float(Game.me())
