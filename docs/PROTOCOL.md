@@ -528,6 +528,7 @@ The four functions `forecast`, `voice`, `rebels` and `vote` of `parliament.rs` h
 
 - `vote`: `kind`, `name`, `date`, `months`, `threshold`. `pot`: money of all campaigns, millions of the state's currency. `parties[]`: `own` (its part of the pot, by `funds`), `given` (gifts the asker may know of), and what doubling its money would do. Every effect is `{votes: [middle, low, high], seats: [...]}`, the last two being the ends of the 95 per cent range of the fit.
 - `law`: `limit` and `anonymous` in millions (null: none), `foreign` and `firms` (true: banned).
+- On the first day the purse and the benefits are read from the opening figures, and every way of `gift` has the refusal of the order as its `stop`: private money can be spent from the first month. `gift` is missing in a state without a leader and in a game without private affairs.
 - Only to those who see the state from inside: `gift` (`sum`, `free`, `room`: money beyond which nobody more is moved, `ways[]` with `broken` rules, `stop`, `via`, `firm`, `know`, `gap`, `seen`, `found`), `date.stop` (why there can be no early election), `rules` (`districts`, `threshold`, `late`, `settled`, `court`, `options[]` with the change of seats at today's support), `ahead` (`kinds[]` with `monthly`, `group`, `of_income`; `running`), `press`, `policies` (names of the laws the page links to), `past[]`.
 
 Orders:
