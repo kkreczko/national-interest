@@ -1,8 +1,68 @@
 class_name Pages
 extends RefCounted
 
+const VIEWS := {
+	"chronicle/history": ["office_page", ["_figure"]], "chronicle/after": ["office_page", ["_law", "_other"]], "chronicle/beside": ["beside_page", ["_figure", "_group"]],
+	"chronicle/places": ["places_page", ["_figure"]], "chronicle/yearbook": ["yearbook_page", ["_year"]], "chronicle/ties": ["ties_page", ["_across", "_up"]],
+	"chronicle/years": ["years_page", ["_first", "_second", "_lag"]],
+}
+static var _lent := {}
+
+static func key(p: PanelBase, tab: String) -> String:
+	return "%s/%s" % [str(p.get_script().resource_path).get_file().get_basename(), tab]
+
+static func _keeper(at: String) -> GDScript:
+	return load("res://ui/shell/pages/%s.gd" % VIEWS[at][0])
+
+static func view(p: PanelBase) -> Dictionary:
+	var at := key(p, p.tab)
+	var out := {}
+	if VIEWS.has(at):
+		for k: String in VIEWS[at][1]:
+			out[k] = _keeper(at).get(k)
+	return out
+
+static func show(at: String, seen: Dictionary) -> void:
+	if VIEWS.has(at):
+		for k: String in VIEWS[at][1]:
+			if seen.has(k):
+				_keeper(at).set(k, type_convert(seen[k], typeof(_keeper(at).get(k))))
+
+static func _give_back(who: String) -> void:
+	var x: Dictionary = _lent[who]
+	_lent.erase(who)
+	for k: String in x.before:
+		if x.keeper.get(k) == x.during[k]:
+			x.keeper.set(k, x.before[k])
+
 static func fill(p: PanelBase, tab: String) -> bool:
-	match "%s/%s" % [str(p.get_script().resource_path).get_file().get_basename(), tab]:
+	var at := key(p, tab)
+	if not VIEWS.has(at):
+		return await _fill(p, at, tab)
+	var who: String = VIEWS[at][0]
+	var mine := p.get_instance_id()
+	while _lent.has(who):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if _lent.has(who) and not is_instance_id_valid(_lent[who].by):
+			_give_back(who)
+	if not is_instance_id_valid(mine):
+		return true
+	var keeper := _keeper(at)
+	var x := {"by": mine, "keeper": keeper, "before": {}, "during": {}}
+	_lent[who] = x
+	if p.has_meta("view"):
+		for k: String in VIEWS[at][1]:
+			x.before[k] = keeper.get(k)
+		show(at, p.get_meta("view"))
+		for k: String in x.before:
+			x.during[k] = keeper.get(k)
+	await _fill(p, at, tab)
+	if _lent.get(who) == x:
+		_give_back(who)
+	return true
+
+static func _fill(p: PanelBase, at: String, tab: String) -> bool:
+	match at:
 		"society/population": await PopulationPage.fill(p)
 		"society/hospitals": await HospitalsPage.fill(p)
 		"society/opinion": await OpinionPage.fill(p)
