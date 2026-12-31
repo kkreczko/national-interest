@@ -47,6 +47,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "office.alone" => crate::office::alone(s, |g| Ok(who(g, player)?.1)),
         "office.attempt" => crate::office::attempt(s, |g| Ok(who(g, player)?.1), p),
         m if m.starts_with("office.") => crate::office::handle(s, |g| Ok(who(g, player)?.1), m, p),
+        m if m.starts_with("wall.") => crate::wall::handle(s, |g| Ok(who(g, player)?.0.id), m, p),
         m if m.starts_with("record.") => crate::annals::handle(s, m, p),
         m if m.starts_with("lesson.") => crate::lesson::handle(s, m, p),
         m if m.starts_with("minds.") => crate::minds::view::handle(s, |g| Ok(who(g, player)?.1), player == 0, m, p),

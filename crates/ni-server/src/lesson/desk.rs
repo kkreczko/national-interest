@@ -91,7 +91,7 @@ pub fn open(s: &Arc<Shared>, p: &Value) -> Result<Value, String> {
     let e = prepare(&l, data.clone(), lang, |e, done, total| { note(e); s.push("lesson", json!({"preparing": true, "done": done + 1, "total": total})); })?;
     note(&e);
     let name = l.say(&s.data, "name")[lang].as_str().unwrap_or(id).to_string();
-    let meta = Meta { answers: vec![], born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None, tally: None };
+    let meta = Meta { walls: Default::default(), answers: vec![], born: born(), name, mode: Mode::Editor, lang: lang.into(), start: l.start, players: vec![Player { id: 0, name: "Player".into(), country: Some(c), turn_months: 1, interrupt: f64::INFINITY, ready: false, online: true }], programme: None, scenario: None, tally: None };
     let date = e.world.date;
     let packed = Engine::pack(&e.raw()?)?;
     let closed = closed(&l, &e, &l.tasks[0]);
