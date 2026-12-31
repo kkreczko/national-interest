@@ -94,7 +94,7 @@ func _said(parts: Array) -> Control:
 		for t in p.topics:
 			topics[t] = true
 	if not topics.is_empty():
-		box.add_child(Kit.flow([Kit.dim(Kit.t("talk.rests_on"), 13)] + topics.keys().map(func(t: String) -> Control: return CardBody.link(I18n.t("metric." + t) if I18n.has("metric." + t) else Kit.t("talk.figure." + t.get_slice("/", 0)), t, "", 13)), 8))
+		box.add_child(Kit.flow([Kit.text(Kit.t("talk.rests_on"), 13, Look.TEXT_DIM)] + topics.keys().map(func(t: String) -> Control: return CardBody.link(I18n.t("metric." + t) if I18n.has("metric." + t) else Kit.t("talk.figure." + t.get_slice("/", 0)), t, "", 13)), 8))
 	return box
 
 func _bubble(s: String, mine: bool, parts := []) -> void:

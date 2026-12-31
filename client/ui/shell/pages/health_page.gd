@@ -204,6 +204,6 @@ static func _pact(p: PanelBase, x: Dictionary, ink: Color) -> void:
 	p.add(Poster.share(Kit.t("ui.society.pact.teeth"), x.teeth, ink, "health_accord"))
 	p.add(Poster.share(Kit.t("ui.society.pact.poor"), x.doses_poor, ink, "accord_doses"))
 	if not x.outside.is_empty():
-		p.add(Kit.flow([Kit.dim(Kit.t("ui.society.pact.outside") + ":", 15)] + x.outside.map(func(o: Dictionary) -> Control: return Panels.country(int(str(o.country).get_slice(":", 1)), 15)), 8))
+		p.add(Kit.flow([Kit.text(Kit.t("ui.society.pact.outside") + ":", 15, Look.TEXT_DIM)] + x.outside.map(func(o: Dictionary) -> Control: return Panels.country(int(str(o.country).get_slice(":", 1)), 15)), 8))
 	if Game.can_act():
 		p.add(Poster.actions((["strengthen", "weaken", "fund", "leave"] if bool(x.member) else ["join"]).map(func(m: String) -> Control: return Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m)))))
