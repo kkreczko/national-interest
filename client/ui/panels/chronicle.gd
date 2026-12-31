@@ -7,7 +7,7 @@ func title() -> String:
 	return Kit.t("panel.chronicle")
 
 func tabs() -> Array:
-	return ["events", "history", "yearbook", "after", "beside", "ties", "years", "places", "record"]
+	return ["events", "history", "why", "chain", "yearbook", "after", "beside", "ties", "years", "places", "record"]
 
 func fill(t: String) -> void:
 	if t != "record":
