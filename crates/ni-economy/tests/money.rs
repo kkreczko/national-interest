@@ -93,3 +93,11 @@ fn reserves_shut_out_of_every_currency_stay_in_gold() {
     println!("{:?}", econ(&e, "IRN").x.cur.assets);
     assert!(econ(&e, "IRN").x.cur.assets[4] == 0.0 && econ(&e, "IRN").x.cur.assets[3] > 0.99 * free);
 }
+
+#[test]
+fn who_uses_the_money_of_another_state_has_its_rate_from_the_first_day() {
+    let e = Engine::new(data(), vec![Box::new(Economy)], Box::new(Idle), 1, "en");
+    let rate = |k: &str| econ(&e, k).m.policy_rate;
+    for (user, issuer) in [("MNE", "DEU"), ("KOS", "DEU"), ("LIE", "CHE"), ("ECU", "USA"), ("PSE", "ISR"), ("KIR", "AUS")] { assert!((rate(user) - rate(issuer)).abs() < 1e-9, "{user} {} {issuer} {}", rate(user), rate(issuer)); }
+    for k in ["MNE", "ECU"] { assert!(econ(&e, k).m.bond_yield > rate(k), "{k}"); }
+}

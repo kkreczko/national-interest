@@ -121,6 +121,16 @@ fn read_era<T: serde::de::DeserializeOwned>(root: &Path, year: i32, rel: &str, i
 }
 fn index<T>(v: &[T], id: impl Fn(&T) -> &str) -> BTreeMap<String, usize> { v.iter().enumerate().map(|(i, x)| (id(x).to_string(), i)).collect() }
 
+fn issuer_rates(countries: &mut [CountryDef]) {
+    let mut rates: Map<(f64, f64)> = Map::new();
+    for c in countries.iter() {
+        let Some(rate) = c.ind.get("policy_rate") else { continue };
+        let best = rates.entry(c.currency.code.clone()).or_insert((0.0, *rate));
+        if c.ind("gdp_musd") > best.0 { *best = (c.ind("gdp_musd"), *rate); }
+    }
+    for c in countries.iter_mut() { if let Some((_, rate)) = rates.get(&c.currency.code) { c.ind.entry("policy_rate".into()).or_insert(*rate); } }
+}
+
 impl GameData {
     pub fn locate() -> PathBuf {
         if let Ok(p) = std::env::var("NI_DATA") { return p.into(); }
@@ -147,6 +157,7 @@ impl GameData {
         })).collect::<Result<Vec<_>, String>>()?;
         let policies: Vec<PolicyDef> = read(root.join("policies.json"))?;
         let mut countries: Vec<CountryDef> = read_era(root, start, "countries.json", |x| x["iso3"].as_str().unwrap_or_default().into())?;
+        issuer_rates(&mut countries);
         let mut regions: Vec<RegionDef> = read_era(root, start, "regions.json", |x| x["id"].as_str().unwrap_or_default().into())?;
         let towns = root.join("society/towns.json");
         if towns.exists() {
