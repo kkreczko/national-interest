@@ -48,6 +48,7 @@ const SPEC := {
 
 var material: ShaderMaterial
 var spotlight := -1
+var fixed := {}
 var values := PackedFloat32Array()
 var holder := PackedInt32Array()
 var damage := PackedFloat32Array()
@@ -77,7 +78,10 @@ func setup(store: RefCounted, shade: RefCounted, ground: ShaderMaterial) -> void
 	_paint()
 	_old = ImageTexture.create_from_image(_image)
 	_texture = ImageTexture.create_from_image(_image)
-	_shade.put("regions", _texture)
+	if _shade != null:
+		_shade.put("regions", _texture)
+	else:
+		material.set_shader_parameter("regions", _texture)
 	material.set_shader_parameter("regions_old", _old)
 
 func legend() -> Dictionary:
@@ -86,8 +90,8 @@ func legend() -> Dictionary:
 func refresh() -> void:
 	_serial += 1
 	var serial := _serial
-	layer = Game.layer
-	var good: Variant = Game.layer_args.get("good")
+	layer = fixed.get("layer", Game.layer)
+	var good: Variant = fixed.get("args", Game.layer_args).get("good")
 	if not Game.has_game():
 		holder = _store.owner_of.duplicate()
 		damage.fill(0.0)
