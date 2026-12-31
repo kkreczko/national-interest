@@ -107,7 +107,7 @@ fn a_shut_gas_pipeline_hurts_both_ends() {
         if shut { act(&mut e, seller, "nations.pipeline", json!({"country": data().countries[buyer.i()].iso3, "level": "closed"})); }
         run(&mut e, 6);
         let c = e.world.country(buyer);
-        (c.econ.x.pd[g] / c.econ.m.cpi, e.world.trade.routes.iter().filter(|r| r.from == seller && r.to == buyer && r.cargo == Cargo::PipeGas).map(|r| r.load).sum::<f64>(), flows(&e, seller).0)
+        (c.econ.price[g] / c.econ.m.cpi, e.world.trade.routes.iter().filter(|r| r.from == seller && r.to == buyer && r.cargo == Cargo::PipeGas).map(|r| r.load).sum::<f64>(), flows(&e, seller).0)
     };
     let (free, shut) = (play(false), play(true));
     println!("gas from {} to {}: price {:.3} → {:.3}, piped gas between them {:.0} → {:.0}, all the exports of the supplier {:.0} → {:.0}", data().countries[seller.i()].iso3, data().countries[buyer.i()].iso3, free.0, shut.0, free.1, shut.1, free.2, shut.2);
