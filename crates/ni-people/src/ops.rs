@@ -303,6 +303,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let p = plan(w, ctx, cmd)?;
     out.cost = Cost { capital: p.kind.capital, covert: p.kind.covert, money: p.budget };
     if p.budget > w.country(a).econ.m.gdp.max(1.0) * rule.budget_most { return Err("this is beyond the operational fund".into()); }
+    if matches!(p.kind.id, "recruit" | "turn_officer") && p.person.is_some_and(|x| intel::leads(w, x)) { return Err("a head of state or of government cannot be won as an agent; pressure, money and talks are left".into()); }
     out.required = p.required.clone();
     let demand = cmd.str("demand").unwrap_or("support");
     let seen = p.person.map(|x| seen_traits(w, v, x, rs));
@@ -341,7 +342,8 @@ pub fn evidence(w: &World, c: CountryId, p: PersonId, rs: &'static Rules) -> f64
     let rule = &rs.ops;
     let x = w.person(p);
     let plot = w.country(c).services.findings.iter().any(|f| f.about == E::Person(p) && f.key == "finding.people.conspirator");
-    x.secrets.iter().filter(|s| (s.public || s.known_by.contains(&E::Country(c))) && !matches!(s.key.as_str(), "affair" | "illness" | "addiction" | "plagiarism")).map(|s| s.severity).fold(if plot { rule.plot_proof } else { 0.0 }, f64::max)
+    let spy = intel::spies(w, c).filter(|x| x.0 == p).map(|x| x.1.confidence).fold(0.0, f64::max);
+    x.secrets.iter().filter(|s| (s.public || s.known_by.contains(&E::Country(c))) && !matches!(s.key.as_str(), "affair" | "illness" | "addiction" | "plagiarism")).map(|s| s.severity).fold(if plot { rule.plot_proof.max(spy) } else { spy }, f64::max)
 }
 fn court_release(w: &World, d: &GameData, c: CountryId, p: PersonId) -> f64 { let rs = rules(d); let rule = &rs.ops; clamp01(policy(w, d, c, "judicial_independence") * rule.court - evidence(w, c, p, rs)) }
 

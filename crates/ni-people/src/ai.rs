@@ -74,6 +74,8 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     for f in co.services.findings.iter().filter(|f| f.key == "finding.people.conspirator" && w.date.months_since(f.date) < rule.fresh).take(rule.plotters) {
         if let E::Person(p) = f.about { if w.person(p).active() && w.person(p).country == a { put("arrest", json!({"person": me(p)}), &[("survival", rule.arrest[0]), ("stability", rule.arrest[1])], args! {"who" => f.about}); } }
     }
+    let caught = crate::intel::spies(w, a).filter(|(p, f)| w.date.months_since(f.date) < rule.fresh && w.person(*p).country == a && w.person(*p).active() && !crate::intel::leads(w, *p));
+    let caught: Vec<Candidate> = caught.map(|(p, _)| Candidate { action: "people.arrest".into(), params: json!({"person": me(p)}), value: [("security".to_string(), rule.agent[0]), ("stability".to_string(), rule.arrest[1])].into(), key: "why.ai.people.spy".into(), args: args! {"who" => E::Person(p)} }).collect();
     let mut gone: Vec<PersonId> = vec![];
     let mut sacked: Vec<Candidate> = vec![];
     for f in co.services.findings.iter().filter(|f| f.key == "finding.people.leaker" && w.date.months_since(f.date) < rule.fresh) {
@@ -138,7 +140,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     for (r, h) in watched.iter().take(rule.rivals) {
         let it = w.country(*r);
         let post = |p: &Person| p.office.is_some() || matches!(p.roles[0], Role::Officer | Role::Spy);
-        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target[0] && post(p) && Some(p.id) != Some(it.politics.leader()) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| { let f = |p: &Person| p.influence - rule.target[1] * p.opinion_of(E::Country(*r)); f(x).total_cmp(&f(y)).then(y.id.cmp(&x.id)) }) {
+        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target[0] && post(p) && !crate::intel::leads(w, p.id) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| { let f = |p: &Person| p.influence - rule.target[1] * p.opinion_of(E::Country(*r)); f(x).total_cmp(&f(y)).then(y.id.cmp(&x.id)) }) {
             let budget = it.econ.m.fx.max(1e-6).recip() * co.econ.m.fx.max(1e-6) * income_unit(w, *r) * rule.agent_pay;
             let act = if at_war(w, a, *r) && p.roles.contains(&Role::Officer) { "turn_officer" } else { "recruit" };
             put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - w.diplomacy.design(a, *r)[1] * kind(act, rs).map_or(0.0, |k| k.wrong * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
@@ -151,6 +153,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &goals, args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)});
     }
     out.extend(sacked);
+    out.extend(caught);
     out.extend(crate::info::minds::candidates(w, ctx, a, scruple));
     out
 }

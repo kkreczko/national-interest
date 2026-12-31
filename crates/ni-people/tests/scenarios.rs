@@ -593,3 +593,49 @@ fn people_of_a_nation_bear_names_of_that_nation() {
     let shared = |a: &str, b: &str| { let of = |k: &str| -> HashSet<String> { forms(&d.extra(&format!("people/names/nations/{k}.json")).unwrap()["last"]).into_iter().collect() }; let (a, b) = (of(a), of(b)); a.intersection(&b).count() as f64 / a.len() as f64 };
     for (a, b) in [("IDN", "MMR"), ("IDN", "PHL"), ("AFG", "BTN"), ("COD", "ZAF"), ("HTI", "TTO")] { assert!(shared(a, b) < 0.25, "{a} and {b} share {:.2} of their surnames", shared(a, b)); }
 }
+
+fn runs(e: &mut Engine, p: PersonId, by: CountryId) { make::tie_between(&mut e.world, E::Person(p), E::Country(by), TieKind::Agent, 0.7, true, vec![by]); }
+
+#[test]
+fn no_head_of_state_or_of_government_is_an_agent_and_one_who_rises_is_held_by_his_file() {
+    for seed in 1..5 {
+        let e = engine(seed);
+        let agents: Vec<PersonId> = e.world.ties.list.iter().filter(|t| t.kind == TieKind::Agent).filter_map(|t| if let E::Person(p) = t.from { Some(p) } else { None }).collect();
+        assert!(agents.len() > 20 && agents.iter().all(|p| !intel::leads(&e.world, *p)));
+    }
+    let mut e = engine(1);
+    let (pol, rus) = (id("POL"), id("RUS"));
+    let head = e.world.country(pol).politics.leader();
+    rich(&mut e, rus);
+    assert!(e.preview(&cmd(rus, "people.recruit", json!({"person": E::Person(head), "budget": 1.0}))).is_err());
+    let p = adult_staff(&e, pol, 1)[0];
+    runs(&mut e, p, rus);
+    e.world.country_mut(pol).politics.government.leader = p;
+    e.world.country_mut(pol).services.counter = 1.0;
+    e.step_month(&[]);
+    let tie = |k: TieKind| e.world.ties.of(E::Person(p)).any(|t| t.kind == k && t.to == E::Country(rus));
+    assert!(!tie(TieKind::Agent) && tie(TieKind::Leverage));
+    assert!(e.world.person(p).secrets.iter().any(|s| s.key == "foreign_contacts" && !s.public && s.known_by.contains(&E::Country(rus))));
+    assert!(!e.world.events.iter().any(|x| x.key == "people.spy_found" && x.args["who"] == json!(E::Person(p))));
+    assert!(e.world.events.iter().any(|x| x.key == "people.agent_risen" && x.visible_to(rus) && !x.visible_to(pol)));
+    for k in ["event.people.agent_risen.title", "event.people.agent_risen.body", "why.ai.people.spy"] { assert!(data().has_text(k), "{k}"); }
+}
+
+#[test]
+fn a_proven_spy_is_evidence_in_court_and_the_government_weighs_his_arrest() {
+    let mut e = engine(1);
+    let (pol, rus) = (id("POL"), id("RUS"));
+    let p = adult_staff(&e, pol, 1)[0];
+    e.world.person_mut(p).secrets.clear();
+    runs(&mut e, p, rus);
+    let rs = ni_people::rules::rules(&e.data);
+    let weighs = |e: &Engine| e.candidates(pol).iter().any(|c| c.key == "why.ai.people.spy" && c.params["person"] == json!(E::Person(p)));
+    assert!(ops::evidence(&e.world, pol, p, rs) == 0.0 && !weighs(&e));
+    for _ in 0..240 {
+        e.world.country_mut(pol).services.counter = 1.0;
+        e.step_month(&[]);
+        if intel::spies(&e.world, pol).any(|x| x.0 == p) { break; }
+        assert!(e.world.person(p).active());
+    }
+    assert!(ops::evidence(&e.world, pol, p, rs) > 0.5 && weighs(&e));
+}

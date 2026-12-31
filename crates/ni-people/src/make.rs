@@ -478,7 +478,7 @@ pub fn init_agents(w: &mut World, ctx: &Ctx) {
         let ws: Vec<f64> = w.slots().map(|b| if b == x || !w.country(b).full() { 0.0 } else { let share = w.country(x).blocs.iter().any(|k| (k == "EU" || k == "NATO" || k == "CSTO") && w.country(b).in_bloc(k)); w.country(b).econ.m.gdp.max(1.0).log10().powi(rule.agents_power) * closeness(w, x, b, rs) * if share { rule.agents_ally } else { 1.0 } }).collect();
         for _ in 0..(f * rule.agents) as usize {
             let Some(b) = rng.weighted(&ws) else { break };
-            let cand: Vec<PersonId> = (0..rule.agents_met).filter_map(|_| rng.pick(&people[b]).copied()).filter(|p| w.person(*p).office != Some(Office::HeadOfGovernment)).collect();
+            let cand: Vec<PersonId> = (0..rule.agents_met).filter_map(|_| rng.pick(&people[b]).copied()).filter(|p| !crate::intel::leads(w, *p)).collect();
             let fit: Vec<f64> = cand.iter().map(|p| { let t = &w.person(*p).traits; (rule.agent_fit[0] - t.loyalty) * (rule.agent_fit[1] + t.greed) * (rule.agent_fit[2] - t.integrity) }).collect();
             if let Some(i) = rng.weighted(&fit) { let s = rng.range(rule.agent_tie[0], rule.agent_tie[1]); tie_between(w, E::Person(cand[i]), E::Country(x), TieKind::Agent, s, true, vec![x]); }
         }

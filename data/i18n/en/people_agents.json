@@ -1,0 +1,5 @@
+{
+ "event.people.agent_risen.body": "The state: {country}. Whoever leads a state takes no orders from a case officer, but the file stays with us.",
+ "event.people.agent_risen.title": "{who}: our agent now leads a state",
+ "why.ai.people.spy": "Counter-intelligence has proof: {who} works for a foreign service"
+}
