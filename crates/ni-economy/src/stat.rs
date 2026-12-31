@@ -21,7 +21,7 @@ pub struct Stat {
     pub cover: Vec<f64>, pub keep: Vec<f64>,
     pub sigma: Vec<f64>, pub crit: Vec<f64>,
     pub fly: Vec<f64>, pub flex: Vec<f64>, pub lag: Vec<f64>, pub wells: Vec<usize>, pub trad: Vec<f64>, pub tonnes: Vec<f64>, pub kcal: Vec<f64>,
-    pub sec: Vec<Sec>, pub contact: Vec<bool>, pub roaming: Vec<bool>, pub sky: Vec<u8>,
+    pub sec: Vec<Sec>, pub contact: Vec<bool>, pub vital: Vec<bool>, pub roaming: Vec<bool>, pub sky: Vec<u8>,
     pub basket: Vec<[f64; 3]>, pub need: Vec<f64>,
     pub margin: Vec<f64>,
     pub build: Vec<(usize, f64)>, pub equip: Vec<Vec<(usize, f64)>>, pub build_share: Vec<f64>,
@@ -68,6 +68,8 @@ pols!(integration_programs, income_tax_low, income_tax_mid, income_tax_high, soc
 
 #[derive(Clone, Copy, serde::Deserialize)]
 pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }
+#[derive(serde::Deserialize)]
+struct Lockdown { open_shops: Vec<String> }
 #[derive(serde::Deserialize)]
 struct Forces { basket: Vec<(String, f64)>, lasting: Vec<String> }
 
@@ -143,7 +145,7 @@ impl Stat {
         let public = d.industries.iter().enumerate().filter(|(_, i)| i.sector == "public").map(|(n, _)| n).collect();
         Stat {
             laws: crate::laws::Table::load(d), cash: Cash::load(d), rivalry: d.extra("economy/rivalry.json").and_then(|v| v["markup"].as_f64()).expect("data/economy/rivalry.json"), tails: ni_core::tail::Tails::load(d), programmes: crate::programmes::Programmes::load(d), public,
-            inputs, sky, contact, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
+            inputs, sky, contact, vital: { let shops = d.table(|d| crate::tables::read::<Lockdown>(d, "lockdown")); d.goods.iter().map(|x| shops.open_shops.contains(&x.id)).collect() }, roaming: d.goods.iter().map(|x| matches!(x.id.as_str(), "hospitality" | "passenger_transport")).collect(),
             staple: vec![g("cereals"), g("rice")],
             ng, ni, p: Pol::new(d), storable, illegal, energy, food, cover, keep, sigma, crit, sec, basket, need, margin, build: vec![(id.construction, 0.93), (id.machinery, 0.03), (g("business_services"), 0.04)], equip, build_share, army, lasting: d.goods.iter().map(|x| forces.lasting.contains(&x.id)).collect(), debt: *d.table(|d| crate::tables::read::<Debt>(d, "debt")), makers, pay_to, own_to, dep,
             wells: ["oil_extraction", "gas_extraction"].iter().map(|k| d.industry(k).i()).collect(),

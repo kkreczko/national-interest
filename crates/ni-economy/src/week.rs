@@ -49,9 +49,19 @@ pub fn owner_acc(st: &Stat, p: &Plant, regions: &[Region], firms: &[Firm], crime
     match p.owner { Some(f) => firms[f.idx()].acc, None if st.sec[p.industry.i()] == Sec::Illegal => crime, None => regions[p.region as usize].econ.small_acc.unwrap_or(crime) }
 }
 
-pub fn curbed(st: &Stat, k: &Curb, i: usize) -> f64 {
+pub fn counter(st: &Stat, x: &EconX) -> f64 {
+    let sold = |vital: bool| (0..st.ng).filter(|g| st.margin[*g] > 0.0 && st.need[*g] > 0.0 && (!vital || st.vital[*g])).map(|g| x.gamma[g] / st.need[g] * st.margin[g]).sum::<f64>();
+    let all = sold(false);
+    if all > 0.0 { sold(true) / all } else { 0.0 }
+}
+fn shops(vital: f64, closed: f64, fill: f64, room: f64) -> [f64; 2] {
+    if closed <= 0.0 || vital <= 0.0 || vital >= 1.0 { return [fill; 2]; }
+    let kept = (fill / (vital + (1.0 - vital) * (1.0 - closed))).min(1.0);
+    [kept, ((fill - vital * kept) / (1.0 - vital)).clamp(0.0, ((1.0 - closed) * room).min(1.0))]
+}
+pub fn curbed(st: &Stat, x: &EconX, k: &Curb, i: usize) -> f64 {
     if k.calm() || st.sec[i] == Sec::Illegal { return 0.0; }
-    let part = if st.contact[i] { k.contact } else if st.sec[i] == Sec::Service { k.other } else if matches!(st.sec[i], Sec::Agr | Sec::Utility) || i == st.id.i_health { 0.0 } else { k.industry };
+    let part = if i == st.makers[st.id.retail][0].0 { k.contact * (1.0 - counter(st, x)) } else if st.contact[i] { k.contact } else if st.sec[i] == Sec::Service { k.other } else if matches!(st.sec[i], Sec::Agr | Sec::Utility) || i == st.id.i_health { 0.0 } else { k.industry };
     1.0 - (1.0 - part) * (1.0 - k.absent)
 }
 pub fn wired(id: &str) -> f64 { match id { "telecom_ind" | "software_ind" => 0.9, "media_ind" => 0.7, "finance_ind" => 0.5, "business_ind" => 0.4, "retail_ind" | "public_ind" | "passenger_ind" => 0.15, _ => 0.0 } }
@@ -112,7 +122,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if !frozen { let level = 3.0 * x.cpi_now.max(1e-9); for e in coef.iter_mut().flatten().filter(|e| price[e.0] > level * x.price0[e.0]) { e.1 *= (level * x.price0[e.0] / price[e.0]).powf(0.4).max(0.25); } }
     let boost: Vec<f64> = (0..ni).map(|i| growth::boost(st, x, i)).collect();
     let curb = x.felt();
-    let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id)) * if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 - x.sick }).collect();
+    let open: Vec<f64> = (0..ni).map(|i| (1.0 - curbed(st, x, &curb, i)) * (1.0 - x.offline * wired(&d.industries[i].id)) * if st.sec[i] == Sec::Illegal { 1.0 } else { 1.0 - x.sick }).collect();
     let crew: Vec<f64> = x.crew.iter().zip(&law.crew).zip(&boost).enumerate().map(|(i, ((a, b), k))| a * b / k * x.supply.staff.get(i).copied().unwrap_or(1.0)).collect();
     let lift = |i: usize| x.supply.lift.get(i).copied().unwrap_or(1.0);
     let inner: Vec<Vec<usize>> = (0..ni).map(|i| coef[i].iter().map(|c| c.0).filter(|g| d.industries[i].outputs.iter().any(|o| o.0.i() == *g)).collect()).collect();
@@ -472,11 +482,14 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if !frozen { for i in 0..ni { if fed_in[i].1 > 0.0 { x.own.feed[i] += (fed_in[i].0 / fed_in[i].1 - x.own.feed[i]) * 0.6; } } }
     for i in 0..ni { if feed[i].1 > 0.0 { x.infeed[i] += (feed[i].0 / feed[i].1 - x.infeed[i]) * 0.6; } }
 
+    let vital: Vec<f64> = (0..nr).map(|r| { let (mut a, mut n) = (0.0, 0.0); for k in 0..10 { for (b, g) in buys.iter().enumerate() { let q = want_hh[(r * 10 + k) * nb + b] * st.margin[*g]; n += q; if st.vital[*g] { a += q; } } } if n > 0.0 { a / n } else { 0.0 } }).collect();
+    let room = { let asked: f64 = (0..nr).map(|r| dm.ind[r * ng + id.retail] + dm.home[r * ng + id.retail] + dm.publ[r * ng + id.retail]).sum(); (cap_g[id.retail] + work.out[id.retail]) / (1.0 - curb.contact * (1.0 - counter(st, x))) / asked.max(1e-12) };
     let (mut cpi_num, mut cpi_den, mut street_money, mut core) = (0.0, 0.0, 0.0, (0.0, 0.0));
     let mut hidden_money = 0.0;
     let mut units = vec![0.0; if secret.is_empty() { 0 } else { ng }];
     for r in 0..nr {
         let pr = regions[r].econ.price[id.retail];
+        let [kept, other] = shops(vital[r], curb.contact, fl.home[r * ng + id.retail], room);
         for k in 0..10 {
             let acc = regions[r].groups[k].acc;
             let (mut goods, mut vat, mut exc, mut cut, mut food) = (0.0, 0.0, 0.0, 0.0, 0.0);
@@ -488,7 +501,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
                 e.own.fed += (now - e.own.fed) * if frozen || e.own.fed <= 0.0 { 1.0 } else { 0.15 };
             }
             for (b, g) in buys.iter().enumerate() {
-                let q = want_hh[row + b] * fl.home[r * ng + g] * if st.margin[*g] > 0.0 && *g != id.retail { fl.home[r * ng + id.retail] } else { 1.0 };
+                let q = want_hh[row + b] * fl.home[r * ng + g] * if st.margin[*g] <= 0.0 || *g == id.retail { 1.0 } else if st.vital[*g] { kept } else { other };
                 if q <= 0.0 { want_hh[row + b] = 0.0; continue; }
                 want_hh[row + b] = q;
                 food += q * st.kcal[*g];

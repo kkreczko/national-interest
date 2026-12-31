@@ -199,6 +199,27 @@ fn lockdown_hits_contact_services_and_the_shield_saves_jobs() {
 }
 
 #[test]
+fn a_lockdown_leaves_the_food_shops_open_and_broken_shops_starve() {
+    let (mut calm, mut shut, mut broken) = (engine(), engine(), engine());
+    let shops = data().industry("retail_ind");
+    let plate = |e: &Engine, iso: &str| { let c = e.world.country(id(iso)); let (a, n) = c.regions.iter().flat_map(|r| (0..10).map(move |k| (r.econ.fed[k] * r.groups[k].size, r.groups[k].size))).fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1)); a / n };
+    let sold = |e: &Engine, iso: &str, g: &str| { let c = e.world.country(id(iso)); let g = data().good(g).i(); c.econ.x.book.used[g] };
+    for iso in ["CAN", "TWN"] { for p in broken.world.country_mut(id(iso)).econ.plants.iter_mut().filter(|p| p.industry == shops) { p.capacity *= 0.4; } }
+    for _ in 0..4 {
+        for iso in ["CAN", "TWN"] { shut.world.country_mut(id(iso)).econ.x.curb = Curb::lockdown(0.5, 0.0, 0.0); }
+        for e in [&mut calm, &mut shut, &mut broken] { months(e, 1); }
+    }
+    for iso in ["CAN", "TWN"] {
+        let fill = |e: &Engine| econ(e, iso).x.fill[data().good("retail").i()];
+        let food = |e: &Engine| plate(e, iso) / plate(&calm, iso);
+        let clothes = |e: &Engine| sold(e, iso, "clothing") / sold(&calm, iso, "clothing");
+        println!("{iso}: shops {:.2} in a lockdown and {:.2} broken, food {:.3} and {:.3} of the calm world, clothing {:.2} and {:.2}", fill(&shut), fill(&broken), food(&shut), food(&broken), clothes(&shut), clothes(&broken));
+        assert!(food(&shut) > 0.95 && clothes(&shut) < 0.7);
+        assert!(food(&broken) < 0.9 && clothes(&broken) < 0.9);
+    }
+}
+
+#[test]
 fn long_restrictions_hurt_less_with_time() {
     let mut c = EconX { curb: Curb::lockdown(0.7, 0.02, 0.8), ..Default::default() };
     let fresh = c.felt();

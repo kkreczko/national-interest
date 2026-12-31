@@ -312,6 +312,9 @@ One file for all starts; the state in a given year follows from the dates. Secti
 ## `data/economy/occupation.json`
 
 The economy of a region under foreign occupation, read by `ni-economy/src/havoc.rs`. `staff` is the part of the staff that works, by the kind of rule, `resisted` the part lost at full resistance, `helped` the factor without and with full collaboration, `staff_bound` the limits; `taken` the part of the goods the occupier takes; `savings` the part of the people's savings it takes in a month; `plate` the elasticity of calories to the income left; `plate_pace` the part of the way moved in a month.
+## `data/economy/lockdown.json`
+`open_shops`: goods whose shops a lockdown leaves open, read in the English regulations of March 2020. In a lockdown the rest of retail closes with the other contact trades (`Curb.contact`) and this part stays; how large it is comes from the basket of the state and the trade margin of each good (`week::counter`), not from a number. The shops that are left serve these goods first (`week::shops`). When retail fails for another reason, war or a lack of people, every good suffers alike, food with the rest.
+
 
 ## `data/economy/own_work.json`
 
