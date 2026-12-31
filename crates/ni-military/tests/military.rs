@@ -106,6 +106,19 @@ fn guns_of_the_defender_stay_in_their_emplacements() {
 }
 
 #[test]
+fn men_under_attack_do_not_walk_out_of_works() {
+    let rules = &book::book(&data()).field;
+    let mut x = clash(3, field::Site { fort: 0.8, ..plain() }, |_| ());
+    x.plans[1].manual = true;
+    field::run(&mut x, rules, 24);
+    x.plans[1] = Plan { commit: true, reserve_x: 18.0, ..x.plans[1] };
+    let held: Vec<(usize, f64)> = x.pieces.iter().enumerate().filter(|(_, p)| p.side == 1 && p.task == Task::Hold && p.dug > rules.dig.field && x.pieces.iter().any(|q| q.side == 0 && q.fate == Fate::Fighting && (p.x - q.x).hypot(p.y - q.y) < p.range)).map(|(i, p)| (i, p.x)).collect();
+    assert!(!held.is_empty());
+    field::run(&mut x, rules, 4);
+    for (i, was) in held { let p = &x.pieces[i]; if p.task == Task::Hold { assert!((p.x - was).abs() < 0.01, "from {was:.1} to {:.1}", p.x); } }
+}
+
+#[test]
 fn same_seed_gives_the_same_battle_however_it_is_played() {
     let whole = finish(clash(7, plain(), |_| ()));
     let mut parts = clash(7, plain(), |_| ());

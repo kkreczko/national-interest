@@ -188,16 +188,17 @@ fn orders(b: &mut Battle, r: &Rules) {
     let mut rank: std::collections::BTreeMap<(u8, u64), usize> = Default::default();
     let mut total: std::collections::BTreeMap<(u8, u64), usize> = Default::default();
     for p in b.pieces.iter().filter(|p| alive(p) && !support(p.arm) && p.task != Task::Reserve) { *total.entry(key(p)).or_default() += 1; }
+    let pressed: Vec<bool> = b.pieces.iter().map(|p| b.pieces.iter().any(|q| q.side != p.side && alive(q) && (p.x - q.x).hypot(p.y - q.y) < p.range)).collect();
     let mut gone = vec![];
     for (i, p) in b.pieces.iter_mut().enumerate() {
         let before = p.task;
-        direct(p, &plans, attacker, hour, now, width, &mut rank, &total, key(p), &r.dig);
+        direct(p, &plans, attacker, hour, now, width, &mut rank, &total, key(p), &r.dig, pressed[i]);
         if p.task == Task::Fallback && before != Task::Fallback && alive(p) { gone.push(Shot { hour, act: Act::Retreat, side: p.side, from: Some(i as u16), at: [p.x as f32, p.y as f32], goal: [p.tx as f32, p.ty as f32], ..Default::default() }); }
     }
     b.trace.extend(gone);
 }
 #[allow(clippy::too_many_arguments)]
-fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, width: f64, rank: &mut std::collections::BTreeMap<(u8, u64), usize>, total: &std::collections::BTreeMap<(u8, u64), usize>, key: (u8, u64), dig: &Digging) {
+fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, width: f64, rank: &mut std::collections::BTreeMap<(u8, u64), usize>, total: &std::collections::BTreeMap<(u8, u64), usize>, key: (u8, u64), dig: &Digging, pressed: bool) {
         if !alive(p) { return; }
         let plan = &p.own.unwrap_or(plans[p.side as usize]);
         let up = if p.side == attacker { 1.0 } else { -1.0 };
@@ -226,7 +227,7 @@ fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, w
             p.ty = if p.side == attacker { DEPTH - 3.0 } else { 3.0 };
         } else {
             p.task = Task::Hold;
-            if plan.commit && hour % 24 == 0 && (p.x - plan.reserve_x).abs() < width * 0.4 { p.tx = p.x + (plan.reserve_x - p.x) * 0.45; }
+            if plan.commit && hour % 24 == 0 && !(pressed && p.dug > dig.field) && (p.x - plan.reserve_x).abs() < width * 0.4 { p.tx = p.x + (plan.reserve_x - p.x) * 0.45; }
             if p.dug <= 0.05 || (p.ty - plan.line).abs() > dig.keep { p.ty = plan.line + if (p.unit & 1) == 0 { 0.0 } else { 4.0 * -up }; }
         }
 }
