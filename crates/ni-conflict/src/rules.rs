@@ -205,8 +205,6 @@ pub struct FightRules {
     pub hurt_from: f64,
     pub hurt_feel: f64,
     pub hurt_legitimacy: f64,
-    pub hurt_stability: f64,
-    pub stability_least: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

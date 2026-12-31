@@ -58,6 +58,7 @@ impl Population {
     pub fn lame(&self) -> f64 { self.maimed.iter().take(13).skip(3).sum() }
 }
 
+pub const KILLED: f64 = 0.28;
 pub struct Fight { pub war: u32, pub months: f64, pub attacked: bool, pub leads: bool, pub hurt: f64, pub civil: f64, pub winning: f64 }
 
 pub fn fight(w: &World, i: usize, c: CountryId) -> Option<Fight> {
