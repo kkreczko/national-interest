@@ -271,3 +271,24 @@ fn refugees_of_the_start_go_home_slowly_and_once() {
         assert!(strain < 0.01, "{year}: {strain}");
     }
 }
+
+#[test]
+fn a_peace_sends_refugees_home_faster_at_once() {
+    let mut e = world(2022);
+    let (ua, ru) = (e.data.find_country("UKR").unwrap(), e.data.find_country("RUS").unwrap());
+    assert!(e.world.wars.iter().any(|x| x.until.is_none() && x.defenders.contains(&ua) && x.attackers.contains(&ru)), "the start of 2022 has no war in Ukraine");
+    let place = e.world.country(ua).regions[0].id;
+    let mut path = vec![];
+    for m in 0..24 {
+        if m < 13 { e.world.warfare.spill(place, 3000.0); }
+        if m >= 12 { for x in e.world.wars.iter_mut().filter(|x| x.defenders.contains(&ua) || x.attackers.contains(&ua)) { x.until = x.until.or(Some(e.world.date)); } }
+        let was = e.world.country(ua).society.refuge.back_y;
+        months(&mut e, 1);
+        let r = &e.world.country(ua).society.refuge;
+        path.push((r.back_y - 0.92 * was) / r.abroad());
+    }
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    let (war, peace) = (mean(&path[6..12]), mean(&path[12..18]));
+    println!("share of refugees going home in a month: {:.2}% at war, {:.2}% in the half-year after the peace; {path:.4?}", war * 100.0, peace * 100.0);
+    assert!(peace > 2.0 * war, "{war} {peace}");
+}
