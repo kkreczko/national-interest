@@ -137,6 +137,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let since = p["since"].as_i64().map_or(w.date.plus(-12), |d| Date(d as i32));
             let only = match p.get("country") { Some(x) if !x.is_null() => Some(country(g, p, v)?), _ => None };
             let min = p["min"].as_f64().unwrap_or(0.0);
+            if let Some(ids) = p["ids"].as_array() { return Ok(json!(w.events.iter().filter(|e| ids.iter().any(|i| i.as_u64() == Some(e.id as u64)) && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c)))).map(|e| event_view(g, v, e)).collect::<Vec<_>>())); }
             let from = w.events.partition_point(|e| e.date < since);
             let mut out: Vec<&Event> = w.events[from..].iter().filter(|e| e.importance >= min && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c))) && only.is_none_or(|c| e.countries.contains(&c))).collect();
             if out.len() > 400 { out.sort_by(|a, b| b.importance.total_cmp(&a.importance)); out.truncate(400); out.sort_by_key(|e| e.id); }

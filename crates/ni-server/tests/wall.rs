@@ -40,3 +40,21 @@ fn a_wall_is_refused_when_it_is_no_list_or_too_large() {
     assert!(handle(&s, 0, "wall.keep", &json!({"walls": ["x".repeat(1 << 19)]})).is_err());
     assert_eq!(handle(&s, 0, "wall.read", &json!({})).unwrap(), walls());
 }
+
+#[test]
+fn one_line_of_news_is_found_by_its_number() {
+    let (s, _) = game("news");
+    let (us, them) = (data().find_country("POL").unwrap(), data().find_country("DEU").unwrap());
+    let ids = s.with_idle(|g| {
+        let w = &mut g.engine.world;
+        for hidden in [false, true] {
+            let mut e = Event::new("politics.decree", 50.0).country(if hidden { them } else { us }).args(args! {"country" => EntityRef::Country(us)});
+            if hidden { e.visibility = Visibility::Secret(vec![them]); }
+            w.emit(e);
+        }
+        Ok(w.events.iter().rev().take(2).map(|e| e.id).collect::<Vec<_>>())
+    }).unwrap();
+    let found = handle(&s, 0, "world.events", &json!({"ids": ids})).unwrap();
+    assert_eq!(found.as_array().unwrap().iter().map(|e| e["id"].as_u64().unwrap() as u32).collect::<Vec<_>>(), vec![ids[1]]);
+    assert_eq!(handle(&s, 0, "world.events", &json!({"ids": []})).unwrap(), json!([]));
+}
