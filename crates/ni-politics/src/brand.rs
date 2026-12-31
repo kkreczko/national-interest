@@ -6,9 +6,9 @@ type Pairs = Vec<(String, String)>;
 #[derive(Deserialize)]
 struct Book { families: BTreeMap<String, Vec<String>>, nouns: BTreeMap<String, Pairs>, kinds: BTreeMap<String, Pairs>, issues: BTreeMap<String, Pairs>, regional: Pairs, hues: BTreeMap<String, Vec<f64>>, simple: [[(String, String, String, String); 4]; 3], denied: Vec<String> }
 #[derive(Deserialize)]
-struct Cultures { countries: BTreeMap<String, BTreeMap<String, f64>>, continents: BTreeMap<String, BTreeMap<String, f64>>, #[serde(default)] denied: Vec<String> }
+struct Cultures { countries: BTreeMap<String, BTreeMap<String, f64>>, nations: BTreeMap<String, BTreeMap<String, f64>>, continents: BTreeMap<String, BTreeMap<String, f64>>, #[serde(default)] denied: Vec<String> }
 #[derive(Deserialize)]
-struct Given { male: Vec<String>, last: Vec<String> }
+struct Given { male: Vec<String>, last: Vec<String>, #[serde(default)] denied: Vec<String> }
 struct Shelf { book: Book, cultures: Cultures }
 
 fn shelf(d: &GameData) -> &'static Shelf {
@@ -28,15 +28,17 @@ pub fn family(d: &GameData, c: CountryId) -> &'static str {
 pub fn stranger(d: &GameData, c: CountryId, rng: &mut Rng) -> String {
     let all = &shelf(d).cultures;
     let def = &d.countries[c.i()];
-    let mix = all.countries.get(&def.iso3).or_else(|| all.continents.get(&def.continent));
+    let own = all.nations.get(&def.iso3);
+    let mix = own.or_else(|| all.countries.get(&def.iso3)).or_else(|| all.continents.get(&def.continent));
     let culture = mix.and_then(|m| { let v: Vec<f64> = m.values().copied().collect(); m.keys().nth(rng.weighted(&v).unwrap_or(0)) }).map_or("english", String::as_str);
-    let given: Given = serde_json::from_value(d.extra(&format!("people/names/{culture}.json")).unwrap_or_else(|| panic!("missing data/people/names/{culture}.json"))).unwrap_or_else(|e| panic!("data/people/names/{culture}.json: {e}"));
+    let file = if own.is_some() { format!("people/names/nations/{culture}.json") } else { format!("people/names/{culture}.json") };
+    let given: Given = serde_json::from_value(d.extra(&file).unwrap_or_else(|| panic!("missing data/{file}"))).unwrap_or_else(|e| panic!("data/{file}: {e}"));
     let form = |s: &str, l: &str| { let s = spelled(s, l); s.split_once('/').map_or(s, |x| x.0).to_string() };
     let mut name = String::new();
     for _ in 0..8 {
         let (a, b) = (&given.male[rng.below(given.male.len())], &given.last[rng.below(given.last.len())]);
         name = both(|l| format!("{} {}", form(a, l), form(b, l)));
-        if !name.split('|').any(|x| all.denied.iter().any(|d| d == x)) { break; }
+        if !name.split('|').any(|x| all.denied.iter().chain(&given.denied).any(|d| d == x)) { break; }
     }
     name
 }
