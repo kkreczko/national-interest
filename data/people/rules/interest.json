@@ -12,6 +12,8 @@
    "law": 0.6,
    "kickback": 0.6,
    "vote": 0.52,
+   "campaign": 0.5,
+   "patronage": 0.2,
    "post": 0.52,
    "loyalty": 0.55,
    "permit": 0.48,
@@ -72,8 +74,16 @@
   "paid": 0.22,
   "article_proof": 0.45,
   "article": [-0.25, 0.3],
-  "loyal": [0.3, 0.09, 2.0, 0.2, 0.4, 0.3],
-  "campaign": 0.15
+  "loyal": [0.3, 0.09, 2.0, 0.2, 0.4, 0.3]
+ },
+ "campaign": {
+  "tie": 0.4,
+  "loud_open": 24.0,
+  "loud_accounts": [38.0, 24.0],
+  "season": 6,
+  "part": 0.06,
+  "least": 0.5,
+  "worth": 25.0
  },
  "offer": {
   "size": 100.0,
@@ -413,7 +423,13 @@
    "giving.article_proof": "proof of a charge in an article that was bought",
    "giving.article": "effect of such an article: against a party, for the government",
    "giving.loyal": "loyalty bought: feeling, favour of the army, services or business by influence, how fast it fills, least step, most, relation of a governor",
-   "giving.campaign": "how fast money given to a party moves voters",
+   "campaign.tie": "strength of the tie between a party and one who gave openly",
+   "campaign.loud_open": "weight of an open gift as news",
+   "campaign.loud_accounts": "weight of rejected accounts of a campaign as news: base, by the part without a source",
+   "campaign.season": "months before the vote from which a leader gives, the same as those in which parties court groups",
+   "campaign.part": "part of free money a leader gives to the campaign, the same as for loyalty in circle.boss",
+   "campaign.least": "least gift worth giving, yearly incomes of one person",
+   "campaign.worth": "what the whole of the vote is worth to a government that weighs its moves, a point of it 0.25",
    "offer.size": "income of a year at which the gain counts as large, in the price of a favour",
    "offer.habit": "part taken from public works as a habit: base and by greed, less by integrity, threshold, scale, most",
    "offer.builders": "companies that build for a state, as asked for a favour",

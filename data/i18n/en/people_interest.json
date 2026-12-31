@@ -7,8 +7,6 @@
  "action.people.donate.desc": "A public gift from the private purse.",
  "action.people.drop_probe": "Stop an investigation",
  "action.people.drop_probe.desc": "Works where the prosecutors listen to the government.",
- "action.people.fund_campaign": "Give private money to the party",
- "action.people.fund_campaign.desc": "More money for the campaign. Hidden payments leave a witness.",
  "action.people.kickbacks": "Set your share of public works",
  "action.people.kickbacks.desc": "Contractors pay you back a share of every project, and the state pays for it.",
  "action.people.pay": "Pay someone privately",
@@ -377,7 +375,6 @@
  "warn.people.interest_report": "A reported payer will not come back, and neither will their friends",
  "warn.people.interest_show": "When this comes out, the street will be furious",
  "warn.people.interest_skim": "The company loses the money, and its boss and the finance minister will know",
- "warn.people.interest_slush": "The party treasurer will know where the money came from",
  "warn.people.interest_stash": "About 3% goes to middlemen and the banker will know",
  "warn.people.interest_via": "The go-between protects your name but also knows everything"
 }

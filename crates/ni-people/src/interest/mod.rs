@@ -1,4 +1,5 @@
 pub mod acts;
+pub mod chest;
 pub mod deals;
 pub mod giving;
 pub mod offers;
@@ -63,6 +64,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     offers::expire(w, ctx);
     for c in &hold { offers::month(w, ctx, *c); }
     for c in &hold { play::month(w, ctx, *c); }
+    chest::audit(w, ctx);
     deals::month(w, ctx);
     shop::month(w, ctx);
     risk::month(w, ctx);

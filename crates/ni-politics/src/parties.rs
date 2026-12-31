@@ -297,7 +297,7 @@ pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8, weak: O
     let (pa, pb) = (a.polls.max(1e-4), b.polls.max(0.0));
     let views: Views = std::array::from_fn(|k| (a.views[k] * pa + b.views[k] * pb) / (pa + pb));
     let old = b.leader;
-    let (vote, funds, local, issues) = (b.vote, b.funds, b.local.clone(), b.issues.clone());
+    let (vote, funds, local, issues, chest) = (b.vote, b.funds, b.local.clone(), b.issues.clone(), b.chest.clone());
     let k = government::weight(co);
     let (me, gone) = (E::Party(c, into), E::Party(c, from));
     let cause = match weak {
@@ -309,6 +309,7 @@ pub fn merge(w: &mut World, ctx: &Ctx, c: CountryId, into: u8, from: u8, weak: O
     q.seats += n;
     q.vote += vote;
     q.funds += funds * set.merge_funds;
+    q.chest.extend(chest);
     q.views = views;
     q.buzz = (q.buzz + set.merge_after[0]).min(set.buzz_most);
     q.strain += set.merge_after[1];

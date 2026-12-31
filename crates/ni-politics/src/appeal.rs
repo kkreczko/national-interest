@@ -108,8 +108,6 @@ pub fn live(w: &mut World, ctx: &Ctx, c: CountryId, u: &Unmet) {
     let date = w.date;
     let limits = w.country(c).policy(ctx.data.policy("party_funding_limits"));
     let backing: Vec<f64> = (0..w.country(c).politics.parties.len()).map(|i| w.ties.of(EntityRef::Party(c, i as u8)).filter(|t| t.kind == TieKind::Funds).map(|t| t.strength).sum::<f64>().min(1.5)).collect();
-    let gdp = w.country(c).econ.m.gdp.max(1.0);
-    let gifts: Vec<(u8, f64)> = w.impacts.iter().filter(|x| x.money > 0.0).filter_map(|x| if let EntityRef::Party(k, i) = x.target { (k == c).then_some((i, x.money / gdp)) } else { None }).collect();
     let voters: Vec<[f64; 10]> = (0..backing.len()).map(|i| support::electorate(w.country(c), i)).collect();
     let skills: Vec<f64> = w.country(c).politics.parties.iter().map(|q| government::valid(w, c, q.leader).map_or(0.4, |x| w.person(x).skill(Skill::Speech))).collect();
     let co = w.country_mut(c);
@@ -141,7 +139,6 @@ pub fn live(w: &mut World, ctx: &Ctx, c: CountryId, u: &Unmet) {
         let aim = q.polls * public + backing[i] * 0.07 * (1.0 - 0.7 * limits);
         let first = q.drivers.is_empty() || q.history.is_empty();
         q.funds = if first && q.founded.is_none() { aim } else { q.funds + (aim - q.funds) * 0.05 };
-        for g in gifts.iter().filter(|g| g.0 as usize == i) { q.funds = (q.funds + (g.1 * 400.0).min(0.08) * (1.0 - 0.5 * limits)).min(1.0); }
         for ((r, share), size) in ids.iter().zip(&shares[i]).zip(&sizes) {
             let lift = if *size > 0.0 { ((share / size - 1.25) * 0.012).clamp(0.0, 0.01) * (0.4 + q.organisation) } else { 0.0 };
             match q.local.iter_mut().find(|x| x.0 == *r) { Some(x) => x.1 = (x.1 * 0.975 + lift).min(0.45), None => if lift > 0.002 { q.local.push((*r, lift)); } }

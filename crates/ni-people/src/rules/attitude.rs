@@ -119,7 +119,6 @@ pub struct ReactRules {
     pub lobby_loud: [f64; 2],
     pub gift: [f64; 2],
     pub gift_tie: [f64; 2],
-    pub gift_feel: f64,
     pub gift_loud: f64,
     pub flight: [f64; 2],
     pub flight_loud: f64,

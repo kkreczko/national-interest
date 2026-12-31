@@ -46,6 +46,7 @@ pub struct Rules {
     pub law: LawRules,
     pub deal: DealRules,
     pub giving: GivingRules,
+    pub campaign: CampaignRules,
     pub offer: OfferRules,
     pub circle: CircleRules,
     pub purse: PurseRules,
@@ -85,7 +86,7 @@ impl Rules {
         let press: PressFile = read(d, "press");
         let info: InfoFile = read(d, "info");
         let interest: InterestFile = read(d, "interest");
-        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds, law: interest.law, deal: interest.deal, giving: interest.giving, offer: interest.offer, circle: interest.circle, purse: interest.purse, shop: interest.shop, case: interest.case, interest_view: interest.interest_view, interest_act: interest.interest_act, forms: read(d, "forms") };
+        let r = Rules { make: person.make, seats: person.seats, territory: person.territory, ops: ops.ops, intel: ops.intel, leak: ops.leak, ai: ops.ai, attitude: attitude.attitude, impact: attitude.impact, react: attitude.react, talk: talk.talk, vitals: vitals.vitals, press: press.press, query: press.query, card: press.card, spread: info.spread, book: info.book, polls: info.polls, rise: info.rise, facts: info.facts, moves: info.moves, info_act: info.info_act, minds: info.minds, law: interest.law, deal: interest.deal, giving: interest.giving, campaign: interest.campaign, offer: interest.offer, circle: interest.circle, purse: interest.purse, shop: interest.shop, case: interest.case, interest_view: interest.interest_view, interest_act: interest.interest_act, forms: read(d, "forms") };
         r.check();
         r
     }
@@ -100,7 +101,7 @@ impl Rules {
         exact("press.moves", &self.press.moves, ["inflation", "unemployment", "growth", "bond_yield", "stock_index", "fx"]);
         exact("ops.harm_shown", &self.ops.harm_shown, ["assassinate", "kidnap", "intimidate", "threaten", "disclose", "blackmail", "bribe"]);
         exact("purse.pay_role", &self.purse.pay_role, crate::make::ROLES.map(crate::make::role_id));
-        exact("deal.weight", &self.deal.weight, ["verdict", "secrets", "skim", "contract", "law", "kickback", "vote", "post", "loyalty", "permit", "insider"]);
+        exact("deal.weight", &self.deal.weight, ["verdict", "secrets", "skim", "contract", "law", "kickback", "vote", "post", "loyalty", "permit", "insider", "campaign", "patronage"]);
         exact("giving.need", &self.giving.need, ["silence", "article", "loyalty"]);
     }
 }

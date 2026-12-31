@@ -175,7 +175,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
     a.insert("amount".into(), json!(money(deals::round2(got))));
     if jail { arrest(w, who, cause, rs); intel::tell(w, c, who, rs); } else if w.person(who).office.is_some() { resign(w, who, Some(cause), true, rs); }
     public_event(w, &[c], if jail { "people.interest_jailed" } else { "people.interest_fined" }, rule.loud_sentence[0] + rule.loud_sentence[1] * infl, a, &[me], Some(cause));
-    let others: Vec<PersonId> = w.interest.deals.iter().filter(|x| x.taker == who && x.country == c && now.months_since(x.since) < rule.testimony_months).filter_map(|x| x.by).collect::<BTreeSet<_>>().into_iter().take(rule.testimony).collect();
+    let others: Vec<PersonId> = w.interest.deals.iter().filter(|x| x.taker == who && x.country == c && now.months_since(x.since) < rule.testimony_months).filter_map(|x| x.by.or(super::chest::behind(x, who))).chain(w.interest.deals.iter().filter(|x| x.via == Some(who) && x.what == "campaign" && x.country == c).filter_map(|x| super::chest::behind(x, who))).collect::<BTreeSet<_>>().into_iter().take(rule.testimony).collect();
     for o in others { open(w, ctx, c, o, "testimony", rule.testimony_evidence); }
 }
 

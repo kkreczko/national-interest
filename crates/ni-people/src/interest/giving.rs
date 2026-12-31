@@ -124,20 +124,3 @@ pub fn loyalty(w: &mut World, c: CountryId, p: PersonId, k: f64, rs: &'static Ru
     for g in po.powers.governors.iter_mut().filter(|g| g.person == Some(p)) { g.relation = (g.relation + rule.loyal[5] * k).min(1.0); }
     refresh(w, p, rs);
 }
-pub fn campaign(w: &mut World, c: CountryId, amount: f64, hidden: bool, rs: &'static Rules) -> Result<Outcome, String> {
-    let rule = &rs.giving;
-    let boss = leader(w, c).ok_or("this state has no leader who could pay")?;
-    let i = w.person(boss).party.or(w.country(c).politics.government.coalition.first().copied()).ok_or("there is no party to give money to")?;
-    if purse::can_pay(w, boss, rs) < amount { return Err("you do not have that much at hand".into()); }
-    let sum = purse::spend(w, boss, amount, hidden, 9, rs).sum;
-    let me = E::Party(c, i);
-    let cause = w.cause(Some(c), "cause.people.interest_campaign", args! {"party" => me}, hidden);
-    w.impact(me, rule.campaign, sum, cause);
-    let now = w.date;
-    if hidden {
-        let grave = deals::gravity(w, boss, "vote", sum, rs);
-        let banker = w.people.iter().filter(|p| p.country == c && p.active() && p.party == Some(i) && p.id != boss).max_by(|a, b| a.influence.total_cmp(&b.influence).then(b.id.cmp(&a.id))).map(|p| E::Person(p.id));
-        w.person_mut(boss).secrets.push(Secret { key: "slush_fund".into(), args: args! {"year" => now.year()}, severity: grave, known_by: banker.into_iter().collect(), public: false, fake: false });
-    }
-    Ok(Outcome { args: args! {"party" => me}, ..Outcome::ok("result.people.fund_campaign", cause) })
-}

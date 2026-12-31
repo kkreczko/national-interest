@@ -127,8 +127,6 @@ pub struct OpsRules {
     pub lie: [f64; 4],
     pub lie_sure: [f64; 2],
     pub party_tie: f64,
-    pub party_money: f64,
-    pub party_feel: f64,
     pub feel_funded: f64,
     pub coup_plotters: usize,
     pub trace: [f64; 5],
