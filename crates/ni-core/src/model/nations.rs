@@ -1,7 +1,7 @@
 use super::Date;
 use crate::{ids::*, laws::LawOp};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, ops::{Deref, DerefMut}, sync::OnceLock};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Military {
@@ -33,6 +33,25 @@ pub struct Relation {
 pub enum TreatyKind { Alliance, DefensePact, NonAggression, FreeTrade, CustomsUnion, IntelSharing, Aid, Transit, BasingRights, ArmsControl }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Treaties { list: Vec<Treaty>, #[serde(skip)] pairs: OnceLock<(usize, Vec<u16>)> }
+impl Deref for Treaties { type Target = Vec<Treaty>; fn deref(&self) -> &Vec<Treaty> { &self.list } }
+impl DerefMut for Treaties { fn deref_mut(&mut self) -> &mut Vec<Treaty> { self.pairs = OnceLock::new(); &mut self.list } }
+impl From<Vec<Treaty>> for Treaties { fn from(list: Vec<Treaty>) -> Self { Treaties { list, pairs: OnceLock::new() } } }
+impl<'a> IntoIterator for &'a Treaties { type Item = &'a Treaty; type IntoIter = std::slice::Iter<'a, Treaty>; fn into_iter(self) -> Self::IntoIter { self.list.iter() } }
+impl<'a> IntoIterator for &'a mut Treaties { type Item = &'a mut Treaty; type IntoIter = std::slice::IterMut<'a, Treaty>; fn into_iter(self) -> Self::IntoIter { self.deref_mut().iter_mut() } }
+impl Treaties {
+    pub fn bind(&self, a: CountryId, b: CountryId, k: TreatyKind) -> bool {
+        let (n, bits) = self.pairs.get_or_init(|| {
+            let n = self.list.iter().flat_map(|t| &t.members).map(|m| m.i() + 1).max().unwrap_or(0);
+            let mut bits = vec![0u16; n * n];
+            for t in &self.list { for x in &t.members { for y in &t.members { bits[x.i() * n + y.i()] |= 1 << t.kind as u16; } } }
+            (n, bits)
+        });
+        a != b && a.i() < *n && b.i() < *n && bits[a.i() * n + b.i()] & (1 << k as u16) != 0
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum OfferKind {
@@ -59,7 +78,7 @@ pub struct Threat { #[serde(default)] pub id: u32, pub from: CountryId, pub to: 
 pub struct Diplomacy {
     pub n: usize,
     pub rel: Vec<Relation>,
-    pub treaties: Vec<Treaty>,
+    pub treaties: Treaties,
     pub threats: Vec<Threat>,
     #[serde(default)] pub offers: Vec<Offer>,
     #[serde(default)] pub accessions: Vec<Accession>,
@@ -126,7 +145,7 @@ impl Diplomacy {
     pub fn silent(&self, a: CountryId, b: CountryId) -> bool { self.silences.iter().any(|x| (x.0, x.1) == (a, b) || (x.0, x.1) == (b, a)) }
     pub fn threat(&self, a: CountryId, b: CountryId) -> f64 { self.rel(a, b).threat[usize::from(a > b)] }
     pub fn threat_mut(&mut self, a: CountryId, b: CountryId) -> &mut f64 { &mut self.rel_mut(a, b).threat[usize::from(a > b)] }
-    pub fn treaty(&self, a: CountryId, b: CountryId, k: TreatyKind) -> bool { a != b && self.treaties.iter().any(|t| t.kind == k && t.members.contains(&a) && t.members.contains(&b)) }
+    pub fn treaty(&self, a: CountryId, b: CountryId, k: TreatyKind) -> bool { self.treaties.bind(a, b, k) }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -69,3 +69,18 @@ fn the_regions_whose_plants_lose_weigh_on_the_vote() {
     let shielded = felt(&e);
     assert!(shielded < calm - 0.01, "{shielded} {calm}: a region loses the duty that shields its plants");
 }
+
+#[test]
+fn a_treaty_is_found_by_its_pair_as_soon_as_the_list_changes() {
+    let mut w = ni_server::new_engine(data(), 3, "en").world;
+    let slow = |w: &World, a: CountryId, b: CountryId, k: TreatyKind| a != b && w.diplomacy.treaties.iter().any(|t| t.kind == k && t.members.contains(&a) && t.members.contains(&b));
+    let same = |w: &World| for a in w.country_ids() { for b in w.country_ids() { for k in [TreatyKind::Alliance, TreatyKind::DefensePact, TreatyKind::FreeTrade, TreatyKind::CustomsUnion] { assert_eq!(w.diplomacy.treaty(a, b, k), slow(w, a, b, k)); } } };
+    same(&w);
+    let (us, tw) = (id("USA"), id("TWN"));
+    let since = w.date;
+    w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members: vec![us, tw], since, until: None, name: None, secret: false });
+    assert!(w.diplomacy.treaty(us, tw, TreatyKind::FreeTrade));
+    for t in &mut w.diplomacy.treaties { t.members.retain(|m| *m != tw); }
+    assert!(!w.diplomacy.treaty(us, tw, TreatyKind::FreeTrade));
+    same(&w);
+}
