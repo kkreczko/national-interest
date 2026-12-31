@@ -32,6 +32,22 @@ fn weak_and_divided_states_are_more_at_risk_than_strong_ones() {
 }
 
 #[test]
+fn a_war_next_door_counts_only_when_it_changes() {
+    let mut e = world(1);
+    let (mex, usa) = (id(&e.world, "MEX"), id(&e.world, "USA"));
+    let near = facts::neighbours(&e.world);
+    let term = |e: &Engine, c: CountryId| facts::learn(&e.world, &e.data, &near)[c.i()].shocks.iter().find(|x| x.0 == "why.conflict.neighbour").unwrap().1;
+    let why = |e: &Engine| e.query(Viewer { country: Some(usa), omniscient: false }, "conflict.country", &json!({})).unwrap()["risk"]["why"].to_string();
+    assert!(e.world.conflict.intensity(mex) > 25.0, "no fighting in Mexico");
+    for c in e.world.country_ids() { assert!(term(&e, c).abs() < 1e-9, "{} starts with {}", e.world.country(c).iso3, term(&e, c)); }
+    let armed = |e: &mut Engine, k: f64| for m in e.world.conflict.movements.iter_mut().filter(|m| m.home == mex && m.phase.armed()) { m.recent = m.recent.map(|v| v * k); };
+    armed(&mut e, 5.0);
+    assert!(term(&e, usa) > 0.05 && why(&e).contains("war next door"), "{} {}", term(&e, usa), why(&e));
+    armed(&mut e, 0.02);
+    assert!(term(&e, usa) < -0.05 && why(&e).contains("calmer next door than at the start") && !why(&e).contains("war next door"), "{} {}", term(&e, usa), why(&e));
+}
+
+#[test]
 fn an_accord_needs_a_government_that_offers_something() {
     let e = world(1);
     let w = &e.world;
@@ -96,7 +112,7 @@ fn every_key_has_text_in_both_languages() {
     for c in Course::ALL { need(format!("conflict.phase.{}", c.id())); }
     for x in End::ALL { need(format!("conflict.end.{}", x.id())); }
     for t in ends::TERMS { need(format!("conflict.terms.{t}")); }
-    for f in ["act", "ends", "fight", "abroad", "border", "mind", "onset", "facts", "start"] {
+    for f in ["act", "ends", "fight", "abroad", "border", "mind", "onset", "facts", "start", "view"] {
         let s = std::fs::read_to_string(format!("{}/src/{f}.rs", env!("CARGO_MANIFEST_DIR"))).unwrap();
         for k in s.split('"').skip(1).step_by(2) {
             if ["why.conflict.", "warn.conflict.", "cause.conflict."].iter().any(|p| k.starts_with(p)) && !k.ends_with('.') && !k.contains('{') { need(k.into()); }

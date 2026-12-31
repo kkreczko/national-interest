@@ -72,9 +72,9 @@ pub fn setup(w: &mut World, ctx: &Ctx) {
     }
     let busy: std::collections::BTreeSet<CountryId> = w.conflict.movements.iter().filter(|m| m.phase.armed()).map(|m| m.against()).collect();
     for c in busy { let approach = if ni_nations::aggression(w, c) > rule.start.hawk_from { Strategy::Force } else { Strategy::Contain }; w.conflict.stances.insert(c, Counter { approach, effort: rule.start.effort, since: w.date, ..Default::default() }); }
-    remember(rule, w, &near);
     let facts = learn(w, ctx.data, &near);
     fight::warm(w, ctx, &facts);
+    remember(rule, w, &near);
     let force = fight::deployed(rule, w, &facts);
     let sent: Vec<(CountryId, f64)> = w.conflict.movements.iter().filter_map(|m| force.get(&m.id).map(|a| (m.against(), a.men))).collect();
     for (c, men) in sent { if let Some(s) = w.conflict.stances.get_mut(&c) { s.men += men; } }
