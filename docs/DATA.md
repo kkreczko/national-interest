@@ -300,6 +300,9 @@ Choices of governments towards each other: the threat, the worth of a demand, th
 
 `designs.json`: weights of secret designs and of the price of exposure; each has its mark in `sources`. The yardstick is the EuRepoC Global Dataset of Cyber Incidents 1.2 (735 incidents of states and groups tied to states since 2010); no number is taken from it, and it is not shipped.
 
+## `data/nations/peace.json`
+What a government weighs when it is offered a peace, read by `peace::rules` in `ni-nations/src/peace.rs`; a sum above zero signs. `exhaustion`, `will`, `trend` – weights of how worn the side is, of the will of its people to fight on and of the score; `pride` – a fixed reluctance and what an aggressive government adds; `worn` – share of the establishment below which an army counts as worn, the most that counts and its weight; `nuclear`, `limited` – weight and months until it is full; `stalemate` – weight, unit in months and power; `terms.<terms>` – `[fixed, by land]` for the attacker and for the defender, where land is the share of the defender's people under the attacker (`lost` is a cession that would only take from the attacker, `other` everything not named); `reparations` – weight and cap; `surrender`, `guest`, `apart`, `quit`, `released` – the reckoning of capitulation and of members of a coalition. All are **estimates** kept from the first version, moved out of the code and not fitted anew. The exhaustion with which a war begins at a start (`wars.<n>.exhaustion` in `nations/setup.json`) is marked there as set by hand.
+
 ## `data/nations/orgs.json`
 
 One file for all starts; the state in a given year follows from the dates. Sections keyed by year take the entry nearest to the start year.

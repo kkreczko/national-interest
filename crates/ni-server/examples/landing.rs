@@ -44,7 +44,7 @@ fn main() {
         if std::env::var("NI_WHY").is_ok() {
             for m in x.attackers.iter().chain(&x.defenders).skip(1) {
                 for terms in ["white", "status_quo"] {
-                    let v = ni_nations::war::verdict(w, war, *m, terms, 0.0);
+                    let v = ni_nations::war::verdict(w, &d, war, *m, terms, 0.0);
                     println!("    {} {terms} {:.2}: {}", name(*m), v.iter().map(|p| p.1).sum::<f64>(), v.iter().filter(|p| p.1.abs() > 0.02).map(|p| format!("{} {:.2}", p.0.trim_start_matches("why."), p.1)).collect::<Vec<_>>().join(", "));
                 }
             }

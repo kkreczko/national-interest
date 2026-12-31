@@ -1,4 +1,4 @@
-{
+{"sources": {"estimate": {"relations": "", "nukes": "", "military": "", "wars": "front, score, losses and the dead of wars under way, from general knowledge", "trouble": "", "wars.0.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it", "wars.1.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it"}},
  "relations": {
   "AFG-AUS": -50,
   "AFG-AUT": -50,

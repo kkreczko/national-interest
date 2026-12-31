@@ -34,8 +34,8 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6))) } else { -1.0 },
-        OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
+        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, crate::peace::rules(ctx.data).paid(*reparations))) } else { -1.0 },
+        OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
         OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
     }
@@ -166,7 +166,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             for terms in ["status_quo", "white", "demand", "puppet"] {
                 if terms == "demand" && x.ask.is_none() { continue; }
                 if terms == "puppet" && (a != me || x.score < 60.0 || x.goal == "regions" || c.politics.regime.democratic()) { continue; }
-                let v = sum(&war::peace_value(w, i, me, terms, 0.0));
+                let v = sum(&war::peace_value(w, ctx.data, i, me, terms, 0.0));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
             let s = usize::from(b == me);
@@ -178,7 +178,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         } else if x.attackers.contains(&me) || x.defenders.contains(&me) {
             let (lead, foe) = if x.attackers.contains(&me) { (a, b) } else { (b, a) };
             for terms in ["status_quo", "white"] {
-                let v = sum(&war::apart(w, near, i, me, lead, terms));
+                let v = sum(&war::apart(w, ctx.data, near, i, me, lead, terms));
                 if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
         } else {

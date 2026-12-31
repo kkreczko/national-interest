@@ -64,5 +64,6 @@ W = [dict(name="war.rus_ukr", attackers=["RUS"], defenders=["UKR"], since="2022-
 ids = {x["id"] for x in json.load(open(R / "data/world/regions.json"))}
 for w in W: assert set(w["targets"]) | set(w["front"]) | set(w["damage"]) <= ids
 goods = {g["id"] for g in json.load(open(R / "data/goods.json"))}; assert all(g is None or g in goods for _, _, g in S)
-json.dump(dict(relations=rel, treaties=T, nukes=NUKES, military=MIL, embargoes=S, wars=W), open(R / "data/nations/setup.json", "w"), ensure_ascii=False)
+MARKS = {"relations": "", "nukes": "", "military": "", "wars": "front, score, losses and the dead of wars under way, from general knowledge", "wars.0.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it"}
+json.dump(dict(sources=dict(estimate=MARKS), relations=rel, treaties=T, nukes=NUKES, military=MIL, embargoes=S, wars=W), open(R / "data/nations/setup.json", "w"), ensure_ascii=False)
 print(len(rel), len(T), len(S))

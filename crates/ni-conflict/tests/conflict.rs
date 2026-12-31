@@ -218,7 +218,7 @@ fn a_war_begun_and_ended_by_hand_stays_ended() {
     assert_eq!(open(&e), 1);
     e.step_month(&[]);
     let i = e.world.wars.iter().rposition(|x| x.attackers.contains(&a) && x.defenders.contains(&b)).unwrap();
-    ni_nations::god::end(&mut e.world, i, "status_quo", a);
+    ni_nations::god::end(&mut e.world, &d, i, "status_quo", a);
     assert_eq!(open(&e), 0);
     for _ in 0..18 { e.step_month(&[]); }
     assert_eq!(open(&e), 0, "the war began again");

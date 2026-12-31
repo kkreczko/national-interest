@@ -53,7 +53,7 @@ fn an_ally_whose_land_is_taken_fights_on() {
     let i = coalition(&mut e);
     let (tur, aze, grc, bgr) = (id("TUR"), id("AZE"), id("GRC"), id("BGR"));
     for r in e.world.country_mut(bgr).regions.iter_mut().take(2) { r.occupied_by = Some(tur); }
-    war::settle(&mut e.world, i, "status_quo", tur, 0.0);
+    war::settle(&mut e.world, &data(), i, "status_quo", tur, 0.0);
     assert!(e.world.wars[i].until.is_some());
     let next = e.world.wars.last().unwrap();
     println!("the war goes on: {:?} against {:?}", next.attackers, next.defenders);
@@ -69,7 +69,7 @@ fn an_ally_without_a_stake_accepts_the_peace() {
     let i = coalition(&mut e);
     e.world.wars[i].exhaustion = [0.6, 0.6];
     let n = e.world.wars.len();
-    war::settle(&mut e.world, i, "white", id("TUR"), 0.0);
+    war::settle(&mut e.world, &data(), i, "white", id("TUR"), 0.0);
     assert!(e.world.wars.len() == n && e.world.wars[i].until.is_some());
 }
 
@@ -86,7 +86,7 @@ fn a_member_can_make_a_separate_peace() {
     assert!(foe.is_err());
     e.execute(Command::new(bgr, Source::Player, "nations.peace", json!({"country": "TUR", "terms": "white"}))).unwrap();
     let left = !e.world.wars[i].defenders.contains(&bgr);
-    if !left { war::leave(&mut e.world, i, bgr, "white"); }
+    if !left { war::leave(&mut e.world, &data(), i, bgr, "white"); }
     assert_eq!(e.world.wars[i].defenders, vec![id("GRC")]);
     assert!(e.world.wars[i].until.is_none() && !ni_nations::at_war(&e.world, bgr, tur));
     assert!(e.world.events.iter().any(|x| x.key == "war_left"));
@@ -98,7 +98,7 @@ fn a_player_is_asked_before_the_leader_ends_his_war() {
     let i = coalition(&mut e);
     let (tur, bgr) = (id("TUR"), id("BGR"));
     e.world.country_mut(bgr).controller = Controller::Player { player: 0 };
-    war::settle(&mut e.world, i, "white", tur, 0.0);
+    war::settle(&mut e.world, &data(), i, "white", tur, 0.0);
     assert!(ni_nations::at_war(&e.world, bgr, tur));
     let o = e.world.diplomacy.offers.iter().find(|o| o.to == bgr && matches!(o.what, OfferKind::Peace { .. })).expect("the offer of peace").id;
     e.execute(Command::new(bgr, Source::Player, "nations.reply", json!({"offer": o, "accept": true}))).unwrap();
@@ -199,7 +199,7 @@ fn an_invader_gives_no_ground_back_for_nothing() {
     let mut w = baltic().world.clone();
     let i = w.wars.iter().position(|x| x.until.is_none() && x.attackers[0] == id("RUS") && x.defenders.contains(&id("LTU"))).unwrap();
     let (rus, ltu, prt) = (id("RUS"), id("LTU"), id("PRT"));
-    let free = |w: &World, c: CountryId| war::released(w, i, rus, c, "white").iter().map(|p| p.1).sum::<f64>();
+    let free = |w: &World, c: CountryId| war::released(w, &data(), i, rus, c, "white").iter().map(|p| p.1).sum::<f64>();
     for r in w.country_mut(ltu).regions.iter_mut().take(1) { r.occupied_by = Some(rus); }
     println!("to let Lithuania go {:.2}, to let Portugal go {:.2}", free(&w, ltu), free(&w, prt));
     assert!(war::invaded(&w, i, ltu) && !war::invaded(&w, i, prt));

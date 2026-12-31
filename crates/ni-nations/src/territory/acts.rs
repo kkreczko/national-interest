@@ -363,7 +363,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if a != me && b != me { continue; }
         let foe = if a == me { b } else { a };
         if super::spoils(w, &x.attackers, &x.defenders).is_empty() && super::spoils(w, &x.defenders, &x.attackers).is_empty() { continue; }
-        let (v, theirs) = (sum(&war::peace_value(w, i, me, "cession", 0.0)), sum(&war::peace_value(w, i, foe, "cession", 0.0)));
+        let (v, theirs) = (sum(&war::peace_value(w, ctx.data, i, me, "cession", 0.0)), sum(&war::peace_value(w, ctx.data, i, foe, "cession", 0.0)));
         if v > 0.0 && (theirs > 0.0 || answers_himself(w, foe) && w.date.months_since(x.since) > 12) { add("peace", json!({"country": iso(foe), "terms": "cession"}), "peace_cession", args! {"country" => cref(foe)}, &[("security", 0.35 + v), ("survival", 0.25 + v), ("growth", 0.2)]); }
     }
     out

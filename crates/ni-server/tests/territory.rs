@@ -146,7 +146,7 @@ fn peace_can_move_a_border() {
     let held: Vec<RegionId> = e.world.country(ua).regions.iter().filter(|r| r.occupied_by == Some(ru)).map(|r| r.id).collect();
     assert!(!held.is_empty() && held.len() < e.world.country(ua).regions.len());
     let pop = people(&e);
-    ni_nations::war::settle(&mut e.world, i, "cession", ru, 0.0);
+    ni_nations::war::settle(&mut e.world, &data(2027), i, "cession", ru, 0.0);
     run(&mut e, 2);
     for r in &held { assert_eq!(e.world.owner(*r), ru); assert_eq!(e.world.region(*r).occupied_by, None); }
     assert!(e.world.territory.past.iter().all(|h| h.basis == Basis::Treaty));

@@ -1,4 +1,5 @@
 use crate::{diplomacy::*, power::*};
+use crate::peace::{rules, Rules};
 use ni_core::prelude::*;
 use ni_military::{book::{book, holder, side_of}, nuclear::{self, Blow}};
 
@@ -19,10 +20,9 @@ pub fn declare(w: &mut World, ctx: &Ctx, a: CountryId, d: CountryId, goal: &str,
     let friends: Vec<CountryId> = w.country_ids().filter(|x| *x != a && *x != d && allied(w, *x, d)).collect();
     for x in friends {
         if answers_himself(w, x) || by_model(w, x) && !allied(w, x, a) { offer(w, d, x, OfferKind::CallToArms { war: i as u32 }); }
-        else if !allied(w, x, a) && sum(&apart(w, &near, i, x, d, "white")) <= 0.0 { join(w, i, x, d); }
+        else if !allied(w, x, a) && sum(&apart(w, ctx.data, &near, i, x, d, "white")) <= 0.0 { join(w, i, x, d); }
         else { shift(w, d, x, -20.0, 0.5); }
     }
-    let _ = ctx;
 }
 pub fn join(w: &mut World, war: usize, c: CountryId, side: CountryId) {
     let Some(x) = w.wars.get_mut(war).filter(|x| x.until.is_none() && !x.attackers.contains(&c) && !x.defenders.contains(&c)) else { return };
@@ -36,13 +36,12 @@ pub fn join(w: &mut World, war: usize, c: CountryId, side: CountryId) {
     w.emit(Event::new("war_joined", 78.0).country(c).country(side).country(foe).cause(cause).args(args! {"country" => cref(c), "side" => cref(side), "foe" => cref(foe)}));
 }
 pub fn month(w: &mut World, ctx: &Ctx) {
-    let _ = ctx;
     tribute(w);
     for (i, loser) in std::mem::take(&mut w.warfare.fallen) {
         let i = i as usize;
         let Some(x) = w.wars.get(i).filter(|x| x.until.is_none()) else { continue };
         let winner = if x.attackers.contains(&loser) { x.defenders[0] } else { x.attackers[0] };
-        settle(w, i, "capitulation", winner, 0.0);
+        settle(w, ctx.data, i, "capitulation", winner, 0.0);
     }
 }
 fn tribute(w: &mut World) {
@@ -86,12 +85,12 @@ fn disarm(c: &mut Country, keep: f64) {
     for g in &mut f.stock { *g *= keep; }
     (f.other, f.other_gear, f.pool) = (f.other * keep, f.other_gear * keep, f.pool * keep);
 }
-fn worn(c: &Country) -> f64 {
+fn worn(c: &Country, k: &Rules) -> f64 {
     let (men, full) = c.forces.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.men, a.1 + u.full));
-    if full > 0.0 { (0.85 - men / full).clamp(0.0, 0.6) } else { 0.0 }
+    if full > 0.0 { (k.worn[0] - men / full).clamp(0.0, k.worn[1]) } else { 0.0 }
 }
-pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_for_me: f64) -> Vec<(&'static str, f64)> {
-    let x = &w.wars[i];
+pub fn peace_value(w: &World, data: &GameData, i: usize, me: CountryId, terms: &str, reparations_for_me: f64) -> Vec<(&'static str, f64)> {
+    let (x, k) = (&w.wars[i], rules(data));
     let attacker = x.attackers.contains(&me);
     let s = usize::from(!attacker);
     let d = x.defenders[0];
@@ -100,15 +99,20 @@ pub fn peace_value(w: &World, i: usize, me: CountryId, terms: &str, reparations_
     let own = [me];
     let held = if attacker { taken(d, if me == x.attackers[0] { &x.attackers } else { &own }) - taken(me, &x.defenders) } else { taken(me, &x.attackers) - taken(x.attackers[0], if me == d { &x.defenders } else { &own }) };
     let trend = x.score / 100.0 * if attacker { 1.0 } else { -1.0 };
-    let deal = match (terms, attacker) {
-        ("status_quo", true) => 0.1 + 1.2 * held, ("status_quo", false) => -0.15 - 2.2 * held,
-        ("white", true) => -0.25 - 2.0 * held, ("white", false) => 0.45,
-        ("cession", true) => if held > 0.0 { 0.35 + 1.4 * held } else { -0.9 + 2.0 * held }, ("cession", false) => if held > 0.0 { -0.75 - 2.4 * held } else { 0.35 - 1.2 * held },
-        ("demand", true) => 0.8, ("demand", false) => 0.45 - x.ask.as_ref().map_or(1.0, |q| q.price),
-        ("puppet", true) => 0.9, ("puppet", false) => -1.0 + 0.5 * held,
-        (_, true) => 0.8, (_, false) => -1.1,
-    };
-    vec![("why.exhaustion", 0.95 * x.exhaustion[s]), ("why.war_support", -0.7 * w.info.sway(me).map_or(0.0, |s| s.war_support())), ("why.war_trend", -0.6 * trend), ("why.terms", deal), ("why.reparations", reparations_for_me), ("why.pride", -0.25 - 0.2 * aggression(w, me)), ("why.army_worn", 0.6 * worn(w.country(me))), ("why.nuclear_risk", 1.1 * nuclear::limited(w, x) * (w.date.months_since(x.since) as f64 / 3.0).min(1.0)), ("why.conflict.limited", 1.3 * nuclear::aims(w, x) * (w.date.months_since(x.since) as f64 / 4.0).min(1.0)), ("why.conflict.stalemate", 0.1 * (w.date.months_since(x.since) as f64 / 60.0).powi(3) * (1.0 - trend.max(0.0)))]
+    let deal = k.deal(terms, s, held) - if terms == "demand" && !attacker { x.ask.as_ref().map_or(1.0, |q| q.price) } else { 0.0 };
+    let months = w.date.months_since(x.since) as f64;
+    vec![
+        ("why.exhaustion", k.exhaustion * x.exhaustion[s]),
+        ("why.war_support", -k.will * w.info.sway(me).map_or(0.0, |s| s.war_support())),
+        ("why.war_trend", -k.trend * trend),
+        ("why.terms", deal),
+        ("why.reparations", reparations_for_me),
+        ("why.pride", -k.pride[0] - k.pride[1] * aggression(w, me)),
+        ("why.army_worn", k.worn[2] * worn(w.country(me), k)),
+        ("why.nuclear_risk", k.nuclear[0] * nuclear::limited(w, x) * (months / k.nuclear[1]).min(1.0)),
+        ("why.conflict.limited", k.limited[0] * nuclear::aims(w, x) * (months / k.limited[1]).min(1.0)),
+        ("why.conflict.stalemate", k.stalemate[0] * (months / k.stalemate[1]).powf(k.stalemate[2]) * (1.0 - trend.max(0.0))),
+    ]
 }
 fn occupied(w: &World, of: CountryId, by: &[CountryId]) -> f64 { let c = w.country(of); c.regions.iter().filter(|r| r.occupied_by.is_some_and(|o| by.contains(&o))).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9) }
 fn taken(w: &World, i: usize, of: CountryId, by: &[CountryId]) -> f64 {
@@ -122,58 +126,59 @@ pub fn invaded(w: &World, i: usize, me: CountryId) -> bool {
     let x = &w.wars[i];
     taken(w, i, me, sides(w, i, me).1) > 0.0 || x.defenders.contains(&me) && w.warfare.sectors.iter().any(|q| q.war == i as u32 && w.region_loc[q.ends[1].i()].0 == me)
 }
-pub fn member(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
-    let mut v = peace_value(w, i, me, terms, 0.0);
-    if !invaded(w, i, me) { let kept: f64 = sides(w, i, me).1.iter().map(|f| occupied(w, *f, &[me])).sum(); for p in v.iter_mut().filter(|p| p.0 == "why.terms") { p.1 = -2.0 * kept; } }
+pub fn member(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let mut v = peace_value(w, d, i, me, terms, 0.0);
+    if !invaded(w, i, me) { let kept: f64 = sides(w, i, me).1.iter().map(|f| occupied(w, *f, &[me])).sum(); for p in v.iter_mut().filter(|p| p.0 == "why.terms") { p.1 = -rules(d).guest * kept; } }
     v
 }
-pub fn apart(w: &World, near: &[std::collections::BTreeSet<CountryId>], i: usize, me: CountryId, friend: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+pub fn apart(w: &World, d: &GameData, near: &[std::collections::BTreeSet<CountryId>], i: usize, me: CountryId, friend: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
     let foe = sides(w, i, me).1[0];
-    let mut v = member(w, i, me, terms);
-    v.push(("why.loyal", -0.35 * w.diplomacy.score(me, friend) / 100.0));
+    let k = &rules(d).apart;
+    let mut v = member(w, d, i, me, terms);
+    v.push(("why.loyal", -k.loyal * w.diplomacy.score(me, friend) / 100.0));
     if allied(w, me, friend) {
         let mine = strength(w.country(me));
         let shield: f64 = w.country_ids().filter(|x| allied(w, me, *x)).map(|x| strength(w.country(x)) * reach(w, near, x, me)).sum();
-        v.push(("why.alliance", -0.5 * shield / (shield + mine).max(1e-9)));
+        v.push(("why.alliance", -k.shield * shield / (shield + mine).max(1e-9)));
     }
-    v.push(("why.left_exposed", -0.5 * w.diplomacy.threat(me, foe)));
-    v.push(("why.lost_trade", 2.0 * trade_share(w, me, foe)));
+    v.push(("why.left_exposed", -k.exposed * w.diplomacy.threat(me, foe)));
+    v.push(("why.lost_trade", k.trade * trade_share(w, me, foe)));
     v
 }
-pub fn verdict(w: &World, i: usize, me: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
+pub fn verdict(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
     let lead = sides(w, i, me).0[0];
-    if me == lead { peace_value(w, i, me, terms, reparations) } else { apart(w, &neighbors(w), i, me, lead, terms) }
+    if me == lead { peace_value(w, d, i, me, terms, reparations) } else { apart(w, d, &neighbors(w), i, me, lead, terms) }
 }
-pub fn follows(w: &World, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
-    let x = &w.wars[i];
+pub fn follows(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let (x, k) = (&w.wars[i], &rules(d).quit);
     let (ours, foes) = if x.attackers.contains(&me) { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
     let mine = strength(w.country(me));
     let theirs: f64 = foes.iter().map(|c| strength(w.country(*c))).sum();
     let terms = if terms == "white" { "white" } else { "status_quo" };
-    let mut v = member(w, i, me, terms);
-    v.push(("why.leader_quit", 0.3 + 0.3 * (w.diplomacy.score(me, ours[0]) / 100.0).max(0.0)));
-    v.push(("why.alone", 0.5 * (1.0 - (mine / theirs.max(1e-6)).min(1.5))));
+    let mut v = member(w, d, i, me, terms);
+    v.push(("why.leader_quit", k.leader[0] + k.leader[1] * (w.diplomacy.score(me, ours[0]) / 100.0).max(0.0)));
+    v.push(("why.alone", k.alone[0] * (1.0 - (mine / theirs.max(1e-6)).min(k.alone[1]))));
     v
 }
-pub fn released(w: &World, i: usize, leader: CountryId, member: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
-    let x = &w.wars[i];
+pub fn released(w: &World, d: &GameData, i: usize, leader: CountryId, member: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
+    let (x, trend, k) = (&w.wars[i], rules(d).trend, &rules(d).released);
     let foes = if x.attackers.contains(&member) { &x.attackers } else { &x.defenders };
     let ours = if x.attackers.contains(&member) { &x.defenders } else { &x.attackers };
     let share = strength(w.country(member)) / foes.iter().map(|c| strength(w.country(*c))).sum::<f64>().max(1e-6);
     let (kept, lost) = (taken(w, i, member, ours), taken(w, i, leader, &[member]));
-    let mut v = vec![("why.fewer_foes", 0.2 + 0.5 * share)];
-    if x.defenders.contains(&member) && invaded(w, i, member) { v.extend([("why.terms", if terms == "white" { -0.25 - 2.0 * kept + 2.0 * lost } else { 0.1 + 1.2 * kept - 2.0 * lost }), ("why.war_trend", -0.6 * (x.score / 100.0).max(0.0))]); }
-    else { v.push(("why.terms", if terms == "white" { 2.0 * lost - 1.2 * kept } else { 0.8 * kept - 2.0 * lost })); }
+    let mut v = vec![("why.fewer_foes", k.fewer[0] + k.fewer[1] * share)];
+    if x.defenders.contains(&member) && invaded(w, i, member) { v.extend([("why.terms", { let [a, b, c] = if terms == "white" { k.white } else { k.stay }; a + b * kept + c * lost }), ("why.war_trend", -trend * (x.score / 100.0).max(0.0))]); }
+    else { v.push(("why.terms", { let [a, b] = if terms == "white" { k.guest_white } else { k.guest_stay }; a * kept + b * lost })); }
     v
 }
-fn holdouts(w: &World, i: usize, terms: &str, winner: CountryId) -> [Vec<CountryId>; 2] {
+fn holdouts(w: &World, d: &GameData, i: usize, terms: &str, winner: CountryId) -> [Vec<CountryId>; 2] {
     let x = &w.wars[i];
     let near = neighbors(w);
     [&x.attackers, &x.defenders].map(|side| {
         let able = |m: &CountryId| w.country(*m).alive() && !(side.contains(&winner) && matches!(terms, "capitulation" | "puppet"));
-        let first: Vec<CountryId> = side.iter().skip(1).copied().filter(|m| able(m) && (answers_himself(w, *m) || sum(&follows(w, i, *m, terms)) <= 0.0)).collect();
+        let first: Vec<CountryId> = side.iter().skip(1).copied().filter(|m| able(m) && (answers_himself(w, *m) || sum(&follows(w, d, i, *m, terms)) <= 0.0)).collect();
         let held: Vec<CountryId> = first.iter().copied().filter(|m| invaded(w, i, *m)).collect();
-        let stands = |m: &CountryId| held.iter().any(|p| allied(w, *m, *p) && sum(&apart(w, &near, i, *m, *p, if terms == "white" { "white" } else { "status_quo" })) <= 0.0);
+        let stands = |m: &CountryId| held.iter().any(|p| allied(w, *m, *p) && sum(&apart(w, d, &near, i, *m, *p, if terms == "white" { "white" } else { "status_quo" })) <= 0.0);
         side.iter().skip(1).copied().filter(|m| first.contains(m) || able(m) && stands(m)).collect()
     })
 }
@@ -198,13 +203,13 @@ fn carry(w: &mut World, i: usize, stay: [Vec<CountryId>; 2]) -> usize {
 fn idle(c: &mut Country, sectors: &[u32]) {
     for u in c.forces.units.iter_mut().filter(|u| u.sector.is_some_and(|s| sectors.contains(&s))) { u.battle = None; u.sector = None; if u.duty != Duty::Forming { u.duty = Duty::Reserve; } }
 }
-pub fn leave(w: &mut World, i: usize, me: CountryId, terms: &str) {
+pub fn leave(w: &mut World, d: &GameData, i: usize, me: CountryId, terms: &str) {
     let Some(x) = w.wars.get(i).filter(|x| x.until.is_none()).cloned() else { return };
     let side = usize::from(x.defenders.contains(&me));
     let (ours, foes) = if side == 0 { (&x.attackers, &x.defenders) } else { (&x.defenders, &x.attackers) };
     if !ours.contains(&me) { return; }
     let (lead, foe) = (ours[0], foes[0]);
-    if lead == me { settle(w, i, terms, foe, 0.0); return; }
+    if lead == me { settle(w, d, i, terms, foe, 0.0); return; }
     if terms == "white" {
         for r in &mut w.country_mut(me).regions { if r.occupied_by.is_some_and(|o| foes.contains(&o)) { r.occupied_by = None; } }
         for f in foes { for r in &mut w.country_mut(*f).regions { if r.occupied_by == Some(me) { r.occupied_by = None; } } }
@@ -221,12 +226,12 @@ pub fn leave(w: &mut World, i: usize, me: CountryId, terms: &str) {
     sign(w, me, foe, TreatyKind::NonAggression, false, Some(60));
     w.emit(Event::new("war_left", 74.0).country(me).country(foe).country(lead).cause(cause).args(args! {"country" => cref(me), "foe" => cref(foe), "side" => cref(lead), "terms" => format!("#peace.{terms}")}));
 }
-pub fn settle(w: &mut World, i: usize, terms: &str, winner: CountryId, reparations: f64) {
+pub fn settle(w: &mut World, d: &GameData, i: usize, terms: &str, winner: CountryId, reparations: f64) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
-    let stay = holdouts(w, i, terms, winner);
-    conclude(w, i, terms, winner, reparations, stay);
+    let stay = holdouts(w, d, i, terms, winner);
+    conclude(w, d, i, terms, winner, reparations, stay);
 }
-pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparations: f64, stay: [Vec<CountryId>; 2]) {
+pub fn conclude(w: &mut World, data: &GameData, i: usize, terms: &str, winner: CountryId, reparations: f64, stay: [Vec<CountryId>; 2]) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
     let mut x = w.wars[i].clone();
     let (a, d) = (x.attackers[0], x.defenders[0]);
@@ -277,7 +282,7 @@ pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparat
         w.impact(cref(loser), -0.8, 0.0, cause);
     }
     if terms == "demand" || winner == a && matches!(terms, "capitulation" | "puppet") { if let Some(q) = &x.ask {
-        grant(w, a, d, &q.demand, &q.params, cause);
+        grant(w, data, a, d, &q.demand, &q.params, cause);
         w.emit(Event::new("war_demand_met", 78.0).country(a).country(d).cause(cause).args(args! {"from" => cref(a), "to" => cref(d), "demand" => format!("#demand.{}", q.demand)}));
     } }
     if reparations > 0.0 { let payer = if winner == a { d } else { a }; let sum = reparations * w.country(payer).econ.m.gdp; transfer(w, payer, winner, sum); }
@@ -286,9 +291,9 @@ pub fn conclude(w: &mut World, i: usize, terms: &str, winner: CountryId, reparat
     sign(w, a, d, TreatyKind::NonAggression, false, Some(60));
     w.emit(Event::new("peace", 88.0).country(a).country(d).cause(cause).args(args! {"a" => cref(a), "b" => cref(d), "terms" => format!("#peace.{terms}")}));
 }
-pub fn withdraw(w: &mut World, who: CountryId, from: CountryId, cause: CauseId) {
+pub fn withdraw(w: &mut World, data: &GameData, who: CountryId, from: CountryId, cause: CauseId) {
     let _ = cause;
-    for i in 0..w.wars.len() { let x = &w.wars[i]; if x.until.is_none() && x.attackers[0] == who && (x.defenders.contains(&from) || w.diplomacy.score(from, x.defenders[0]) > 20.0) { let d = x.defenders[0]; settle(w, i, "white", d, 0.0); } }
+    for i in 0..w.wars.len() { let x = &w.wars[i]; if x.until.is_none() && x.attackers[0] == who && (x.defenders.contains(&from) || w.diplomacy.score(from, x.defenders[0]) > 20.0) { let d = x.defenders[0]; settle(w, data, i, "white", d, 0.0); } }
     for c in &mut w.countries { for r in &mut c.regions { if r.occupied_by == Some(who) && c.id == from { r.occupied_by = None; } } }
 }
 
