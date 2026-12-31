@@ -395,6 +395,15 @@ The spread of exit polls and of projections is measured with `tools/build.sh run
 
 `district_seats` in `data/policies.json` starts from the way a chamber votes in `data/politics/<ISO3>.json`: 0 for lists, 1 for districts, 0.5 for both.
 
+## `data/politics/trail.json`
+
+The campaign before a free vote, read by `crates/ni-politics/src/trail.rs`.
+
+- `months`: how long parties campaign; `ahead`: from how many months before a vote days and promises can be settled; `open`: promises of one party; `step`: days a party plans at once.
+- `meet`, `follow`: adults who go to a meeting and who follow meetings from home in the year of a vote; `view`: those entitled to vote who watch a debate.
+- `news`, `trust`: how much of a change enters an opinion and how far voters believe what is said, the same as elsewhere in the simulation.
+- `word`: the part of promises kept that is expected of a party nobody has seen govern, and how many promises that expectation is worth.
+
 ## `data/politics/power_rules.json`
 
 Every number that is a choice in seven files of `ni-politics`, read by `powers::rules::rules`, which fails on a missing or unknown key. `court`: what gives grounds for a challenge and how strong they are, how a judge makes up his mind, how long a case lasts, what defying a ruling costs, how judges are named. `president`: the reasons for and against a signature and the balance below which it is refused (`limit`), objections to nominees, bills of his own, the worth of what he is offered. `desk`: prices and effects of the orders about signatures, judges, rulings and regions, and the worth of the answers to a minister. `decree`: when a decree may stand in for a law and what it costs in legitimacy. `house`: how the second chamber votes on a bill, whether its members come from the regions or belong to no party, and how sure a count of it is. `regions`: the votes for the governments of regions, the months between them, and the relation of a head of a region with the national government. `panels`: how committees of the chamber are filled, how long they last, and when they delay or change a bill. The words beside each key under `sources` say what it means. All are estimates moved out of the code with their values unchanged. The bounds of the forms stay in the code, because `System::actions` is given no data. What restrains a refusal (`veto`) and who goes to court (`court`) stand among the weights of `cabinets.json`.

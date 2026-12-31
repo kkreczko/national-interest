@@ -1,0 +1,30 @@
+{
+ "months": 2,
+ "ahead": 12,
+ "open": 3,
+ "meet": 0.0535,
+ "follow": 0.1185,
+ "view": 0.231,
+ "news": 0.35,
+ "word": [0.6, 3],
+ "trust": [0.4, 0.6],
+ "step": 5,
+ "sources": {
+  "read": {
+   "meet": "part of adults who went to a political meeting, rally or speech in the year of the vote: 5.5% in 2020 and 5.2% in 2024, American National Election Studies",
+   "follow": "part of adults who followed meetings, rallies or speeches of parties at home: 13.3% in 2020 and 10.4% in 2024, American National Election Studies"
+  },
+  "second_hand": {
+   "view": "viewers of a debate of leaders over people entitled to vote: Poland 2023 5.4 of 29.5 million, Germany 2013 17.6 of 61.9, 2017 16 of 61.7, 2025 12 of 60.5; the mean. Television audiences as quoted in search results of press reports, not read at the source",
+   "word": "part of promises that governing parties keep at least in part, 60 of 100 in 12 countries and 57 campaigns, Thomson and others 2017, through the article Election promise of Wikipedia; it counts as much as the promises of one programme, three"
+  },
+  "estimate": {
+   "months": "months a campaign lasts, as long as the event of the last weeks of a campaign gives",
+   "ahead": "months before a vote from which days and promises of a campaign can be settled in advance, as for a joint list",
+   "open": "promises of one party that voters keep apart, as many as a programme of a government has",
+   "news": "how much of a change that touches a group enters its opinion of power, the same as for news in crates/ni-society/src/opinion.rs",
+   "trust": "how far voters who trust nobody and voters who trust each other fully believe what is said, the same as for an address to the nation",
+   "step": "days a party plans at once"
+  }
+ }
+}
