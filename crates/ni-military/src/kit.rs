@@ -9,7 +9,7 @@ pub struct ShipDef { pub id: String, pub price: f64, pub surface: f64, pub under
 #[derive(Clone, Debug, Deserialize)]
 pub struct StoreDef { pub id: String, pub price: f64, pub share: f64, pub field: String, pub reach: f64, pub bang: f64, pub dodge: f64, pub year: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct TargetDef { pub id: String, pub civil: f64, pub odium: f64 }
+pub struct TargetDef { pub id: String, pub civil: f64, pub odium: f64, #[serde(default)] pub wreck: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct NukeDef { pub legs: [f64; 4], pub boats: f64, pub doctrine: Doctrine, pub growth: f64 }
 #[derive(Deserialize)]

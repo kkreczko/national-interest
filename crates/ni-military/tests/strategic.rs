@@ -139,6 +139,26 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
 }
 
 #[test]
+fn a_wave_of_strikes_puts_out_the_part_of_the_power_plants_on_record() {
+    let b = book::book(&data());
+    let run = |hit: bool| {
+        let mut e = full(7);
+        human(&mut e, &["RUS", "UKR"]);
+        for k in ["RUS", "UKR"] { e.world.country_mut(id(k)).forces.staff_off = true; }
+        e.world.warfare.campaigns.clear();
+        if hit { e.execute(play("RUS", "military.campaign", json!({"country": "UKR", "target": "energy", "effort": 1.0}))).unwrap(); }
+        months(&mut e, 1);
+        let c = e.world.country(id("UKR"));
+        let watts: f64 = c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && c.regions[p.region as usize].occupied_by.is_none()).map(|p| p.capacity).sum();
+        (watts, e.world.warfare.campaigns.iter().find(|q| q.by == id("RUS") && q.target == Target::Energy).map_or(0.0, |q| q.damage))
+    };
+    let (calm, struck) = (run(false), run(true));
+    let (out, part) = (1.0 - struck.0 / calm.0, b.kit.targets[Target::Energy.i()].wreck);
+    println!("a month of strikes hit {:.4} of the target and put out {out:.4} of the power, {part} of what was hit", struck.1);
+    assert!(calm.1 == 0.0 && struck.1 > 0.0 && (out - part * struck.1).abs() < 0.002);
+}
+
+#[test]
 fn bombing_cities_has_a_political_price() {
     let run = |target: &str| {
         let mut e = engine(8);
