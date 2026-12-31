@@ -5,7 +5,7 @@ use ni_core::{model::market::{Fill, Order}, prelude::*};
 use EntityRef as E;
 
 fn takes(w: &World, d: &GameData, c: CountryId, p: PersonId, x: &Want, amount: f64) -> bool { offers::agrees(w, d, c, p, amount, x.what) > 0.0 }
-fn dares(w: &World, d: &GameData, c: CountryId, x: &Want) -> bool {
+pub fn dares(w: &World, d: &GameData, c: CountryId, x: &Want) -> bool {
     let rule = &rules(d).circle;
     let t = &w.person(x.by).traits;
     let grave = rule.grave;

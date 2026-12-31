@@ -152,6 +152,12 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let goals = if x.goal == "security" { vec![("security", own + rival - price)] } else { vec![(x.goal, own), ("security", rival - price)] };
         put("steal_tech", json!({"country": E::Country(x.from), "field": x.field}), &goals, args! {"country" => E::Country(x.from), "field" => format!("#tech.field.{}", x.field)});
     }
+    if let Some((g, x)) = crate::interest::chest::plan(w, ctx, a) {
+        let p = E::Party(a, g.party);
+        let mut order = json!({"amount": g.amount, "party": p, "way": g.way.id()});
+        if let Some(v) = g.via { order["via"] = me(v); }
+        put("fund_campaign", order, &[("survival", rs.campaign.worth * x)], args! {"party" => p});
+    }
     out.extend(sacked);
     out.extend(caught);
     out.extend(crate::info::minds::candidates(w, ctx, a, scruple));

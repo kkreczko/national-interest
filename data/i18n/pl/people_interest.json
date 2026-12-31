@@ -7,8 +7,6 @@
  "action.people.donate.desc": "Publiczny dar z prywatnej kieszeni.",
  "action.people.drop_probe": "Zatrzymać śledztwo",
  "action.people.drop_probe.desc": "Działa tam, gdzie prokuratura słucha władzy.",
- "action.people.fund_campaign": "Dać partii prywatne pieniądze",
- "action.people.fund_campaign.desc": "Więcej pieniędzy na kampanię. Ukryta wpłata zostawia świadka.",
  "action.people.kickbacks": "Ustalić prowizję od robót publicznych",
  "action.people.kickbacks.desc": "Wykonawcy oddają część wartości każdej inwestycji, a płaci za to państwo.",
  "action.people.pay": "Zapłacić komuś prywatnie",
@@ -377,7 +375,6 @@
  "warn.people.interest_report": "Kto trafi do prokuratury, już nie wróci. Jego przyjaciele też nie",
  "warn.people.interest_show": "Gdy to wyjdzie na jaw, ulica będzie wściekła",
  "warn.people.interest_skim": "Firma straci te pieniądze, a jej prezes i minister finansów będą o tym wiedzieć",
- "warn.people.interest_slush": "Skarbnik partii będzie wiedział, skąd są pieniądze",
  "warn.people.interest_stash": "Około 3% zabiorą pośrednicy, a bankier będzie o tym wiedział",
  "warn.people.interest_via": "Pośrednik osłania nas przed ujawnieniem, ale też wie wszystko"
 }

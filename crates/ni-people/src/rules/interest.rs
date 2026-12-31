@@ -66,7 +66,18 @@ pub struct GivingRules {
     pub article_proof: f64,
     pub article: [f64; 2],
     pub loyal: [f64; 6],
-    pub campaign: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignRules {
+    pub tie: f64,
+    pub loud_open: f64,
+    pub loud_accounts: [f64; 2],
+    pub season: i32,
+    pub part: f64,
+    pub least: f64,
+    pub worth: f64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -352,6 +363,7 @@ pub struct InterestFile {
     pub law: LawRules,
     pub deal: DealRules,
     pub giving: GivingRules,
+    pub campaign: CampaignRules,
     pub offer: OfferRules,
     pub circle: CircleRules,
     pub purse: PurseRules,

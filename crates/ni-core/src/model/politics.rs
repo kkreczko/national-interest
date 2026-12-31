@@ -44,6 +44,7 @@ pub struct Party {
     #[serde(default)] pub strain: f64,
     #[serde(default)] pub cells: f64,
     #[serde(default)] pub fading: i32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub chest: Vec<super::Gift>,
 }
 impl Party {
     pub fn live(&self) -> bool { !self.banned && self.dissolved.is_none() && self.pending.is_none() }
@@ -142,7 +143,8 @@ pub struct Plot { pub since: Date,
 pub enum ElectionKind { Parliament, President, Congress }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Election { pub date: Date, pub kind: ElectionKind, pub votes: Vec<f64>, pub seats: Vec<u32>, pub turnout: f64,
-    pub fraud: f64, pub winner: Option<u8> }
+    pub fraud: f64, pub winner: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub chests: Vec<super::Chest> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Politics {

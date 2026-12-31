@@ -725,9 +725,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
             let got = give(w, a, c, p.budget, GroupKind::MiddleClass, Flow::Other);
             ok = got > 0.0;
             tie_between(w, p.target, E::Country(a), TieKind::Funds, rule.party_tie, true, vec![a]);
-            let cc = w.cause(None, "cause.people.donation", args! {"party" => p.target}, true);
-            let rel = clamp01(got / (w.country(c).econ.m.gdp.max(1.0) * rule.party_money));
-            w.impact(p.target, rule.party_feel * rel, got, cc);
+            crate::interest::chest::abroad(w, ctx, c, n, E::Country(a), got);
             if let Some(l) = w.country(c).politics.parties[n as usize].leader { remember(w.person_mut(l), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_funded, "memory.funded") }, rs); }
         }
         ("support_coup", _) => if ok {

@@ -10,7 +10,7 @@ pub mod clubs;
 pub mod crisis;
 pub mod drafting;
 mod drive;
-mod elections;
+pub mod elections;
 pub mod formateur;
 pub mod god;
 pub mod government;

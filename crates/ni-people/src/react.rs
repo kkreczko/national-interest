@@ -210,7 +210,7 @@ fn led(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64, firm: Option<Fir
     best(list)
 }
 
-fn own_firm(w: &World, id: PersonId) -> Option<FirmId> { w.ties.of(E::Person(id)).filter(|t| matches!(t.kind, TieKind::Owns | TieKind::WorksFor)).find_map(|t| if let E::Firm(f) = t.to { Some(f) } else { None }) }
+pub(crate) fn own_firm(w: &World, id: PersonId) -> Option<FirmId> { w.ties.of(E::Person(id)).filter(|t| matches!(t.kind, TieKind::Owns | TieKind::WorksFor)).find_map(|t| if let E::Firm(f) = t.to { Some(f) } else { None }) }
 
 fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(Args, Vec<E>, f64)> {
     let rs = rules(ctx.data);
@@ -237,12 +237,10 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
         Act::Finance => {
             let target = rival(w, &p)?;
             let gift = p.wealth * rule.gift[0] * (rule.gift[1] + u);
-            let capital = w.country(c).capital;
-            let paid = own_firm(w, id).filter(|f| f.country() == c).and_then(|f| { let acc = w.firm(f).acc; let co = w.country_mut(c); let to = co.regions.iter().find(|r| r.id == capital)?.groups[GroupKind::Professionals.i()].acc; Some(co.econ.ledger.pay(acc, to, gift, Flow::Other)) }).unwrap_or(0.0);
             let hidden = p.traits.cunning > policy(w, ctx.data, c, "lobbying_transparency");
+            let E::Party(_, i) = target else { return None };
+            if crate::interest::chest::from_circle(w, ctx, c, i, id, gift, hidden) <= 0.0 { return None; }
             tie_between(w, target, me, TieKind::Funds, rule.gift_tie[0] + rule.gift_tie[1] * u, hidden, vec![]);
-            let cause = w.cause(None, "cause.people.donation", args! {"party" => target}, hidden);
-            w.impact(target, rule.gift_feel * (p.influence + u).min(1.0), paid.max(gift), cause);
             if hidden { return None; }
             Some((args! {"party" => target}, vec![target], rule.gift_loud))
         }

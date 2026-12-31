@@ -15,7 +15,7 @@ fn elect(e: &mut Engine, k: &str, view: f64) {
     let now = e.world.date.plus(1);
     e.world.date = now;
     let p = &mut e.world.country_mut(id(k)).politics;
-    p.elections.push(Election { date: now, kind: ElectionKind::Parliament, votes: vec![], seats: vec![], turnout: 0.6, fraud: 0.0, winner: None });
+    p.elections.push(Election { date: now, kind: ElectionKind::Parliament, votes: vec![], seats: vec![], turnout: 0.6, fraud: 0.0, winner: None, chests: vec![] });
     p.government.since = now;
     if p.parties.is_empty() { p.parties.push(Party::default()); }
     p.government.coalition = vec![0];

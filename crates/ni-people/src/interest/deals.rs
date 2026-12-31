@@ -6,7 +6,7 @@ use EntityRef as E;
 
 pub const SOLD: [&str; 10] = ["contract", "law", "permit", "post", "verdict", "article", "vote", "silence", "loyalty", "secrets"];
 pub const OWN: [&str; 3] = ["kickback", "skim", "insider"];
-pub fn secret_of(what: &str) -> String { match what { "kickback" => "kickbacks".into(), "skim" => "skimming".into(), "insider" => "insider_trading".into(), "kin" => "nepotism".into(), w => format!("sold_{w}") } }
+pub fn secret_of(what: &str) -> String { match what { "kickback" => "kickbacks".into(), "skim" => "skimming".into(), "insider" => "insider_trading".into(), "kin" => "nepotism".into(), "patronage" => "quiet_money".into(), w => format!("sold_{w}") } }
 fn weight(what: &str, rs: &'static Rules) -> f64 { rs.deal.weight.get(what).copied().unwrap_or(rs.deal.weight_other) }
 
 pub struct New<'a> {
@@ -169,6 +169,7 @@ pub fn come_out(w: &mut World, ctx: &Ctx, i: usize) {
     { let x = &mut w.interest.deals[i]; x.told = true; x.state = DealState::Out; x.rest = 0.0; }
     let me = E::Person(d.taker);
     let home = w.person(d.taker).country;
+    if matches!(d.what.as_str(), "campaign" | "patronage") { return super::chest::come_out(w, ctx, &d); }
     let a = args! {"who" => me, "payer" => d.payer, "what" => format!("#interest.what.{}", d.what), "amount" => money(round2(d.amount))};
     let cause = w.cause(None, "cause.people.interest_out", args! {"who" => me}, false);
     public_event(w, &[home], if OWN.contains(&d.what.as_str()) { "people.interest_self" } else { "people.interest_out" }, rule.loud[0] + rule.loud[1] * d.gravity * (rule.loud[2] + w.person(d.taker).influence).min(1.0), a, &[me, d.payer], Some(cause));
