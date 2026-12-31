@@ -145,9 +145,8 @@ static func _out(x: Dictionary, g: Dictionary) -> Control:
 		c.add_child(Cards.attach(two, "censure/" + str(int(x.party.id))))
 	for b in x.bills:
 		c.add_child(Kit.row([Sign.of("paper", 18, Look.TEXT_DIM), Kit.wide(Cards.skip(Kit.para(Kit.t("ui.mandate.out.bill", {"title": b.title}), 14)))], 8))
-	if x.has("inquiries"):
-		for b in x.inquiries:
-			c.add_child(Kit.row([Sign.of("eye", 18, Look.TEXT_DIM), Kit.wide(Kit.para(Kit.t("ui.mandate.out.inquiry", {"title": b.title}), 14))], 8))
+	for b in x.inquiries:
+		c.add_child(Kit.row([Sign.of("eye", 18, Look.TEXT_DIM), Kit.wide(Cards.skip(Kit.para(Kit.t("ui.mandate.out.inquiry", {"who": b.who, "title": b.title}), 14)))], 8))
 	return Kit.card(c)
 
 static func felt(list: Array) -> Control:

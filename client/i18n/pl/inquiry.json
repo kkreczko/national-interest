@@ -1,0 +1,10 @@
+{
+ "ui.grounds": "Afery, które może zbadać komisja",
+ "ui.grounds.busy": "Komisja w tej sprawie już pracuje albo dopiero co skończyła.",
+ "ui.grounds.found": "Co wyszło na jaw przy okazji",
+ "ui.grounds.none": "Nikt u władzy nie ma ujawnionej afery.",
+ "ui.grounds.open": "Powołaj komisję",
+ "ui.grounds.other": "Powołaj komisję w sprawie kogoś innego",
+ "ui.grounds.trail": "{date}. Miejsce: {body}. Kto ujawnił: {by}. Kwota: {sum}. Stan: {end}.",
+ "ui.grounds.votes": "Głosy za"
+}

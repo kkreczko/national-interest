@@ -43,5 +43,6 @@ pub struct Commission {
     #[serde(default)] pub queue: Vec<PersonId>, #[serde(default)] pub hearings: Vec<Hearing>,
     #[serde(default)] pub conduct: Conduct, #[serde(default)] pub chosen: bool, #[serde(default)] pub ways: Vec<(Date, Conduct)>, #[serde(default)] pub bought: Vec<PersonId>,
     #[serde(default)] pub finding: Option<Ruling>, #[serde(default)] pub tally: (u32, u32), #[serde(default)] pub demand: Option<Date>, #[serde(default)] pub obeyed: Option<bool>,
+    #[serde(default)] pub desk: Option<u8>, #[serde(default)] pub found: Vec<PersonId>,
 }
 impl Commission { pub fn open(&self) -> bool { self.phase == Sitting::Hearings } }

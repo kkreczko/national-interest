@@ -125,7 +125,8 @@ pub fn view(q: &Q) -> Value {
         json!({"party": q.party(i), "seats": x.seats, "polls": x.polls, "vote": x.vote, "side": v.map(|v| v.side), "why": v.map(|v| v.parts.iter().filter(|y| y.1.abs() > 0.01).take(3).map(|y| json!({"text": q.t(&format!("why.tenure.{}", y.0)), "value": y.1})).collect::<Vec<_>>()),
             "signs": r.motion != "none" && x.seats as f64 >= r.signatures * p.seats_total as f64, "heads": hall == Some(i), "backs": p.tenure.backers.contains_key(&i),
             "motions": p.tenure.counts.iter().filter(|y| y.by == Some(i) && y.date >= p.government.since).count(),
-            "bills": p.bills.iter().filter(|b| b.proposer == E::Party(c, i) && b.stage == BillStage::Debate).map(|b| json!({"id": b.id, "title": b.title})).collect::<Vec<_>>()})
+            "bills": p.bills.iter().filter(|b| b.proposer == E::Party(c, i) && b.stage == BillStage::Debate).map(|b| json!({"id": b.id, "title": b.title})).collect::<Vec<_>>(),
+            "inquiries": p.powers.commissions.iter().filter(|x| x.by == Some(i) && x.opened >= p.government.since).map(|x| json!({"id": x.id, "who": spelled(&w.person(x.subject).name(), q.lang), "title": q.t(&format!("inquiry.{}", x.kind)), "open": x.open()})).collect::<Vec<_>>()})
     }).collect();
     json!({
         "since": p.government.since, "leader": head(&p.government), "forming": p.forming, "next_election": p.next_election, "seats": p.coalition_seats(), "majority": government::majority(p), "seats_total": p.seats_total,

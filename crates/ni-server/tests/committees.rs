@@ -116,3 +116,27 @@ fn without_a_free_chamber_the_party_looks_into_it_quietly() {
     let seen = |who: CountryId| e.query(Viewer { country: Some(who), omniscient: false }, "politics.committees", &json!({"country": E::Country(c)})).unwrap()["inquiries"].as_array().unwrap().len();
     assert_eq!((seen(c), seen(other)), (1, 0));
 }
+
+#[test]
+fn the_opposition_calls_an_inquiry_into_an_affair_of_a_public_body() {
+    let (mut e, c) = play("DEU", 5);
+    let x = minister(&e, c);
+    disgrace(&mut e, x);
+    let desk = TENDERS as u8;
+    for _ in 0..24 {
+        let now = e.world.date;
+        e.world.country_mut(c).bureaus.affairs.push(Affair { date: now, desk, who: x, amount: 5.0, by: "press".into(), end: "open".into(), probe: None });
+        e.world.emit(Event::new("state.affair", 60.0).country(c).entity(E::Person(x)));
+        e.step_month(&[]);
+        if e.world.country(c).politics.powers.commissions.iter().any(|q| q.desk == Some(desk)) { break; }
+        let v = e.query(Viewer { country: Some(c), omniscient: false }, "politics.committees", &json!({})).unwrap();
+        let g = v["grounds"].as_array().unwrap().iter().find(|g| g["person"]["id"] == json!(E::Person(x)) || g["person"]["name"] == e.world.person(x).name()).expect("the affair is not among the grounds").clone();
+        let told = e.preview(&Command::new(c, Source::Player, "politics.inquiry_open", json!({"person": E::Person(x)})));
+        assert!(g["affair"]["amount"] == 5.0 && (g["busy"] == true || told.is_ok_and(|p| p.effects["votes"] == g["votes"].as_f64().unwrap())), "{g}");
+    }
+    let p = &e.world.country(c).politics;
+    let q = p.powers.commissions.iter().find(|q| q.desk == Some(desk)).expect("nobody looked into the affair in two years");
+    let by = q.by.expect("a party behind it");
+    println!("called by party {by} with {} votes against {}", q.votes.0, q.votes.1);
+    assert!(q.subject == x && q.kind == "corruption" && !p.governing(by), "{q:?}");
+}

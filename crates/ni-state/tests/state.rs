@@ -311,3 +311,24 @@ fn the_bodies_are_known_before_the_first_month() {
     months(&mut e, 11);
     println!("fingerprint after a year {:016x}", e.fingerprint());
 }
+
+#[test]
+fn a_committee_of_inquiry_makes_the_prosecutors_look_as_an_audit_does() {
+    let settle = bureau_rules(&data()).settle;
+    let step = |committee: bool, audit: bool| {
+        let mut e = engine(1);
+        months(&mut e, settle + 2);
+        let now = e.world.date;
+        let co = e.world.country_mut(id("POL"));
+        if committee { co.politics.powers.commissions.push(serde_json::from_value(json!({"id": 1, "kind": "corruption", "forum": "parliament", "phase": "hearings", "subject": PersonId(0), "cause": null, "event": null, "by": 1, "minority": true, "votes": [120, 100], "chair": null, "members": [], "seats": [], "opened": now, "due": now.plus(9), "ended": null, "gravity": 0.5, "truth": 0.5, "proof": 0.35, "smear": 0.0, "desk": TENDERS})).unwrap()); }
+        if audit { co.bureaus.desks[TENDERS].inquiry = Some(now.plus(9)); }
+        let before = co.bureaus.desks[TENDERS].trails.clone();
+        months(&mut e, 1);
+        let after = &c(&e, "POL").bureaus.desks[TENDERS].trails;
+        [0, 1].map(|i| after[i].seen - before[i].seen)
+    };
+    let (alone, sitting, audited) = (step(false, false), step(true, false), step(false, true));
+    println!("press and prosecutors a month: alone {alone:.5?}, a committee sits {sitting:.5?}, an audit {audited:.5?}");
+    let share = |x: [f64; 2]| x[1] / x[0];
+    assert!(sitting[1] > alone[1] && (share(sitting) - share(audited)).abs() < 1e-9 && sitting[0] == alone[0]);
+}

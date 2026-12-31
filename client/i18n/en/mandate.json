@@ -26,6 +26,7 @@
  "ui.mandate.out.backs": "It supports the government from outside.",
  "ui.mandate.out.bill": "Its bill in parliament: {title}",
  "ui.mandate.out.heads": "It leads the opposition.",
+ "ui.mandate.out.inquiry": "An inquiry on its motion: {who}, {title}.",
  "ui.mandate.out.motions.few": "Since the change it has tabled {n} such motions.",
  "ui.mandate.out.motions.many": "Since the change it has tabled {n} such motions.",
  "ui.mandate.out.motions.one": "Since the change it has tabled {n} such motion.",
