@@ -109,7 +109,7 @@ def build():
                     if got: named = f"{AGENCY} for use and output, {UNION} for trade"
                     else: (got, y), derived = record(all_[good], start, asked, True), True
                 else: got, y = record(all_[good], start, asked, False)
-                if not got or not any(got.values()): continue
+                if not got or not any(got.values()) and good != "natural_gas": continue
                 row[good] = got | {"year": y}
                 if good == "coal" and asked in rock: named += ", with oil shale from " + UNION + ", burnt where it is dug"
                 words, kind = BE.word(named + f", {asked}" * (asked != iso), start, y)
