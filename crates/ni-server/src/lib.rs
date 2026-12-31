@@ -21,6 +21,7 @@ pub mod records;
 pub mod scenario;
 pub mod tally;
 pub mod views;
+pub mod wall;
 
 use ni_core::prelude::*;
 use std::sync::Arc;

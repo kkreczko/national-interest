@@ -12,7 +12,7 @@ pub struct Player { pub id: u8, pub name: String, pub country: Option<CountryId>
     pub interrupt: f64, pub ready: bool, pub online: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Meta { #[serde(default)] pub born: u64, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub answers: Vec<crate::minds::Tally>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running>, #[serde(default, skip_serializing_if = "Option::is_none")] pub tally: Option<crate::tally::Tally> }
+pub struct Meta { #[serde(default)] pub born: u64, #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub walls: BTreeMap<u8, Value>, pub name: String, pub mode: Mode, pub lang: String, #[serde(default = "today")] pub start: i32, pub players: Vec<Player>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub answers: Vec<crate::minds::Tally>, #[serde(default)] pub programme: Option<crate::programme::Running>, #[serde(default)] pub scenario: Option<crate::scenario::Running>, #[serde(default, skip_serializing_if = "Option::is_none")] pub tally: Option<crate::tally::Tally> }
 fn today() -> i32 { ni_core::genesis::START_YEAR }
 
 pub struct Game { pub engine: Engine, pub meta: Meta }
@@ -119,7 +119,7 @@ impl Shared {
         let tape: Option<crate::minds::Tape> = p.get("answers").filter(|v| !v.is_null()).map(|v| serde_json::from_value(v.clone())).transpose().map_err(|e| format!("these answers cannot be read: {e}"))?;
         let script = tape.as_ref().map(|t| t.script()).transpose()?;
         if let Some(t) = &tape { t.apply(&mut engine)?; }
-        let meta = Meta { answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario, tally: Some(crate::tally::Tally::begin(&engine, country)) };
+        let meta = Meta { walls: BTreeMap::new(), answers: vec![], born: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), name: p["name"].as_str().unwrap_or("Game").into(), mode, lang: lang.into(), start, players: vec![Player { id: 0, name: p["player"].as_str().unwrap_or("Player").into(), country, turn_months: p["turn_months"].as_u64().unwrap_or(3).clamp(1, 12) as u32, interrupt: 60.0, ready: false, online: true }], programme, scenario, tally: Some(crate::tally::Tally::begin(&engine, country)) };
         self.install(Game { engine, meta });
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.survey(g); self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
@@ -138,7 +138,7 @@ impl Shared {
     }
     pub fn status(&self, g: &Game) -> Value {
         let mut meta = json!(g.meta);
-        if let Some(m) = meta.as_object_mut() { m.remove("tally"); }
+        if let Some(m) = meta.as_object_mut() { for k in ["tally", "walls"] { m.remove(k); } }
         json!({"date": g.engine.status(), "meta": meta, "busy": self.busy(), "auto": self.auto.load(Ordering::SeqCst), "delay_ms": self.delay_ms.load(Ordering::SeqCst)})
     }
     pub fn end_turn(&self, player: u8) -> Result<Value, String> {
@@ -303,6 +303,7 @@ impl Shared {
             let p = e.path();
             if p.extension()? != "json" || !p.with_extension("nis").exists() { return None; }
             let mut h: Value = serde_json::from_slice(&fs::read(&p).ok()?).ok()?;
+            if let Some(m) = h["meta"].as_object_mut() { m.remove("walls"); }
             h["file"] = json!(p.file_stem()?.to_string_lossy());
             Some((e.metadata().ok()?.modified().ok()?, h))
         }).collect();
