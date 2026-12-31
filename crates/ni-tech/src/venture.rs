@@ -84,6 +84,9 @@ pub fn saved(c: &Country) -> f64 { 1.0 - c.econ.x.fiscal.held.clamp(0.0, 1.0) }
 
 fn proven(rule: &VentureRules, progress: f64) -> f64 { rule.reveal.iter().map(|x| x[0]).filter(|x| *x <= progress).fold(0.0, f64::max) }
 
+pub fn weapon(id: &str, effects: &[(String, f64)]) -> bool { effects.iter().any(|e| e.0.starts_with("military.") || e.0.starts_with("defense.")) || id.ends_with("_bomb") }
+pub fn arms(st: &Stat, what: &str, mega: bool) -> bool { if mega { st.mega(what).is_some_and(|x| weapon(&x.id, &x.effects)) } else { st.breaks.iter().any(|b| b.id == what && weapon(&b.id, &b.effects)) } }
+
 struct Finish { country: CountryId, id: String, mega: bool, when: f64, margin: f64, cause: CauseId, partners: Vec<(CountryId, f64)> }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
@@ -93,6 +96,11 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let mut finished: Vec<Finish> = vec![];
     for me in w.country_ids() {
         let n = w.country(me).tech.ventures.len();
+        if n == 0 && w.country(me).econ.x.named.science + w.country(me).econ.x.named.weapons == 0.0 { continue; }
+        let sums = w.country(me).tech.ventures.iter().fold([0.0; 2], |mut a, v| { a[usize::from(arms(st, &v.what, v.mega))] += v.monthly; a });
+        let y = w.country(me).econ.m.gdp.max(1e-9) / 12.0;
+        let x = &mut w.country_mut(me).econ.x.named;
+        [x.science, x.weapons] = sums.map(|v| v / y);
         if n == 0 { continue; }
         let mut rng = ctx.rng("tech.venture", me.0 as u64);
         for i in 0..n {

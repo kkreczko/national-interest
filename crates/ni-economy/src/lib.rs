@@ -36,6 +36,7 @@ pub mod trade;
 pub mod upkeep;
 pub mod view;
 pub mod week;
+pub mod works;
 
 use ni_core::prelude::*;
 use stat::Stat;

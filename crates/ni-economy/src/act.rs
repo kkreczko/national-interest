@@ -579,7 +579,7 @@ fn privatize(st: &Stat, w: &mut World, id: CountryId, firm: FirmId, share: f64, 
 
 pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
-    for c in &mut w.countries { c.econ.x.program_goods.fill(0.0); reserves(st, d, c); }
+    for c in &mut w.countries { c.econ.x.program_goods.fill(0.0); (c.econ.x.named.works, c.econ.x.named.arms) = ([0.0; 4], 0.0); reserves(st, d, c); }
     let (mut finished, mut stuck) = (vec![], vec![]);
     for n in 0..w.network.projects.len() {
         let j = w.network.projects[n].clone();
@@ -594,6 +594,7 @@ pub fn projects(st: &Stat, w: &mut World, ctx: &Ctx) {
         let worst = list.iter().map(|(g, a)| c.econ.x.fill[*g] * a).sum::<f64>() / sum;
         let part = (crate::fiscal::paid(&c.econ.x) * worst).clamp(0.0, 1.0);
         for (g, a) in &list { c.econ.x.program_goods[*g] += monthly * a / sum; }
+        if let Some(k) = crate::works::line(d, j.kind) { c.econ.x.named.works[k] += monthly * 12.0 / c.econ.x.plan_gdp.max(1e-9); }
         let gov = c.econ.gov;
         let cut = monthly * graft(c) * part;
         let builder = j.contractor.filter(|f| f.country() == j.owner);
@@ -750,6 +751,8 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
         let mut offer = |id: &str, r: RegionId, to: Option<RegionId>, ind: Option<IndustryId>, key: &str, v: &[(&str, f64)]| {
             let Ok(p) = plan(st, d, w, me, id, r, to, ind, None) else { return };
             let (lo, _, std, _) = limits(id);
+            let room = crate::works::line(d, p.kind).map_or(0.0, |k| x.named.room[k]) * y / 12.0 * p.months as f64;
+            let budget = budget.min(room);
             let size = if p.cost > budget { p.size * (budget / p.cost).powf(1.35) } else { std };
             if size < lo { return; }
             let mut a = json!({"kind": id, "region": d.regions[r.i()].id, "size": (size * 100.0).round() / 100.0});

@@ -289,6 +289,10 @@ impl DebtBook {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Drawn { pub works: [f64; 4], pub arms: f64, pub science: f64, pub weapons: f64, pub taken: [f64; 4], pub room: [f64; 4], pub projects: [f64; 2] }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Purchase { pub want: Vec<f64>, pub plan: Vec<f64>, pub got: Vec<f64>, pub paid: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -425,6 +429,8 @@ pub struct EconX {
     pub tax_effort: f64, pub welfare_cov: f64, pub other_rev: f64,
     #[serde(default)]
     pub ore: f64,
+    #[serde(default)]
+    pub named: Drawn,
     pub policy_prev: Vec<f64>, pub policy_cause: Vec<Option<CauseId>>,
     pub vat_due: f64, pub excise_due: f64,
     pub lng_in: f64, pub lng_out: f64,

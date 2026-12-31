@@ -448,7 +448,7 @@ The words of the reader of laws, Polish and English, without accents. In every l
 - `sources`: marks of the doses and of the numerals.
 
 ## Files of what laws do
-All carry marks under `sources`: `data/economy/tails.json` (tails of wealth and incomes, answer of the base to a rate), `data/economy/programmes.json` (`goods` bought per unit of money, `cash` paid out and to whom, `works`, `settle`), `data/economy/rivalry.json`, `data/society/strikes.json`, `data/society/births.json`.
+All carry marks under `sources`: `data/economy/tails.json` (tails of wealth and incomes, answer of the base to a rate), `data/economy/programmes.json` (`goods` bought per unit of money, `cash` paid out and to whom, `works`, `settle`), `data/economy/works.json` (`lines`: the line of the budget that holds each kind of building, `research`: the share of research money paid to projects, `*` for other states), `data/economy/rivalry.json`, `data/society/strikes.json`, `data/society/births.json`.
 
 ## States whose forces do not fit their defence budget at the start
 

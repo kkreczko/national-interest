@@ -39,13 +39,14 @@ pub struct Solved {
     pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>, pub gasless: f64,
 }
 
+pub const SITES: f64 = 0.05;
 pub fn gov_demand(st: &Stat, d: &GameData, pol: &[f64], army: &crate::army::Basket, mut cons: impl FnMut(usize, f64, &'static str), mut inv: impl FnMut(usize, f64, &'static str)) {
     let p = |k: &str| pol[d.policy(k).i()];
     let g = |k: &str| d.good(k).i();
-    cons(st.id.education, p("spend_education") * 0.95, "education");
-    inv(st.id.construction, p("spend_education") * 0.05, "education");
-    cons(st.id.healthcare, p("spend_health") * 0.95, "health");
-    inv(st.id.construction, p("spend_health") * 0.05, "health");
+    cons(st.id.education, p("spend_education") * (1.0 - SITES), "education");
+    inv(st.id.construction, p("spend_education") * SITES, "education");
+    cons(st.id.healthcare, p("spend_health") * (1.0 - SITES), "health");
+    inv(st.id.construction, p("spend_health") * SITES, "health");
     for (k, key) in [("spend_administration", "administration"), ("spend_police", "police"), ("spend_intelligence", "intelligence")] {
         cons(st.id.public, p(k) * 0.92, key);
         cons(g("software"), p(k) * 0.05, key);
