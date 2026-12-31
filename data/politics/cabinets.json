@@ -44,7 +44,7 @@
   "PRT": {"investiture": "negative", "absolute": true, "signatures": 0.25, "pause": 9, "dissolve": "president", "guard": 6, "talks": 3},
   "ROU": {"investiture": "positive", "absolute": true, "signatures": 0.25, "pause": 5, "dissolve": "lost", "guard": 12, "talks": 2, "budget": "rolls"},
   "UKR": {"investiture": "positive", "absolute": true, "signatures": 0.334, "pause": 5, "dissolve": "lost", "guard": 12, "talks": 2, "budget": "rolls"},
-  "USA": {"wartime": "held"}
+  "USA": {"wartime": "held", "articles": "second hand, not read at the source: the terms of the Constitution are fixed and votes were held in 1864 and 1944"}
  },
  "weights": {"court": {"petition": 0.109, "bring": 0.03}, "office": 0.55, "horizon": 48, "policy": 1.4, "near": 18, "votes": 3.0, "settle": 12, "bare": {"positive": 0.1, "negative": -0.12, "none": -0.04}, "calm": 0.2, "share_out": 0.12, "slump": 0.25, "fear": 0.5, "rival": 1.2, "credit": 0.25, "hurt": 2.25, "sore": 1.0, "taint": 0.6, "liking": 0.45, "ease": 0.35, "bond": 0.15, "rupture": 0.2, "spare": 0.5, "truce": 0.2, "temper": 0.35, "walk": 0.3, "wound": 0.5, "fade": 0.95, "kept": 0.3, "broken": 0.35, "promise_months": 9, "oppose": {"censure": 0.1, "trust": 0.05, "budget": 0.0}, "far": 0.22, "oppose_far": 1.4, "oppose_liking": 0.6, "oppose_mood": 0.8, "oppose_fear": 0.6, "oppose_gain": 0.35, "accord": 0.6, "leak": 0.05, "vote_no": 0.06, "vote_yes": 0.12, "honeymoon": 4, "close": 4, "gesture": [0.42, 0.45, 0.05], "deal": 0.35, "bargain": 8, "talk": 0.6, "patience": 0.045, "viable": 0.42, "repeat": 3, "refusals": 3, "president_lead": 0.2, "president_rest": 12, "snap_gain": 0.1, "voice": [1.0, 14.0, 3.0], "motion_voice": 30, "accord_voice": 15, "rally_voice": 20, "accord_step": 0.35, "rally": 0.05, "terms": 3, "renew": 12, "aid": 0.35, "martial": 3, "stray": [2.0, 0.04], "union": 6, "veto": {"moot": 0.3, "unsure": 0.1, "spent": 0.12, "memory": 12, "routine": 0.3, "popular": 1.0, "guess": 0.12, "standing": 1.0}},
  "yardstick": {
@@ -102,7 +102,6 @@
    "weights.patience": "with talk, to the same share"
   },
   "second_hand": {
-   "rules.USA": "the terms of the Constitution are fixed and votes were held in 1864 and 1944",
   "yardstick.courts.laws_ruled": "referrals by members of the French parliament decided after 1974: all, wholly contrary to the constitution, partly contrary, in accord with it; the other eight were turned away. Counted by Allegra in Village de la Justice, not by the Council",
    "weights.hurt": "a loss weighs 2.25 times as much as a gain of the same size: Tversky and Kahneman 1992, Advances in Prospect Theory, as widely quoted; the paper itself was not opened"
   },
