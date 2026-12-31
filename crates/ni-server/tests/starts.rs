@@ -157,7 +157,7 @@ fn newspapers_talks_and_minds_know_the_leader_of_every_state() {
     use ni_server::{dialogue, editorial, minds::{self, Seat}};
     for y in [2000, START_YEAR] {
         let mut e = ni_server::new_engine(load(y), 3, "en");
-        let before: Vec<Option<PersonId>> = e.world.country_ids().map(|c| e.world.chief(c)).collect();
+        let before: Vec<Option<PersonId>> = e.world.slots().map(|c| e.world.chief(c)).collect();
         e.step_month(&[]);
         let (w, d) = (&e.world, &e.data);
         let rs = ni_people::rules::rules(d);
