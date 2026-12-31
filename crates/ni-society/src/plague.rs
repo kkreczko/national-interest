@@ -6,6 +6,7 @@ const STEPS: usize = 5;
 const DAYS: f64 = 3.0;
 const MONTH: f64 = 2.0 * STEPS as f64 * DAYS;
 const BAR: f64 = 0.94;
+const MOST: f64 = 0.9;
 pub(crate) const LEVELS: [&str; 7] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy", "schools"];
 
 pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64, wide: f64 }
@@ -47,6 +48,7 @@ fn kept_out(list: &[&Plague], c: &Country, a: &Alarm) -> f64 {
 }
 fn draw(rng: &mut Rng) -> f64 { -(1.0 - rng.f()).ln() }
 fn income(c: &Country) -> f64 { (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(300.0) }
+pub(crate) fn fatal(usual: f64, care: f64) -> f64 { (usual * care).min(MOST.max(usual)) }
 pub(crate) fn ready(c: &Country) -> f64 { (0.25 + 0.75 * c.society.health) * (0.55 + 0.45 * ((income(c) / 1000.0).ln() / 4.2).clamp(0.0, 1.0)) }
 fn law(c: &Country, id: &str) -> bool { c.measures.iter().any(|m| matches!(&m.op, LawOp::Limit { matter, on: true, .. } if matter == id)) }
 fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
@@ -58,7 +60,7 @@ fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
 fn build(k: &Kind, w: &World, name: String, origin: RegionId, rng: &mut Rng) -> Plague {
     let (spread, harm) = ((rng.normal() * 0.17).exp(), (rng.normal() * k.wide).exp());
     Plague {
-        id: w.plagues.list.len() as u32, kind: k.id.clone(), name, since: w.date, origin, r0: k.r0 * spread, lethal: k.lethal.iter().map(|x| (x * harm).min(0.9)).collect(), lethal0: k.lethal.clone(), hidden: k.hidden, latent: k.latent, sick: k.sick, season: k.season, memory: k.memory,
+        id: w.plagues.list.len() as u32, kind: k.id.clone(), name, since: w.date, origin, r0: k.r0 * spread, lethal: k.lethal.iter().map(|x| (x * harm).min(MOST)).collect(), lethal0: k.lethal.clone(), hidden: k.hidden, latent: k.latent, sick: k.sick, season: k.season, memory: k.memory,
         mutation: k.mutation, strain: 1, limit: draw(rng), luck: rng.range(0.8, 1.7), spots: vec![Outbreak::default(); w.region_loc.len()], ..Default::default()
     }
 }
@@ -77,7 +79,7 @@ pub fn init(w: &mut World, d: &GameData) {
         let date = |key: &str| x[key].as_array().map(|a| Date::new(a[0].as_i64().unwrap_or(2020) as i32, a[1].as_i64().unwrap_or(1) as u32));
         let mut g = build(k, w, x["name"].as_str().unwrap_or(&k.code).into(), origin, &mut rng);
         g.r0 = n("r0", k.r0);
-        g.lethal = k.lethal.iter().map(|y| (y * n("lethal", 1.0)).min(0.9)).collect();
+        g.lethal = k.lethal.iter().map(|y| (y * n("lethal", 1.0)).min(MOST)).collect();
         g.lethal0 = k.lethal.clone();
         g.since = date("since").unwrap_or(w.date);
         g.known = date("known");
@@ -357,7 +359,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
             let near = if known { news[i] * ill * shield / crate::hospital::epidemic_beds(r, ctx.data).max(1e-6) } else { load };
             let care = care * (1.0 + 0.7 * (near - 1.0).clamp(0.0, 1.2));
             r.ward.admit(3, news[i] * pops[i] * 1000.0 * ill * shield);
-            for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (news[i] * l * care * shield).min(0.5); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
+            for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (news[i] * fatal(*l, care) * shield).min(0.5); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
             s.primed += (1.0 - s.primed) * news[i];
             s.cases += s.new;
             s.dead += gone;
@@ -469,7 +471,7 @@ fn mutate(w: &mut World, ctx: &Ctx, g: &mut Plague, rate: f64) {
     let harm = (rng.normal() * 0.2 - 0.07).exp();
     g.r0 = (g.r0 * faster).min(12.0);
     let base = g.lethal0.clone();
-    for (l, b) in g.lethal.iter_mut().zip(&base) { *l = (*l * harm).clamp(b * 0.25, (b * 2.2).min(0.9)); }
+    for (l, b) in g.lethal.iter_mut().zip(&base) { *l = (*l * harm).clamp(b * 0.25, (b * 2.2).min(MOST)); }
     for s in &mut g.spots { s.r *= 1.0 - dodge; s.v *= 1.0 - dodge * 0.8; }
     let key = if harm > 1.05 { "plague.variant_worse" } else { "plague.variant" };
     let mut e = Event::new(key, 52.0).entity(E::Region(g.origin)).args(args! {"plague" => g.name.clone(), "strain" => g.strain});
