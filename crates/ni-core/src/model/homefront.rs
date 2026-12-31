@@ -8,10 +8,14 @@ pub struct Grief { pub fade: f64, pub approval: f64, pub mood: f64, pub few: f64
 #[derive(Clone, Debug, Deserialize)]
 pub struct Will { pub attacked: f64, pub sent: f64, pub per_decade: f64, pub few: f64 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct Struck { pub energy: f64, pub cities: f64, pub firms: f64, pub fuel: f64, pub other: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Wear { pub cost: f64, pub losses: f64, pub most: f64, pub disliked: f64, pub liked: f64, pub home: f64, pub struck: Struck }
+#[derive(Clone, Debug, Deserialize)]
 pub struct HomeRules {
     pub ages: [f64; AGE_BANDS], pub poor: f64, pub idle: f64, pub away: f64, pub prime: f64, pub young: f64,
     pub per_decade: f64, pub few: f64, pub pass: f64, pub just: f64, pub success: f64,
-    pub rest: f64, pub will: Will, pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
+    pub rest: f64, pub wear: Wear, pub will: Will, pub rally: Rally, pub hold: f64, pub fade: f64, pub after: f64, pub grief: Grief,
 }
 pub fn home_rules(d: &GameData) -> &'static HomeRules { d.table(|d| serde_json::from_value(d.extra("society/homefront.json").expect("data/society/homefront.json is missing")).expect("data/society/homefront.json does not hold every rule of the home front")) }
 

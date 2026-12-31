@@ -65,6 +65,10 @@ pub fn wanted(c: &Country, d: &GameData) -> f64 {
     (peace * norm * [1.0, 1.4, 2.6][k]).min(people * c.society.folk.ranks() * f64::max([0.02, 0.03, 0.05][k], m.regular / people.max(1.0)))
 }
 
+pub const HURT: f64 = 0.58;
+const HEALED: f64 = 0.12;
+const STAY: f64 = 0.8;
+
 fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     c.maim(b.home, c.forces.wounded * 0.08);
     let want = wanted(c, d);
@@ -77,10 +81,10 @@ fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     let rewarded = salary(c);
     let f = &mut c.forces;
     while f.school.len() < 4 { f.school.push(0.0); }
-    f.joined = f.school.remove(0) + f.wounded * 0.12;
+    f.joined = f.school.remove(0) + f.wounded * HEALED;
     f.pool += f.joined;
-    f.returned += f.wounded * 0.12;
-    f.wounded *= 0.8;
+    f.returned += f.wounded * HEALED;
+    f.wounded *= STAY;
     f.school.push(0.0);
     let units: f64 = f.units.iter().map(|u| u.men).sum();
     let have = units + f.other + f.pool + f.school.iter().sum::<f64>();

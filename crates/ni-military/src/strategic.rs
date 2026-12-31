@@ -1,4 +1,4 @@
-use crate::{act::spend, air, arsenal::*, book::*, nuclear};
+use crate::{act::spend, air, arsenal::*, book::*, nuclear, wear};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -185,7 +185,7 @@ fn raid(w: &mut World, b: &Book, id: u32, v: &Volley) {
     let mut dead = 0.0;
     for (n, r) in &spots { dead += kill(w, *r, toll * n / sum); let q = w.region_mut(*r); q.damage = (q.damage + x * if c.target == Target::Cities { 0.5 } else { 0.06 } * (1.0 - q.damage)).min(0.95); }
     w.wars[c.war as usize].civilian += dead;
-    w.wars[c.war as usize].exhaustion[1 - side] = (w.wars[c.war as usize].exhaustion[1 - side] + x * match c.target { Target::Energy => 0.05, Target::Cities => 0.035, Target::Firms | Target::Fuel => 0.03, _ => 0.015 }).min(1.0);
+    w.wars[c.war as usize].exhaustion[1 - side] = (w.wars[c.war as usize].exhaustion[1 - side] + wear::struck(&b.home.wear, c.target, x)).min(1.0);
     for u in &mut w.country_mut(c.foe).forces.units { u.morale = (u.morale - x * if matches!(c.target, Target::Energy | Target::Cities | Target::Command) { 0.06 } else { 0.03 }).max(0.05); }
     if x > 0.01 && matches!(c.target, Target::Energy | Target::Cities | Target::Fuel) { for g in 0..10 { w.impact(EntityRef::Group(c.foe, g), -(x * 0.8).min(0.5), 0.0, c.cause); } }
     if let Some(q) = w.warfare.campaigns.iter_mut().find(|q| q.id == id) { q.fired += h.fired; q.stopped += h.stopped; q.planes += v.planes; q.load = h.load; q.damage = x; q.total = 1.0 - (1.0 - q.total) * (1.0 - x); q.civilian += dead; }
