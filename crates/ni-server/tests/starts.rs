@@ -82,7 +82,13 @@ fn nobody_begins_more_occupied_than_history_says() {
 fn today_ignores_the_scenarios() {
     let (a, b) = (load(START_YEAR), Arc::new(GameData::load(&load(START_YEAR).root).unwrap()));
     let raw: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(a.root.join("world/countries.json")).unwrap()).unwrap();
-    for (c, r) in a.countries.iter().zip(&raw) { assert_eq!((c.ind("gdp_musd"), c.ind("population")), (r["ind"]["gdp_musd"].as_f64().unwrap(), r["ind"]["population"].as_f64().unwrap())); }
+    let book = refuge_book(&a);
+    let beside = |iso: &str| book.beyond[&START_YEAR].get(iso).into_iter().flatten().map(|(home, _)| book.pair(START_YEAR, iso, home).unwrap().people).sum::<f64>();
+    for (c, r) in a.countries.iter().zip(&raw) {
+        let (gdp, people) = (r["ind"]["gdp_musd"].as_f64().unwrap(), r["ind"]["population"].as_f64().unwrap());
+        assert_eq!(c.ind("gdp_musd"), gdp);
+        assert!((c.ind("population") - people - beside(&c.iso3)).abs() < 1e-3, "{}", c.iso3);
+    }
     let text = |d: &GameData| serde_json::to_string(&new_world(d, 7, "pl")).unwrap();
     assert!(text(&a) == text(&b));
 }
