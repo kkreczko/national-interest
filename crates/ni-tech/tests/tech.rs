@@ -14,10 +14,11 @@ fn turn(w: &mut World, seed: u64) {
     for c in &mut w.countries { c.econ.x.month_budget.clear(); }
 }
 fn run(w: &mut World, years: i32) { for _ in 0..years * 12 { turn(w, 1); } }
-fn act(w: &mut World, c: &str, action: &str, params: Value) -> Result<Outcome, String> {
+fn act(w: &mut World, c: &str, action: &str, params: Value) -> Result<Outcome, String> { order(w, 1, c, action, params) }
+fn order(w: &mut World, seed: u64, c: &str, action: &str, params: Value) -> Result<Outcome, String> {
     let d = data();
     let cmd = Command::new(id(c), Source::System, action, params);
-    let ctx = Ctx { data: &d, seed: 1, tick: w.date.0 as u64 * 4, systems: &[] };
+    let ctx = Ctx { data: &d, seed, tick: w.date.0 as u64 * 4, systems: &[] };
     TechSystem.preview(w, &ctx, &cmd)?;
     TechSystem.apply(w, &ctx, &cmd)
 }
@@ -132,20 +133,24 @@ fn money_moves_the_chosen_field_at_the_expense_of_others() {
 
 #[test]
 fn all_in_makes_a_middle_country_a_pioneer() {
-    let mut w = world();
     let d = data();
-    turn(&mut w, 1);
-    let before = gap(&w, "POL", "biotech");
-    act(&mut w, "POL", "tech.focus", json!({"field": "biotech", "share": 0.7})).unwrap();
-    let c = w.country_mut(id("POL"));
-    c.policies[d.policy("spend_research").i()] = 0.035;
-    c.policies[d.policy("subsidy_hightech").i()] += 0.01;
-    c.society.education = 0.95;
-    for x in ["genome_bank", "vaccine_hub"] { act(&mut w, "POL", "tech.project", json!({"megaproject": x, "budget": 0.004})).unwrap(); }
-    act(&mut w, "POL", "tech.license", json!({"country": "GBR", "field": "biotech", "months": 120})).unwrap();
-    run(&mut w, 20);
-    println!("Poland bets everything on biotechnology: lag {before:.1} -> {:.1} years after 20 years", gap(&w, "POL", "biotech"));
-    assert!(gap(&w, "POL", "biotech") < 1.0);
+    for seed in 1..=5 {
+        let mut w = world();
+        let ahead = |w: &World| w.country_ids().filter(|c| w.country(*c).tech.year("biotech") > year(w, "POL", "biotech")).map(|c| w.country(c).iso3.clone()).collect::<Vec<_>>();
+        turn(&mut w, seed);
+        let (before, first) = (gap(&w, "POL", "biotech"), ahead(&w).len());
+        order(&mut w, seed, "POL", "tech.focus", json!({"field": "biotech", "share": 0.7})).unwrap();
+        let c = w.country_mut(id("POL"));
+        c.policies[d.policy("spend_research").i()] = 0.035;
+        c.policies[d.policy("subsidy_hightech").i()] += 0.01;
+        c.society.education = 0.95;
+        for x in ["genome_bank", "vaccine_hub"] { order(&mut w, seed, "POL", "tech.project", json!({"megaproject": x, "budget": 0.004})).unwrap(); }
+        order(&mut w, seed, "POL", "tech.license", json!({"country": "GBR", "field": "biotech", "months": 120})).unwrap();
+        for _ in 0..240 { turn(&mut w, seed); }
+        let last = ahead(&w);
+        println!("game {seed}: Poland bets everything on biotechnology: lag {before:.1} -> {:.2} years after 20 years, states ahead of it {first} -> {last:?}", gap(&w, "POL", "biotech"));
+        assert!(last.len() <= 1, "game {seed}: {last:?} are still ahead");
+    }
 }
 
 #[test]
