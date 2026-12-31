@@ -189,6 +189,7 @@ fn start(w: &mut World, d: &GameData, k: usize, region: RegionId, lab: bool, rng
     g.lab = lab;
     let (c, n) = (w.region_loc[region.i()].0, w.region(region).pop.total());
     g.spots[region.i()].i = rng.range(20.0, 90.0) / 1000.0 / n.max(1.0);
+    g.spots[region.i()].first = g.spots[region.i()].i;
     g.reached.insert(c);
     w.plagues.list.push(g);
     w.emit(Event::new(if lab { "plague.leak" } else { "plague.alarm" }, 50.0).country(c).region(region).secret(vec![c]).args(args! {"region" => E::Region(region), "plague" => name, "country" => E::Country(c)}));
@@ -295,7 +296,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
     let before: Vec<f64> = g.spots.iter().map(|s| s.new).collect();
     let guarded = w.borders.active();
     let bars: Vec<f64> = w.countries.iter().map(|c| c.society.response.borders).collect();
-    let mut news = vec![0.0; nr];
+    let mut news: Vec<f64> = g.spots.iter_mut().map(|s| std::mem::take(&mut s.first)).collect();
     let homes = ni_core::model::towns::town_rules(ctx.data);
     let rules = school_rules(ctx.data);
     let locked = crate::schools::lockdown_only(rules);

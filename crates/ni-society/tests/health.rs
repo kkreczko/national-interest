@@ -243,3 +243,16 @@ fn repeated_runs_with_one_seed_give_one_result() {
     let go = || { let mut e = engine(17); e.world.plagues.calm = false; outbreak(&mut e, "influenza", "USA-NY"); months(&mut e, 24); (e.fingerprint(), e.world.plagues.list.iter().map(|g| g.dead).sum::<f64>()) };
     assert_eq!(go(), go());
 }
+
+#[test]
+fn the_first_sick_are_cases_and_may_die_of_it() {
+    let mut e = engine(3);
+    let i = outbreak(&mut e, "filovirus", "COD-00");
+    let at = e.world.plagues.list[i].origin;
+    let first = e.world.plagues.list[i].spots[at.i()].i * e.world.region(at).pop.total();
+    e.world.plagues.list[i].r0 = 0.0;
+    months(&mut e, 1);
+    let g = &e.world.plagues.list[i];
+    println!("{:.1} fell ill first, {:.1} cases, {:.1} dead", first * 1000.0, g.cases * 1000.0, g.dead * 1000.0);
+    assert!((g.cases / first - 1.0).abs() < 0.02 && g.dead > 0.1 * first && g.dead < g.cases, "{} {} {}", first, g.cases, g.dead);
+}
