@@ -42,6 +42,36 @@ func _point(to: Vector2) -> void:
 	e.global_position = to
 	get_viewport().push_input(e, true)
 
+func _aim(to: Vector2, down := 0) -> void:
+	for turn in 2:
+		var e: InputEventMouse = InputEventMouseButton.new() if down != 0 else InputEventMouseMotion.new()
+		e.position = to if turn == 0 else get_viewport().get_screen_transform() * to
+		e.global_position = e.position
+		if down != 0:
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down > 0
+			if turn == 1:
+				return
+		if turn == 0:
+			get_viewport().push_input(e, true)
+		else:
+			Input.parse_input_event(e)
+	await get_tree().process_frame
+
+func _reach(words: String, pull: PackedStringArray) -> void:
+	for c in get_tree().root.find_children("*", "Control", true, false):
+		if not (c is Label or c is Button) or c.text != words or not c.is_visible_in_tree():
+			continue
+		var at: Vector2 = c.get_global_rect().get_center()
+		await _aim(at)
+		if pull.size() == 2:
+			_aim(at, 1)
+			for i in 12:
+				await _aim(at + Vector2(int(pull[0]), int(pull[1])) * (i + 1) / 12.0)
+			await get_tree().create_timer(0.6).timeout
+		return
+	print("MESSAGE WRONG nothing to point at with the words ", words)
+
 func _strike(words: String) -> void:
 	for c in get_tree().root.find_children("*", "Control", true, false):
 		if not (c is Label or c is Button) or c.text != words or not c.is_visible_in_tree():
@@ -270,6 +300,10 @@ func _run() -> void:
 			await get_tree().create_timer(1.0).timeout
 		var said: String = a.get("say", "")
 		a.erase("say")
+		var spot: String = a.get("point", "")
+		a.erase("point")
+		var pull: PackedStringArray = str(a.get("pull", "")).split("x", false)
+		a.erase("pull")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
 		if a.has("office"):
@@ -320,6 +354,9 @@ func _run() -> void:
 		for t in presses:
 			await get_tree().create_timer(0.8).timeout
 			await _strike(t)
+		if spot != "":
+			await get_tree().create_timer(0.8).timeout
+			await _reach(spot, pull)
 		for i in strip:
 			await _frame("%s_%d" % [name, i + 1])
 			await get_tree().create_timer(STRIP).timeout
