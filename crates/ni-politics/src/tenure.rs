@@ -13,7 +13,7 @@ pub struct Veto { pub moot: f64, pub unsure: f64, pub spent: f64, pub memory: i3
 #[derive(Clone, Debug, Deserialize)]
 pub struct Weights {
     pub court: Bring, pub office: f64, pub horizon: f64, pub policy: f64, pub near: f64, pub votes: f64, pub bare: BTreeMap<String, f64>, pub calm: f64, pub share_out: f64, pub settle: f64, pub slump: f64, pub fear: f64, pub rival: f64, pub credit: f64, pub sore: f64, pub taint: f64, pub liking: f64, pub ease: f64, pub bond: f64, pub rupture: f64, pub spare: f64, pub truce: f64, pub temper: f64,
-    pub walk: f64, pub wound: f64, pub fade: f64, pub kept: f64, pub broken: f64, pub promise_months: i32,
+    pub walk: f64, pub wound: f64, pub fade: f64, pub kept: f64, pub broken: f64, pub word: [f64; 2], pub promise_months: i32,
     pub oppose: BTreeMap<String, f64>, pub far: f64, pub oppose_far: f64, pub oppose_liking: f64, pub oppose_mood: f64, pub oppose_fear: f64, pub oppose_gain: f64, pub accord: f64, pub leak: f64, pub vote_no: f64, pub vote_yes: f64,
     pub honeymoon: i32, pub close: i32, pub gesture: [f64; 3], pub deal: f64, pub bargain: f64,
     pub talk: f64, pub patience: f64, pub viable: f64, pub repeat: i32, pub refusals: u32, pub president_lead: f64, pub president_rest: i32, pub snap_gain: f64,
@@ -74,7 +74,7 @@ pub fn case(w: &World, data: &GameData, c: CountryId, i: u8, rival: Option<&[u8]
         ("office", -k.office * (need / seats.max(1.0)).min(1.5) * (0.25 + 0.75 * (time / k.horizon).min(1.0))),
         ("policy", k.policy * (far - 0.12)),
         ("votes", k.votes * swing(co, i) * (0.5 + 0.5 * near) * (w.date.months_since(p.government.since) as f64 / k.settle).clamp(0.0, 1.0) + k.slump * slump),
-        ("credit", -k.credit * books.map_or(0.0, |b| b.credit).clamp(-2.0, 1.0)),
+        ("credit", -held(k, books.map_or(0.0, |b| b.credit))),
         ("pledges", k.sore * books.map_or(0.0, |b| b.sore)),
         ("scandal", k.taint * (head.map_or(0.0, |l| l.taint) + 0.5 * co.services.pressure.scandal)),
         ("relation", -k.liking * (q.relation - k.ease)),
@@ -341,10 +341,29 @@ pub fn dissolves(w: &World, data: &GameData, c: CountryId) -> Result<(), String>
 }
 fn camp(p: &Politics) -> Option<u8> { p.presidency.as_ref().and_then(|x| x.party).filter(|i| (*i as usize) < p.parties.len()) }
 
-pub fn law(p: &mut Politics, hurt: f64, gains: &[f64]) { for (i, g) in gains.iter().enumerate() { if p.governing(i as u8) { let b = p.tenure.books.entry(i as u8).or_default(); b.credit = (b.credit + if *g < 0.0 { hurt * g } else { *g }).clamp(-2.0, 2.0); } } }
+fn credited(credit: f64, hurt: f64, gain: f64) -> f64 { (credit + if gain < 0.0 { hurt * gain } else { gain }).clamp(-2.0, 2.0) }
+fn vexed(k: &Weights, sore: f64, kept: bool) -> f64 { if kept { (sore - k.kept).max(0.0) } else { (sore + k.broken).min(2.0) } }
+fn held(k: &Weights, credit: f64) -> f64 { k.credit * credit.clamp(-2.0, 1.0) }
+pub fn law(p: &mut Politics, hurt: f64, gains: &[f64]) { for (i, g) in gains.iter().enumerate() { if p.governing(i as u8) { let b = p.tenure.books.entry(i as u8).or_default(); b.credit = credited(b.credit, hurt, *g); } } }
+pub fn after_law(p: &Politics, data: &GameData, i: u8, gain: f64) -> f64 {
+    let (k, warm) = (&book(data).w, &crate::rules::rules(data).passage.relation);
+    let credit = p.tenure.books.get(&i).map_or(0.0, |b| b.credit);
+    let old = p.parties[i as usize].relation;
+    let new = (old + (gain * warm[0]).clamp(warm[1], warm[2])).clamp(-1.0, 1.0);
+    held(k, credit) - held(k, credited(credit, k.hurt, gain)) - k.liking * (new - old)
+}
+pub fn after_word(p: &Politics, k: &Weights, i: u8, kept: bool, n: usize) -> f64 {
+    let sore = p.tenure.books.get(&i).map_or(0.0, |b| b.sore);
+    let old = p.parties[i as usize].relation;
+    let (mut hurt, mut warm) = (sore, old);
+    for _ in 0..n { hurt = vexed(k, hurt, kept); warm = (warm + k.word[usize::from(!kept)]).clamp(-1.0, 1.0); }
+    let open = p.pledges.iter().filter(|x| x.to == Some(i) && x.kept.is_none()).count();
+    k.sore * (hurt - sore) - k.liking * (warm - old) + if open > 0 && open <= n { k.truce } else { 0.0 }
+}
 pub fn pledge(p: &mut Politics, k: &Weights, i: u8, kept: bool) {
     let b = p.tenure.books.entry(i).or_default();
-    if kept { b.kept += 1; b.sore = (b.sore - k.kept).max(0.0); } else { b.broken += 1; b.sore = (b.sore + k.broken).min(2.0); }
+    if kept { b.kept += 1; } else { b.broken += 1; }
+    b.sore = vexed(k, b.sore, kept);
 }
 
 pub fn enter(w: &mut World, c: CountryId, i: u8) {

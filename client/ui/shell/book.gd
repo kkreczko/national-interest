@@ -3,7 +3,7 @@ extends RefCounted
 
 const DOMAINS := [
 	{"id": "state", "sign": "state", "areas": [
-		{"id": "government", "of": "cabinet", "tabs": ["government", "majority", "talks", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
+		{"id": "government", "of": "cabinet", "tabs": ["government", "mandate", "majority", "talks", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
 		{"id": "law", "of": "law", "tabs": ["parliament", "parties", "elections", "sway", "programme", "new_law", "bills", "laws", "policies"]},
 		{"id": "powers", "of": "powers", "tabs": ["president", "upper", "committees", "court", "regions"]},
 		{"id": "people", "of": "people", "tabs": ["list", "conversations", "media"]},
@@ -53,7 +53,7 @@ static func asked(key: String) -> Dictionary:
 const HEADLINES := {
 	"society/population": "population", "society/opinion": "overview", "society/groups": "overview", "society/faith": "faith", "society/health": "health", "society/hospitals": "hospitals", "society/justice": "prisons",
 	"climate/disasters": "disasters", "climate/preparedness": "prepared",
-	"cabinet/government": "government", "cabinet/majority": "tenure", "cabinet/matters": "inbox", "cabinet/delivery": "delivery", "cabinet/offices": "bodies", "cabinet/pillars": "pillars", "cabinet/pledges": "government", "cabinet/assessment": "assessment",
+	"cabinet/government": "government", "cabinet/mandate": "tenure", "cabinet/majority": "tenure", "cabinet/matters": "inbox", "cabinet/delivery": "delivery", "cabinet/offices": "bodies", "cabinet/pillars": "pillars", "cabinet/pledges": "government", "cabinet/assessment": "assessment",
 	"law/parliament": "parliament", "law/parties": "parliament", "law/bills": "bills", "law/laws": "laws", "law/elections": "elections",
 	"powers/president": "powers", "powers/upper": "powers", "powers/court": "powers",
 	"people/list": "persons", "people/conversations": "talks", "people/media": "media",
@@ -140,7 +140,7 @@ static func _headline(key: String, d: Variant) -> Array:
 				level += float(k.level) / d.kinds.size()
 			return [I18n.percent(level, 0), level, 1, "", 0.005]
 		"cabinet/government": return [I18n.percent(d.stability, 0), float(d.stability), 1, "stability", 0.005]
-		"cabinet/majority": return ["%d / %d" % [int(d.seats), int(d.seats_total)], float(d.seats), 1, "coalition"]
+		"cabinet/majority", "cabinet/mandate": return ["%d / %d" % [int(d.seats), int(d.seats_total)], float(d.seats), 1, "coalition"]
 		"cabinet/matters": return [str(d.calls.size()), float(d.calls.size()), 0, ""]
 		"cabinet/delivery": return [I18n.percent(d.capacity, 0), float(d.capacity), 1, "", 0.005]
 		"cabinet/offices": return [I18n.percent(1.0 - float(d.clean), 0), 1.0 - float(d.clean), -1, "", 0.005]

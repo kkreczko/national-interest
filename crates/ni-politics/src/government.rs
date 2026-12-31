@@ -551,6 +551,7 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
     }
     co.politics.pledges = list;
     let mut broken: BTreeMap<Option<u8>, Vec<PledgeKind>> = BTreeMap::new();
+    let word = tenure::book(ctx.data).w.word;
     for (to, who, kept, what) in news {
         if let Some(q) = who {
             let v = Vow::of(ctx.data);
@@ -567,7 +568,7 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
         }
         let p = &mut w.country_mut(c).politics;
         match to {
-            Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + if kept { 0.12 } else { -0.35 }).clamp(-1.0, 1.0); } }
+            Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + word[usize::from(!kept)]).clamp(-1.0, 1.0); } }
             None => {
                 let d = if kept { 0.01 } else { -0.02 };
                 p.legitimacy = (p.legitimacy + d).clamp(0.0, 1.0);

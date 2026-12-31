@@ -12,6 +12,9 @@ static func fill(p: PanelBase) -> void:
 	Cards.skip(p._go)
 	p.add(Poster.actions([p._go, Cards.skip(Kit.button(Kit.t("shell.draft.pick"), func() -> void: Game.open_panel.emit("law", {"tab": "policies"})))]))
 	p.add(out)
+	if p.args.has("ops"):
+		p._draft = {"title": str(p.args.get("title", "")), "text": "", "ops": p.args.ops, "changes": []}
+		p.args.erase("ops")
 	if p._draft.has("ops"):
 		read(p, out)
 	elif p.args.has("text"):
@@ -114,6 +117,9 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 	v.add_child(Cards.skip(Poster.lead(I18n.percent(chance, 0), Kit.t("shell.draft.chance"))))
 	v.add_child(Cards.skip(ScaleBar.of([[chance, ink]], 1.0, [0.5], 14.0)))
 	v.add_child(hurdles(f.forecast))
+	if not f.get("felt", []).is_empty():
+		v.add_child(Kit.heading(Kit.t("ui.mandate.felt"), "partner_case"))
+		v.add_child(MandatePage.felt(f.felt))
 	var money := float(f.budget)
 	v.add_child(Cards.skip(Poster.facts([
 		Poster.fact(("+" if money > 0.0 else "") + I18n.local(money).replace("-", "−"), Kit.t("shell.draft.budget")),

@@ -33,7 +33,7 @@ static func build(x: Dictionary, done: Callable) -> Control:
 	for s in x.details + x.why:
 		known.add_child(_known(str(s)))
 	if x.room != null:
-		known.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + ("talks" if str(x.room.args.get("tab", "")) == "talks" else str(x["class"]))), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
+		known.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + (str(x.room.args.tab) if str(x.room.args.get("tab", "")) in ["talks", "mandate"] else str(x["class"]))), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
 	words.add_child(Kit.gap(2))
 	words.add_child(Kit.row([Kit.wide(known, 1.5), Kit.wide(_term(x), 1.0)], 32))
 	var c := Kit.col(20)
