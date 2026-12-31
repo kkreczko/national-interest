@@ -220,6 +220,20 @@ fn a_lockdown_leaves_the_food_shops_open_and_broken_shops_starve() {
 }
 
 #[test]
+fn a_boom_in_oil_is_paid_by_its_owners_and_not_by_the_jobless() {
+    let (mut calm, mut boom) = (engine(), engine());
+    for iso in ["IRQ", "KWT"] { let x = &mut boom.world.country_mut(id(iso)).econ.x; x.ore *= 0.5; assert!(x.other_rev > 0.04 && x.ore > 0.08, "{iso} lives off the ground: {} {}", x.other_rev, x.ore); }
+    for e in [&mut calm, &mut boom] { months(e, 12); }
+    for iso in ["IRQ", "KWT"] {
+        let of = |e: &Engine, k: GroupKind| { let c = e.world.country(id(iso)); let (a, n) = c.regions.iter().fold((0.0, 0.0), |s, r| (s.0 + r.econ.steady[k.i()], s.1 + r.groups[k.i()].size)); a / n / c.econ.m.cpi };
+        let state = |e: &Engine| econ(e, iso).x.budget.revenue.iter().find(|i| i.key == "resource_income").map_or(0.0, |i| i.month) / econ(e, iso).m.gdp * 12.0;
+        let (poor, rich) = (of(&boom, GroupKind::Jobless) / of(&calm, GroupKind::Jobless), of(&boom, GroupKind::Entrepreneurs) / of(&calm, GroupKind::Entrepreneurs));
+        println!("{iso}: the state takes {:.3} of output from the ground instead of {:.3}, income of the jobless {poor:.3}, of the owners {rich:.3}", state(&boom), state(&calm));
+        assert!(state(&boom) > 1.4 * state(&calm) && of(&calm, GroupKind::Jobless) > 0.0 && poor > 0.8);
+    }
+}
+
+#[test]
 fn long_restrictions_hurt_less_with_time() {
     let mut c = EconX { curb: Curb::lockdown(0.7, 0.02, 0.8), ..Default::default() };
     let fresh = c.felt();
