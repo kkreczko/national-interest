@@ -25,7 +25,7 @@
  "concept.procedure_path": "deficyt dozwolony przez Unię",
  "concept.procedure_path.about": "Deficyt, na jaki pozwala dziś ścieżka Rady. Maleje co miesiąc aż do wyznaczonego terminu. Dwa razy w roku Rada porównuje z nim [[balance_gdp|wynik budżetu]].",
  "concept.procedure_gap": "odchylenie od unijnej ścieżki",
- "concept.procedure_gap.about": "Jak bardzo budżet odszedł od ścieżki wyznaczonej przez Radę. Nie liczy się odsetek ani bezrobocia. Wynik powyżej zera to opóźnienie, a powyżej tolerancji Rada uznaje, że rząd nie działa.",
+ "concept.procedure_gap.about": "O ile państwo wydaje więcej, niż pozwala ścieżka wyznaczona przez Radę. Nie liczy się odsetek ani zasiłków wynikających z gorszej koniunktury, a podwyżka podatków pozwala wydawać więcej. Wynik powyżej zera to opóźnienie, a powyżej tolerancji Rada uznaje, że rząd nie działa.",
  "concept.procedure_fine": "możliwa kara unijna",
  "concept.procedure_fine.about": "Tyle w ciągu roku zapłaci państwo strefy euro, jeśli po dwóch złych ocenach ministrowie zagłosują za karą.",
  "concept.procedure_funds": "zagrożone fundusze unijne",

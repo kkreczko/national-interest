@@ -309,7 +309,7 @@ pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: 
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Procedure { pub since: Date, pub set: Date, pub due: Date, pub opening: bool, pub from: f64, pub over: f64, pub pace: f64, pub guns: f64, pub gap: f64, pub judged: Option<Date>, pub notice: bool, pub failures: u32, pub fined: bool, pub held: f64, pub holds: Option<Date>, pub paying: [f64; 2], pub paid: f64, pub stake: f64 }
+pub struct Procedure { pub since: Date, pub set: Date, pub due: Date, pub opening: bool, pub from: f64, pub base: f64, pub trend: f64, pub path: f64, pub rates: Vec<f64>, pub raised: f64, pub over: f64, pub pace: f64, pub guns: f64, pub gap: f64, pub judged: Option<Date>, pub notice: bool, pub failures: u32, pub fined: bool, pub held: f64, pub holds: Option<Date>, pub paying: [f64; 2], pub paid: f64, pub stake: f64 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

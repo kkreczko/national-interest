@@ -11,5 +11,5 @@
  "eco.procedure.notice": "Kraj dostał wezwanie. Jeśli nic nie zrobi, ministrowie zagłosują nad karą.",
  "eco.procedure.fined": "Kraj płaci karę.",
  "eco.procedure.held": "Fundusze unijne są wstrzymane od: {date}.",
- "eco.procedure.reading": "Ścieżkę ocenia się bez odsetek i bez wpływu koniunktury. Wzrost wydatków na obronę jest do 2028 r. częściowo pomijany."
+ "eco.procedure.reading": "Ścieżkę ocenia się po wzroście wydatków, bez odsetek i zasiłków wynikających z gorszej koniunktury. Podwyżka podatków pozwala wydawać więcej. Wzrost wydatków na obronę jest do 2028 r. częściowo pomijany."
 }
