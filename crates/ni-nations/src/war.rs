@@ -89,6 +89,27 @@ fn worn(c: &Country, k: &Rules) -> f64 {
     let (men, full) = c.forces.units.iter().fold((0.0, 0.0), |a, u| (a.0 + u.men, a.1 + u.full));
     if full > 0.0 { (k.worn[0] - men / full).clamp(0.0, k.worn[1]) } else { 0.0 }
 }
+fn aims(w: &World, i: usize) -> Option<[f64; 2]> {
+    let x = &w.wars[i];
+    if x.goal == "regime" { return Some([0.0; 2]); }
+    if x.goal != "regions" || x.targets.is_empty() { return None; }
+    let (mut all, mut line, mut front) = (0.0, 0.0, 0.0);
+    for r in &x.targets {
+        let n = w.region(*r).pop.total();
+        let ours = x.attackers.contains(&w.owner(*r)) || w.region(*r).occupied_by.is_some_and(|o| x.attackers.contains(&o));
+        all += n;
+        line += if ours { n } else { 0.0 };
+        front += if ours { n } else { w.warfare.gains.get(r).filter(|h| h.war == i as u32 && h.side == 0).map_or(0.0, |h| n * h.share) };
+    }
+    (all > 0.0).then(|| [line / all, front / all])
+}
+pub fn met(w: &World, i: usize, terms: &str) -> Option<f64> {
+    aims(w, i).map(|[line, _]| match terms { "status_quo" | "cession" => line, "white" => 0.0, _ => 1.0 })
+}
+fn hope(front: f64, trend: f64) -> f64 { front + if trend > 0.0 { (1.0 - front) * trend } else { front * trend } }
+pub fn answers(c: &Country, data: &GameData) -> f64 { if c.politics.regime.democratic() { c.policy(data.policy("election_fairness")).clamp(0.0, 1.0) } else { 0.0 } }
+fn circle(c: &Country) -> f64 { let p = c.politics.pillar_power; (p[0] + p[1]) / p.iter().sum::<f64>().max(1e-9) }
+
 pub fn peace_value(w: &World, data: &GameData, i: usize, me: CountryId, terms: &str, reparations_for_me: f64) -> Vec<(&'static str, f64)> {
     let (x, k) = (&w.wars[i], rules(data));
     let attacker = x.attackers.contains(&me);
@@ -99,17 +120,21 @@ pub fn peace_value(w: &World, data: &GameData, i: usize, me: CountryId, terms: &
     let own = [me];
     let held = if attacker { taken(d, if me == x.attackers[0] { &x.attackers } else { &own }) - taken(me, &x.defenders) } else { taken(me, &x.attackers) - taken(x.attackers[0], if me == d { &x.defenders } else { &own }) };
     let trend = x.score / 100.0 * if attacker { 1.0 } else { -1.0 };
-    let deal = k.deal(terms, s, held) - if terms == "demand" && !attacker { x.ask.as_ref().map_or(1.0, |q| q.price) } else { 0.0 };
+    let met = if attacker { met(w, i, terms) } else { None };
+    let deal = met.zip(aims(w, i)).filter(|_| terms != "cession" || held > 0.0).map_or_else(|| k.deal(terms, s, held), |(m, [_, front])| k.aims * (m - hope(front, trend)) + if terms == "cession" { k.title } else { 0.0 }) - if terms == "demand" && !attacker { x.ask.as_ref().map_or(1.0, |q| q.price) } else { 0.0 };
     let months = w.date.months_since(x.since) as f64;
+    let left = 1.0 - met.unwrap_or(if attacker { f64::from(u8::from(terms != "white")) } else { 1.0 - held.clamp(0.0, 1.0) * f64::from(u8::from(back)) });
+    let (co, answers) = (w.country(me), answers(w.country(me), data));
     let will = will(w, home_rules(data), i, me) + w.info.sway(me).map_or(0.0, |s| s.war_support());
     vec![
         ("why.exhaustion", k.exhaustion * x.exhaustion[s]),
-        ("why.war_support", -k.will * will.clamp(-1.0, 1.0)),
-        ("why.war_trend", -k.trend * trend),
+        ("why.war_support", -k.will * answers * will.clamp(-1.0, 1.0)),
+        ("why.ruler_stake", -k.will * (1.0 - answers) * circle(co) * left),
+        ("why.war_trend", if met.is_some() { 0.0 } else { -k.trend * trend }),
         ("why.terms", deal),
         ("why.reparations", reparations_for_me),
-        ("why.pride", -k.pride[0] - k.pride[1] * aggression(w, me)),
-        ("why.army_worn", k.worn[2] * worn(w.country(me), k)),
+        ("why.pride", -(k.pride[0] + k.pride[1] * aggression(w, me)) * if met.is_some() { left } else { 1.0 }),
+        ("why.army_worn", k.worn[2] * worn(co, k)),
         ("why.nuclear_risk", k.nuclear[0] * nuclear::limited(w, x) * (months / k.nuclear[1]).min(1.0)),
         ("why.conflict.limited", k.limited[0] * nuclear::aims(w, x) * (months / k.limited[1]).min(1.0)),
         ("why.conflict.stalemate", k.stalemate[0] * (months / k.stalemate[1]).powf(k.stalemate[2]) * (1.0 - trend.max(0.0))),

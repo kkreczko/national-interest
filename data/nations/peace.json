@@ -1,10 +1,12 @@
 {
  "sources": {
   "estimate": {
+   "aims": "worth to the attacker of all he went to war for, by the share that the terms meet over the share he reckons with if he fights on; what the first version gave for terms that grant everything",
+   "title": "what recognised ownership of the land held adds to holding it; the difference of a cession and of the front line in the first version",
    "exhaustion": "weight of a side's war exhaustion; kept from the first version of the peace talks",
-   "will": "weight of the will of the people to fight on, from -1 (all for talks) to 1 (all for fighting); kept from the time when only news of the enemy moved it",
-   "trend": "weight of the score of the war",
-   "pride": "what holds every government back from a peace, and how much an aggressive one adds",
+   "will": "weight of the will of the people to fight on, from -1 (all for talks) to 1 (all for fighting), as far as the rulers answer to the people, and of the stake of the ruler himself as far as they do not; kept from the time when only news of the enemy moved it",
+   "trend": "weight of the score of the war, for a side without named aims; with aims the score is the reckoning of what more fighting brings",
+   "pride": "what holds every government back from a peace, and how much an aggressive one adds; for a side with named aims as far as they stay unmet",
    "worn": "share of the establishment below which an army counts as worn, the most that counts and its weight",
    "nuclear": "weight of the fear of a nuclear war between two nuclear states, and the months until it is full",
    "limited": "weight of the aims of a punitive war being met, and the months until it is full",
@@ -18,6 +20,8 @@
    "released": "a member of the other side asks to leave: one enemy fewer, by his share of strength; the terms by the land held of him and by him; the score of the war"
   }
  },
+ "aims": 0.8,
+ "title": 0.25,
  "exhaustion": 0.95,
  "will": 0.7,
  "trend": 0.6,
