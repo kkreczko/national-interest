@@ -1111,18 +1111,22 @@ fn by_post(e: &mut Engine, n: usize, bill: &'static str, war: &'static [&'static
 }
 fn of_post<'a>(w: &'a World, post: &'a str) -> impl Iterator<Item = &'a Decision> { w.minds.record.iter().filter(move |d| d.kind == MindKind::Person && d.field.starts_with(post)) }
 
+fn rival_president(e: &mut Engine) {
+    let p = &mut e.world.country_mut(find("POL")).politics;
+    let own = p.presidency.as_ref().unwrap().party.unwrap();
+    p.government.coalition = (0..p.parties.len() as u8).filter(|i| *i != own && p.parties[*i as usize].seats > 0).collect();
+    for i in p.government.coalition.clone() { p.parties[i as usize].relation = 1.0; p.parties[i as usize].cohesion = 1.0; }
+    p.presidency.as_mut().unwrap().veto_override = 1.1;
+    p.powers.feud = 1.0;
+    p.powers.house = None;
+    p.capital = 100.0;
+}
+
 #[test]
 fn a_head_of_state_signs_or_refuses_as_decided() {
     for line in ["sign", "refuse"] {
         let mut e = world(Some("POL"), &[]);
-        let p = &mut e.world.country_mut(find("POL")).politics;
-        let own = p.presidency.as_ref().unwrap().party.unwrap();
-        p.government.coalition = (0..p.parties.len() as u8).filter(|i| *i != own && p.parties[*i as usize].seats > 0).collect();
-        for i in p.government.coalition.clone() { p.parties[i as usize].relation = 1.0; p.parties[i as usize].cohesion = 1.0; }
-        p.presidency.as_mut().unwrap().veto_override = 1.1;
-        p.powers.feud = 1.0;
-        p.powers.house = None;
-        p.capital = 100.0;
+        rival_president(&mut e);
         let ops = vec![LawOp::SetPolicy { policy: "abortion_access".into(), value: 1.0 }, LawOp::SetPolicy { policy: "religion_state".into(), value: 0.0 }];
         e.execute(Command::new(find("POL"), Source::Player, "politics.bill", json!({"title": "Trial", "ops": ops}))).unwrap();
         by_post(&mut e, 8, line, &[], None);
@@ -1146,11 +1150,28 @@ fn stated_number(text: &str, key: &str) -> Option<f64> {
     at[..at.find(|c: char| !matches!(c, '-' | '.' | '0'..='9'))?].parse().ok()
 }
 
+fn bill_scored(e: &mut Engine, aim: f64) {
+    let c = find("POL");
+    rival_president(e);
+    let ops = |x: f64| vec![LawOp::SetPolicy { policy: "abortion_access".into(), value: x }];
+    e.execute(Command::new(c, Source::Player, "politics.bill", json!({"title": "Trial", "ops": ops(1.0), "urgent": true}))).unwrap();
+    let id = e.world.country(c).politics.bills.last().unwrap().id;
+    let score = |e: &mut Engine, x: f64| { e.world.country_mut(c).politics.bills.last_mut().unwrap().ops = ops(x); ni_politics::pens::case(&e.world, &e.ctx(), c, id).unwrap().1.score };
+    let now = e.world.country(c).enacted(&e.data, e.data.find_policy("abortion_access").unwrap());
+    let (mut mild, mut full) = (now, 1.0);
+    for _ in 0..40 { let mid = (mild + full) / 2.0; if score(e, mid) > aim { mild = mid } else { full = mid } }
+    let got = score(e, full);
+    assert!((got - aim).abs() < 1e-6, "{got} {aim}");
+    assert!(ni_politics::pens::choosing(&e.world, &e.ctx(), c, e.world.date).contains(&id));
+}
+
 #[test]
 fn a_head_of_state_is_told_the_score_and_the_line_the_rules_use() {
     let mut e = world(Some("POL"), &[]);
+    let limit = ni_politics::signs_from(&e.data);
+    bill_scored(&mut e, 1.5 * limit);
     let f = by_post(&mut e, 8, "sign", &[], None);
-    let (mut seen, mut between, limit) = (0, 0, ni_politics::signs_from(&e.data));
+    let (mut seen, mut between) = (0, 0);
     for a in f.asked.lock().unwrap().iter().filter(|a| a.field.starts_with("bill.")) {
         let text = &a.request.turns[0].text;
         let (score, from) = (stated_number(text, "score_of_the_rules").unwrap(), stated_number(text, "sign_from").unwrap());
