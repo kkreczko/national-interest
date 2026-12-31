@@ -478,6 +478,10 @@ A full screen that opens by itself after a turn in which the state of the player
 - The tab `law/night` keeps the same charts as sections that can be pinned to the wall.
 - Screenshots: `NI_ONLY=night//held=50/name=half` holds the count at the given percent of votes.
 
+## Campaign (`ui/shell/pages/trail_page.gd`)
+
+The tab `law/trail` reads `politics.trail`: the promises of the leading party with those who gain and lose, the regions with days, rivals, the best group and the votes a visit would bring, the change the campaign made to every party, the debate, and the promises of the others. Buttons open the ordinary form of an action, with region, group and days filled in.
+
 ## Influence on an election (`ui/shell/pages/sway_page.gd`)
 
 The tab `law/sway`, reached also from the page of private money. One page for the coming vote: money of each party and what more would do, the law, a private gift, the date, the rules of voting, benefits paid ahead, media and services, fraud and bans, and what earlier gifts did. All figures come from `cabinet.sway`; the page counts nothing itself. The choice of the party and of the sum is kept in `args.sway_party` and `args.sway_sum`. Texts: `client/i18n/<lang>/sway.json`, errors `client/i18n/errors/sway.json`.
