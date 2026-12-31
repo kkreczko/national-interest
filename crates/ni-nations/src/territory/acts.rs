@@ -308,7 +308,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let t = cmd.country(ctx.data, "country")?;
             let i = dispute(w, t).ok_or("there is no disputed border change here")?;
             let cause = w.cause(Some(me), "cause.recognition", args! {"from" => cref(me), "to" => cref(t)}, false);
-            if cmd.str("step")? == "accept" { accept_land(w, i, me, cause); done("result.recognised", cause, args! {"country" => cref(t)}) } else { revoke(w, i, me); done("result.unrecognised", cause, args! {"country" => cref(t)}) }
+            if cmd.str("step")? == "accept" { accept_land(w, i, me, cause); done(if w.territory.states.iter().any(|s| s.country == t && s.ended.is_none()) { "result.recognised_state" } else { "result.recognised" }, cause, args! {"country" => cref(t)}) } else { revoke(w, i, me); done("result.unrecognised", cause, args! {"country" => cref(t)}) }
         }
         "land_claim" => {
             let r = get(w, "region")?;

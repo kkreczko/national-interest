@@ -1,7 +1,7 @@
 use crate::{power::*, war};
 use ni_core::prelude::*;
 
-pub const DEMANDS: [&str; 10] = ["yield_dispute", "end_atom", "lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "return_object"];
+pub const DEMANDS: [&str; 11] = ["yield_dispute", "end_atom", "lift_sanctions", "stop_support", "withdraw", "leave_alliance", "tribute", "cede_region", "open_market", "drop_recognition", "return_object"];
 pub const MEANS: [&str; 5] = ["sanctions", "end_aid", "war", "nuclear", "break_relations"];
 pub const SCOPES: [&str; 4] = ["technology", "energy", "finance", "everything"];
 const OPEN: i32 = 3;
@@ -132,6 +132,7 @@ pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Va
             w.diplomacy.accessions.retain(|a| a.country != to || !joining.contains(&a.bloc));
             if let Some(k) = worst { let name = w.diplomacy.treaties[k].name.clone(); w.diplomacy.treaties[k].members.retain(|m| *m != to); if let Some(n) = name { w.country_mut(to).blocs.retain(|b| *b != n); } }
         }
+        "drop_recognition" => crate::territory::unrecognise(w, to, from),
         "yield_dispute" => { w.conflict.disputes.retain(|q| !crate::demands::between(q, from, to)); }
         "end_atom" => {
             let c = w.country_mut(to);
@@ -165,6 +166,7 @@ pub fn grantable(w: &World, t: &Threat) -> bool {
         "withdraw" => w.country(from).regions.iter().any(|r| r.occupied_by == Some(to)) || w.wars.iter().any(|x| x.until.is_none() && x.attackers.first() == Some(&to) && (x.defenders.contains(&from) || w.diplomacy.score(from, x.defenders[0]) > 20.0)),
         "leave_alliance" => !crate::demands::entering(w, from, to).is_empty() || w.diplomacy.treaties.iter().any(|a| matches!(a.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && a.members.contains(&to) && !a.members.contains(&from)),
         "yield_dispute" => crate::demands::dispute(w, from, to) > 0.0,
+        "drop_recognition" => crate::territory::recogniser(w, from, to, true),
         "end_atom" => crate::demands::program(w, from, to) > 0.0,
         "cede_region" => matches!(t.params["region"].as_str().and_then(|s| s.parse().ok()), Some(EntityRef::Region(r)) if w.region_loc.get(r.i()).is_some_and(|x| x.0 == to) && w.country(to).capital != r),
         _ => true,

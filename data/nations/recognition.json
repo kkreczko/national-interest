@@ -1,6 +1,10 @@
 {
+ "sources": {
+  "estimate": { "TWN": "states and dates from memory of public lists; the weight of the claim by judgement" }
+ },
  "TWN": {
   "parent": "CHN",
+  "breaks": true,
   "since": "1949-12",
   "basis": "declaration",
   "claim": 0.9,

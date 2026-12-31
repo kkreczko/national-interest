@@ -8,5 +8,11 @@
  "event.bloc_vote_yes.title": "{country}: the people say yes to {bloc}",
  "event.bloc_vote_yes.body": "{yes}% voted for joining and lifted the refusal of years ago. The government sends the application.",
  "treaty.customs_union.Mercosur": "Mercosur customs union",
- "treaty.customs_union.SACU": "Southern African Customs Union"
+ "treaty.customs_union.SACU": "Southern African Customs Union",
+ "demand.drop_recognition": "withdrawing recognition of a state they claim",
+ "option.demand_drop_recognition": "Demand that {country} withdraw its recognition of the state we claim",
+ "why.demand.recognition": "recognition of a state they claim as their land",
+ "event.territory.recognised_state.title": "{by} recognises {to} as a state",
+ "event.territory.recognised_state.body": "{from} regards it as its own land and does not accept the decision.",
+ "result.recognised_state": "We recognised a state: {country}."
 }
