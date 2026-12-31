@@ -48,7 +48,17 @@ Then: lay `eefbe84b..powers4` on `main`, quick set, push; full set; on a pass pu
 
 **Decisions of the owner this night.** The OECD's terms allow any use, commercial included. The FAO's own clause is still open (point 4 above), and the harvest and diet data now lean on it more.
 
-**How to go on.** The builders were many more than the machine could serve: three build seats, and queues of fourteen to seventeen tickets through the night. Resume with as many builders as the seats can feed (six to eight), in this order: the three mends of the tenth batch, the full set, then the branches already accepted for the eleventh, then the rest of the list above.
+**The owner's plan from here (said on 31.12.2026).** 31.12 is the last day of work on a broad front. Its aim is a build he can play: the tenth batch on `main` with a green full set, the eleventh batch closed, an installer from a commit that passed the full set. If the eleventh closes early, the next things of the plan follow. Then the owner plays the game himself and his findings go first into `docs/PLAN.md`; the days after are fixes from that playtest, features from the plan and rework of the code.
+
+**How the work is run from now on, by the owner's order: as cheaply as it can be.** The day of 30.12 used three tenths of a week's allowance, much of it wasted: three build seats served some twenty builders, who waited in queues of fourteen to seventeen tickets while each of their interim messages cost a full turn of the coordinator.
+
+1. Six to eight builders at most, matched to the build and run seats; another starts only when a seat is free.
+2. A builder reports at the end of a stage, or when it cannot go on without a decision. What it finds on the way goes into its note under `target/briefs/state/`.
+3. The gate of a branch that is about to be taken runs on the coordinator's own seat, not behind the builders' queue.
+4. A long series of runs starts only when a decision hangs on it.
+5. The owner is told what a large piece of work will cost, as a share of the week, before it starts.
+
+Order of the work: the three mends of the tenth batch, the full set, the branches already accepted for the eleventh, then what a player sees first.
 
 ## State of 30.12.2026, evening: the tenth batch is gathered and red, `main` has not moved
 
