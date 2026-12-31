@@ -216,7 +216,7 @@
    "forms": "form of each power: the least and most a number takes, and what is offered when nothing is given; a third number is missing where the field may stay empty",
    "goods.trace": "share of an industry's output that a good must make up before the industry counts as a maker of it",
    "goods.elasticity": "elasticity of the price of a good to its supply, used to turn the price that was asked for into a first cut or rise of supply",
-   "goods.reach": "months ahead of which the hand on the supply looks at the price it is steering",
+   "goods.reach": "months ahead of which the hand on the supply looks at the price it is steering; also the months in which it means to bring the price there and to make up for a price that stays off that path",
    "goods.pull": "share of the gap between the price and the wanted price, in logs, that the supply closes in a month",
    "goods.stride": "most times by which the held supply may change in one month",
    "goods.held": "least and most times of its own size to which the supply of a good may be held for the sake of a price",

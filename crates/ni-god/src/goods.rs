@@ -32,8 +32,14 @@ pub fn steer(w: &mut World, d: &GameData, s: &mut Spell) {
     let rule = rules(d);
     let Some(want) = s.values.get("want").copied() else { return };
     let (was, now) = (s.value("factor"), cost(w, &s.states, s.value("good") as usize).max(1e-9));
+    let seen = s.values.get("aim").copied().unwrap_or(now);
+    let aim = seen * ((want / seen).ln() / rule.goods.reach).exp();
+    s.values.insert("aim".into(), aim);
     let speed = s.values.insert("seen".into(), now).map_or(0.0, |x| (now / x).ln());
-    let push = (want / now).ln() / rule.goods.reach - speed;
+    let miss = (want / now).ln() / rule.goods.reach;
+    let owed = s.value("owed") + (aim / now).ln() / rule.goods.reach.powi(2);
+    s.values.insert("owed".into(), owed);
+    let push = miss + owed - speed;
     let next = (was * (-rule.goods.pull * push).exp().clamp(1.0 / rule.goods.stride, rule.goods.stride)).clamp(rule.goods.held[0], rule.goods.held[1]);
     scale(w, d, &s.regions, &s.what, next / was);
     s.values.insert("factor".into(), next);
