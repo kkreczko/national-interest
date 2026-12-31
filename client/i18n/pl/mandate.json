@@ -20,7 +20,7 @@
  "ui.mandate.felt.same": "Nic to dla niej nie zmienia.",
  "ui.mandate.felt.voters": "Wyborcy",
  "ui.mandate.felt.wants": "I tak chce odejść z rządu.",
- "ui.mandate.head": "Na czele rządu od {date} stoi {leader}. Partia: {party}.",
+ "ui.mandate.head": "Na czele rządu stoi {leader}. Partia: {party}. Początek rządu: {date}.",
  "ui.mandate.lead": "Z rządu nie wyjdzie, ale jej posłowie głosują według programu. Przeciw ustawom, które z nim się kłócą, głosują też oni.",
  "ui.mandate.out": "Kto stracił władzę",
  "ui.mandate.out.backs": "Popiera rząd z zewnątrz.",

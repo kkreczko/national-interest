@@ -4,7 +4,7 @@
  "ui.grounds.found": "Co wyszło na jaw przy okazji",
  "ui.grounds.none": "Nikt u władzy nie ma ujawnionej afery.",
  "ui.grounds.open": "Powołaj komisję",
- "ui.grounds.other": "Powołaj komisję w sprawie kogoś innego",
+ "ui.grounds.other": "Powołaj komisję, wskaż osobę",
  "ui.grounds.trail": "{date}. Miejsce: {body}. Kto ujawnił: {by}. Kwota: {sum}. Stan: {end}.",
  "ui.grounds.votes": "Głosy za"
 }
