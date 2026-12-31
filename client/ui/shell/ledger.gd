@@ -31,6 +31,10 @@ static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	l._lay()
 	return l
 
+func _ready() -> void:
+	_even()
+	_heads()
+
 func _fit(c: Control, i: int) -> Control:
 	var wide := float(_columns[i].get("wide", 0.0))
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -104,7 +108,12 @@ func _lay() -> void:
 	if order.size() > SHOWN and not _all:
 		_list.add_child(Cards.skip(Kit.button(Kit.t("shell.table.all", {"n": order.size()}), func() -> void:
 			_all = true
-			_lay.call_deferred())))
+			_whole.call_deferred())))
+
+func _whole() -> void:
+	_lay()
+	_even()
+	_heads()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
