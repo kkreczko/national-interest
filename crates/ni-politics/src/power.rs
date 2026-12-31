@@ -462,19 +462,37 @@ pub fn need_for_emergency(w: &World, c: CountryId) -> f64 {
     let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / n;
     (if war { 0.7 } else { 0.0 } + unrest * 1.6 + damage * 2.0 + c.politics.revolt * 0.5).min(1.0)
 }
-pub fn invaded(w: &World, c: CountryId) -> bool {
+pub fn invaded(w: &World, c: CountryId, attacked: bool) -> bool {
     w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()).any(|(i, x)| {
         let defends = x.defenders.contains(&c);
-        if !defends && !x.attackers.contains(&c) { return false; }
+        if !defends && (attacked || !x.attackers.contains(&c)) { return false; }
         let (foes, side) = if defends { (&x.attackers, 0) } else { (&x.defenders, 1) };
         let lost = |r: &Region| r.occupied_by.is_some_and(|o| foes.contains(&o)) || w.warfare.gains.get(&r.id).is_some_and(|h| h.war == i as u32 && h.side == side && h.share > 0.0);
         w.country(c).regions.iter().any(lost) || defends && w.warfare.sectors.iter().any(|q| q.war == i as u32 && w.region_loc[q.ends[1].i()].0 == c)
     })
 }
+pub fn declare(w: &mut World, c: CountryId, months: i32, cause: CauseId) {
+    let need = need_for_emergency(w, c);
+    let until = w.date.plus(months);
+    let k = government::weight(w.country(c));
+    let co = w.country_mut(c);
+    let hit = 0.12 * (1.0 - need) * if co.politics.regime.democratic() { 1.0 } else { 0.5 };
+    let p = &mut co.politics;
+    p.emergency = Some(until);
+    p.legitimacy = (p.legitimacy - hit).max(0.0);
+    p.revolt = (p.revolt - 0.2 * p.pillars[1]).max(0.0);
+    co.explain.add("legitimacy", "why.legitimacy.emergency", -hit, Some(cause));
+    for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.12 * (1.0 - need), 0.0, cause); }
+    w.emit(Event::new("politics.emergency", (55.0 + 15.0 * (1.0 - need)) * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "months" => months}));
+}
 pub fn emergency(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     if w.country(c).politics.emergency.is_some_and(|e| e <= date) && invaded(w, c, false) {
         w.country_mut(c).politics.emergency = Some(date.plus(crate::tenure::book(ctx.data).w.martial));
+    } else if w.country(c).politics.emergency.is_none() && w.country(c).steered("interior") && invaded(w, c, true) {
+        let months = crate::tenure::book(ctx.data).w.martial;
+        let cause = w.cause(Some(c), "cause.politics", args! {"country" => EntityRef::Country(c)}, false);
+        declare(w, c, months, cause);
     }
     let need = need_for_emergency(w, c);
     let p = &mut w.country_mut(c).politics;
