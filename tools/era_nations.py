@@ -459,7 +459,6 @@ def setup(y, regions, goods, isos):
     marks = dict(relations="", nukes="", military="")
     if T.WARS[y]: marks["wars"] = "front, score, losses and the dead of wars under way, from general knowledge"
     if trouble: marks["trouble"] = ""
-    for i, _ in enumerate(T.WARS[y]): marks[f"wars.{i}.exhaustion"] = "how worn each side is at the start, attacker first: set by hand, without a record behind it"
     o = dict(sources=dict(estimate=marks), relations=relations(y), treaties=treaties(y), nukes=nukes, military=T.FORCES[y], embargoes=embargoes(y), trouble=trouble, wars=T.WARS[y])
     known = set(isos)
     bad = [k for k in o["relations"] if not set(k.split("-")) <= known] + [m for t in o["treaties"] for m in t["members"] if m not in known]

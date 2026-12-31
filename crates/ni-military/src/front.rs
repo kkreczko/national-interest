@@ -249,7 +249,7 @@ pub fn mend(w: &mut World, infra: usize) {
     for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
 }
 
-fn bill(c: &Country, spend: usize) -> f64 { c.policies[spend] * c.econ.m.gdp / 12.0 + c.forces.extra_cost }
+pub fn bill(c: &Country, spend: usize) -> f64 { c.policies[spend] * c.econ.m.gdp / 12.0 + c.forces.extra_cost }
 pub fn relief(c: &Country, spend: usize, most: f64) -> [f64; 2] {
     let (f, need) = (&c.forces, bill(c, spend));
     [if f.lost > 0.0 { (f.joined / f.lost).min(most) } else { 1.0 }, if need > 0.0 { (f.aided / need).min(most) } else { 0.0 }]

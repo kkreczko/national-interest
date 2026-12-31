@@ -1,4 +1,4 @@
-{"sources": {"estimate": {"relations": "", "nukes": "", "military": "", "wars": "front, score, losses and the dead of wars under way, from general knowledge", "trouble": "", "wars.0.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it", "wars.1.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it", "wars.2.exhaustion": "how worn each side is at the start, attacker first: set by hand, without a record behind it"}},
+{"sources": {"estimate": {"relations": "", "nukes": "", "military": "", "wars": "front, score, losses and the dead of wars under way, from general knowledge", "trouble": ""}},
  "relations": {
   "AFG-AUS": -60,
   "AFG-AUT": -60,
@@ -8315,10 +8315,6 @@
     "ETH-00": 0.03
    },
    "score": 2,
-   "exhaustion": [
-    0.35,
-    0.3
-   ],
    "losses": [
     30000,
     45000
@@ -8346,10 +8342,6 @@
     "COD-00": 0.4
    },
    "score": 12,
-   "exhaustion": [
-    0.3,
-    0.35
-   ],
    "losses": [
     15000,
     25000
@@ -8374,10 +8366,6 @@
     "SSD-00": 0.4
    },
    "score": 5,
-   "exhaustion": [
-    0.5,
-    0.55
-   ],
    "losses": [
     60000,
     90000
