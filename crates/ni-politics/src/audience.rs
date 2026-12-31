@@ -203,8 +203,7 @@ fn stands(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> bool {
         ("press", _) => story_in(co, x).is_some(),
         ("motion", _) => p.tenure.motion.is_some(),
         ("enter", E::Party(_, i)) => p.forming.is_none() && !p.governing(i) && p.coalition_seats() < government::majority(p),
-        ("join", _) => p.forming.is_some() && p.tenure.bench.is_some() && p.tenure.say.is_none(),
-        ("lost", _) => p.tenure.bench.is_none() && p.tenure.mine.is_some_and(|m| !p.governing(m)),
+        ("join" | "lost", _) => false,
         ("front", _) => w.warfare.sector(x.number).is_some_and(|s| w.wars[s.war as usize].until.is_none()),
         _ => true,
     }
@@ -256,8 +255,6 @@ pub fn replies(w: &World, ctx: &Ctx, c: CountryId, x: &Petition) -> Vec<Answer> 
             v
         }
         "enter" => vec![to("yes", "yes", &[("stability", 0.3), ("power", 0.1)]), to("no", "no", &[])],
-        "join" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
-        "lost" => vec![to("yes", "yes", &[]), to("no", "no", &[])],
         "money" => {
             let share = x.amount / co.econ.m.gdp.max(1e-9);
             let weight = p.delivery.list.iter().find(|r| r.law.0 == x.number).map_or(0.3, |r| r.weight);
@@ -328,7 +325,6 @@ fn run(ctx: &Ctx, action: &str) -> Result<usize, String> { ctx.systems.iter().po
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = cmd.actor;
     let x = find(w, cmd)?;
-    if cmd.source == Source::Player && w.country(c).politics.tenure.bench.is_some() && x.class() != "opposition" { return Err("you are in opposition; the government decides this".into()); }
     let how = cmd.str("reply")?;
     if !replies(w, ctx, c, x).iter().any(|r| r.id == how) { return Err("there is no such answer to this matter".into()); }
     let mut p = match deed(w, c, x, how) { Some((a, v)) => ctx.systems[run(ctx, a)?].preview(w, ctx, &Command::new(c, cmd.source, a, v))?, None => Preview::default() };
@@ -405,9 +401,6 @@ fn settle(w: &mut World, ctx: &Ctx, c: CountryId, x: &Petition, how: &str, sourc
         ("motion", _) => {}
         ("enter", "yes") => if let E::Party(_, i) = x.by { crate::tenure::enter(w, c, i); },
         ("enter", _) => if let E::Party(_, i) = x.by { nudge(&mut w.country_mut(c).politics, i, -0.05); },
-        ("join", _) => w.country_mut(c).politics.tenure.say = Some(how == "yes"),
-        ("lost", "yes") => crate::bench::sit(w, c),
-        ("lost", _) => {}
         ("coalition", _) => {
             let E::Party(_, i) = x.by else { return Ok(()) };
             match how {
@@ -515,8 +508,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], heads: 
     for x in open {
         if !stands(w, ctx, c, &x) { if let Some(p) = w.country_mut(c).politics.audience.list.iter_mut().find(|p| p.id == x.id) { p.closed = Some(now); } continue; }
         if x.due > now { continue; }
-        let mine = matches!(x.kind.as_str(), "join" | "lost");
-        let pick = if w.country(c).played() || mine { None } else { choose(w, ctx, c, &x) };
+        let pick = if w.country(c).played() { None } else { choose(w, ctx, c, &x) };
         let (how, cost) = pick.unwrap_or((SILENCE.into(), 0.0));
         if settle(w, ctx, c, &x, &how, Source::Algorithm).is_ok() { w.country_mut(c).politics.capital -= cost; }
         else if settle(w, ctx, c, &x, SILENCE, Source::Algorithm).is_err() { continue; }
@@ -539,8 +531,8 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
         let mut k = Call::new(format!("ask:{}", x.id), x.class(), &format!("call.ask.{}", x.kind), x.args.clone(), x.made, x.due).from(x.by, x.who).lapses(&format!("lapse.ask.{}", x.kind));
         k.why = x.why.clone();
         k.replies = replies(w, ctx, c, x);
-        k.sole = matches!(x.kind.as_str(), "resign" | "congress" | "press" | "motion" | "join" | "lost");
-        k.grave = matches!(x.kind.as_str(), "resign" | "front" | "lost") || x.kind == "motion" && p.tenure.motion.as_ref().is_some_and(|m| !m.hopeless);
+        k.sole = matches!(x.kind.as_str(), "resign" | "congress" | "press" | "motion");
+        k.grave = matches!(x.kind.as_str(), "resign" | "front") || x.kind == "motion" && p.tenure.motion.as_ref().is_some_and(|m| !m.hopeless);
         if matches!(x.kind.as_str(), "motion" | "coalition" | "enter") { k = k.room("cabinet", json!({"tab": "majority"})); }
         if x.kind == "front" { k = k.room("military", json!({"tab": "military_fronts"})); }
         k

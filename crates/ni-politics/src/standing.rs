@@ -21,7 +21,7 @@ pub fn view(q: &Q) -> Value {
         let b = p.tenure.books.get(i);
         json!({"party": q.party(*i), "seats": p.parties[*i as usize].seats, "value": x.value, "top": q.t(&format!("why.tenure.{}", x.top())), "kept": b.map_or(0, |b| b.kept), "broken": b.map_or(0, |b| b.broken), "since": b.and_then(|b| b.notice), "why": why(&x.parts, 0.5)})
     }).collect();
-    let count = (open && r.motion != "none" && (q.sees || p.tenure.bench.is_some())).then(|| {
+    let count = (open && r.motion != "none" && q.sees).then(|| {
         let next = if tenure::constructive(r) { rival.clone() } else { None };
         let t = tenure::tally(w, data, c, MotionKind::Censure, next.as_deref());
         json!({"against": t.against, "support": t.support, "away": t.away, "needed": t.needed, "falls": t.falls && (!tenure::constructive(r) || rival.is_some()), "voters": t.voters.iter().map(|v| json!({"party": q.party(v.party), "seats": v.seats, "side": v.side, "lean": v.lean, "governing": p.governing(v.party), "accord": p.tenure.accords.get(&v.party), "backing": p.tenure.backers.get(&v.party).map(|b| json!({"since": b.since, "price": b.price, "notice": b.notice, "open": p.pledges.iter().filter(|x| x.to == Some(v.party) && x.kept.is_none()).count(), "kept": p.tenure.books.get(&v.party).map_or(0, |b| b.kept), "broken": p.tenure.books.get(&v.party).map_or(0, |b| b.broken)})), "why": why(&v.parts, 1.0)})).collect::<Vec<_>>()})
@@ -30,10 +30,9 @@ pub fn view(q: &Q) -> Value {
     json!({
         "type": kind(p), "type_name": q.t(&format!("cabinet_type.{}", kind(p))), "seats": p.coalition_seats(), "majority": government::majority(p), "seats_total": p.seats_total, "forming": p.forming,
         "rules": [q.t(&format!("rule.motion.{}", r.motion)), q.t(&format!("rule.dissolve.{}", r.dissolve)), q.t(&format!("rule.budget.{}", r.budget))],
-        "partners": partners, "count": count, "motion": motion, "rival": rival.filter(|_| q.sees || p.tenure.bench.is_some()).map(|v| v.iter().map(|i| q.party(*i)).collect::<Vec<_>>()),
+        "partners": partners, "count": count, "motion": motion, "rival": rival.filter(|_| q.sees).map(|v| v.iter().map(|i| q.party(*i)).collect::<Vec<_>>()),
         "past": p.tenure.counts.iter().rev().take(6).map(|x| json!({"name": q.t(&format!("motion.{}", x.kind.id())), "date": x.date, "against": x.against, "support": x.support, "needed": x.needed, "fell": x.fell, "by": x.by.filter(|i| (*i as usize) < p.parties.len()).map(|i| q.party(i))})).collect::<Vec<_>>(),
         "budget": {"rolled": p.tenure.rolled, "refused": p.tenure.refused, "next": q.late().politics.tenure.budget},
-        "bench": p.tenure.bench.map(|i| q.party(i)), "mine": p.tenure.mine.filter(|i| !p.governing(*i) && (*i as usize) < p.parties.len()).map(|i| q.party(i)), "voice": p.tenure.voice,
     })
 }
 
@@ -55,7 +54,6 @@ pub fn briefing(w: &World, data: &GameData, lang: &str, c: CountryId) -> Value {
     if let Some(m) = &t.motion { v["vote_ahead_on_its_survival"] = json!({"on": data.text(lang, &format!("motion.{}", m.kind.id())), "laid_by": m.by.map(party), "in_months": m.due.months_since(w.date).max(0)}); }
     v["votes_held_on_its_survival"] = json!(t.counts.iter().rev().filter(|x| ago(x.date) <= RECENT).take(3).map(|x| json!({"on": data.text(lang, &format!("motion.{}", x.kind.id())), "months_ago": ago(x.date), "seats_against_the_government": x.against, "seats_for_it": x.support, "seats_needed_to_bring_it_down": x.needed, "the_government_fell": x.fell})).collect::<Vec<_>>());
     if t.rolled { v["budget"] = json!("the budget was voted down and the state runs on that of last year"); }
-    if let Some(i) = t.bench.filter(|i| (*i as usize) < p.parties.len()) { v["party_that_left_power_and_now_opposes"] = json!(party(i)); }
     v
 }
 

@@ -11,8 +11,6 @@ static func fill(p: PanelBase) -> void:
 	p.add(Poster.lead("%d / %d" % [int(g.seats), int(g.seats_total)], Kit.t("shell.majority.lead", {"n": int(g.majority)}), Trend.way("cabinet/majority"), 1, "coalition"))
 	if g.forming != null:
 		p.add(to_talks())
-	if g.bench != null:
-		_bench(p, g)
 	if g.budget.rolled:
 		p.add(_alarm(Kit.t("ui.majority.rolled", {"date": I18n.date(int(g.budget.next))}), "rolled_budget"))
 	if g.motion != null:
@@ -29,8 +27,8 @@ static func fill(p: PanelBase) -> void:
 	p.add(Cards.attach(Kit.para(Reins.first(str(g.type_name)), 15, Look.TEXT, Look.ui_bold), "tenure"))
 	for r in g.rules:
 		p.add(Kit.para(str(r), 15))
-	if Game.sees(Game.me()) and g.bench == null:
-		p.add(Poster.actions([Panels.act("politics.coalition"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election")] + ([Panels.act("politics.opposition", {"on": true}, Kit.t("ui.majority.go"))] if g.mine != null else [])))
+	if Game.sees(Game.me()):
+		p.add(Poster.actions([Panels.act("politics.coalition"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election")]))
 	if not g.past.is_empty():
 		p.section(Kit.t("ui.majority.past"), "censure")
 		for x in g.past:
@@ -131,21 +129,13 @@ static func _votes(p: PanelBase, g: Dictionary) -> void:
 	if g.rival != null:
 		p.add(Kit.row([Kit.term(Kit.t("ui.majority.rival"), "censure", 15, Look.TEXT_DIM), Kit.flow(g.rival.map(func(x: Dictionary) -> Control: return _party(x)), 12)], 12))
 	for v in n.voters:
-		var asked: bool = Game.can_act() and g.bench != null and int(v.party.id) != int(g.bench.id)
 		var backing: bool = v.get("backing") != null
-		if not backing and (v.get("governing", false) and v.side > 0 or not v.get("governing", false) and v.side < 0 and not asked):
+		if not backing and (v.get("governing", false) and v.side > 0 or not v.get("governing", false) and v.side < 0):
 			continue
 		var topic := "censure/" + str(int(v.party.id))
 		var word := Kit.t("ui.majority.side_" + ("against" if v.side < 0 else ("for" if v.side > 0 else "away")))
 		var line := Kit.row([Kit.fixed(_party(v.party, str(int(v.seats))), Poster.LABEL), Kit.fixed(Kit.text(word, 15), 130), Kit.fill()], 12)
 		Cards.attach(line, topic)
-		if asked:
-			line.add_child(Panels.act("politics.accord", {"party": str(v.party.ref)}, Kit.t("ui.majority.accord")))
 		p.add(line)
 		if backing:
 			p.add(Cards.attach(Kit.dim(Kit.t("ui.majority.backing_ends" if v.backing.notice != null else "ui.majority.backing", {"open": int(v.backing.open), "kept": int(v.backing.kept), "broken": int(v.backing.broken)}), 14), "pledge"))
-
-static func _bench(p: PanelBase, g: Dictionary) -> void:
-	p.add(Kit.row([Kit.wide(Kit.para(Kit.t("ui.majority.bench"), 17, Look.TEXT, Look.ui_bold)), Panels.party_tag(g.bench)]))
-	p.add(Kit.meter(Kit.t("ui.majority.voice"), float(g.voice) / 100.0, Look.BLUE, "", "opposition_voice"))
-	p.add(Kit.flow([Panels.act("politics.motion"), Panels.act("politics.rally"), Panels.act("politics.opposition", {"on": false}, Kit.t("ui.majority.back"))], 6))

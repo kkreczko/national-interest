@@ -337,10 +337,10 @@ A module **writes** only its own fields and reads the rest. Exceptions are liste
 
 Economy (`ni-economy/src/card.rs`), politics (`ni-politics/src/card.rs`) and people (`ni-people/src/card.rs`) answer for the top bar and the Cabinet, Economy and Finances panels. The other modules still return `None`.
 
-**Governments that can fall** (`ni-politics/src/{tenure,bench,standing}.rs`, state `Politics.tenure` in `ni-core/src/model/tenure.rs`). Nothing here has a rate: a cabinet ends because somebody gains by ending it.
+**Governments that can fall** (`ni-politics/src/{tenure,standing}.rs`, state `Politics.tenure` in `ni-core/src/model/tenure.rs`). Nothing here has a rate: a cabinet ends because somebody gains by ending it.
 - `tenure::case` is the one reckoning of a junior partner, read by its monthly decision, by its vote on a motion, by its answer to an invitation (`agenda::join_will`) and by the panel. `tenure::tally` is the one count of the chamber, read by the opposition before it tables a motion, by the government before it answers, by the committee of inquiry, by the vote itself and by the panel.
-- `government::monthly` keeps the drift of relations and the pressure inside the leader's party; `tenure::month` runs after it, `tenure::count` after the petitions of the month, `bench::month` last. A government falls only through `government::fall`, so `government::negotiate` alone forms the next one.
-- `Country::human()` is a person at the controls, `Country::played()` a person who governs. Everything that asks whether the program may decide for the state uses `played()`; the inbox, the pace of turns and the wait for an answer use `human()`.
+- `government::monthly` keeps the drift of relations and the pressure inside the leader's party; `tenure::month` runs after it, `tenure::count` after the petitions of the month. A government falls only through `government::fall`, so `government::negotiate` alone forms the next one.
+- The player governs through every change of government. Everything that asks whether the program may decide for the state uses `Country::played()`.
 - A state without petitions (not `Full`) follows the same reckoning without the ultimatum.
 
 **Armed movements and disputes** (`crates/ni-conflict`, state in `World.conflict`). The module writes `conflict`; besides that, through the ledger, money taken in regions it works in, `Region.{damage,unrest}` above the level of the first day, deaths in `pop.ages` and `forces`, `politics.{legitimacy,stability}` of a state that is losing, `econ.x.month_budget` (item `conflict`), and a change of power through `ni_politics::takeover`.

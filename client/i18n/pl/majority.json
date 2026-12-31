@@ -1,13 +1,9 @@
 {
  "tab.majority": "Większość",
  "ui.inbox.room.coalition": "Zobacz większość",
- "ui.majority.accord": "Pozyskaj",
- "ui.majority.back": "Znowu kieruj państwem",
  "ui.majority.backing": "Popiera rząd z zewnątrz. Obietnice otwarte: {open}, dotrzymane: {kept}, złamane: {broken}.",
  "ui.majority.backing_ends": "Zaraz wycofa poparcie. Obietnice otwarte: {open}, dotrzymane: {kept}, złamane: {broken}.",
- "ui.majority.bench": "Jesteś w opozycji. Rządzą inni.",
  "ui.majority.count": "Gdyby parlament głosował dziś nad rządem",
- "ui.majority.go": "Przejdź do opozycji",
  "ui.majority.leaves": "gotowy odejść",
  "ui.majority.motion": "Przed parlamentem: {what}. Głosowanie: {date}.",
  "ui.majority.none": "Tu władza nie zależy od większości w parlamencie.",
@@ -20,6 +16,5 @@
  "ui.majority.side_away": "wstrzymuje się",
  "ui.majority.side_for": "za rządem",
  "ui.majority.stays": "zostaje",
- "ui.majority.voice": "Siła opozycji",
  "ui.majority.word": "Obietnice dotrzymane: {kept}, złamane: {broken}"
 }

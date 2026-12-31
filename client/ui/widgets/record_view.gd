@@ -1,7 +1,7 @@
 class_name RecordView
 extends RefCounted
 
-const LARGE := ["time", "turns", "ruled", "opposition", "words"]
+const LARGE := ["time", "turns", "ruled", "words"]
 const ACROSS := 16
 const GAMES := 12
 const NAME := 250.0
@@ -75,8 +75,8 @@ static func _lead(add: Callable, d: Dictionary, rows: Dictionary, all: bool) -> 
 	var big: Dictionary = rows.time if all or d.country == null else rows.ruled
 	add.call(_tip(Poster.lead(value(str(big.unit), float(big.value)), str(big.name)), big, all))
 	var list: Array = []
-	for k: String in (["turns", "led", "states", "watched", "edited", "ruled", "words"] if all else ["time", "turns", "opposition", "words"]):
-		if k in ["watched", "edited", "opposition"] and float(rows[k].value) <= 0.0:
+	for k: String in (["turns", "led", "states", "watched", "edited", "ruled", "words"] if all else ["time", "turns", "words"]):
+		if k in ["watched", "edited"] and float(rows[k].value) <= 0.0:
 			continue
 		list.append(_fact(rows[k], all))
 	add.call(Poster.facts(list, 4))

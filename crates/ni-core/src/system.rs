@@ -92,7 +92,7 @@ impl Ctx<'_> {
         all.sort_by(|a, b| b.magnitude.abs().total_cmp(&a.magnitude.abs()));
         all
     }
-    pub fn calls(&self, w: &World, actor: CountryId) -> Vec<Call> { let bench = w.country(actor).politics.tenure.bench.is_some(); self.systems.iter().flat_map(|s| s.calls(w, self, actor)).filter(|k| !bench || k.class == "opposition").collect() }
+    pub fn calls(&self, w: &World, actor: CountryId) -> Vec<Call> { self.systems.iter().flat_map(|s| s.calls(w, self, actor)).collect() }
 }
 
 #[allow(unused_variables)]

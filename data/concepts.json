@@ -5280,17 +5280,6 @@
    "panel:cabinet/majority"
   ]
  },
- "opposition_voice": {
-  "kind": "metric",
-  "unit": "number",
-  "good": 1,
-  "panel": "cabinet",
-  "tab": "majority",
-  "levers": [
-   "action:politics.motion",
-   "action:politics.rally"
-  ]
- },
  "partner_case": {
   "kind": "metric",
   "unit": "percent",

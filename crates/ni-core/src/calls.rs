@@ -12,10 +12,10 @@ impl Press {
     pub fn parse(s: &str) -> Option<Press> { Press::ALL.into_iter().find(|p| p.id() == s) }
 }
 
-pub const CLASSES: [(&str, &str, Press); 14] = [
+pub const CLASSES: [(&str, &str, Press); 13] = [
     ("crisis", "interior", Press::Stop), ("threat", "foreign", Press::Notice), ("foreign", "foreign", Press::Notice), ("battle", "staff", Press::Notice), ("general", "defence", Press::Notice),
     ("minister", "", Press::Tray), ("coalition", "chamber", Press::Notice), ("congress", "chamber", Press::Tray), ("bill", "justice", Press::Notice), ("court", "justice", Press::Notice),
-    ("strike", "interior", Press::Notice), ("offer", "", Press::Notice), ("press", "interior", Press::Tray), ("opposition", "", Press::Notice),
+    ("strike", "interior", Press::Notice), ("offer", "", Press::Notice), ("press", "interior", Press::Tray),
 ];
 pub fn class_field(class: &str) -> &'static str { CLASSES.iter().find(|c| c.0 == class).map_or("", |c| c.1) }
 

@@ -1,19 +1,7 @@
 [
  [
-  "jesteś w opozycji, o tym decyduje rząd",
-  "you are in opposition; the government decides this"
- ],
- [
   "parlament ma już przed sobą wniosek o wotum nieufności",
   "a motion of no confidence is already before parliament"
- ],
- [
-  "za mało podpisów pod wnioskiem: potrzeba {}, gotowych jest {}",
-  "not enough signatures under the motion: {} needed, {} ready"
- ],
- [
-  "opozycja ma za mało siły przebicia: potrzeba {}, jest {}",
-  "not enough weight in opposition: {} needed, {} available"
  ],
  [
   "parlament musi rozwiązać się sam: gotowych głosów jest {}, potrzeba {}",
@@ -26,10 +14,6 @@
  [
   "parlament można rozwiązać dopiero wtedy, gdy rząd stracił jego zaufanie",
   "parliament can be dissolved only when the government has lost its confidence"
- ],
- [
-  "konstytucja wymaga wskazania następcy, a innej większości nie ma",
-  "the constitution demands a successor and no other majority is ready"
  ],
  [
   "konstytucja nie pozwala rozwiązać parlamentu przed czasem",
@@ -52,36 +36,8 @@
   "the head of state refuses to dissolve parliament while there is a majority"
  ],
  [
-  "partia, która kieruje rządem, nie wystąpi przeciw sobie",
-  "the party that leads the government will not turn against itself"
- ],
- [
   "ta konstytucja nie zna wotum nieufności",
   "this constitution knows no vote of no confidence"
- ],
- [
-  "to twoja własna partia",
-  "this is your own party"
- ],
- [
-  "w tym ustroju nie ma legalnej opozycji",
-  "this system has no legal opposition"
- ],
- [
-  "jesteś już w opozycji",
-  "you are in opposition already"
- ],
- [
-  "twoja partia jest w rządzie",
-  "your party is in the government"
- ],
- [
-  "to ty rządzisz, a tak może działać tylko opozycja",
-  "you hold power; only the opposition does this"
- ],
- [
-  "twoja partia już nie istnieje",
-  "your party no longer exists"
  ],
  [
   "bez budżetu żadna ustawa nie może zwiększyć wydatków",
