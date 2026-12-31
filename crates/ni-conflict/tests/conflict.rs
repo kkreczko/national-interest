@@ -252,3 +252,16 @@ fn rebels_who_fall_in_battle_are_beaten_and_those_who_go_home_fade() {
     };
     assert_eq!((last(0.8), last(0.05)), (Some(End::Defeat), Some(End::Fading)));
 }
+
+#[test]
+fn a_movement_begins_only_where_its_cause_lives() {
+    let d = data();
+    let e = world(4);
+    let w = &e.world;
+    let f = facts::learn(w, &d, &facts::neighbours(w));
+    let seats = |iso: &str, k: usize| { let c = id(w, iso); onset::paces(w, &d, &f[c.i()], c, k).into_iter().filter(|x| x.1 > 0.0).map(|x| d.regions[x.0.i()].id.clone()).collect::<Vec<_>>() };
+    assert_eq!(seats("ESP", 1), ["ESP-CT", "ESP-GA", "ESP-PV"]);
+    for iso in ["AUT", "SWE", "JPN"] { assert!(seats(iso, 0).is_empty(), "{iso}: {:?}", seats(iso, 0)); }
+    assert!(seats("AUT", 1).is_empty() && seats("SWE", 1).is_empty());
+    for (iso, k) in [("MMR", 0), ("IRN", 0), ("NGA", 1), ("MKD", 1), ("CHN", 1)] { assert!(!seats(iso, k).is_empty(), "{iso}"); }
+}
