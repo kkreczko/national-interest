@@ -2,7 +2,7 @@ import json, subprocess, sys, zipfile
 
 import build_energy as BE
 from build_accounts import STARTS, WORLD
-from country_common import ROOT, absent
+from country_common import FOLD, ROOT, absent
 
 FILE = ROOT / "data/world/energy_use.json"
 FLOWS = {"1": "output", "2": "use", "3": "imports", "4": "exports"}
@@ -61,6 +61,7 @@ def tables():
         for y, v in d.items():
             for flow in ("use", "output"): out["coal"][flow].setdefault(i, {})[y] = out["coal"][flow].get(i, {}).get(y, 0) + v
     for flow in ("use", "output"): out["oil"][flow] = {i: {y: v * barrel for y, v in d.items()} for i, d in eia["oil", flow].items()}
+    for good in ("natural_gas", "coal", "electricity", "oil"): folded(out[good])
     out["crude_oil"] = {flow: eu["crude_oil", flow] for flow in FLOWS.values()}
     made, crude = eu["oil_products", "output"], out["crude_oil"]
     trade = {flow: {i: {y: max(0, v - crude[flow].get(i, {}).get(y, 0)) for y, v in d.items()} for i, d in eu["oil", flow].items()} for flow in ("imports", "exports")}
@@ -68,6 +69,16 @@ def tables():
     out["oil_products"] = {"use": use, "output": made} | trade
     out["oil"] |= {flow: eu["oil", flow] for flow in ("imports", "exports")}
     return out
+
+
+def folded(table):
+    for owner, kids in FOLD.items():
+        for y in list(table["use"].get(owner, {})):
+            v = {f: [table[f].get(i, {}).get(y, 0) for i in (owner, *kids)] for f in table}
+            if not any(x for f in table for x in v[f][1:]): continue
+            inner = min(v["exports"][0], sum(v["imports"][1:])) if "exports" in table else 0
+            for f in table: table[f].setdefault(owner, {})[y] = sum(v[f]) - (inner if f in ("imports", "exports") else 0)
+    return table
 
 
 def record(table, start, iso, derived):
