@@ -28,9 +28,19 @@ pub fn pull(w: &World, d: &GameData, c: &Country, r: &Region, k: usize) -> f64 {
     let n = r.pop.total().max(1.0).sqrt();
     let angry = r.groups.iter().map(|g| (g.radicalism + (rule.facts.content - g.approval).max(0.0)) * g.size).sum::<f64>() / r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
     let far = if r.id == c.capital { 0.0 } else { rule.onset.far };
-    let own = match k { 1 => rule.onset.pull_drive * drive(w, d, r.id) + if w.territory.crises.iter().any(|x| x.ended.is_none() && x.regions.contains(&r.id) && x.answer.as_deref() != Some("talks")) { rule.onset.pull_crisis } else { 0.0 }, 2 => rule.onset.pull_tension * r.pop.faith.tension + r.pop.faith.share[SUNNI], _ => 0.0 };
+    let own = match k { 1 => rule.onset.pull_drive * drive(w, d, r.id) + if disputed(w, r.id) { rule.onset.pull_crisis } else { 0.0 }, 2 => rule.onset.pull_tension * r.pop.faith.tension + r.pop.faith.share[SUNNI], _ => 0.0 };
     let n = if k == 2 { n * r.pop.faith.share[SUNNI..SUNNI + 3].iter().sum::<f64>().max(1e-4) } else { n };
     n * (rule.onset.pull[0] * angry + rule.onset.pull[1] * r.unrest + rule.onset.pull[2] * b.rough(d, r.id) + far + own + rule.onset.pull[3] * w.conflict.scars.get(&r.id).copied().unwrap_or(0.0)).exp()
+}
+fn disputed(w: &World, r: RegionId) -> bool { w.territory.crises.iter().any(|x| x.ended.is_none() && x.regions.contains(&r) && x.answer.as_deref() != Some("talks")) }
+pub fn cause(w: &World, d: &GameData, f: &Facts, c: &Country, r: RegionId, k: usize) -> bool {
+    let wish = |r: RegionId| drive(w, d, r) > 0.0;
+    let shut_out = f.excluded > 0.0 && (wish(r) || !c.regions.iter().any(|x| wish(x.id)));
+    match k {
+        0 => !c.politics.regime.democratic() || shut_out || w.conflict.scars.contains_key(&r),
+        1 => wish(r) || disputed(w, r) || shut_out && (r != c.capital || c.regions.len() == 1),
+        _ => true,
+    }
 }
 fn standing(rule: &Rules, w: &World, c: &Country, r: RegionId, k: usize) -> f64 {
     let same: f64 = w.conflict.movements.iter().filter(|m| m.alive() && m.home == c.id && m.band == KINDS[k] && (c.regions.len() == 1 || m.base(r).is_some())).count() as f64;
@@ -46,7 +56,7 @@ pub fn paces(w: &World, d: &GameData, f: &Facts, c: CountryId, k: usize) -> Vec<
     let all = hazard(rule, book(d), f, k) * crime / 12.0;
     let pulls: Vec<(RegionId, f64)> = co.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| (r.id, pull(w, d, co, r, k))).collect();
     let sum = pulls.iter().map(|x| x.1).sum::<f64>().max(1e-9);
-    pulls.into_iter().map(|(r, x)| (r, all * x / sum * standing(rule, w, co, r, k))).collect()
+    pulls.into_iter().filter(|(r, _)| cause(w, d, f, co, *r, k)).map(|(r, x)| (r, all * x / sum * standing(rule, w, co, r, k))).collect()
 }
 pub fn ferment(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let rule = rules(ctx.data);
