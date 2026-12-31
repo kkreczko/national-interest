@@ -197,7 +197,13 @@ fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, w
         let up = if p.side == attacker { 1.0 } else { -1.0 };
         let home = if p.side == attacker { 0.0 } else { DEPTH };
         if plan.intent == Intent::Retreat { p.task = Task::Fallback; p.tx = p.x; p.ty = home; return; }
-        if support(p.arm) { p.task = Task::Support; p.tx = p.x; p.ty = if p.side == attacker { (now - 12.0).max(2.0) } else { (plan.line.max(now) + 13.0).min(DEPTH - 2.0) }; return; }
+        if support(p.arm) {
+            p.task = Task::Support;
+            p.tx = p.x;
+            let post = if p.side == attacker { (now - 12.0).max(2.0) } else { (plan.line.max(now) + 13.0).min(DEPTH - 2.0) };
+            if p.dug <= 0.05 || (p.ty - post).abs() > dig.keep { p.ty = post; }
+            return;
+        }
         if p.org < 0.26 { p.task = Task::Fallback; p.tx = p.x; p.ty = (p.y - up * 9.0).clamp(1.0, DEPTH - 1.0); return; }
         if p.task == Task::Reserve {
             if plan.commit { p.task = if plan.intent == Intent::Assault { Task::Advance } else { Task::Hold }; } else { return; }
@@ -255,7 +261,7 @@ fn step(b: &mut Battle, rules: &Rules) {
             go *= if p.task == Task::Advance { ((edge - 1.8) * 0.06).clamp(0.0, 0.3) } else { 0.3 };
         }
         if far > 0.05 && go > 0.0 { let k = (go / far).min(1.0); p.x += dx * k; p.y += dy * k; if go * k > 0.25 { p.dug = 0.0; } }
-        if p.task == Task::Hold && far < 1.5 {
+        if matches!(p.task, Task::Hold | Task::Support) && far < 1.5 {
             let k = &rules.dig;
             p.dug = (p.dug + k.pace).min(k.field + k.works * b.fort).max(if p.side != b.attacker { k.ready * b.fort } else { 0.0 });
         }

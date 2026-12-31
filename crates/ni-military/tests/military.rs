@@ -77,6 +77,16 @@ fn defence_is_cheaper_in_mountains_and_towns_than_in_the_open() {
 }
 
 #[test]
+fn guns_of_the_defender_stay_in_their_emplacements() {
+    let mut x = clash(3, plain(), |_| ());
+    let was: Vec<f64> = x.pieces.iter().map(|p| p.dug).collect();
+    field::run(&mut x, &book::book(&data()).field, 48);
+    let guns: Vec<usize> = (0..x.pieces.len()).filter(|i| x.pieces[*i].side == 1 && x.pieces[*i].task == Task::Support).collect();
+    assert!(!guns.is_empty());
+    for i in guns { assert!(x.pieces[i].dug > was[i], "{:.2} after {:.2}", x.pieces[i].dug, was[i]); }
+}
+
+#[test]
 fn same_seed_gives_the_same_battle_however_it_is_played() {
     let whole = finish(clash(7, plain(), |_| ()));
     let mut parts = clash(7, plain(), |_| ());
