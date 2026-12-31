@@ -27,6 +27,7 @@ static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	l.add_child(l._list)
 	for r: Dictionary in rows:
 		r.line = l._line(r)
+	l._even()
 	l._lay()
 	return l
 
@@ -36,6 +37,15 @@ func _fit(c: Control, i: int) -> Control:
 	c.custom_minimum_size.x = wide if wide > 0.0 else 90.0
 	c.size_flags_horizontal = Control.SIZE_FILL if wide > 0.0 else Control.SIZE_EXPAND_FILL
 	return c
+
+func _even() -> void:
+	for i in _columns.size():
+		if float(_columns[i].get("wide", 0.0)) <= 0.0:
+			continue
+		for r: Dictionary in _rows:
+			_columns[i].wide = maxf(_columns[i].wide, r.cells[i].get_combined_minimum_size().x)
+		for r: Dictionary in _rows:
+			_fit(r.cells[i], i)
 
 func _line(r: Dictionary) -> Control:
 	var h := HBoxContainer.new()
@@ -48,7 +58,6 @@ func _line(r: Dictionary) -> Control:
 	var p := PanelContainer.new()
 	var box := Look.box(Look.CARD, Book.ink("state"), 0, 0)
 	box.set_border_width_all(0)
-	box.border_width_left = 3
 	p.add_theme_stylebox_override("panel", box)
 	p.add_child(h)
 	return p
