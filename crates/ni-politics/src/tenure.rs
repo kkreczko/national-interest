@@ -127,10 +127,13 @@ pub fn stance(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
     let q = &p.parties[i as usize];
     k.oppose.get("trust").copied().unwrap_or(0.0) + k.oppose_far * (view_distance(&q.views, mine) - k.far) - k.oppose_liking * q.relation + k.oppose_mood * (0.45 - p.approval) + k.oppose_fear * gain(p, i).min(0.4) + k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0)
 }
-pub fn consent(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
+pub struct Cost { pub why: &'static str, pub of: Option<u8>, pub value: f64 }
+pub fn costs(p: &Politics, k: &Weights, i: u8, mine: &Views) -> Vec<Cost> {
     let q = &p.parties[i as usize];
-    k.office - k.policy * (view_distance(&q.views, mine) - 0.12) + k.liking * (q.relation - k.ease).min(0.0) - k.fear * gain(p, i)
+    let cost = |why, value| Cost { why, of: None, value };
+    vec![cost("policy", k.policy * (view_distance(&q.views, mine) - 0.12)), cost("relation", -k.liking * (q.relation - k.ease).min(0.0)), cost("election", k.fear * gain(p, i))]
 }
+pub fn consent(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 { k.office - costs(p, k, i, mine).iter().map(|x| x.value).sum::<f64>() }
 pub fn word(p: &Politics, k: &Weights, i: u8, with: bool) -> f64 {
     if p.tenure.bench.is_none_or(|b| b == i) { return 0.0; }
     let a = k.accord * p.tenure.accords.get(&i).copied().unwrap_or(0.0);

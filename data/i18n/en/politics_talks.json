@@ -1,0 +1,18 @@
+{
+ "event.politics.talks.body": "Asked to form the cabinet: {party}. Ready to join: {agreed}. Refusing: {refused}. Those who agree have {seats} of {total} seats, and {need} are needed. Months of talks so far: {months}.",
+ "event.politics.talks.title": "{country}: talks on a new government, still no majority",
+ "event.politics.talks_done.body": "Asked to form the cabinet: {party}. Joining: {agreed}. Together they have {seats} of {total} seats, and {need} are needed. Months of talks: {months}.",
+ "event.politics.talks_done.title": "{country}: the talks end in a coalition",
+ "event.politics.talks_minority.body": "Asked to form the cabinet: {party}. Joining: {agreed}. Refusing: {refused}. The cabinet has {seats} of {total} seats, fewer than the {need} of a majority. Months of talks: {months}.",
+ "event.politics.talks_minority.title": "{country}: a cabinet without a majority of its own",
+ "event.politics.talks_passed.body": "The largest party in parliament, {party}, was asked first. Ready to join: {agreed}. Refusing: {refused}. Those who agree have {seats} of {total} seats, and {need} are needed, so the task goes to another party.",
+ "event.politics.talks_passed.title": "{country}: {party} fails to form a government",
+ "list.part": "{part}",
+ "why.talks.apart": "the partners stand too far from each other",
+ "why.talks.election": "it expects to gain from a new election",
+ "why.talks.nobody": "nobody",
+ "why.talks.party": "{party} ({why})",
+ "why.talks.policy": "it is far from the line of this cabinet",
+ "why.talks.relation": "it has fallen out with the government",
+ "why.talks.shunned": "the others will not sit with it"
+}
