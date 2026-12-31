@@ -194,7 +194,7 @@ func _run() -> void:
 		return
 	var iso := OS.get_environment("NI_COUNTRY") if OS.has_environment("NI_COUNTRY") else "POL"
 	var mode := OS.get_environment("NI_MODE") if OS.has_environment("NI_MODE") else "play"
-	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": 7, "name": "Test"}
+	var p := {"mode": mode, "country": iso, "lang": I18n.lang, "turn_months": 3, "seed": int(OS.get_environment("NI_SEED")) if OS.has_environment("NI_SEED") else 7, "name": "Test"}
 	if OS.has_environment("NI_PROGRAMME"):
 		p.erase("country")
 		p.programme = OS.get_environment("NI_PROGRAMME")

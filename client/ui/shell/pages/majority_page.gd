@@ -9,6 +9,8 @@ static func fill(p: PanelBase) -> void:
 			p.add(Kit.dim(Kit.t("ui.majority.none"), 15))
 		return
 	p.add(Poster.lead("%d / %d" % [int(g.seats), int(g.seats_total)], Kit.t("shell.majority.lead", {"n": int(g.majority)}), Trend.way("cabinet/majority"), 1, "coalition"))
+	if g.forming != null:
+		p.add(to_talks())
 	if g.bench != null:
 		_bench(p, g)
 	if g.budget.rolled:
@@ -33,6 +35,9 @@ static func fill(p: PanelBase) -> void:
 		p.section(Kit.t("ui.majority.past"), "censure")
 		for x in g.past:
 			p.add(Cards.attach(Kit.row([Kit.wide(Kit.para(str(x.name), 15)), Kit.text("%d : %d" % [int(x.support), int(x.against)], 15, Look.RED if x.fell else Look.TEXT, Look.ui_bold), Kit.dim(I18n.date(int(x.date)), 13)], 10), "censure"))
+
+static func to_talks() -> Control:
+	return Kit.row([Sign.of("ballot", 30, Look.fill(Look.RED)), Kit.wide(Kit.para(Kit.t("ui.talks.going"), 15, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.button(Kit.t("ui.inbox.room.talks"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "talks"})))], 12)
 
 static func _alarm(words: String, topic: String) -> Control:
 	return Cards.attach(Kit.row([Sign.of("ballot", 30, Look.fill(Look.RED)), Kit.para(words, 15, Look.TEXT, Look.ui_bold)], 12), topic)

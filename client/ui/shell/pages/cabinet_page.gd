@@ -22,6 +22,8 @@ static func fill(p: PanelBase) -> void:
 	if int(g.seats_total) > 0:
 		var ours := ScaleBar.of([[float(g.seats), ink]], float(g.seats_total), [float(g.majority)], 14.0)
 		p.add(Poster.line(Kit.t("ui.coalition"), ours, "%d / %d" % [int(g.seats), int(g.seats_total)], "coalition"))
+	if g.forming != null:
+		p.add(MajorityPage.to_talks())
 	if not g.coalition.is_empty():
 		p.add(Kit.flow(g.coalition.map(func(x: Dictionary) -> Control: return MajorityPage._party(x)), 16))
 	p.section(Kit.t("ui.offices"))

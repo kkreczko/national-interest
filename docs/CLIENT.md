@@ -87,6 +87,12 @@ The tab "population" of the society panel (`ui/shell/pages/population_page.gd`, 
 
 `MajorityPage` (`ui/shell/pages/majority_page.gd`, the tab `majority` of the cabinet) draws `politics.tenure`: what each partner weighs, how the chamber would vote on the government today, a majority that could do without it, the rules of this constitution, and past votes. A player whose party is out of power sees the same tab from the other side: the weight of the opposition, the motion, talks with other parties, a rally.
 
+### The talks on a government
+
+`TalksPage` (`ui/shell/pages/talks_page.gd`, the tab `talks` of the cabinet) draws `politics.talks`. While a government is being formed the pages `government` and `majority`, the call `task` or `invited` and the event `politics.task_given` lead to it. The dots in colour are the cabinet being put together. A switch beside a party takes it into the cabinet and asks the server again, so every answer on the page is the answer to the set on the page; below, each chosen party says why and which laws it wants, and a switch promises them. Until the player touches the laws of a party it is promised what a played party would promise it. The choice lives in `TalksPage._pick` until the month passes. Texts: `client/i18n/<lang>/talks.json`.
+
+- Screenshots: `NI_SEED=11 NI_TURNS=5 NI_ONLY="cabinet/majority,cabinet/talks/press=Układ według kierownictwa partii"` with the scene `dev/shots.tscn` (`NI_SEED` picks the world, 7 when absent; the first page takes the call that covers the screen after a turn).
+
 ## Threats and trade quarrels
 The threat column in Foreign affairs opens the card `threat_from/<number of the state>`: what the fear of that state is made of. An ultimatum in the inbox says what the other side wants it for. A trade barrier against us is an entry of the inbox with four answers (duties, export controls, talks, nothing) and the reasons for and against. A state that arms against somebody is in the news every January.
 
