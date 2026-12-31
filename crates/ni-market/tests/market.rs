@@ -250,3 +250,21 @@ fn a_sale_abroad_brings_home_no_more_than_the_country_can_take_in() {
     println!("money came home {months_paid} times to {} states without an exchange, the most in a month: {:.4} of output in {}", homes.len(), worst.0, worst.1);
     assert!(worst.0 > 0.0 && worst.0 <= 0.016, "{worst:?}");
 }
+
+#[test]
+fn foreigners_buy_no_more_of_new_shares_than_the_country_can_take_in() {
+    let mut e = engine();
+    let mut worst = (0.0, String::new());
+    let mut floats = 0.0;
+    let room = data().extra("market/rules.json").unwrap()["corporate"]["room"].as_f64().unwrap();
+    for _ in 0..24 {
+        months(&mut e, 1);
+        for c in e.world.countries.iter().filter(|c| c.alive() && !c.market.list.is_empty()) {
+            floats = c.market.year.ipos.max(floats);
+            let came = -c.market.abroad[2] / c.econ.m.gdp;
+            if came > worst.0 { worst = (came, c.iso3.clone()); }
+        }
+    }
+    println!("up to {floats} floats in a state in a year, the most net sale of companies abroad in a year: {:.4} of output in {}", worst.0, worst.1);
+    assert!(floats > 0.0 && worst.0 > 0.0 && worst.0 <= 1.1 * room, "{worst:?} against {room}");
+}
