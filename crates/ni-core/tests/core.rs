@@ -205,3 +205,20 @@ fn a_save_from_another_division_into_regions_is_refused_in_plain_words() {
     old.world.region_loc.pop();
     assert!(load(d, &pack(&old)).unwrap_err().contains("another map of the world"));
 }
+
+#[test]
+fn a_text_key_is_written_once() {
+    let home = GameData::locate();
+    for root in [home.join("i18n"), home.join("../client/i18n")] {
+        for lang in ["pl", "en"] {
+            let mut seen: std::collections::BTreeMap<String, String> = Default::default();
+            let mut twice = vec![];
+            for f in std::fs::read_dir(root.join(lang)).unwrap().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|x| x == "json")) {
+                let name = f.file_name().unwrap().to_string_lossy().into_owned();
+                let all: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+                for k in all.into_keys() { if let Some(other) = seen.insert(k.clone(), name.clone()) { twice.push(format!("{lang} {k}: {other}, {name}")); } }
+            }
+            assert!(twice.is_empty(), "{twice:#?}");
+        }
+    }
+}

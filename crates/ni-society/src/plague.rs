@@ -567,7 +567,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     p.cost.capital = 1.0 + 7.0 * (new[1] - old[1]).max(0.0) + 4.0 * (new[4] - old[4]).max(0.0) + 2.0 * (new[0] - old[0]).max(0.0) + 3.0 * (new[5] - old[5]).max(0.0) + order.capital * part.sqrt() * (new[6] - old[6]).max(0.0);
     p.cost.money = (0.00035 * new[2] + 0.0011 * new[1] + 0.0001 * new[0] + 0.00004 * new[3]) * c.econ.m.gdp;
     if new[1] > old[1] + 0.05 { p.losers.push((E::Group(cmd.actor, GroupKind::Entrepreneurs.i() as u8), -0.4 * new[1], "why.lockdown".into())); p.losers.push((E::Group(cmd.actor, GroupKind::ServiceWorkers.i() as u8), -0.35 * new[1], "why.lockdown".into())); p.winners.push((E::Group(cmd.actor, GroupKind::Retirees.i() as u8), 0.25 * new[1], "why.safety".into())); p.warnings.push("warn.lockdown".into()); }
-    if new[6] > old[6] + order.step { for g in [GroupKind::Workers, GroupKind::ServiceWorkers] { p.losers.push((E::Group(cmd.actor, g.i() as u8), -order.anger * part * new[6], "why.schools".into())); } p.warnings.push("warn.schools".into()); }
+    if new[6] > old[6] + order.step { for g in [GroupKind::Workers, GroupKind::ServiceWorkers] { p.losers.push((E::Group(cmd.actor, g.i() as u8), -order.anger * part * new[6], "why.schools_shut".into())); } p.warnings.push("warn.schools".into()); }
     if new[4] > 0.3 { p.warnings.push("warn.mandate".into()); }
     if new[5] > 0.2 { p.warnings.push("warn.secrecy".into()); }
     let mut after = c.society.response.clone();
