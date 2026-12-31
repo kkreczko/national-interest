@@ -35,7 +35,7 @@ Module methods have the form `<module>.<method>`; every module adds its own sect
 | `world.flows` | `kind`: `trade`, `people`, `refugees`; `country?` | what passes between the state and each other: `{country, kind, unit: usd/people, out, in, list[{country, out, in}]}`, the largest first. Trade is US dollars a year; `people` (thousands) counts a year of migrants, those who come back among them (`Kin.came`, `Kin.back`); `refugees` (thousands) are those living abroad now. Refused for a state whose data the player does not see |
 | `office.figures`, `office.series {topics[]}`, `office.laws` | | the statistical office of the player's own state, see “The statistical office” |
 | `world.explain` | `country`, `metric`, `months` | components of “why?” |
-| `world.events` | `since`, `country?`, `min` | events with a text; `by_model` says that the event follows from a move chosen by a model, `decision` is the id of that decision in `minds.record` when the viewer may see it |
+| `world.events` | `since`, `country?`, `min`, `ids[]?` | events with a text; with `ids` exactly those events, of the ones the viewer may see, and the other parameters are not read; `by_model` says that the event follows from a move chosen by a model, `decision` is the id of that decision in `minds.record` when the viewer may see it |
 | `world.search` | `kinds[]`, `search`, `country?` | up to 60 entities `{id, name, country}` |
 | `ai.options` | `country` | moves the country is considering |
 | `llm.info`, `llm.config`, `llm.key`, `llm.test`, `llm.local`, `llm.download` | | model settings |
@@ -885,6 +885,17 @@ What the game remembers month by month. The world itself keeps the headline seri
 - The series lie in a file of their own beside the save, `<save>.office` (MessagePack, zstd), so that the list of saves does not have to read them. A save without the file opens as before and the office starts in the month it is opened.
 - When the currency changes its unit, the amounts already written down are converted by the factor by which the world converts its own series of wages.
 - A trial is allowed in play, because it does not show what will happen in the game: its worlds have other seeds and every state in them is led by the rules.
+
+## The wall (`wall.*`, `crates/ni-server/src/wall.rs`)
+
+What a player has pinned, kept with the save. The server reads nothing in it: it is no part of the world and of its fingerprint, `game.status` and the list of saves leave it out, and each player of a game has his own.
+
+| Method | Parameters | Result |
+|---|---|---|
+| `wall.read` | – | the walls as they were last kept, `[]` when there are none |
+| `wall.keep` | `walls[]` | keeps the whole list in the place of the former one; more than 256 KB of it is refused |
+
+The client writes `[{name, made?, tiles: [{id, kind, at, name?, ...}]}]`; the kinds and `at` are described in `docs/CLIENT.md`, "The wall". In the save the list stands in `Meta.walls` under the number of the player, and the field is left out while it is empty, so older saves open unchanged.
 
 ## The record (`record.*`, `crates/ni-server/src/{tally,annals}.rs`)
 What a player has done, in one game and in all games on this computer. Nothing here is part of the world: it does not enter fingerprints and nothing in the simulation reads it.
