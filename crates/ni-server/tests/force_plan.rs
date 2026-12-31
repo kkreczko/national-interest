@@ -150,3 +150,23 @@ fn parties_measure_defence_after_a_war_from_the_level_of_its_peace_years() {
     println!("in the war {at_war:.3}, after it {norm:.3}, wanted {:.3}", g.want);
     assert!(at_war > 0.3 && g.falling && norm < 0.5 * at_war);
 }
+
+#[test]
+fn a_cut_after_a_war_that_wavers_on_its_way_is_no_decision_to_stop() {
+    use ni_core::model::rollout::{RollStep, Rollout};
+    let (d, mut w) = (data(), world());
+    let (c, policy) = (id("UKR"), d.policy("spend_military").i());
+    let from = spend(&w, "UKR");
+    let now = w.date;
+    for x in &mut w.wars { x.until = Some(now); }
+    let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
+    ni_nations::guard::month(&mut w, &ctx);
+    let run = |lawful: bool| {
+        let mut w = w.clone();
+        if lawful { w.country_mut(c).politics.delivery.list.push(Rollout { steps: vec![RollStep::Policy { policy: "spend_military".into(), from, to: 0.75 * from, set: from, need: 1.0 }], ..Default::default() }); }
+        for x in [0.8, 0.803] { w.country_mut(c).policies[policy] = x * from; ni_nations::guard::month(&mut w, &ctx); }
+        w.diplomacy.guards[c.i()].falling
+    };
+    assert!(run(true), "a waver of the spending under a law on the cut ended the way to the peacetime level");
+    assert!(!run(false), "a state that raises its spending of its own will is not on the way down");
+}
