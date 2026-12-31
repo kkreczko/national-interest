@@ -31,7 +31,10 @@ func build() -> void:
 	frames = []
 	var spots: Dictionary = _store.tables.names
 	var seats := {}
-	for c: Array in _store.atlas.cities:
+	var towns := {}
+	for n in _store.atlas.cities.size():
+		var c: Array = _store.atlas.cities[n]
+		towns.get_or_add(int(c[0]), []).append(n)
 		if c[6] > 0:
 			seats[_store.owner_of[int(c[0])]] = Vector2(c[4], c[5])
 	var held := {}
@@ -52,7 +55,7 @@ func build() -> void:
 			if _store.count_of[_store.home_of[i]] < 2:
 				continue
 			p = _clear_of(i, p, held.get(_store.home_of[i]))
-			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above, minf(_natural(_store.region_name(i), "italic") * p[4] * 1.22, p[5]) * 0.5])
+			frames.append([Vector2(p[0], p[1]), p[4], p[5], p[2], above, minf(_natural(_store.region_name(i), "italic") * p[4] * 1.22, p[5]) * 0.5, _twin(i, towns)])
 			_lay(_store.region_name(i), "italic", p, 1.0 + _ink(_store.home_of[i]), 0.22)
 	for sea: Dictionary in spots.seas:
 		var p: Variant = sea.get(I18n.lang)
@@ -69,6 +72,12 @@ func build() -> void:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh = out
+
+func _twin(region: int, towns: Dictionary) -> int:
+	for n: int in towns.get(region, []):
+		if _store.atlas.cities[n][1 if I18n.lang == "pl" else 2] == _store.region_name(region):
+			return n
+	return -1
 
 func _line(text: String, at: Vector2, size: float) -> void:
 	_lay(text, "italic", [at.x, at.y, 0.0, 0.12, size, _natural(text, "italic") * size + size * 0.16 * text.length()], 3.0, 0.3)
@@ -132,23 +141,27 @@ func _clear_of(region: int, p: Array, state: Variant) -> Array:
 	var best := home
 	var least := INF
 	var way := Vector2.from_angle(p[2])
+	var astray := _abroad(region, home, way * half)
 	var down := way.orthogonal() * -1.0
 	for k in range(-10, 11):
 		for j in range(-4, 5):
 			var at: Vector2 = home + down * em * k + way * half * 0.4 * j
 			var worth: float = absf(k) * 0.3 + absf(j) * 0.4 + 40.0 * over(at, p[2], half, em, state)
-			if worth >= least:
-				continue
-			for x in 5:
-				if _store.pick(Vector2(fposmod(at.x + way.x * half * (x - 2) * 0.5, 8192.0), at.y + way.y * half * (x - 2) * 0.5)) != region:
-					worth += 4.0
-			if worth < least:
+			if worth < least and _abroad(region, at, way * half) <= astray:
 				least = worth
 				best = at
 	var q := p.duplicate()
 	q[0] = fposmod(best.x, 8192.0)
 	q[1] = best.y
 	return q
+
+func _abroad(region: int, at: Vector2, along: Vector2) -> int:
+	var out := 0
+	for x in 5:
+		var spot := at + along * (x - 2) * 0.5
+		if _store.pick(Vector2(fposmod(spot.x, 8192.0), spot.y)) != region:
+			out += 1
+	return out
 
 func _grown(text: String, p: Array) -> Array:
 	var q := p.duplicate()

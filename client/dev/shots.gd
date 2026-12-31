@@ -322,6 +322,14 @@ func _run() -> void:
 		if a.has("layer"):
 			Game.show_layer(str(a.layer))
 			a.erase("layer")
+		if a.has("focus"):
+			get_tree().call_group("map", "focus", str(a.focus))
+			if a.has("near"):
+				for m in get_tree().get_nodes_in_group("map"):
+					m.rig.goal_reach = float(a.near)
+			a.erase("focus")
+			a.erase("near")
+			await get_tree().create_timer(2.5).timeout
 		if parts[0] != "-":
 			Game.open_panel.emit(parts[0], a)
 			await _settled()

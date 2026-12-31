@@ -104,7 +104,7 @@ func _choose() -> void:
 		var em: float = f[1] * ratio
 		if f[4] > 0.0 and span > float(Looks.LAND.regions):
 			continue
-		if em > 9.0 and em < 900.0 and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
+		if em > 9.0 and (em < 900.0 or Game.clear.has_area()) and absf(wrapf(spot.x - mid.x, -4096.0, 4096.0)) < half.x:
 			var c := point(f[0])
 			var w: float = f[2] / f[1] * em * 0.5
 			var half_long: float = w if f[4] == 0.0 else float(f[5]) / f[1] * em
@@ -123,16 +123,17 @@ func _choose() -> void:
 					seen[f[5]] = true
 					into = c + way
 				c = into
-			soft.append(Rect2(c - box, box * 2.0))
+			if f[4] == 0.0 or f[6] < 0:
+				soft.append(Rect2(c - box, box * 2.0))
 			if f[4] == 0.0:
 				states_at.append([c, f[3], half_long * shrunk, em * shrunk * 0.5])
 			else:
-				_lands.append([c, f[3], half_long * shrunk, em * shrunk * 0.5, spot])
+				_lands.append([c, f[3], half_long * shrunk, em * shrunk * 0.5, spot, f[6]])
 	_strays = []
 	if span <= CITIES:
 		_gather(seen, soft, ratio)
-	_mute()
 	if span > CITIES:
+		_mute()
 		return
 	for i: int in _picked:
 		var c: Array = _cities[i]
@@ -147,10 +148,14 @@ func _choose() -> void:
 		var fs := _size(c)
 		var w := _wide(i, c, fs)
 		_place(i, c, at, w, fs, soft, ratio)
+	_mute()
 
 func _mute() -> void:
 	muted = PackedVector2Array()
 	for x: Array in _lands:
+		if x[5] >= 0 and _shown.has(x[5]) and _shown[x[5]][1]:
+			muted.append(x[4])
+			continue
 		for s: Array in states_at:
 			if x[0].distance_to(s[0]) < x[2] + s[2] + x[3] + s[3] and Names.over(x[0], x[1], x[2], x[3], s) > 0.0:
 				muted.append(x[4])
