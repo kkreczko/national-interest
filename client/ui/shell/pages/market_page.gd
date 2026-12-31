@@ -191,7 +191,7 @@ static func good(p: PanelBase) -> void:
 		else:
 			small += float(u.value)
 	if small > whole * 0.002:
-		to.append({"name": Kit.t("shell.flow.rest"), "value": small, "words": p._cash(small), "topic": "good.demand/" + id, "tone": Look.TEXT_DIM.lerp(Look.SHEET, 0.4)})
+		to.append({"name": Kit.t("shell.flow.rest"), "value": small, "words": p._cash(small), "topic": "", "tone": Look.TEXT_DIM.lerp(Look.SHEET, 0.4)})
 	if float(g.exports) > 0.0:
 		to.append({"name": Poster.capital(Kit.t("eco.exports")), "value": float(g.exports), "words": p._cash(g.exports), "topic": "good.exports/" + id, "tone": Look.TEXT})
 	if not from.is_empty() and not to.is_empty():
