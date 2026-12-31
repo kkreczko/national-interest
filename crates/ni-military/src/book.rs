@@ -30,7 +30,7 @@ pub struct Plans { pub monthly: f64, pub posts: Posts }
 pub struct Book {
     pub gear: Vec<GearDef>, pub arms: Vec<ArmDef>, pub ground: Vec<Ground>, pub borders: Vec<Vec<Border>>,
     pub orders: BTreeMap<String, Order>, pub mixes: BTreeMap<String, [f64; 10]>, pub fresh: bool,
-    pub goods: Vec<usize>, pub shells: usize, pub fuel: usize, pub missiles: usize, pub kit: Kit, pub rates: crate::need::Rates, pub ranks: crate::need::Ranks, pub plans: Plans, pub home: &'static HomeRules,
+    pub goods: Vec<usize>, pub shells: usize, pub fuel: usize, pub missiles: usize, pub kit: Kit, pub rates: crate::need::Rates, pub ranks: crate::need::Ranks, pub plans: Plans, pub field: crate::field::Rules, pub home: &'static HomeRules,
 }
 
 fn load(d: &GameData) -> Result<Book, String> {
@@ -56,6 +56,7 @@ fn load(d: &GameData) -> Result<Book, String> {
         kit: kit::load(d)?, rates: serde_json::from_value(get("military/needs.json")?).map_err(|e| format!("military/needs.json: {e}"))?,
         ranks: serde_json::from_value(get("military/people.json")?).map_err(|e| format!("military/people.json: {e}"))?,
         home: home_rules(d),
+        field: serde_json::from_value(get("military/field.json")?).map_err(|e| format!("military/field.json: {e}"))?,
         plans: serde_json::from_value(get("military/plans.json")?).map_err(|e| format!("military/plans.json: {e}"))?,
         goods: arms.gear.iter().map(|g| good(&g.good)).collect(), gear: arms.gear, arms: arms.arms, ground, borders, orders: orders.countries, mixes,
         fresh: (d.start - orders.year).abs() <= 8, shells: good("small_arms"), fuel: good("motor_fuels"), missiles: good("advanced_weapons"),

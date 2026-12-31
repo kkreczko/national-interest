@@ -40,7 +40,7 @@ fn clash(seed: u64, site: field::Site, change: impl Fn(&mut Battle)) -> Battle {
     x
 }
 fn plain() -> field::Site { field::Site { hills: 0.05, forest: 0.1, town: 0.05, river: 0.0, low: 0.0, fort: 0.0 } }
-fn finish(mut x: Battle) -> Battle { field::run(&mut x, 5000); x }
+fn finish(mut x: Battle) -> Battle { field::run(&mut x, &book::book(&data()).field, 5000); x }
 fn tell(name: &str, site: impl Fn() -> field::Site, change: impl Fn(&mut Battle) + Copy) {
     let all: Vec<Battle> = (0..30).map(|s| finish(clash(s, site(), change))).collect();
     let mut why = std::collections::BTreeMap::new();
@@ -80,7 +80,7 @@ fn defence_is_cheaper_in_mountains_and_towns_than_in_the_open() {
 fn same_seed_gives_the_same_battle_however_it_is_played() {
     let whole = finish(clash(7, plain(), |_| ()));
     let mut parts = clash(7, plain(), |_| ());
-    while parts.active() { field::run(&mut parts, 8); }
+    while parts.active() { field::run(&mut parts, &book::book(&data()).field, 8); }
     assert_eq!(serde_json::to_string(&whole).unwrap(), serde_json::to_string(&parts).unwrap());
     assert_ne!(whole.losses, finish(clash(8, plain(), |_| ())).losses);
 }
@@ -309,7 +309,7 @@ fn roads_speed_up_and_rivers_slow_down() {
         for p in &mut x.pieces { p.y = 2.0; p.task = Task::Hold; }
         x.plans[0] = Plan { intent: Intent::Defend, line: 40.0, manual: true, ..Default::default() };
         x.pieces.push(Piece { side: 1, arm: Arm::Infantry, men: 900.0, full: 900.0, x: 1.0, y: 55.0, tx: 1.0, ty: 55.0, org: 0.9, ..Default::default() });
-        field::run(&mut x, 24);
+        field::run(&mut x, &book::book(&data()).field, 24);
         x.pieces[..6].iter().map(|p| p.y).sum::<f64>() / 6.0
     };
     let (road, wood, river, bridge) = (run(1, false), run(0, false), run(0, true), run(1, true));

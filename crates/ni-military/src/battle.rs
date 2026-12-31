@@ -251,7 +251,7 @@ pub fn week(w: &mut World, b: &Book) {
 pub const REACH: u32 = 672;
 pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| w.country(x.lead[*k]).played() && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
 pub fn push(w: &mut World, b: &Book, i: usize, hours: u32) {
-    field::run(&mut w.warfare.battles[i], hours);
+    field::run(&mut w.warfare.battles[i], &b.field, hours);
     sync(w, b, i);
     if !w.warfare.battles[i].active() { finish(w, b, i); }
 }
