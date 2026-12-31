@@ -233,10 +233,13 @@ static func state(p: PanelBase) -> void:
 			line.add_child(Panels.act("market.cancel", {"order": int(k.id)}, Kit.t("ui.exchange.cancel")))
 		p.add(line)
 	p._money = x.money
-	p.section(Kit.t("ui.exchange.privatise"), "action.market.float")
 	var f: Variant = await p.get_data("economy.firms", {"ownership": "state", "sort": "profit", "limit": 40})
 	if f == null:
 		return
-	for y in f.firms.filter(func(y: Dictionary) -> bool: return y.sector != "public").slice(0, 12):
+	var own: Array = f.firms.filter(func(y: Dictionary) -> bool: return y.sector != "public").slice(0, 12)
+	if own.is_empty():
+		return
+	p.section(Kit.t("ui.exchange.privatise"), "action.market.float")
+	for y in own:
 		var id := IndustryPage._firm_id(y)
 		p.add(Kit.row([MarketPage.cut(p._firm_link({"id": id, "name": y.name})), Kit.fixed(MarketPage.figure(p._cash(y.profit), "firm.profit", id, Look.RED if y.profit < 0.0 else Look.TEXT), 110), Panels.act("market.float", {"firm": id}, Kit.t("ui.exchange.sell_shares"))], 10))
