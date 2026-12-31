@@ -198,7 +198,7 @@ fn an_observer_can_raise_support_and_end_a_movement() {
         let m = god::civil_war(&mut e.world, &c, state, 0.3, None, cause).unwrap();
         for _ in 0..months { e.step_month(&[]); }
         let x = e.world.conflict.get(m).unwrap();
-        assert!(x.held > 0.1 && (months < 12 || x.phase == Course::War), "{iso}: {:?} holds {}, {} dead", x.phase, x.held, x.killed());
+        assert!(x.held > 0.1 && x.phase.armed(), "{iso}: {:?} holds {}, {} dead", x.phase, x.held, x.killed());
         let c = ctx(&e);
         assert!(god::pacify(&mut e.world, &c, state, outcome, cause) >= 1);
         assert!(!e.world.conflict.get(m).unwrap().phase.armed(), "{iso} still fights after {outcome}");
