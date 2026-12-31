@@ -4,7 +4,7 @@
   "why.border_shut": "border closed to refugees",
   "why.refuge_open": "border opened to refugees",
   "warn.border_shut": "Closing the border to refugees sours relations with the countries people are fleeing and with the neighbours who will take them instead.",
-  "budget.refugees": "Refugee support",
+  "budget.refugees": "Support for new refugees",
   "action.society.refugees": "Refugee policy",
   "action.society.refugees.desc": "Open or close the border to people fleeing war and persecution, and pay for their housing, upkeep and language classes. A closed border pushes the flow to the neighbours, but people still find a way.",
   "param.society.refugees.method": "Decision",
