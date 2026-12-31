@@ -1,8 +1,8 @@
-use crate::{government, parties, support};
+use crate::{government, night, parties, support};
 use ni_core::prelude::*;
 
 fn limit(c: &Country, id: &str) -> Option<f64> { c.measures.iter().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, .. } if matter == id => Some(min.or(*max).unwrap_or(1.0)), _ => None }) }
-fn turnout(c: &Country, g: &Group, k: usize) -> f64 {
+pub fn turnout(c: &Country, g: &Group, k: usize) -> f64 {
     let p = &c.politics;
     let age = match GroupKind::ALL[k] { GroupKind::Retirees => 0.1, GroupKind::Students | GroupKind::Jobless => -0.1, GroupKind::Professionals | GroupKind::PublicServants => 0.06, _ => 0.0 };
     let free = (0.36 + 0.3 * p.legitimacy + 0.25 * g.radicalism + 0.35 * (g.approval - 0.5).abs() + age).clamp(0.15, 0.95);
@@ -34,7 +34,8 @@ fn fraud(c: &Country, data: &GameData, own: f64, ordered: f64) -> f64 {
     room.min((goal - own).max(0.0)).min(0.6)
 }
 
-fn largest_remainder(quota: &[f64], total: u32) -> Vec<u32> {
+pub const BIAS: f64 = 2.6;
+pub fn largest_remainder(quota: &[f64], total: u32) -> Vec<u32> {
     let s: f64 = quota.iter().sum();
     if s <= 0.0 { return vec![0; quota.len()]; }
     let q: Vec<f64> = quota.iter().map(|x| x / s * total as f64).collect();
@@ -62,7 +63,7 @@ pub fn allocate(ch: &Chamber, regions: &[Vec<f64>], total: u32) -> Vec<u32> {
         let sizes: Vec<f64> = regions.iter().map(|r| r.iter().sum()).collect();
         let per = largest_remainder(&sizes, seats);
         let mut out = vec![0; n];
-        for (r, k) in regions.iter().zip(per) { let q: Vec<f64> = r.iter().map(|x| (x / r.iter().sum::<f64>().max(1e-9)).powf(2.6)).collect(); for (i, x) in largest_remainder(&q, k).into_iter().enumerate() { out[i] += x; } }
+        for (r, k) in regions.iter().zip(per) { let q: Vec<f64> = r.iter().map(|x| (x / r.iter().sum::<f64>().max(1e-9)).powf(BIAS)).collect(); for (i, x) in largest_remainder(&q, k).into_iter().enumerate() { out[i] += x; } }
         out
     };
     let local = total - (total as f64 * (1.0 - ch.district_part())).floor() as u32;
@@ -110,7 +111,7 @@ fn moved(reg: &[Vec<f64>], k: &[f64]) -> Vec<Vec<f64>> {
         r.iter().zip(k).map(|(v, k)| v * k * was / now).collect()
     }).collect()
 }
-struct Tally { shares: Vec<f64>, seats: Vec<u32>, stolen: f64 }
+struct Tally { shares: Vec<f64>, seats: Vec<u32>, stolen: f64, told: Vec<Vec<f64>> }
 fn tally(co: &Country, data: &GameData, reg: &[Vec<f64>], ordered: f64) -> Tally {
     let mut reg = reg.to_vec();
     let n = co.politics.parties.len();
@@ -121,7 +122,7 @@ fn tally(co: &Country, data: &GameData, reg: &[Vec<f64>], ordered: f64) -> Tally
     if stolen > 0.0 { apply_fraud(&mut shares, &own, stolen); for r in &mut reg { let s: f64 = r.iter().sum(); if s > 0.0 { let mut x: Vec<f64> = r.iter().map(|v| v / s).collect(); apply_fraud(&mut x, &own, stolen); *r = x.iter().map(|v| v * s).collect(); } } }
     let mut seats = allocate(&co.politics.chamber, &parties::pooled(&co.politics, data, &reg), co.politics.seats_total);
     parties::share_out(&co.politics, &shares, &mut seats);
-    Tally { shares, seats, stolen }
+    Tally { shares, seats, stolen, told: reg }
 }
 fn effect(co: &Country, data: &GameData, reg: &[Vec<f64>], i: usize, extra: f64, run: &dyn Fn(&[Vec<f64>]) -> (Vec<f64>, Vec<u32>)) -> ([f64; 3], [i32; 3]) {
     let had = extra > 0.0;
@@ -166,14 +167,14 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, kind: ElectionKind) ->
     let (reg, turnout) = regional_votes(co);
     if reg.iter().flatten().sum::<f64>() <= 0.0 { return None; }
     let reg = moved(&reg, &weights(co, data, None, None, 0.0));
-    let x = if kind == ElectionKind::President { (runoff(w, data, c, &reg, 0.0).0, vec![]) } else { let t = tally(co, data, &reg, 0.0); (t.shares, t.seats) };
+    let x = if kind == ElectionKind::President { (runoff(w, data, c, &reg, 0.0).fin, vec![]) } else { let t = tally(co, data, &reg, 0.0); (t.shares, t.seats) };
     Some(Forecast { votes: x.0, seats: x.1, turnout })
 }
 pub fn gift_effect(w: &World, data: &GameData, c: CountryId, kind: ElectionKind, party: u8, sum: f64) -> ([f64; 3], [i32; 3]) {
     let co = w.country(c);
     let (reg, _) = regional_votes(co);
     if sum <= 0.0 || co.politics.parties.get(party as usize).is_none() || reg.iter().flatten().sum::<f64>() <= 0.0 { return Default::default(); }
-    if kind == ElectionKind::President { effect(co, data, &reg, party as usize, sum, &|r| (runoff(w, data, c, r, 0.0).0, vec![])) } else { effect(co, data, &reg, party as usize, sum, &|r| { let t = tally(co, data, r, 0.0); (t.shares, t.seats) }) }
+    if kind == ElectionKind::President { effect(co, data, &reg, party as usize, sum, &|r| (runoff(w, data, c, r, 0.0).fin, vec![])) } else { effect(co, data, &reg, party as usize, sum, &|r| { let t = tally(co, data, r, 0.0); (t.shares, t.seats) }) }
 }
 
 pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
@@ -192,7 +193,10 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     let all: f64 = reg.iter().flatten().sum();
     if all <= 0.0 { let p = &mut w.country_mut(c).politics; p.next_election = Some(date.plus(p.term_months.max(12))); return; }
     let purses = chests(co, ctx.data, &reg, &|r| { let t = tally(co, ctx.data, r, ordered); (t.shares, t.seats) });
-    let Tally { shares, seats, stolen } = tally(co, ctx.data, &moved(&reg, &weights(co, ctx.data, None, None, 0.0)), ordered);
+    let real = moved(&reg, &weights(co, ctx.data, None, None, 0.0));
+    let Tally { shares, seats, stolen, told } = tally(co, ctx.data, &real, ordered);
+    let part = |to: &Vec<Vec<f64>>, r: usize, v: &[f64]| v.iter().enumerate().map(|(i, x)| if reg[r][i] > 0.0 { x * to[r][i] / reg[r][i] } else { 0.0 }).collect::<Vec<f64>>();
+    let night = night::record(ctx, co, ElectionKind::Parliament, vec![], &shares, co.politics.seats_total, &|r, v| (part(&real, r, v), part(&told, r, v)));
     let before: Vec<(f64, bool)> = co.politics.parties.iter().enumerate().map(|(i, q)| (q.vote, co.politics.governing(i as u8))).collect();
     let democratic = co.politics.regime.democratic();
     let p = &mut w.country_mut(c).politics;
@@ -200,7 +204,8 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     parties::counted(w, ctx.data, c, &before);
     let p = &mut w.country_mut(c).politics;
     let winner = (0..n).max_by(|a, b| (seats[*a], shares[*a]).partial_cmp(&(seats[*b], shares[*b])).unwrap()).map(|i| i as u8);
-    p.elections.push(Election { date, kind: ElectionKind::Parliament, votes: shares.clone(), seats: seats.clone(), turnout, fraud: stolen, winner, chests: purses });
+    p.elections.push(Election { date, kind: ElectionKind::Parliament, votes: shares.clone(), seats: seats.clone(), turnout, fraud: stolen, winner, chests: purses, night: Some(night) });
+    night::keep(p, ctx.data);
     if p.elections.len() > 40 { p.elections.remove(0); }
     p.next_election = Some(date.plus(p.term_months.max(12)));
     if democratic { p.legitimacy = (p.legitimacy + 0.03 * turnout).min(1.0); }
@@ -223,35 +228,50 @@ pub fn allies(p: &mut Politics) {
     government::share_portfolio(p);
 }
 
-fn runoff(w: &World, data: &GameData, c: CountryId, reg: &[Vec<f64>], ordered: f64) -> (Vec<f64>, f64) {
+struct Runoff { first: Vec<f64>, fin: Vec<f64>, stolen: f64, goes: Vec<Vec<(usize, f64)>>, raised: Vec<f64> }
+impl Runoff {
+    fn of(&self, v: &[f64]) -> (Vec<f64>, Vec<f64>) {
+        let mut real = vec![0.0; v.len()];
+        for (x, to) in v.iter().zip(&self.goes) { for (j, k) in to { real[*j] += x * k; } }
+        let told = real.iter().zip(&self.raised).map(|(x, k)| x * k).collect();
+        (real, told)
+    }
+}
+fn runoff(w: &World, data: &GameData, c: CountryId, reg: &[Vec<f64>], ordered: f64) -> Runoff {
     let co = w.country(c);
     let p = &co.politics;
     let n = p.parties.len();
     let all: f64 = reg.iter().flatten().sum::<f64>().max(1e-12);
     let lead_view = |i: usize| p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(p.parties[i].views, |x| x.views);
-    let first: Vec<f64> = (0..n).map(|i| { let star = p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(0.0, |x| x.influence * 0.3 + x.skill(Skill::Speech) * 0.1 - 0.2); reg.iter().map(|r| r[i]).sum::<f64>() / all * (1.0 + star) }).collect();
+    let star: Vec<f64> = (0..n).map(|i| 1.0 + p.parties[i].leader.and_then(|x| w.people.get(x.i())).map_or(0.0, |x| x.influence * 0.3 + x.skill(Skill::Speech) * 0.1 - 0.2)).collect();
+    let first: Vec<f64> = (0..n).map(|i| reg.iter().map(|r| r[i]).sum::<f64>() / all * star[i]).collect();
     let s: f64 = first.iter().sum();
     let first: Vec<f64> = first.iter().map(|x| x / s).collect();
     let mut order: Vec<usize> = (0..n).filter(|i| p.parties[*i].live()).collect();
     order.sort_by(|a, b| first[*b].total_cmp(&first[*a]).then(a.cmp(b)));
     let (a, b) = (order[0], *order.get(1).unwrap_or(&order[0]));
     let mut fin = vec![0.0; n];
+    let mut goes: Vec<Vec<(usize, f64)>> = (0..n).map(|i| vec![(i, star[i] / s)]).collect();
     if first[a] > 0.5 || a == b { fin.clone_from(&first); } else {
         let (va, vb) = (lead_view(a), lead_view(b));
         for i in 0..n {
             let (da, db) = (view_distance(&p.parties[i].views, &va) + if p.parties[a].outcast { 0.08 } else { 0.0 }, view_distance(&p.parties[i].views, &vb) + if p.parties[b].outcast { 0.08 } else { 0.0 });
             let to_a = if i == a { 1.0 } else if i == b { 0.0 } else { 1.0 / (1.0 + ((da - db) * 14.0).exp()) };
-            let goes = if i == a || i == b { 1.0 } else { (1.2 - da.min(db) * 1.5).clamp(0.3, 1.0) };
-            fin[a] += first[i] * to_a * goes;
-            fin[b] += first[i] * (1.0 - to_a) * goes;
+            let comes = if i == a || i == b { 1.0 } else { (1.2 - da.min(db) * 1.5).clamp(0.3, 1.0) };
+            fin[a] += first[i] * to_a * comes;
+            fin[b] += first[i] * (1.0 - to_a) * comes;
+            goes[i] = vec![(a, star[i] / s * to_a * comes), (b, star[i] / s * (1.0 - to_a) * comes)];
         }
         let s = fin[a] + fin[b];
         fin[a] /= s; fin[b] /= s;
+        for x in goes.iter_mut().flatten() { x.1 /= s; }
     }
     let own: Vec<usize> = p.presidency.iter().filter_map(|x| x.party).map(|x| x as usize).collect();
     let stolen = fraud(co, data, own.iter().map(|i| fin[*i]).sum(), ordered);
+    let real = fin.clone();
     apply_fraud(&mut fin, &own, stolen);
-    (fin, stolen)
+    let raised = real.iter().zip(&fin).map(|(x, y)| if *x > 0.0 { y / x } else { 1.0 }).collect();
+    Runoff { first, fin, stolen, goes, raised }
 }
 
 pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
@@ -264,8 +284,11 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let n = p.parties.len();
     let all: f64 = reg.iter().flatten().sum();
     if all <= 0.0 { if let Some(x) = &mut w.country_mut(c).politics.presidency { x.next = date.plus(x.term_months.max(24)); } return; }
-    let purses = chests(co, ctx.data, &reg, &|r| (runoff(w, ctx.data, c, r, ordered).0, vec![]));
-    let (fin, stolen) = runoff(w, ctx.data, c, &moved(&reg, &weights(co, ctx.data, None, None, 0.0)), ordered);
+    let purses = chests(co, ctx.data, &reg, &|r| (runoff(w, ctx.data, c, r, ordered).fin, vec![]));
+    let real = moved(&reg, &weights(co, ctx.data, None, None, 0.0));
+    let last = runoff(w, ctx.data, c, &real, ordered);
+    let night = night::record(ctx, co, ElectionKind::President, last.first.clone(), &last.fin, 0, &|r, v| last.of(&v.iter().enumerate().map(|(i, x)| if reg[r][i] > 0.0 { x * real[r][i] / reg[r][i] } else { 0.0 }).collect::<Vec<f64>>()));
+    let Runoff { fin, stolen, .. } = last;
     let win = (0..n).max_by(|a, b| fin[*a].total_cmp(&fin[*b]).then(b.cmp(a))).unwrap() as u8;
     let terms = p.elections.iter().rev().take_while(|e| e.kind != ElectionKind::President || e.winner == pr.party).filter(|e| e.kind == ElectionKind::President).count();
     let same = Some(win) == pr.party && (terms < 1 || !p.regime.democratic());
@@ -280,7 +303,8 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     };
     let pol = &mut w.country_mut(c).politics;
     if let Some(x) = &mut pol.presidency { x.party = Some(win); x.person = name.0; x.name = name.1.clone(); x.female = name.2; x.next = date.plus(x.term_months.max(24)); }
-    pol.elections.push(Election { date, kind: ElectionKind::President, votes: fin.clone(), seats: vec![], turnout, fraud: stolen, winner: Some(win), chests: purses });
+    pol.elections.push(Election { date, kind: ElectionKind::President, votes: fin.clone(), seats: vec![], turnout, fraud: stolen, winner: Some(win), chests: purses, night: Some(night) });
+    night::keep(pol, ctx.data);
     for q in &mut pol.parties { q.chest.clear(); }
     let shown = if name.1.is_empty() { json!(EntityRef::Party(c, win)) } else { json!(name.1) };
     w.emit(Event::new("politics.election_president", 62.0 * k).country(c).entity(EntityRef::Party(c, win)).args(args! {"country" => EntityRef::Country(c), "winner" => shown, "party" => EntityRef::Party(c, win), "share" => (fin[win as usize] * 1000.0).round() / 10.0, "turnout" => (turnout * 100.0).round()}));
@@ -306,7 +330,7 @@ pub fn congress(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country_mut(c);
     let p = &mut co.politics;
     p.next_election = Some(date.plus(p.term_months.max(36)));
-    p.elections.push(Election { date, kind: ElectionKind::Congress, votes: vec![], seats: vec![], turnout: 1.0, fraud: 0.0, winner: government::lead(p), chests: vec![] });
+    p.elections.push(Election { date, kind: ElectionKind::Congress, votes: vec![], seats: vec![], turnout: 1.0, fraud: 0.0, winner: government::lead(p), chests: vec![], night: None });
     let stays = p.pillars[3] > 0.45;
     let k = government::weight(co);
     if stays { w.emit(Event::new("politics.congress", 50.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "leader" => government::leader_name(w, c)})); }

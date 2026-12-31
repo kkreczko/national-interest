@@ -662,17 +662,20 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId]) {
     pressure(w, ctx, c, &u, crowd);
 }
 
-pub fn pooled(p: &Politics, data: &GameData, regions: &[Vec<f64>]) -> Vec<Vec<f64>> {
+pub fn lists(p: &Politics) -> Vec<Option<u8>> { p.parties.iter().map(|q| q.list).collect() }
+pub fn pooled(p: &Politics, data: &GameData, regions: &[Vec<f64>]) -> Vec<Vec<f64>> { pooled_by(&lists(p), rules(data).parties.pooled, regions) }
+pub fn pooled_by(lists: &[Option<u8>], kept: f64, regions: &[Vec<f64>]) -> Vec<Vec<f64>> {
     regions.iter().map(|r| {
         let mut v = r.clone();
-        for i in 0..p.parties.len() { if let Some(h) = p.parties[i].list.filter(|h| *h as usize != i && p.parties[*h as usize].list == Some(*h)) { v[h as usize] += v[i] * rules(data).parties.pooled; v[i] = 0.0; } }
+        for i in 0..lists.len().min(v.len()) { if let Some(h) = lists[i].filter(|h| *h as usize != i && lists[*h as usize] == Some(*h)) { v[h as usize] += v[i] * kept; v[i] = 0.0; } }
         v
     }).collect()
 }
-pub fn share_out(p: &Politics, votes: &[f64], seats: &mut [u32]) {
-    for h in 0..p.parties.len() {
-        if p.parties[h].list != Some(h as u8) { continue; }
-        let crew: Vec<usize> = (0..p.parties.len()).filter(|i| p.parties[*i].list == Some(h as u8)).collect();
+pub fn share_out(p: &Politics, votes: &[f64], seats: &mut [u32]) { share_out_by(&lists(p), votes, seats); }
+pub fn share_out_by(lists: &[Option<u8>], votes: &[f64], seats: &mut [u32]) {
+    for h in 0..lists.len() {
+        if lists[h] != Some(h as u8) { continue; }
+        let crew: Vec<usize> = (0..lists.len()).filter(|i| lists[*i] == Some(h as u8)).collect();
         let own: Vec<f64> = crew.iter().map(|i| votes[*i]).collect();
         let part = elections::dhondt(&own, seats[h]);
         for (i, s) in crew.into_iter().zip(part) { seats[i] = s; }

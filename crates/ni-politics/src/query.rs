@@ -179,7 +179,7 @@ impl Q<'_> {
     fn elections(&self) -> Value {
         let p = self.pol();
         json!({"next": p.next_election, "president_next": p.presidency.as_ref().map(|x| x.next), "polls": p.parties.iter().enumerate().filter(|x| x.1.live()).map(|(i, q)| json!({"party": self.party(i as u8), "polls": q.polls, "vote": q.vote})).collect::<Vec<_>>(),
-            "past": p.elections.iter().rev().map(|e| { let mut v = json!({"date": e.date, "kind": e.kind, "kind_name": self.t(match e.kind { ElectionKind::Parliament => "election.parliament", ElectionKind::President => "election.president", ElectionKind::Congress => "election.congress" }), "turnout": e.turnout, "winner": e.winner.map(|i| self.party(i)), "votes": e.votes, "seats": e.seats}); if self.sees { v["fraud"] = json!(e.fraud); } v }).collect::<Vec<_>>()})
+            "past": p.elections.iter().rev().map(|e| { let mut v = json!({"date": e.date, "kind": e.kind, "kind_name": self.t(match e.kind { ElectionKind::Parliament => "election.parliament", ElectionKind::President => "election.president", ElectionKind::Congress => "election.congress" }), "turnout": e.turnout, "winner": e.winner.map(|i| self.party(i)), "votes": e.votes, "seats": e.seats, "night": e.night.is_some()}); if self.sees { v["fraud"] = json!(e.fraud); } v }).collect::<Vec<_>>()})
     }
     fn pillars(&self) -> Value {
         let (co, p) = (self.co(), self.pol());
@@ -240,7 +240,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 26] = ["tenure", "mandate", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 27] = ["night", "tenure", "mandate", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("choose a country".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, eye: viewer, lang };
@@ -275,6 +275,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "institutions" => q.institutions(),
             "bricks" => q.bricks(),
             "elections" => q.elections(),
+            "night" => crate::night_view::view(&q, params)?,
             "candidates" => {
                 private()?;
                 let o = params["office"].as_str().and_then(Office::parse).ok_or("unknown office")?;

@@ -1,0 +1,102 @@
+use ni_core::prelude::*;
+use ni_politics::{
+    PoliticsSystem,
+    night::{Claim, Count},
+};
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> {
+    static D: OnceLock<Arc<GameData>> = OnceLock::new();
+    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("game data"))).clone()
+}
+fn engine(seed: u64) -> Engine { Engine::new(data(), vec![Box::new(PoliticsSystem)], Box::new(Idle), seed, "en") }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
+fn call(e: &mut Engine, c: CountryId) { let d = e.world.date; e.world.country_mut(c).politics.next_election = Some(d.plus(1)); }
+fn voted(seed: u64, c: CountryId) -> Engine {
+    let mut e = engine(seed);
+    call(&mut e, c);
+    for _ in 0..2 { e.step_month(&[]); }
+    e
+}
+fn last(e: &Engine, c: CountryId) -> &Election { e.world.country(c).politics.elections.iter().rev().find(|x| x.night.is_some()).expect("a night") }
+
+#[test]
+fn places_sum_to_the_result_and_the_last_picture_is_the_result() {
+    for iso in ["POL", "DEU", "GBR", "USA"] {
+        let c = id(iso);
+        let e = voted(5, c);
+        let x = last(&e, c);
+        let n = x.night.as_ref().unwrap();
+        let all: f64 = n.places.iter().map(Booth::cast).sum();
+        for (j, v) in x.votes.iter().enumerate() { assert!((n.places.iter().map(|p| p.votes[j]).sum::<f64>() / all - v).abs() < 1e-9, "{iso} party {j}"); }
+        let d = data();
+        let count = Count::new(n, &d, &x.seats);
+        let hours = count.hours();
+        assert!(hours.windows(2).all(|h| h[0] < h[1]));
+        let frames: Vec<_> = hours.iter().map(|h| count.frame(*h)).collect();
+        assert!(frames.windows(2).all(|f| f[0].counted <= f[1].counted + 1e-12 && f[0].votes.iter().zip(&f[1].votes).all(|(a, b)| a <= &(b + 1e-9))), "{iso}: a vote was taken back");
+        let end = frames.last().unwrap();
+        assert!((end.counted - 1.0).abs() < 1e-9);
+        for (a, b) in end.votes.iter().zip(&x.votes) { assert!((a / all - b).abs() < 1e-9); }
+        let a = end.ahead.as_ref().expect("a projection");
+        for (s, r) in x.seats.iter().zip(&a.seats) { assert_eq!([*s; 3], *r, "{iso}"); }
+    }
+}
+
+#[test]
+fn a_certain_thing_is_never_undone() {
+    for iso in ["POL", "GBR", "FRA", "ESP", "CZE", "NLD"] {
+        let c = id(iso);
+        for seed in [3, 4] {
+            let e = voted(seed, c);
+            let x = last(&e, c);
+            let n = x.night.as_ref().unwrap();
+            let d = data();
+            let count = Count::new(n, &d, &x.seats);
+            let over = n.seats / 2 + 1;
+            let ruled: u32 = n.ruled.iter().map(|i| x.seats[*i as usize]).sum();
+            let top = (0..x.votes.len()).max_by(|a, b| x.votes[*a].total_cmp(&x.votes[*b])).unwrap() as u8;
+            let moments = count.moments(&count.hours());
+            assert!(!moments.is_empty());
+            for (h, m) in moments {
+                let right = match m { Claim::First(i) | Claim::Elected(i) => i == top, Claim::Majority(i) => x.seats[i as usize] >= over, Claim::Hung => x.seats.iter().all(|s| *s < over), Claim::Keeps => ruled >= over, Claim::Loses => ruled < over, Claim::Enters(i) => x.seats[i as usize] > 0 };
+                assert!(right, "{iso}: {m:?} at {h}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_watched_night_changes_nothing() {
+    let c = id("POL");
+    let run = |watch: bool| {
+        let mut e = engine(91);
+        call(&mut e, c);
+        for _ in 0..8 {
+            e.step_month(&[]);
+            if watch { let _ = e.query(Viewer { country: Some(c), omniscient: false }, "politics.night", &json!({})); }
+        }
+        serde_json::to_string(&e.world).unwrap()
+    };
+    assert!(run(true) == run(false), "a watched night changed the world");
+}
+
+#[test]
+fn nobody_asks_voters_where_votes_are_not_free() {
+    let c = id("RUS");
+    let mut e = engine(7);
+    assert!(!e.world.country(c).politics.regime.democratic());
+    call(&mut e, c);
+    for _ in 0..2 { e.step_month(&[]); }
+    let v = e.query(Viewer { country: Some(c), omniscient: false }, "politics.night", &json!({})).unwrap();
+    assert!(v["exit"].is_null() && v["frames"].as_array().unwrap().iter().all(|f| f["ahead"].is_null()));
+}
+
+#[test]
+fn only_the_last_nights_are_kept() {
+    let c = id("POL");
+    let mut e = engine(8);
+    for _ in 0..6 { call(&mut e, c); for _ in 0..2 { e.step_month(&[]); } }
+    let kept = e.world.country(c).politics.elections.iter().filter(|x| x.night.is_some()).count();
+    assert_eq!(kept, night_rules(&data()).kept);
+}
