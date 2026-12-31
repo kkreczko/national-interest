@@ -48,6 +48,7 @@ ni-server/taiwan
 ni-server/tally
 ni-server/tally_played
 ni-server/territory
+ni-server/treaties
 ni-server/war_hunger
 ni-server/wars
 ni-server/why
