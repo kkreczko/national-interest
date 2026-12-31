@@ -4,6 +4,8 @@ use EntityRef as E;
 
 const STEPS: usize = 5;
 const DAYS: f64 = 3.0;
+const MONTH: f64 = 2.0 * STEPS as f64 * DAYS;
+const BAR: f64 = 0.94;
 pub(crate) const LEVELS: [&str; 7] = ["borders", "lockdown", "testing", "masks", "mandate", "secrecy", "schools"];
 
 pub struct Kind { pub id: String, code: String, weight: f64, pub r0: f64, hidden: f64, latent: f64, sick: f64, season: f64, memory: f64, mutation: f64, pub lethal: Vec<f64>, tropic: f64, farm: f64, lab: f64, wide: f64 }
@@ -16,6 +18,32 @@ pub fn kinds(d: &GameData) -> &'static (Vec<Kind>, f64) {
         }).collect();
         (list, v["years_between"].as_f64().unwrap_or(5.0))
     })
+}
+#[derive(serde::Deserialize)]
+struct Gauge { full: f64, #[serde(default)] most: f64, weight: f64 }
+#[derive(serde::Deserialize)]
+struct Door { borders: f64, testing: f64, stability: f64, survival: f64, growth: f64 }
+#[derive(serde::Deserialize)]
+struct Alarm { ahead: f64, deaths: Gauge, cases: Gauge, beds: Gauge, most: f64, door: Door }
+fn alarm(d: &GameData) -> &'static Alarm { d.table(|d| serde_json::from_value(d.extra("society/alarm_rules.json").expect("data/society/alarm_rules.json is missing")).expect("data/society/alarm_rules.json does not hold every rule of the alarm")) }
+fn harsh(g: &Plague) -> f64 { (g.lethal.iter().sum::<f64>() / g.lethal.len().max(1) as f64 * 20.0).min(1.0).sqrt() }
+fn growth(g: &Plague, c: &Country) -> f64 {
+    let open = c.regions.iter().map(|r| { let s = &g.spots[r.id.i()]; (1.0 - s.r - s.v).max(0.0) * r.pop.total() }).sum::<f64>() / c.population().max(1e-9);
+    let (both, sum) = (g.latent * g.sick, g.latent + g.sick);
+    let day = ((sum * sum + 4.0 * both * (g.r0 * open - 1.0)).max(0.0).sqrt() - sum) / (2.0 * both);
+    let own = (day * MONTH).exp();
+    let q = &c.society.response;
+    if q.before > 0.0 { own.min(q.cases / q.before) } else { own }.max(1.0)
+}
+fn danger(g: &Plague, c: &Country, a: &Alarm) -> f64 {
+    let (q, people, more) = (&c.society.response, c.population().max(1e-9), growth(g, c).powf(a.ahead));
+    let deaths = (q.dead * more / people * 1e6 / a.deaths.full).min(a.deaths.most);
+    let cases = (q.cases * more / people / a.cases.full).min(1.0);
+    (a.deaths.weight * deaths + a.cases.weight * cases * harsh(g) + a.beds.weight * (q.load * more - a.beds.full).clamp(0.0, 1.0)).min(a.most)
+}
+fn kept_out(list: &[&Plague], c: &Country, a: &Alarm) -> f64 {
+    let caught = |g: &Plague, bar: f64| 1.0 - (-g.knocks.get(c.id.i()).copied().unwrap_or(0.0) * a.ahead * (1.0 - BAR * bar)).exp();
+    list.iter().map(|g| harsh(g) * (caught(g, 0.0) - caught(g, a.door.borders))).fold(0.0, f64::max)
 }
 fn draw(rng: &mut Rng) -> f64 { -(1.0 - rng.f()).ln() }
 fn income(c: &Country) -> f64 { (c.econ.m.gdp / c.econ.m.fx.max(1e-9) / c.population().max(1e-9) * 1000.0).max(300.0) }
@@ -253,13 +281,16 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         (i, g.r0 / g.sick * season * crowd * contact(c, p, g, before[i] / pops[i].max(1e-9), locked) * crate::schools::damp(c, r, rules, now))
     }).fold(vec![0.0; nr], |mut v, (i, x)| { v[i] = x; v });
     let (wake, heal) = (1.0 - (-DAYS / g.latent).exp(), 1.0 - (-DAYS / g.sick).exp());
+    let mut knocks = vec![0.0; nc];
     for _ in 0..2 {
         let mut ill = vec![0.0; nc];
         for r in 0..nr { ill[owner[r]] += (g.spots[r].i + 0.5 * g.spots[r].e) * pops[r]; }
         let total: Vec<f64> = w.countries.iter().map(|c| c.population().max(1e-9)).collect();
         for c in 0..nc {
             let mut x = 0.0;
-            for s in 0..nc { if ill[s] > 0.0 && s != c { x += 0.5 * (roads[s][c] + roads[c][s]) as f64 * ill[s] / total[s] * (1.0 - 0.94 * bars[c]) * (1.0 - 0.5 * bars[s]); } }
+            for s in 0..nc { if ill[s] > 0.0 && s != c { x += 0.5 * (roads[s][c] + roads[c][s]) as f64 * ill[s] / total[s] * (1.0 - 0.5 * bars[s]); } }
+            knocks[c] += x * 1000.0;
+            x *= 1.0 - BAR * bars[c];
             if x <= 0.0 { continue; }
             for (r, k) in w.countries[c].regions.iter().zip(&shares[c]) {
                 let people = x * k * 1000.0;
@@ -270,7 +301,15 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         }
         for r in 0..nr {
             if g.spots[r].e + g.spots[r].i > 0.0 { continue; }
-            let push: f64 = near[r].iter().map(|n| { let n = *n as usize; g.spots[n].i * pops[n].min(pops[r]) * 1000.0 * 0.004 * if owner[n] == owner[r] { 1.0 } else { 0.35 * (1.0 - 0.85 * bars[owner[r]]) * (1.0 - 0.4 * bars[owner[n]]) * if guarded { w.borders.contact(CountryId(owner[r] as u16), CountryId(owner[n] as u16)) } else { 1.0 } } }).sum();
+            let (mut push, mut across) = (0.0, 0.0);
+            for n in near[r].iter().map(|n| *n as usize) {
+                let k = g.spots[n].i * pops[n].min(pops[r]) * 1000.0 * 0.004;
+                if owner[n] == owner[r] { push += k; continue; }
+                let k = k * 0.35 * (1.0 - 0.4 * bars[owner[n]]) * if guarded { w.borders.contact(CountryId(owner[r] as u16), CountryId(owner[n] as u16)) } else { 1.0 };
+                across += k;
+                push += k * (1.0 - 0.85 * bars[owner[r]]);
+            }
+            knocks[owner[r]] += across;
             if push > 0.0 && rng.chance(1.0 - (-push).exp()) { g.spots[r].e = 3.0 / 1000.0 / pops[r].max(1e-9); g.reached.insert(CountryId(owner[r] as u16)); }
         }
         for _ in 0..STEPS {
@@ -296,6 +335,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
             }
         }
     }
+    g.knocks = knocks;
     let (mut cases, mut dead) = (0.0, 0.0);
     for c in &mut w.countries {
         let ci = c.id.i();
@@ -459,7 +499,7 @@ fn cope(w: &mut World, d: &GameData, p: &P, toll: &[[f64; 5]], live: bool) {
         let pop = c.population().max(1e-9);
         let q = &c.society.response;
         let quiet = q.fatigue < 0.01 && q.fear < 0.001 && (q.activity - 1.0).abs() < 1e-3;
-        if !live && !alarm && quiet && q.borders + q.lockdown + q.testing + q.masks + q.schools == 0.0 && q.shut.is_empty() && q.home <= 0.0 { c.society.response.cases = 0.0; c.society.response.dead = 0.0; c.society.response.load = 0.0; return out; }
+        if !live && !alarm && quiet && q.borders + q.lockdown + q.testing + q.masks + q.schools == 0.0 && q.shut.is_empty() && q.home <= 0.0 { c.society.response.cases = 0.0; c.society.response.before = 0.0; c.society.response.dead = 0.0; c.society.response.load = 0.0; return out; }
         out.extend(crate::schools::month(c, d, p, now, alarm));
         let trust = c.society.trust;
         let rumour = w.info.sway(c.id).map_or(0.0, |s| -0.7 * s.all(Feel::Vaccine));
@@ -477,6 +517,7 @@ fn cope(w: &mut World, d: &GameData, p: &P, toll: &[[f64; 5]], live: bool) {
         if q.plant_until <= now { q.plant_budget = 0.0; }
         q.plant = (q.plant + (q.plant_budget / 0.001).sqrt() * 0.12 - 0.008 * q.plant).clamp(0.0, 2.0);
         let open = 1.0 - 0.85 * q.secrecy;
+        q.before = q.cases;
         (q.cases, q.dead, q.load) = (t[0], t[1], t[2]);
         q.dead_total += t[1];
         let seen = (t[1] * open / pop * 1e6).max(0.3 * news[id.i()]).min(90.0) / 90.0;
@@ -641,11 +682,12 @@ pub fn candidates(w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
     let Some(g) = list.iter().max_by(|a, b| a.new.total_cmp(&b.new)) else { return out };
     let q = &c.society.response;
     let open = c.politics.regime.democratic();
-    let harsh = (g.lethal.iter().sum::<f64>() / 17.0 * 20.0).min(1.0).sqrt();
-    let here = (q.cases / c.population().max(1e-9) * 40.0).min(1.0);
-    let hurt = (q.dead / c.population().max(1e-9) * 1e6).max(0.7 * omen(w, g, c)) / 60.0;
-    let hurt = hurt.min(1.5);
-    let danger = (0.25 * harsh + 0.5 * hurt + 0.3 * here * harsh + 0.4 * (q.load - 0.6).clamp(0.0, 1.0)).min(1.4);
+    let rule = alarm(ctx.data);
+    let (harsh, danger) = (harsh(g), danger(g, c, rule));
+    let known: Vec<&Plague> = list.iter().copied().filter(|g| g.known.is_some()).collect();
+    let spared = kept_out(&known, c, rule);
+    let door = &rule.door;
+    let guard = (door.stability + door.survival) * spared > door.growth * door.borders;
     let home = w.region_loc[g.origin.i()].0 == actor;
     let turn = json!((w.date.0 / 2).to_string());
     let make = |params: Value, action: &str, key: &str, v: &[(&str, f64)]| Candidate { action: action.into(), params, key: key.into(), args: args! {"plague" => g.name.clone()}, value: v.iter().map(|(k, x)| (k.to_string(), *x)).collect() };
@@ -665,6 +707,9 @@ pub fn candidates(w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let fit = 1.0 - (danger - need).abs();
         out.push(make(json!({"borders": l[0], "lockdown": l[1], "testing": l[2] * (0.4 + 0.6 * rich), "masks": l[3], "schools": q.schools.max(if l[1] > rules.hard_lockdown { 1.0 } else { 0.0 }), "_turn": turn}), "society.health_policy", key, &[("stability", 0.6 * danger * fit), ("survival", 0.55 * danger * fit), ("growth", -0.22 * l[1]), ("power", if open { -0.05 } else { 0.1 * l[1] }), ("ideology", if open { -0.08 * l[1] } else { 0.0 })]));
     }
+    if guard && q.borders < door.borders {
+        out.push(make(json!({"borders": door.borders, "testing": q.testing.max(door.testing), "_turn": turn}), "society.health_policy", "option.health_borders", &[("stability", door.stability * spared), ("survival", door.survival * spared), ("growth", -door.growth * door.borders)]));
+    }
     let learnt = c.society.folk.pupils_missed(rules);
     let (shut, reopen) = (&rules.shut, &rules.open);
     if q.schools < shut.level && danger > shut.danger && g.known.is_some() {
@@ -675,10 +720,12 @@ pub fn candidates(w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let calm = (1.0 - danger).max(0.0);
         out.push(make(json!({"schools": 0.0, "_turn": turn}), "society.health_policy", "option.schools_open", &[("growth", reopen.growth[0] + reopen.growth[1] * learnt.min(1.0)), ("stability", reopen.stability * calm), ("survival", reopen.survival * calm), ("power", reopen.power)]));
     }
+    let sum = sum - if guard { q.borders.min(door.borders) + q.testing.min(door.testing) } else { 0.0 };
     let relief = q.fatigue * q.lockdown + 0.4 * (1.0 - danger).max(0.0) * sum / 4.0;
     if sum > 0.3 && (danger < 0.25 || q.fatigue > 0.35 && danger < 0.7) {
         let k = if danger < 0.12 { 0.0 } else { 0.4 };
-        out.push(make(json!({"borders": q.borders * k, "lockdown": q.lockdown * k * 0.6, "testing": q.testing * (0.3 + k), "masks": q.masks * k, "schools": if k == 0.0 || learnt > rules.ease_lost { 0.0 } else { q.schools }, "_turn": turn}), "society.health_policy", "option.health_ease", &[("growth", 0.35 * q.lockdown + 0.05), ("survival", 0.45 * relief), ("stability", 0.35 * relief), ("ideology", if open { 0.08 } else { 0.0 })]));
+        let stay = if guard { [door.borders, door.testing] } else { [0.0; 2] };
+        out.push(make(json!({"borders": (q.borders * k).max(stay[0].min(q.borders)), "lockdown": q.lockdown * k * 0.6, "testing": (q.testing * (0.3 + k)).max(stay[1].min(q.testing)), "masks": q.masks * k, "schools": if k == 0.0 || learnt > rules.ease_lost { 0.0 } else { q.schools }, "_turn": turn}), "society.health_policy", "option.health_ease", &[("growth", 0.35 * q.lockdown + 0.05), ("survival", 0.45 * relief), ("stability", 0.35 * relief), ("ideology", if open { 0.08 } else { 0.0 })]));
     }
     if g.known.is_some() && g.vaccine.is_none() && q.research <= 0.0 && c.tech.year("biotech") > 2005.0 && c.population() > 5000.0 { out.push(make(json!({"method": "research", "budget": 0.0008}), "society.vaccines", "option.vaccines_research", &[("prestige", 0.25 * harsh + 0.1), ("stability", 0.3 * danger), ("security", 0.15), ("wealth", -0.05)])); }
     if g.vaccine.is_some() && q.orders <= 0.0 && q.dosed < 0.6 { out.push(make(json!({"method": "buy", "budget": 0.002, "_turn": turn}), "society.vaccines", "option.vaccines_buy", &[("stability", 0.35 * danger + 0.15), ("survival", 0.35 * danger + 0.12), ("growth", 0.1), ("wealth", -0.08)])); }

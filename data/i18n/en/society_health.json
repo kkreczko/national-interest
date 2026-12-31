@@ -77,6 +77,7 @@
  "mark.slump": "poverty and unemployment",
  "mark.war": "war",
  "metric.activity": "economic activity",
+ "option.health_borders": "Guard the border against the disease",
  "option.health_contain": "Stamp out the outbreak at its source",
  "option.health_ease": "Ease the restrictions",
  "option.health_hard": "Severe restrictions and lockdown",

@@ -1,0 +1,18 @@
+{
+ "ahead": 2.0,
+ "deaths": {"full": 60.0, "most": 1.5, "weight": 0.5},
+ "cases": {"full": 0.025, "weight": 0.3},
+ "beds": {"full": 0.6, "weight": 0.4},
+ "most": 1.4,
+ "door": {"borders": 0.5, "testing": 0.3, "stability": 0.6, "survival": 0.55, "growth": 0.1},
+ "sources": {
+  "estimate": {
+   "ahead": "months ahead for which a government reckons cases, deaths and beds at the growth it sees: an order given this month works in the next one and shows in the one after",
+   "deaths": "deaths a month per million people that count as a full alarm, how many times that still adds to it, and the part of deaths in the alarm; before 31.12.2026 the same numbers stood in the code",
+   "cases": "share of the people falling ill in a month that counts as full, and the part of cases in the alarm, multiplied by how lethal the disease is; before 31.12.2026 the same numbers stood in the code",
+   "beds": "part of the free hospital beds taken at which the alarm begins, and the part of beds in it; before 31.12.2026 the same numbers stood in the code",
+   "most": "the highest alarm; before 31.12.2026 it stood in the code",
+   "door": "measures at the border against a disease that is still abroad: how far traffic is held and how much is tested, what a case kept out is worth to order and to the government as in the plans at home, and the price in growth of a border wholly closed"
+  }
+ }
+}
