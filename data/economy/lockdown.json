@@ -1,0 +1,4 @@
+{
+ "open_shops": ["cereals", "rice", "fruit_veg", "sugar_crops", "livestock", "fish", "processed_food", "meat_dairy", "beverages", "alcohol", "cigarettes", "pharmaceuticals", "household_chemicals", "motor_fuels", "natural_gas", "coal"],
+ "source": "goods of the shops that a lockdown leaves open: food retailers, off licences, newsagents, pharmacies and chemists, petrol stations; The Health Protection (Coronavirus, Restrictions) (England) Regulations 2020, schedule 2 part 3; fuel for heating stands with them as the supply of energy, which those regulations do not close (read 31.12.2026)"
+}

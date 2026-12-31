@@ -133,7 +133,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command, kind: &str) ->
 
 fn shield_cost(st: &Stat, c: &Country, a: f64, b: f64) -> f64 {
     let x = &c.econ.x;
-    c.econ.plants.iter().map(|p| { let i = p.industry.i(); let k = crate::week::curbed(st, &x.felt(), i); let part = p.capacity * x.run0.get(i).copied().unwrap_or(0.8) * k * 4.0; part * (a * x.crew[i] * x.pay[i] * x.wage[0] + b * x.margin0[i].max(0.0) * c.econ.m.cpi) }).sum::<f64>()
+    c.econ.plants.iter().map(|p| { let i = p.industry.i(); let k = crate::week::curbed(st, x, &x.felt(), i); let part = p.capacity * x.run0.get(i).copied().unwrap_or(0.8) * k * 4.0; part * (a * x.crew[i] * x.pay[i] * x.wage[0] + b * x.margin0[i].max(0.0) * c.econ.m.cpi) }).sum::<f64>()
 }
 pub fn at_war(w: &World, me: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&me) || x.defenders.contains(&me))) }
 
