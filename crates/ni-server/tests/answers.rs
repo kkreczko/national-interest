@@ -312,3 +312,20 @@ fn a_state_that_knows_who_backs_its_rebels_can_ask_him_to_stop() {
     assert!(!demands::patron(&e.world, congo, rwanda) && stake(&e).is_empty(), "a hidden patron is not asked");
     assert_eq!(price, diplomacy::object_cost(&e.world, &d, congo, rwanda, "stop_support", &asked));
 }
+
+#[test]
+fn a_known_patron_of_rebels_is_weighed_however_many_states_matter_more() {
+    let d = data();
+    let mut e = engine(1);
+    e.step_month(&[]);
+    let (sudan, south) = (id("SDN"), id("SSD"));
+    assert!(demands::patron(&e.world, sudan, south));
+    e.world.country_mut(sudan).politics.capital = 100.0;
+    for far in ["ARG", "BRA", "CAN", "CHL", "ISL", "JPN", "MEX", "NZL", "PER", "URY"] { e.world.diplomacy.rel_mut(sudan, id(far)).score = -100.0; }
+    let ask = demands::asks(&e.world, &d, &menace::Field::new(&e.world, &d), sudan, south).expect("a demand worth making");
+    println!("Sudan would ask South Sudan for {} under {} with odds of {:.2}", ask.demand, ask.means, ask.odds);
+    let asked = |e: &Engine| e.candidates(sudan).iter().any(|o| o.action == "nations.demand" && o.params["country"] == "SSD");
+    assert!(asked(&e), "the patron never came before the government");
+    for m in &mut e.world.conflict.movements { for b in m.backing.iter_mut().filter(|b| b.country == south) { b.known.clear(); } }
+    assert!(!asked(&e), "a patron nobody knows of is not asked");
+}
