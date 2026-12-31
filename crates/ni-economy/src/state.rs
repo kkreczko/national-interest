@@ -344,7 +344,21 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
 
 pub fn indexed(b: &Budget) -> BudgetItem { b.spending.iter().find(|i| i.key == "bond_indexation").cloned().unwrap_or(BudgetItem::default()) }
 
-pub fn term(expected: f64, rate: f64) -> f64 { 0.008 + 0.35 * (expected - rate + 0.01).clamp(-0.05, 0.2) }
+pub fn term(r: &Yields, expected: f64, rate: f64) -> f64 { r.term + (1.0 - r.follows) * (expected - rate + r.usual).clamp(r.reach[0], r.reach[1]) }
+
+pub fn shared(x: &EconX) -> bool { matches!(x.cur.regime, FxRegime::Union | FxRegime::Adopted) }
+pub fn lent(r: &Yields, m: &Macro, x: &EconX) -> [f64; 3] {
+    let k = if shared(x) { &r.shared } else { &r.own };
+    let y = m.gdp.max(1e-6);
+    let abroad = x.bonds.foreign + x.owed_abroad() * m.fx;
+    [k.abroad * abroad / y + k.home * (x.bonds.bank + x.bonds.domestic) / y, k.deficit * (m.spending - m.revenue) / y, k.growth * m.growth.clamp(-0.1, 0.1)]
+}
+pub fn risk(st: &Stat, m: &Macro, x: &EconX, trust: f64) -> [f64; 3] {
+    let r = &st.yields;
+    let burden = burden(&st.debt, m, x);
+    [r.burden.weight * (burden - r.burden.from).max(0.0).powf(r.burden.power), r.trust.weight * (r.trust.below - trust).max(0.0), r.default.weight * (f64::from(x.default_months) / r.default.months).min(1.0)]
+}
+pub fn burden(b: &Debt, m: &Macro, x: &EconX) -> f64 { (m.debt - x.bonds.central) * (debt_rate(b, x) - b.real_part * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6) }
 
 pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let p = |k: usize| c.policies[k];
@@ -412,17 +426,22 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     m.debt = x.debt(m.fx);
     let hard = (x.bonds.foreign * x.cur.fx_debt + x.owed_abroad() * m.fx) / m.debt.max(1e-9);
     let prints = hard < 0.15 && !matches!(x.cur.regime, FxRegime::Union | FxRegime::Adopted | FxRegime::Board);
-    let burden = (m.debt - x.bonds.central) * (debt_rate(&st.debt, x) - st.debt.real_part * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / m.revenue.max(1e-6);
-    let deficit = (m.spending - m.revenue - m.debt * x.expected.clamp(0.0, x.avg_yield.max(0.0))) / y;
-    let real_growth = m.growth.clamp(-0.1, 0.1);
-    let risk = 0.35 * (burden - 0.1).max(0.0).powf(1.25) + 0.022 * (m.debt / y - x.debt_ref - 0.1).max(0.0) + 0.12 * (deficit - 0.05).max(0.0) + 0.04 * (0.4 - trust).max(0.0) + 0.04 * f64::from((x.default_months as f64 / 120.0).min(1.0) as f32) - 0.1 * real_growth.min(0.0);
+    let rules = &st.yields;
+    let burden = burden(&st.debt, m, x);
+    let level = lent(rules, m, x);
+    let coin = shared(x);
+    let mut book = x.lent.unwrap_or(Lent { shared: coin, first: level, since: [0.0; 3] });
+    if book.shared != coin { book = Lent { shared: coin, first: std::array::from_fn(|i| level[i] - book.since[i]), since: book.since }; }
+    book.since = std::array::from_fn(|i| level[i] - book.first[i]);
+    x.lent = Some(book);
+    let risk = risk(st, m, x, trust).iter().sum::<f64>() + book.since.iter().sum::<f64>();
     if x.risk0 <= 0.0 { x.risk0 = risk + 1e-9; }
-    let term = term(x.expected, m.policy_rate);
+    let term = term(rules, x.expected, m.policy_rate);
     let base = (m.bond_yield - m.policy_rate - term).max(0.0);
     if x.spread <= 0.0 { x.spread = base.max(1e-4); x.spread_base = x.spread - risk; }
-    x.spread_base += (x.spread_base.max(-0.02) - x.spread_base) / 120.0;
-    let spread = (risk + x.spread_base).clamp(0.0005, 0.45);
-    x.spread += (spread - x.spread) * 0.25;
+    x.spread_base += (x.spread_base.max(rules.base_least) - x.spread_base) / rules.base_months;
+    let spread = (risk + x.spread_base).clamp(rules.least, rules.most);
+    x.spread += (spread - x.spread) * rules.pace;
     let shift = crate::money::yield_shift(x, y);
     m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * 0.3;
     let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);

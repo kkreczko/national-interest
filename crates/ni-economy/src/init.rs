@@ -359,7 +359,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     c.econ.exports = x.dem_ex.clone();
     let m = &mut c.econ.m;
     (m.policy_rate, m.bond_yield) = calib::yields(&st.debt, def);
-    let term = crate::state::term(x.expected, m.policy_rate);
+    let term = crate::state::term(&st.yields, x.expected, m.policy_rate);
     m.loan_rate = m.policy_rate + 0.02 + 0.6 * (m.bond_yield - m.policy_rate - term).max(1e-4);
     m.wage = x.pay.iter().zip(&x.crew).zip(&x_week).map(|((p, c), q)| p * c * q).sum::<f64>() / (jobs - own.farm - own.trade).max(1e-9) * 4000.0;
     m.stock_index = 100.0;
@@ -411,7 +411,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     net::reroute(st, w, net::Scope::All, &risk);
     trade::reachable(st, w);
     crate::shadow::init(st, w, ctx);
-    crate::money::debt_terms(&st.debt, d, w);
+    crate::money::debt_terms(&st.debt, &st.yields, d, w);
     month::tune(st, w, ctx);
     crate::money::start(st, d, w);
     crate::housing::start(w, ctx.data);

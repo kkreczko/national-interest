@@ -1,0 +1,59 @@
+{
+"term": 0.008,
+"usual": 0.01,
+"follows": 0.42,
+"reach": [
+-0.05,
+0.2
+],
+"own": {
+"abroad": 0.032,
+"home": 0.0,
+"deficit": 0.0,
+"growth": -0.16
+},
+"shared": {
+"abroad": 0.02,
+"home": 0.02,
+"deficit": 0.083,
+"growth": -0.075
+},
+"burden": {
+"from": 0.1,
+"weight": 0.35,
+"power": 1.25
+},
+"trust": {
+"below": 0.4,
+"weight": 0.04
+},
+"default": {
+"months": 120.0,
+"weight": 0.04
+},
+"least": 0.0005,
+"most": 0.45,
+"base_least": -0.02,
+"base_months": 120.0,
+"pace": 0.25,
+"sources": {
+"fitted": {
+"follows": "what a point of the bank's rate moves the long rate: 0.42 (error 0.04), 416 years of 20 states with their own currency, 1999 to 2025; tools/fit_yields.py",
+"own": "premium for one point of output of debt held abroad 3.2 basis points (0.8); debt at home 0.1 (0.4) and the deficit 1.7 (2.7) are not to be told from nought and stand at nought; growth of a point -16 (3.6). The same fit",
+"shared": "for one point of debt outside the central bank 2.0 basis points (0.8), whoever holds it, for one point of deficit 8.3 (2.2), for one of growth -7.5 (3.7); 325 years of 14 states of the euro. The same fit"
+},
+"estimate": {
+"term": "premium of ten years over a short loan",
+"usual": "real rate the bank is expected to come back to",
+"reach": "bounds of the gap between the rate the bank is expected to come back to and its rate of today",
+"burden": "interest after inflation as a part of revenue from which lenders ask more, and how steeply",
+"trust": "stability and trust under which lenders ask more",
+"default": "months a default is remembered and what it costs at first",
+"least": "least premium",
+"most": "highest premium",
+"base_least": "least part of the premium that has no named cause",
+"base_months": "months in which it comes back there",
+"pace": "part of the way to the new premium gone in a month"
+}
+}
+}

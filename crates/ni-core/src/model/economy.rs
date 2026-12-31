@@ -301,6 +301,10 @@ impl Army {
 #[serde(default)]
 pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub habit: f64, pub effort0: f64 }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Lent { pub shared: bool, pub first: [f64; 3], pub since: [f64; 3] }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Home {
@@ -411,7 +415,7 @@ pub struct EconX {
     pub policy_ref_corporate: f64, pub dispatch: [f64; 4], pub fuel_ref: [f64; 2],
     pub new_loans: f64, pub energy_sub: f64, pub product_tax: f64, pub freight_fill: f64, pub real_month: f64, pub cpi_now: f64, pub real_rate0: f64,
     pub budget: Budget, pub other_exp: f64, pub distress: f64, pub debt_ref: f64, pub value: f64, pub ext_value: f64, pub hh_ratio: f64, pub hh_rate: f64, pub skill0: [f64; 3], pub growth_gap: f64, pub participation: f64, pub retire0: f64, pub hours0: f64, pub employed0: f64, pub index0: f64, pub capex_mix: Vec<f64>, pub capex_done: f64, pub capex_goal: f64, pub flows: [f64; 4], pub capital_in: f64, pub research: f64, pub alarm: f64, pub buyout: f64, pub printed: f64, pub pw0: f64, pub invest_tilt: Vec<f64>, pub norm: Vec<f64>, pub run0: Vec<f64>, pub plan_gdp: f64, pub plan_k: f64, pub mood0: [f64; 2], pub busy: Vec<f64>, pub drive0: f64, pub calm0: f64, pub rate_gap: f64,
-    pub month_budget: Vec<(String, f64)>, pub month_parts: Vec<(String, Vec<f64>)>, pub gov_keys: Vec<(String, f64)>, pub risk0: f64, pub spread: f64, pub mil0: f64, pub score0: f64, pub benefits: f64, pub program_goods: Vec<f64>, pub sales_ref: Vec<f64>, pub part_wage: f64, pub month_wages: f64, pub profits: f64, pub profits0: f64, pub inflows: Vec<(u16, f64)>, pub cb_loss: f64, pub price_prev: Vec<f64>, pub world_real0: f64, pub spread_base: f64, pub index_base: f64, pub infra0: [f64; 2], pub group_ref: [f64; 10], pub known: Vec<(String, CauseId, super::Date)>, pub embargo: Option<CauseId>, pub mining: f64, pub state_mining: f64, pub state_coin: u16, pub enforcement0: f64, pub shortage: Vec<u8>, pub tax_wage_base: f64, pub trust0: f64, pub audit0: f64, pub capped: Vec<bool>, pub gdp0: f64,
+    pub month_budget: Vec<(String, f64)>, pub month_parts: Vec<(String, Vec<f64>)>, pub gov_keys: Vec<(String, f64)>, pub risk0: f64, pub lent: Option<Lent>, pub spread: f64, pub mil0: f64, pub score0: f64, pub benefits: f64, pub program_goods: Vec<f64>, pub sales_ref: Vec<f64>, pub part_wage: f64, pub month_wages: f64, pub profits: f64, pub profits0: f64, pub inflows: Vec<(u16, f64)>, pub cb_loss: f64, pub price_prev: Vec<f64>, pub world_real0: f64, pub spread_base: f64, pub index_base: f64, pub infra0: [f64; 2], pub group_ref: [f64; 10], pub known: Vec<(String, CauseId, super::Date)>, pub embargo: Option<CauseId>, pub mining: f64, pub state_mining: f64, pub state_coin: u16, pub enforcement0: f64, pub shortage: Vec<u8>, pub tax_wage_base: f64, pub trust0: f64, pub audit0: f64, pub capped: Vec<bool>, pub gdp0: f64,
     pub tax_effort: f64, pub welfare_cov: f64, pub other_rev: f64,
     #[serde(default)]
     pub ore: f64,
