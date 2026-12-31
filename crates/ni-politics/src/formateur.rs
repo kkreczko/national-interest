@@ -32,7 +32,7 @@ fn alike(a: &Value, b: &Value) -> bool {
 
 struct Table<'a> { p: &'a Politics, k: &'a tenure::Weights, r: &'a tenure::Rules, wishes: Vec<Vec<Wish>>, months: i32 }
 type Vows = BTreeMap<u8, Vec<usize>>;
-struct Verdict { deal: Option<Deal>, refused: Vec<No>, fault: Option<&'static str> }
+struct Verdict { deal: Option<Deal>, help: Vec<(u8, u32)>, refused: Vec<No>, fault: Option<&'static str> }
 impl<'a> Table<'a> {
     fn new(w: &'a World, data: &'a GameData, c: CountryId, months: i32) -> Self { let co = w.country(c); Table { p: &co.politics, k: &tenure::book(data).w, r: tenure::rules(data, co), wishes: tenure::wishes(w, data, c), months } }
     fn open(w: &'a World, data: &'a GameData, c: CountryId) -> Result<Self, String> {
@@ -54,25 +54,42 @@ impl<'a> Table<'a> {
         let y = self.answer(set, i);
         if let Some(x) = y.refusal { return vec![No::new(i, x.why, x.of)]; }
         let Some(given) = vows.map(|v| v.get(&i).cloned().unwrap_or_default()) else { return vec![] };
-        let mut out: Vec<No> = given.iter().filter(|n| !y.open.contains(n)).flat_map(|n| set.iter().copied().filter(|j| *j != set[0] && !self.bears(*j, i, *n)).map(|j| No::new(j, "bear", Some(i)))).collect();
-        if given.iter().filter(|n| y.open.contains(n)).count() < y.price { out.push(No::new(i, "price", None)); }
+        self.pay(set, i, &given, &y.open, y.price)
+    }
+    fn pay(&self, set: &[u8], i: u8, given: &[usize], open: &[usize], price: usize) -> Vec<No> {
+        let mut out: Vec<No> = given.iter().filter(|n| !open.contains(n)).flat_map(|n| set.iter().copied().filter(|j| *j != set[0] && !self.bears(*j, i, *n)).map(|j| No::new(j, "bear", Some(i)))).collect();
+        if given.iter().filter(|n| open.contains(n)).count() < price { out.push(No::new(i, "price", None)); }
         out
+    }
+    fn open_to(&self, set: &[u8], i: u8) -> Vec<usize> { (0..self.wishes[i as usize].len()).filter(|n| set.iter().all(|j| self.bears(*j, i, *n))).collect() }
+    fn usual(&self, set: &[u8], i: u8, price: u32) -> Vec<usize> {
+        let open = self.open_to(set, i);
+        let rest = (0..self.wishes[i as usize].len()).filter(|n| !open.contains(n));
+        open.iter().copied().chain(rest).take(price as usize).collect()
+    }
+    fn outside(&self, set: &[u8], help: &[(u8, u32)], vows: Option<&Vows>) -> BTreeMap<u8, Vec<Vec<LawOp>>> {
+        help.iter().map(|(i, price)| { let list = vows.and_then(|v| v.get(i).cloned()).unwrap_or_else(|| self.usual(set, *i, *price)); (*i, list.into_iter().map(|n| self.wishes[*i as usize][n].ops.clone()).collect()) }).collect()
     }
     fn bears(&self, j: u8, i: u8, n: usize) -> bool { let x = &self.wishes[i as usize][n].worth; j == i || -x[j as usize] <= x[i as usize] }
     fn judge(&self, set: &[u8], vows: Option<&Vows>) -> Verdict {
         let mut refused: Vec<No> = vec![];
         for x in set.iter().skip(1).flat_map(|i| self.refusal(set, *i, vows)) { if !refused.contains(&x) { refused.push(x); } }
         let mut fault = None;
-        let mut deal = match government::weigh(self.p, self.r, self.k, &self.round(), set.to_vec(), set[0]) {
+        let found = match government::weigh(self.p, self.r, self.k, &self.round(), set.to_vec(), set[0]) {
             Ok(x) => Some(x.1),
             Err(f) => {
                 if f == Fault::Early && government::mixed(self.p, set) { refused.extend(set.iter().filter(|i| self.p.parties[**i as usize].outcast).map(|i| No::new(*i, "shunned", None))); }
                 else { fault = match f { Fault::Fallen => Some("fallen"), Fault::Vote => Some("vote"), Fault::Early => Some("early"), Fault::Refused => None }; }
                 None
             }
-        }.filter(|_| refused.is_empty());
+        };
+        let help = found.as_ref().map_or(vec![], |x| x.help.clone());
+        for (i, price) in &help {
+            if let Some(given) = vows.and_then(|v| v.get(i)) { for x in self.pay(set, *i, given, &self.open_to(set, *i), *price as usize) { if !refused.contains(&x) { refused.push(x); } } }
+        }
+        let mut deal = found.filter(|_| refused.is_empty());
         if let (Some(x), Some(v)) = (&mut deal, vows) { x.laws = set.iter().skip(1).map(|i| (*i, v.get(i).cloned().unwrap_or_default())).collect(); }
-        Verdict { deal, refused, fault }
+        Verdict { deal, help, refused, fault }
     }
     fn parties(&self, c: CountryId, v: &Value) -> Result<Vec<u8>, String> {
         let me = task(self.p).ok_or(NOBODY)?;
@@ -89,6 +106,7 @@ impl<'a> Table<'a> {
         let mut out = Vows::new();
         for x in list {
             let i = named(c, &x["party"])?;
+            if x["ops"].is_null() && i < self.wishes.len() { out.entry(i as u8).or_default(); continue; }
             let n = self.wishes.get(i).and_then(|l| l.iter().position(|y| alike(&json!(y.ops), &x["ops"]))).ok_or("this party asks for no such law")?;
             let given = out.entry(i as u8).or_default();
             if !given.contains(&n) { given.push(n); }
@@ -150,7 +168,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let a = args! {"country" => E::Country(c), "seats" => seats, "total" => t.p.seats_total};
             if let Some(x) = v.deal {
                 let list = x.laws.iter().map(|(i, n)| (*i, n.iter().map(|n| t.wishes[*i as usize][*n].ops.clone()).collect())).collect();
-                government::conclude(w, ctx, c, months, x.set, list, &x.help, None);
+                let outside = t.outside(&set, &x.help, t.vows(c, &cmd.params["laws"])?.as_ref());
+                government::conclude(w, ctx, c, months, x.set, list, &x.help, &outside, None);
                 crate::bench::back(w, c);
                 return done("cabinet_formed", a);
             }
@@ -234,6 +253,7 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
     let word = |n: &No| { let k = q.t(&format!("why.talks.{}", n.why)); match n.of { Some(i) => k.replace("{of}", q.party(i)["name"].as_str().unwrap_or_default()), None => k } };
     let no = |list: &[No]| list.iter().map(|n| json!({"party": q.party(n.party), "text": word(n)})).collect::<Vec<_>>();
     let law = |i: u8, n: usize| json!({"party": E::Party(c, i), "ops": t.wishes[i as usize][n].ops});
+    let wish = |set: &[u8], i: u8, open: &[usize], usual: &[usize]| json!(t.wishes[i as usize].iter().enumerate().map(|(n, x)| json!({"ops": x.ops, "text": laws::describe_ops_for(w, data, Some(c), q.lang, &x.ops), "open": open.contains(&n), "usual": usual.contains(&n), "against": set.iter().filter(|j| !t.bears(**j, i, n)).map(|j| q.party(*j)).collect::<Vec<_>>()})).collect::<Vec<_>>());
     let rows: Vec<Value> = p.parties.iter().enumerate().filter(|x| x.1.seats > 0 && !x.1.banned).map(|(i, x)| {
         let i = i as u8;
         let mut v = json!({"party": q.party(i), "seats": x.seats, "polls": x.polls, "shunned": x.outcast, "chosen": set.contains(&i), "leads": set[0] == i, "asked": government::asked(p).contains(&i)});
@@ -259,14 +279,17 @@ pub fn view(q: &Q, params: &Value) -> Result<Value, String> {
         v["apart"] = json!(shunned);
         v["price"] = json!(y.price);
         v["why"] = json!(why);
-        v["laws"] = json!(t.wishes[i as usize].iter().enumerate().map(|(n, x)| json!({"ops": x.ops, "text": laws::describe_ops_for(w, data, Some(c), q.lang, &x.ops), "open": y.open.contains(&n), "usual": y.laws.iter().take(t.round().terms as usize).any(|m| *m == n), "against": with.iter().filter(|j| !t.bears(**j, i, n)).map(|j| q.party(*j)).collect::<Vec<_>>()})).collect::<Vec<_>>());
+        v["laws"] = wish(&with, i, &y.open, &y.laws[..y.laws.len().min(round.terms as usize)]);
         v
     }).collect();
     let v = t.judge(&set, vows.as_ref());
     let more = json!({
         "months": months, "terms": round.terms, "role": role, "task": q.party(first), "chosen": set, "parties": rows, "answered": p.tenure.say, "trouble": trouble,
         "seats": set.iter().map(|i| p.parties[*i as usize].seats).sum::<u32>(),
-        "verdict": {"agreed": v.deal.is_some(), "refused": no(&v.refused), "fault": v.fault.map(|x| q.t(&format!("why.talks.{x}"))), "help": v.deal.iter().flat_map(|x| &x.help).map(|(i, n)| json!({"party": q.party(*i), "price": n})).collect::<Vec<_>>()},
+        "verdict": {"agreed": v.deal.is_some(), "refused": no(&v.refused), "fault": v.fault.map(|x| q.t(&format!("why.talks.{x}"))), "help": v.help.iter().map(|(i, n)| {
+            let (open, usual) = (t.open_to(&set, *i), t.usual(&set, *i, *n));
+            json!({"party": q.party(*i), "seats": p.parties[*i as usize].seats, "price": n, "choice": open.len() >= *n as usize, "laws": wish(&set, *i, &open, &usual)})
+        }).collect::<Vec<_>>()},
         "advice": best.as_ref().filter(|x| leads && x.set[0] == first).map(|x| json!({"parties": x.set, "laws": x.laws.iter().flat_map(|(i, l)| l.iter().map(|n| law(*i, *n))).collect::<Vec<_>>()})),
         "others": best.as_ref().filter(|x| leads && x.set[0] != first).map(|x| x.set.iter().map(|i| q.party(*i)).collect::<Vec<_>>()),
         "last": last.map(|b| json!({"parties": b.set.iter().map(|i| q.party(*i)).collect::<Vec<_>>(), "refused": no(&b.refused), "fault": b.fault.as_ref().map(|x| q.t(&format!("why.talks.{x}")))})),

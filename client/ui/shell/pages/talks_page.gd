@@ -30,6 +30,10 @@ static func fill(p: PanelBase) -> void:
 			if x.has("laws") and x.chosen:
 				var usual: Array = x.laws.filter(func(l: Dictionary) -> bool: return l.usual).map(func(l: Dictionary) -> Array: return l.ops)
 				laws[int(x.party.id)] = pick.laws.get(int(x.party.id), usual)
+		for x in g.verdict.help:
+			var i := int(x.party.id)
+			if x.choice and pick.laws.has(i):
+				laws[i] = pick.laws[i]
 		if not pick.laws.is_empty():
 			g = await p.get_data("politics.talks", {"parties": pick.parties, "laws": _list(laws)})
 			if g == null:
@@ -64,6 +68,10 @@ static func fill(p: PanelBase) -> void:
 		p.section(Kit.t("ui.talks.terms"), "pledge")
 	for x in told:
 		p.add(_party(p, x, laws, task, int(g.terms)))
+	if not g.verdict.help.is_empty():
+		p.section(Kit.t("ui.talks.outside"), "pledge")
+	for x in g.verdict.help:
+		p.add(_helper(p, x, laws, task))
 
 static func _closed(p: PanelBase, g: Dictionary) -> void:
 	p.add(Kit.para(Kit.t("ui.talks.phase." + str(g.phase)), 18, Look.TEXT, Look.ui_medium))
@@ -80,6 +88,8 @@ static func _named(g: Dictionary, i: int) -> String:
 static func _list(laws: Dictionary) -> Array:
 	var out := []
 	for i: int in laws:
+		if laws[i].is_empty():
+			out.append({"party": i})
 		for ops in laws[i]:
 			out.append({"party": i, "ops": ops})
 	return out
@@ -148,13 +158,11 @@ static func _deal(p: PanelBase, g: Dictionary, laws: Dictionary) -> void:
 	if g.trouble != null:
 		p.add(DraftPage.refused(I18n.error(str(g.trouble))))
 	if v.agreed:
-		p.add(Kit.row([_mark(1), Kit.wide(Kit.para(Kit.t("ui.talks.agreed" if not laws.is_empty() else "ui.talks.alone"), 17, Look.TEXT, Look.ui_bold))], 10))
+		p.add(Kit.row([_mark(1), Kit.wide(Kit.para(Kit.t("ui.talks.agreed" if g.chosen.size() > 1 else "ui.talks.alone" if v.help.is_empty() else "ui.talks.backed"), 17, Look.TEXT, Look.ui_bold))], 10))
 	for x in v.refused:
 		p.add(DraftPage.refused("%s: %s" % [x.party.name, x.text]))
 	if v.fault != null:
 		p.add(DraftPage.refused(Poster.capital(str(v.fault))))
-	for x in v.help:
-		p.add(Kit.para(I18n.count("ui.talks.help", int(x.price), {"party": x.party.name, "n": int(x.price)}), 15, Look.TEXT_DIM))
 	var list: Array = [_do(p, "politics.form_cabinet", {"parties": _pick.parties, "laws": _list(laws)}, "ui.talks.invite", true)]
 	if g.advice != null:
 		list.append(Cards.skip(Kit.button(Kit.t("ui.talks.advice"), func() -> void:
@@ -182,9 +190,23 @@ static func _party(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool, mo
 	c.add_child(Cards.skip(two))
 	if int(x.price) > most:
 		c.add_child(Cards.skip(Kit.para(Kit.t("ui.talks.dear", {"n": int(x.price), "most": most}), 15)))
+	_wishes(p, c, x, laws.get(i, []), task, most)
+	return Kit.card(c)
+
+static func _helper(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool) -> Control:
+	var c := Kit.col(8)
+	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}), 15, Look.TEXT_DIM))], 10))
+	c.add_child(Kit.para(I18n.count("ui.talks.help", int(x.price), {"party": x.party.name, "n": int(x.price)}), 15))
+	if not x.choice and int(x.price) > 0:
+		c.add_child(Cards.skip(Kit.dim(Kit.t("ui.talks.no_choice"), 13)))
+	var usual: Array = x.laws.filter(func(l: Dictionary) -> bool: return l.usual).map(func(l: Dictionary) -> Array: return l.ops)
+	_wishes(p, c, x, laws.get(int(x.party.id), usual), task and x.choice, int(x.price))
+	return Kit.card(c)
+
+static func _wishes(p: PanelBase, c: VBoxContainer, x: Dictionary, given: Array, task: bool, most: int) -> void:
+	var i := int(x.party.id)
 	if not x.laws.is_empty():
 		c.add_child(Cards.skip(Kit.text(Kit.t("ui.talks.asks"), 14, Look.TEXT_DIM)))
-	var given: Array = laws.get(i, [])
 	for l in x.laws:
 		var on := given.has(l.ops)
 		var text := Kit.col(0)
@@ -204,4 +226,3 @@ static func _party(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool, mo
 		elif on or l.usual and not task:
 			r.add_child(Kit.text(Kit.t("ui.talks.promised"), 14, Look.TEXT_DIM))
 		c.add_child(Cards.skip(r))
-	return Kit.card(c)

@@ -222,11 +222,11 @@ pub fn backers(p: &Politics, r: &Rules, k: &Weights, set: &[u8], signed: &[u8], 
     against -= list.iter().filter(|x| x.3 > k.vote_no).map(|x| x.2).sum::<u32>();
     Backers { holds: holds(against, support), list: list.into_iter().map(|x| (x.0, x.1)).collect() }
 }
-pub fn sign(w: &mut World, ctx: &Ctx, c: CountryId, list: &[(u8, u32)]) {
+pub fn sign(w: &mut World, ctx: &Ctx, c: CountryId, list: &[(u8, u32)], chosen: &BTreeMap<u8, Vec<Vec<LawOp>>>) {
     let now = w.date;
     let k = &book(ctx.data).w;
     for (i, price) in list {
-        let wishes: Vec<Vec<LawOp>> = agenda::wishes(w, ctx.data, c, *i).into_iter().map(|x| x.ops).filter(|o| !o.iter().all(|y| parliament::in_force(w.country(c), ctx.data, y))).take(*price as usize).collect();
+        let wishes: Vec<Vec<LawOp>> = chosen.get(i).cloned().unwrap_or_else(|| agenda::wishes(w, ctx.data, c, *i).into_iter().map(|x| x.ops).filter(|o| !o.iter().all(|y| parliament::in_force(w.country(c), ctx.data, y))).take(*price as usize).collect());
         let price = *price;
         if wishes.is_empty() || wishes.len() < price as usize { continue; }
         promise(w, k, c, *i, wishes);
@@ -253,7 +253,7 @@ fn seek(w: &mut World, ctx: &Ctx, c: CountryId) {
     if co.played() || covered(p) || left(p, w.date) <= k.close || w.date.months_since(p.government.since) % k.repeat != 0 { return; }
     let signed: Vec<u8> = p.tenure.backers.keys().copied().collect();
     let list = backers(p, rules(ctx.data, co), k, &p.government.coalition, &signed, k.terms).list;
-    sign(w, ctx, c, &list);
+    sign(w, ctx, c, &list, &BTreeMap::new());
 }
 fn support(w: &mut World, ctx: &Ctx, c: CountryId) {
     seek(w, ctx, c);

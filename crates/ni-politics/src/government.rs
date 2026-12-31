@@ -410,7 +410,7 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
         Some(x) => {
             if let Some(y) = tried.as_ref().filter(|y| y.set[0] != x.set[0] && !y.refused.is_empty()) { tell(w, c, "politics.talks_passed", months, y); }
             let laws = x.laws.iter().map(|(i, n)| (*i, n.iter().map(|n| wishes[*i as usize][*n].ops.clone()).collect())).collect();
-            conclude(w, ctx, c, months, x.set, laws, &x.help, tried);
+            conclude(w, ctx, c, months, x.set, laws, &x.help, &BTreeMap::new(), tried);
         }
         None if limit > 0 && months >= limit && !w.country(c).politics.emergency.is_some_and(|e| e >= date) => {
             let p = &mut w.country_mut(c).politics;
@@ -424,7 +424,7 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
         None => {}
     }
 }
-pub fn conclude(w: &mut World, ctx: &Ctx, c: CountryId, months: i32, set: Vec<u8>, laws: Vec<(u8, Vec<Vec<LawOp>>)>, help: &[(u8, u32)], tried: Option<Attempt>) {
+pub fn conclude(w: &mut World, ctx: &Ctx, c: CountryId, months: i32, set: Vec<u8>, laws: Vec<(u8, Vec<Vec<LawOp>>)>, help: &[(u8, u32)], chosen: &BTreeMap<u8, Vec<Vec<LawOp>>>, tried: Option<Attempt>) {
     let p = &w.country(c).politics;
     let short = set.iter().map(|i| p.parties[*i as usize].seats).sum::<u32>() < majority(p);
     if set.len() > 1 || short {
@@ -436,7 +436,7 @@ pub fn conclude(w: &mut World, ctx: &Ctx, c: CountryId, months: i32, set: Vec<u8
     a.remove("fallen");
     change(w, ctx, c, set, None, reason, None);
     for (i, list) in laws { tenure::agree(w, ctx, c, i, list); }
-    tenure::sign(w, ctx, c, help);
+    tenure::sign(w, ctx, c, help, chosen);
 }
 fn invited(w: &mut World, ctx: &Ctx, c: CountryId, set: &[u8]) -> bool {
     let co = w.country(c);
