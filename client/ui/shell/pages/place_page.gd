@@ -39,6 +39,7 @@ static func country(p: PanelBase) -> void:
 	_beside(p, id, c, we)
 	if c.has("relation"):
 		await _estimates(p, id)
+	await NightPage.of_state(p, id)
 	p.add(Poster.actions([
 		Cards.skip(Kit.button(Kit.t("panel.people"), func() -> void: Game.open_panel.emit("people", {"country": id}))),
 		Cards.skip(Kit.button(Kit.t("panel.minds"), func() -> void: Game.open_panel.emit("minds", {"country": id}))),

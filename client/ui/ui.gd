@@ -6,6 +6,7 @@ var hud: Control
 var menu: Menu
 var _modal: Control
 var _battle: Control
+var _turned := -1
 var _toasts := Toasts.new()
 
 func _ready() -> void:
@@ -139,17 +140,45 @@ func _ask(ids: Array, then: Callable, last := false) -> void:
 	w.passed.connect(go, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	modal(Kit.t("ui.inbox.last" if last else "ui.inbox.title") if ids.size() < 2 else Kit.t("ui.inbox.many", {"k": 1, "n": ids.size()}), w, Matter.WIDE)
 
+func _pass() -> void:
+	_turned = Game.date()
+	await Game.end_turn()
+
 func _end_turn() -> void:
 	if Game.busy or not hud:
 		return
 	var ids: Array = hud.inbox.pressing().map(func(x: Dictionary) -> String: return x.id)
 	if ids.is_empty():
-		await Game.end_turn()
+		await _pass()
 		hud.turn_state()
 	else:
 		_ask(ids, func() -> void:
-			await Game.end_turn()
+			await _pass()
 			hud.turn_state(), true)
+
+func _night(a: Dictionary, now := false) -> Control:
+	close_modal()
+	if _battle:
+		_battle.queue_free()
+	_battle = load("res://ui/night/view.gd").new()
+	var view := _battle
+	view.closed.connect(func() -> void:
+		view.queue_free()
+		if _battle == view:
+			_battle = null)
+	root.add_child(Stage.around(view, Screen.RATIOS.wide))
+	root.move_child(_toasts, -1)
+	view.start(int(a.get("country", Game.me())), {"date": int(a.date), "kind": a.kind} if a.has("date") else {}, now or a.has("now"))
+	return view
+
+func _voted() -> Dictionary:
+	var r: Dictionary = await Net.ask("politics.elections", {"country": Game.me()})
+	if not r.ok:
+		return {}
+	for x: Dictionary in r.result.past:
+		if x.get("night", false) and int(x.date) >= _turned:
+			return x
+	return {}
 
 func _lesson() -> void:
 	close_modal()
@@ -176,6 +205,8 @@ func _open(name: String, a: Dictionary) -> void:
 			_fight(int(a.battle))
 		"crisis":
 			_situation()
+		"night":
+			_night(a)
 		"lesson":
 			_lesson()
 		"action":
@@ -252,6 +283,11 @@ func _after_turn(stopped: int) -> void:
 		if stopped >= 0:
 			toast(Kit.t("ui.stopped"))
 	else:
+		var vote := await _voted() if _turned >= 0 and hud else {}
+		if not vote.is_empty():
+			await _night(vote, true).closed
+			if not hud:
+				return
 		await hud.inbox.check()
 		var ids: Array = hud.inbox.urgent().map(func(x: Dictionary) -> String: return x.id)
 		if ids.is_empty():

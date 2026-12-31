@@ -469,6 +469,15 @@ The wall asks only while it is seen, and starts after the month has ended. With 
 - `dev/wall.tscn` (works with `--headless`) lays 1200 random walls, pins every section and chart of every page and finds it again after a trip through JSON, fills the ready walls, moves and sizes tiles with the mouse, reads back what the game kept, and measures the refresh with thirty tiles. `NI_LIST=1` lists what can be pinned.
 - Shots: `NI_MAP=1 NI_ONLY='wall//take=economy/wait=4'` with `dev/shots.tscn` (`take=war`, `take=politics`). `point=words` puts the pointer over a text and leaves it there, `pull=-700x150` beside it draws what is under the pointer by that much and does not let go.
 
+## Election night (`ui/night/`, `ui/shell/pages/night_page.gd`)
+
+A full screen that opens by itself after a turn in which the state of the player voted, before the desk speaks of the result, and later from the tab `law/night`, from past elections and from the page of any foreign state (`Game.open_panel.emit("night", {country, date, kind})`).
+
+- `book.gd` reads `politics.night` and answers for any moment between two frames, `map.gd` fills the regions (stripes for the exit poll, full colour for votes counted, a ring for the part counted), `fan.gd` draws the projection as it narrows, `board.gd` the parties, `view.gd` holds them together with the clock and the list of certain things. A presidential vote has two bars in place of the chamber.
+- Space stops and starts, a click on the strip under the clock goes to that moment, Escape goes to the result and then closes.
+- The tab `law/night` keeps the same charts as sections that can be pinned to the wall.
+- Screenshots: `NI_ONLY=night//held=50/name=half` holds the count at the given percent of votes.
+
 ## Influence on an election (`ui/shell/pages/sway_page.gd`)
 
 The tab `law/sway`, reached also from the page of private money. One page for the coming vote: money of each party and what more would do, the law, a private gift, the date, the rules of voting, benefits paid ahead, media and services, fraud and bans, and what earlier gifts did. All figures come from `cabinet.sway`; the page counts nothing itself. The choice of the party and of the sum is kept in `args.sway_party` and `args.sway_sum`. Texts: `client/i18n/<lang>/sway.json`, errors `client/i18n/errors/sway.json`.

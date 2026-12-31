@@ -14,6 +14,7 @@ var layers := Layers.new()
 var look := "near"
 var store: RefCounted
 var frame := Rect2()
+var whose := -1
 
 static func source(n: Node) -> Node:
 	for m: Node in n.get_tree().get_nodes_in_group("map"):
@@ -23,11 +24,20 @@ static func source(n: Node) -> Node:
 
 static func of(from: RefCounted, name: String, args: Dictionary, view: String) -> Plate:
 	var p := Plate.new()
-	p.store = from
-	p.look = view
+	var s := p.dress(from, view)
+	p.layers.fixed = {"layer": name, "args": args}
+	p.layers.setup(from, null, s)
+	p.layers.updated.connect(p._tell)
+	p.resized.connect(p._fit)
+	p.clip_contents = true
+	return p
+
+func dress(from: RefCounted, view: String) -> ShaderMaterial:
+	store = from
+	look = view
 	var s := ShaderMaterial.new()
 	s.shader = SHADER
-	p.material = s
+	material = s
 	for k: String in PARTS:
 		s.set_shader_parameter(k, from.textures[k])
 	var r: Rect2 = from.rect
@@ -35,12 +45,7 @@ static func of(from: RefCounted, name: String, args: Dictionary, view: String) -
 	s.set_shader_parameter("sea", Look.SEA)
 	s.set_shader_parameter("land", Color(Looks.LAND.land))
 	s.set_shader_parameter("ink", Look.TEXT)
-	p.layers.fixed = {"layer": name, "args": args}
-	p.layers.setup(from, null, s)
-	p.layers.updated.connect(p._tell)
-	p.resized.connect(p._fit)
-	p.clip_contents = true
-	return p
+	return s
 
 func _tell() -> void:
 	told.emit()
@@ -71,7 +76,7 @@ func _fit() -> void:
 
 func _region() -> Rect2:
 	var out := Rect2()
-	var mine := maxi(Game.me(), 0)
+	var mine := whose if whose >= 0 else maxi(Game.me(), 0)
 	var home: Vector2 = store.town(store.capital(mine))
 	for i: int in store.regions.size():
 		if store.owner_of[i] == mine:
