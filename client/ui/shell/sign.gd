@@ -39,7 +39,7 @@ static func texture(name: String, pixels: int) -> Texture2D:
 	return _made[key]
 
 static func snapped_to(pixels: float) -> int:
-	var best := roundi(pixels)
+	var best := maxi(roundi(pixels), 1)
 	for s: int in STEPS:
 		if s <= pixels + 1.5:
 			best = s

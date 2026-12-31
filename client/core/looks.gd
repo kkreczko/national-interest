@@ -70,4 +70,4 @@ const LAND := {
 	"inks": ["7e4238", "7d583a", "605f3c", "47593f", "4a5865", "5f4356", "365953"], "mine": ["a23c2b", "965624", "6c6724", "3f7038", "3b6590", "84406f", "1d7067"],
 }
 
-const INKS := {"state": "f1e7d3", "economy": "e2a22b", "society": "5db9a0", "world": "628cd2", "force": "c27298", "record": "c0b6a6"}
+const INKS := {"state": "f1e7d3", "economy": "e2a22b", "society": "5db9a0", "world": "628cd2", "force": "c27298", "record": "c0b6a6", "wall": "f1e7d3"}

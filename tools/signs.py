@@ -324,6 +324,13 @@ def layers():
     return over(over(sheet(24), sheet(14), 2.2), sheet(4), 2.2)
 
 
+def wall():
+    curve = rod((6, 18), (11.5, 12.5), (17, 16), (25, 8.6), w=2.8)
+    bars = add(rect(34, 34, 2.8, 5), rect(38, 28, 2.8, 11))
+    words = add(rect(7, 31.4, 17, 2.6), rect(7, 36.6, 11, 2.6))
+    return add(rect(3, 4, 25, 19).difference(curve), rect(31, 4, 14, 14), rect(31, 21, 14, 23).difference(bars), rect(3, 26, 25, 18).difference(words))
+
+
 def ballot():
     return add(rect(5, 23, 38, 22).difference(rect(14, 27, 20, 3)), affinity.rotate(rect(15.6, 3, 16.8, 18), 0, origin=(24, 12)).difference(add(rod((19, 11), (22.6, 15), (29.4, 7), w=2.6))))
 
@@ -589,7 +596,7 @@ def bowl():
 
 
 FOLK = {f.__name__: f for f in (man, woman, child, worker, farmer, clerk, soldier, pensioner, student, nurse, doctor, jobless, waiter, engineer, official, owner, prisoner, refugee)}
-THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, onward, back, close, pin, menu, layers, ballot, speech, flood, storm, fire, sun, snow, quake, germ, blast, crops, rood, crescent, wheel, hexagram, lotus, candle, circle, bars, levee, dam, siren, umbrella, engine, banner, chain, book, bus, envelope, antenna, drop, road, tree, eye, gate, bolt, heart, tube, mask, needle, bread, bowl)}
+THINGS = {f.__name__: f for f in (coin, coins, scales, growth, price, hand, pillar, stamp, state, factory, people, globe, shield, paper, tools, seat, bed, empty_bed, brigade, ship, wagon, house, ambulance, pill, grave, cradle, case, leaf, block, plus, minus, up, down, onward, back, close, pin, menu, layers, wall, ballot, speech, flood, storm, fire, sun, snow, quake, germ, blast, crops, rood, crescent, wheel, hexagram, lotus, candle, circle, bars, levee, dam, siren, umbrella, engine, banner, chain, book, bus, envelope, antenna, drop, road, tree, eye, gate, bolt, heart, tube, mask, needle, bread, bowl)}
 
 
 def ring(points):
