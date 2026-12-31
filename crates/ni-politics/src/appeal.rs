@@ -1,4 +1,4 @@
-use crate::{government, parties, support};
+use crate::{government, parties, support, tenure};
 use ni_core::{prelude::*, rayon::prelude::*};
 use std::collections::BTreeMap;
 
@@ -45,7 +45,9 @@ pub fn drivers(w: &World, ctx: &Ctx, c: CountryId, i: usize) -> BTreeMap<String,
     let (need, polls) = (hurdle(co), allies(p, i).map(|k| p.parties[k].polls).sum::<f64>());
     if p.regime.democratic() && polls < need && stronghold(co, i) < 0.2 { put("wasted", -(1.0 - polls / need) * 0.7 * near); }
     put("scandal", -1.1 * q.taint - if lead { 0.25 * co.services.pressure.scandal } else { 0.0 });
-    put("identity", -2.0 * (view_distance(&q.views, &q.core) - 0.04).max(0.0));
+    let k = &tenure::book(ctx.data).w;
+    put("identity", -tenure::strayed(k, &q.core, &q.views));
+    if p.tenure.backers.contains_key(&(i as u8)) { put("backing", -tenure::strayed(k, &q.core, &tenure::line(p, &p.government.coalition))); }
     if !p.regime.democratic() && !p.governing(i as u8) { put("repression", -0.8 * co.policy(ctx.data.policy("party_restrictions")) * (0.5 + 0.5 * co.society.crime.min(1.0))); }
     out
 }

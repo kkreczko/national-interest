@@ -130,6 +130,7 @@ fn a_player_loses_power_in_the_chamber_and_can_take_it_back_from_opposition() {
     { let p = &mut e.world.country_mut(c).politics; for q in &mut p.parties { q.relation = -0.7; } p.government.since = now.plus(-12); p.tenure.quiet = None; p.tenure.motion = None; p.tenure.voice = 100.0; p.forming = None; p.next_election = Some(now.plus(30)); }
     mood(&mut e, c, 0.3);
     let third = (1..3u8).find(|i| *i != l).unwrap();
+    e.world.country_mut(c).politics.parties[third as usize].core = [0.4; 4];
     act(&mut e, c, "politics.accord", json!({"party": format!("party:{}:{third}", c.0)})).expect("talks");
     act(&mut e, c, "politics.motion", json!({})).expect("a motion from the opposition");
     months(&mut e, 3);
@@ -297,6 +298,34 @@ fn an_accord_decides_between_two_cabinets_the_partner_would_accept() {
     assert!(open.contains(&0) && open.contains(&2), "the third party would sit with the player anyway: {text}");
     let (kept, text) = run(0.5, true);
     assert!(kept.contains(&0) && kept.contains(&2), "the accord decides: {text}");
+}
+
+#[test]
+fn a_cabinet_takes_only_the_votes_it_needs_and_from_those_whose_voters_are_near() {
+    let run = |near: usize, away: usize| {
+        let mut e = ni_server::new_engine(data(), 5, "en");
+        let c = id("SWE");
+        e.step_month(&[]);
+        let shares = [0.4, 0.13, 0.28, 0.13, 0.06];
+        cabinet(&mut e, c, &shares, &[0]);
+        for g in e.world.country_mut(c).regions.iter_mut().flat_map(|r| &mut r.groups) { for (i, x) in g.party_support.iter_mut().enumerate() { *x = shares.get(i).copied().unwrap_or(0.0); } }
+        for i in 0..5 { far(&mut e, c, i, [0.0, 0.25, 0.25, -0.25, 0.4][i as usize]); }
+        let now = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        for q in &mut p.parties { (q.core, q.outcast) = (q.views, false); }
+        p.parties[near].core = [0.0; 4];
+        p.parties[away].core = [0.7; 4];
+        (p.forming, p.government.since, p.next_election) = (None, now.plus(-3), Some(now.plus(40)));
+        for _ in 0..3 { if pol(&e, c).tenure.backers.is_empty() { e.step_month(&[]); } }
+        println!("{}", log(&e, c));
+        (pol(&e, c).tenure.backers.keys().copied().collect::<Vec<u8>>(), e, c)
+    };
+    let (list, mut e, c) = run(1, 3);
+    assert_eq!(list, vec![1], "one party makes the majority and the main rival is not asked");
+    e.world.country_mut(c).politics.parties[1].core = [-0.34; 4];
+    e.step_month(&[]);
+    assert!(pol(&e, c).parties[1].drivers.get("why.party.backing").is_some_and(|x| *x < 0.0), "its voters do not mind: {:?}", pol(&e, c).parties[1].drivers);
+    assert_eq!(run(3, 1).0, vec![3], "a party whose voters are far leaves the place to another");
 }
 
 #[test]
