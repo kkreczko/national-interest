@@ -307,7 +307,7 @@ static func _regions(p: PanelBase, all: Dictionary) -> void:
 			governor.clip_text = true
 			governor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var pull := Pull.of(float(r.relation), 1.0, 1, NAN, null, 14.0)
-		pull.custom_minimum_size.x = 54
+		pull.custom_minimum_size.x = 40
 		var relation := Kit.row([Kit.wide(pull), Kit.fixed(Kit.number(Kit.signed(float(r.relation)), Look.TEXT, 14), 42)], 8)
 		var place := Kit.entity(str(r.region), str(r.name), 15)
 		place.clip_text = true
@@ -316,4 +316,4 @@ static func _regions(p: PanelBase, all: Dictionary) -> void:
 		place.tooltip_text = str(r.name)
 		var when := Cards.skip(Kit.text(I18n.date(int(r.next)), 13, Look.TEXT_DIM))
 		rows.append({"cells": [place, MajorityPage._party(r.party), governor, Cards.skip(relation), when], "by": [str(r.name), str(r.party.short), str(r.person.name) if r.person != null else "", float(r.relation), int(r.next)]})
-	p.add(Ledger.of([{"name": Kit.t("ui.region")}, {"name": Kit.t("shell.regions.party"), "wide": 54.0}, {"name": Kit.t("shell.regions.governor"), "wide": 138.0}, {"name": Kit.t("ui.relation"), "wide": 106.0}, {"name": Kit.t("shell.regions.vote"), "wide": 98.0}], rows, 3, false))
+	p.add(Ledger.of([{"name": Kit.t("ui.region")}, {"name": Kit.t("shell.regions.party"), "wide": 54.0}, {"name": Kit.t("shell.regions.governor"), "wide": 138.0}, {"name": Kit.t("ui.relation"), "wide": 92.0}, {"name": Kit.t("shell.regions.vote"), "wide": 98.0}], rows, 3, false))
