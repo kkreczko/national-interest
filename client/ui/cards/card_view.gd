@@ -59,6 +59,13 @@ func fill(d: Dictionary) -> void:
 	var home := "country:%d" % Game.me()
 	set_meta("card_subject", str(d.get("home", subject if subject != "" else home)))
 	CardBody.build(_box, d, topic, subject)
+	var spec := _pin(d)
+	if not spec.is_empty() and _box.get_child_count() > 0:
+		var b := Kit.button(Kit.t("wall.pin"), func() -> void: Game.pinned.emit(spec))
+		b.add_theme_font_size_override("font_size", 14)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_box.add_child(b)
+		_box.move_child(b, -2)
 	if moored and _box.get_child_count() > 0:
 		_box.get_child(-1).visible = false
 	_settle = 4
@@ -75,3 +82,18 @@ func _process(_dt: float) -> void:
 			_spot = place.call()
 		position = Vector2(_spot.x, clampf(_spot.y, 8.0, maxf(8.0, get_parent_control().size.y - size.y - 8.0))) if not moored else Cards.dock.position
 		queue_redraw()
+
+func _pin(d: Dictionary) -> Dictionary:
+	if Cards.told.has(topic) or not params.is_empty():
+		return {}
+	if topic.get_slice(":", 0) in ["person", "firm", "region", "country"]:
+		return {"kind": "entity", "entity": topic}
+	var v: Dictionary = d.get("value", {})
+	if d.get("kind") != "metric" or not v.has("now") and not v.has("text"):
+		return {}
+	var out := {"kind": "figure", "topic": topic}
+	if subject != "" and subject != "country:%d" % Game.me():
+		out.subject = subject
+	if d.has("panel"):
+		out.from = {"panel": str(d.panel.id), "tab": str(d.panel.get("tab", ""))}
+	return out

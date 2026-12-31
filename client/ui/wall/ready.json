@@ -1,0 +1,64 @@
+{
+ "news": {
+  "politics": ["politics", "people", "cabinet", "court", "protest", "riots", "uprising", "strike", "society", "mission", "state", "campaign"],
+  "economy": ["market", "fund", "bank", "trade", "currency", "debt", "price", "hyperinflation", "tax", "spending", "rate", "bankruptcy", "credit", "nationalized", "privatized", "crypto", "housing", "mortgage", "plants", "project", "projects", "tech", "upkeep", "roads"],
+  "war": ["war", "military", "conflict", "crisis", "nuke", "arms", "blockade", "mobilization", "exercise", "ultimatum", "threat", "sanctions", "peace", "peacekeepers", "territory", "strike", "un", "treaty", "border", "intel"]
+ },
+ "ready": [
+  {"id": "economy", "tiles": [
+   {"kind": "figure", "topic": "growth", "room": "economy", "at": {"18": [0, 0, 3, 2], "12": [0, 0, 4, 2]}},
+   {"kind": "figure", "topic": "inflation", "room": "economy", "at": {"18": [3, 0, 3, 2], "12": [4, 0, 4, 2]}},
+   {"kind": "figure", "topic": "unemployment", "room": "economy", "at": {"18": [6, 0, 3, 2], "12": [8, 0, 4, 2]}},
+   {"kind": "figure", "topic": "balance_gdp", "room": "economy", "at": {"18": [9, 0, 3, 2], "12": [0, 2, 4, 2]}},
+   {"kind": "figure", "topic": "debt_gdp", "room": "economy", "at": {"18": [12, 0, 3, 2], "12": [4, 2, 4, 2]}},
+   {"kind": "figure", "topic": "bond_yield", "room": "economy", "at": {"18": [15, 0, 3, 2], "12": [8, 2, 4, 2]}},
+   {"kind": "series", "figure": "gdp_real", "group": "neighbours", "shape": "ranking", "at": {"18": [0, 2, 6, 6], "12": [0, 4, 6, 6]}},
+   {"kind": "map", "layer": "unemployment", "args": {}, "look": "near", "at": {"18": [6, 2, 6, 6], "12": [6, 4, 6, 6]}},
+   {"kind": "page", "panel": "budget", "tab": "revenue", "args": {}, "view": {}, "own": {}, "part": {"section": 0, "of": 0, "text": "", "chart": 0}, "at": {"18": [12, 2, 6, 9], "12": [0, 10, 6, 9]}},
+   {"kind": "series", "figure": "inflation", "group": "neighbours", "shape": "each", "at": {"18": [0, 8, 6, 5], "12": [6, 10, 6, 5]}},
+   {"kind": "page", "panel": "economy", "tab": "overview", "args": {}, "view": {}, "own": {}, "part": {"section": 3, "of": 0, "text": "", "chart": 0, "key": "shell.economy.uses"}, "at": {"18": [6, 8, 6, 5], "12": [6, 15, 6, 4]}},
+   {"kind": "figure", "topic": "stock_index", "room": "economy", "at": {"18": [12, 11, 3, 2], "12": [0, 19, 3, 2]}},
+   {"kind": "figure", "topic": "wage", "room": "economy", "at": {"18": [15, 11, 3, 2], "12": [3, 19, 3, 2]}},
+   {"kind": "news", "own": false, "about": "all", "at": {"18": [0, 13, 18, 1], "12": [0, 21, 12, 1]}},
+   {"kind": "page", "panel": "economy", "tab": "housing", "args": {}, "view": {}, "own": {}, "part": {"section": 2, "of": 0, "text": "", "chart": 0, "key": "home.price"}, "at": {"18": [0, 14, 6, 5], "12": [0, 22, 6, 5]}},
+   {"kind": "page", "panel": "budget", "tab": "revenue", "args": {}, "view": {}, "own": {}, "part": {"section": 2, "of": 0, "text": "", "chart": 0, "key": "shell.debt.moves"}, "at": {"18": [6, 14, 6, 5], "12": [6, 22, 6, 5]}},
+   {"kind": "news", "own": true, "about": "economy", "at": {"18": [12, 14, 6, 5], "12": [6, 19, 6, 2]}}
+  ]},
+  {"id": "war", "tiles": [
+   {"kind": "figure", "topic": "threat_from", "room": "world", "at": {"18": [0, 0, 3, 2], "12": [0, 0, 4, 2]}},
+   {"kind": "figure", "topic": "army_strength", "room": "force", "at": {"18": [3, 0, 3, 2], "12": [4, 0, 4, 2]}},
+   {"kind": "figure", "topic": "ammunition", "room": "force", "at": {"18": [6, 0, 3, 2], "12": [8, 0, 4, 2]}},
+   {"kind": "figure", "topic": "army_fuel", "room": "force", "at": {"18": [9, 0, 3, 2], "12": [0, 2, 4, 2]}},
+   {"kind": "figure", "topic": "conflict.risk", "room": "force", "at": {"18": [12, 0, 3, 2], "12": [4, 2, 4, 2]}},
+   {"kind": "figure", "topic": "covert", "room": "world", "at": {"18": [15, 0, 3, 2], "12": [8, 2, 4, 2]}},
+   {"kind": "map", "layer": "war", "args": {}, "look": "world", "at": {"18": [0, 2, 9, 7], "12": [0, 4, 12, 8]}},
+   {"kind": "page", "panel": "military", "tab": "forces", "args": {}, "view": {}, "own": {}, "part": {"section": 2, "of": 0, "text": "", "chart": -1, "key": "military.supplies"}, "at": {"18": [9, 2, 5, 3], "12": [0, 12, 6, 5]}},
+   {"kind": "page", "panel": "military", "tab": "forces", "args": {}, "view": {}, "own": {}, "part": {"section": 1, "of": 0, "text": "", "chart": -1, "key": "shell.domain.society"}, "at": {"18": [9, 5, 5, 4], "12": [6, 12, 6, 5]}},
+   {"kind": "news", "own": false, "about": "war", "at": {"18": [14, 2, 4, 7], "12": [0, 17, 6, 6]}},
+   {"kind": "map", "layer": "relations", "args": {}, "look": "near", "at": {"18": [0, 9, 5, 4], "12": [6, 17, 6, 6]}},
+   {"kind": "page", "panel": "military", "tab": "conflicts", "args": {}, "view": {}, "own": {}, "part": {"section": 5, "of": 0, "text": "", "chart": -1, "key": "rebels.world"}, "at": {"18": [5, 9, 7, 4], "12": [0, 23, 6, 5]}},
+   {"kind": "page", "panel": "military", "tab": "forces", "args": {}, "view": {}, "own": {}, "part": {"section": 4, "of": 0, "text": "", "chart": -1, "key": "military.equipment"}, "at": {"18": [12, 9, 6, 4], "12": [6, 23, 6, 5]}},
+   {"kind": "news", "own": true, "about": "war", "at": {"18": [0, 13, 18, 1], "12": [0, 28, 12, 1]}},
+   {"kind": "page", "panel": "military", "tab": "conflicts", "args": {}, "view": {}, "own": {}, "part": {"section": 1, "of": 0, "text": "", "chart": -1, "key": "rebels.why"}, "at": {"18": [0, 14, 9, 5], "12": [0, 29, 6, 5]}},
+   {"kind": "page", "panel": "intel", "tab": "agencies", "args": {}, "view": {}, "own": {}, "part": {"section": 2, "of": 0, "text": "", "chart": -1, "key": "ui.intel_on"}, "at": {"18": [9, 14, 9, 5], "12": [6, 29, 6, 5]}}
+  ]},
+  {"id": "politics", "tiles": [
+   {"kind": "figure", "topic": "approval", "room": "state", "at": {"18": [0, 0, 3, 2], "12": [0, 0, 4, 2]}},
+   {"kind": "figure", "topic": "stability", "room": "state", "at": {"18": [3, 0, 3, 2], "12": [4, 0, 4, 2]}},
+   {"kind": "figure", "topic": "legitimacy", "room": "state", "at": {"18": [6, 0, 3, 2], "12": [8, 0, 4, 2]}},
+   {"kind": "figure", "topic": "capital", "room": "state", "at": {"18": [9, 0, 3, 2], "12": [0, 2, 4, 2]}},
+   {"kind": "figure", "topic": "coup_risk", "room": "state", "at": {"18": [12, 0, 3, 2], "12": [4, 2, 4, 2]}},
+   {"kind": "figure", "topic": "trust", "room": "society", "at": {"18": [15, 0, 3, 2], "12": [8, 2, 4, 2]}},
+   {"kind": "page", "panel": "law", "tab": "parliament", "args": {}, "view": {}, "own": {}, "part": {"section": 0, "of": 0, "text": "", "chart": -1}, "at": {"18": [0, 2, 6, 7], "12": [0, 4, 6, 7]}},
+   {"kind": "page", "panel": "law", "tab": "elections", "args": {}, "view": {}, "own": {}, "part": {"section": 1, "of": 0, "text": "", "chart": -1, "key": "shell.elections.polls"}, "at": {"18": [6, 2, 6, 6], "12": [6, 4, 6, 7]}},
+   {"kind": "map", "layer": "approval", "args": {}, "look": "state", "at": {"18": [12, 2, 6, 7], "12": [0, 11, 6, 7]}},
+   {"kind": "page", "panel": "society", "tab": "groups", "args": {}, "view": {}, "own": {}, "part": {"section": 1, "of": 0, "text": "", "chart": -1, "key": "shell.groups.views"}, "at": {"18": [6, 8, 6, 5], "12": [6, 11, 6, 7]}},
+   {"kind": "page", "panel": "society", "tab": "opinion", "args": {}, "view": {}, "own": {}, "part": {"section": 1, "of": 0, "text": "", "chart": -1, "key": "ui.approval_why"}, "at": {"18": [0, 9, 6, 4], "12": [0, 18, 6, 5]}},
+   {"kind": "news", "own": true, "about": "politics", "at": {"18": [12, 9, 6, 4], "12": [6, 18, 6, 5]}},
+   {"kind": "news", "own": false, "about": "politics", "at": {"18": [0, 13, 18, 1], "12": [0, 23, 12, 1]}},
+   {"kind": "page", "panel": "society", "tab": "opinion", "args": {}, "view": {}, "own": {}, "part": {"section": 2, "of": 0, "text": "", "chart": -1, "key": "ui.issues"}, "at": {"18": [0, 14, 6, 5], "12": [0, 24, 6, 5]}},
+   {"kind": "page", "panel": "cabinet", "tab": "pillars", "args": {}, "view": {}, "own": {}, "part": {"section": 5, "of": 0, "text": "", "chart": -1, "key": "shell.pillars.coup"}, "at": {"18": [6, 14, 6, 5], "12": [6, 24, 6, 5]}},
+   {"kind": "figure", "topic": "mood", "room": "society", "at": {"18": [12, 14, 6, 5], "12": [0, 29, 12, 4]}}
+  ]}
+ ]
+}
