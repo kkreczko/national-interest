@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Outbreak { pub e: f64, pub i: f64, pub r: f64, pub v: f64, pub primed: f64, pub new: f64, pub cases: f64, pub dead: f64 }
+pub struct Outbreak { pub e: f64, pub i: f64, pub r: f64, pub v: f64, pub primed: f64, pub new: f64, pub cases: f64, pub dead: f64, pub first: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

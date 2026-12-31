@@ -49,7 +49,7 @@ fn release(w: &mut World, a: &mut Cast) -> Result<(), String> {
     if let Some(x) = a.get("season").as_f64() { g.season = x; }
     if let Some(x) = a.get("immunity").as_f64() { g.memory = x; }
     if let Some(x) = a.get("mutation").as_f64() { g.mutation = x; }
-    for (r, c, n) in sizes { g.spots[r.i()].i = (a.n("cases") / 1000.0 * n / all / n).min(rule.disease.seeded); g.reached.insert(c); }
+    for (r, c, n) in sizes { let s = &mut g.spots[r.i()]; s.i = (a.n("cases") / 1000.0 * n / all / n).min(rule.disease.seeded); s.first = s.i; g.reached.insert(c); }
     let (name, id) = (g.name.clone(), g.id);
     if a.s("medicine") != "new" { g.known = Some(now); }
     if a.s("medicine") == "vaccine" { dose(rule, w, i, None); }
