@@ -12,7 +12,7 @@
  "ui.people.why.none": "Nothing moves births away from their long course.",
  "ui.people.causes": "Deaths by cause a year",
  "ui.people.moves": "Migration",
- "ui.people.moves.sum": "{a} arrived and {b} left in the last year. {c} people born here live abroad.",
+ "ui.people.moves.sum": "{a} arrived and {b} left in the last year, refugees not counted. {c} people born here live abroad.",
  "ui.people.from": "Born abroad and living here",
  "ui.people.to": "Born here and living abroad",
  "ui.people.head.country": "Country",

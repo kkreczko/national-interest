@@ -23,7 +23,7 @@
  "card.country": "country",
  "card.country_mean": "national average",
  "card.coup_balance": "Balance of threat",
- "card.coup_curve": "The components are points of threat, not percentages. At a balance of 0.22 the risk is 50%, and every tenth beyond that moves it sharply.",
+ "card.coup_curve": "The components are parts of the balance of threat, not the chance of a coup. At a balance of 22% the risk is 50%, and every further 10% of the balance moves it sharply.",
  "card.covert_base": "base",
  "card.covert_cap": "largest possible stock",
  "card.covert_counter": "strength of counter-intelligence",

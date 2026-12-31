@@ -26,7 +26,7 @@ static func fill(p: PanelBase) -> void:
 	var most: float = g.cohorts.map(func(x: Dictionary) -> float: return float(x.size)).max()
 	var unit := Poster.unit(most, 20)
 	p.section(Kit.t("shell.generations.each"))
-	p.add(Poster.note(Kit.t("shell.figure", {"n": Poster.people(unit)})))
+	p.add(Poster.note(Kit.t("shell.figure", {"n": Poster.people(unit)}) + " " + Kit.t("shell.generations.closest")))
 	var swing := []
 	var views := []
 	for x in g.cohorts:
