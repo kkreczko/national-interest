@@ -167,6 +167,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             if !v.sees(c) { return Err("you do not know this country's plans".into()); }
             Ok(json!(g.engine.candidates(c).iter().map(|o| json!({"text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "action": o.action, "params": o.params, "value": o.value})).collect::<Vec<_>>()))
         }),
+        "politics.government" => s.with(|g| government(g, who(g, player)?.1, p)),
         m => s.with(|g| { let v = who(g, player)?.1; g.engine.query(v, m, p) }),
     }
 }
@@ -181,12 +182,19 @@ fn measures<'a>(p: &'a Value, v: Viewer, of: &[CountryId]) -> Result<Vec<&'a str
     }
 }
 
-fn known(g: &Game, v: Viewer, id: CountryId, k: &str) -> Option<f64> {
+pub(crate) fn known(g: &Game, v: Viewer, id: CountryId, k: &str) -> Option<f64> {
     let w = &g.engine.world;
     match v.country {
         Some(me) if !v.sees(id) => ni_people::intel::estimate(w, me, id, k, ni_people::rules::rules(&g.engine.data)).map(|e| e.value),
         _ => { let p = &w.country(id).politics; match k { "approval" => Some(p.approval), "stability" => Some(p.stability), "legitimacy" => Some(p.legitimacy), _ => None } }
     }
+}
+
+pub fn government(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+    let mut out = g.engine.query(v, "politics.government", p)?;
+    let id = country(g, p, v)?;
+    if !v.sees(id) { for k in ["approval", "stability", "legitimacy"] { out[k] = json!(known(g, v, id, k)); } }
+    Ok(out)
 }
 
 fn histories(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {

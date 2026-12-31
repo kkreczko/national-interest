@@ -155,3 +155,24 @@ fn cards_work_at_home_and_keep_foreign_secrets() {
     bad.dedup();
     assert!(bad.is_empty(), "{} problems\n{}", bad.len(), bad.join("\n"));
 }
+
+#[test]
+fn the_card_of_a_foreign_state_says_only_what_our_services_think() {
+    let d = data();
+    let (me, other) = (d.find_country("POL").unwrap(), d.find_country("USA").unwrap());
+    let g = Game { engine: ni_server::new_engine(d.clone(), 5, "en"), meta: serde_json::from_value(json!({"name": "cards", "mode": "play", "lang": "en", "players": []})).unwrap() };
+    let v = Viewer { country: Some(me), omniscient: false };
+    let w = &g.engine.world;
+    for (of, viewer) in [(other, v), (me, v), (other, Viewer { country: Some(me), omniscient: true })] {
+        let card = ni_server::cards::card(&g, viewer, &json!({"topic": EntityRef::Country(of)})).unwrap();
+        let page = ni_server::views::government(&g, viewer, &json!({"country": of})).unwrap();
+        for k in ["approval", "stability"] {
+            let shown = card["facts"].as_array().unwrap().iter().find(|f| f["topic"] == k).unwrap()["value"].as_f64().unwrap();
+            let truth = if k == "approval" { w.country(of).politics.approval } else { w.country(of).politics.stability };
+            let right = if viewer.sees(of) { truth } else { ni_people::estimate(w, me, of, k, ni_people::rules::rules(&d)).unwrap().value };
+            assert!((shown - right).abs() < 1e-9, "{k} on the card {shown}, known {right}");
+            assert!((page[k].as_f64().unwrap() - right).abs() < 1e-9, "{k} on the page {}, known {right}", page[k]);
+        }
+    }
+    assert!((ni_people::estimate(w, me, other, "stability", ni_people::rules::rules(&d)).unwrap().value - w.country(other).politics.stability).abs() > 1e-6);
+}
