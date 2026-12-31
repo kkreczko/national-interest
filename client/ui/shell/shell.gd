@@ -307,9 +307,10 @@ func _explain() -> void:
 	_seeking = true
 	var page := _page
 	var topic := Book.topic("%s/%s" % [page.key, page.panel.tab])
+	var whose := "country:%d" % (page.panel._id() if page.key == "country" else Game.me())
 	var told: CardView = null
 	if topic != "":
-		told = await Cards.open(topic, "country:%d" % Game.me())
+		told = await Cards.open(topic, whose)
 	if told == null and page == _page and is_instance_valid(page):
 		for c: Control in _leads(page.panel.body):
 			if not is_instance_valid(c) or not c.is_inside_tree() or not Cards.stack.is_empty():
@@ -318,7 +319,7 @@ func _explain() -> void:
 			if told != null:
 				break
 	if told == null and page == _page and is_instance_valid(page) and page.panel.whole and not covered and Cards.stack.is_empty():
-		await Cards.open(Book.basis("%s/%s" % [page.key, page.panel.tab]), "country:%d" % Game.me())
+		await Cards.open(Book.basis("%s/%s" % [page.key, page.panel.tab]), whose)
 	_seeking = false
 	if covered:
 		Cards.close_all()
