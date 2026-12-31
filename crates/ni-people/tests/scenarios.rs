@@ -569,20 +569,25 @@ fn people_of_a_nation_bear_names_of_that_nation() {
     let forms = |v: &Value| -> Vec<String> { v.as_array().unwrap().iter().flat_map(|x| { let x = x.as_str().unwrap(); ["pl", "en"].map(|l| spelled(x, l).to_string()) }).flat_map(|x| x.split('/').map(String::from).collect::<Vec<_>>()).collect() };
     let mut held = 0;
     let mut odd = vec![];
+    let mut real: Vec<String> = vec![];
     for c in &e.world.countries {
         let Some(mix) = nations.get(&c.iso3) else { continue };
         let pools: Vec<(HashSet<String>, HashSet<String>)> = mix.as_object().unwrap().keys().map(|k| {
             let v = d.extra(&format!("people/names/nations/{k}.json")).unwrap();
             ([forms(&v["male"]), forms(&v["female"])].concat().into_iter().collect(), forms(&v["last"]).into_iter().collect())
         }).collect();
+        let denied: HashSet<String> = mix.as_object().unwrap().keys().flat_map(|k| serde_json::from_value::<Vec<String>>(d.extra(&format!("people/names/nations/{k}.json")).unwrap()["denied"].clone()).unwrap()).collect();
         let written = d.extra(&format!("politics/{}.json", c.iso3)).map_or(String::new(), |v| v.to_string());
         for p in e.world.people.iter().filter(|p| p.country == c.id) {
             if written.contains(&p.called("en")) || written.contains(&p.name()) { continue; }
             held += 1;
+            let named: Vec<String> = ["pl", "en"].map(|l| p.called(l)).into_iter().chain(p.family.iter().flat_map(|r| ["pl", "en"].map(|l| spelled(&r.name, l).to_string()))).collect();
+            real.extend(named.into_iter().filter(|x| denied.contains(x)).map(|x| format!("{} {x}", c.iso3)));
             if !["pl", "en"].iter().all(|l| pools.iter().any(|(first, last)| first.contains(spelled(&p.first, l)) && last.contains(spelled(&p.last, l)))) { odd.push(format!("{} {}", c.iso3, p.called("en"))); }
         }
     }
     println!("{held} people of {} nations", nations.len());
+    assert!(real.is_empty(), "{} bear the name of a real person: {:?}", real.len(), &real[..real.len().min(40)]);
     assert!(held > 1000 && odd.is_empty(), "{} of {held}: {:?}", odd.len(), &odd[..odd.len().min(40)]);
     let shared = |a: &str, b: &str| { let of = |k: &str| -> HashSet<String> { forms(&d.extra(&format!("people/names/nations/{k}.json")).unwrap()["last"]).into_iter().collect() }; let (a, b) = (of(a), of(b)); a.intersection(&b).count() as f64 / a.len() as f64 };
     for (a, b) in [("IDN", "MMR"), ("IDN", "PHL"), ("AFG", "BTN"), ("COD", "ZAF"), ("HTI", "TTO")] { assert!(shared(a, b) < 0.25, "{a} and {b} share {:.2} of their surnames", shared(a, b)); }
