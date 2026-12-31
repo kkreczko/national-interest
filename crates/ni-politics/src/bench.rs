@@ -104,6 +104,14 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
 }
 pub fn sit(w: &mut World, c: CountryId) { let t = &mut w.country_mut(c).politics.tenure; t.bench = t.mine; t.voice = 40.0; t.say = None; }
 
+pub fn back(w: &mut World, c: CountryId) {
+    let p = &mut w.country_mut(c).politics;
+    let Some(me) = p.tenure.bench.filter(|i| government::lead(p) == Some(*i)) else { return };
+    p.tenure.bench = None;
+    let f = government::weight(w.country(c));
+    w.emit(Event::new("politics.back_in_power", 70.0 * f).country(c).entity(E::Party(c, me)).args(args! {"country" => E::Country(c), "party" => E::Party(c, me)}));
+}
+
 pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let co = w.country(c);
     if !co.human() { return; }
@@ -112,10 +120,7 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let lead = government::lead(p);
     if let Some(me) = p.tenure.bench {
         if lead == Some(me) && p.forming.is_none() || !p.regime.democratic() || !p.parties[me as usize].live() {
-            let back = lead == Some(me);
-            let f = government::weight(co);
-            w.country_mut(c).politics.tenure.bench = None;
-            if back { w.emit(Event::new("politics.back_in_power", 70.0 * f).country(c).entity(E::Party(c, me)).args(args! {"country" => E::Country(c), "party" => E::Party(c, me)})); }
+            if lead == Some(me) { back(w, c); } else { w.country_mut(c).politics.tenure.bench = None; }
             return;
         }
         let q = &p.parties[me as usize];
