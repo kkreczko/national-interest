@@ -149,6 +149,7 @@ pub struct Politics {
     pub regime: Regime,
     pub parties: Vec<Party>,
     pub offices: Vec<(Office, PersonId)>,
+    #[serde(default)] pub resigned: Vec<PersonId>,
     pub seats_total: u32,
     pub government: Government,
     pub past: Vec<Government>,
@@ -191,6 +192,13 @@ pub struct Politics {
 impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }
     pub fn leader(&self) -> PersonId { self.government.leader }
+    pub fn vacate(&mut self, x: PersonId) {
+        let leads = |o: Office| matches!(o, Office::HeadOfGovernment | Office::HeadOfState | Office::OppositionLeader);
+        if self.offices.iter().any(|y| y.1 == x && leads(y.0)) { return; }
+        let held = self.offices.len();
+        self.offices.retain(|y| y.1 != x);
+        if self.offices.len() < held { self.resigned.push(x); }
+    }
     pub fn governing(&self, party: u8) -> bool { self.government.coalition.contains(&party) }
     pub fn coalition_seats(&self) -> u32 { self.government.coalition.iter().filter_map(|i| self.parties.get(*i as usize)).map(|p| p.seats).sum() }
 }

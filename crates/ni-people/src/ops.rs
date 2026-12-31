@@ -808,6 +808,7 @@ pub fn resign(w: &mut World, x: PersonId, cause: Option<CauseId>, forced: bool, 
     p.influence *= rule.resign_influence;
     let infl = p.influence;
     if office.is_none() { p.status = LifeStatus::Retired; }
+    w.country_mut(c).politics.vacate(x);
     let post = office.map_or("#post.none".to_string(), |o| format!("#office.{}", o.id()));
     public_event(w, &[c], if forced { "people.resigned_personal" } else { "people.resigned" }, rule.loud_resigned[0] + rule.loud_resigned[1] * infl, args! {"who" => E::Person(x), "office" => post}, &[E::Person(x)], if forced { None } else { cause });
 }
