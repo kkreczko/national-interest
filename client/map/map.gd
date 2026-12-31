@@ -218,7 +218,7 @@ func _look_through() -> void:
 		var z := Screen.zone()
 		shade.put("wings", Vector2(z.position.x, z.end.x) * k.x)
 		shade.put("map_most", Looks.LAND.most * k.y)
-		shade.put("map_least", Captions.LEAST * k.y)
+		shade.put("map_least", Captions.LEAST)
 
 func _track() -> void:
 	var span := rig.span
