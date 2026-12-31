@@ -2,6 +2,7 @@ mod actions;
 mod agenda;
 mod appeal;
 mod audience;
+mod ballot;
 pub mod amend;
 pub mod brand;
 mod card;
