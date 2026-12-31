@@ -148,7 +148,7 @@ fn discontent_moves_power_at_elections() {
         mood(&mut e, c, approval, if approval < 0.3 { 0.3 } else { 0.03 });
         years(&mut e, 2);
         let p = &e.world.country(c).politics;
-        (p.elections[0].votes[lead as usize], p.government.coalition[0] == lead, p.past.len())
+        (p.elections[0].votes[lead as usize], p.forming.is_none() && p.government.coalition[0] == lead, p.past.len())
     };
     let (happy, angry) = (run(0.68), run(0.15));
     println!("contented {happy:?} furious {angry:?}");
