@@ -14,6 +14,7 @@ fn blend(c: &mut Country, metric: &str, current: f64, parts: &[(&str, f64)], pac
         a.insert(key("last"), current);
         return current;
     }
+    for (k, v) in parts { if !a.contains_key(&key(k)) { a.insert(key(k), *v); *a.get_mut(&key("base")).expect("checked above") -= v; } }
     let shock = a.get(&key("shock")).copied().unwrap_or(0.0) + current - a[&key("last")];
     let mut value = a[&key("base")] + shock * 0.965;
     a.insert(key("shock"), shock * 0.965);
@@ -119,7 +120,16 @@ pub fn legitimacy(w: &mut World, ctx: &Ctx, c: CountryId) {
     co.politics.legitimacy = blend(co, "legitimacy", now, &parts, 0.14);
 }
 
-pub fn stability(w: &mut World, c: CountryId) {
+pub fn war_toll(w: &World, c: CountryId) -> [f64; 2] {
+    let head = (w.country(c).population() / 1000.0).max(1e-9);
+    let home: f64 = w.conflict.of(c).filter(|m| m.against() == c && m.phase.armed()).map(|m| m.toll()).sum();
+    let away: f64 = w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()).filter_map(|(i, _)| fight(w, i, c)).map(|f| f.hurt * 1000.0 * KILLED * 12.0 / f.months.max(1.0)).sum();
+    [home / head, away]
+}
+
+pub fn stability(w: &mut World, d: &GameData, c: CountryId) {
+    let k = &crate::rules::rules(d).stability;
+    let burden: f64 = war_toll(w, c).iter().zip(k.war).map(|(n, k)| k * n.ln_1p()).sum();
     let co = w.country(c);
     let p = &co.politics;
     let unrest = average(co, |r, _| r.unrest);
@@ -132,7 +142,7 @@ pub fn stability(w: &mut World, c: CountryId) {
     let (steady, swing, tension) = if p.regime.democratic() { (0.58, 0.14, 0.34) } else { (0.32, 0.22, 0.45) };
     let parts = [
         ("why.stability.legitimacy", steady * p.legitimacy), ("why.stability.approval", swing * p.approval), ("why.stability.unrest", -tension * unrest), ("why.stability.radicalism", -0.35 * anger), ("why.stability.pillars", 0.25 * hold),
-        ("why.stability.government", if p.forming.is_some() { -0.08 } else if weak { -0.04 } else { 0.0 } - 0.12 * rift), ("why.stability.strikes", -0.1 * co.society.strikes.clamp(0.0, 1.0) - 0.05 * pr.strike), ("why.stability.damage", -0.4 * damage), ("why.stability.revolt", -0.25 * p.revolt),
+        ("why.stability.government", if p.forming.is_some() { -0.08 } else if weak { -0.04 } else { 0.0 } - 0.12 * rift), ("why.stability.strikes", -0.1 * co.society.strikes.clamp(0.0, 1.0) - 0.05 * pr.strike), ("why.stability.damage", -0.4 * damage), ("why.stability.war", -(burden - 0.4 * damage).max(0.0)), ("why.stability.revolt", -0.25 * p.revolt),
     ];
     let co = w.country_mut(c);
     let now = co.politics.stability;
@@ -463,7 +473,7 @@ pub fn invaded(w: &World, c: CountryId) -> bool {
 }
 pub fn emergency(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
-    if w.country(c).politics.emergency.is_some_and(|e| e <= date) && invaded(w, c) {
+    if w.country(c).politics.emergency.is_some_and(|e| e <= date) && invaded(w, c, false) {
         w.country_mut(c).politics.emergency = Some(date.plus(crate::tenure::book(ctx.data).w.martial));
     }
     let need = need_for_emergency(w, c);

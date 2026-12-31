@@ -264,7 +264,13 @@
   "live_least": 3,
   "threshold": [0.12, 0.08, 0.004]
  },
+ "stability": {
+  "war": [0.0411, 0.0027]
+ },
  "sources": {
+  "fitted": {
+   "stability.war": "what a war takes from the World Bank's indicator of stability and absence of violence, moved to 0..1, for each unit of ln(1 + killed a year for a million people): killed at home in armed conflict (UCDP Organized Violence 26.1, all three kinds), and killed in wars between states the country fights in (UCDP Battle-Related Deaths 26.1). 4,734 years of 176 states, 1996-2025, with an effect for every state and every year; errors by state 0.0034 and 0.0044, so the second is not told apart from nothing"
+  },
   "estimate": {
    "votes.strain_debt_from": "debt, part of a year's output, above which money weighs on a vote",
    "votes.strain_deficit": "weight of the deficit, part of output, beside the debt, and the most it adds",

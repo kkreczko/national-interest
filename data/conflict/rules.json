@@ -187,9 +187,7 @@
   "hurt": [4000.0, 0.3, 0.5],
   "hurt_from": 0.01,
   "hurt_feel": -0.12,
-  "hurt_legitimacy": 0.004,
-  "hurt_stability": 0.01,
-  "stability_least": 0.03
+  "hurt_legitimacy": 0.004
  },
  "facts": {
   "content": 0.4,
@@ -735,8 +733,6 @@
    "fight.hurt_from": "burden below which nobody notices",
    "fight.hurt_feel": "what a full burden does to approval in a month",
    "fight.hurt_legitimacy": "legitimacy lost a month to a full burden",
-   "fight.hurt_stability": "stability lost a month to a full burden",
-   "fight.stability_least": "least stability",
    "facts.content": "approval of the government below which disapproval turns to anger",
    "facts.blaze": "decimal logarithm of the deaths a year at which a conflict burns at its fullest",
    "facts.blaze_war": "how fiercely a war between states burns at the least",

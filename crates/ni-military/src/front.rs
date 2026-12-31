@@ -183,7 +183,6 @@ pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f6
     w.warfare.spill(r, dead);
     dead
 }
-pub const KILLED: f64 = 0.28;
 pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: CountryId, r: RegionId, n: f64) {
     if n <= 0.0 { return; }
     w.warfare.spill(r, KILLED * n);

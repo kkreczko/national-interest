@@ -95,7 +95,7 @@ impl System for PoliticsSystem {
             power::emergency(w, ctx, c);
             power::legitimacy(w, ctx, c);
             power::pillars(w, ctx, c);
-            power::stability(w, c);
+            power::stability(w, ctx.data, c);
             power::plots(w, ctx, c);
             power::revolt(w, ctx, c);
             government::negotiate(w, ctx, c);

@@ -473,6 +473,5 @@ fn ruin(rule: &Rules, w: &mut World) {
         w.impact(cref(c), rule.fight.hurt_feel * v, 0.0, cause);
         let p = &mut w.country_mut(c).politics;
         p.legitimacy = (p.legitimacy - rule.fight.hurt_legitimacy * v).max(rule.fight.legitimacy_least);
-        p.stability = (p.stability - rule.fight.hurt_stability * v).max(rule.fight.stability_least);
     }
 }

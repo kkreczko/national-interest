@@ -299,6 +299,12 @@ pub struct AllianceRules {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StabilityRules {
+    pub war: [f64; 2],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rules {
     pub votes: VotesRules,
     pub liking: LikingRules,
@@ -310,6 +316,7 @@ pub struct Rules {
     pub splits: SplitsRules,
     pub crossing: CrossingRules,
     pub alliance: AllianceRules,
+    pub stability: StabilityRules,
 }
 pub fn rules(d: &GameData) -> &'static Rules {
     d.table(|d| {

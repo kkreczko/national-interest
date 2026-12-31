@@ -589,3 +589,32 @@ fn a_strong_ruler_uses_the_parliament_that_obeys_him() {
         assert!(decrees > 0 && bills == 0, "{k} without a parliament that makes law: {decrees} decrees, {bills} bills");
     }
 }
+
+fn war(e: &mut Engine, by: CountryId, on: CountryId) {
+    let since = e.world.date;
+    e.world.wars.push(War { name: "trial".into(), attackers: vec![by], defenders: vec![on], since, until: None, goal: String::new(), targets: vec![], score: 0.0, exhaustion: [0.0; 2], losses: [0.0; 2], civilian: 0.0, cause: CauseId(0), front: vec![], outcome: None, ask: None });
+}
+
+#[test]
+fn stability_falls_with_the_dead_of_a_war_at_home_and_comes_back_with_the_peace() {
+    let k = ni_politics::rules::rules(&data()).stability.war[0];
+    for iso in ["KEN", "PER", "EGY"] {
+        let c = id(iso);
+        let run = |dead: f64| {
+            let mut e = engine(4);
+            e.step_month(&[]);
+            let n = dead * e.world.country(c).population() / 1000.0;
+            e.world.conflict.movements.push(Movement { id: 9000, name: "Trial|Trial".into(), home: c, phase: Course::War, recent: [n, 0.0, 0.0], ..Default::default() });
+            for _ in 0..12 { e.step_month(&[]); }
+            let war = e.world.country(c).politics.stability;
+            e.world.conflict.movements.retain(|m| m.id != 9000);
+            for _ in 0..18 { e.step_month(&[]); }
+            (war, e.world.country(c).politics.stability)
+        };
+        let (calm, war) = (run(0.0), run(100.0));
+        let due = k * 101f64.ln();
+        println!("{iso}: {:.3} without, {:.3} with 100 killed a year for a million people (the record: {due:.3}); eighteen months after the peace {:.3} and {:.3}", calm.0, war.0, calm.1, war.1);
+        assert!((calm.0 - war.0 - due).abs() < 0.3 * due, "{iso}: the war takes something else than the record says");
+        assert!((calm.1 - war.1).abs() < 0.1 * due, "{iso}: the war is over and still weighs");
+    }
+}
