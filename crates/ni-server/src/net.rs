@@ -26,7 +26,7 @@ pub fn parent() -> u32 { std::os::unix::process::parent_id() }
 #[cfg(not(unix))]
 pub fn parent() -> u32 { 0 }
 
-const PATIENCE: std::time::Duration = std::time::Duration::from_secs(15);
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
 static OWNER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
 static LEAVING: AtomicBool = AtomicBool::new(false);
 

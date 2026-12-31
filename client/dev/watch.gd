@@ -63,7 +63,13 @@ static func finish(tree: SceneTree, bad := 0) -> void:
 		print("WRONG script error: ", l)
 	if not left.is_empty():
 		print("script errors: %d" % left.size())
-	tree.quit(1 if bad > 0 or not left.is_empty() else 0)
+	var code := 1 if bad > 0 or not left.is_empty() else 0
+	print("the trial is over, code ", code)
+	if OS.has_environment("NI_DONE"):
+		var note := FileAccess.open(OS.get_environment("NI_DONE"), FileAccess.WRITE)
+		note.store_string(str(code))
+		note.close()
+	tree.quit(code)
 
 func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor: bool, kind: int, _traces: Array[ScriptBacktrace]) -> void:
 	if kind != ERROR_TYPE_SCRIPT:
