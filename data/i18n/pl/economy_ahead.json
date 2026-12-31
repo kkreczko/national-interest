@@ -1,0 +1,19 @@
+{
+ "action.economy.pay_ahead": "Wypłać świadczenia z góry",
+ "action.economy.pay_ahead.desc": "Teraz ludzie dostaną więcej, a potem państwo potrąci tę samą sumę z kolejnych wypłat. Dochody najpierw rosną, a po terminie spadają poniżej zwykłych.",
+ "cause.pay_ahead": "Świadczenia wypłacone z góry: {country}",
+ "choice.pay_ahead.kind.children": "Świadczenia na dzieci",
+ "choice.pay_ahead.kind.pensions": "Emerytury",
+ "choice.pay_ahead.kind.social": "Pomoc społeczna",
+ "choice.pay_ahead.kind.unemployment": "Zasiłki dla bezrobotnych",
+ "event.pay_ahead.body": "{kind}: wypłaty większe o {part}% przez {months} mies. Potem państwo potrąci tę samą sumę.",
+ "event.pay_ahead.title": "{country} płaci świadczenia z góry",
+ "event.pay_ahead_ends.body": "{kind}: od teraz wypłaty będą mniejsze, aż państwo odzyska {money}.",
+ "event.pay_ahead_ends.title": "Koniec wypłat z góry: {country}",
+ "param.economy.pay_ahead.kind": "Które świadczenia",
+ "param.economy.pay_ahead.months": "Przez ile miesięcy",
+ "param.economy.pay_ahead.part": "O ile większa wypłata",
+ "result.pay_ahead": "{kind}: wypłaty większe o {part}% przez {months} mies.",
+ "warn.pay_ahead_back": "Po tym czasie wypłaty spadną poniżej zwykłych, aż cała suma wróci do budżetu",
+ "why.paid_ahead": "wyższe wypłaty teraz, niższe później"
+}

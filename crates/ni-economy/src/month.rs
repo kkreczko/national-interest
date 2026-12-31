@@ -467,6 +467,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     shadow::world(st, w, ctx);
     crate::act::projects(st, w, ctx);
     crate::arms::month(st, d, w);
+    crate::ahead::month(w);
     prices(st, w);
     crate::upkeep::month(st, d, w, ctx);
     net::expand(w);
