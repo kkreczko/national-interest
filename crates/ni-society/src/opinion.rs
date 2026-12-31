@@ -53,12 +53,14 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let mut blame: BTreeMap<CauseId, f64> = BTreeMap::new();
     let mut news: BTreeMap<(u8, u64), f64> = BTreeMap::new();
     for h in hits.iter().filter(|h| h.group < 10) { *news.entry((h.group as u8, h.source)).or_default() += h.value * 0.35; *blame.entry(h.cause).or_default() += h.value; }
+    let mut moved: Vec<((u8, u64), f64)> = vec![];
     let mut felt: BTreeMap<(u8, u64), f64> = c.society.felt.iter().map(|f| ((f.group, f.source), f.value * FADE)).collect();
     for (key, x) in news {
         let old = felt.get(&key).copied().unwrap_or(0.0);
         let new = if old * x > 0.0 { if x.abs() > old.abs() { x } else { old } } else { old + x };
         shocks[key.0 as usize] += new - old;
         felt.insert(key, new);
+        moved.push((key, new - old));
     }
     c.society.felt = felt.into_iter().filter(|x| x.1.abs() > 0.002).map(|((group, source), value)| Felt { group, source, value }).collect();
 
@@ -127,13 +129,16 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
             }
         }
     }
+    let mut settled = 0.0;
     for (k, x) in DRIVERS.iter().zip(now) {
         let x = x / f64::max(size, 1e-9);
         let old = *c.society.drivers.get(*k).unwrap_or(&x);
         let new = if fresh { x } else { old + (x - old) * PACE };
         c.society.drivers.insert(k.to_string(), new);
+        if !fresh { if *k == "why.decisions" { settled = new - old; } else { c.why.add("approval", k, if *k == "why.narratives" { sway.causes.first().map(|x| x.0) } else { None }, new - old); } }
         if !fresh && *k != "why.decisions" { c.explain.add("approval", k, new - old, if *k == "why.narratives" { sway.causes.first().map(|x| x.0) } else { None }); }
     }
+    if !fresh && c.why.on() { verdicts(c, hits, &moved, settled); }
     if !fresh {
         let rest = average(c, |g| g.approval) - before - DRIVERS.iter().filter(|k| **k != "why.decisions").map(|k| c.explain.now("approval", k)).sum::<f64>();
         let total: f64 = blame.values().map(|x| x.abs()).sum();
@@ -156,6 +161,39 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     issues(c, ctx.data, p, war);
 }
 pub const TRUST: [&str; 7] = ["why.trust.approval", "why.trust.mood", "why.trust.courts", "why.trust.corruption", "why.trust.crime", "why.trust.institutions", "why.trust.stories"];
+fn verdicts(c: &mut Country, hits: &[Hit], moved: &[((u8, u64), f64)], settled: f64) {
+    let mut sizes = [0.0; 10];
+    for r in &c.regions { for (k, g) in r.groups.iter().enumerate().take(10) { sizes[k] += g.size; } }
+    let all: f64 = sizes.iter().sum::<f64>().max(1e-9);
+    let mut news: BTreeMap<CauseId, f64> = BTreeMap::new();
+    for ((group, source), v) in moved {
+        let Some(h) = hits.iter().filter(|h| h.group == *group as usize && h.source == *source).max_by(|a, b| a.value.abs().total_cmp(&b.value.abs()).then(b.cause.cmp(&a.cause))) else { continue };
+        *news.entry(h.cause).or_default() += v * sizes[*group as usize] / all;
+    }
+    let mut list = std::mem::take(&mut c.why.book.felt);
+    for (cause, v) in &news { if !list.iter().any(|x| x.0 == *cause) { list.push((*cause, 0.0, 0.0)); } if let Some(x) = list.iter_mut().find(|x| x.0 == *cause) { x.1 += v / FADE; } }
+    let mut left = settled;
+    for x in &mut list {
+        x.1 *= FADE;
+        let step = (x.1 - x.2) * PACE;
+        x.2 += step;
+        left -= step;
+        c.why.add("approval", "why.decisions", Some(x.0), step);
+    }
+    list.retain(|x| x.1.abs() > LOST || x.2.abs() > LOST);
+    c.why.book.felt = list;
+    c.why.add("approval", "why.decisions", None, left);
+
+    let now: Vec<[f64; 2]> = (0..10).map(|k| [sizes[k] / all, c.regions.iter().filter_map(|r| r.groups.get(k)).map(|g| g.size * g.approval).sum::<f64>() / sizes[k].max(1e-9)]).collect();
+    let old = std::mem::replace(&mut c.why.book.groups, now.clone());
+    if old.len() != now.len() { return; }
+    let mid = 0.5 * (old.iter().chain(&now).map(|x| x[0] * x[1]).sum::<f64>());
+    for (k, (o, n)) in old.iter().zip(&now).enumerate() {
+        c.why.add("approval:group", &format!("group.{}", GroupKind::ALL[k].id()), None, 0.5 * (o[0] + n[0]) * (n[1] - o[1]));
+        c.why.add("approval:group", "why.group.size", None, (0.5 * (o[1] + n[1]) - mid) * (n[0] - o[0]));
+    }
+}
+const LOST: f64 = 1e-6;
 fn trace(c: &mut Country, by: [f64; 7]) {
     let now = c.society.trust;
     let mut old = std::mem::take(&mut c.society.causes);
