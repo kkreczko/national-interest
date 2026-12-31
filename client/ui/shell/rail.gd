@@ -35,6 +35,16 @@ func _ready() -> void:
 		c.pressed.connect(func() -> void: chosen.emit(c.id))
 		_cells[c.id] = c
 		add_child(c)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(gap)
+	var w := Cell.new()
+	w.id = "wall"
+	w.mark = "wall"
+	w.pressed.connect(func() -> void: chosen.emit(w.id))
+	_cells[w.id] = w
+	add_child(w)
 	resized.connect(_fit)
 	_fit()
 
@@ -45,9 +55,9 @@ func _fit() -> void:
 	for c: Cell in _cells.values():
 		c.custom_minimum_size = Vector2(WIDE, clampf(floorf(size.y / _cells.size()), 60.0, CELL))
 
-func mark(id: String) -> void:
+func mark(id: String, also := "") -> void:
 	for k: String in _cells:
-		_cells[k].on = k == id
+		_cells[k].on = k == id or k == also
 		_cells[k].queue_redraw()
 
 func cell(id: String) -> Button:

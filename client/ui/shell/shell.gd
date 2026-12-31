@@ -1,7 +1,7 @@
 class_name Shell
 extends Control
 
-const RAIL := ["state", "economy", "society", "world", "force", "record"]
+const RAIL := ["state", "economy", "society", "world", "force", "record", "wall"]
 const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "flow_trade", "flow_people", "flow_refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const WIDE := {"economy": 800.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0}
 const HEAD := 74.0
@@ -10,6 +10,7 @@ const ROOMY := 1900.0
 const DOCKED := 2140.0
 const EXPLAIN := 340.0
 const LEGEND := 200.0
+const BESIDE := 756.0
 var inbox := Desk.new()
 var god: GodBar
 var _zone := Control.new()
@@ -21,6 +22,7 @@ var _place := Kit.text("", 23, Look.OVER, Look.hero)
 var _title := Kit.text("", 32, Look.OVER, Look.hero)
 var _close: Button
 var _save := MenuButton.new()
+var _pin := MenuButton.new()
 var _page: Page
 var _desk := PanelContainer.new()
 var _desk_name := Kit.text("", 23, Look.TEXT, Look.hero)
@@ -40,6 +42,10 @@ var _last := {}
 var _domain := ""
 var _seeking := false
 var covered := false
+var hung := false
+var walls := Walls.new()
+var wall: Wall
+var _tack: Tack
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -76,21 +82,37 @@ func _ready() -> void:
 	_close.add_child(x)
 	_close.pressed.connect(func() -> void: close())
 	_head.add_child(_close)
-	_save.flat = true
-	_save.focus_mode = Control.FOCUS_NONE
-	_save.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_save.add_theme_font_override("font", Look.ui_medium)
-	_save.add_theme_font_size_override("font_size", 15)
-	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
-		_save.add_theme_stylebox_override(st, Look.empty())
-	for ink in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		_save.add_theme_color_override(ink, Look.OVER)
+	for m: MenuButton in [_save, _pin]:
+		m.flat = true
+		m.focus_mode = Control.FOCUS_NONE
+		m.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		m.add_theme_font_override("font", Look.ui_medium)
+		m.add_theme_font_size_override("font_size", 15)
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			m.add_theme_stylebox_override(st, Look.empty())
+		for ink in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			m.add_theme_color_override(ink, Look.OVER)
+		_head.add_child(m)
+	_pin.about_to_popup.connect(_list_pins)
+	_pin.get_popup().index_pressed.connect(func(i: int) -> void:
+		var spec: Variant = _pin.get_popup().get_item_metadata(i)
+		if spec is Dictionary:
+			walls.pin(spec))
 	_save.about_to_popup.connect(_offer)
 	_save.get_popup().index_pressed.connect(_keep)
-	_head.add_child(_save)
 	_contents.chosen.connect(func(panel: String, tab: String) -> void: open(panel, {"tab": tab} if tab != "" else {}))
 	_rail.chosen.connect(toggle)
-	for c: Control in [_rail, _contents, _head, _told, _desk, _layers, _strip._seal]:
+	add_child(walls)
+	wall = Wall.new(walls)
+	wall.visible = false
+	wall.closed.connect(func() -> void: hang(false))
+	_zone.add_child(wall)
+	_zone.move_child(wall, _told.get_index())
+	_tack = Tack.new(func() -> Page: return _page if not covered else null)
+	add_child(_tack)
+	Game.pinned.connect(walls.pin)
+	walls.read()
+	for c: Control in [_rail, _contents, _head, _told, _desk, _layers, _strip._seal, wall]:
 		c.add_to_group(Toasts.SOLID)
 	_desk.add_to_group(Toasts.WINDOW)
 	if Game.mode() != "play":
@@ -213,7 +235,9 @@ func _build_layers() -> void:
 	var mark := Sign.of("layers", 20)
 	mark.position = Vector2(4, 5)
 	o.add_child(mark)
-	for x: Control in [o, _good, _legend]:
+	c.add_child(Kit.row([Kit.wide(o), Poster.square("wall", func() -> void: Game.pinned.emit({"kind": "map", "layer": Game.layer, "args": Game.layer_args.duplicate(), "look": "near"}))], 4))
+	c.get_child(0).get_child(1).tooltip_text = Kit.t("wall.pin.map")
+	for x: Control in [_good, _legend]:
 		c.add_child(x)
 	_layers.add_child(c)
 	_zone.add_child(_layers)
@@ -227,26 +251,39 @@ func _draw_legend() -> void:
 func _fill_legend() -> void:
 	Kit.clear(_legend)
 	for m in get_tree().get_nodes_in_group("map"):
-		var l: Dictionary = m.legend() if m.has_method("legend") else {}
-		if not l.has("colors") or l.colors.is_empty():
-			continue
-		var steps := HBoxContainer.new()
-		steps.add_theme_constant_override("separation", 1)
-		for color: Color in l.colors:
-			var spot := ColorRect.new()
-			spot.color = color
-			spot.custom_minimum_size.y = 14
-			steps.add_child(Kit.wide(spot))
-		_legend.add_child(steps)
-		_legend.add_child(Kit.row([Kit.text(str(l.get("low", "")), 13, Look.TEXT_DIM), Kit.fill(), Kit.text(str(l.get("high", "")), 13, Look.TEXT_DIM)]))
-		for x: Array in l.get("marks", []):
-			var spot := ColorRect.new()
-			spot.color = x[0]
-			spot.custom_minimum_size = Vector2(14, 14)
-			spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			_legend.add_child(Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6))
+		legend_into(_legend, m.legend() if m.has_method("legend") else {})
 	_legend.visible = _legend.get_child_count() > 0
 	_place_layers.call_deferred()
+
+static func legend_into(box: Container, l: Dictionary, flat := false) -> void:
+	if flat:
+		Kit.clear(box)
+	if not l.has("colors") or l.colors.is_empty():
+		return
+	var steps := HBoxContainer.new()
+	steps.add_theme_constant_override("separation", 1)
+	for color: Color in l.colors:
+		var spot := ColorRect.new()
+		spot.color = color
+		spot.custom_minimum_size.y = 14
+		steps.add_child(Kit.wide(spot))
+	var low := Kit.text(str(l.get("low", "")), 13, Look.TEXT_DIM)
+	var high := Kit.text(str(l.get("high", "")), 13, Look.TEXT_DIM)
+	if flat:
+		steps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		steps.custom_minimum_size.x = LEGEND * 0.8
+		steps.size_flags_horizontal = Control.SIZE_FILL
+		box.add_child(Kit.row([low, steps, high], 8))
+	else:
+		box.add_child(steps)
+		box.add_child(Kit.row([low, Kit.fill(), high]))
+	for x: Array in l.get("marks", []):
+		var spot := ColorRect.new()
+		spot.color = x[0]
+		spot.custom_minimum_size = Vector2(14, 14)
+		spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var r := Kit.row([spot, Kit.text(x[1], 13, Look.TEXT_DIM)], 6)
+		(box.get_child(0) if flat else box).add_child(r)
 
 func _place_layers() -> void:
 	_layers.reset_size()
@@ -381,16 +418,37 @@ func _settle() -> void:
 			_close.position.x += EXPLAIN
 		_put_save()
 	_told.visible = _page != null and z.x >= DOCKED
+	_hang(end, z, desk)
 	Cards.set_dock(Rect2(Screen.zone().position + _told.position, _told.size) if _told.visible else Rect2())
-	Game.covered = Screen.zone().position.x + end if is_open() else 0.0
+	Game.covered = Screen.zone().position.x + (z.x - desk if wall.visible else end) if is_open() or wall.visible else 0.0
 	if god:
 		god.right = z.x - desk
 		god.fit(maxf(end, Rail.WIDE))
-	_rail.mark(_domain)
+	_rail.mark(_domain, "wall" if wall.visible else "")
 	turn_state()
 	_build_lengths(inbox.slim)
 	_shrink.call_deferred(desk)
 	_window(end, z.x - desk)
+
+func _hang(end: float, z: Vector2, desk: float) -> void:
+	var from := maxf(end, Rail.WIDE)
+	var on := hung and (_page == null or z.x - desk - from >= BESIDE)
+	wall.position = Vector2(from, Strip.TALL)
+	wall.size = Vector2(z.x - desk - from, _floor() - Strip.TALL)
+	wall.visible = on
+	_layers.visible = not on
+	get_viewport().disable_3d = on and is_equal_approx(z.x, Screen.view().x)
+
+func hang(on: bool) -> void:
+	if on == hung and (not on or wall.visible):
+		return
+	Sound.play("ui.open" if on else "ui.close")
+	hung = on
+	_settle()
+	if on and not wall.visible and _page:
+		_drop()
+		_domain = ""
+		_settle()
 
 func _shrink(desk: float) -> void:
 	_desk.size = Vector2(desk, Screen.zone().size.y - Strip.TALL)
@@ -409,6 +467,7 @@ func is_open() -> bool:
 
 func close(_which: Variant = null) -> void:
 	if _page == null:
+		hang(false)
 		return
 	Sound.play("ui.close")
 	_drop()
@@ -421,6 +480,9 @@ func _drop() -> void:
 	_page = null
 
 func toggle(name: String) -> void:
+	if name == "wall":
+		hang(not wall.visible)
+		return
 	if name == _domain:
 		close()
 		return
@@ -439,12 +501,34 @@ func toggle(name: String) -> void:
 func _offers() -> void:
 	_save.text = Kit.t("shell.export")
 	_save.visible = _page != null and not Export.charts(_page.panel).is_empty()
+	_pin.text = Kit.t("wall.pin")
+	_pin.visible = _page != null and Excerpt.allowed(_page.panel)
 	_put_save()
 	_explain()
 
 func _put_save() -> void:
 	_save.size = _save.get_combined_minimum_size()
 	_save.position = Vector2(_close.position.x - _save.size.x - 12.0, (HEAD - _save.size.y) * 0.5)
+	_pin.size = _pin.get_combined_minimum_size()
+	_pin.position = Vector2((_save.position.x if _save.visible else _close.position.x) - _pin.size.x - (22.0 if _save.visible else 12.0), _save.position.y)
+
+func _list_pins() -> void:
+	var m := _pin.get_popup()
+	m.clear()
+	var all := Excerpt.sections(_page.panel)
+	for i in all.size():
+		var s: Dictionary = all[i]
+		if s.items.is_empty():
+			continue
+		m.add_item(s.name)
+		m.set_item_metadata(m.item_count - 1, Excerpt.spec(_page.panel, i))
+		var n := 0
+		while Excerpt.nth(s, n) != null:
+			var called := str(Excerpt.nth(s, n).get_meta("called", s.name))
+			m.add_item(Kit.t("wall.pin.chart_of", {"name": called}) if called != s.name else Kit.t("wall.pin.chart") if n == 0 else Kit.t("wall.pin.chart_n", {"n": n + 1}))
+			m.set_item_indent(m.item_count - 1, 2)
+			m.set_item_metadata(m.item_count - 1, Excerpt.spec(_page.panel, i, n, called))
+			n += 1
 
 func _offer() -> void:
 	var m := _save.get_popup()

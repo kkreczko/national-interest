@@ -201,6 +201,12 @@ func _open(name: String, a: Dictionary) -> void:
 			modal(Kit.t("ui.talk"), Talk.create(str(a.person)), 1120, 0)
 		"press":
 			modal("", Newspaper.create(int(a.get("date", Game.date() - 1)), close_modal), 1180, 900, true)
+		"wall":
+			if hud:
+				close_modal()
+				hud.hang(true)
+				if a.has("take"):
+					hud.walls.take(str(a.take))
 		"finale":
 			var f := Finale.new()
 			f.stay.connect(close_modal)
@@ -263,7 +269,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if _modal:
 			close_modal()
-		elif hud and hud.is_open():
+		elif hud and (hud.is_open() or hud.hung):
 			hud.close()
 		elif hud:
 			_open("menu", {})
