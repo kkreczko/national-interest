@@ -20,5 +20,5 @@
  "option.schools_shut": "Close the schools",
  "option.schools_open": "Open the schools",
  "warn.schools": "Every month without school costs pupils a month of learning that they will hardly make up, and some parents will have to leave work.",
- "why.schools": "children at home instead of school"
+ "why.schools_shut": "children at home instead of school"
 }

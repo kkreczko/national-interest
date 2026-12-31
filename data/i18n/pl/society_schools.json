@@ -20,5 +20,5 @@
  "option.schools_shut": "Zamknij szkoły",
  "option.schools_open": "Otwórz szkoły",
  "warn.schools": "Każdy miesiąc bez szkoły to miesiąc nauki, którego uczniowie prawie nie nadrobią, a część rodziców będzie musiała zostawić pracę.",
- "why.schools": "dzieci w domu zamiast w szkole"
+ "why.schools_shut": "dzieci w domu zamiast w szkole"
 }
