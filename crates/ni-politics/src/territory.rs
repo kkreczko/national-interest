@@ -98,10 +98,13 @@ fn shrink(w: &mut World, ch: &Change) {
     for q in &mut p.parties { q.strongholds.retain(|s| !mine.contains(&s.0)); q.local.retain(|s| !mine.contains(&s.0)); }
     let hurt = match ch.basis { Basis::Conquest => 0.22, Basis::Declaration => 0.2, Basis::Treaty => 0.14, Basis::Consent => 0.08, Basis::Plebiscite => 0.05 } * (ch.people.sqrt() * 1.6).min(1.0);
     p.legitimacy = (p.legitimacy - hurt).max(0.05);
-    p.stability = (p.stability - 0.7 * hurt).max(0.05);
+    let was = p.stability;
+    p.stability = (was - 0.7 * hurt).max(0.05);
     p.capital = (p.capital * (1.0 - 1.5 * hurt)).max(0.0);
     p.pillars[0] = (p.pillars[0] - 0.8 * hurt).max(0.05);
-    c.politics.approval = support::approval(c);
+    let fall = c.politics.stability - was;
+    c.why.strike("stability", "why.land", Some(ch.cause), fall);
+    support::update_approval(c);
 }
 fn wither(w: &mut World, ctx: &Ctx, ch: &Change) {
     let c = w.country(ch.from);

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 const BLOCKS: [&str; 9] = ["why.polls.mood", "why.polls.anger", "why.polls.voters", "why.polls.programme", "why.polls.office", "why.polls.local", "why.polls.people", "why.polls.rivals", "why.party.appeal"];
 const APPEAL: &str = BLOCKS[8];
 const BEFORE: &str = "why.polls.before";
+const MOVED: &str = "why.polls.moved";
 
 fn cells(c: &Country) -> Vec<[f64; 8]> { c.regions.iter().flat_map(|r| &r.groups).map(|g| [g.size, g.approval, g.radicalism, g.fear, g.views[0], g.views[1], g.views[2], g.views[3]]).collect() }
 fn sides(c: &Country) -> Vec<Rival> {
@@ -67,6 +68,18 @@ fn split(old: &Scene, new: &Scene, party: usize) -> BTreeMap<String, f64> {
     out
 }
 
+pub fn moved(c: &mut Country, cause: CauseId) {
+    let Some(mut b) = c.why.ballot.take() else { return };
+    let i = b.party as usize;
+    if b.known && i < c.politics.parties.len() {
+        let all: f64 = c.regions.iter().flat_map(|r| &r.groups).map(|g| g.size).sum::<f64>().max(1e-9);
+        let shift = support::totals(c, |_, _| 1.0)[i] / all - b.share.values().sum::<f64>();
+        *b.share.entry(MOVED.into()).or_default() += shift;
+        c.why.add("polls", MOVED, Some(cause), shift / b.decided.max(1e-9));
+    }
+    c.why.ballot = Some(b);
+}
+
 pub fn trace(c: &mut Country) {
     if !c.why.on() { return; }
     let lead = government::lead(&c.politics).filter(|i| (*i as usize) < c.politics.parties.len());
@@ -90,6 +103,7 @@ pub fn trace(c: &mut Country) {
     for (k, v) in split(&was, &new, i) { *old.goal.entry(k).or_default() += v; }
     let before = old.share.values().sum::<f64>();
     let turn = 0.5 * (1.0 / decided.max(1e-9) + 1.0 / old.decided.max(1e-9));
+    for k in old.share.keys() { old.goal.entry(k.clone()).or_default(); }
     for (k, goal) in &old.goal {
         let at = old.share.entry(k.clone()).or_default();
         let step = support::DRIFT * (goal - *at);
@@ -98,7 +112,6 @@ pub fn trace(c: &mut Country) {
     }
     let lost = raw - old.share.values().sum::<f64>();
     *old.share.entry(REST.into()).or_default() += lost;
-    *old.goal.entry(REST.into()).or_default() += lost;
     c.why.add("polls", "why.polls.undecided", None, 0.5 * (before + raw) * (1.0 / decided.max(1e-9) - 1.0 / old.decided.max(1e-9)));
     c.why.ballot = Some(Box::new(Ballot { party: lead, known: true, cells: new.cells, sides: new.sides, goal: old.goal, share: old.share, decided }));
 }

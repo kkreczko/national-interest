@@ -12,12 +12,14 @@ fn blend(c: &mut Country, metric: &str, current: f64, parts: &[(&str, f64)], pac
         a.insert(key("base"), current - parts.iter().map(|p| p.1).sum::<f64>());
         for (k, v) in parts { a.insert(key(k), *v); }
         a.insert(key("last"), current);
+        c.why.struck(metric);
         return current;
     }
     for (k, v) in parts { if !a.contains_key(&key(k)) { a.insert(key(k), *v); *a.get_mut(&key("base")).expect("checked above") -= v; } }
     let shock = a.get(&key("shock")).copied().unwrap_or(0.0) + current - a[&key("last")];
     let struck = current - a[&key("last")];
     let mut value = a[&key("base")] + shock * 0.965;
+    let mut before = a[&key("base")] + a.get(&key("shock")).copied().unwrap_or(0.0);
     a.insert(key("shock"), shock * 0.965);
     let mut why = vec![("why.time", -shock * 0.035)];
     for (k, v) in parts {
@@ -25,14 +27,18 @@ fn blend(c: &mut Country, metric: &str, current: f64, parts: &[(&str, f64)], pac
         let new = old + (v - old) * pace;
         a.insert(key(k), new);
         value += new;
+        before += old;
         why.push((k, new - old));
     }
-    let value = value.clamp(0.0, 1.0);
+    let free = value;
+    let value = free.clamp(0.0, 1.0);
+    let held = (value - free) - (a[&key("last")] - before);
     a.insert(key("last"), value);
     if metric == "stability" {
-        let known = c.why.told(metric);
+        let known = c.why.struck(metric);
         c.why.add(metric, "why.stability.shock", None, struck - known);
         for (k, v) in &why { c.why.add(metric, k, None, *v); }
+        c.why.add(metric, "why.bound", None, held);
     }
     for (k, v) in why { c.explain.add(metric, k, v, None); }
     value
@@ -301,7 +307,10 @@ pub fn seize(w: &mut World, ctx: &Ctx, c: CountryId, boss: Option<PersonId>, rea
     rebase(p, "stability/");
     for i in 0..4 { p.pillars[i] = if i == lead { 0.78 } else { p.pillars[i].max(0.46) }; }
     p.legitimacy = (p.legitimacy * 0.5).clamp(0.12, 0.3);
-    p.stability = (p.stability - 0.12).max(0.08);
+    let was = p.stability;
+    p.stability = (was - 0.12).max(0.08);
+    let step = p.stability - was;
+    w.country_mut(c).why.strike("stability", "why.toppled", Some(cause), step);
     let pr = &mut w.country_mut(c).services.pressure;
     pr.conspiracy = 0.0;
     pr.conspirators.clear();

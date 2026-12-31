@@ -186,7 +186,10 @@ fn apply(w: &mut World, ctx: &Ctx, c: CountryId, cr: &Crisis, fx: &Fx) {
                 let p = &mut co.politics;
                 let slot = match k { "legitimacy" => &mut p.legitimacy, "approval" => &mut p.approval, "stability" => &mut p.stability, "army" => &mut p.pillars[0], "services" => &mut p.pillars[1], "elites" => &mut p.pillars[2], "fourth" => &mut p.pillars[3], "revolt" => &mut p.revolt, "coalition" => { for i in p.government.coalition.clone().into_iter().skip(1) { let q = &mut p.parties[i as usize]; q.relation = (q.relation + v).clamp(-1.0, 1.0); } continue; }
                     "capital" => { p.capital = (p.capital + v).clamp(0.0, 100.0); continue; } "scandal" => &mut co.services.pressure.scandal, "strike" => &mut co.services.pressure.strike, "protest" => &mut co.services.pressure.protest, other => panic!("unknown crisis effect: {other}") };
-                *slot = (*slot + v).clamp(0.0, 1.0);
+                let was = *slot;
+                *slot = (was + v).clamp(0.0, 1.0);
+                let step = *slot - was;
+                if matches!(k, "stability" | "approval") { co.why.strike(k, "why.crisis", Some(cause), step); }
                 if matches!(k, "legitimacy" | "stability" | "approval") { co.explain.add(k, "why.crisis", v, Some(cause)); }
                 if let Some(i) = ["army", "services", "elites", "fourth"].iter().position(|x| *x == k) { let name = if i == 3 { co.politics.fourth.clone() } else { k.to_string() }; co.explain.add(&format!("pillar.{name}"), "why.crisis", v, Some(cause)); }
             }

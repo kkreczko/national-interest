@@ -137,6 +137,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         Basis::Declaration => (0.1 * (2.0 * ch.support - 0.9), 0.06, 0.05), Basis::Conquest => (-0.16, 0.09, 0.12),
     };
     let before = c.unrest();
+    let liked = crate::opinion::average(c, |g| g.approval);
     for m in &ch.moved {
         let r = &mut c.regions[m.now];
         let odd = if ch.founded { 0.0 } else { alien(r, &all) };
@@ -153,6 +154,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         r.pop.faith.tension = (r.pop.faith.tension + 0.08 * odd).min(1.0);
     }
     c.blame_unrest("why.unrest.annexed", before, None);
+    landed(c, liked, ch.cause);
     c.society.cohesion = if ch.founded { (0.4 + 0.45 * ch.support).clamp(0.2, 0.85) } else { (c.society.cohesion - 0.25 * part * if ch.basis == Basis::Conquest { 1.0 } else { 0.4 }).max(0.05) };
     if ch.founded {
         c.society.migration = 0.0;
@@ -162,6 +164,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     }
     let loss = match ch.basis { Basis::Conquest => 0.14, Basis::Declaration => 0.12, Basis::Treaty => 0.09, Basis::Consent => 0.03, Basis::Plebiscite => 0.03 } * (ch.people.sqrt() * 1.6).min(1.0);
     let c = w.country_mut(ch.from);
+    let liked = crate::opinion::average(c, |g| g.approval);
     for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) {
         let k = loss * (0.55 + 0.9 * g.views[3].max(-0.4));
         g.approval = (g.approval - k).clamp(0.03, 0.97);
@@ -169,9 +172,11 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         g.radicalism = (g.radicalism + 0.25 * k).min(1.0);
         g.shock -= 0.5 * k;
     }
+    landed(c, liked, ch.cause);
     if fled > 5.0 {
         let e = Event::new("territory.exodus", (34.0 + 9.0 * (fled / 5.0).ln()).min(72.0)).country(ch.from).country(ch.to).region(ch.moved[0].region).cause(ch.cause).args(args! {"region" => EntityRef::Region(ch.moved[0].region), "from" => EntityRef::Country(ch.from), "country" => EntityRef::Country(ch.to), "people" => (fled * 1000.0).round()});
         w.emit(e);
     }
 }
+fn landed(c: &mut Country, was: f64, cause: CauseId) { let now = crate::opinion::average(c, |g| g.approval); c.why.add("approval", "why.land", Some(cause), now - was); }
 fn sours(ch: &Change) -> bool { matches!(ch.basis, Basis::Conquest | Basis::Treaty) }

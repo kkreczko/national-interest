@@ -159,6 +159,8 @@ pub struct Book {
     pub wages: Vec<[f64; 2]>,
     pub raise: [f64; 6],
     pub office: f64,
+    pub struck: BTreeMap<String, f64>,
+    pub held: Option<f64>,
     pub flows: Vec<[f64; 2]>,
     pub trade: Vec<[f64; 2]>,
     pub owed: [f64; 8],
@@ -192,6 +194,12 @@ impl Why {
         self.trails.get_mut(name).expect("a trail that was just put in")
     }
     pub fn add(&mut self, name: &str, key: &str, cause: Option<CauseId>, value: f64) { if self.on() && value != 0.0 { self.trail(name).add(key, cause, value); } }
+    pub fn strike(&mut self, name: &str, key: &str, cause: Option<CauseId>, value: f64) {
+        if !self.on() || value == 0.0 { return; }
+        self.add(name, key, cause, value);
+        *self.book.struck.entry(name.to_string()).or_default() += value;
+    }
+    pub fn struck(&mut self, name: &str) -> f64 { self.book.struck.remove(name).unwrap_or(0.0) }
     pub fn levels<'a>(&mut self, name: &str, list: impl IntoIterator<Item = (&'a str, f64)>) { if self.on() { self.trail(name).levels(list); } }
     pub fn say(&mut self, name: &str, value: f64) { if self.on() { self.trail(name).said = Some(value); } }
     pub fn told(&self, name: &str) -> f64 { self.trails.get(name).map_or(0.0, |t| t.now.iter().sum()) }
@@ -230,6 +238,7 @@ pub fn figure(c: &Country, name: &str) -> Option<f64> {
 pub fn close(c: &mut Country, at: Date) {
     if c.why.off { return; }
     let keep = if c.human() { KEEP } else { YEAR };
+    if c.why.ballot.as_ref().is_some_and(|b| c.politics.government.coalition.first() != Some(&b.party)) { c.why.ballot = None; c.why.trails.remove("polls"); }
     let mut trails = std::mem::take(&mut c.why.trails);
     for (name, t) in &mut trails {
         if let Some(v) = figure(c, name).or_else(|| t.said.take()) { t.close(at, v, keep); }
