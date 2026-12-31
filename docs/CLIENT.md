@@ -395,6 +395,14 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
 - The chronicle and the events of a state are folded by month (`RecordPage.told`): the weightiest first, events of one kind (one key) under the first of them, and all events lighter than 35 under one line with their number; a click opens a fold. The newspaper prints the first article of a kind in full and the others of that kind as headlines under “In brief”. The weights are the server's.
 
+### Why it changed
+
+- The control is one: the button "Why?" in `CardView.fill`, beside "To the wall". A card has it when the server says `why`, so it is there wherever a figure has a card: the top bar, pages, statistics, tiles of the wall.
+- `WhyPage` (`chronicle/why`) asks `explain.why` and draws the change as a `Fall` from the old value to the new, the parts from the largest. `Fall.leads` makes a step with `opens` a door to its own why; the way taken stands above the chart and leads back. What is not explained is a grey step, or a sentence when it is too small to be drawn. Under the chart every part with something behind it: decisions, laws, wars and disasters with their month, and the button to go deeper.
+- `ChainPage` (`chronicle/chain`) asks `explain.chain` and draws it as `Chain`: the tree on the left, the push of each link month by month on the right, a diamond in the month of a decision or an event, joined with the link it moved. It takes up to 1560 units of width; `Shell.WIDE` may name a page as `panel/tab`.
+- `Reason` holds what both share: the list of figures, the switches, and how a step is written. Steps of a share are in percentage points with as many digits as the largest step needs.
+- Both keep their choices in `Pages.VIEWS`, so a chart pinned on the wall is asked again with the figure, the months, the division and the way it had.
+
 ### Two camps and the lines of a lesson
 
 - `Look.camp(ours)` is the colour of a side in a war: on the battlefield, in its balance and in the arrows and signs of the war on the map. Ours is the blue of the fourth series and theirs the strong red of `FILLS`. `BLUE` cannot serve here, because it is ivory, and `Symbols.pale` then took both sides for the red one.

@@ -60,15 +60,24 @@ func fill(d: Dictionary) -> void:
 	set_meta("card_subject", str(d.get("home", subject if subject != "" else home)))
 	CardBody.build(_box, d, topic, subject)
 	var spec := _pin(d)
-	if not spec.is_empty() and _box.get_child_count() > 0:
-		var b := Kit.button(Kit.t("wall.pin"), func() -> void: Game.pinned.emit(spec))
-		b.add_theme_font_size_override("font_size", 14)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_box.add_child(b)
-		_box.move_child(b, -2)
+	var foot := Kit.flow([], 6)
+	if d.get("why", false):
+		foot.add_child(_foot("why.open", func() -> void: Game.open_panel.emit("chronicle", {"tab": "why", "figure": topic, "subject": str(d.get("subject", ""))})))
+	if not spec.is_empty():
+		foot.add_child(_foot("wall.pin", func() -> void: Game.pinned.emit(spec)))
+	if foot.get_child_count() > 0 and _box.get_child_count() > 0:
+		_box.add_child(foot)
+		_box.move_child(foot, -2)
+	else:
+		foot.free()
 	if moored and _box.get_child_count() > 0:
 		_box.get_child(-1).visible = false
 	_settle = 4
+
+func _foot(key: String, f: Callable) -> Button:
+	var b := Kit.button(Kit.t(key), f)
+	b.add_theme_font_size_override("font_size", 14)
+	return b
 
 func _process(_dt: float) -> void:
 	if _settle == 0:

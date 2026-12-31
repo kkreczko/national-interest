@@ -4,6 +4,7 @@ extends RefCounted
 const VIEWS := {
 	"chronicle/history": ["office_page", ["_figure"]], "chronicle/after": ["office_page", ["_law", "_other"]], "chronicle/beside": ["beside_page", ["_figure", "_group"]],
 	"chronicle/places": ["places_page", ["_figure"]], "chronicle/yearbook": ["yearbook_page", ["_year"]], "chronicle/ties": ["ties_page", ["_across", "_up"]],
+	"chronicle/why": ["why_page", ["_figure", "_side", "_months", "_path", "_subject"]], "chronicle/chain": ["chain_page", ["_figure", "_side", "_months", "_depth", "_subject"]],
 	"chronicle/years": ["years_page", ["_first", "_second", "_lag"]],
 }
 static var _lent := {}
@@ -175,6 +176,8 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"country/events_here": await PlacePage.events(p)
 		"country/ai": await PlacePage.plans(p)
 		"chronicle/after": await OfficePage.after(p)
+		"chronicle/why": await WhyPage.fill(p)
+		"chronicle/chain": await ChainPage.fill(p)
 		"chronicle/yearbook": await YearbookPage.fill(p)
 		"chronicle/beside": await BesidePage.fill(p)
 		"chronicle/ties": await TiesPage.fill(p)
