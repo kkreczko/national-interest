@@ -203,8 +203,12 @@ fn work(seed: u64, on: bool) -> Work {
     let mut e = ni_server::new_engine(d.clone(), seed, "en");
     for _ in 0..3 { e.step_month(&[]); }
     if on { for c in at { ni_server::programme::enact(&mut e, c, MORE[4].1).unwrap(); } }
+    let mut kept: Option<[Vec<f64>; 2]> = None;
     let months = (0..MONTHS).map(|_| {
+        e.step(&[]);
+        for (c, laws) in at.iter().zip(kept.iter().flatten()) { let c = e.world.country_mut(*c); c.policies.clone_from(laws); c.institutions.phases.clear(); }
         e.step_month(&[]);
+        kept.get_or_insert_with(|| at.map(|c| e.world.country(c).policies.clone()));
         at.map(|c| {
             let c = e.world.country(c);
             let (jobs, made) = c.econ.plants.iter().fold((0.0, 0.0), |s, p| (s.0 + p.workers, s.1 + p.workers * p.tfp));
