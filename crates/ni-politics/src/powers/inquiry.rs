@@ -15,6 +15,7 @@ const SIZE: u32 = 11;
 const START: f64 = 0.35;
 const LINE: f64 = 0.45;
 const REST: f64 = 9.0;
+const PRICE: f64 = 6.0;
 pub fn owns(a: &str) -> bool { IDS.contains(&a.trim_start_matches("politics.")) }
 pub fn defs() -> Vec<ActionDef> {
     let id = || param("inquiry", ParamKind::Number { min: 0.0, max: 1e9, unit: "index".into() });
@@ -31,12 +32,16 @@ pub fn defs() -> Vec<ActionDef> {
     ]
 }
 
-struct Affair { c: CountryId, kind: &'static str, subject: PersonId, gravity: f64, truth: f64, event: Option<u32>, cause: Option<CauseId> }
+struct Affair { c: CountryId, kind: &'static str, subject: PersonId, gravity: f64, truth: f64, event: Option<u32>, cause: Option<CauseId>, desk: Option<u8> }
 
 fn in_power(w: &World, c: CountryId, x: PersonId) -> bool {
     let (q, p) = (w.person(x), &w.country(c).politics);
     q.office.is_some_and(|o| o != Office::OppositionLeader && o != Office::Speaker) || succession::chief(w, c) == Some(x) || q.party.is_some_and(|i| p.governing(i))
 }
+const CORRUPTION: &str = "corruption";
+const PAID: [&str; 5] = ["bribe_taken", "embezzlement", "kickbacks", "slush_fund", "insider_trading"];
+fn bought(x: &Person) -> bool { x.secrets.iter().any(|s| s.public && PAID.contains(&s.key.as_str())) }
+fn body(w: &World, c: CountryId, x: PersonId) -> Option<u8> { w.country(c).bureaus.affairs.iter().rev().find(|a| a.who == x).map(|a| a.desk) }
 fn guilt(x: &Person) -> f64 { x.secrets.iter().filter(|s| !s.fake).map(|s| s.severity).fold(0.05, f64::max).min(1.0) }
 fn blunder(w: &World, x: PersonId, o: Office) -> f64 { (1.15 - w.person(x).ability(o)).clamp(0.1, 0.95) }
 
@@ -61,11 +66,12 @@ fn affairs(w: &World, last: Date) -> Vec<Affair> {
         let Some(c) = e.countries.first().copied().filter(|c| w.country(*c).alive()) else { continue };
         let named = e.entities.iter().find_map(|x| if let E::Person(p) = x { Some(*p) } else { None }).filter(|p| w.person(*p).country == c && w.person(*p).active());
         let g = (e.importance / 100.0).clamp(0.0, 1.0);
-        let made = |kind, subject: Option<PersonId>, gravity: f64, truth: f64| subject.map(|subject| Affair { c, kind, subject, gravity, truth, event: Some(e.id), cause: e.cause });
+        let made = |kind, subject: Option<PersonId>, gravity: f64, truth: f64| subject.map(|subject| Affair { c, kind, subject, gravity, truth, event: Some(e.id), cause: e.cause, desk: None });
         let a = match e.key.as_str() {
-            "people.scandal" => named.filter(|x| w.person(*x).office.is_some() || w.person(*x).party.is_some() && w.person(*x).influence > 0.4).and_then(|x| made(if ["bribe_taken", "embezzlement", "kickbacks", "slush_fund", "insider_trading"].iter().any(|k| w.person(x).secrets.iter().any(|s| s.public && s.key == *k)) { "corruption" } else { "scandal" }, Some(x), g + 0.1 * f64::from(u8::from(in_power(w, c, x))), guilt(w.person(x)))),
+            "people.scandal" => named.filter(|x| w.person(*x).office.is_some() || w.person(*x).party.is_some() && w.person(*x).influence > 0.4).and_then(|x| made(if bought(w.person(x)) { CORRUPTION } else { "scandal" }, Some(x), g + 0.1 * f64::from(u8::from(in_power(w, c, x))), guilt(w.person(x)))),
             "politics.audit_theft" | "politics.rollout_exposed" | "climate.probe_found" => named.and_then(|x| made("theft", Some(x), g, 0.8)),
             "climate.cover_up" => made("disaster", holder(c, Office::Interior), g + 0.1, 0.8),
+            "state.affair" => named.and_then(|x| made(CORRUPTION, Some(x), g + 0.1 * f64::from(u8::from(in_power(w, c, x))), guilt(w.person(x)))).map(|a| Affair { desk: body(w, c, a.subject), ..a }),
             "people.interest_charged" => named.and_then(|x| made("corruption", Some(x), g + 0.1, guilt(w.person(x)))),
             k => FAILURES.iter().find(|f| f.0.contains(&k)).and_then(|f| { let (o, x) = f.2.iter().find_map(|o| holder(c, *o).map(|x| (*o, x)))?; made(f.1, Some(x), g + f.3, blunder(w, x, o)) }),
         };
@@ -78,13 +84,13 @@ fn affairs(w: &World, last: Date) -> Vec<Affair> {
         let toll = x.losses[if lost { n } else { 0 }] / (w.country(c).population() * 1000.0).max(1.0);
         let g = if lost { 0.75 } else { (0.25 + 40.0 * toll).min(0.6) };
         if !w.country(c).alive() { continue; }
-        if let Some(who) = holder(c, Office::Defense).or(holder(c, Office::ArmyChief)) { add(Affair { c, kind: "war", subject: who, gravity: g, truth: blunder(w, who, Office::Defense), event: None, cause: Some(x.cause) }); }
+        if let Some(who) = holder(c, Office::Defense).or(holder(c, Office::ArmyChief)) { add(Affair { c, kind: "war", subject: who, gravity: g, truth: blunder(w, who, Office::Defense), event: None, cause: Some(x.cause), desk: None }); }
     }
     for o in w.ops.iter().filter(|o| o.published == Some(last) && w.country(o.actor).alive()) {
-        if let Some(x) = holder(o.actor, Office::IntelligenceChief) { add(Affair { c: o.actor, kind: "services", subject: x, gravity: 0.5, truth: 0.75, event: None, cause: Some(o.cause) }); }
+        if let Some(x) = holder(o.actor, Office::IntelligenceChief) { add(Affair { c: o.actor, kind: "services", subject: x, gravity: 0.5, truth: 0.75, event: None, cause: Some(o.cause), desk: None }); }
     }
     for c in w.country_ids().filter(|c| w.country(*c).full() && w.country(*c).politics.regime.democratic() && w.country(*c).politics.government.since == last) {
-        if let Some(x) = legacy(w, c) { let g = guilt(w.person(x)); add(Affair { c, kind: "legacy", subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None }); }
+        if let Some(x) = legacy(w, c) { let g = guilt(w.person(x)); add(Affair { c, kind: "legacy", subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None, desk: None }); }
     }
     out.into_values().collect()
 }
@@ -144,7 +150,7 @@ fn set_up(w: &mut World, ctx: &Ctx, a: &Affair, forum: Forum, by: Option<u8>, mi
     let chair = members.iter().copied().find(|x| w.person(*x).party == head).or(members.first().copied());
     let id = p.powers.next_commission;
     let long = if forum == Forum::Parliament { rng.range(r.months[0] as f64, r.months[1] as f64) as i32 } else { 3 + rng.range(0.0, 4.0) as i32 };
-    let made = Commission { id, kind: a.kind.into(), forum, phase: Sitting::Hearings, subject: a.subject, cause: a.cause, event: a.event, by, minority, votes, chair, members, seats, opened: now, due: now.plus(long), ended: None, gravity: a.gravity, truth: a.truth, proof: START, smear: 0.0, queue, hearings: vec![], conduct: Conduct::Cooperate, chosen: false, ways: vec![], bought: vec![], finding: None, tally: (0, 0), demand: None, obeyed: None };
+    let made = Commission { id, kind: a.kind.into(), forum, phase: Sitting::Hearings, subject: a.subject, cause: a.cause, event: a.event, by, minority, votes, chair, members, seats, opened: now, due: now.plus(long), ended: None, gravity: a.gravity, truth: a.truth, proof: START, smear: 0.0, queue, hearings: vec![], conduct: Conduct::Cooperate, chosen: false, ways: vec![], bought: vec![], finding: None, tally: (0, 0), demand: None, obeyed: None, desk: a.desk, found: vec![] };
     let usual = usual(w, c, &made);
     let q = &mut w.country_mut(c).politics.powers;
     q.next_commission += 1;
@@ -206,7 +212,7 @@ fn purge(w: &mut World, ctx: &Ctx, c: CountryId) {
     if !rng.chance(rules(ctx.data).quiet * want / 6.0) { return; }
     let forum = if co.politics.regime == Regime::OneParty { Forum::Party } else { Forum::Service };
     let g = guilt(w.person(x));
-    set_up(w, ctx, &Affair { c, kind: if g > 0.4 { "corruption" } else { "loyalty" }, subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None }, forum, None, false, (0, 0), &mut rng);
+    set_up(w, ctx, &Affair { c, kind: if g > 0.4 { "corruption" } else { "loyalty" }, subject: x, gravity: 0.3 + 0.5 * g, truth: g, event: None, cause: None, desk: None }, forum, None, false, (0, 0), &mut rng);
 }
 
 fn candour(w: &World, x: PersonId, q: &Commission) -> Reply {
@@ -429,6 +435,7 @@ fn sit(w: &mut World, ctx: &Ctx, c: CountryId, n: usize) {
         if ruling { let pr = &mut w.country_mut(c).services.pressure; pr.scandal = (pr.scandal + 0.05 * q.proof).min(1.0); }
         w.emit(Event::new("politics.inquiry_leak", (14.0 + 20.0 * q.gravity) * k).country(c).entity(E::Person(q.subject)).args(args! {"country" => E::Country(c), "who" => E::Person(q.subject)}));
     }
+    if let Some(k) = q.desk { let more: Vec<PersonId> = w.country(c).bureaus.affairs.iter().filter(|a| a.desk == k && a.date > q.opened && a.who != q.subject && !q.found.contains(&a.who)).map(|a| a.who).collect(); set(w, &|q| q.found.extend(&more)); }
     let late = if way == Conduct::Stall { 6 } else { 0 };
     let waiting = q.hearings.iter().any(|h| h.reply == Reply::Called);
     if now >= q.due.plus(late) && !waiting { report(w, ctx, c, n); }
@@ -460,8 +467,22 @@ fn raised(w: &World, cmd: &Command) -> Result<Affair, String> {
     let p = w.person(x);
     if p.country != c || !p.active() { return Err("this person is not in public life here".into()); }
     if succession::chief(w, c) == Some(x) { return Err("you cannot set up an inquiry into yourself".into()); }
+    Ok(charged(w, c, x))
+}
+const GROUNDS: usize = 8;
+fn charged(w: &World, c: CountryId, x: PersonId) -> Affair {
+    let p = w.person(x);
     let known = p.secrets.iter().filter(|s| s.public).map(|s| s.severity).fold(0.0, f64::max);
-    Ok(Affair { c, kind: if known > 0.0 { "scandal" } else { "suspicion" }, subject: x, gravity: (0.2 + 0.7 * known).min(0.9), truth: guilt(p), event: None, cause: None })
+    Affair { c, kind: if bought(p) { CORRUPTION } else if known > 0.0 { "scandal" } else { "suspicion" }, subject: x, gravity: (0.2 + 0.7 * known).min(0.9), truth: guilt(p), event: None, cause: None, desk: body(w, c, x) }
+}
+fn grounds(w: &World, c: CountryId, sees: bool) -> Vec<(Affair, Vec<u8>, u32)> {
+    let co = w.country(c);
+    if !sees || !co.politics.regime.democratic() || co.politics.seats_total == 0 { return vec![]; }
+    let chief = succession::chief(w, c);
+    let mut list: Vec<Affair> = w.people.iter().filter(|x| x.country == c && x.active() && Some(x.id) != chief && x.secrets.iter().any(|s| s.public) && (in_power(w, c, x.id) || co.bureaus.affairs.iter().any(|a| a.who == x.id))).map(|x| charged(w, c, x.id)).collect();
+    list.sort_by(|a, b| in_power(w, c, b.subject).cmp(&in_power(w, c, a.subject)).then(b.gravity.total_cmp(&a.gravity)).then(a.subject.cmp(&b.subject)));
+    list.truncate(GROUNDS);
+    list.into_iter().map(|a| { let (yes, n, _) = ballot(w, c, a.subject, a.gravity); (a, yes, n) }).collect()
 }
 fn purchase(w: &World, c: CountryId, x: PersonId) -> f64 {
     let p = w.person(x);
@@ -478,7 +499,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "inquiry_open" => {
             let a = raised(w, cmd)?;
             if busy(p, a.subject, w.date) { return Err("this person has been looked into lately, or two inquiries are already sitting".into()); }
-            out.cost.capital = 6.0;
+            out.cost.capital = PRICE;
             out.required = vec![a.subject];
             if a.kind == "suspicion" { warn(&mut out, "inquiry_flimsy"); out.effects.insert("legitimacy".into(), -0.008); }
             if p.regime.democratic() {
@@ -627,19 +648,25 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, c: CountryId, lang: &str) -> 
     let seats = |v: &[(u8, u32)]| v.iter().map(|(i, n)| json!({"party": party(*i), "seats": n})).collect::<Vec<_>>();
     let all: u32 = p.parties.iter().filter(|q| !q.banned).map(|q| q.seats).sum::<u32>().max(1);
     let (need, minority) = needed(ctx.data, co, all);
+    let affair = |x: PersonId| co.bureaus.affairs.iter().rev().find(|a| a.who == x).map(|a| json!({"date": a.date, "body": t(&format!("desk.{}", DESKS[a.desk as usize])), "amount": a.amount, "by": t(&format!("affair.by.{}", a.by)), "end": t(&format!("affair.end.{}", a.end))}));
+    let subjects: Vec<Value> = grounds(w, c, sees).into_iter().map(|(a, yes, n)| json!({"person": person(a.subject), "matter": t(&format!("inquiry.{}", a.kind)), "gravity": a.gravity, "affair": affair(a.subject), "votes": n, "for": yes.into_iter().map(party).collect::<Vec<_>>(), "enough": n >= need, "busy": busy(p, a.subject, w.date)})).collect::<Vec<_>>();
+    let sittings: Vec<Value> = p.powers.commissions.iter().rev().filter(|q| q.forum == Forum::Parliament || sees).map(|q| {
+        let called = q.open() && q.hearings.iter().any(|h| h.reply == Reply::Called);
+        let mut v = json!({
+            "id": q.id, "kind": q.kind, "matter": t(&format!("inquiry.{}", q.kind)), "forum": q.forum, "forum_name": t(&format!("forum.{}", serde_json::to_value(q.forum).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default())), "phase": q.phase, "open": q.open(),
+            "subject": person(q.subject), "by": q.by.and_then(party), "minority": q.minority, "votes": {"yes": q.votes.0, "no": q.votes.1}, "chair": q.chair.map(person), "members": q.members.iter().map(|m| { let mut v = person(*m); v["bought"] = json!(sees && q.bought.contains(m)); if sees && viewer.country == Some(c) && q.open() { v["price"] = json!((purchase(w, c, *m) * 20.0).round() / 20.0); } v }).collect::<Vec<_>>(), "seats": seats(&q.seats),
+            "opened": q.opened, "due": q.due, "ended": q.ended, "proof": (q.proof * 20.0).round() / 20.0, "line": LINE, "left": q.queue.len(),
+            "hearings": q.hearings.iter().map(|h| { let known = if h.reply == Reply::Lied && !h.caught && !viewer.omniscient { Reply::Told } else { h.reply }; json!({"person": person(h.person), "date": h.date, "reply": known, "text": t(&if h.caught { "reply.caught".to_string() } else { format!("reply.{}", json!(known).as_str().unwrap_or("told")) }), "caught": h.caught}) }).collect::<Vec<_>>(),
+            "conduct": if sees { json!(q.conduct) } else { Value::Null }, "chosen": sees && q.chosen, "conduct_name": t(&format!("conduct.{}", q.conduct.id())), "ways": q.ways.iter().map(|x| json!({"date": x.0, "text": t(&format!("conduct.{}", x.1.id()))})).collect::<Vec<_>>(),
+            "finding": q.finding.map(|f| json!({"id": f, "text": t(&format!("finding.inquiry.{}", f.id())), "yes": q.tally.0, "no": q.tally.1})), "demand": q.demand.filter(|_| q.obeyed.is_none()), "obeyed": q.obeyed, "called": called, "ruling": in_power(w, c, q.subject)
+        });
+        v["affair"] = json!(q.desk.and_then(|_| affair(q.subject)));
+        v["found"] = q.found.iter().map(|x| { let mut v = person(*x); v["affair"] = json!(affair(*x)); v }).collect();
+        v
+    }).collect();
     json!({
-        "free": p.regime.democratic(), "needed": need, "seats": all, "minority": minority, "sees": sees, "open_cost": 6,
+        "free": p.regime.democratic(), "needed": need, "seats": all, "minority": minority, "sees": sees, "open_cost": PRICE, "grounds": subjects,
         "panels": w.late().country(c).politics.powers.panels.iter().map(|x| json!({"field": x.field, "name": t(&format!("panel.{}", x.field)), "chair": x.chair.map(person), "members": x.members.iter().map(|m| person(*m)).collect::<Vec<_>>(), "seats": seats(&x.seats), "amended": x.amended, "delayed": x.delayed, "buried": x.buried})).collect::<Vec<_>>(),
-        "inquiries": p.powers.commissions.iter().rev().filter(|q| q.forum == Forum::Parliament || sees).map(|q| {
-            let called = q.open() && q.hearings.iter().any(|h| h.reply == Reply::Called);
-            json!({
-                "id": q.id, "kind": q.kind, "matter": t(&format!("inquiry.{}", q.kind)), "forum": q.forum, "forum_name": t(&format!("forum.{}", serde_json::to_value(q.forum).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default())), "phase": q.phase, "open": q.open(),
-                "subject": person(q.subject), "by": q.by.and_then(party), "minority": q.minority, "votes": {"yes": q.votes.0, "no": q.votes.1}, "chair": q.chair.map(person), "members": q.members.iter().map(|m| { let mut v = person(*m); v["bought"] = json!(sees && q.bought.contains(m)); if sees && viewer.country == Some(c) && q.open() { v["price"] = json!((purchase(w, c, *m) * 20.0).round() / 20.0); } v }).collect::<Vec<_>>(), "seats": seats(&q.seats),
-                "opened": q.opened, "due": q.due, "ended": q.ended, "proof": (q.proof * 20.0).round() / 20.0, "line": LINE, "left": q.queue.len(),
-                "hearings": q.hearings.iter().map(|h| { let known = if h.reply == Reply::Lied && !h.caught && !viewer.omniscient { Reply::Told } else { h.reply }; json!({"person": person(h.person), "date": h.date, "reply": known, "text": t(&if h.caught { "reply.caught".to_string() } else { format!("reply.{}", json!(known).as_str().unwrap_or("told")) }), "caught": h.caught}) }).collect::<Vec<_>>(),
-                "conduct": if sees { json!(q.conduct) } else { Value::Null }, "chosen": sees && q.chosen, "conduct_name": t(&format!("conduct.{}", q.conduct.id())), "ways": q.ways.iter().map(|x| json!({"date": x.0, "text": t(&format!("conduct.{}", x.1.id()))})).collect::<Vec<_>>(),
-                "finding": q.finding.map(|f| json!({"id": f, "text": t(&format!("finding.inquiry.{}", f.id())), "yes": q.tally.0, "no": q.tally.1})), "demand": q.demand.filter(|_| q.obeyed.is_none()), "obeyed": q.obeyed, "called": called, "ruling": in_power(w, c, q.subject)
-            })
-        }).collect::<Vec<_>>()
+        "inquiries": sittings
     })
 }

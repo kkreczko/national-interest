@@ -26,6 +26,7 @@
  "ui.mandate.out.backs": "Popiera rząd z zewnątrz.",
  "ui.mandate.out.bill": "Jej projekt w parlamencie: {title}",
  "ui.mandate.out.heads": "Przewodzi opozycji.",
+ "ui.mandate.out.inquiry": "Komisja śledcza na jej wniosek: {who}, {title}.",
  "ui.mandate.out.motions.few": "Od zmiany rządu złożyła {n} takie wnioski.",
  "ui.mandate.out.motions.many": "Od zmiany rządu złożyła {n} takich wniosków.",
  "ui.mandate.out.motions.one": "Od zmiany rządu złożyła {n} taki wniosek.",

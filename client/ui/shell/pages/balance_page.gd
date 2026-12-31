@@ -199,7 +199,8 @@ static func _committees(p: PanelBase) -> void:
 	p.add(Poster.lead(str(open), I18n.count("shell.committees.lead", open), 0, 0, "inquiry"))
 	p.add(Cards.skip(Kit.para(Kit.t("committees.rule.minority" if g.minority else "committees.rule.majority", {"n": int(g.needed), "all": int(g.seats)}) if g.free else Kit.t("committees.rule.quiet"), 15, Look.TEXT_DIM)))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("politics.inquiry_open")]))
+		_grounds(p, g)
+		p.add(Poster.actions([Panels.act("politics.inquiry_open", {}, Kit.t("ui.grounds.other"))]))
 	for q in g.inquiries:
 		p.add(_inquiry(q))
 	p.section(Kit.t("committees.standing"), "committee")
@@ -209,6 +210,30 @@ static func _committees(p: PanelBase) -> void:
 	p.add(Kit.para(Kit.t("committees.standing.about"), 15, Look.TEXT_DIM))
 	for x in g.panels:
 		p.add(_panel(x))
+
+static func _grounds(p: PanelBase, g: Dictionary) -> void:
+	p.section(Kit.t("ui.grounds"), "inquiry")
+	if g.grounds.is_empty():
+		p.add(Cards.skip(Kit.para(Kit.t("ui.grounds.none"), 15, Look.TEXT_DIM)))
+	for x in g.grounds:
+		var c := Kit.col(6)
+		var words := Kit.col(0)
+		words.add_child(Kit.entity(str(x.person.id), str(x.person.name), 17))
+		words.add_child(Cards.skip(Kit.para(" · ".join([x.person.office, x.matter].filter(func(s: Variant) -> bool: return s != null)), 13, Look.TEXT_DIM)))
+		if x.affair != null:
+			words.add_child(trail(x.affair))
+		var b := Panels.act("politics.inquiry_open", {"person": x.person.id}, Kit.t("ui.grounds.open"))
+		b.disabled = b.disabled or x.busy
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		c.add_child(Kit.row([Posts.face(x.person, 52), Kit.wide(words), b], 12))
+		c.add_child(Poster.line(Kit.t("ui.grounds.votes"), ScaleBar.of([[float(x.votes), Look.TEXT if x.enough else Look.fill(Look.RED)]], float(g.seats), [float(g.needed)], 14.0), "%d / %d" % [int(x.votes), int(g.needed)], "inquiry"))
+		c.add_child(Cards.skip(Kit.flow(x["for"].map(func(y: Dictionary) -> Control: return Kit.text(str(y.short) if str(y.short) != "" else str(y.name), 14, Look.TEXT_DIM)), 12)))
+		if x.busy:
+			c.add_child(Poster.note(Kit.t("ui.grounds.busy")))
+		p.add(Kit.card(c))
+
+static func trail(a: Dictionary) -> Control:
+	return Cards.skip(Kit.para(Kit.t("ui.grounds.trail", {"body": a.body, "by": a.by, "date": I18n.date(int(a.date)), "sum": I18n.local(float(a.amount)), "end": a.end}), 14, Look.TEXT_DIM))
 
 static func _dots(list: Array, side := 18.0) -> Control:
 	var r := Kit.flow([], 5)
@@ -245,6 +270,14 @@ static func _inquiry(q: Dictionary) -> Control:
 	c.add_child(Kit.dim((Kit.t("committees.votes", {"yes": int(q.votes.yes), "no": int(q.votes.no)}) + " · " if q.forum == "parliament" else "") + (Kit.t("committees.until", {"from": I18n.date(int(q.opened)), "to": I18n.date(int(q.due))}) if q.open else Kit.t("committees.ended", {"from": I18n.date(int(q.opened)), "to": I18n.date(int(q.ended))})), 14))
 	c.add_child(Cards.skip(Poster.line(Kit.t("committees.proof"), ScaleBar.of([[float(q.proof), Look.fill(Look.RED) if q.proof > q.line else Look.TEXT]], 1.0, [float(q.line)], 14.0), I18n.percent(q.proof, 0))))
 	c.add_child(Poster.note(Kit.t("committees.proof.about", {"n": I18n.percent(q.line, 0)})))
+	if q.affair != null:
+		c.add_child(trail(q.affair))
+	if not q.found.is_empty():
+		c.add_child(Cards.skip(Kit.text(Kit.t("ui.grounds.found"), 15, Look.TEXT, Look.ui_bold)))
+		for x in q.found:
+			c.add_child(Kit.entity(str(x.id), str(x.name), 15))
+			if x.affair != null:
+				c.add_child(trail(x.affair))
 	if q.called:
 		c.add_child(Kit.para(Kit.t("committees.called"), 16, Look.TEXT, Look.ui_bold))
 		if Game.can_act():

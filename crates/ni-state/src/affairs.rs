@@ -33,9 +33,10 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let now = w.date;
     let begin = w.country(c).bureaus.months == r.settle;
     let mut rng = ctx.rng("state.trails", c.0 as u64);
+    let sitting: Vec<u8> = w.country(c).politics.powers.commissions.iter().filter(|q| q.open()).filter_map(|q| q.desk).collect();
     let mut ripe = vec![];
     for (k, x) in w.country_mut(c).bureaus.desks.iter_mut().enumerate() {
-        let looked = if x.inquiry.is_some_and(|q| q > now) { 1.0 + r.inquiry[1] / r.looked } else { 1.0 };
+        let looked = if x.inquiry.is_some_and(|q| q > now) || sitting.contains(&(k as u8)) { 1.0 + r.inquiry[1] / r.looked } else { 1.0 };
         let still = x.hit.map_or(1.0, |h| (now.months_since(h) as f64 / r.quiet).min(1.0));
         let deeds = r.affair / 12.0 * r.affair_weight[k] * (1.0 - x.honest);
         for (i, (t, seen)) in x.trails.iter_mut().zip(by_body(r, eye, k)).enumerate() {
