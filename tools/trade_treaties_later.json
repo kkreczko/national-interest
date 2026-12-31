@@ -1,0 +1,32 @@
+{
+ "ended": [["HND", "TWN"], ["NIC", "TWN"], ["RUS", "UKR"]],
+ "treaties": [
+  {"name": "RCEP", "since": 2022, "members": ["AUS", "BRN", "CHN", "IDN", "JPN", "KHM", "KOR", "LAO", "MYS", "NZL", "PHL", "SGP", "THA", "VNM"]},
+  {"name": "CPTPP", "since": 2018, "members": ["AUS", "BRN", "CAN", "CHL", "GBR", "JPN", "MEX", "MYS", "NZL", "PER", "SGP", "VNM"]},
+  {"name": "CEFTA", "since": 2007, "members": ["ALB", "BIH", "KOS", "MDA", "MKD", "MNE", "SRB"]},
+  {"since": 2010, "members": ["EU", "MNE"]},
+  {"since": 2016, "members": ["EU", "KOS"]},
+  {"since": 2012, "members": ["CHE", "ISL", "LIE", "MNE", "NOR"]},
+  {"since": 2010, "members": ["MNE", "TUR"]},
+  {"since": 2019, "members": ["KOS", "TUR"]},
+  {"since": 2021, "members": ["CHE", "IDN", "ISL", "LIE", "NOR"]},
+  {"since": 2024, "members": ["CHE", "ISL", "LIE", "MDA", "NOR"]},
+  {"since": 2025, "members": ["CHE", "IND", "ISL", "LIE", "NOR"]},
+  {"since": 2022, "members": ["AUS", "IND"]},
+  {"since": 2022, "members": ["CHN", "KHM"]},
+  {"since": 2022, "members": ["ISR", "KOR"]},
+  {"since": 2022, "members": ["KHM", "KOR"]},
+  {"since": 2023, "members": ["GBR", "NZL"]},
+  {"since": 2023, "members": ["IDN", "KOR"]},
+  {"since": 2024, "members": ["KOR", "PHL"]},
+  {"since": 2024, "members": ["CHN", "NIC"]},
+  {"since": 2024, "members": ["CHN", "ECU"]},
+  {"since": 2024, "members": ["CHN", "SRB"]},
+  {"since": 2024, "members": ["EU", "KEN"]},
+  {"since": 2023, "members": ["ARE", "ISR"]},
+  {"since": 2023, "members": ["ARE", "TUR"]},
+  {"since": 2023, "members": ["ARE", "IDN"]},
+  {"since": 2024, "members": ["ARE", "KHM"]},
+  {"since": 2024, "members": ["ARE", "GEO"]}
+ ]
+}
