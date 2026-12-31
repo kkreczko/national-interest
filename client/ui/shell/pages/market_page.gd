@@ -40,6 +40,12 @@ static func cut(b: Control) -> Control:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
+static func whole(b: Control) -> Control:
+	if b is Button:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
 static func change(v: float, topic: String, better := 0) -> Control:
 	return figure(Kit.signed(v) + "%", topic, "", Look.TEXT if better == 0 or absf(v) < 0.02 else Look.GREEN if signf(v) == better else Look.RED)
 
