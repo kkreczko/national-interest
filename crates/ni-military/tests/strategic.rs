@@ -38,7 +38,7 @@ fn clash(seed: u64, air: [f64; 2]) -> bool {
             x.men[side as usize] += a.men;
         }
     }
-    field::run(&mut x, 5000);
+    field::run(&mut x, &book::book(&data()).field, 5000);
     x.verdict.unwrap().winner == 0
 }
 

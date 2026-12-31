@@ -1,0 +1,16 @@
+{
+"cover": {"direct": 0.5, "advance": 1.6, "ground": 0.35, "reserve": 0.8},
+"dig": {"pace": 0.02, "field": 0.6, "works": 0.4, "ready": 0.7, "keep": 6.0},
+"sources": {
+"read": {
+"cover.direct": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: almost twice as many soldiers are killed or wounded by small calibre fire where the position has no frontal cover; part of direct fire that a full position takes off"
+},
+"estimate": {
+"cover.advance, cover.ground": "how much more fire a side on the move takes than men who lie still in the open, and the power at which the ground covers it",
+"cover.reserve": "fire on reserves behind the line over fire on men in the open",
+"dig.pace, dig.field": "part of a full position dug in four hours of standing still, and the most that a formation makes by itself during a battle",
+"dig.works, dig.ready": "what works built before the battle add to that, and the part of them that a defender finds ready where he stands",
+"dig.keep": "km by which the place wanted for a formation or a battery must differ from its position before it leaves it"
+}
+}
+}

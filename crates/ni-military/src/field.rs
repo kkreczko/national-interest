@@ -1,4 +1,18 @@
 use ni_core::prelude::*;
+use serde::Deserialize;
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Cover { pub direct: f64, pub advance: f64, pub ground: f64, pub reserve: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Digging { pub pace: f64, pub field: f64, pub works: f64, pub ready: f64, pub keep: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Rules { pub cover: Cover, pub dig: Digging }
+impl Rules {
+    fn place(&self, q: &Piece, ground: u8) -> f64 {
+        let k = &self.cover;
+        match q.task { Task::Advance => cover(ground).powf(k.ground) * k.advance, Task::Reserve => cover(ground) * k.reserve, _ => cover(ground) }
+    }
+}
 
 pub const TICK: u32 = 4;
 pub const START: f64 = 10.0;
@@ -161,7 +175,7 @@ fn think(b: &mut Battle, rng: &mut Rng) {
     }
 }
 
-fn orders(b: &mut Battle) {
+fn orders(b: &mut Battle, r: &Rules) {
     let (width, plans, attacker, hour) = (b.width, b.plans, b.attacker, b.hour);
     let now = front(b);
     let key = |p: &Piece| (p.side, p.own.map_or(0, |o| o.axis.to_bits().max(1)));
@@ -171,13 +185,13 @@ fn orders(b: &mut Battle) {
     let mut gone = vec![];
     for (i, p) in b.pieces.iter_mut().enumerate() {
         let before = p.task;
-        direct(p, &plans, attacker, hour, now, width, &mut rank, &total, key(p));
+        direct(p, &plans, attacker, hour, now, width, &mut rank, &total, key(p), &r.dig);
         if p.task == Task::Fallback && before != Task::Fallback && alive(p) { gone.push(Shot { hour, act: Act::Retreat, side: p.side, from: Some(i as u16), at: [p.x as f32, p.y as f32], goal: [p.tx as f32, p.ty as f32], ..Default::default() }); }
     }
     b.trace.extend(gone);
 }
 #[allow(clippy::too_many_arguments)]
-fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, width: f64, rank: &mut std::collections::BTreeMap<(u8, u64), usize>, total: &std::collections::BTreeMap<(u8, u64), usize>, key: (u8, u64)) {
+fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, width: f64, rank: &mut std::collections::BTreeMap<(u8, u64), usize>, total: &std::collections::BTreeMap<(u8, u64), usize>, key: (u8, u64), dig: &Digging) {
         if !alive(p) { return; }
         let plan = &p.own.unwrap_or(plans[p.side as usize]);
         let up = if p.side == attacker { 1.0 } else { -1.0 };
@@ -201,15 +215,15 @@ fn direct(p: &mut Piece, plans: &[Plan; 2], attacker: u8, hour: u32, now: f64, w
         } else {
             p.task = Task::Hold;
             if plan.commit && hour % 24 == 0 && (p.x - plan.reserve_x).abs() < width * 0.4 { p.tx = p.x + (plan.reserve_x - p.x) * 0.45; }
-            if p.dug <= 0.05 || (p.ty - plan.line).abs() > 6.0 { p.ty = plan.line + if (p.unit & 1) == 0 { 0.0 } else { 4.0 * -up }; }
+            if p.dug <= 0.05 || (p.ty - plan.line).abs() > dig.keep { p.ty = plan.line + if (p.unit & 1) == 0 { 0.0 } else { 4.0 * -up }; }
         }
 }
 
-fn step(b: &mut Battle) {
+fn step(b: &mut Battle, rules: &Rules) {
     let mut rng = Rng::derive(b.seed, b.hour as u64, "battle.step", 0);
     if b.hour % 24 == 0 { think(b, &mut rng); }
     { let h = b.hour; b.trace.retain(|t| t.hour + 24 > h); }
-    orders(b);
+    orders(b, rules);
     let night = matches!(b.hour % 24, 0..=4 | 20..=23);
     let mud = 1.0 - 0.6 * b.mud - 0.3 * b.snow;
     let n = b.pieces.len();
@@ -241,7 +255,10 @@ fn step(b: &mut Battle) {
             go *= if p.task == Task::Advance { ((edge - 1.8) * 0.06).clamp(0.0, 0.3) } else { 0.3 };
         }
         if far > 0.05 && go > 0.0 { let k = (go / far).min(1.0); p.x += dx * k; p.y += dy * k; if go * k > 0.25 { p.dug = 0.0; } }
-        if p.task == Task::Hold && far < 1.5 { p.dug = (p.dug + 0.02).min(0.6 + 0.4 * b.fort).max(if p.side != b.attacker { 0.7 * b.fort } else { 0.0 }); }
+        if p.task == Task::Hold && far < 1.5 {
+            let k = &rules.dig;
+            p.dug = (p.dug + k.pace).min(k.field + k.works * b.fort).max(if p.side != b.attacker { k.ready * b.fort } else { 0.0 });
+        }
         p.x = p.x.clamp(0.3, b.width - 0.3);
         p.y = p.y.clamp(0.0, DEPTH);
     }
@@ -269,7 +286,7 @@ fn step(b: &mut Battle) {
         let might = p.soft * (1.0 - plate) + p.hard * plate * 0.8;
         let reach = if long { (0.45 + 0.55 * sight[s]) * (0.35 + 0.65 * q.seen) } else { (1.15 - 0.55 * d / p.range).clamp(0.4, 1.1) };
         let ground = cell(b, q.x, q.y);
-        let shelter = if q.task == Task::Advance { cover(ground).powf(0.35) } else { cover(ground) } * (1.0 - 0.5 * q.dug) * if q.task == Task::Advance { 1.6 } else if q.task == Task::Reserve { 0.8 } else { 1.0 };
+        let shelter = rules.place(q, ground) * (1.0 - rules.cover.direct * q.dug);
         let river = if p.task == Task::Advance && cell(b, p.x, p.y) == WATER { 0.4 } else { 1.0 };
         let shot = KILL * might * reach * shelter * river * p.skill * (0.25 + 0.75 * p.org) * (p.men / p.full.max(1.0)).min(1.0) * b.command[s] * (0.5 + 0.5 * b.supply[s].min(1.0)) * if night { 0.55 } else { 1.0 } * rng.range(0.7, 1.3);
         let shot = shot * if p.ammo < 0.25 { p.ammo * 4.0 } else { 1.0 };
@@ -348,10 +365,10 @@ fn judge(b: &Battle) -> Option<(u8, &'static str)> {
     None
 }
 
-pub fn run(b: &mut Battle, hours: u32) {
+pub fn run(b: &mut Battle, r: &Rules, hours: u32) {
     let until = b.hour + hours;
     while b.hour < until && b.verdict.is_none() {
-        step(b);
+        step(b, r);
         if let Some((winner, reason)) = judge(b) {
             let km = if winner == b.attacker { b.front - START } else { (front(b) - START) * 0.6 }.max(0.0);
             b.verdict = Some(Verdict { winner, reason: reason.into(), km, ..Default::default() });
