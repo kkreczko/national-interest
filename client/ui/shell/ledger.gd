@@ -58,7 +58,7 @@ func _heads() -> void:
 	for i in _columns.size():
 		var x: Dictionary = _columns[i]
 		var on := i == _by
-		var l := Kit.para(str(x.name) + (" ▾" if on and _down else " ▴" if on else ""), 13, Look.TEXT if on else Look.TEXT_DIM)
+		var l := Kit.para(Poster.capital(str(x.name)) + (" ▾" if on and _down else " ▴" if on else ""), 13, Look.TEXT if on else Look.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if x.get("figure", false) else HORIZONTAL_ALIGNMENT_LEFT
 		_fit(l, i)
 		l.size_flags_vertical = Control.SIZE_SHRINK_END

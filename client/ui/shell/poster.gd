@@ -16,7 +16,7 @@ static func lead(value: String, words: String, way := 0, good := 0, topic := "")
 	return Cards.attach(Kit.row(items + [side], 16), topic)
 
 static func line(label: String, middle: Control, value := "", topic := "", tone := Look.TEXT, room := VALUE) -> Control:
-	var l := Kit.para(label, 15)
+	var l := Kit.para(capital(label), 15)
 	l.custom_minimum_size.x = LABEL
 	l.size_flags_horizontal = Control.SIZE_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
