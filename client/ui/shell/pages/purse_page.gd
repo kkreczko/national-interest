@@ -212,7 +212,7 @@ static func _good(q: Dictionary, x: Dictionary) -> Control:
 	for o in q.owned:
 		said.add_child(Cards.skip(Kit.para(Poster.capital(Kit.t("ui.interest.owned")) + (": " + str(o.target.name) if o.target != null else "") + (", " + Kit.t("ui.interest.known") if o.out else ""), 14, Look.RED if o.out else Look.GREEN)))
 	if q.barred != null:
-		said.add_child(Cards.skip(Kit.para(I18n.error(str(q.barred)), 14, Look.RED)))
+		said.add_child(Cards.skip(Kit.para(Poster.capital(I18n.error(str(q.barred))), 14, Look.TEXT, Look.ui_medium)))
 	var cost := Kit.col(-2)
 	var price := Kit.number(I18n.local(q.price) if q.price > 0 else Kit.t("ui.interest.free"), Look.TEXT if q.afford else Look.TEXT_DIM, 16, topic)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
