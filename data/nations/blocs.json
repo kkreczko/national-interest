@@ -27,5 +27,6 @@
   {"country": "ISL", "bloc": "EU", "date": "2013-09"},
   {"country": "ISL", "bloc": "EU", "date": "2026-08", "yes": 0.472}
  ],
- "outlook": 2.64
+ "outlook": 2.64,
+ "trade_alone": ["GCC"]
 }

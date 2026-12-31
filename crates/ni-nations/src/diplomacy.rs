@@ -152,7 +152,7 @@ pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Va
         "cede_region" => if let Some(EntityRef::Region(r)) = p["region"].as_str().and_then(|s| s.parse().ok()) { if w.region_loc[r.i()].0 == to { crate::territory::ceded(w, vec![r], from, cause); } },
         "open_market" => {
             w.country_mut(to).measures.retain(|m| !matches!(&m.op, LawOp::Tariff { country: Some(k), .. } if *k == me));
-            sign(w, from, to, TreatyKind::FreeTrade, false, Some(120));
+            if crate::blocs::trades_alone(w, from, to) { sign(w, from, to, TreatyKind::FreeTrade, false, Some(120)); }
         }
         _ => {}
     }

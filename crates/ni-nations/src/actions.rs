@@ -59,6 +59,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
             if crate::pacts::broken(w, me, t) { return Err("diplomatic ties must be restored first".into()); }
             if w.diplomacy.treaty(me, t, k) { return Err("such a treaty is already in force".into()); }
+            if matches!(k, TreatyKind::FreeTrade | TreatyKind::CustomsUnion) && !crate::blocs::trades_alone(w, me, t) { return Err("a member of a customs union has no trade treaties of its own".into()); }
             let v = willing(w, t, me, k);
             if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);

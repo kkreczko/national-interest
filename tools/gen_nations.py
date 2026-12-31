@@ -31,7 +31,7 @@ for a in bloc("GCC"):
         if a < b and k not in rel: rel[k] = 60
 T = []
 t = lambda kind, m, name=None: T.append(dict(kind=kind, members=m if isinstance(m, list) else m.split(), name=name))
-t("Alliance", bloc("NATO"), "NATO"); t("DefensePact", bloc("CSTO"), "CSTO"); t("DefensePact", bloc("EU"), "EU"); t("CustomsUnion", bloc("EU"), "EU"); t("CustomsUnion", bloc("EAEU"), "EAEU"); t("DefensePact", bloc("GCC"), "GCC"); t("CustomsUnion", bloc("GCC"), "GCC")
+t("Alliance", bloc("NATO"), "NATO"); t("DefensePact", bloc("CSTO"), "CSTO"); t("DefensePact", bloc("EU"), "EU"); t("CustomsUnion", bloc("EU"), "EU"); t("CustomsUnion", bloc("EAEU"), "EAEU"); t("DefensePact", bloc("GCC"), "GCC"); t("CustomsUnion", bloc("GCC"), "GCC"); t("CustomsUnion", "ARG BRA PRY URY", "Mercosur"); t("CustomsUnion", "BWA LSO NAM SWZ ZAF", "SACU")
 t("FreeTrade", sorted(set(bloc("EU")) | set(bloc("EFTA")))); t("FreeTrade", "USA CAN MEX", "USMCA"); t("IntelSharing", "USA GBR CAN AUS NZL", "Five Eyes")
 for p in "USA JPN|USA KOR|USA PHL|USA AUS|RUS BLR|TUR AZE".split("|"): t("Alliance", p)
 for p in "RUS PRK|CHN PRK|PAK SAU".split("|"): t("DefensePact", p)
