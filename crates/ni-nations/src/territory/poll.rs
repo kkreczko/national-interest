@@ -143,7 +143,10 @@ pub fn declare(w: &mut World, d: &GameData, regions: &[RegionId], leader: Option
     let id = x.id;
     for r in regions { let to = (w.region(*r).unrest + 0.25).min(1.0); w.stir(*r, to, "why.unrest.secession", Some(cause)); }
     let c = &mut w.country_mut(country).politics;
+    let was = c.stability;
     c.stability = (c.stability - 0.06).max(0.05);
+    let fall = c.stability - was;
+    w.country_mut(country).why.add("stability", "why.stability.shock", Some(cause), fall);
     w.impact(cref(country), -0.35, 0.0, cause);
     Some(id)
 }

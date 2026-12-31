@@ -16,6 +16,7 @@ fn blend(c: &mut Country, metric: &str, current: f64, parts: &[(&str, f64)], pac
     }
     for (k, v) in parts { if !a.contains_key(&key(k)) { a.insert(key(k), *v); *a.get_mut(&key("base")).expect("checked above") -= v; } }
     let shock = a.get(&key("shock")).copied().unwrap_or(0.0) + current - a[&key("last")];
+    let struck = current - a[&key("last")];
     let mut value = a[&key("base")] + shock * 0.965;
     a.insert(key("shock"), shock * 0.965);
     let mut why = vec![("why.time", -shock * 0.035)];
@@ -28,6 +29,11 @@ fn blend(c: &mut Country, metric: &str, current: f64, parts: &[(&str, f64)], pac
     }
     let value = value.clamp(0.0, 1.0);
     a.insert(key("last"), value);
+    if metric == "stability" {
+        let known = c.why.told(metric);
+        c.why.add(metric, "why.stability.shock", None, struck - known);
+        for (k, v) in &why { c.why.add(metric, k, None, *v); }
+    }
     for (k, v) in why { c.explain.add(metric, k, v, None); }
     value
 }

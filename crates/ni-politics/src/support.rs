@@ -1,27 +1,30 @@
 use ni_core::prelude::*;
 
 pub const UNDECIDED: f64 = 0.15;
-const DRIFT: f64 = 0.18;
+pub const DRIFT: f64 = 0.18;
 
-fn blame(p: &Politics, i: usize) -> f64 {
+pub fn blame(p: &Politics, i: usize) -> f64 {
     let co = &p.government.coalition;
     match co.iter().position(|x| *x as usize == i) { Some(0) => 1.0, Some(_) => 0.55, None => if p.parties[i].relation > 0.0 { -0.15 } else { -0.35 } }
 }
 pub fn pulls(p: &Politics) -> Vec<f64> { p.parties.iter().map(|q| q.appeal + q.drivers.values().sum::<f64>()).collect() }
+pub fn extreme(views: &Views) -> f64 { (views.iter().map(|x| x * x).sum::<f64>().sqrt() - 0.8).max(0.0) }
+pub fn local(q: &Party, region: RegionId, kind: usize) -> f64 { q.strongholds.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.local.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.courted.get(kind).copied().unwrap_or(0.0) }
+pub fn idle(approval: f64) -> f64 { (-(1.2 * (approval - 0.5))).exp() }
+#[allow(clippy::too_many_arguments)]
+pub fn draw(pull: f64, views: &Views, extreme: f64, b: f64, local: f64, voters: &Views, approval: f64, radicalism: f64, fear: f64) -> f64 {
+    let d2: f64 = views.iter().zip(voters).map(|(a, b)| (a - b).powi(2)).sum();
+    let anger = if b < 0.0 { radicalism * extreme * 2.0 } else { -radicalism * 0.6 };
+    let fear = if b > 0.0 { fear * 0.6 } else { 0.0 };
+    let u = pull - 1.5 * d2 + 2.4 * b * (approval - 0.5) + anger + local + fear;
+    u.clamp(-30.0, 30.0).exp()
+}
 pub fn target(p: &Politics, pulls: &[f64], g: &Group, kind: usize, region: RegionId, out: &mut Vec<f64>) {
     out.clear();
-    let mood = g.approval - 0.5;
-    let mut sum = (-(1.2 * mood)).exp();
+    let mut sum = idle(g.approval);
     for (i, q) in p.parties.iter().enumerate() {
         if !q.live() { out.push(0.0); continue; }
-        let d2: f64 = q.views.iter().zip(g.views).map(|(a, b)| (a - b).powi(2)).sum();
-        let extreme = (q.views.iter().map(|x| x * x).sum::<f64>().sqrt() - 0.8).max(0.0);
-        let b = blame(p, i);
-        let anger = if b < 0.0 { g.radicalism * extreme * 2.0 } else { -g.radicalism * 0.6 };
-        let local = q.strongholds.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.local.iter().find(|s| s.0 == region).map_or(0.0, |s| s.1) + q.courted.get(kind).copied().unwrap_or(0.0);
-        let fear = if b > 0.0 { g.fear * 0.6 } else { 0.0 };
-        let u = pulls[i] - 1.5 * d2 + 2.4 * b * mood + anger + local + fear;
-        let e = u.clamp(-30.0, 30.0).exp();
+        let e = draw(pulls[i], &q.views, extreme(&q.views), blame(p, i), local(q, region, kind), &g.views, g.approval, g.radicalism, g.fear);
         sum += e;
         out.push(e);
     }
@@ -64,6 +67,7 @@ pub fn update(c: &mut Country) {
         for i in 0..n { if c.politics.parties[i].live() { g.party_support[i] += (buf[i] - g.party_support[i]) * DRIFT; } else { g.party_support[i] = 0.0; } }
     } }
     polls(c);
+    crate::ballot::trace(c);
 }
 pub fn polls(c: &mut Country) {
     let sums = totals(c, |_, _| 1.0);
