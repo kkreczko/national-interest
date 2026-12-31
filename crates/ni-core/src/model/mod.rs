@@ -341,6 +341,11 @@ impl World {
             EntityRef::Gang(g) => self.gangs.get(g.i()).map(|g| g.name.strip_prefix('#').map_or_else(|| g.name.clone(), |k| data.text(lang, k).to_string())),
         }.unwrap_or_else(|| e.to_string())
     }
+    fn part(&self, data: &GameData, lang: &str, x: &serde_json::Value, linked: bool) -> String {
+        let args: Args = match x { serde_json::Value::Object(o) => o.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), v => [("part".to_string(), v.clone())].into() };
+        let key = args.get("text").and_then(|t| t.as_str()).unwrap_or("list.part").to_string();
+        self.render_as(data, lang, &key, &args, linked)
+    }
     pub fn render(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String { self.render_as(data, lang, key, args, false) }
     pub fn render_linked(&self, data: &GameData, lang: &str, key: &str, args: &Args) -> String { self.render_as(data, lang, key, args, true) }
     fn render_as(&self, data: &GameData, lang: &str, key: &str, args: &Args, linked: bool) -> String {
@@ -352,6 +357,7 @@ impl World {
                     Ok(e) => self.name(data, e, lang),
                     Err(_) => s.strip_prefix('#').map_or_else(|| spelled(s, lang).to_string(), |key| data.text(lang, key).to_string()),
                 },
+                serde_json::Value::Array(list) => list.iter().map(|x| self.part(data, lang, x, linked)).collect::<Vec<_>>().join(", "),
                 v => v.to_string(),
             };
             let shown = match v { serde_json::Value::Number(n) => figure(n, lang), _ => s.clone() };
