@@ -12,7 +12,7 @@ pub mod drafting;
 mod drive;
 mod elections;
 pub mod god;
-mod government;
+pub mod government;
 pub mod laws;
 mod lexicon;
 pub mod manifesto;
@@ -33,7 +33,7 @@ mod standing;
 mod succession;
 pub use succession::calling;
 mod support;
-mod tenure;
+pub mod tenure;
 mod territory;
 
 pub use powers::{pens, president::{holder as president, own_camp, signs_from}};
