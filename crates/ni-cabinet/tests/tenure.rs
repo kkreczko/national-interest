@@ -298,3 +298,27 @@ fn an_accord_decides_between_two_cabinets_the_partner_would_accept() {
     let (kept, text) = run(0.5, true);
     assert!(kept.contains(&0) && kept.contains(&2), "the accord decides: {text}");
 }
+
+#[test]
+fn a_state_with_the_enemy_on_its_soil_votes_only_after_the_war() {
+    let run = |iso: &str, over: bool| {
+        let mut e = ni_server::new_engine(data(), 5, "en");
+        let c = id(iso);
+        let (due, foe) = (e.world.date.plus(4), id("RUS"));
+        if iso != "UKR" { let i = e.world.wars.iter().position(|x| x.until.is_none() && x.defenders.contains(&id("UKR"))).expect("war"); e.world.wars[i].defenders.push(c); e.world.country_mut(c).regions[0].occupied_by = Some(foe); }
+        let start = e.world.date;
+        let p = &mut e.world.country_mut(c).politics;
+        if iso != "UKR" { p.emergency = Some(start); }
+        assert!(p.emergency.is_some(), "{iso} starts under a law of emergency");
+        p.next_election = Some(due);
+        if let Some(x) = p.presidency.as_mut() { x.next = due; }
+        for _ in 0..3 { e.step_month(&[]); }
+        if over { let now = e.world.date; for x in e.world.wars.iter_mut().filter(|x| x.defenders.contains(&c)) { x.until = Some(now); } }
+        for _ in 0..if over { 9 } else { 4 } { e.step_month(&[]); }
+        let p = pol(&e, c);
+        (p.elections.iter().any(|x| x.date > start), p.emergency.is_some())
+    };
+    assert_eq!(run("UKR", false), (false, true));
+    assert_eq!(run("UKR", true), (true, false));
+    assert!(run("USA", false).0, "the constitution of the United States knows no delay of a vote");
+}

@@ -93,7 +93,6 @@ pub fn sides(p: &mut Preview, exposures: &[Exposure]) {
     }
 }
 pub fn warn(p: &mut Preview, k: &str) { p.warnings.push(format!("warn.politics.{k}")); }
-fn at_war(w: &World, c: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = cmd.actor;
@@ -266,7 +265,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let on = pol.emergency.is_some_and(|e| e >= date);
             if m < 1.0 { if !on { return Err("there is no state of emergency".into()); } p.cost.capital = 1.0; }
             else {
-                let need = need_for_emergency(co, at_war(w, c));
+                let need = crate::power::need_for_emergency(w, c);
                 p.cost.capital = (8.0 + 22.0 * (1.0 - need) * if pol.regime.democratic() { 1.0 } else { 0.4 }).round();
                 p.effects.insert("legitimacy".into(), -0.12 * (1.0 - need) * if pol.regime.democratic() { 1.0 } else { 0.5 });
                 if need < 0.4 { warn(&mut p, "no_reason"); }
@@ -305,12 +304,6 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
     Ok(p)
-}
-fn need_for_emergency(c: &Country, war: bool) -> f64 {
-    let n = c.regions.len().max(1) as f64;
-    let unrest = c.regions.iter().map(|r| r.unrest).sum::<f64>() / n;
-    let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / n;
-    (if war { 0.7 } else { 0.0 } + unrest * 1.6 + damage * 2.0 + c.politics.revolt * 0.5).min(1.0)
 }
 fn favor_gain(p: &Politics, i: usize, budget: f64) -> f64 { let had = p.anchors.get(&format!("favor/{i}")).copied().unwrap_or(0.0); (0.24 * (budget / 0.004).sqrt().min(1.6) * (1.0 - had * 2.0).max(0.2)).min(0.35) }
 fn done(w: &mut World, c: CountryId, key: &str, a: Args) -> Outcome {
@@ -524,7 +517,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "emergency" => {
             let m = cmd.num("months")?.round() as i32;
             if m < 1 { w.country_mut(c).politics.emergency = None; w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => home})); return Ok(done(w, c, "emergency_off", args! {})); }
-            let need = need_for_emergency(w.country(c), at_war(w, c));
+            let need = crate::power::need_for_emergency(w, c);
             let out = done(w, c, "emergency", args! {"months" => m});
             let co = w.country_mut(c);
             let hit = 0.12 * (1.0 - need) * if co.politics.regime.democratic() { 1.0 } else { 0.5 };
@@ -604,7 +597,7 @@ fn address(w: &mut World, c: CountryId, topic: &str) {
     let date = w.date;
     let leader = government::valid(w, c, Some(w.country(c).politics.government.leader));
     let charm = leader.map_or(0.5, |p| { let t = &w.person(p).traits; 0.35 * t.cunning + 0.35 * t.empathy + 0.3 * w.person(p).influence });
-    let threatened = at_war(w, c);
+    let threatened = crate::power::at_war(w, c);
     let co = w.country(c);
     let rest = co.politics.last_address.map_or(1.0, |d| (date.months_since(d) as f64 / 12.0).min(1.0));
     let trust = 0.4 + 0.6 * co.society.trust;

@@ -104,13 +104,14 @@ pub fn pillars(w: &mut World, ctx: &Ctx, c: CountryId) {
 
 pub fn legitimacy(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
+    let need = need_for_emergency(w, c);
     let co = w.country_mut(c);
     let v = |k: &str| co.policy(ctx.data.policy(k));
     let p = &co.politics;
     let scandal = co.services.pressure.scandal;
     let emergency = p.emergency.is_some_and(|e| e >= date);
     let parts: Vec<(&str, f64)> = if p.regime.democratic() {
-        vec![("why.legitimacy.approval", 0.35 * p.approval), ("why.legitimacy.elections", 0.3 * v("election_fairness")), ("why.legitimacy.courts", 0.14 * v("judicial_independence") + 0.1 * v("press_freedom")), ("why.legitimacy.trust", 0.3 * co.society.trust), ("why.legitimacy.scandal", -0.14 * scandal), ("why.legitimacy.caretaker", if p.forming.is_some() { -0.05 } else { 0.0 }), ("why.legitimacy.emergency", if emergency { -0.08 } else { 0.0 })]
+        vec![("why.legitimacy.approval", 0.35 * p.approval), ("why.legitimacy.elections", 0.3 * v("election_fairness")), ("why.legitimacy.courts", 0.14 * v("judicial_independence") + 0.1 * v("press_freedom")), ("why.legitimacy.trust", 0.3 * co.society.trust), ("why.legitimacy.scandal", -0.14 * scandal), ("why.legitimacy.caretaker", if p.forming.is_some() { -0.05 } else { 0.0 }), ("why.legitimacy.emergency", if emergency { -0.08 * (1.0 - need) } else { 0.0 })]
     } else {
         vec![("why.legitimacy.approval", 0.35 * p.approval), ("why.legitimacy.results", 1.6 * co.econ.m.growth.clamp(-0.1, 0.1) - 0.5 * (co.econ.m.inflation - 0.05).clamp(0.0, 0.4)), ("why.legitimacy.propaganda", 0.12 * v("propaganda") + 0.05 * v("state_media")), ("why.legitimacy.trust", 0.25 * co.society.trust), ("why.legitimacy.scandal", -0.1 * scandal), ("why.legitimacy.fourth", 0.1 * p.pillars[3])]
     };
@@ -438,10 +439,31 @@ pub fn capital(w: &mut World, ctx: &Ctx, c: CountryId) {
     p.capital = (p.capital + gain.min(room) + spread).clamp(0.0, 100.0);
 }
 pub fn norms(c: &mut Country) { let Country { politics, policies, .. } = c; for (n, v) in politics.norms.iter_mut().zip(policies.iter()) { *n += (v - *n) / 140.0; } }
-pub fn emergency(w: &mut World, c: CountryId) {
+pub fn at_war(w: &World, c: CountryId) -> bool { w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) }
+pub fn need_for_emergency(w: &World, c: CountryId) -> f64 {
+    let (c, war) = (w.country(c), at_war(w, c));
+    let n = c.regions.len().max(1) as f64;
+    let unrest = c.regions.iter().map(|r| r.unrest).sum::<f64>() / n;
+    let damage = c.regions.iter().map(|r| r.damage).sum::<f64>() / n;
+    (if war { 0.7 } else { 0.0 } + unrest * 1.6 + damage * 2.0 + c.politics.revolt * 0.5).min(1.0)
+}
+pub fn invaded(w: &World, c: CountryId) -> bool {
+    w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()).any(|(i, x)| {
+        let defends = x.defenders.contains(&c);
+        if !defends && !x.attackers.contains(&c) { return false; }
+        let (foes, side) = if defends { (&x.attackers, 0) } else { (&x.defenders, 1) };
+        let lost = |r: &Region| r.occupied_by.is_some_and(|o| foes.contains(&o)) || w.warfare.gains.get(&r.id).is_some_and(|h| h.war == i as u32 && h.side == side && h.share > 0.0);
+        w.country(c).regions.iter().any(lost) || defends && w.warfare.sectors.iter().any(|q| q.war == i as u32 && w.region_loc[q.ends[1].i()].0 == c)
+    })
+}
+pub fn emergency(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
+    if w.country(c).politics.emergency.is_some_and(|e| e <= date) && invaded(w, c) {
+        w.country_mut(c).politics.emergency = Some(date.plus(crate::tenure::book(ctx.data).w.martial));
+    }
+    let need = need_for_emergency(w, c);
     let p = &mut w.country_mut(c).politics;
     let Some(until) = p.emergency else { return };
-    if p.regime.democratic() { p.legitimacy = (p.legitimacy - 0.008).max(0.0); }
+    if p.regime.democratic() { p.legitimacy = (p.legitimacy - 0.008 * (1.0 - need)).max(0.0); }
     if until <= date { p.emergency = None; let k = government::weight(w.country(c)); w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)})); }
 }

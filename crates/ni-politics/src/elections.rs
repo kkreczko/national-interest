@@ -228,10 +228,11 @@ pub fn congress(w: &mut World, ctx: &Ctx, c: CountryId) {
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let p = &w.country(c).politics;
-    let emergency = p.emergency.is_some_and(|e| e >= date);
+    let waits = crate::tenure::rules(ctx.data, w.country(c)).wartime == "waits";
+    let emergency = waits && p.emergency.is_some_and(|e| e >= date);
     let pres = p.presidency.as_ref().is_some_and(|x| x.next <= date);
     let parl = p.next_election.is_some_and(|n| n <= date);
-    let soon = p.next_election.is_some_and(|n| n.months_since(date) == 2) && p.regime.democratic();
+    let soon = p.next_election.is_some_and(|n| n.months_since(date) == 2 && !(waits && p.emergency.is_some_and(|e| e >= n))) && p.regime.democratic();
     if emergency && (pres || parl) {
         let p = &mut w.country_mut(c).politics;
         let next = p.emergency.unwrap().plus(3);

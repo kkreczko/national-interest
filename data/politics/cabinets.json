@@ -1,6 +1,6 @@
 {
  "rules": {
-  "default": {"investiture": "none", "motion": "plain", "absolute": false, "signatures": 0.1, "pause": 3, "dissolve": "premier", "share": 0.5, "guard": 0, "talks": 4, "budget": "falls"},
+  "default": {"investiture": "none", "motion": "plain", "absolute": false, "signatures": 0.1, "pause": 3, "dissolve": "premier", "share": 0.5, "guard": 0, "talks": 4, "budget": "falls", "wartime": "waits"},
   "ALB": {"investiture": "positive", "absolute": true, "motion": "constructive", "signatures": 0.2, "dissolve": "lost", "talks": 2},
   "AND": {"investiture": "positive", "absolute": true, "signatures": 0.2, "pause": 12, "guard": 12, "talks": 3},
   "AUT": {"signatures": 0.03, "dissolve": "chamber", "talks": 6, "articles": "constitution, art. 29, 74; the president may dissolve once for one reason"},
@@ -17,7 +17,7 @@
   "IND": {"signatures": 0.09, "talks": 3, "articles": "constitution, art. 75, 85"},
   "IRL": {"investiture": "positive", "signatures": 0.05, "talks": 6, "articles": "constitution, art. 13, 28"},
   "ISL": {"signatures": 0.02, "talks": 4, "articles": "constitution, art. 17, 24"},
-  "ISR": {"investiture": "positive", "absolute": true, "motion": "constructive", "signatures": 0.01, "dissolve": "chamber", "talks": 3, "articles": "Basic Law: the Knesset, sec. 34, 36A; Basic Law: the Government, sec. 11, 13, 28"},
+  "ISR": {"investiture": "positive", "absolute": true, "motion": "constructive", "signatures": 0.01, "dissolve": "chamber", "talks": 3, "wartime": "held", "articles": "Basic Law: the Knesset, sec. 9A, 34, 36A; Basic Law: the Government, sec. 11, 13, 28"},
   "ITA": {"investiture": "positive", "signatures": 0.1, "dissolve": "president", "talks": 4, "budget": "rolls"},
   "KOS": {"investiture": "positive", "absolute": true, "signatures": 0.334, "dissolve": "chamber", "share": 0.667, "talks": 2},
   "LVA": {"investiture": "positive", "signatures": 0.1, "dissolve": "none", "talks": 0, "articles": "constitution, art. 14, 48, 56, 59: only a referendum dissolves the parliament"},
@@ -43,9 +43,10 @@
   "LTU": {"investiture": "positive", "absolute": true, "signatures": 0.2, "dissolve": "chamber", "share": 0.6, "talks": 2},
   "PRT": {"investiture": "negative", "absolute": true, "signatures": 0.25, "pause": 9, "dissolve": "president", "guard": 6, "talks": 3},
   "ROU": {"investiture": "positive", "absolute": true, "signatures": 0.25, "pause": 5, "dissolve": "lost", "guard": 12, "talks": 2, "budget": "rolls"},
-  "UKR": {"investiture": "positive", "absolute": true, "signatures": 0.334, "pause": 5, "dissolve": "lost", "guard": 12, "talks": 2, "budget": "rolls"}
+  "UKR": {"investiture": "positive", "absolute": true, "signatures": 0.334, "pause": 5, "dissolve": "lost", "guard": 12, "talks": 2, "budget": "rolls"},
+  "USA": {"wartime": "held"}
  },
- "weights": {"court": {"petition": 0.109, "bring": 0.03}, "office": 0.55, "horizon": 48, "policy": 1.4, "near": 18, "votes": 3.0, "settle": 12, "bare": {"positive": 0.1, "negative": -0.12, "none": -0.04}, "calm": 0.2, "share_out": 0.12, "slump": 0.25, "fear": 0.5, "rival": 1.2, "credit": 0.25, "hurt": 2.25, "sore": 1.0, "taint": 0.6, "liking": 0.45, "ease": 0.35, "bond": 0.15, "rupture": 0.2, "spare": 0.5, "truce": 0.2, "temper": 0.35, "walk": 0.3, "wound": 0.5, "fade": 0.95, "kept": 0.3, "broken": 0.35, "promise_months": 9, "oppose": {"censure": 0.1, "trust": 0.05, "budget": 0.0}, "far": 0.22, "oppose_far": 1.4, "oppose_liking": 0.6, "oppose_mood": 0.8, "oppose_fear": 0.6, "oppose_gain": 0.35, "accord": 0.6, "leak": 0.05, "vote_no": 0.06, "vote_yes": 0.12, "honeymoon": 4, "close": 4, "gesture": [0.42, 0.45, 0.05], "deal": 0.35, "bargain": 8, "talk": 0.6, "patience": 0.045, "viable": 0.42, "repeat": 3, "refusals": 3, "president_lead": 0.2, "president_rest": 12, "snap_gain": 0.1, "voice": [1.0, 14.0, 3.0], "motion_voice": 30, "accord_voice": 15, "rally_voice": 20, "accord_step": 0.35, "rally": 0.05, "terms": 3, "renew": 12, "aid": 0.35, "union": 6, "veto": {"moot": 0.3, "unsure": 0.1, "spent": 0.12, "memory": 12, "routine": 0.3, "popular": 1.0, "guess": 0.12, "standing": 1.0}},
+ "weights": {"court": {"petition": 0.109, "bring": 0.03}, "office": 0.55, "horizon": 48, "policy": 1.4, "near": 18, "votes": 3.0, "settle": 12, "bare": {"positive": 0.1, "negative": -0.12, "none": -0.04}, "calm": 0.2, "share_out": 0.12, "slump": 0.25, "fear": 0.5, "rival": 1.2, "credit": 0.25, "hurt": 2.25, "sore": 1.0, "taint": 0.6, "liking": 0.45, "ease": 0.35, "bond": 0.15, "rupture": 0.2, "spare": 0.5, "truce": 0.2, "temper": 0.35, "walk": 0.3, "wound": 0.5, "fade": 0.95, "kept": 0.3, "broken": 0.35, "promise_months": 9, "oppose": {"censure": 0.1, "trust": 0.05, "budget": 0.0}, "far": 0.22, "oppose_far": 1.4, "oppose_liking": 0.6, "oppose_mood": 0.8, "oppose_fear": 0.6, "oppose_gain": 0.35, "accord": 0.6, "leak": 0.05, "vote_no": 0.06, "vote_yes": 0.12, "honeymoon": 4, "close": 4, "gesture": [0.42, 0.45, 0.05], "deal": 0.35, "bargain": 8, "talk": 0.6, "patience": 0.045, "viable": 0.42, "repeat": 3, "refusals": 3, "president_lead": 0.2, "president_rest": 12, "snap_gain": 0.1, "voice": [1.0, 14.0, 3.0], "motion_voice": 30, "accord_voice": 15, "rally_voice": 20, "accord_step": 0.35, "rally": 0.05, "terms": 3, "renew": 12, "aid": 0.35, "martial": 3, "union": 6, "veto": {"moot": 0.3, "unsure": 0.1, "spent": 0.12, "memory": 12, "routine": 0.3, "popular": 1.0, "guess": 0.12, "standing": 1.0}},
  "yardstick": {
   "single_majority": [29.3, 0.34, 0.22, 0.218],
   "minimal_winning": [26.0, 0.52, 0.1, 0.27],
@@ -78,7 +79,7 @@
    "rules.MDA": "constitution, art. 85, 98, 106",
    "rules.MKD": "constitution, art. 63, 90, 92",
    "rules.MNE": "constitution, art. 92, 103, 106, 107",
-   "rules.POL": "constitution, art. 98, 154, 155, 158, 160",
+   "rules.POL": "constitution, art. 98, 154, 155, 158, 160, 228: no vote in a state of emergency nor within 90 days after it",
    "rules.SRB": "constitution, art. 109, 127, 130, 131",
    "rules.SVK": "constitution, art. 88, 102, 113-115",
    "rules.SVN": "constitution, art. 111, 116, 117",
@@ -89,7 +90,8 @@
    "rules.LTU": "constitution, art. 58, 67, 84, 92, 101",
    "rules.PRT": "constitution, art. 133, 172, 192-195",
    "rules.ROU": "constitution, art. 85, 89, 103, 113",
-   "rules.UKR": "constitution, art. 83, 87, 90, 106, 115",
+   "rules.UKR": "constitution, art. 83 (a term that ends under martial law lasts until a new parliament meets), 87, 90, 106, 115",
+   "weights.martial": "months for which a state of emergency is prolonged while the enemy stands on the state's soil: Ukraine prolongs martial law by 90 days at a time, Ukrainska Pravda, 26 October 2026",
    "yardstick.courts.decrees": "decree-laws of the Spanish state in 1979-2018 and how many of them were brought before the Constitutional Tribunal, all, under governments without and with an absolute majority: Sanz Gómez and Sanz Gómez 2020, table 7. How many were struck down is not counted there; the authors write of few cases for want of the urgency the constitution asks for",
    "yardstick.courts.laws_sent": "share of ordinary laws sent to the French Constitutional Council before they are signed: report 56 (2024-2025) of the Senate",
    "yardstick.courts.provisions_struck": "German federal laws promulgated in the terms of 1990-2017 (handbook of the Bundestag, chapter 10.1) and provisions of federal law, of any age and with ordinances, found void or incompatible in 1992-2017 (statistics of the Federal Constitutional Court for 2018, part VI). A ratio of two flows, not the fate of the same laws",
@@ -100,6 +102,7 @@
    "weights.patience": "with talk, to the same share"
   },
   "second_hand": {
+   "rules.USA": "the terms of the Constitution are fixed and votes were held in 1864 and 1944",
   "yardstick.courts.laws_ruled": "referrals by members of the French parliament decided after 1974: all, wholly contrary to the constitution, partly contrary, in accord with it; the other eight were turned away. Counted by Allegra in Village de la Justice, not by the Council",
    "weights.hurt": "a loss weighs 2.25 times as much as a gain of the same size: Tversky and Kahneman 1992, Advances in Prospect Theory, as widely quoted; the paper itself was not opened"
   },
