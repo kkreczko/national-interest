@@ -40,6 +40,7 @@ func _draw_all() -> void:
 		add_child(Kit.para(Kit.t("minds.replay"), 15, Look.AMBER))
 	if not _now.kinds.any(func(k: Dictionary) -> bool: return k.ready):
 		add_child(Kit.row([Kit.para(Kit.t("minds.no_model"), 15, Look.AMBER), Kit.button(Kit.t("tab.models"), func() -> void: Game.open_panel.emit("settings", {"tab": "models"}))]))
+	add_child(Kit.flow([Kit.button(Kit.t("panel.minds"), func() -> void: Game.open_panel.emit("minds", {}))]))
 	add_child(Kit.heading(Kit.t("minds.who")))
 	for k in _now.kinds:
 		add_child(_kind(k, s))
