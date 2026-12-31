@@ -96,7 +96,8 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     let prop = p(st.p.property_tax);
     let funding = crate::fiscal::paid(&c.econ.x);
     let wage = c.econ.x.month_wages;
-    let list = benefits(st, c, wage * 0.75);
+    let mut list = benefits(st, c, wage * 0.75);
+    crate::ahead::turn(&mut c.econ.x, &mut list, funding, frozen);
     let aid = crate::programmes::pay(st, c, c.econ.m.gdp / 12.0);
     let top = tops(st, c, frozen);
     let Country { regions, econ, .. } = c;

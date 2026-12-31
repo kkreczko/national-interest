@@ -1,0 +1,19 @@
+{
+ "action.economy.pay_ahead": "Pay benefits ahead",
+ "action.economy.pay_ahead.desc": "People get more now, and later the state takes the same sum out of the payments that follow. Incomes rise first and then fall below the usual.",
+ "cause.pay_ahead": "Benefits paid ahead: {country}",
+ "choice.pay_ahead.kind.children": "Child benefits",
+ "choice.pay_ahead.kind.pensions": "Pensions",
+ "choice.pay_ahead.kind.social": "Social aid",
+ "choice.pay_ahead.kind.unemployment": "Unemployment benefits",
+ "event.pay_ahead.body": "{kind}: payments larger by {part}% for {months} months. Then the state takes the same sum back.",
+ "event.pay_ahead.title": "{country} pays benefits ahead",
+ "event.pay_ahead_ends.body": "{kind}: from now on payments will be smaller until the state has recovered {money}.",
+ "event.pay_ahead_ends.title": "Payments ahead are over: {country}",
+ "param.economy.pay_ahead.kind": "Which benefits",
+ "param.economy.pay_ahead.months": "For how many months",
+ "param.economy.pay_ahead.part": "How much larger the payment",
+ "result.pay_ahead": "{kind}: payments larger by {part}% for {months} months.",
+ "warn.pay_ahead_back": "Afterwards payments fall below the usual until the whole sum is back in the budget",
+ "why.paid_ahead": "larger payments now, smaller later"
+}

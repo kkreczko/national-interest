@@ -172,7 +172,7 @@ pub fn builder(st: &Stat, c: &Country) -> Option<FirmId> { c.firms.iter().filter
 pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank)).max(1e-9) }
 fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
 
-fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
+pub(crate) fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
 fn graft(c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.bureaus.honest(TENDERS)).clamp(0.0, 1.0) * (1.2 - c.honesty()) }
 pub fn value(f: &Firm) -> f64 { (f.share_price * f.shares).max(0.0) }
 fn state_share(c: &Country, f: &Firm) -> f64 { f.owners.iter().filter(|o| o.0 == EntityRef::Country(c.id)).map(|o| o.1).sum::<f64>().min(1.0) }
@@ -196,6 +196,7 @@ pub fn defs() -> Vec<ActionDef> {
     ];
     v.extend(crate::bank::defs());
     v.extend(crate::arms::defs());
+    v.extend(crate::ahead::defs());
     v
 }
 fn armed(action: &str) -> Option<&'static str> { let k = action.trim_start_matches("economy."); crate::arms::ACTIONS.into_iter().find(|a| *a == k) }
@@ -205,6 +206,7 @@ fn coin(w: &World, cmd: &Command) -> Result<usize, String> { let s = cmd.str("co
 
 pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Preview, String> {
     if monetary(&cmd.action) { return crate::bank::preview(st, d, w, cmd); }
+    if cmd.action == crate::ahead::ACTION { return crate::ahead::preview(st, w, cmd); }
     if let Some(k) = armed(&cmd.action) { return crate::arms::preview(st, d, w, cmd, k); }
     let me = cmd.actor;
     let c = w.country(me);
@@ -312,6 +314,7 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
 
 pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> {
     if monetary(&cmd.action) { return crate::bank::apply(st, w, ctx, cmd); }
+    if cmd.action == crate::ahead::ACTION { return crate::ahead::apply(st, w, cmd); }
     if let Some(k) = armed(&cmd.action) { return crate::arms::apply(st, ctx.data, w, cmd, k); }
     let d = ctx.data;
     preview(st, d, w, cmd)?;

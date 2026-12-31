@@ -474,6 +474,8 @@ pub struct EconX {
     #[serde(default)]
     pub coped: f64,
     #[serde(default)]
+    pub ahead: Ahead,
+    #[serde(default)]
     pub shield: [f64; 2],
     #[serde(default)]
     pub adopt: Vec<f64>,
@@ -503,6 +505,11 @@ pub struct EconX {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Chase { pub known: bool, pub level0: f64, pub level: f64, pub real0: f64, pub invest0: f64, pub farm0: f64, pub school0: f64, pub lag0: f64, pub trade0: f64, pub stable0: f64, pub wide0: f64, pub gap: f64, pub catchup: f64, pub rebound: f64, pub under: f64, pub worth: f64, pub parts: [f64; 6] }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ahead { pub kind: String, pub part: f64, pub left: i32, pub owed: f64, pub monthly: f64, pub cause: Option<CauseId> }
+impl Ahead { pub fn runs(&self) -> bool { self.left > 0 || self.owed > 0.0 } }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
