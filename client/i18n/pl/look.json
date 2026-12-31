@@ -349,6 +349,7 @@
   "shell.bank.why": "Z czego składa się stopa",
   "shell.currency.weaker": "za jednego dolara. Waluta jest słabsza o {n} niż na początku.",
   "shell.currency.stronger": "za jednego dolara. Waluta jest mocniejsza o {n} niż na początku.",
+  "shell.currency.dollar": "to nasza waluta. Świat liczy w dolarach kursy innych walut.",
   "shell.currency.same": "za jednego dolara, tak jak na początku.",
   "shell.budget.plan": "Ustalono: {n}",
   "shell.ahead.play": "Odtwórz",
