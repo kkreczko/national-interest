@@ -1,0 +1,18 @@
+{
+ "warn.ratified": "Umowa handlowa wymaga miesięcy rozmów, a potem zgody parlamentów obu państw. Wcześniej nikogo nie wiąże.",
+ "result.talks_open": "{country}: rozmowy o umowie ruszyły. Delegacje liczą, że potrwają około {months} mies.",
+ "law.op.ratify": "Ratyfikacja umowy handlowej z państwem: {country}.",
+ "why.vote.regions": "skutki dla regionów, które na nich głosują",
+ "why.region_works": "miejscowe zakłady, których dotyczy umowa",
+ "why.deal.war": "wojna między tymi państwami",
+ "why.deal.ties": "zerwane stosunki lub rozmowy",
+ "why.deal.union": "przynależność do unii celnej",
+ "event.treaty_agreed.title": "{a} i {b} uzgadniają treść umowy",
+ "event.treaty_agreed.body": "Rodzaj umowy: {kind}. Delegacje skończyły pracę. Ostatnie słowo należy do parlamentów obu państw.",
+ "event.treaty_in_force.title": "Umowa wchodzi w życie: {a} i {b}",
+ "event.treaty_in_force.body": "Rodzaj umowy: {kind}. Oba państwa ją ratyfikowały.",
+ "event.treaty_refused.title": "{a} nie ratyfikuje umowy z państwem: {b}",
+ "event.treaty_refused.body": "Rodzaj umowy: {kind}. Tekst zostaje na papierze przynajmniej do czasu, aż {a} będzie mieć nowy rząd.",
+ "event.treaty_talks_ended.title": "{a} i {b} kończą rozmowy o umowie",
+ "event.treaty_talks_ended.body": "Rodzaj umowy: {kind}. Zadecydowało: {why}."
+}

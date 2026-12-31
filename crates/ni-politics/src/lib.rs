@@ -23,6 +23,7 @@ mod plan;
 mod power;
 mod powers;
 mod query;
+mod ratify;
 mod reform;
 pub mod rollout;
 pub mod rules;
@@ -57,6 +58,7 @@ impl System for PoliticsSystem {
         if w.week + 1 != WEEKS_PER_MONTH { return; }
         for c in w.country_ids() {
             parliament::monthly(w, ctx, c);
+            ratify::month(w, ctx, c);
             elections::monthly(w, ctx, c);
         }
     }

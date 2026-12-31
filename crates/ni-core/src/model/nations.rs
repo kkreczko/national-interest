@@ -65,6 +65,7 @@ pub struct Diplomacy {
     #[serde(default)] pub accessions: Vec<Accession>,
     #[serde(default)] pub refusals: Vec<Refusal>,
     #[serde(default)] pub trade_alone: Vec<String>,
+    #[serde(default)] pub talks: Vec<Talks>,
     #[serde(default)] pub next_id: u32,
     #[serde(default)] pub resolve: Vec<f64>,
     #[serde(default)] pub broken: Vec<(CountryId, CountryId, Date)>,
@@ -81,6 +82,12 @@ pub struct Diplomacy {
     #[serde(default)] pub marks: Vec<Named>,
     #[serde(default)] pub silences: Vec<(CountryId, CountryId, Date)>,
     #[serde(default)] pub blows: Vec<Slight>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Talks { pub sides: [CountryId; 2], pub kind: TreatyKind, pub secret: bool, pub since: Date, pub work: f64, pub done: f64, #[serde(default)] pub agreed: Option<Date>, #[serde(default)] pub bills: [Option<u32>; 2], #[serde(default)] pub assent: [bool; 2], #[serde(default)] pub refused: Option<(CountryId, Date)> }
+impl Talks {
+    pub fn between(&self, a: CountryId, b: CountryId) -> bool { self.sides == [a, b] || self.sides == [b, a] }
+    pub fn pending(&self, c: CountryId, with: CountryId) -> bool { self.between(c, with) && self.agreed.is_some() && self.refused.is_none() && !self.assent[usize::from(self.sides[1] == c)] }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

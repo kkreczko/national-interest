@@ -26,6 +26,7 @@ pub enum LawOp {
     Benefit { who: String, #[serde(default)] label: String, #[serde(default)] amount: f64, #[serde(default)] condition: String },
     Limit { matter: String, #[serde(default)] label: String, #[serde(default)] who: String, #[serde(default)] min: Option<f64>, #[serde(default)] max: Option<f64>, #[serde(default = "yes")] on: bool, #[serde(default)] months: i32 },
     Declaration { matter: String, #[serde(default)] label: String, #[serde(default = "yes")] on: bool },
+    Ratify { country: String },
     Amnesty { #[serde(default = "everyone")] who: String, #[serde(default = "whole")] share: f64, #[serde(default)] months: i32 },
 }
 fn yes() -> bool { true }
@@ -49,6 +50,7 @@ pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Resu
         match &mut op {
             LawOp::SetPolicy { policy, value } => { let p = &data.policies[data.find_policy(policy).ok_or(format!("unknown parameter {policy}"))?.i()]; *value = finite(*value, p.min, p.max)?; if p.unit == "bool" { *value = value.round(); } }
             LawOp::Tariff { country: k, good: g, rate } => { if let Some(k) = k { country(k)?; } if let Some(g) = g { good(g)?; } *rate = finite(*rate, 0.0, 5.0)?; }
+            LawOp::Ratify { country: k } => { country(k)?; if !data.find_country(k).is_some_and(|k| w.diplomacy.talks.iter().any(|t| t.pending(c, k))) { return Err("no agreed treaty waits for ratification".into()); } }
             LawOp::Embargo { country: k, good: g, .. } => { country(k)?; if let Some(g) = g { good(g)?; } }
             LawOp::Border { country: k, matter, level, rate, quota } => {
                 if let Some(k) = k { country(k)?; }
@@ -122,7 +124,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
                 i.now = statute::change(old, op);
                 if i.now != old { i.before = Some(old); i.since = date; i.until = (*months > 0).then(|| date.plus(*months)); i.cause = Some(cause); }
             },
-            LawOp::Amnesty { .. } => {}
+            LawOp::Amnesty { .. } | LawOp::Ratify { .. } => {}
             LawOp::Nationalize { .. } | LawOp::Privatize { .. } => co.pending_ops.push((op.clone(), cause)),
             LawOp::ChangeRegime { regime } => { undo.push(LawOp::ChangeRegime { regime: co.politics.regime }); co.politics.regime = *regime; }
             LawOp::TermLength { months } => { undo.push(LawOp::TermLength { months: co.politics.term_months }); co.politics.term_months = *months; }
@@ -162,6 +164,7 @@ pub fn enact(w: &mut World, data: &GameData, c: CountryId, ops: &[LawOp], cause:
         if let Ok(o) = w.border_law(data, c, country.as_deref(), matter, level, *rate, *quota) { if o.level != Bar::Open || w.borders.get(o.by, o.on, o.matter).is_some() { w.order_border(BorderOrder { cause: Some(cause), ..o }, "law"); } }
     }
     for op in ops { if let LawOp::Amnesty { who, share, months } = op { amnesty(w, data, c, who, *share, *months, cause); } }
+    for op in ops { if let LawOp::Ratify { country } = op && let Some(k) = data.find_country(country) { for t in w.diplomacy.talks.iter_mut().filter(|t| t.pending(c, k)) { t.assent[usize::from(t.sides[1] == c)] = true; } } }
     undo.reverse();
     undo
 }

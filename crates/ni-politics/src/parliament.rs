@@ -94,6 +94,10 @@ pub fn ideology(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], v: &Vie
                 let foe = country.as_deref().and_then(|k| data.find_country(k)).map_or(0.0, |k| -w.diplomacy.score(c, k) / 100.0);
                 dot(set.tariff_axes, (rate * set.tariff[0]).min(1.0) * scale) + foe * set.tariff[1] * (rate * set.tariff[0]).min(1.0) * scale
             }
+            LawOp::Ratify { country } => {
+                let foe = data.find_country(country).map_or(0.0, |k| -w.diplomacy.score(c, k) / 100.0);
+                -foe * set.tariff[1] - dot(set.tariff_axes, set.treaty)
+            }
             LawOp::Embargo { country, on, good } => {
                 let foe = data.find_country(country).map_or(0.0, |k| -w.diplomacy.score(c, k) / 100.0);
                 (foe * set.embargo[0] + set.embargo[1] + dot(set.embargo_axes, set.embargo[2])) * if *on { 1.0 } else { -1.0 } * if good.is_some() { set.embargo[3] } else { 1.0 }
@@ -151,6 +155,8 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sp
         let (mut sum, mut top) = (0.0, (0.0, None));
         for x in exposures { if let EntityRef::Group(k, g) = x.target { if k == c { let v = x.magnitude * e.get(g as usize).copied().unwrap_or(0.0) * set.voters[0]; sum += v; if v.abs() > f64::abs(top.0) { top = (v, Some(x.target)); } } } }
         add("why.vote.voters", sum.clamp(-set.voters[1], set.voters[1]), top.1);
+        let local: f64 = exposures.iter().filter_map(|x| match x.target { EntityRef::Region(r) => Some(x.magnitude * support::regional_share(co, i, r) * set.voters[0]), _ => None }).sum();
+        add("why.vote.regions", local.clamp(-set.voters[1], set.voters[1]), None);
         for t in w.ties.of(EntityRef::Party(c, me)) {
             let v: f64 = exposures.iter().filter(|x| x.target == t.to).map(|x| x.magnitude).sum::<f64>() * t.strength * set.sponsors[0];
             add("why.vote.sponsors", v.clamp(-set.sponsors[1], set.sponsors[1]), Some(t.to));

@@ -1,0 +1,18 @@
+{
+ "warn.ratified": "A trade treaty takes months of talks and then needs the assent of both legislatures. It binds nobody before that.",
+ "result.talks_open": "{country}: talks on the treaty have begun. The delegations expect about {months} months.",
+ "law.op.ratify": "Ratify the trade treaty with {country}.",
+ "why.vote.regions": "effect on the regions that vote for them",
+ "why.region_works": "local plants touched by the treaty",
+ "why.deal.war": "war between the two",
+ "why.deal.ties": "broken ties or talks",
+ "why.deal.union": "membership of a customs union",
+ "event.treaty_agreed.title": "{a} and {b} agree the text of a treaty",
+ "event.treaty_agreed.body": "Type of treaty: {kind}. The delegations have finished. The legislatures of both states have the last word.",
+ "event.treaty_in_force.title": "Treaty in force: {a} and {b}",
+ "event.treaty_in_force.body": "Type of treaty: {kind}. Both states have ratified it.",
+ "event.treaty_refused.title": "{a} does not ratify the treaty with {b}",
+ "event.treaty_refused.body": "Type of treaty: {kind}. The text stays on paper, at least until {a} has a new government.",
+ "event.treaty_talks_ended.title": "{a} and {b} end their talks on a treaty",
+ "event.treaty_talks_ended.body": "Type of treaty: {kind}. What decided: {why}."
+}

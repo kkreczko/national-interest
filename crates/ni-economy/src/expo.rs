@@ -96,6 +96,24 @@ impl Sum<'_> {
         let sum: f64 = v.iter().map(|v| v.1).sum::<f64>().max(1e-12);
         for (i, s) in v { if s > 0.0 { self.industry(i, money * s / sum, key); } }
     }
+    fn barrier(&mut self, v: &mut Vec<(f64, f64, usize)>, most: usize) -> f64 {
+        v.retain(|v| v.0 > 0.0);
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (a, rate, g) in v.iter().take(most) {
+            let need = (self.c.econ.x.dem[*g] * self.c.econ.price[*g] * WEEKS_PER_YEAR).max(1e-9);
+            self.makers(*g, a * rate * 0.35, "why.less_competition");
+            self.price(*g, (a / need).min(1.0) * rate * 0.5, "why.dearer_supplies");
+        }
+        v.iter().map(|v| v.0).sum()
+    }
+    fn regions(&mut self) {
+        let hit: Vec<(usize, f64)> = self.out.iter().filter_map(|x| match x.target { EntityRef::Industry(k, i) if k == self.c.id => Some((i.i(), x.magnitude)), _ => None }).collect();
+        for (n, r) in self.c.regions.iter().enumerate() {
+            let (mut all, mut sum) = (0.0, 0.0);
+            for p in self.c.econ.plants.iter().filter(|p| usize::from(p.region) == n) { all += p.workers; sum += p.workers * hit.iter().filter(|h| h.0 == p.industry.i()).map(|h| h.1).sum::<f64>(); }
+            if all > 0.0 { self.push(EntityRef::Region(r.id), sum / all, 0.0, "why.region_works"); }
+        }
+    }
     fn trade_value(&self, importer: CountryId, exporter: CountryId, g: usize) -> f64 {
         let i = importer.i();
         let Some(k) = self.w.trade.shares[i][g].iter().position(|s| s.0 == exporter) else { return 0.0 };
@@ -315,16 +333,20 @@ fn measure(s: &mut Sum, op: &LawOp) {
         LawOp::Tariff { country, good, rate } => {
             let list: Vec<usize> = match good { Some(g) => d.find_good(g).map(|g| g.i()).into_iter().collect(), None => (0..st.ng).filter(|g| st.storable[*g] && !st.illegal[*g]).collect() };
             let from = country.as_ref().and_then(|k| d.find_country(k));
-            let mut v: Vec<(f64, usize)> = list.into_iter().map(|g| (match from { Some(e) => s.trade_value(c.id, e, g) * c.econ.m.fx, None => c.econ.imports[g] * c.econ.price[g] * WEEKS_PER_YEAR }, g)).filter(|v| v.0 > 0.0).collect();
-            v.sort_by(|a, b| b.0.total_cmp(&a.0));
-            let total: f64 = v.iter().map(|v| v.0).sum();
-            for (a, g) in v.into_iter().take(if good.is_some() { 1 } else { 10 }) {
-                let need = (c.econ.x.dem[g] * c.econ.price[g] * WEEKS_PER_YEAR).max(1e-9);
-                s.makers(g, a * rate * 0.35, "why.less_competition");
-                s.price(g, (a / need).min(1.0) * rate * 0.5, "why.dearer_supplies");
-            }
+            let mut v: Vec<(f64, f64, usize)> = list.into_iter().map(|g| (match from { Some(e) => s.trade_value(c.id, e, g) * c.econ.m.fx, None => c.econ.imports[g] * c.econ.price[g] * WEEKS_PER_YEAR }, *rate, g)).collect();
+            let total = s.barrier(&mut v, if good.is_some() { 1 } else { 10 });
             if let Some(e) = from { let them = w.country(e).econ.m.gdp / w.country(e).econ.m.fx * c.econ.m.fx; s.push(EntityRef::Country(e), -total * rate / them * 12.0 - 0.05, -total * rate, "why.tariff"); }
         }
+        LawOp::Ratify { country } => if let Some(e) = d.find_country(country) {
+            let bans = crate::trade::Bans::new(d, w);
+            let general = d.policy("tariff_general");
+            let goods = || (0..st.ng).filter(|g| st.storable[*g] && !st.illegal[*g]);
+            let mut bought: Vec<(f64, f64, usize)> = goods().map(|g| (s.trade_value(c.id, e, g) * c.econ.m.fx, -bans.duty(c.policy(general), c.id.i(), e.i(), g, st.food[g]), g)).collect();
+            let sold: Vec<(f64, usize)> = goods().map(|g| (s.trade_value(e, c.id, g) * c.econ.m.fx * bans.duty(w.country(e).policy(general), e.i(), c.id.i(), g, st.food[g]), g)).filter(|v| v.0 > 0.0).collect();
+            s.barrier(&mut bought, 10);
+            for (gain, g) in sold { s.makers(g, gain * 0.35, "why.new_market"); }
+            s.regions();
+        },
         LawOp::Embargo { country, good, on } => if let Some(o) = d.find_country(country) { s.cut(o, good.as_ref().and_then(|g| d.find_good(g)).map(|g| g.i()), if *on { 1.0 } else { -1.0 }); },
         LawOp::ExportBan { good, on } => if let Some(g) = d.find_good(good) {
             let g = g.i();
