@@ -86,7 +86,7 @@ impl Field {
     }
 }
 impl Book { pub fn dislike(&self, s: f64) -> f64 { ((self.friendly - s) / (self.friendly - self.hated)).clamp(0.0, 1.0) } }
-impl Menace { pub fn armed(&self) -> f64 { ((self.hostility + self.habit + self.claim + self.record).min(1.0) * self.temper + self.war).clamp(self.total, 1.0) } }
+impl Menace { pub fn before(&self) -> f64 { ((self.hostility + self.habit + self.claim).min(1.0) * self.means * self.temper).clamp(0.0, 1.0) } pub fn armed(&self) -> f64 { ((self.hostility + self.habit + self.claim + self.record).min(1.0) * self.temper + self.war).clamp(self.total, 1.0) } }
 pub fn reached(w: &World, d: &GameData, f: &Field, a: CountryId, b: CountryId) -> f64 {
     let k = book(d);
     let ratio = f.power(b) * f.arrival(w, k, b, a) / f.power(a).max(1e-6);

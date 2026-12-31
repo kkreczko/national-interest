@@ -340,3 +340,44 @@ fn a_state_that_is_gone_or_new_does_not_shift_what_is_known_of_the_others() {
     let k = d.policy("tariff_general").i();
     assert_eq!(e.world.diplomacy.customs, e.world.countries.iter().map(|c| c.policies[k]).collect::<Vec<_>>());
 }
+
+#[test]
+fn a_state_at_peace_wants_the_defence_of_its_peace_years_and_not_of_its_war() {
+    let mut e = engine(1);
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 1, tick: 0, systems: &[] };
+    let spend = d.policy("spend_military").i();
+    menace::settle(&mut e.world, &d);
+    let (ukraine, russia, peru, chile) = (id("UKR"), id("RUS"), id("PER"), id("CHL"));
+    let quiet = e.world.country(peru).policies[spend];
+    guard::month(&mut e.world, &ctx);
+    let habit = e.world.diplomacy.guards[peru.i()].usual;
+    for c in [ukraine, russia] {
+        let (g, share) = (&e.world.diplomacy.guards[c.i()], e.world.country(c).policies[spend]);
+        println!("{} at war spends {share:.4}, wants {:.4}, in peace {:.4}", e.world.country(c).iso3, g.want, g.peace.unwrap());
+        assert!((g.want / share - 1.0).abs() < 0.01 && g.peace.unwrap() < 0.05);
+    }
+    let mut war = e.world.wars.iter().find(|x| x.until.is_none() && x.defenders.contains(&ukraine)).unwrap().clone();
+    (war.attackers, war.defenders, war.since) = (vec![chile], vec![peru], e.world.date);
+    e.world.wars.push(war);
+    guard::month(&mut e.world, &ctx);
+    e.world.country_mut(peru).policies[spend] = 6.0 * quiet;
+    for _ in 0..24 { e.world.date = e.world.date.plus(1); guard::month(&mut e.world, &ctx); }
+    let in_war = e.world.diplomacy.guards[peru.i()].want;
+    assert!(in_war > 4.0 * quiet, "{in_war} after two years of war at {}", 6.0 * quiet);
+    let now = e.world.date;
+    for x in &mut e.world.wars { x.until = Some(now); }
+    menace::settle(&mut e.world, &d);
+    for _ in 0..36 {
+        e.world.date = e.world.date.plus(1);
+        e.world.country_mut(ukraine).policies[spend] += 1e-5;
+        guard::month(&mut e.world, &ctx);
+        let g = |c: CountryId| &e.world.diplomacy.guards[c.i()];
+        assert!((g(peru).usual / habit - 1.0).abs() < 0.02 && g(peru).want < 2.0 * quiet, "{} {}", g(peru).usual, g(peru).want);
+        assert!(g(ukraine).want < 0.1 && g(ukraine).want < 0.3 * e.world.country(ukraine).policies[spend]);
+    }
+    let level = e.world.diplomacy.guards[peru.i()].want;
+    e.world.country_mut(peru).policies[spend] = level;
+    guard::month(&mut e.world, &ctx);
+    assert!(!e.world.diplomacy.guards[peru.i()].falling);
+}
