@@ -65,8 +65,8 @@ const RAMPS := {
 }
 
 const LAND := {
-	"land": "463b2f", "border": "f1e7d3", "within": "17130f", "coast": "f1e7d3", "mark": "f1e7d3",
-	"border_width": 1.0, "within_width": 0.5, "coast_width": 1.0, "loose": 0.04, "most": 32.0, "river": 0.3, "regions": 235.0,
+	"land": "463b2f", "border": "f1e7d3", "within": "f1e7d3", "coast": "f1e7d3", "mark": "f1e7d3",
+	"border_width": 1.0, "within_width": 0.8, "within_ink": 0.5, "within_band": 3.0, "within_wash": 0.2, "coast_width": 1.0, "loose": 0.04, "most": 32.0, "river": 0.3, "regions": 320.0,
 	"inks": ["7e4238", "7d583a", "605f3c", "47593f", "4a5865", "5f4356", "365953"], "mine": ["a23c2b", "965624", "6c6724", "3f7038", "3b6590", "84406f", "1d7067"],
 }
 
