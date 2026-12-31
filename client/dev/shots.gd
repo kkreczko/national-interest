@@ -73,8 +73,13 @@ func _reach(words: String, pull: PackedStringArray) -> void:
 	print("MESSAGE WRONG nothing to point at with the words ", words)
 
 func _strike(words: String) -> void:
+	var parts := words.split("#")
+	var left := int(parts[1]) if parts.size() > 1 else 1
 	for c in get_tree().root.find_children("*", "Control", true, false):
-		if not (c is Label or c is Button) or c.text != words or not c.is_visible_in_tree():
+		if not (c is Label or c is Button) or c.text != parts[0] or not c.is_visible_in_tree():
+			continue
+		left -= 1
+		if left > 0:
 			continue
 		var up: Node = c.get_parent()
 		while up != null and not up is ScrollContainer:
@@ -233,6 +238,8 @@ func _run() -> void:
 		var draft := OS.get_environment("NI_DRAFT")
 		await ScenarioList.edit(JSON.parse_string(FileAccess.get_file_as_string(draft)) if draft.is_absolute_path() else {"id": draft, "mine": false}, "")
 		Game.open_panel.emit("tools", {"tab": "countries"})
+	elif OS.has_environment("NI_SAVE"):
+		await Watch.entered(await Game.load_game(OS.get_environment("NI_SAVE")))
 	else:
 		await Watch.entered(await Game.new_game(p))
 	var turns := int(OS.get_environment("NI_TURNS"))
