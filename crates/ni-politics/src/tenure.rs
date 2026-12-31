@@ -379,6 +379,7 @@ pub fn leave(w: &mut World, c: CountryId, i: u8, reason: &str) {
     let leader = government::leader_name(w, c);
     w.emit(Event::new("politics.coalition_exit", 62.0 * k).country(c).entity(me).args(args! {"country" => E::Country(c), "party" => me, "leader" => leader, "reason" => format!("#why.tenure.{reason}")}));
     government::share_portfolio(&mut w.country_mut(c).politics);
+    government::clear_out(w, c, |_, x| x == i);
     government::staff(w, c);
 }
 pub fn call_vote(w: &mut World, c: CountryId, months: i32) {

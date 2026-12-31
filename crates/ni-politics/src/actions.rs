@@ -497,6 +497,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             p.parties[i as usize].relation = -0.4;
             p.tenure.books.remove(&i);
             government::share_portfolio(p);
+            government::clear_out(w, c, |_, x| x == i);
             government::staff(w, c);
             let leader = government::leader_name(w, c);
             w.emit(Event::new("politics.coalition_exit", 55.0 * k).country(c).entity(who).args(args! {"country" => home, "party" => who, "leader" => leader, "reason" => "#why.tenure.expelled"}));

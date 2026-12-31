@@ -222,6 +222,12 @@ fn tell(w: &mut World, c: CountryId, key: &str, months: i32, x: &Attempt) {
 }
 
 pub fn staff(w: &mut World, c: CountryId) { fill(w, c, None) }
+pub fn clear_out(w: &mut World, c: CountryId, goes: impl Fn(&Politics, u8) -> bool) {
+    let p = &w.country(c).politics;
+    let gone: Vec<PersonId> = w.people.iter().filter(|x| x.country == c && x.office.is_some_and(|o| Office::CABINET.contains(&o)) && x.party.is_some_and(|i| goes(p, i))).map(|x| x.id).collect();
+    for x in &gone { w.person_mut(*x).office = None; }
+    w.country_mut(c).politics.offices.retain(|x| !gone.contains(&x.1));
+}
 pub fn step_down(w: &mut World, c: CountryId, o: Office) -> Option<PersonId> {
     let x = w.country(c).politics.holder(o)?;
     if x.i() < w.people.len() { w.person_mut(x).office = None; }
@@ -364,6 +370,7 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     let ceremonial = p.regime.democratic() && p.regime != Regime::Presidential && p.holder(Office::HeadOfState) != p.holder(Office::HeadOfGovernment);
     p.offices.retain(|x| matches!(x.0, Office::ArmyChief | Office::IntelligenceChief | Office::CentralBankGovernor) || x.0 == Office::HeadOfState && ceremonial);
     open_term(co, ctx.data, date);
+    clear_out(w, c, |p, i| !p.governing(i));
     staff(w, c);
     let co = w.country(c);
     let mut e = Event::new("politics.government_new", (if orderly { 60.0 } else { 80.0 }) * weight(co)).country(c).args(args! {
