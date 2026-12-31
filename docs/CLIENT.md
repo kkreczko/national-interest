@@ -458,3 +458,8 @@ The wall asks only while it is seen, and starts after the month has ended. With 
 
 - `dev/wall.tscn` (works with `--headless`) lays 1200 random walls, pins every section and chart of every page and finds it again after a trip through JSON, fills the ready walls, moves and sizes tiles with the mouse, reads back what the game kept, and measures the refresh with thirty tiles. `NI_LIST=1` lists what can be pinned.
 - Shots: `NI_MAP=1 NI_ONLY='wall//take=economy/wait=4'` with `dev/shots.tscn` (`take=war`, `take=politics`). `point=words` puts the pointer over a text and leaves it there, `pull=-700x150` beside it draws what is under the pointer by that much and does not let go.
+
+## Influence on an election (`ui/shell/pages/sway_page.gd`)
+
+The tab `law/sway`, reached also from the page of private money. One page for the coming vote: money of each party and what more would do, the law, a private gift, the date, the rules of voting, benefits paid ahead, media and services, fraud and bans, and what earlier gifts did. All figures come from `cabinet.sway`; the page counts nothing itself. The choice of the party and of the sum is kept in `args.sway_party` and `args.sway_sum`. Texts: `client/i18n/<lang>/sway.json`, errors `client/i18n/errors/sway.json`.
+- Screenshots: `NI_ONLY=law/sway` with the scene `dev/shots.tscn`.

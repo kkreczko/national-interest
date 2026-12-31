@@ -9,7 +9,7 @@ func title() -> String:
 	return Kit.t("panel.law")
 
 func tabs() -> Array:
-	return ["parliament", "parties", "new_law", "programme", "policies", "bills", "laws", "elections"]
+	return ["parliament", "parties", "new_law", "programme", "policies", "bills", "laws", "elections", "sway"]
 
 func fill(t: String) -> void:
 	match t:
