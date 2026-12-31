@@ -83,7 +83,7 @@ static func finance(p: PanelBase) -> void:
 		Poster.fact(p._cash(k.loans), Poster.capital(Kit.t("eco.loans")), "loans"), Poster.fact(p._cash(k.deposits), Poster.capital(Kit.t("eco.deposits")), "deposits"), Poster.fact(I18n.percent(k.bad_share), Poster.capital(Kit.t("eco.bad_loans")), "bad_loans"), Poster.fact(I18n.percent(k.loan_rate), Poster.capital(Kit.t("eco.loan_rate")), "loan_rate"),
 	], 2))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.rescue_bank"), Panels.act("economy.print_money")]))
+		p.add(BankPage.moves(["economy.rescue_bank", "economy.print_money"], x.closed))
 	p.section(Kit.t("eco.stocks"))
 	p.add(Poster.facts([
 		Poster.fact(I18n.num(x.stocks.index * (100.0 if x.stocks.index < 20 else 1.0), 0), Poster.capital(Kit.t("eco.index")), "stock_index"), Poster.fact(p._cash(x.stocks.value), Poster.capital(Kit.t("eco.value")), "stock_value"),

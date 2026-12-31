@@ -87,6 +87,25 @@ fn sovereign(w: &World, c: &Country) -> Result<(), &'static str> {
     }
 }
 
+pub const SOVEREIGN: [&str; 8] = ["set_rate", "pressure_bank", "rate_promise", "bond_program", "print_money", "intervene", "swap_line", "redenominate"];
+
+pub fn closed(st: &Stat, w: &World, c: &Country, name: &str) -> Option<&'static str> {
+    if !SOVEREIGN.contains(&name) { return None; }
+    if let Err(k) = sovereign(w, c) { return Some(k); }
+    let cur = &c.econ.x.cur;
+    match name {
+        "set_rate" | "rate_promise" if fixed(cur.regime) => Some("blocked.rate_follows"),
+        "set_rate" if effective_independence(st, c) > 0.45 => Some("blocked.bank_independent"),
+        "pressure_bank" if cur.forced.is_some() => Some("blocked.bank_obeys"),
+        "intervene" if cur.regime == FxRegime::Board => Some("blocked.board"),
+        "redenominate" if w.countries.iter().any(|o| o.id != c.id && o.currency.code == c.currency.code) => Some("blocked.shared_currency"),
+        "redenominate" if too_fine(c, 1.0) => Some("blocked.too_many_zeros"),
+        _ => None,
+    }
+}
+
+fn too_fine(c: &Country, zeros: f64) -> bool { c.currency.per_usd * c.econ.m.fx < 0.5 * 10f64.powf(zeros) }
+
 pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Preview, String> {
     let me = cmd.actor;
     let c = w.country(me);
@@ -94,9 +113,9 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
     let y = c.econ.m.gdp.max(1e-9);
     let e = effective_independence(st, c);
     let stop = |k: &str| say(w, d, k);
-    let own = || sovereign(w, c).map_err(stop);
     let mut p = Preview::default();
     let name = cmd.action.trim_start_matches("economy.");
+    if let Some(k) = closed(st, w, c, name) { return Err(stop(k)); }
     match name {
         "currency_regime" => {
             let to = parse_regime(cmd.str("regime")?).ok_or_else(|| stop("blocked.unknown_regime"))?;
@@ -115,11 +134,9 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             }
         }
         "intervene" => {
-            own()?;
             let share = cmd.num("amount")?.clamp(0.0, 0.6);
             let buy = cmd.str("side")? == "buy";
             if buy && usable(c) * c.econ.m.fx < 0.0005 * y { return Err(stop("blocked.no_reserves")); }
-            if cur.regime == FxRegime::Board { return Err(stop("blocked.board")); }
             let usd = share * usable(c).max(0.01 * y / c.econ.m.fx);
             p.cost.capital = 1.0 + 7.0 * e * e;
             p.effects.insert("reserves_after".into(), usable(c) + if buy { -usd } else { usd });
@@ -129,7 +146,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             for (e, m, k) in touched(st, c, if buy { -0.06 } else { 0.06 }, 4) { if m > 0.0 { p.winners.push((e, m, k.into())); } else { p.losers.push((e, m, k.into())); } }
         }
         "swap_line" => {
-            own()?;
             let from = cmd.country(d, "country")?;
             let giver = w.country(from);
             if from == me || !CODES.contains(&giver.currency.code.as_str()) || leader(w, &giver.currency.code) != Some(from) { return Err(stop("blocked.swap_partner")); }
@@ -143,9 +159,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.warnings.push("warn.swap_returns".into());
         }
         "set_rate" => {
-            own()?;
-            if fixed(cur.regime) { return Err(stop("blocked.rate_follows")); }
-            if e > 0.45 { return Err(stop("blocked.bank_independent")); }
             let rate = cmd.num("rate")?.clamp(-0.005, 1.0);
             p.cost.capital = if cmd.flag("free") { 1.0 } else { 3.0 + 20.0 * e };
             p.effects.insert("policy_rate".into(), if cmd.flag("free") { cur.next } else { rate });
@@ -153,8 +166,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if !cmd.flag("free") && rate > c.econ.m.policy_rate + 0.03 { p.warnings.push("warn.dear_credit".into()); }
         }
         "pressure_bank" => {
-            own()?;
-            if cur.forced.is_some() { return Err(stop("blocked.bank_obeys")); }
             let public = cmd.flag("public");
             p.cost.capital = if public { 5.0 } else { 3.0 };
             let k = push_size(cur, public) * if cmd.str("direction")? == "lower" { -0.03 } else { 0.03 };
@@ -163,7 +174,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if let Some(g) = cur.governor { p.losers.push((EntityRef::Person(g), -0.35, "why.pressure".into())); }
         }
         "bond_program" => {
-            own()?;
             let v = cmd.num("amount")?.clamp(0.0, 0.2);
             let buy = cmd.str("side")? == "buy";
             if !buy && c.econ.x.bonds.central < 0.002 * y { return Err(stop("blocked.no_bonds")); }
@@ -178,8 +188,6 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             if buy { p.effects.insert("money".into(), s * v * y * months / 12.0); }
         }
         "rate_promise" => {
-            own()?;
-            if fixed(cur.regime) { return Err(stop("blocked.rate_follows")); }
             cmd.str("direction")?;
             p.cost.capital = 1.0 + 3.0 * e;
             p.effects.insert("credibility".into(), cur.credibility);
@@ -187,11 +195,9 @@ pub fn preview(st: &Stat, d: &GameData, w: &World, cmd: &Command) -> Result<Prev
             p.warnings.push("warn.promise_binds".into());
         }
         "redenominate" => {
-            own()?;
             let zeros = cmd.num("zeros")?.round().clamp(1.0, 9.0);
-            if w.countries.iter().any(|o| o.id != me && o.currency.code == c.currency.code) { return Err(stop("blocked.shared_currency")); }
+            if too_fine(c, zeros) { return Err(stop("blocked.too_many_zeros")); }
             let level = c.currency.per_usd * c.econ.m.fx;
-            if level < 0.5 * 10f64.powf(zeros) { return Err(stop("blocked.too_many_zeros")); }
             p.cost = Cost { capital: 5.0, money: 0.0003 * y, covert: 0.0 };
             p.effects.insert("per_usd_after".into(), level / 10f64.powf(zeros));
             if c.econ.m.inflation > 0.3 { p.warnings.push("warn.zeros_return".into()); }
