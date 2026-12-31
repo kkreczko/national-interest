@@ -62,3 +62,16 @@ fn the_last_twelve_months_of_public_debt_add_up_to_its_change() {
     for k in ["start", "deficit", "currency"] { assert!((num(&after, k) * 1000.0 - num(&before, k)).abs() < 1e-9 * debts[0][0], "{k}"); }
     assert!((end(&after) - e.world.country(c).econ.m.debt).abs() < 1e-9 * debts[0][0]);
 }
+
+#[test]
+fn public_services_stand_among_firms_only_when_asked_for() {
+    let d = Arc::new(GameData::load(&GameData::locate()).unwrap());
+    let e = Engine::new(d.clone(), vec![Box::new(Economy)], Box::new(Idle), 1, "en");
+    let me = d.find_country("USA").unwrap();
+    let list = |p: Value| -> (u64, Vec<Value>) { let v = e.query(Viewer { country: Some(me), omniscient: false }, "economy.firms", &p).unwrap(); (v["total"].as_u64().unwrap(), v["firms"].as_array().unwrap().clone()) };
+    let public = |v: &[Value]| v.iter().filter(|f| f["sector"] == "public").count() as u64;
+    let (all, whole) = list(json!({"limit": 300}));
+    let (left, firms) = list(json!({"limit": 300, "services": false}));
+    assert!(public(&whole) >= 3 && public(&firms) == 0, "{} {}", public(&whole), public(&firms));
+    assert_eq!(all - public(&whole), left);
+}
