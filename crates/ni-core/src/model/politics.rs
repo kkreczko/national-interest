@@ -44,6 +44,7 @@ pub struct Party {
     #[serde(default)] pub strain: f64,
     #[serde(default)] pub cells: f64,
     #[serde(default)] pub fading: i32,
+    #[serde(default)] pub word: [f64; 2],
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub chest: Vec<super::Gift>,
 }
 impl Party {
@@ -195,6 +196,7 @@ pub struct Politics {
     #[serde(default)] pub cabinet: super::Cabinet,
     #[serde(default)] pub audience: super::Audience,
     #[serde(default)] pub tenure: super::Tenure,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub trail: Option<super::Hustings>,
 }
 impl Politics {
     pub fn holder(&self, o: Office) -> Option<PersonId> { self.offices.iter().find(|x| x.0 == o).map(|x| x.1) }

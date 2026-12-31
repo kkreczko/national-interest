@@ -2872,7 +2872,9 @@
    "-revolt"
   ],
   "levers": [
-   "action:politics.early_election"
+   "action:politics.early_election",
+   "action:politics.campaign_promise",
+   "action:politics.tour"
   ]
  },
  "next_rate": {

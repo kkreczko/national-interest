@@ -39,6 +39,7 @@ mod succession;
 pub use succession::calling;
 mod support;
 pub mod tenure;
+pub mod trail;
 mod territory;
 
 pub use powers::{pens, president::{holder as president, own_camp, signs_from}};
@@ -106,6 +107,7 @@ impl System for PoliticsSystem {
             government::monthly(w, ctx, c);
             government::pledges(w, ctx, c);
             tenure::month(w, ctx, c);
+            trail::month(w, ctx, c);
             agenda::parties(w, ctx, c);
             audience::month(w, ctx, c, &crowds[c.i()], &heads[c.i()]);
             tenure::count(w, ctx, c);
@@ -117,9 +119,9 @@ impl System for PoliticsSystem {
     }
     fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { let mut v = powers::calls::open(w, ctx, actor); v.extend(audience::calls(w, ctx, actor)); v.extend(formateur::calls(w, ctx, actor)); v.extend(mandate::calls(w, ctx, actor)); v }
     fn territory(&self, w: &mut World, ctx: &Ctx, change: &Change) { territory::change(w, ctx, change); }
-    fn actions(&self, _: &GameData) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(moves::defs()); v.extend(powers::acts::defs()); v.extend(powers::inquiry::defs()); v.extend(drive::defs()); v.extend(succession::defs()); v.extend(audience::defs()); v.extend(formateur::defs()); v }
-    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if audience::owns(&cmd.action) { audience::preview(w, ctx, cmd) } else if formateur::owns(&cmd.action) { formateur::preview(w, ctx, cmd) } else if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if powers::inquiry::owns(&cmd.action) { powers::inquiry::preview(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::preview(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
-    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if audience::owns(&cmd.action) { audience::apply(w, ctx, cmd) } else if formateur::owns(&cmd.action) { formateur::apply(w, ctx, cmd) } else if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if powers::inquiry::owns(&cmd.action) { powers::inquiry::apply(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::apply(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
+    fn actions(&self, _: &GameData) -> Vec<ActionDef> { let mut v = actions::defs(); v.extend(trail::defs()); v.extend(moves::defs()); v.extend(powers::acts::defs()); v.extend(powers::inquiry::defs()); v.extend(drive::defs()); v.extend(succession::defs()); v.extend(audience::defs()); v.extend(formateur::defs()); v }
+    fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { if trail::owns(&cmd.action) { trail::preview(w, ctx, cmd) } else if audience::owns(&cmd.action) { audience::preview(w, ctx, cmd) } else if formateur::owns(&cmd.action) { formateur::preview(w, ctx, cmd) } else if powers::acts::owns(&cmd.action) { powers::acts::preview(w, ctx, cmd) } else if powers::inquiry::owns(&cmd.action) { powers::inquiry::preview(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::preview(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::preview(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::preview(w, ctx, cmd) } else { actions::preview(w, ctx, cmd) } }
+    fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { if trail::owns(&cmd.action) { trail::apply(w, ctx, cmd) } else if audience::owns(&cmd.action) { audience::apply(w, ctx, cmd) } else if formateur::owns(&cmd.action) { formateur::apply(w, ctx, cmd) } else if powers::acts::owns(&cmd.action) { powers::acts::apply(w, ctx, cmd) } else if powers::inquiry::owns(&cmd.action) { powers::inquiry::apply(w, ctx, cmd) } else if drive::owns(&cmd.action) { drive::apply(w, ctx, cmd) } else if succession::owns(&cmd.action) { succession::apply(w, ctx, cmd) } else if moves::IDS.contains(&cmd.action.trim_start_matches("politics.")) { moves::apply(w, ctx, cmd) } else { actions::apply(w, ctx, cmd) } }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
         let c = w.country(actor);
         let changes = laws::changes(c, ctx.data, ops);

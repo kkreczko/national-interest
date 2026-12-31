@@ -240,7 +240,7 @@ fn band(x: f64) -> usize { match x { x if x < 30.0 => 0, x if x < 44.0 => 1, x i
 pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let country = params["country"].as_str().and_then(|k| ctx.data.find_country(k).or(match k.parse() { Ok(EntityRef::Country(c)) => Some(c), _ => None })).or(params["country"].as_u64().map(|i| CountryId(i as u16))).or(viewer.country);
     let lang = params["lang"].as_str().unwrap_or(&w.settings.lang);
-    const METHODS: [&str; 27] = ["night", "tenure", "mandate", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
+    const METHODS: [&str; 28] = ["trail", "night", "tenure", "mandate", "talks", "ratifying", "candidates", "succession", "rollouts", "plan", "institutions", "bricks", "pressure", "government", "parliament", "parties", "bills", "bill", "forecast", "laws", "elections", "pillars", "assessment", "policies", "draft", "wishes", "offer", "people"];
     if !METHODS.contains(&method) { return None; }
     let Some(c) = country.filter(|c| c.i() < w.countries.len()) else { return Some(Err("choose a country".into())) };
     let q = Q { w, ctx, c, sees: viewer.sees(c), knows: viewer.omniscient, eye: viewer, lang };
@@ -276,6 +276,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value)
             "bricks" => q.bricks(),
             "elections" => q.elections(),
             "night" => crate::night_view::view(&q, params)?,
+            "trail" => crate::trail::view(&q),
             "candidates" => {
                 private()?;
                 let o = params["office"].as_str().and_then(Office::parse).ok_or("unknown office")?;

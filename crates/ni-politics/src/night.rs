@@ -1,4 +1,4 @@
-use crate::{elections, parties};
+use crate::{elections, parties, support, trail};
 use ni_core::{prelude::*, rng::Rng};
 
 pub const KINDS: [&str; 3] = ["village", "town", "city"];
@@ -29,6 +29,7 @@ fn villages(r: &Region) -> [f64; 10] {
     out.map(|x| if x.is_nan() { rest } else { x })
 }
 pub fn cells(co: &Country, data: &GameData) -> Vec<Cell> {
+    let lifts = trail::lifts(co, data);
     let n = co.politics.parties.len();
     let mut out = vec![];
     for (i, r) in co.regions.iter().enumerate().filter(|(_, r)| r.groups.len() >= 10) {
@@ -41,7 +42,7 @@ pub fn cells(co: &Country, data: &GameData) -> Vec<Cell> {
                 let size = g.size * match kind { 0 => land[k], 1 => (1.0 - land[k]) * (1.0 - centre), _ => (1.0 - land[k]) * centre };
                 x.voters += size;
                 let came = size * elections::turnout(co, g, k);
-                for (v, s) in x.votes.iter_mut().zip(&g.party_support).zip(&co.politics.parties).filter(|(_, q)| q.live()).map(|(x, _)| x) { *v += came * s; }
+                for (v, s) in x.votes.iter_mut().zip(support::cast(co, g, i, k, lifts.as_deref())) { *v += came * s; }
             }
             if x.votes.iter().sum::<f64>() > 0.0 { out.push(x); }
         }

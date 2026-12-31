@@ -1,4 +1,4 @@
-use crate::{government, night, parties, support};
+use crate::{government, night, parties, support, trail};
 use ni_core::prelude::*;
 
 fn limit(c: &Country, id: &str) -> Option<f64> { c.measures.iter().find_map(|m| match &m.op { LawOp::Limit { matter, min, max, on: true, .. } if matter == id => Some(min.or(*max).unwrap_or(1.0)), _ => None }) }
@@ -9,16 +9,17 @@ pub fn turnout(c: &Country, g: &Group, k: usize) -> f64 {
     let young = if k == GroupKind::Students.i() { limit(c, "voting_age").map_or(1.0, |v| (1.0 + (18.0 - v) * 0.09).clamp(0.4, 1.4)) } else { 1.0 };
     if limit(c, "compulsory_voting").is_some() { free + (0.92 - free).max(0.0) * 0.85 } else { free * young }
 }
-fn regional_votes(c: &Country) -> (Vec<Vec<f64>>, f64) {
+fn regional_votes(c: &Country, data: &GameData) -> (Vec<Vec<f64>>, f64) { votes_with(c, trail::lifts(c, data).as_deref()) }
+pub fn votes_with(c: &Country, lifts: Option<&[Vec<[f64; 10]>]>) -> (Vec<Vec<f64>>, f64) {
     let n = c.politics.parties.len();
     let (mut size, mut voted) = (0.0, 0.0);
-    let v = c.regions.iter().map(|r| {
+    let v = c.regions.iter().enumerate().map(|(at, r)| {
         let mut s = vec![0.0; n];
         for (k, g) in r.groups.iter().enumerate().take(10) {
             let t = turnout(c, g, k);
             size += g.size;
             voted += g.size * t;
-            for (i, x) in g.party_support.iter().enumerate().take(n) { if c.politics.parties[i].live() { s[i] += g.size * t * x; } }
+            for (a, x) in s.iter_mut().zip(support::cast(c, g, at, k, lifts)) { *a += g.size * t * x; }
         }
         s
     }).collect();
@@ -143,7 +144,7 @@ fn chests(co: &Country, data: &GameData, reg: &[Vec<f64>], run: &dyn Fn(&[Vec<f6
     }).collect()
 }
 pub fn seats_under(co: &Country, data: &GameData, districts: f64, threshold: f64) -> Vec<u32> {
-    let (reg, _) = regional_votes(co);
+    let (reg, _) = regional_votes(co, data);
     let p = &co.politics;
     let ch = Chamber { districts: Some(districts), threshold, ..p.chamber.clone() };
     let mut seats = allocate(&ch, &parties::pooled(p, data, &reg), p.seats_total);
@@ -164,7 +165,7 @@ pub fn law_gain(co: &Country, data: &GameData, ops: &[LawOp]) -> Option<Vec<f64>
 pub struct Forecast { pub votes: Vec<f64>, pub seats: Vec<u32>, pub turnout: f64 }
 pub fn forecast(w: &World, data: &GameData, c: CountryId, kind: ElectionKind) -> Option<Forecast> {
     let co = w.country(c);
-    let (reg, turnout) = regional_votes(co);
+    let (reg, turnout) = regional_votes(co, data);
     if reg.iter().flatten().sum::<f64>() <= 0.0 { return None; }
     let reg = moved(&reg, &weights(co, data, None, None, 0.0));
     let x = if kind == ElectionKind::President { (runoff(w, data, c, &reg, 0.0).fin, vec![]) } else { let t = tally(co, data, &reg, 0.0); (t.shares, t.seats) };
@@ -172,13 +173,14 @@ pub fn forecast(w: &World, data: &GameData, c: CountryId, kind: ElectionKind) ->
 }
 pub fn gift_effect(w: &World, data: &GameData, c: CountryId, kind: ElectionKind, party: u8, sum: f64) -> ([f64; 3], [i32; 3]) {
     let co = w.country(c);
-    let (reg, _) = regional_votes(co);
+    let (reg, _) = regional_votes(co, data);
     if sum <= 0.0 || co.politics.parties.get(party as usize).is_none() || reg.iter().flatten().sum::<f64>() <= 0.0 { return Default::default(); }
     if kind == ElectionKind::President { effect(co, data, &reg, party as usize, sum, &|r| (runoff(w, data, c, r, 0.0).fin, vec![])) } else { effect(co, data, &reg, party as usize, sum, &|r| { let t = tally(co, data, r, 0.0); (t.shares, t.seats) }) }
 }
 
 pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
+    trail::close(w, ctx.data, c);
     let ordered = take_order(w.country_mut(c));
     let co = w.country_mut(c);
     let usual = co.politics.anchors.get("seats/usual").copied();
@@ -188,7 +190,7 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
         _ => {}
     }
     let co = w.country(c);
-    let (reg, turnout) = regional_votes(co);
+    let (reg, turnout) = regional_votes(co, ctx.data);
     let n = co.politics.parties.len();
     let all: f64 = reg.iter().flatten().sum();
     if all <= 0.0 { let p = &mut w.country_mut(c).politics; p.next_election = Some(date.plus(p.term_months.max(12))); return; }
@@ -217,6 +219,8 @@ pub fn parliament(w: &mut World, ctx: &Ctx, c: CountryId) {
         w.emit(Event::new("politics.election", 60.0 * k).country(c).entity(EntityRef::Party(c, i)).args(args! {"country" => EntityRef::Country(c), "winner" => EntityRef::Party(c, i), "share" => (shares[i as usize] * 1000.0).round() / 10.0, "seats" => seats[i as usize], "second" => EntityRef::Party(c, second as u8), "second_share" => (shares[second] * 1000.0).round() / 10.0, "turnout" => (turnout * 100.0).round()}));
     }
     scandal(w, ctx, c, stolen);
+    government::pledges(w, ctx, c);
+    trail::counted(&mut w.country_mut(c).politics, date);
 }
 pub fn allies(p: &mut Politics) {
     let Some(l) = p.presidency.as_ref().and_then(|x| x.party) else { return };
@@ -276,11 +280,12 @@ fn runoff(w: &World, data: &GameData, c: CountryId, reg: &[Vec<f64>], ordered: f
 
 pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
+    trail::close(w, ctx.data, c);
     let ordered = take_order(w.country_mut(c));
     let co = w.country(c);
     let p = &co.politics;
     let Some(pr) = p.presidency.clone() else { return };
-    let (reg, turnout) = regional_votes(co);
+    let (reg, turnout) = regional_votes(co, ctx.data);
     let n = p.parties.len();
     let all: f64 = reg.iter().flatten().sum();
     if all <= 0.0 { if let Some(x) = &mut w.country_mut(c).politics.presidency { x.next = date.plus(x.term_months.max(24)); } return; }
@@ -309,6 +314,7 @@ pub fn president(w: &mut World, ctx: &Ctx, c: CountryId) {
     let shown = if name.1.is_empty() { json!(EntityRef::Party(c, win)) } else { json!(name.1) };
     w.emit(Event::new("politics.election_president", 62.0 * k).country(c).entity(EntityRef::Party(c, win)).args(args! {"country" => EntityRef::Country(c), "winner" => shown, "party" => EntityRef::Party(c, win), "share" => (fin[win as usize] * 1000.0).round() / 10.0, "turnout" => (turnout * 100.0).round()}));
     scandal(w, ctx, c, stolen);
+    trail::counted(&mut w.country_mut(c).politics, date);
     if auto && Some(win) == pr.party { let p = &mut w.country_mut(c).politics; p.legitimacy = (p.legitimacy + 0.02).min(1.0); return; }
     match w.country(c).politics.regime {
         Regime::Presidential => { let mut p = w.country(c).politics.clone(); allies(&mut p); let co = p.government.coalition; government::change(w, ctx, c, co, Some((name.0, name.1)), "election", None); }

@@ -20,12 +20,19 @@ fn main() {
     let mut held: BTreeMap<usize, [u32; 3]> = BTreeMap::new();
     let mut odds: BTreeMap<usize, [f64; 3]> = BTreeMap::new();
     let mut nights = 0;
+    let mut tried: BTreeMap<(u64, String, i32), (Vec<f64>, f64, usize)> = BTreeMap::new();
     for seed in &seeds {
         let mut e = ni_server::new_engine(data.clone(), *seed, "en");
         for _ in 0..months {
             let date = e.world.date;
             e.step_month(&[]);
             for c in e.world.country_ids() {
+                if let Some(t) = e.world.country(c).politics.trail.as_ref().filter(|t| t.begun && !t.counted) {
+                    let v = e.query(Viewer { country: Some(c), omniscient: true }, "politics.trail", &json!({})).expect("a campaign");
+                    let gone: Vec<f64> = v["parties"].as_array().unwrap().iter().filter(|p| p["share"].as_f64() >= Some(voice)).filter_map(|p| p["moved"].as_f64()).collect();
+                    let most = t.debate.iter().flat_map(|d| &d.gain).fold(0.0f64, |m, x| m.max(x.abs()));
+                    tried.insert((*seed, e.world.country(c).iso3.clone(), t.vote.0), (gone, most, t.stands.len()));
+                }
                 let co = e.world.country(c);
                 for x in co.politics.elections.iter().filter(|x| x.date >= date) {
                     let Some(n) = &x.night else { continue };
@@ -68,5 +75,8 @@ fn main() {
     worst.sort_by(f64::total_cmp);
     println!("nights {nights}, polls {}, lists {}, mean error {:.3} points, scaled {:.4}, by election: middle {:.2}, nine in ten under {:.2}, worst {:.2}", worst.len(), errors.len(), mean(&errors), mean(&scaled).sqrt(), worst.get(worst.len() / 2).unwrap_or(&0.0), worst.get(worst.len() * 9 / 10).unwrap_or(&0.0), worst.last().unwrap_or(&0.0));
     for (k, [n, h, w]) in held { let o = odds[&k]; println!("counted {:>3}%: seats held {:.3} of {n}, width {:.1}; leader named with {:.3}, right {:.3} of {}", k * 10, h as f64 / n.max(1) as f64, w as f64 / n.max(1) as f64, o[1] / o[0], o[2] / o[0], o[0]); }
+    let gone: Vec<f64> = tried.values().flat_map(|x| &x.0).map(|x| x.abs() * 100.0).collect();
+    let talks: Vec<f64> = tried.values().map(|x| x.1 * 100.0).filter(|x| *x > 0.0).collect();
+    println!("campaigns {}, promises for one {:.1}, change of a list {:.3} points, largest {:.2}; debates {}, largest change of one {:.3} points on average, {:.2} at most", tried.len(), mean(&tried.values().map(|x| x.2 as f64).collect::<Vec<_>>()), mean(&gone), gone.iter().fold(0.0f64, |a, b| a.max(*b)), talks.len(), mean(&talks), talks.iter().fold(0.0f64, |a, b| a.max(*b)));
     println!("claims {claims}, undone {wrong}; votes of places against the result: {gap:.2e}; slowest night {slow:.2} s");
 }

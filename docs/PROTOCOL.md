@@ -551,6 +551,19 @@ Not there: borders of districts (the game has none), governments of the computer
 - `moments[]`: `hour, claim, party`. A claim is made when no way of the missing votes can undo it: `first`, `elected`, `majority`, `hung`, `keeps`, `loses`, `enters`.
 - `exit`: `stations, people, answers, votes[], error`, or null where votes are not free.
 
+## Campaign (`politics.trail`)
+
+`politics.trail {country?}` answers for the next free vote.
+
+- `vote {date, months, kind, name}` or null, `phase` (`far`, `ahead`, `campaign`), `months, ahead, open, step, follow, meet, view`, `days` (days of one leader), `left` (days left to the player), `own` (the party the player speaks for) or null, `away` (he stays away from the debate).
+- `parties[]`: `party, governs, leader {ref, name, speech}, share` (the vote today), `moved` (how much of it the campaign brought), `credit` (0 to 1), `word [kept, broken], days, stands[] {ops, text, made, groups[] {id, name, value}}, stops[] {region, name, group, days}`.
+- `regions[]`: `id, ref, name, voters` (thousands), `days [[party, days]]`, and for the party of the player `share, heard` (part of voters who heard it), `gain` (thousands of votes that `step` days would bring) and `best` (the group to speak to, null for everybody).
+- `debate {date, parties[] {party, seen, gain}}` or null.
+
+Actions: `politics.campaign_promise {ops}`, `politics.tour {region, group?, days}`, `politics.debate {attend}`. Events: `politics.campaign_promise {country, party, what}`, `politics.debate {country, party, points, n}`.
+
+A promise weighs in a vote as the law it promises would weigh in the opinion of a group, times the part of the group that heard it and times the credibility of the party. It moves the vote and the forecast and nothing that lasts. When a government stands, the promises of its leading party become promises to the nation; `Party.word` counts those kept and broken.
+
 ## Crisis staff (`crisis.*`)
 
 A crisis has phases and a clock counted in hours. The clock moves only with decisions, conversations and waiting. The end of the turn closes an open crisis with the staff's own decisions. In countries run by the algorithm, and in observer mode, a crisis is settled at once and the outcome goes to the chronicle as `crisis.<kind>.end.<ending>`. The start of a player's crisis is the event `crisis.<kind>.start` with an importance of at least 64, so it interrupts the turn.
