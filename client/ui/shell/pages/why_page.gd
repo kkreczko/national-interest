@@ -34,8 +34,12 @@ static func _go(p: PanelBase, figure: String, path: String, side := "") -> void:
 	_side = side
 	p.reload()
 
-static func deeper(p: PanelBase, trail: String, next: String) -> void:
-	_go(p, next, trail if _path == "" else _path + "|" + trail)
+static func door(p: PanelBase, d: Dictionary, next: String) -> Callable:
+	var path := str(d.trail) if _path == "" else _path + "|" + str(d.trail)
+	if p.has_meta("view"):
+		var to := {"tab": "why", "figure": next, "path": path, "subject": _subject, "months": _months}
+		return func() -> void: Game.open_panel.emit("chronicle", to)
+	return func() -> void: _go(p, next, path)
 
 static func fill(p: PanelBase) -> void:
 	take(p)
@@ -52,7 +56,7 @@ static func fill(p: PanelBase) -> void:
 		top.add_child(Reason.sides(p, d, func(to: String) -> void:
 			_side = to
 			_figure = _figure.get_slice(":", 0) if not _figure.begins_with("party:") else _figure))
-	top.add_child(Kit.button(Kit.t("why.chain"), func() -> void: Game.open_panel.emit("chronicle", {"tab": "chain", "figure": _figure, "subject": _subject, "side": _side, "months": _months})))
+	top.add_child(Cards.skip(Kit.button(Kit.t("why.chain"), func() -> void: Game.open_panel.emit("chronicle", {"tab": "chain", "figure": _figure, "subject": _subject, "side": _side, "months": _months}))))
 	if not d.path.is_empty():
 		p.add(_trace(p, d))
 	_show(p, d)
@@ -84,7 +88,7 @@ static func _show(p: PanelBase, d: Dictionary) -> void:
 	for x: Dictionary in shown:
 		var s := {"name": Poster.capital(str(x.name)), "value": float(x.value), "good": good}
 		if x.get("next") != null:
-			s.opens = str(x.next)
+			s.opens = door(p, d, str(x.next))
 		steps.append(s)
 	var small: float = main.slice(shown.size()).reduce(func(n: float, x: Dictionary) -> float: return n + float(x.value), 0.0)
 	if main.size() > shown.size():
@@ -96,7 +100,7 @@ static func _show(p: PanelBase, d: Dictionary) -> void:
 		elif x.rest:
 			left = Kit.t("why.note.rest", {"n": step.call(0.0)})
 	steps.append({"name": I18n.date(last), "value": float(d.to), "whole": true})
-	var chart := Fall.of(steps, func(v: float) -> String: return whole.call(v), TALL).leads(func(x: Dictionary) -> void: deeper(p, str(d.trail), str(x.opens)))
+	var chart := Fall.of(steps, func(v: float) -> String: return whole.call(v), TALL).leads(func(x: Dictionary) -> void: x.opens.call())
 	chart.say_step = func(v: float) -> String: return step.call(v)
 	chart.set_meta("called", Kit.t("why.called", {"name": name, "n": int(d.months)}))
 	p.add(Cards.skip(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {})))
@@ -121,7 +125,7 @@ static func _causes(p: PanelBase, d: Dictionary, step: Callable) -> void:
 		value.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var row := Kit.row([Cards.skip(value), Kit.wide(words)], 16)
 		if x.get("next") != null:
-			var b := Kit.button(Kit.t("why.open"), func() -> void: deeper(p, str(d.trail), str(x.next)))
+			var b := Kit.button(Kit.t("why.open"), door(p, d, str(x.next)))
 			b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(b)
 		p.add(row)
