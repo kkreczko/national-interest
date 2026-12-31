@@ -561,3 +561,31 @@ fn a_shortage_of_workers_brings_opening_the_door_to_the_agenda_and_no_shortage_d
     println!("proposals to open the door in sixteen states over four months: {none} without a shortage, {short} with one");
     assert!(none == 0 && short >= 3, "{none} {short}");
 }
+
+#[test]
+fn a_strong_ruler_uses_the_parliament_that_obeys_him() {
+    let run = |k: &str, sits: bool| {
+        let mut e = engine(18);
+        let c = id(k);
+        let (mut decrees, mut bills) = (0, 0);
+        for _ in 0..12 {
+            if !sits { let p = &mut e.world.country_mut(c).politics; p.seats_total = 0; for q in &mut p.parties { q.seats = 0; } }
+            for x in e.candidates(c) {
+                if x.action == "politics.bill" { bills += 1; }
+                if x.action != "politics.decree" { continue; }
+                let ops: Vec<LawOp> = x.params["ops"].as_array().expect("ops").iter().map(|v| ni_politics::parse_op(v).expect("op")).collect();
+                if ni_politics::laws::decree_cost(e.world.country(c), &data(), e.world.date, &ops).is_some_and(|x| x > 0.0) { decrees += 1; }
+            }
+            e.step_month(&[]);
+        }
+        (decrees, bills)
+    };
+    for k in ["RUS", "TUR"] {
+        let (decrees, bills) = run(k, true);
+        assert!(decrees == 0 && bills > 0, "{k}: {decrees} decrees in place of a law, {bills} bills");
+    }
+    for (k, sits) in [("RUS", false), ("SAU", true)] {
+        let (decrees, bills) = run(k, sits);
+        assert!(decrees > 0 && bills == 0, "{k} without a parliament that makes law: {decrees} decrees, {bills} bills");
+    }
+}

@@ -337,7 +337,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
         }
         for idea in list {
             let mut decree = laws::decree_cost(co, data, date, &idea.ops);
-            let sits = p.regime.democratic() && p.emergency.is_some_and(|e| e >= date) && decree.is_some_and(|x| x > 0.0);
+            let sits = p.seats_total > 0 && p.regime != Regime::AbsoluteMonarchy && decree.is_some_and(|x| x > 0.0);
             let exposures = if co.full() && (decree.is_none() || sits) { ctx.exposure(w, c, &idea.ops) } else { vec![] };
             if sits && parliament::forecast(w, data, c, &idea.ops, Sponsor::GOVERNMENT, &[], &exposures).passes() { decree = None; }
             let hurt: f64 = exposures.iter().filter(|x| matches!(x.target, EntityRef::Group(..))).map(|x| x.magnitude).sum::<f64>() / 10.0;
