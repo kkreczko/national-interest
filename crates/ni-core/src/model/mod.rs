@@ -155,6 +155,8 @@ pub struct Country {
     pub history: BTreeMap<String, Vec<f32>>,
     pub explain: crate::explain::Explain,
     #[serde(default)]
+    pub why: crate::why::Why,
+    #[serde(default)]
     pub market: Floor,
     #[serde(default)]
     pub bureaus: Bureaus,

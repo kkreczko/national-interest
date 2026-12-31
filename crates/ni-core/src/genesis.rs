@@ -105,7 +105,7 @@ pub fn new_world(data: &GameData, seed: u64, lang: &str) -> World {
             },
             services: Services { intel: vec![0.0; nc], ..Default::default() },
             military: Military { personnel: d.ind("mil_personnel"), ..Default::default() }, forces: Forces::default(), tech: Tech::default(),
-            media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(), market: Floor::default(), bureaus: Bureaus::seed(data, d),
+            media: vec![], ai: AiState::default(), history: BTreeMap::new(), explain: Explain::default(), why: Default::default(), market: Floor::default(), bureaus: Bureaus::seed(data, d),
         }
     }).collect();
     let mut region_loc = vec![(CountryId(0), 0); data.regions.len()];
