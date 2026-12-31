@@ -66,7 +66,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let cause = w.cause(Some(c), "cause.politics", args! {"country" => home}, false);
     let mut a = args! {"country" => home};
     let key = match cmd.action.as_str() {
-        "politics.opposition" => if cmd.flag("on") { sit(w, c); "opposition" } else { w.country_mut(c).politics.tenure.bench = None; "resume" },
+        "politics.opposition" => if cmd.flag("on") { sit(w, c); "opposition" } else { let t = &mut w.country_mut(c).politics.tenure; (t.bench, t.say) = (None, None); "resume" },
         "politics.motion" => {
             let me = seat(w, c)?;
             let other = tenure::rival(&w.country(c).politics, k).map(|x| x.1);

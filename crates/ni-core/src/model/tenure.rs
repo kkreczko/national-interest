@@ -29,6 +29,10 @@ impl No { pub fn new(party: u8, why: &str, of: Option<u8>) -> Self { No { party,
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Bid { pub date: Date, pub set: Vec<u8>, pub refused: Vec<No>, pub fault: Option<String> }
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Tenure {
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub backers: BTreeMap<u8, Compact>,
@@ -45,4 +49,6 @@ pub struct Tenure {
     pub bench: Option<u8>,
     pub voice: f64,
     pub say: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bid: Option<Bid>,
 }

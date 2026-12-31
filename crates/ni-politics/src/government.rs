@@ -348,6 +348,7 @@ pub fn change(w: &mut World, ctx: &Ctx, c: CountryId, coalition: Vec<u8>, leader
     p.tenure.failed = 0;
     p.tenure.refused = 0;
     p.tenure.say = None;
+    p.tenure.bid = None;
     if p.tenure.rolled { p.tenure.budget = Some(date.plus(2)); }
     for b in p.bills.iter_mut().filter(|b| b.stage == BillStage::Debate && b.government >= 1.0) { b.stage = BillStage::Withdrawn; }
     let seats = p.coalition_seats();
@@ -396,8 +397,9 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
     let wishes = tenure::wishes(w, ctx.data, c);
     let p = &w.country(c).politics;
     let round = tenure::round(p, k, &wishes, months);
-    let found = best_coalition(p, r, k, &round);
-    let tried = attempt(p, k, &round);
+    let held = crate::formateur::held(w, c);
+    let found = best_coalition(p, r, k, &round).filter(|x| held.as_ref().is_none_or(|h| !x.set.contains(&h.set[0])));
+    let tried = held.or_else(|| attempt(p, k, &round));
     if let (None, Some(x)) = (&found, &tried) { tell(w, c, "politics.talks", months, x); }
     match found {
         Some(x) if invited(w, ctx, c, &x.set) => {}
@@ -409,6 +411,7 @@ pub fn negotiate(w: &mut World, ctx: &Ctx, c: CountryId) {
         None if limit > 0 && months >= limit && !w.country(c).politics.emergency.is_some_and(|e| e >= date) => {
             let p = &mut w.country_mut(c).politics;
             p.tenure.failed += 1;
+            (p.tenure.say, p.tenure.bid) = (None, None);
             p.forming = None;
             p.next_election = Some(date.plus(2));
             let k = weight(w.country(c));

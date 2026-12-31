@@ -132,7 +132,8 @@ pub struct Wish { pub ops: Vec<LawOp>, pub worth: Vec<f64> }
 pub struct Answer { pub laws: Vec<usize>, pub open: Vec<usize>, pub price: usize, pub refusal: Option<Cost>, pub short: f64 }
 pub struct Round<'a> { pub wishes: &'a [Vec<Wish>], pub terms: u32, pub patience: f64 }
 pub fn round<'a>(p: &Politics, k: &Weights, wishes: &'a [Vec<Wish>], months: i32) -> Round<'a> { Round { wishes, terms: k.terms.min(1 + months.max(0) as u32), patience: (months as f64 + 1.5 * p.tenure.failed as f64) * k.patience } }
-pub fn shut(p: &Politics) -> Option<u8> { p.tenure.bench.filter(|_| p.tenure.say == Some(false)) }
+pub fn own(p: &Politics) -> Option<u8> { p.tenure.bench.or(p.tenure.mine.filter(|i| p.parties.get(*i as usize).is_some_and(|q| q.live()))).or(government::lead(p)) }
+pub fn shut(p: &Politics) -> Option<u8> { if p.tenure.say == Some(false) { own(p) } else { None } }
 pub fn wishes(w: &World, data: &GameData, c: CountryId) -> Vec<Vec<Wish>> {
     let p = &w.country(c).politics;
     (0..p.parties.len() as u8).map(|i| {
