@@ -577,6 +577,7 @@ fn people_of_a_nation_bear_names_of_that_nation() {
             ([forms(&v["male"]), forms(&v["female"])].concat().into_iter().collect(), forms(&v["last"]).into_iter().collect())
         }).collect();
         let denied: HashSet<String> = mix.as_object().unwrap().keys().flat_map(|k| serde_json::from_value::<Vec<String>>(d.extra(&format!("people/names/nations/{k}.json")).unwrap()["denied"].clone()).unwrap()).collect();
+        if c.iso3 == "PSE" { assert!(denied.contains("Yasser Arafat"), "the read set lacks a former head of state"); }
         let written = d.extra(&format!("politics/{}.json", c.iso3)).map_or(String::new(), |v| v.to_string());
         for p in e.world.people.iter().filter(|p| p.country == c.id) {
             if written.contains(&p.called("en")) || written.contains(&p.name()) { continue; }

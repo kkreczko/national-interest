@@ -15,6 +15,9 @@ FEW = 100
 MANY = 4900
 SOME = 1500
 PAUSE = 110
+PACK = 18
+OFFICES = ("P1906", "P1313")
+HEADS = ("P35", "P6")
 MOSTLY = 0.4
 SIZE = {"male": 60, "female": 40, "last": 120}
 WANT = {"male": 30, "female": 20, "last": 40}
@@ -49,12 +52,9 @@ def ask(name, form, isos, kind):
     return rows
 
 
-def search(name, words, most):
-    file = RAW / f"{name}.json"
-    if file.exists(): return json.loads(file.read_text())
-    out, at = [], 0
-    while at < most:
-        query = urllib.parse.urlencode({"action": "query", "format": "json", "formatversion": 2, "generator": "search", "gsrsearch": " ".join(f"haswbstatement:{w}" for w in words), "gsrlimit": 500, "gsroffset": at, "gsrnamespace": 0, "prop": "entityterms", "wbetterms": "label", "wbetlanguage": "en", "maxlag": 5})
+def call(name, asked):
+    query = urllib.parse.urlencode({"format": "json", "formatversion": 2, "maxlag": 5, **asked})
+    while True:
         time.sleep(8)
         try:
             with urllib.request.urlopen(urllib.request.Request("https://www.wikidata.org/w/api.php?" + query, headers=AGENT), timeout=120) as r: got = json.load(r)
@@ -63,10 +63,17 @@ def search(name, words, most):
             print(name, "told to wait", e.headers.get("Retry-After"), flush=True)
             time.sleep(max(60, int(e.headers.get("Retry-After") or 0)))
             continue
-        if "error" in got:
-            print(name, got["error"].get("info"), flush=True)
-            time.sleep(30)
-            continue
+        if "error" not in got: return got
+        print(name, got["error"].get("info"), flush=True)
+        time.sleep(30)
+
+
+def search(name, words, most):
+    file = RAW / f"{name}.json"
+    if file.exists(): return json.loads(file.read_text())
+    out, at = [], 0
+    while at < most:
+        got = call(name, {"action": "query", "generator": "search", "gsrsearch": " ".join(f"haswbstatement:{w}" for w in words), "gsrlimit": 500, "gsroffset": at, "gsrnamespace": 0, "prop": "entityterms", "wbetterms": "label", "wbetlanguage": "en"})
         out += [(p["title"], p["entityterms"]["label"][0]) for p in got.get("query", {}).get("pages", []) if "entityterms" in p]
         if "continue" not in got: break
         at = got["continue"]["gsroffset"]
@@ -105,6 +112,27 @@ def fetch():
     for iso in sorted(nations(), key=lambda x: (-count.get(x, 0), x)):
         if count.get(iso, 0) >= MANY: look(iso, "politicians")
         if 0 < count.get(iso, 0) < FEW: look(iso, "people")
+    heads()
+
+
+def batches(items, size): return [items[i:i + size] for i in range(0, len(items), size)]
+
+
+def heads():
+    file = RAW / "heads.json"
+    if file.exists(): return json.loads(file.read_text())
+    offices, people, out = set(), set(), {}
+    for i, pack in enumerate(batches(nations(), PACK)):
+        states = [q for q, _ in search(f"heads_states_{i}", ["|".join(f"P298={iso}" for iso in pack)], 500)]
+        for some in batches(states, 50):
+            for x in call("states", {"action": "wbgetentities", "ids": "|".join(some), "props": "claims"})["entities"].values():
+                for ks, to in ((OFFICES, offices), (HEADS, people)): to.update(v["mainsnak"]["datavalue"]["value"]["id"] for k in ks for v in x.get("claims", {}).get(k, []) if "datavalue" in v["mainsnak"])
+    for i, pack in enumerate(batches(sorted(offices), PACK)): out.update((p, [label]) for p, label in search(f"heads_holders_{i}", ["|".join(f"P39={q}" for q in pack)], 10000))
+    for some in batches(sorted(people | set(out)), 50):
+        for p, x in call("labels", {"action": "wbgetentities", "ids": "|".join(some), "props": "labels", "languages": "en|pl"})["entities"].items(): out[p] = sorted({v["value"] for v in x.get("labels", {}).values()} | set(out.get(p, [])))
+    file.write_text(json.dumps(out, ensure_ascii=False))
+    print("heads", len(offices), "offices", len(out), "people", flush=True)
+    return out
 
 
 def lines():
@@ -169,7 +197,18 @@ def shown(word, others, iso, last):
     return pair(word) if pl == word else f"{pair(pl)}|{pair(word)}"
 
 
-def pool(rows, iso):
+def real(rows, labels, given, last, iso):
+    fits = lambda f, l: f in given and stem(l, iso) in last
+    out = {f"{f} {l}" for _, (f, l), _ in rows if fits(f, l)}
+    for parts in labels:
+        for i, a in enumerate(parts):
+            for b in parts[i + 1:]:
+                if fits(a, b): out.add(f"{a} {b}")
+                if iso in FAMILY_FIRST and fits(b, a): out.add(f"{b} {a}")
+    return sorted(out)
+
+
+def pool(rows, labels, iso):
     count = {k: collections.Counter() for k in SIZE}
     polish = collections.defaultdict(collections.Counter)
     women = collections.Counter(stem(last, iso) for r, (_, last), _ in rows if SEX[r["g"]] == "female")
@@ -186,15 +225,14 @@ def pool(rows, iso):
             got = [x for x, n in sorted(count[k].items(), key=lambda x: (-x[1], x[0])) if n >= least][:most]
             if len(got) >= WANT[k]: break
         out[k] = got
-    named = {(f, l) for k in ("male", "female") for f in out[k] for l in out["last"]}
-    real = sorted({f"{f} {l}" for _, (f, l), _ in rows if (f, stem(l, iso)) in named})
     done = {k: [shown(x, polish[k, x], iso, k == "last") for x in v] for k, v in out.items()}
-    return {**done, "denied": real}
+    return {**done, "denied": real(rows, labels, {*out["male"], *out["female"]}, {*out["last"]}, iso)}
 
 
 def build():
     book = json.loads(MAP.read_text())
     out, nations_ = {}, {}
+    held = [x for labels in heads().values() for x in labels]
     for iso, rows in sorted(lines().items()):
         if not mostly(book["countries"].get(iso, {})): continue
         sides = collections.defaultdict(list)
@@ -205,7 +243,8 @@ def build():
             other = halves(r["pl"], iso) if "pl" in r and not c else None
             sides["chinese" if c else ""].append((r, got, other))
         total = sum(map(len, sides.values()))
-        made = {f"{iso}_{s}" if s else iso: (pool(v, iso), len(v) / total) for s, v in sides.items()}
+        labels = [[bare(w) for w in words(x)] if iso == "VNM" else words(x) for x in held + [r[k] for r in rows for k in ("en", "pl") if k in r]]
+        made = {f"{iso}_{s}" if s else iso: (pool(v, labels, iso), len(v) / total) for s, v in sides.items()}
         good = all(len(p[k]) >= LEAST[k] for p, _ in made.values() for k in SIZE)
         print(iso, total, {k: [len(p[x]) for x in SIZE] + [len(p["denied"]), round(w, 2)] for k, (p, w) in made.items()}, "" if good else "TOO FEW", flush=True)
         if not good: continue
