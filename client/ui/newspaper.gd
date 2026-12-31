@@ -99,12 +99,14 @@ func _load(again := false) -> void:
 	var top := Kit.row([], 26)
 	top.add_child(Kit.wide(_lead(list), 2.0))
 	var side := Kit.col(14)
-	for a in rest.slice(0, 2):
+	var bare: bool = list[0].get("photo") == null and rest.size() == list.size() - 1
+	var beside := 1 if bare else 2
+	for a in rest.slice(0, beside):
 		side.add_child(_article(a, 21, 15))
 	if side.get_child_count() > 0:
 		top.add_child(Kit.wide(side, 1.0))
 	_body.add_child(top)
-	if rest.size() > 2:
+	if rest.size() > beside:
 		_body.add_child(_rule())
 		var cols := Kit.row([], 24)
 		var heights := [0, 0, 0]
@@ -113,7 +115,7 @@ func _load(again := false) -> void:
 			var c := Kit.col(16)
 			boxes.append(c)
 			cols.add_child(c)
-		for a in rest.slice(2, 23):
+		for a in rest.slice(beside, 23):
 			var at: int = heights.find(heights.min())
 			boxes[at].add_child(_article(a, 19, 15))
 			heights[at] += 120 + str(a.body).length()
