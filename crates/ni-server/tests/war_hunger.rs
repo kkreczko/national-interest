@@ -37,20 +37,25 @@ fn people_under_occupation_eat_less_the_harsher_the_rule_and_keep_their_fields()
         for _ in 0..3 { e.step_month(&[]); }
         let region = e.world.country(id("UKR")).regions.iter().filter(|r| r.occupied_by.is_none()).max_by(|a, b| a.pop.total().total_cmp(&b.pop.total())).unwrap().id;
         let own = e.world.region(region).econ.own.people;
+        let at_war = |w: &World| w.wars.iter().rposition(|x| x.until.is_none() && x.attackers.contains(&id("RUS")) && x.defenders.contains(&id("UKR")));
+        if let Some(war) = at_war(&e.world) { ni_nations::god::end(&mut e.world, &data(), war, "status_quo", id("RUS")); }
         for _ in 0..12 {
+            e.step(&[]);
             if let Some(g) = rule {
                 e.world.region_mut(region).occupied_by = Some(id("RUS"));
                 for o in e.world.warfare.occupations.iter_mut().filter(|o| o.region == region) { o.rule = g; }
             }
             e.step_month(&[]);
+            assert!(at_war(&e.world).is_none(), "seed {seed}: the war began again");
         }
+        if rule.is_some() { assert!(e.world.region(region).occupied_by == Some(id("RUS")) && e.world.warfare.occupations.iter().any(|o| o.region == region), "seed {seed}: the region is not held"); }
         let r = e.world.region(region);
         let (mut a, mut n) = (0.0, 0.0);
         for (k, g) in r.groups.iter().enumerate() { if r.econ.fed0[k] > 0.0 { a += r.econ.fed[k] / r.econ.fed0[k] * g.size; n += g.size; } }
         let kept = r.econ.own.people[0].max(r.econ.own.kept[0]) / own[0].max(1e-9);
         (a / n, kept)
     };
-    let all = [1, 2, 3].map(|seed| {
+    let all = [10, 11, 12].map(|seed| {
         let [free, mild, harsh] = std::thread::scope(|s| [None, Some(Grip::Mild), Some(Grip::Harsh)].map(|g| { let run = &run; s.spawn(move || run(seed, g)) }).map(|x| x.join().unwrap()));
         println!("seed {seed}: plates {:.3} free, {:.3} under a mild rule, {:.3} under a harsh one; own farmers {:.2}, {:.2}, {:.2} of the start", free.0, mild.0, harsh.0, free.1, mild.1, harsh.1);
         [free, mild, harsh]
