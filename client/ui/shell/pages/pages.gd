@@ -145,6 +145,7 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"tech/tech_ranking": await TechPage.ranking(p)
 		"foreign/relations": await ForeignPage.relations(p)
 		"foreign/offers": await ForeignPage.offers(p)
+		"foreign/deals": await DealsPage.fill(p)
 		"foreign/treaties": await ForeignPage.treaties(p)
 		"foreign/blocs": await ForeignPage.blocs(p)
 		"foreign/borders": await BorderPage.world(p)

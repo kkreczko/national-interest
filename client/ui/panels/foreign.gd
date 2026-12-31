@@ -4,7 +4,7 @@ func title() -> String:
 	return Kit.t("panel.foreign")
 
 func tabs() -> Array:
-	return ["relations", "offers", "treaties", "blocs", "borders", "crossings", "orgs"]
+	return ["relations", "offers", "deals", "treaties", "blocs", "borders", "crossings", "orgs"]
 
 func _what(w: Dictionary) -> String:
 	match str(w.kind):
