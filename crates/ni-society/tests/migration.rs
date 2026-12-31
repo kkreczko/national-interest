@@ -31,14 +31,18 @@ fn a_long_slump_sends_people_abroad_and_draws_nobody() {
     let me = id("MDA");
     let before = e.world.country(me).population();
     let slump = e.world.country(me).econ.m.unemployment + 0.263;
-    let mut born = 0.0;
+    let (mut born, mut home) = (0.0, 0.0);
+    let guests = |e: &Engine| e.world.country(me).society.refuge.counted.iter().map(|x| x.1).sum::<f64>();
+    let settle = data().extra("conflict/displacement.json").unwrap()["settle"].as_f64().unwrap();
     for _ in 0..120 {
         e.world.country_mut(me).econ.m.unemployment = slump;
+        let there = guests(&e);
         e.step_month(&[]);
         born += natural(e.world.country(me)) / 12.0;
+        home += there - guests(&e) / (1.0 - settle);
     }
-    let lost = 1.0 - ((e.world.country(me).population() - born) / before).powf(0.1);
-    println!("Moldova with unemployment 26.3 points above the start loses {:.2}% of its people a year", lost * 100.0);
+    let lost = 1.0 - ((e.world.country(me).population() - born + home) / before).powf(0.1);
+    println!("Moldova with unemployment 26.3 points above the start loses {:.2}% of its people a year, beside {home:.0} thousand refugees who went home", lost * 100.0);
     assert!((0.009..0.022).contains(&lost), "{lost}");
 }
 

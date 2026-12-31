@@ -22,6 +22,68 @@ pub(crate) fn init(w: &mut World) {
     }
 }
 
+pub(crate) fn lodge(w: &mut World, d: &GameData, at_war: &[bool]) {
+    let st = stat(d);
+    let year = w.date.year();
+    for (host, list) in refuge_book(d).starts.get(&year).into_iter().flatten() {
+        for (home, x) in list {
+            let (Some(h), Some(o)) = (d.find_country(host), d.find_country(home)) else { continue };
+            if h == o || !w.country(h).alive() || !w.country(o).alive() { continue; }
+            let n = x.people / 1000.0;
+            let r = &mut w.country_mut(h).society.refuge;
+            r.hosted.push((o, n));
+            r.counted.push((o, n));
+            r.known += n;
+            r.came_y += (x.came / 1000.0).min(n);
+            w.country_mut(o).society.refuge.out.push((h, n));
+        }
+    }
+    let made = worth(w);
+    for (c, war) in w.countries.iter_mut().zip(at_war) {
+        (c.society.refuge.fought, c.society.refuge.at_war) = (*war, *war);
+        if c.society.refuge.known <= 0.0 { continue; }
+        let bill = bill(c, &st.flight.keep, made);
+        rebook(c, bill);
+        pay(c, bill);
+    }
+}
+
+const AIDS: [&str; 4] = ["pensions", "unemployment", "children", "social"];
+
+fn rebook(c: &mut Country, bill: f64) {
+    let (gdp, x) = (c.econ.m.gdp.max(1e-9), &mut c.econ.x);
+    let other = x.other_exp * gdp / 12.0;
+    let aids: f64 = x.budget.spending.iter().filter(|z| AIDS.contains(&z.key.as_str())).map(|z| z.month).sum();
+    let from_other = (bill / other.max(1e-12)).min(1.0);
+    let from_aids = ((bill - other).max(0.0) / aids.max(1e-12)).min(1.0);
+    x.other_exp *= 1.0 - from_other;
+    x.welfare_cov *= 1.0 - from_aids;
+    let mut line = BudgetItem { key: "refugees".into(), ..Default::default() };
+    for z in &mut x.budget.spending {
+        let part = if z.key == "other_transfers" { (from_other * other / z.month.max(1e-12)).min(1.0) } else if AIDS.contains(&z.key.as_str()) { from_aids } else { continue };
+        let ceded = z.cede("refugees", part);
+        line.month += ceded.month;
+        line.year += ceded.year;
+    }
+    x.budget.spending.push(line);
+}
+
+fn pay(c: &mut Country, bill: f64) {
+    let (gov, total) = (c.econ.gov, c.population().max(1e-9));
+    let mut paid = 0.0;
+    for r in &c.regions { if let Some(a) = r.econ.small_acc { paid += c.econ.ledger.pay(gov, a, bill * r.pop.total() / total, Flow::Program); } }
+    if paid > 0.0 { c.econ.x.enter("refugees", -paid, Flow::Program); }
+    c.society.refuge.cost = paid;
+}
+
+fn worth(w: &World) -> f64 { w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx.max(1e-9)).sum::<f64>() / w.countries.iter().map(Country::population).sum::<f64>().max(1e-9) }
+
+fn bill(c: &Country, k: &Keep, made: f64) -> f64 {
+    let r = &c.society.refuge;
+    let head = c.econ.m.gdp / c.population().max(1e-9);
+    head * upkeep(k, r.guests(), r.came_y, r.camps, head / c.econ.m.fx.max(1e-9) / made.max(1e-9)) / 12.0
+}
+
 fn collapse(c: &Country) -> f64 {
     let m = &c.econ.m;
     ((m.inflation - 0.45).max(0.0) * 0.5 + (m.unemployment - 0.22).max(0.0) * 1.6 + (-m.growth - 0.08).max(0.0) * 1.2).min(0.45)
@@ -65,7 +127,10 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.came_y *= 0.92;
         c.society.refuge.back_y *= 0.92;
         let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).sum::<f64>() / 1000.0;
-        c.society.refuge.blood += (killed * 12.0 / pops[i].max(1e-9) * 1e5 - c.society.refuge.blood) / 6.0;
+        let rate = killed * 12.0 / pops[i].max(1e-9) * 1e5;
+        c.society.refuge.at_war = at_war[i];
+        c.society.refuge.blood += (rate - c.society.refuge.blood) / 6.0;
+        c.society.refuge.fought |= c.society.refuge.blood > st.flight.calm;
         c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > st.flight.calm { st.flight.stay } else { st.flight.back };
         let lost: Vec<f64> = c.regions.iter().map(|r| { let n: f64 = r.groups.iter().map(|g| g.size).sum(); dry.get(r.id.i()).copied().unwrap_or(0.0) * r.groups[GroupKind::Farmers.i()].size / n.max(1e-9) }).collect();
         c.society.refuge.dry.resize(lost.len(), 0.0);
@@ -183,7 +248,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             match mine.out.iter_mut().find(|x| x.0 == CountryId(j as u16)) { Some(x) => x.1 += got, None => mine.out.push((CountryId(j as u16), got)) }
         }
     }
-    home(w, st, &pops, &mut events, now);
+    home(w, st, &pops, &mut events, now, at_war);
     keep(w, st, &pops, &mut events, now);
     for e in events { w.emit(e); }
 }
@@ -224,12 +289,14 @@ fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
     true
 }
 
-fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date, at_war: &[bool]) {
     let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
     let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
     for (from, host, stock) in pairs {
-        let rate = if w.countries[from].society.refuge.blood > st.flight.calm { st.flight.amid } else { (st.flight.back * (1.0 - calm[from] / 0.14)).max(st.flight.amid) };
-        let back = stock * rate;
+        let rate = if at_war[from] || w.countries[from].society.refuge.blood > st.flight.calm { st.flight.amid } else { (st.flight.back * (1.0 - calm[from] / 0.14)).max(st.flight.amid) };
+        let early = w.countries[host].society.refuge.early(CountryId(from as u16)).min(stock);
+        let slow = early * if w.countries[from].society.refuge.fought { rate } else { st.flight.amid };
+        let back = slow + (stock - early) * rate;
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
         let here = w.countries[host].population();
@@ -243,6 +310,10 @@ fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         }
         let moved: f64 = pool.iter().flatten().sum();
         o.society.migration -= moved;
+        let known = moved * slow / back;
+        o.society.foreign_born = ((o.society.foreign_born * here - moved) / (here - moved).max(1e-9)).clamp(0.0, 0.95);
+        for x in o.society.refuge.counted.iter_mut().filter(|x| x.0 == CountryId(from as u16)) { x.1 = (x.1 - known).max(0.0); }
+        for x in o.society.folk.kin.iter_mut().filter(|x| x.from == CountryId(from as u16)) { x.people = (x.people - known).max(0.0); }
         if let Some(x) = o.society.refuge.hosted.iter_mut().find(|x| x.0 == CountryId(from as u16)) { x.1 = (x.1 - moved).max(0.0); }
         let safe: Vec<f64> = w.countries[from].society.refuge.danger.iter().map(|d| (0.25 - d).max(0.0)).collect();
         let sum: f64 = safe.iter().zip(&w.countries[from].regions).map(|(s, r)| s * r.pop.total()).sum();
@@ -270,23 +341,18 @@ pub fn upkeep(k: &Keep, stock: f64, fresh: f64, camps: f64, means: f64) -> f64 {
 }
 
 fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
-    let made: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx.max(1e-9)).sum::<f64>() / pops.iter().sum::<f64>().max(1e-9);
+    let made = worth(w);
     for (i, c) in w.countries.iter_mut().enumerate() {
         c.society.refuge.settled *= 1.0 - st.flight.settle;
-        for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= 1.0 - st.flight.settle; }
+        for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()).chain(c.society.refuge.counted.iter_mut()) { x.1 *= 1.0 - st.flight.settle; }
         c.society.refuge.out.retain(|x| x.1 > 1e-5);
         c.society.refuge.hosted.retain(|x| x.1 > 1e-5);
+        c.society.refuge.counted.retain(|x| x.1 > 1e-5);
         let stock = c.society.refuge.guests();
         if stock <= 0.0 { c.society.refuge.cost = 0.0; continue; }
-        let share = stock / pops[i].max(1e-9);
-        let head = c.econ.m.gdp / pops[i].max(1e-9);
-        let bill = head * upkeep(&st.flight.keep, stock, c.society.refuge.came_y, c.society.refuge.camps, head / c.econ.m.fx.max(1e-9) / made.max(1e-9)) / 12.0;
-        let gov = c.econ.gov;
-        let mut paid = 0.0;
-        let total = pops[i].max(1e-9);
-        for r in &c.regions { if let Some(a) = r.econ.small_acc { paid += c.econ.ledger.pay(gov, a, bill * r.pop.total() / total, Flow::Program); } }
-        if paid > 0.0 { c.econ.x.enter("refugees", -paid, Flow::Program); }
-        c.society.refuge.cost = paid;
+        let share = c.society.refuge.above() / pops[i].max(1e-9);
+        let bill = bill(c, &st.flight.keep, made);
+        pay(c, bill);
         let care = 0.35 + 0.65 * c.society.refuge.camps;
         c.society.refuge.strain = (c.society.refuge.strain + share * (1.1 - care) * 2.5 - 0.004).clamp(0.0, 1.0);
         let strain = c.society.refuge.strain;

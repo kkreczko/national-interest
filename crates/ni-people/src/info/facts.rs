@@ -154,7 +154,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
     set("epidemic", if plague { ill.fear.max(rule.epidemic) } else { 0.0 });
     set("doubt", up(ill.doubt, rule.health_doubt[0], rule.health_doubt[1]));
     set("banks", x.panic.max(up(1.0 - x.trust_bank, rule.banks[0], rule.banks[1])));
-    let guests = co.society.refuge.guests();
+    let guests = co.society.refuge.above();
     set("refugees", co.society.refuge.strain.max(up(guests / co.population().max(1e-9), rule.refugees[0], rule.refugees[1])));
     let faith = &co.society.faith;
     set("sectarian", up(faith.sectarian, rule.sectarian[0], rule.sectarian[1]) + rule.sectarian[2] * (faith.sectarian - faith.sectarian0).max(0.0));

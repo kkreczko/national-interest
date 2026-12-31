@@ -74,7 +74,7 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
         let local = (1.0 - 5.0 * m.spread).clamp(0.0, 1.0);
         if gap > 0.0008 && local > 0.0 { let v = local * (gap / 0.006).min(1.3); add(t, Lane::People, if v > 0.85 && !club { Bar::Closed } else { Bar::Checks }, "plague", v + 0.15 * local); }
         let r = &c.society.refuge;
-        let guests = r.hosted.iter().find(|x| x.0 == t).map_or(0.0, |x| x.1) / c.population().max(1e-9);
+        let guests = (r.hosted.iter().find(|x| x.0 == t).map_or(0.0, |x| x.1) - r.early(t)).max(0.0) / c.population().max(1e-9);
         let flood = 3.0 * (guests - 0.004).max(0.0).min(0.1) + 0.9 * (r.strain - 0.3).max(0.0) * (guests / 0.01).min(1.0);
         if flood > 0.02 && w.country(t).society.refuge.worst() > 0.15 { let v = flood * (0.8 + nation) + 0.25 * (c.policy(d.policy("border_control")) - 0.4); add(t, Lane::People, if v > 0.9 { Bar::Closed } else { Bar::Checks }, "refugees", v); }
         let barrier = crate::orgs::member::barriers(w, t, me);
