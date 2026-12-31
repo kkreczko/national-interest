@@ -493,7 +493,7 @@ fn a_player_chooses_the_laws_promised_to_a_supporter_outside() {
     far(&mut e, c, 2, -0.9);
     let now = e.world.date;
     let p = &mut e.world.country_mut(c).politics;
-    (p.next_election, p.forming, p.tenure.mine) = (Some(now.plus(44)), Some(now.plus(-1)), Some(0));
+    (p.next_election, p.forming) = (Some(now.plus(44)), Some(now.plus(-1)));
     let v = table(&e, c, json!({"parties": [0]}));
     let x = v["verdict"]["help"][0].clone();
     let (i, price) = (x["party"]["id"].clone(), x["price"].as_u64().expect("no support from outside") as usize);
