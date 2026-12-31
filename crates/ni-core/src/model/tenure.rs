@@ -23,6 +23,10 @@ pub struct PartnerBook { pub kept: u32, pub broken: u32, pub credit: f64, pub so
 #[serde(default)]
 pub struct Compact { pub since: Date, pub price: u32, pub notice: Option<Date> }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct No { pub party: u8, pub why: String, pub of: Option<u8> }
+impl No { pub fn new(party: u8, why: &str, of: Option<u8>) -> Self { No { party, why: why.into(), of } } }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Tenure {

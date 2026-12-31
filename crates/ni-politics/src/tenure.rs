@@ -129,8 +129,10 @@ pub fn stance(p: &Politics, k: &Weights, i: u8, mine: &Views) -> f64 {
 }
 pub struct Cost { pub why: &'static str, pub of: Option<u8>, pub value: f64 }
 pub struct Wish { pub ops: Vec<LawOp>, pub worth: Vec<f64> }
-pub struct Answer { pub laws: Vec<usize>, pub refusal: Option<Cost>, pub short: f64 }
+pub struct Answer { pub laws: Vec<usize>, pub open: Vec<usize>, pub price: usize, pub refusal: Option<Cost>, pub short: f64 }
 pub struct Round<'a> { pub wishes: &'a [Vec<Wish>], pub terms: u32, pub patience: f64 }
+pub fn round<'a>(p: &Politics, k: &Weights, wishes: &'a [Vec<Wish>], months: i32) -> Round<'a> { Round { wishes, terms: k.terms.min(1 + months.max(0) as u32), patience: (months as f64 + 1.5 * p.tenure.failed as f64) * k.patience } }
+pub fn shut(p: &Politics) -> Option<u8> { p.tenure.bench.filter(|_| p.tenure.say == Some(false)) }
 pub fn wishes(w: &World, data: &GameData, c: CountryId) -> Vec<Vec<Wish>> {
     let p = &w.country(c).politics;
     (0..p.parties.len() as u8).map(|i| {
@@ -158,11 +160,11 @@ pub fn answer(p: &Politics, k: &Weights, x: &Round, set: &[u8], i: u8, mine: &Vi
     let will = k.office - list.iter().map(|x| x.value).sum::<f64>() + word(p, k, i, with) + x.patience;
     let step = k.accord * k.accord_step;
     let price = (-will / step).ceil().max(0.0) as usize;
-    let mut laws: Vec<usize> = x.wishes.get(i as usize).into_iter().flatten().enumerate().filter(|(_, y)| set.iter().all(|j| *j == i || -y.worth[*j as usize] <= y.worth[i as usize])).map(|y| y.0).collect();
-    let paid = laws.len().min(x.terms as usize);
-    let refusal = if price > x.terms as usize { list.into_iter().max_by(|a, b| a.value.total_cmp(&b.value)) } else if price > laws.len() { Some(Cost { why: "laws", of: None, value: 0.0 }) } else { None };
-    laws.truncate(price);
-    Answer { laws, refusal, short: (-will - step * paid as f64).max(0.0) }
+    let open: Vec<usize> = x.wishes.get(i as usize).into_iter().flatten().enumerate().filter(|(_, y)| set.iter().all(|j| *j == i || -y.worth[*j as usize] <= y.worth[i as usize])).map(|y| y.0).collect();
+    let paid = open.len().min(x.terms as usize);
+    let refusal = if price > x.terms as usize { list.into_iter().max_by(|a, b| a.value.total_cmp(&b.value)) } else if price > open.len() { Some(Cost { why: "laws", of: None, value: 0.0 }) } else { None };
+    let laws = open[..price.min(open.len())].to_vec();
+    Answer { laws, open, price, refusal, short: (-will - step * paid as f64).max(0.0) }
 }
 pub fn agree(w: &mut World, ctx: &Ctx, c: CountryId, i: u8, laws: Vec<Vec<LawOp>>) {
     if laws.is_empty() { return; }
