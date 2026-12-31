@@ -167,6 +167,8 @@ fn few_shut_down_for_a_small_outbreak_and_many_for_a_pandemic() {
         }
         let g = &e.world.plagues.list[i];
         println!("{kind}: known {:?}, cases {:.0}, dead {:.0}, reached {}, shut down {}, borders guarded {}", g.known, g.cases * 1000.0, g.dead * 1000.0, g.reached.len(), shut.len(), guarded.len());
+        for c in &e.world.countries { let (sick, gone) = c.regions.iter().map(|r| &g.spots[r.id.i()]).fold((0.0, 0.0), |a, s| (a.0 + s.cases, a.1 + s.dead)); assert!(gone <= sick, "{kind} in {}: {gone} dead of {sick} cases", c.iso3); }
+        assert!(g.dead < g.cases, "{kind}: {} dead of {} cases", g.dead, g.cases);
         (shut.len(), g.reached.len(), g.known.is_some())
     };
     let small = run("filovirus", "COD-00", 14);
