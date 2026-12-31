@@ -254,7 +254,7 @@ impl Engine {
     }
 
     pub const EDITOR_ACTIONS: [&'static str; 6] = ["editor.set", "editor.money", "editor.control", "editor.border", "editor.settle", "editor.minds"];
-    pub const BENCH_ACTIONS: [&'static str; 8] = ["politics.hear", "politics.opposition", "politics.motion", "politics.accord", "politics.rally", "cabinet.decide", "cabinet.interrupt", "cabinet.pace"];
+    pub const BENCH_ACTIONS: [&'static str; 11] = ["politics.hear", "politics.form_cabinet", "politics.join_cabinet", "politics.return_task", "politics.opposition", "politics.motion", "politics.accord", "politics.rally", "cabinet.decide", "cabinet.interrupt", "cabinet.pace"];
     const OPEN_ACTIONS: [&'static str; 2] = ["editor.control", "editor.minds"];
     fn editor_preview(&self, cmd: &Command) -> Option<Result<Preview, String>> {
         if !Self::EDITOR_ACTIONS.contains(&cmd.action.as_str()) { return None; }

@@ -410,3 +410,124 @@ fn a_state_with_the_enemy_on_its_soil_votes_only_after_the_war() {
     assert_eq!(run("UKR", true), (true, false));
     assert!(run("USA", false).0, "the constitution of the United States knows no delay of a vote");
 }
+
+fn table(e: &Engine, c: CountryId, params: Value) -> Value { e.query(Viewer { country: Some(c), omniscient: false }, "politics.talks", &params).expect("talks") }
+fn after_a_vote(seed: u64, views: [f64; 5], bench: bool) -> (Engine, CountryId) {
+    let (mut e, c) = game(seed, "POL");
+    talks(&mut e, c, views, &[1, 4]);
+    let now = e.world.date;
+    let p = &mut e.world.country_mut(c).politics;
+    p.forming = Some(now.plus(-1));
+    p.tenure.mine = Some(0);
+    if bench { (p.tenure.bench, p.government.coalition) = (Some(0), vec![1]); }
+    (e, c)
+}
+fn promised(e: &Engine, c: CountryId) -> Vec<(Option<u8>, String)> { pol(e, c).pledges.iter().filter(|x| x.to.is_some()).map(|x| (x.to, format!("{:?}", x.what))).collect() }
+
+#[test]
+fn a_player_with_the_task_forms_the_cabinet_a_played_party_would_and_none_that_a_partner_refuses() {
+    for bench in [false, true] {
+        let near = [0.0, 0.9, 0.3, -0.3, 0.9];
+        let (mut silent, c) = after_a_vote(5, near, bench);
+        silent.step_month(&[]);
+        let (mut e, _) = after_a_vote(5, near, bench);
+        let v = table(&e, c, json!({}));
+        assert_eq!((v["phase"].as_str(), v["role"].as_str()), (Some("open"), Some("task")), "{v}");
+        assert!(ni_cabinet::inbox::stops(&e.world, &e.ctx(), c).iter().any(|x| x.starts_with("task:")), "the game does not wait for the player");
+        let best = v["advice"].clone();
+        let all = table(&e, c, json!({"parties": [0, 1, 2, 3]}));
+        assert!(!all["verdict"]["agreed"].as_bool().unwrap() && !all["verdict"]["refused"].as_array().unwrap().is_empty(), "{}", all["verdict"]);
+        let before = e.world.country(c).politics.government.since;
+        act(&mut e, c, "politics.form_cabinet", json!({"parties": [0, 1, 2, 3]})).expect("asked");
+        assert!(pol(&e, c).forming.is_some() && pol(&e, c).government.since == before, "a cabinet that a partner refused was formed");
+        act(&mut e, c, "politics.form_cabinet", best).expect("formed");
+        assert!(pol(&e, c).forming.is_none() && pol(&e, c).tenure.bench.is_none());
+        let (mut now, _) = after_a_vote(5, near, bench);
+        let d = data();
+        ni_politics::government::negotiate(&mut now.world, &Ctx { data: &d, seed: 5, tick: 0, systems: &[] }, c);
+        assert_eq!(pol(&e, c).government.coalition, pol(&now, c).government.coalition, "{}", log(&e, c));
+        assert_eq!(promised(&e, c), promised(&now, c));
+        assert_eq!(pol(&e, c).tenure.backers.len(), pol(&now, c).tenure.backers.len());
+        e.step_month(&[]);
+        assert_eq!(pol(&e, c).government.coalition, pol(&silent, c).government.coalition, "{}", log(&e, c));
+    }
+}
+
+#[test]
+fn a_partner_is_not_had_for_fewer_laws_than_it_asks() {
+    let (mut e, c) = after_a_vote(5, [0.0, 0.9, 0.44, -0.3, 0.9], false);
+    let p = &mut e.world.country_mut(c).politics;
+    p.parties[2].relation = -0.7;
+    p.forming = p.forming.map(|d| d.plus(-1));
+    let v = table(&e, c, json!({}));
+    let best = v["advice"].clone();
+    let laws = best["laws"].as_array().unwrap().clone();
+    assert!(!laws.is_empty(), "nobody asks for a law: {v}");
+    act(&mut e, c, "politics.form_cabinet", json!({"parties": best["parties"], "laws": laws[1..]})).expect("asked");
+    let bid = pol(&e, c).tenure.bid.clone().expect("no answer kept");
+    assert!(pol(&e, c).forming.is_some() && bid.refused.iter().any(|x| x.why == "price"), "{bid:?}");
+    assert!(act(&mut e, c, "politics.form_cabinet", json!({"parties": best["parties"], "laws": [{"party": 2, "ops": []}]})).is_err());
+    act(&mut e, c, "politics.form_cabinet", best.clone()).expect("formed");
+    assert!(pol(&e, c).forming.is_none() && promised(&e, c).len() == laws.len(), "{}", log(&e, c));
+}
+
+#[test]
+fn a_silent_player_changes_nothing_and_one_who_talks_is_waited_for() {
+    let near = [0.0, 0.9, 0.3, -0.3, 0.9];
+    let run = |human: bool, ask: Option<Value>| {
+        let (mut e, c) = after_a_vote(6, near, false);
+        if !human { e.world.country_mut(c).controller = Controller::Algorithm; }
+        if let Some(x) = ask { act(&mut e, c, "politics.form_cabinet", x).expect("asked"); }
+        e.step_month(&[]);
+        (pol(&e, c).forming.is_none(), pol(&e, c).government.coalition.clone(), promised(&e, c).len(), news(&e, c, "talks"))
+    };
+    let (played, silent) = (run(false, None), run(true, None));
+    assert!(played.0 && played.1.len() > 1, "{played:?}");
+    assert_eq!((played.0, &played.1, played.2), (silent.0, &silent.1, silent.2));
+    let waited = run(true, Some(json!({"parties": [0, 1, 2, 3]})));
+    assert!(!waited.0 && waited.3 == 1, "the month was played for a player who was talking: {waited:?}");
+}
+
+#[test]
+fn a_task_given_back_goes_to_others_and_an_invitation_can_be_refused() {
+    let (mut e, c) = after_a_vote(7, [0.0, 0.2, 0.3, 0.25, 0.2], false);
+    for q in &mut e.world.country_mut(c).politics.parties { q.outcast = false; }
+    act(&mut e, c, "politics.return_task", json!({})).expect("returned");
+    assert_eq!(news(&e, c, "task_returned"), 1);
+    assert!(act(&mut e, c, "politics.form_cabinet", json!({"parties": [2, 3]})).is_err());
+    for _ in 0..4 { if pol(&e, c).forming.is_some() { e.step_month(&[]); } }
+    assert!(!pol(&e, c).governing(0) && pol(&e, c).forming.is_none(), "{}", log(&e, c));
+    let run = |on: Option<bool>| {
+        let (mut e, c) = after_a_vote(8, [0.0, 0.0, 0.1, 0.9, 0.9], false);
+        let p = &mut e.world.country_mut(c).politics;
+        for q in &mut p.parties { q.outcast = false; }
+        p.parties[1].seats += 10;
+        p.parties[0].seats -= 10;
+        let v = table(&e, c, json!({}));
+        assert_eq!(v["role"], "invited", "{v}");
+        assert!(act(&mut e, c, "politics.form_cabinet", json!({"parties": [1]})).is_err());
+        if let Some(on) = on { act(&mut e, c, "politics.join_cabinet", json!({"on": on})).expect("answered"); }
+        e.step_month(&[]);
+        pol(&e, c).governing(0) && pol(&e, c).forming.is_none()
+    };
+    assert!(run(None) && run(Some(true)) && !run(Some(false)));
+}
+
+#[test]
+fn a_vote_gives_the_largest_party_of_a_player_the_task() {
+    let (mut e, c) = game(5, "POL");
+    e.world.country_mut(c).politics.next_election = Some(e.world.date);
+    e.step_month(&[]);
+    let own = pol(&e, c).tenure.mine;
+    let first = (0..pol(&e, c).parties.len() as u8).max_by_key(|i| (pol(&e, c).parties[*i as usize].seats, std::cmp::Reverse(*i)));
+    println!("{}", log(&e, c));
+    assert!(pol(&e, c).forming.is_some());
+    assert_eq!(news(&e, c, "task_given"), usize::from(own == first));
+    for lang in ["pl", "en"] {
+        let v = e.query(Viewer { country: Some(c), omniscient: false }, "cabinet.inbox", &json!({"lang": lang})).unwrap();
+        for x in v["calls"].as_array().unwrap().iter().filter(|x| x["id"].as_str().unwrap().starts_with("task:")) {
+            let all = format!("{} {} {} {} {}", x["title"], x["text"], x["lapse"], x["why"], x["replies"]);
+            assert!(!["{n}", "{party}", "call.", "lapse.", "\"reply.", "#"].iter().any(|k| all.contains(k)), "{lang}: {all}");
+        }
+    }
+}
