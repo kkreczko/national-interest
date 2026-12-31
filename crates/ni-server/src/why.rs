@@ -43,7 +43,7 @@ impl<'a> Reader<'a> {
     fn topic(&self, trail: &str) -> Option<String> {
         if trail == POLLS { return self.co().why.ballot.as_ref().map(|b| EntityRef::Party(self.c, b.party).to_string()); }
         if self.k.figures.contains_key(trail) { return Some(trail.into()); }
-        if let Some(g) = trail.strip_prefix("good.") { return Some(format!("good.price/{g}")); }
+        if let Some(g) = trail.strip_prefix("good.").or_else(|| trail.strip_prefix("shop.")) { return Some(format!("good.price/{g}")); }
         if let Some(g) = trail.strip_prefix("supply.") { return Some(format!("trade.good_imports/{g}")); }
         None
     }
@@ -86,6 +86,13 @@ impl<'a> Reader<'a> {
         let event = w.events.iter().rev().find(|e| e.cause == Some(id) && (self.desk.v.omniscient || self.desk.v.country.is_some_and(|v| e.visible_to(v)))).map(|e| e.id);
         Some(json!({"id": id.0, "text": w.render(self.d(), self.desk.lang, &c.key, &c.args), "date": c.date.0, "value": value, "event": event, "by_model": w.minds.behind_cause(id).is_some()}))
     }
+    fn war(&self, x: &War) -> Value {
+        let text = match (x.name.is_empty(), x.attackers.first(), x.defenders.first()) {
+            (true, Some(a), Some(b)) => self.w().render(self.d(), self.desk.lang, "war.generic", &args! {"a" => EntityRef::Country(*a), "b" => EntityRef::Country(*b)}),
+            _ => self.t(&x.name),
+        };
+        json!({"id": x.cause.0, "text": text, "date": x.since.0})
+    }
     fn laws(&self, policies: &[String], since: Date) -> Vec<Value> {
         self.co().politics.laws.iter().rev().take_while(|l| l.date >= since).filter(|l| !l.repealed && l.ops.iter().any(|o| matches!(o, LawOp::SetPolicy { policy, .. } if policies.contains(policy)))).map(|l| json!({"id": l.cause.0, "text": self.put("why.root.law", &[("title", l.title.clone())]), "date": l.date.0})).collect()
     }
@@ -96,11 +103,11 @@ impl<'a> Reader<'a> {
             let levers: Vec<String> = self.d().concepts.find(&part.key).map(|x| x.1.levers.iter().filter_map(|l| l.strip_prefix("policy:")).map(String::from).collect()).unwrap_or_default();
             out.extend(self.laws(&levers, since.plus(-12)));
         } else if let Some(list) = self.k.laws.get(&part.key) { out.extend(self.laws(list, since)); }
-        if self.k.wars.contains(&part.key) { out.extend(w.wars.iter().filter(|x| (x.attackers.contains(&c.id) || x.defenders.contains(&c.id)) && x.until.is_none_or(|u| u >= since)).map(|x| json!({"id": x.cause.0, "text": self.put("why.root.war", &[("name", x.name.clone())]), "date": x.since.0}))); }
+        if self.k.wars.contains(&part.key) { out.extend(w.wars.iter().filter(|x| (x.attackers.contains(&c.id) || x.defenders.contains(&c.id)) && x.until.is_none_or(|u| u >= since)).map(|x| self.war(x))); }
         if self.k.flights.contains(&part.key) {
             let mut from = c.society.refuge.hosted.clone();
             from.sort_by(|a, b| b.1.total_cmp(&a.1));
-            for (o, _) in from.iter().take(CAUSES) { out.extend(w.wars.iter().filter(|x| (x.attackers.contains(o) || x.defenders.contains(o)) && x.until.is_none_or(|u| u >= since)).map(|x| json!({"id": x.cause.0, "text": self.put("why.root.war", &[("name", x.name.clone())]), "date": x.since.0}))); }
+            for (o, _) in from.iter().take(CAUSES) { out.extend(w.wars.iter().filter(|x| (x.attackers.contains(o) || x.defenders.contains(o)) && x.until.is_none_or(|u| u >= since)).map(|x| self.war(x))); }
         }
         if part.key == "budget.projects" {
             let mut list: Vec<_> = w.network.projects.iter().filter(|x| x.owner == c.id && !x.cancelled && (!x.done || x.started >= since)).collect();
