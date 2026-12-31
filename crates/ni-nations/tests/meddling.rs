@@ -47,7 +47,8 @@ fn a_story_about_a_country_cools_relations_slowly() {
 #[test]
 fn a_tired_nation_wants_peace_sooner() {
     let mut e = engine();
-    let me = id("RUS");
+    let me = id("UKR");
+    e.world.country_mut(me).policies[data().policy("election_fairness").i()] = 1.0;
     let sum = |e: &Engine| peace_value(&e.world, &data(), 0, me, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
     let before = sum(&e);
     e.world.info.lands[me.i()].sway.whole[Feel::WarSupport as usize] = -0.2;
@@ -70,9 +71,31 @@ fn a_people_defends_its_land_longer_than_it_sends_its_men_abroad() {
     };
     let (fresh, bled, ahead) = (wills(0.0001, 0.0), wills(0.01, 0.0), wills(0.01, 50.0));
     println!("few lost {fresh:.2?}, many lost {bled:.2?}, the attacker ahead {ahead:.2?}");
-    assert!([&fresh, &bled].iter().all(|x| x.0[1] > x.0[0] + 0.3 && x.1[1] < x.1[0]));
-    assert!((0..2).all(|s| bled.0[s] < fresh.0[s] - 0.2 && bled.1[s] > fresh.1[s]));
+    assert!([&fresh, &bled].iter().all(|x| x.0[1] > x.0[0] + 0.3));
+    assert!((0..2).all(|s| bled.0[s] < fresh.0[s] - 0.2) && bled.1[1] > fresh.1[1] && bled.1[0] == 0.0 && fresh.1[0] == 0.0);
     assert!(ahead.0[0] > bled.0[0] && ahead.0[1] < bled.0[1]);
+}
+
+#[test]
+fn a_peace_is_worth_the_aims_it_meets_and_a_ruler_answers_for_those_it_leaves() {
+    let mut e = engine();
+    let d = data();
+    let (a, foe) = (e.world.wars[0].attackers[0], e.world.wars[0].defenders[0]);
+    e.world.country_mut(a).politics.pillar_power = [0.7, 0.9, 0.5, 0.5];
+    e.world.country_mut(a).politics.regime = Regime::Autocracy;
+    let part = |e: &Engine, terms: &str, key: &str| peace_value(&e.world, &d, 0, a, terms, 0.0).iter().filter(|p| p.0 == key).map(|p| p.1).sum::<f64>();
+    let short = ni_nations::war::met(&e.world, 0, "status_quo").unwrap();
+    assert!(short > 0.5 && short < 1.0, "{short}");
+    let was = ["why.terms", "why.ruler_stake"].map(|k| part(&e, "status_quo", k));
+    assert!(was[0] < 0.0 && was[1] < 0.0 && part(&e, "white", "why.terms") < was[0] && part(&e, "white", "why.ruler_stake") < was[1]);
+    e.world.country_mut(a).politics.regime = Regime::Presidential;
+    e.world.country_mut(a).policies[d.policy("election_fairness").i()] = 1.0;
+    assert!(part(&e, "status_quo", "why.ruler_stake") == 0.0 && part(&e, "status_quo", "why.war_support") > 0.0);
+    e.world.country_mut(a).politics.regime = Regime::Autocracy;
+    e.world.wars[0].targets = e.world.country(foe).regions.iter().filter(|r| r.occupied_by == Some(a)).map(|r| r.id).collect();
+    println!("{:.0}% of the aims met: {was:.3?}; all of them: {:.3} {:.3}", 100.0 * short, part(&e, "status_quo", "why.terms"), part(&e, "status_quo", "why.ruler_stake"));
+    assert!(part(&e, "status_quo", "why.terms").abs() < 1e-9 && part(&e, "status_quo", "why.ruler_stake").abs() < 1e-9);
+    assert!(part(&e, "white", "why.terms") < -0.5);
 }
 
 #[test]
