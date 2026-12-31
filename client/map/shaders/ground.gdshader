@@ -26,7 +26,11 @@ uniform vec3 map_border : source_color;
 uniform vec3 map_within : source_color;
 uniform vec3 map_coast : source_color;
 uniform float map_border_width = 1.0;
-uniform float map_within_width = 0.5;
+uniform float map_within_width = 0.8;
+uniform float map_within_ink = 0.5;
+uniform float map_within_band = 3.0;
+uniform float map_within_wash = 0.2;
+uniform float map_regions = 0.0;
 uniform float map_coast_width = 0.5;
 
 varying vec2 spot;
@@ -134,7 +138,9 @@ vec3 paint(vec4 col, float km, float c, float px, float shore, float edge, bool 
 		if (frontier) {
 			body = mix(body, map_border, line(edge, max(px * map_border_width, 0.011 * map_border_width), px));
 		} else {
-			body = mix(body, map_within, line(edge, max(px * map_within_width, 0.004), px) * 0.55 * (1.0 - smoothstep(500.0, 1500.0, span)));
+			float near = 1.0 - smoothstep(map_regions * 0.88, map_regions, span);
+			body = mix(body, map_within, line(edge, px * map_within_band, px) * map_within_wash * near);
+			body = mix(body, map_within, line(edge, max(px * map_within_width, 0.004), px) * map_within_ink * (1.0 - smoothstep(500.0, 1500.0, span)));
 		}
 	}
 	return mix(mix(sea, body, shore), map_coast, line(abs(c), px * map_coast_width, px) * (1.0 - smoothstep(0.05, 0.1, km)));
