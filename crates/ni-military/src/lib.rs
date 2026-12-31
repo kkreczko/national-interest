@@ -69,6 +69,7 @@ impl System for MilitarySystem {
     fn id(&self) -> &'static str { "military" }
     fn init(&self, w: &mut World, ctx: &Ctx) {
         setup(w, ctx);
+        wear::past(w, ctx.data, &book(ctx.data));
         ni_economy::arms::running(&ni_economy::stat::Stat::new(ctx.data), ctx.data, w);
         need::month(w, ctx.data, &book(ctx.data));
     }

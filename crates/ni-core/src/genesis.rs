@@ -179,6 +179,6 @@ fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
         for (r, d) in v["damage"].as_object().into_iter().flatten() { if let (Some(r), Some(d)) = (data.find_region(r), d.as_f64()) { w.region_mut(r).damage = d; } }
         let front = v["front"].as_object().into_iter().flatten().filter_map(|(r, p)| Some((data.find_region(r)?, p.as_f64()?))).collect();
         let cause = w.cause(attackers.first().copied(), "cause.war_start", args! {}, false);
-        w.wars.push(War { name: v["name"].as_str().unwrap_or("").into(), attackers, defenders, since: date(&v["since"]), until: None, goal: v["goal"].as_str().unwrap_or("regions").into(), targets: regions("targets"), score: v["score"].as_f64().unwrap_or(0.0), exhaustion: pair("exhaustion"), losses: pair("losses"), civilian: v["civilian"].as_f64().unwrap_or(0.0), cause, front, outcome: None, ask: None });
+        w.wars.push(War { name: v["name"].as_str().unwrap_or("").into(), attackers, defenders, since: date(&v["since"]), until: None, goal: v["goal"].as_str().unwrap_or("regions").into(), targets: regions("targets"), score: v["score"].as_f64().unwrap_or(0.0), exhaustion: [0.0; 2], losses: pair("losses"), civilian: v["civilian"].as_f64().unwrap_or(0.0), cause, front, outcome: None, ask: None });
     }
 }

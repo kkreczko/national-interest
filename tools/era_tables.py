@@ -298,15 +298,15 @@ TROUBLE = {
 
 WARS = {
     2000: [
-        dict(name="war.eri_eth", attackers=["ERI"], defenders=["ETH"], since="1998-05", goal="regions", targets=[], occupied=[], front={"ETH-00": .03}, score=2, exhaustion=[.35, .3], losses=[30000, 45000], civilian=3000),
-        dict(name="war.congo", attackers=["RWA", "UGA", "BDI"], defenders=["COD", "AGO", "ZWE", "NAM"], since="1998-08", goal="regions", targets=[], occupied=[], front={"COD-00": .4}, score=12, exhaustion=[.3, .35], losses=[15000, 25000], civilian=1200000),
-        dict(name="war.sudan", attackers=["SDN"], defenders=["SSD"], since="1983-05", goal="regions", targets=["SSD-00"], occupied=[], front={"SSD-00": .4}, score=5, exhaustion=[.5, .55], losses=[60000, 90000], civilian=1500000),
+        dict(name="war.eri_eth", attackers=["ERI"], defenders=["ETH"], since="1998-05", goal="regions", targets=[], occupied=[], front={"ETH-00": .03}, score=2, losses=[30000, 45000], civilian=3000),
+        dict(name="war.congo", attackers=["RWA", "UGA", "BDI"], defenders=["COD", "AGO", "ZWE", "NAM"], since="1998-08", goal="regions", targets=[], occupied=[], front={"COD-00": .4}, score=12, losses=[15000, 25000], civilian=1200000),
+        dict(name="war.sudan", attackers=["SDN"], defenders=["SSD"], since="1983-05", goal="regions", targets=["SSD-00"], occupied=[], front={"SSD-00": .4}, score=5, losses=[60000, 90000], civilian=1500000),
     ],
     2008: [],
     2014: [],
     2022: [
-        dict(name="war.donbas", attackers=["RUS"], defenders=["UKR"], since="2014-02", goal="regions", targets=["UKR-CRI", "UKR-DON", "UKR-LUH"], occupied=["UKR-CRI"], front={"UKR-DON": .38, "UKR-LUH": .4}, score=10, exhaustion=[.12, .2], losses=[6500, 4600], civilian=3400),
-        dict(name="war.yemen", attackers=["SAU", "ARE"], defenders=["YEM"], since="2015-03", goal="regime", targets=[], occupied=[], front={"YEM-00": .35}, score=2, exhaustion=[.35, .5], losses=[8000, 80000], civilian=15000),
+        dict(name="war.donbas", attackers=["RUS"], defenders=["UKR"], since="2014-02", goal="regions", targets=["UKR-CRI", "UKR-DON", "UKR-LUH"], occupied=["UKR-CRI"], front={"UKR-DON": .38, "UKR-LUH": .4}, score=10, losses=[6500, 4600], civilian=3400),
+        dict(name="war.yemen", attackers=["SAU", "ARE"], defenders=["YEM"], since="2015-03", goal="regime", targets=[], occupied=[], front={"YEM-00": .35}, score=2, losses=[8000, 80000], civilian=15000),
     ],
 }
 

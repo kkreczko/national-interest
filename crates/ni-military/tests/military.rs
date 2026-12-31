@@ -156,6 +156,7 @@ fn encircled_formations_collapse() {
     for k in ["UKR", "RUS"] { e.world.country_mut(id(k)).forces.staff_off = true; }
     months(&mut e, 1);
     let s = e.world.warfare.sectors.iter().find(|s| s.ends[1] == pocket).unwrap().id;
+    e.world.country_mut(id("UKR")).forces.units[0].battle = None;
     let c = e.world.country(id("UKR")).forces.units[0].id;
     e.execute(play("UKR", "military.move", json!({"unit": c, "sector": s}))).unwrap();
     for u in e.world.country_mut(id("UKR")).forces.units.iter_mut().take(6) { u.region = pocket; u.duty = Duty::Front; u.sector = Some(s); u.travel = 0.0; u.goal = None; u.manual = true; u.battle = None; }
@@ -385,4 +386,33 @@ fn fresh_men_and_help_from_abroad_rest_a_side_that_would_wear_down() {
     let money = e.world.country(ua).forces.aided;
     e.execute(play("USA", "nations.arms", json!({"country": "UKR", "share": 0.01}))).unwrap();
     assert!(money > 0.0 && e.world.country(ua).forces.aided > money);
+}
+
+#[test]
+fn a_war_under_way_starts_as_worn_as_its_own_record_makes_it() {
+    let (d, ua, ru) = (data(), id("UKR"), id("RUS"));
+    let typed = d.extra("nations/setup.json").unwrap();
+    assert!(typed["wars"].as_array().unwrap().iter().all(|x| x["exhaustion"].is_null()));
+    let mut e = engine(5);
+    let b = book::book(&d);
+    let i = e.world.wars.iter().position(|x| x.until.is_none() && x.attackers.contains(&ru) && x.defenders.contains(&ua)).unwrap();
+    let worn = |change: &dyn Fn(&mut World)| { let mut w = e.world.clone(); change(&mut w); ni_military::wear::past(&mut w, &d, &b); w.wars[i].exhaustion };
+    let now = worn(&|_| {});
+    let bloodier = worn(&|w| w.wars[i].losses[0] *= 3.0);
+    let shorter = worn(&|w| { let x = &mut w.wars[i]; x.since = x.since.plus(24); });
+    println!("worn at the start {now:.4?}, with three times the attacker's dead and wounded {bloodier:.4?}, begun two years later {shorter:.4?}");
+    assert!(now.iter().all(|x| *x > 0.0 && *x < 1.0) && now[1] > now[0]);
+    assert!(bloodier[0] > now[0] && bloodier[1] == now[1]);
+    assert!(shorter[0] < now[0]);
+    for c in [ru, ua] {
+        let f = &e.world.country(c).forces;
+        assert!(f.wounded > 0.0 && f.school[..3].iter().all(|n| *n > 0.0), "nobody was in training at the start");
+    }
+    for c in [ru, ua] {
+        let (f, had) = (&e.world.country(c).forces, d.countries[c.i()].ind("mil_personnel"));
+        let men = f.units.iter().map(|u| u.men).sum::<f64>() + f.other + f.pool + f.school.iter().sum::<f64>() + f.wounded;
+        assert!((men / had - 1.0).abs() < 0.001, "the wounded and the recruits are not among the men the record counts: {men:.0} of {had:.0}");
+    }
+    months(&mut e, 1);
+    for c in [ru, ua] { assert!(e.world.country(c).forces.joined > 1000.0, "nobody joined the ranks in the first month"); }
 }

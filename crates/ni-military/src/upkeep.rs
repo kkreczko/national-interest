@@ -68,6 +68,13 @@ pub fn wanted(c: &Country, d: &GameData) -> f64 {
 pub const HURT: f64 = 0.58;
 const HEALED: f64 = 0.12;
 const STAY: f64 = 0.8;
+pub fn intake(f: &mut Forces, lost: f64, joined: f64) {
+    f.wounded = (HURT * lost / (1.0 - STAY)).min(f.other / 2.0);
+    f.other -= f.wounded;
+    let new = (joined - HEALED * f.wounded).max(0.0).min(f.other / 3.0);
+    f.school = vec![new, new, new, 0.0];
+    f.other -= 3.0 * new;
+}
 
 fn manpower(c: &mut Country, d: &GameData, b: &Book, a: &Around) {
     c.maim(b.home, c.forces.wounded * 0.08);
