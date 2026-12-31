@@ -180,8 +180,9 @@ pub fn step_down(w: &mut World, c: CountryId, o: Office) -> Option<PersonId> {
 }
 pub fn staff_except(w: &mut World, c: CountryId, not: PersonId) { fill(w, c, Some(not)) }
 fn fill(w: &mut World, c: CountryId, not: Option<PersonId>) {
+    let resigned = std::mem::take(&mut w.country_mut(c).politics.resigned);
     let pol = &w.country(c).politics;
-    let gov: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.age(w.date) >= 25 && Some(p.id) != not).map(|p| p.id).collect();
+    let gov: Vec<PersonId> = w.people.iter().filter(|p| p.country == c && p.active() && p.age(w.date) >= 25 && Some(p.id) != not && !resigned.contains(&p.id)).map(|p| p.id).collect();
     if gov.is_empty() { return; }
     let lead_party = lead(pol);
     let politician = |p: &Person| p.roles.iter().any(|r| matches!(r, Role::Politician | Role::Mp | Role::Minister));
@@ -504,5 +505,5 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
 pub fn needs_staff(w: &World, c: CountryId) -> bool {
     let p = &w.country(c).politics;
     let has = |x: Option<PersonId>| valid(w, c, x).is_some();
-    p.offices.is_empty() || [Office::HeadOfGovernment, Office::HeadOfState].iter().any(|o| p.holder(*o).is_none()) || p.offices.iter().any(|o| !has(Some(o.1))) || !has(Some(p.government.leader)) || p.parties.iter().any(|q| q.leader.is_some() && !has(q.leader))
+    p.offices.is_empty() || !p.resigned.is_empty() || [Office::HeadOfGovernment, Office::HeadOfState].iter().any(|o| p.holder(*o).is_none()) || p.offices.iter().any(|o| !has(Some(o.1))) || !has(Some(p.government.leader)) || p.parties.iter().any(|q| q.leader.is_some() && !has(q.leader))
 }

@@ -76,20 +76,22 @@ fn a_hostile_minister_drags_and_a_new_one_helps() {
         let ops = reform(&e, c);
         let law = decree(&mut e, c, "Hard reform", ops);
         let office = roll(&mut e, c, law).office.unwrap();
-        minister(&mut e, c, office, skill, love);
+        let x = minister(&mut e, c, office, skill, love);
+        let mut against = 0;
         for k in 0..5 {
             if swap && k == 2 { minister(&mut e, c, office, 0.85, 0.6); }
             e.step_month(&[]);
+            against += usize::from(roll(&mut e, c, law).drags.iter().any(|d| d.key == "why.rollout.minister_against" && d.who == Some(E::Person(x))));
         }
-        let r = roll(&mut e, c, law).clone();
-        (r.work, r.drags)
+        let left = e.world.events.iter().any(|v| v.key.starts_with("people.resigned") && v.entities.contains(&E::Person(x)));
+        (roll(&mut e, c, law).work, against, left, e.world.country(c).politics.holder(office) == Some(x))
     };
-    let (loyal, _) = run(0.6, 0.8, false);
-    let (bad, drags) = run(-0.8, 0.8, false);
-    let (saved, _) = run(-0.8, 0.8, true);
-    println!("loyal {loyal:.2}, hostile {bad:.2}, after replacement {saved:.2}: {drags:?}");
+    let (loyal, ..) = run(0.6, 0.8, false);
+    let (bad, against, left, holds) = run(-0.8, 0.8, false);
+    let (saved, ..) = run(-0.8, 0.8, true);
+    println!("loyal {loyal:.2}, hostile {bad:.2}, after replacement {saved:.2}; against the law for {against} months, resigned {left}, holds the post {holds}");
     assert!(bad < loyal * 0.8, "{bad} {loyal}");
-    assert!(drags.iter().any(|d| d.key == "why.rollout.minister_against" && matches!(d.who, Some(E::Person(_)))));
+    assert!(against > 0 && holds != left, "{against} {left} {holds}");
     assert!(saved > bad * 1.1);
 }
 

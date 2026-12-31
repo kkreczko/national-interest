@@ -164,3 +164,22 @@ fn british_successors_have_british_names() {
         assert_ne!(chief(&e, c), old);
     }
 }
+
+#[test]
+fn a_minister_forced_to_resign_does_not_come_back_with_the_next_reshuffle() {
+    let mut e = engine(3);
+    months(&mut e, 1);
+    for iso in ["POL", "USA", "RUS"] {
+        let c = id(iso);
+        let x = e.world.country(c).politics.holder(Office::Finance).expect("a minister of finance");
+        ni_people::ops::resign(&mut e.world, x, None, true, ni_people::rules::rules(&e.data));
+        assert_eq!(e.world.country(c).politics.holder(Office::Finance), None, "{iso}: the post is not vacant");
+        months(&mut e, 1);
+        let next = e.world.country(c).politics.holder(Office::Finance);
+        assert!(next.is_some() && next != Some(x), "{iso}: {next:?} after {x:?}");
+        ni_politics::step_down(&mut e.world, c, Office::Health);
+        let after = &e.world.country(c).politics;
+        println!("{iso}: {x:?} resigned, now {:?}", e.world.person(x).office);
+        assert!(after.holder(Office::Finance) == next && e.world.person(x).office != Some(Office::Finance), "{iso}: the one who resigned is back");
+    }
+}
