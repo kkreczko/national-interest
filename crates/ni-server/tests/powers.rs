@@ -230,3 +230,30 @@ fn chambers_survive_elections() {
     let s = seated(&e, c, Role::Senator);
     assert!((79..=83).contains(&s), "{s} senators");
 }
+
+#[test]
+fn a_ruler_who_can_remove_the_judges_is_seldom_struck_down() {
+    let d = data();
+    let i = d.policy("judicial_independence").i();
+    let run = |iso: &str, free: f64, strong: f64| {
+        let (mut e, c) = game(iso, 7);
+        e.world.country_mut(c).policies[i] = free;
+        e.world.country_mut(c).policies[d.policy("executive_power").i()] = strong;
+        let was = e.world.country(c).politics.regime;
+        e.world.country_mut(c).politics.regime = Regime::Autocracy;
+        act(&mut e, c, "politics.decree", json!({"title": "Order", "ops": [set("press_freedom", 0.05), set("assembly_rights", 0.05), set("surveillance", 0.95)]}));
+        e.world.country_mut(c).politics.regime = was;
+        e.world.country_mut(c).policies[i] = free;
+        let v = ask(&e, c, "powers", json!({}));
+        let judges = v["court"]["cases"][0]["judges"].as_array().expect("a case with the judges' minds").clone();
+        let held = judges.iter().filter(|j| j["reasons"].as_array().unwrap().iter().any(|r| r["text"] == json!(d.text("pl", "why.court.hold")))).count();
+        (judges.iter().filter(|j| j["strikes"] == json!(true)).count() as f64 / judges.len() as f64, held)
+    };
+    for iso in ["RUS", "TUR", "DEU"] {
+        let strong = if iso == "TUR" { 0.85 } else { 0.5 };
+        let (held, own) = (run(iso, 0.1, strong), run(iso, 1.0, strong));
+        println!("{iso}: {:.2} of the judges strike at independence 0.1, {:.2} at 1.0; {} name the hold of the ruler", held.0, own.0, held.1);
+        assert_eq!(own.1, 0, "{iso}: an independent judge fears for his seat");
+        if iso == "DEU" { assert_eq!(held, own, "a government without the majority to change the constitution holds no judge"); } else { assert!(held.0 < own.0 && held.1 > 0, "{iso}: {held:?} {own:?}"); }
+    }
+}

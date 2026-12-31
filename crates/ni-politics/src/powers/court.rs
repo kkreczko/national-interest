@@ -58,6 +58,22 @@ pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> (f64
     (calm.clamp(0.0, 1.0), names)
 }
 
+pub fn hold(co: &Country, data: &GameData) -> f64 {
+    let p = &co.politics;
+    let camp = government::lead(p).map_or(0, |i| p.parties[i as usize].seats) as f64;
+    let master = !p.regime.democratic() || laws::strong(co, data) || p.seats_total > 0 && camp >= p.seats_total as f64 * p.chamber.constitutional.max(0.5);
+    if master { data.find_policy("judicial_independence").map_or(0.0, |i| 1.0 - co.policy(i)).clamp(0.0, 1.0) } else { 0.0 }
+}
+fn wish(w: &World, data: &GameData, c: CountryId, law: CauseId) -> f64 {
+    let p = &w.country(c).politics;
+    let Some(l) = p.laws.iter().rev().find(|l| l.cause == law) else { return 0.0 };
+    let by = w.causes.get(law.0 as usize).and_then(|x| x.args.get("by")).and_then(|x| serde_json::from_value::<EntityRef>(x.clone()).ok());
+    let own = l.date >= p.government.since && match by { Some(EntityRef::Party(_, i)) => p.governing(i), _ => true };
+    if own { return 1.0; }
+    let liking = -parliament::ideology(w, data, c, &l.previous, &government::lead_views(p), None);
+    if liking > 0.0 { 1.0 } else if liking < 0.0 { -1.0 } else { 0.0 }
+}
+
 pub struct Opinion { pub strikes: f64, pub why: Vec<(f64, &'static str)> }
 pub fn opinion(w: &World, data: &GameData, c: CountryId, case: &Case, j: &Judge) -> Option<Opinion> {
     let p = &w.country(c).politics;
@@ -73,6 +89,7 @@ pub fn opinion(w: &World, data: &GameData, c: CountryId, case: &Case, j: &Judge)
         (-likes * if k.doctrine { set.views_doctrine } else { set.views[0] * bias + set.views[1] }, "why.court.views"),
         (-x.opinion_of(EntityRef::Country(c)) * set.government * bias, "why.court.government"),
         (-x.fear * set.fear[0] * (1.0 - set.fear[1] * t.courage), "why.court.fear"),
+        (-wish(w, data, c, case.law) * hold(w.country(c), data) * (1.0 - x.fear) * set.fear[0] * (1.0 - set.fear[1] * t.courage), "why.court.hold"),
         (case.pressure * (t.courage + t.integrity - set.pressure[0]) * set.pressure[1], "why.court.pressure"),
     ];
     if let Some(i) = j.party { why.push((if p.governing(i) { set.appointed[0] } else { set.appointed[1] } * bias, "why.court.appointed")); }

@@ -232,6 +232,7 @@ pub fn fiscal(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 {
 }
 
 pub fn decree_capital(c: &Country, data: &GameData, ops: &[LawOp]) -> f64 { (crate::agenda::bill_cost(c, data, ops) * rules(data).decree.capital).round() }
+pub fn strong(c: &Country, data: &GameData) -> bool { c.policy(data.policy("executive_power")) > rules(data).decree.strong_power }
 pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> Option<f64> {
     let p = &c.politics;
     let exec = c.policy(data.policy("executive_power"));
@@ -252,7 +253,7 @@ pub fn decree_cost(c: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> O
         if auth { cost += s * (set.autocrat[0] + set.autocrat[1] * (1.0 - exec)) + if big { set.autocrat[2] } else { 0.0 }; }
         else if big { return None; }
         else if emergency { cost += set.emergency[0] + s * set.emergency[1]; }
-        else if exec > set.strong_power { cost += set.strong[0] + s * set.strong[1]; }
+        else if strong(c, data) { cost += set.strong[0] + s * set.strong[1]; }
         else { return None; }
     }
     Some(cost)
