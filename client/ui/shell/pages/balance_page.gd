@@ -303,17 +303,12 @@ static func _regions(p: PanelBase, all: Dictionary) -> void:
 	var rows: Array = []
 	for r in all.regions:
 		var governor: Control = Kit.entity(str(r.person.id), str(r.person.name), 14) if r.person != null else Cards.skip(Kit.text("–", 14, Look.TEXT_DIM))
-		if governor is Button:
-			governor.clip_text = true
-			governor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		MarketPage.whole(governor)
 		var pull := Pull.of(float(r.relation), 1.0, 1, NAN, null, 14.0)
 		pull.custom_minimum_size.x = 40
 		var relation := Kit.row([Kit.wide(pull), Kit.fixed(Kit.number(Kit.signed(float(r.relation)), Look.TEXT, 14), 42)], 8)
 		var place := Kit.entity(str(r.region), str(r.name), 15)
-		place.clip_text = true
-		if place is Button:
-			place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		place.tooltip_text = str(r.name)
+		MarketPage.whole(place)
 		var when := Cards.skip(Kit.text(I18n.date(int(r.next)), 13, Look.TEXT_DIM))
 		rows.append({"cells": [place, MajorityPage._party(r.party), governor, Cards.skip(relation), when], "by": [str(r.name), str(r.party.short), str(r.person.name) if r.person != null else "", float(r.relation), int(r.next)]})
 	p.add(Ledger.of([{"name": Kit.t("ui.region")}, {"name": Kit.t("shell.regions.party"), "wide": 54.0}, {"name": Kit.t("shell.regions.governor"), "wide": 138.0}, {"name": Kit.t("ui.relation"), "wide": 92.0}, {"name": Kit.t("shell.regions.vote"), "wide": 98.0}], rows, 3, false))

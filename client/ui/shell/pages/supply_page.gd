@@ -140,7 +140,7 @@ static func housing(p: PanelBase) -> void:
 	var rows: Array = []
 	for r in x.regions:
 		var at := "region:%s" % str(r.id).trim_prefix("region:")
-		rows.append({"cells": [MarketPage.cut(Kit.entity(at, r.name)), MarketPage.figure(p._home(r.price), "home.price", at), MarketPage.figure(Kit.signed(r.price_change) + "%", "home.year", at), MarketPage.figure(I18n.num(r.price_income, 1), "home.income", at), MarketPage.figure(I18n.num(r.building, 1), "home.building", at)], "by": [str(r.name), float(r.price), float(r.price_change), float(r.price_income), float(r.building)]})
+		rows.append({"cells": [MarketPage.whole(Kit.entity(at, r.name)), MarketPage.figure(p._home(r.price), "home.price", at), MarketPage.figure(Kit.signed(r.price_change) + "%", "home.year", at), MarketPage.figure(I18n.num(r.price_income, 1), "home.income", at), MarketPage.figure(I18n.num(r.building, 1), "home.building", at)], "by": [str(r.name), float(r.price), float(r.price_change), float(r.price_income), float(r.building)]})
 	p.add(Ledger.of([{"name": Kit.t("eco.region")}, {"name": Kit.t("home.price"), "wide": 112.0, "figure": true, "topic": "home.price"}, {"name": Kit.t("home.year"), "wide": 80.0, "figure": true, "topic": "home.year"}, {"name": Kit.t("home.income"), "wide": 80.0, "figure": true, "topic": "home.income"}, {"name": Kit.t("home.building"), "wide": 80.0, "figure": true, "topic": "home.building"}], rows, 1))
 
 static func regions(p: PanelBase) -> void:
@@ -159,7 +159,7 @@ static func regions(p: PanelBase) -> void:
 	var rows: Array = []
 	for r in x.regions:
 		var at := "region:%s" % str(r.id).trim_prefix("region:")
-		var cells: Array = [MarketPage.cut(Kit.entity(at, r.name))]
+		var cells: Array = [MarketPage.whole(Kit.entity(at, r.name))]
 		var by: Array = [str(r.name)]
 		for k: String in kinds:
 			var same: bool = k != "digital" and I18n.percent(r[k], 0) == I18n.percent(1.0, 0)
