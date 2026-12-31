@@ -51,6 +51,7 @@ pub fn bounded(st: &Stat, d: &GameData, w: &World, me: CountryId, wish: f64, wil
     let (kit, limit) = if made < wanted { (made, if limit == "none" { "industry" } else { limit }) } else { (wanted, limit) };
     Goal { spend, men, kit, months: take(kit), limit, ..Default::default() }
 }
+pub fn stands(d: &GameData, c: &Country) -> bool { c.military.personnel > 0.0 && c.policies[d.policy("spend_military").i()] > 0.0 }
 pub fn goal(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Goal {
     let (c, r) = (w.country(me), rates(d));
     let now = c.policies[d.policy("spend_military").i()].max(1e-4);
@@ -69,7 +70,7 @@ fn settling(w: &World, me: CountryId) -> bool { w.diplomacy.guards.get(me.i()).i
 
 pub fn candidate(st: &Stat, d: &GameData, w: &World, me: CountryId) -> Option<Candidate> {
     let (c, r) = (w.country(me), rates(d));
-    if !c.forces.armed || arms::at_war(w, me) || settling(w, me) || c.econ.x.funding < 0.9 { return None; }
+    if !c.forces.armed || !stands(d, c) || arms::at_war(w, me) || settling(w, me) || c.econ.x.funding < 0.9 { return None; }
     if c.forces.plan.as_ref().is_some_and(|p| w.date.months_since(p.since) < r.pause) { return None; }
     let now = c.policies[d.policy("spend_military").i()];
     let held = c.forces.plan.as_ref().filter(|p| p.until > w.date).map_or(now, |p| p.spend[1]).max(now);

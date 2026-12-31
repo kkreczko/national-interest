@@ -170,3 +170,21 @@ fn a_cut_after_a_war_that_wavers_on_its_way_is_no_decision_to_stop() {
     assert!(run(true), "a waver of the spending under a law on the cut ended the way to the peacetime level");
     assert!(!run(false), "a state that raises its spending of its own will is not on the way down");
 }
+
+#[test]
+fn a_state_without_an_army_has_none_to_enlarge() {
+    let d = data();
+    let st = Stat::new(&d);
+    let mut w = world();
+    let frighten = |w: &mut World, k: &str| {
+        let c = w.country_mut(id(k));
+        c.forces.plan = None;
+        c.econ.x.funding = 1.0;
+        for o in w.country_ids().filter(|o| *o != id(k)).collect::<Vec<_>>() { *w.diplomacy.threat_mut(id(k), o) = 1.0; }
+        buildup::candidate(&st, &d, w, id(k)).is_some()
+    };
+    for k in ["AND", "VAT", "CRI", "PAN", "MCO", "LIE"] { assert!(!frighten(&mut w, k), "{k}: {:.0} soldiers, {:.3}% of output", w.country(id(k)).military.personnel, 100.0 * spend(&w, k)); }
+    let armed: Vec<&str> = ["ESP", "BEL", "NLD", "CHE", "AUT", "IRL", "JPN", "CZE"].into_iter().filter(|k| frighten(&mut w, k)).collect();
+    println!("states with an army that plan when they are as afraid: {armed:?}");
+    assert!(!armed.is_empty());
+}
