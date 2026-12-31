@@ -281,7 +281,7 @@ fn laws_on_prisons_and_courts_reach_whom_they_name() {
     let states = ["POL", "BRA", "DEU"];
     let everywhere = |text: &'static str| states.map(|k| (k, text));
     for seed in [1, 2] {
-        let still = BTreeMap::from([1, 12].map(|m| (m, (game(seed, &[], m), game(seed, &everywhere("Declare a new national holiday."), m)))));
+        let still = BTreeMap::from([1, 12].map(|m| (m, (game(seed, &[], m), game(seed, &everywhere("Increase lobbying transparency."), m)))));
         for (text, months, moves) in cases {
             let (base, calm) = &still[&months];
             let with = game(seed, &everywhere(text), months);
