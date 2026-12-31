@@ -21,7 +21,7 @@ fn trace(e: &Engine, c: CountryId, wide: bool) {
         let mut spread: f64 = 0.0;
         for a in &set { for b in &set { spread = spread.max(view_distance(&p.parties[*a as usize].views, &p.parties[*b as usize].views)); } }
         let mine = tenure::line(p, &set);
-        let say: Vec<(u8, f64, f64)> = set.iter().skip(1).map(|i| (*i, view_distance(&p.parties[*i as usize].views, &mine), tenure::consent(p, k, *i, &mine))).collect();
+        let say: Vec<(u8, f64, f64)> = set.iter().skip(1).map(|i| (*i, view_distance(&p.parties[*i as usize].views, &mine), k.office - tenure::costs(p, k, &set, *i, &mine).iter().map(|x| x.value).sum::<f64>())).collect();
         let worst = say.iter().map(|x| x.2).fold(9.0, f64::min);
         all.push((worst, set, spread, seats, say));
     }
@@ -46,7 +46,7 @@ fn main() {
         for (n, c) in ids.iter().enumerate() {
             let p = &e.world.country(*c).politics;
             let tag = format!("seed {seed} {} {}-{:02}", watch[n], now.year(), now.month());
-            for x in e.world.events[seen.min(e.world.events.len())..].iter().filter(|x| x.countries.first() == Some(c) && ["election", "talks_failed", "snap_election", "government_fall", "support_agreed", "talks", "talks_passed", "talks_done", "talks_minority", "support_withdrawn", "coalition_exit", "coalition_join", "motion_carried", "confidence_lost", "early_election", "dissolved_by_president", "party_split", "party_merged", "party_founded"].iter().any(|k| x.key == format!("politics.{k}"))) { println!("{tag} {}", e.world.render(&e.data, "en", &format!("event.{}.{}", x.key, if x.key.starts_with("politics.talks") { "body" } else { "title" }), &x.args)); }
+            for x in e.world.events[seen.min(e.world.events.len())..].iter().filter(|x| x.countries.first() == Some(c) && ["election", "talks_failed", "snap_election", "government_fall", "support_agreed", "partner_terms", "talks", "talks_passed", "talks_done", "talks_minority", "support_withdrawn", "coalition_exit", "coalition_join", "motion_carried", "confidence_lost", "early_election", "dissolved_by_president", "party_split", "party_merged", "party_founded"].iter().any(|k| x.key == format!("politics.{k}"))) { println!("{tag} {}", e.world.render(&e.data, "en", &format!("event.{}.{}", x.key, if x.key.starts_with("politics.talks") { "body" } else { "title" }), &x.args)); }
             let vote = p.elections.iter().rev().find(|x| x.kind == ElectionKind::Parliament).map(|x| x.date);
             if vote != votes[n] { votes[n] = vote; println!("{tag} VOTE"); trace(&e, *c, false); }
             let state = format!("cabinet {} seats {} of {}, backers {}, forming {}, next vote {:?}", names(p, &p.government.coalition), p.coalition_seats(), p.seats_total, names(p, &p.tenure.backers.keys().copied().collect::<Vec<_>>()), p.forming.is_some(), p.next_election.map(|d| (d.year(), d.month())));

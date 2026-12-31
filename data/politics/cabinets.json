@@ -98,7 +98,7 @@
    "yardstick": "ParlGov, cabinets of 35 states in 1990-2023: mean months in office, share replaced early, share ended by an early election, early ends a year; early elections a year and as a share of all; days to form a government: median, mean, nine tenths"
   },
   "fitted": {
-   "weights.talk": "with patience, to the share of elections in ParlGov after which no cabinet with full powers took office before the next one, on one seed of the game",
+   "weights.talk": "with patience, to the share of elections in ParlGov after which no cabinet with full powers took office before the next one, on one seed of the game. Fitted while it barred every cabinet; now it bars only one without a majority and one that takes in a shunned party beside others, because partners who hold a majority decide for themselves",
    "weights.patience": "with talk, to the same share"
   },
   "second_hand": {
@@ -106,7 +106,7 @@
    "weights.hurt": "a loss weighs 2.25 times as much as a gain of the same size: Tversky and Kahneman 1992, Advances in Prospect Theory, as widely quoted; the paper itself was not opened"
   },
   "estimate": {
-   "weights.stray": "how fast a party loses the support of its own voters as it moves away from them, by its programme or by keeping a cabinet of another line in office, and the distance they do not mind",
+   "weights.stray": "how fast a party loses the support of its own voters as it moves away from them, by its programme, by keeping a cabinet of another line in office or by sitting in a cabinet with each party far from them, and the distance they do not mind",
    "weights.court.bring": "how much an opponent must dislike a measure, times the strength of the grounds, before going to court; a case costs time and a lost one is a defeat, so a party that hardly minds does not sue. Set by reasoning. Beside it stands the Polish record: 37 cases of groups of deputies ended with a judgment in 1998-2005. The record that could replace the estimate is yardstick.courts.decrees: 1 decree-law in 10 was challenged, 1 in 6 under absolute majorities",
    "weights.veto": "what restrains a head of state who dislikes a bill; the yardstick is the use of the veto by presidents of nine countries in 1990-2010 by their relation to the government, the fate of the most important bills in the United States, and what parliaments that need no more than half of the seats did with the refused bills described one by one in the same study",
    "rules.default": "",
