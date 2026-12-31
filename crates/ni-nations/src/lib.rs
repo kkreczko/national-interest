@@ -8,6 +8,7 @@ pub mod calls;
 mod card;
 pub mod designs;
 pub mod menace;
+pub mod peace;
 pub mod demands;
 pub mod diplomacy;
 pub mod orgs;

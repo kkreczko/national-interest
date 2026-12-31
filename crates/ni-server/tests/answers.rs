@@ -72,7 +72,7 @@ fn a_war_won_over_a_demand_brings_what_was_demanded() {
         e.execute(act("USA", "nations.follow_through", json!({"threat": t, "act": true}))).unwrap();
         let i = e.world.wars.iter().position(|x| x.until.is_none() && x.attackers[0] == id("USA") && x.defenders[0] == id("IRN")).expect("a war");
         assert_eq!(e.world.wars[i].ask.as_ref().expect("the demand is kept").demand, "end_atom");
-        ni_nations::war::settle(&mut e.world, i, terms, id("USA"), 0.0);
+        ni_nations::war::settle(&mut e.world, &data(), i, terms, id("USA"), 0.0);
         e
     };
     let (kept, met) = (run("white"), run("demand"));

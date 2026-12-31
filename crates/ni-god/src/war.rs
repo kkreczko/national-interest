@@ -51,7 +51,7 @@ fn peace(w: &mut World, a: &mut Cast) -> Result<(), String> {
     for i in list {
         let x = &w.wars[i];
         let winner = a.state(w, "winner").map(|c| if x.defenders.contains(&c) { x.defenders[0] } else { x.attackers[0] }).unwrap_or(if x.score < 0.0 { x.defenders[0] } else { x.attackers[0] });
-        god::end(w, i, &terms, winner);
+        god::end(w, a.ctx.data, i, &terms, winner);
     }
     Ok(())
 }

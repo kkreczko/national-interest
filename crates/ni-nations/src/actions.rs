@@ -165,7 +165,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if !(led(&w.wars[i], me) && led(&w.wars[i], t)) && !matches!(terms, "status_quo" | "white") { return Err("a separate peace can only keep the front line or bring back the borders".into()); }
             if terms == "demand" && w.wars[i].ask.is_none() { return Err("this war is not fought over a demand".into()); }
             if terms == "cession" { let x = &w.wars[i]; if crate::territory::spoils(w, &x.attackers, &x.defenders).is_empty() && crate::territory::spoils(w, &x.defenders, &x.attackers).is_empty() { return Err("neither side holds land that could change hands".into()); } }
-            let v = peace_reasons(w, i, me, t, terms, cmd.opt_num("reparations", 0.0));
+            let v = peace_reasons(w, ctx.data, i, me, t, terms, cmd.opt_num("reparations", 0.0));
             if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
             p.cost = cost(8.0);
@@ -188,11 +188,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     Ok(p)
 }
 fn level(cmd: &Command) -> Result<u8, String> { match cmd.str("level")? { "peace" => Ok(0), "partial" => Ok(1), "full" => Ok(2), _ => Err("unknown state".into()) } }
-fn peace_reasons(w: &World, i: usize, me: CountryId, t: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
-    if !led(&w.wars[i], me) { return war::released(w, i, t, me, terms); }
-    if !led(&w.wars[i], t) { return war::verdict(w, i, t, terms, 0.0); }
-    if terms == "capitulation" { let mut v = war::peace_value(w, i, t, "status_quo", 0.0); v.push(("why.surrender", -1.0)); return v; }
-    war::peace_value(w, i, t, terms, (reparations * 6.0).min(0.6))
+fn peace_reasons(w: &World, d: &GameData, i: usize, me: CountryId, t: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
+    if !led(&w.wars[i], me) { return war::released(w, d, i, t, me, terms); }
+    if !led(&w.wars[i], t) { return war::verdict(w, d, i, t, terms, 0.0); }
+    if terms == "capitulation" { let mut v = war::peace_value(w, d, i, t, "status_quo", 0.0); v.push(("why.surrender", -crate::peace::rules(d).surrender)); return v; }
+    war::peace_value(w, d, i, t, terms, crate::peace::rules(d).paid(reparations))
 }
 fn params(ctx: &Ctx, cmd: &Command) -> Value {
     let mut p = cmd.params.clone();
@@ -231,7 +231,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let t = other(w, ctx, cmd)?;
             let i = shared_war(w, me, t)?;
             let (terms, reparations) = (cmd.str("terms")?.to_string(), cmd.opt_num("reparations", 0.0).clamp(0.0, 0.2));
-            let v = sum(&peace_reasons(w, i, me, t, &terms, reparations));
+            let v = sum(&peace_reasons(w, ctx.data, i, me, t, &terms, reparations));
             propose(w, ctx, me, t, OfferKind::Peace { war: i as u32, terms, reparations }, |_| v)
         }
         "nations.end_treaty" => {

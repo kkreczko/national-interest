@@ -7,7 +7,7 @@ fn game(seed: u64) -> Engine { ni_server::new_engine(data(), seed, "en") }
 fn calm(seed: u64) -> Engine { let mut e = game(seed); e.world.borders.quiet = true; e }
 fn settled(seed: u64) -> Engine {
     let mut e = calm(seed);
-    for i in 0..e.world.wars.len() { if e.world.wars[i].until.is_none() { let winner = e.world.wars[i].attackers[0]; ni_nations::war::settle(&mut e.world, i, "status_quo", winner, 0.0); } }
+    for i in 0..e.world.wars.len() { if e.world.wars[i].until.is_none() { let winner = e.world.wars[i].attackers[0]; ni_nations::war::settle(&mut e.world, &data(), i, "status_quo", winner, 0.0); } }
     e
 }
 fn id(iso: &str) -> CountryId { data().find_country(iso).unwrap_or_else(|| panic!("{iso}")) }

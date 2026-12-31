@@ -48,7 +48,7 @@ fn a_story_about_a_country_cools_relations_slowly() {
 fn a_tired_nation_wants_peace_sooner() {
     let mut e = engine();
     let me = id("RUS");
-    let sum = |e: &Engine| peace_value(&e.world, 0, me, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
+    let sum = |e: &Engine| peace_value(&e.world, &data(), 0, me, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
     let before = sum(&e);
     e.world.info.lands[me.i()].sway.whole[Feel::WarSupport as usize] = -0.2;
     assert!(sum(&e) > before + 0.1);
@@ -59,7 +59,7 @@ fn a_war_without_a_result_wears_out_both_sides() {
     let mut e = engine();
     let x = &e.world.wars[0];
     let sides = [x.attackers[0], x.defenders[0]];
-    let sum = |e: &Engine, c| peace_value(&e.world, 0, c, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
+    let sum = |e: &Engine, c| peace_value(&e.world, &data(), 0, c, "status_quo", 0.0).iter().map(|x| x.1).sum::<f64>();
     e.world.wars[0].score = 0.0;
     let before = sides.map(|c| sum(&e, c));
     let since = e.world.wars[0].since;
@@ -73,7 +73,7 @@ fn a_peace_that_returns_the_capital_does_not_count_it_as_lost() {
     let mut e = engine();
     let x = &e.world.wars[0];
     let (a, d) = (x.attackers[0], x.defenders[0]);
-    let sum = |e: &Engine, t: &str| peace_value(&e.world, 0, d, t, 0.0).iter().map(|x| x.1).sum::<f64>();
+    let sum = |e: &Engine, t: &str| peace_value(&e.world, &data(), 0, d, t, 0.0).iter().map(|x| x.1).sum::<f64>();
     let before = sum(&e, "status_quo");
     let c = e.world.country_mut(d);
     let seat = c.capital;

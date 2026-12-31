@@ -115,7 +115,7 @@ pub fn trusted(w: &World, data: &GameData, field: &crate::menace::Field, t: &Thr
 pub fn would_comply(w: &World, data: &GameData, field: &crate::menace::Field, t: &Threat) -> f64 {
     trusted(w, data, field, t) * harm(w, data, &field.near, t.from, t.to, &t.action) - crate::demands::yielding(w, data, field, t.from, t.to, &t.demand, &t.params)
 }
-pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Value, cause: CauseId) {
+pub fn grant(w: &mut World, data: &GameData, from: CountryId, to: CountryId, demand: &str, p: &Value, cause: CauseId) {
     let (me, now) = (w.country(from).iso3.clone(), w.date);
     match demand {
         "lift_sanctions" => { w.country_mut(to).measures.retain(|m| !matches!(&m.op, LawOp::Embargo { country, .. } if *country == me)); }
@@ -124,7 +124,7 @@ pub fn grant(w: &mut World, from: CountryId, to: CountryId, demand: &str, p: &Va
             w.country_mut(to).ai.recent.push((now.plus(24), format!("no_aid:{}", x.0)));
             for m in w.conflict.movements.iter_mut().filter(|m| m.home == x || m.foe == Some(x)) { m.backing.retain(|b| b.country != to || b.state); }
         },
-        "withdraw" => war::withdraw(w, to, from, cause),
+        "withdraw" => war::withdraw(w, data, to, from, cause),
         "leave_alliance" => {
             let worst = (0..w.diplomacy.treaties.len()).filter(|k| { let a = &w.diplomacy.treaties[*k]; matches!(a.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && a.members.contains(&to) && !a.members.contains(&from) })
                 .max_by(|a, b| { let f = |k: &usize| w.diplomacy.treaties[*k].members.iter().map(|m| w.diplomacy.threat(from, *m)).sum::<f64>(); f(a).total_cmp(&f(b)) });
@@ -177,7 +177,7 @@ pub fn comply(w: &mut World, data: &GameData, i: usize) {
     let t = w.diplomacy.threats[i].clone();
     w.diplomacy.threats[i].resolved = true;
     let cause = w.cause(Some(t.from), "cause.threat", args! {"from" => cref(t.from), "to" => cref(t.to), "demand" => format!("#demand.{}", t.demand)}, false);
-    grant(w, t.from, t.to, &t.demand, &t.params, cause);
+    grant(w, data, t.from, t.to, &t.demand, &t.params, cause);
     stand_down(w, &t);
     let d = &mut w.diplomacy;
     d.resolve[t.from.i()] = (d.resolve[t.from.i()] + k.obeyed[0]).min(1.0);
@@ -274,7 +274,7 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
             let i = *war as usize;
             let Some(x) = w.wars.get(i) else { return };
             let led = |c: CountryId| x.attackers[0] == c || x.defenders[0] == c;
-            if !led(o.from) { war::leave(w, i, o.from, terms); } else if !led(o.to) { war::leave(w, i, o.to, terms); } else { war::settle(w, i, terms, o.from, *reparations); }
+            if !led(o.from) { war::leave(w, ctx.data, i, o.from, terms); } else if !led(o.to) { war::leave(w, ctx.data, i, o.to, terms); } else { war::settle(w, ctx.data, i, terms, o.from, *reparations); }
         }
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
         OfferKind::Truce => crate::reprisal::settle(w, ctx, o.from, o.to),
@@ -304,9 +304,9 @@ pub fn snub(w: &mut World, ctx: &Ctx, o: &Offer) {
 pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty),
-        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, *war as usize, me, terms, (reparations * 6.0).min(0.6)),
+        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, ctx.data, *war as usize, me, terms, crate::peace::rules(ctx.data).paid(*reparations)),
         OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from),
-        OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => war::apart(w, &neighbors(w), *war as usize, me, o.from, "white").into_iter().map(|(k, x)| (k, -x)).collect(),
+        OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white").into_iter().map(|(k, x)| (k, -x)).collect(),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::grounds(w, ctx, me, o),
         _ => vec![],
     }
