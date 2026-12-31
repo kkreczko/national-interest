@@ -1,3 +1,5 @@
 {
- "ui.first_month": "znane po pierwszym miesiącu"
+ "ui.first_month": "znane po pierwszym miesiącu",
+ "ui.first_month.note": "Te liczby pojawią się po pierwszym miesiącu.",
+ "ui.first_quarter.note": "Te liczby pojawią się, gdy minie pierwszy pełny kwartał gry."
 }

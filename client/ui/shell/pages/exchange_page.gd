@@ -37,7 +37,7 @@ static func floor(p: PanelBase) -> void:
 	], 3))
 	p.section(Kit.t("ui.exchange.why"), "stock.reason")
 	if x.why.is_empty():
-		p.add(Poster.note(Kit.t("ui.exchange.why.none" if x.month != null else "ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.exchange.why.none" if x.month != null else "ui.first_month.note")))
 	reasons(p, x.why)
 	p.section(Kit.t("ui.exchange.holders"), "stock.holder")
 	p.add(Poster.note(Kit.t("shell.bourse.sign")))
@@ -56,7 +56,7 @@ static func floor(p: PanelBase) -> void:
 	for side: String in ["up", "down"]:
 		p.section(Kit.t("ui.exchange." + side), "share.change")
 		if x.month == null:
-			p.add(Poster.note(Kit.t("ui.first_month")))
+			p.add(Poster.note(Kit.t("ui.first_month.note")))
 		else:
 			p.add(table(p, x[side], false, 2, side == "up"))
 	p.section(Kit.t("ui.exchange.top"), "firm.value")

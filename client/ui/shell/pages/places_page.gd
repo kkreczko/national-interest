@@ -18,7 +18,7 @@ static func fill(p: PanelBase) -> void:
 	p.add(OfficePage._choice(p, got.figures.map(func(k: String) -> Array: return [k, Kit.t("shell.places." + k)]), _figure, func(k: String) -> void: _figure = k))
 	var rows: Array = got.list.filter(func(r: Dictionary) -> bool: return r.values.any(func(v: Variant) -> bool: return v != null))
 	if rows.is_empty():
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_month.note")))
 		return
 	var kind: String = LOOKS[_figure][1]
 	if kind == "change":
