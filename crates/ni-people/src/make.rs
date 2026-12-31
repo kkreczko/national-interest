@@ -76,7 +76,7 @@ impl<'a> Maker<'a> {
         let mut family = vec![];
         let names = self.names;
         let mut kin = |rng: &mut Rng, rel: &str, female: bool, adult: bool, close: f64| {
-            let (a, b) = (names.first(&culture, female, rng), Names::surname(&raw, female));
+            let (a, b) = names.kin(&culture, &raw, female, rng);
             let n = both(|l| format!("{} {}", spelled(&a, l), spelled(&b, l)));
             family.push(Relative { name: n, relation: rel.into(), adult, closeness: clamp01(close + rng.normal() * rule.kin_spread), alive: true, person: None });
         };

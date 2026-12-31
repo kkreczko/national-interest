@@ -42,15 +42,23 @@ impl Names {
             let first = self.first(culture, female, rng);
             let raw = rng.pick(&c.last).expect("surnames").clone();
             let last = form(&raw, female);
-            if !["pl", "en"].iter().any(|l| { let name = format!("{} {}", spelled(&first, l), spelled(&last, l)); self.map.denied.contains(&name) || c.denied.contains(&name) }) { return (first, last, raw); }
+            if !self.real(culture, &first, &last) { return (first, last, raw); }
         }
         (form(&c.male[0], female), form(&c.last[0], female), c.last[0].clone())
+    }
+    pub fn real(&self, culture: &str, first: &str, last: &str) -> bool {
+        ["pl", "en"].iter().any(|l| { let name = format!("{} {}", spelled(first, l), spelled(last, l)); self.map.denied.contains(&name) || self.cultures[culture].denied.contains(&name) })
+    }
+    pub fn kin(&self, culture: &str, raw: &str, female: bool, rng: &mut Rng) -> (String, String) {
+        let last = form(raw, female);
+        let mut first = self.first(culture, female, rng);
+        for _ in 0..8 { if !self.real(culture, &first, &last) { break; } first = self.first(culture, female, rng); }
+        (first, last)
     }
     pub fn first(&self, culture: &str, female: bool, rng: &mut Rng) -> String {
         let c = &self.cultures[culture];
         form(rng.pick(if female { &c.female } else { &c.male }).expect("first names"), female)
     }
-    pub fn surname(raw: &str, female: bool) -> String { form(raw, female) }
     pub fn media(&self, d: &CountryDef, city: &str) -> Vec<String> {
         let main = self.weights(d).iter().max_by(|a, b| a.1.total_cmp(b.1)).map_or("", |x| x.0.as_str());
         self.media.get(&d.iso3).or_else(|| self.media.get(main)).or_else(|| self.media.get("default")).into_iter().flatten().map(|s| s.replace("{city}", city)).collect()
