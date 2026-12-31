@@ -163,6 +163,26 @@ fn an_occupier_takes_part_of_the_output() {
 }
 
 #[test]
+fn people_of_a_freed_region_buy_food_from_the_first_week() {
+    let mut e = engine();
+    let (me, foe) = (id("UKR"), id("RUS"));
+    let r = e.world.country(me).regions.iter().position(|r| r.occupied_by.is_none()).unwrap();
+    let region = e.world.country(me).regions[r].id;
+    e.world.country_mut(me).regions[r].occupied_by = Some(foe);
+    e.world.warfare.occupations.push(ni_core::model::forces::Occupation { region, by: foe, rule: ni_core::model::forces::Grip::Mild, ..Default::default() });
+    months(&mut e, 3);
+    let plate = |e: &Engine| { let r = &e.world.country(me).regions[r]; r.econ.fed.iter().zip(&r.groups).map(|(f, g)| f * g.size).sum::<f64>() / r.groups.iter().map(|g| g.size).sum::<f64>() };
+    let under = plate(&e);
+    e.world.country_mut(me).regions[r].occupied_by = None;
+    e.world.warfare.occupations.clear();
+    let mut spent = vec![];
+    while !e.step(&[]) { if e.world.week > spent.len() as u32 { spent.push(e.world.country(me).regions[r].econ.spent.iter().sum::<f64>()); } }
+    println!("calories {under:.0} under the occupier, {:.0} a month after; spent by the week {spent:.1?}", plate(&e));
+    assert!(spent.len() == 4 && spent[0] > 0.0 && spent.windows(2).all(|w| w[1] > w[0]), "{spent:?}");
+    assert!(plate(&e) > under * 0.85f64.powi(4), "as if the shops had stayed shut for a month");
+}
+
+#[test]
 fn official_credit_is_repaid_with_interest_and_survives_default() {
     let mut e = engine();
     let y = econ(&e, "EGY").m.gdp / econ(&e, "EGY").m.fx;

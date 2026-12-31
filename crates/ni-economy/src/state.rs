@@ -215,6 +215,16 @@ pub fn coupon(b: &Debt, rate: f64) -> f64 { rate.min(b.paid_whole + b.paid_beyon
 pub fn saver_rate(policy: f64) -> f64 { ((policy - 0.01) * 0.65).max(0.0) }
 
 pub fn plans(c: &mut Country) {
+    for r in c.regions.iter_mut().filter(|r| r.occupied_by.is_some()) { r.econ.plan = [0.0; 10]; }
+    planned(c, |_| true);
+}
+
+pub fn freed(c: &mut Country) {
+    let idle = |r: &Region| r.econ.plan.iter().all(|v| *v == 0.0);
+    if c.regions.iter().any(|r| r.occupied_by.is_none() && idle(r)) { planned(c, idle); }
+}
+
+fn planned(c: &mut Country, who: impl Fn(&Region) -> bool) {
     let Country { regions, econ, .. } = c;
     let x = &econ.x;
     let mood = (1.0 + 0.06 * (econ.m.consumer_confidence - 0.5)) * (1.0 + pace(x));
@@ -223,8 +233,7 @@ pub fn plans(c: &mut Country) {
     let held = regions.iter().flat_map(|r| &r.groups).map(|g| econ.ledger.balance(g.acc)).sum::<f64>().max(1e-9);
     let sudden = if x.cur.nest > 0.0 { WINDFALL * (1.0 - (x.cur.nest + crate::money::SURGE) * econ.m.gdp / held).max(0.0) } else { 0.0 };
     let heads: f64 = regions.iter().filter(|r| r.occupied_by.is_none()).flat_map(|r| &r.groups).map(|g| g.size).sum::<f64>().max(1e-9);
-    for r in regions.iter_mut() {
-        if r.occupied_by.is_some() { r.econ.plan = [0.0; 10]; continue; }
+    for r in regions.iter_mut().filter(|r| r.occupied_by.is_none() && who(r)) {
         let rich: [f64; 10] = std::array::from_fn(|k| crate::housing::feeling(r, k, x) + crate::shares::feeling(r, k, x.stake, heads));
         for k in 0..10 {
             let e = &mut r.econ;
