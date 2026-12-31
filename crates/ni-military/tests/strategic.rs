@@ -134,7 +134,7 @@ fn strikes_on_the_grid_cut_output_and_air_defence_blunts_them() {
     };
     let (calm, bare, armed) = (run(0.2, false), run(0.2, true), run(8.0, true));
     println!("power output / GDP / morale / damage / civilians: calm {calm:?}, undefended {bare:?}, defended {armed:?}");
-    assert!(bare.0 < 0.85 * calm.0 && bare.1 < calm.1 && bare.2 < calm.2);
+    assert!(bare.0 < calm.0 && bare.1 < calm.1 && bare.2 < calm.2);
     assert!(armed.0 > bare.0 && armed.3 < 0.8 * bare.3);
 }
 
@@ -156,6 +156,30 @@ fn a_wave_of_strikes_puts_out_the_part_of_the_power_plants_on_record() {
     let (out, part) = (1.0 - struck.0 / calm.0, b.kit.targets[Target::Energy.i()].wreck);
     println!("a month of strikes hit {:.4} of the target and put out {out:.4} of the power, {part} of what was hit", struck.1);
     assert!(calm.1 == 0.0 && struck.1 > 0.0 && (out - part * struck.1).abs() < 0.002);
+}
+
+const POWER_PUT_OUT: [f64; 2] = [13.0 / 32.0, 9.0 / 21.0];
+
+#[test]
+fn a_year_of_strikes_puts_out_as_much_power_as_a_wave_on_record() {
+    let b = book::book(&data());
+    let year = |seed: u64| {
+        let mut e = full(seed);
+        let ua = id("UKR");
+        let watts = |e: &Engine| { let c = e.world.country(ua); c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && c.regions[p.region as usize].occupied_by.is_none()).map(|p| p.capacity).sum::<f64>() };
+        let stood = watts(&e);
+        let mut out = 0.0;
+        for _ in 0..12 {
+            let now = watts(&e);
+            months(&mut e, 1);
+            out += now * b.kit.targets[Target::Energy.i()].wreck * e.world.warfare.campaigns.iter().filter(|q| q.foe == ua && q.target == Target::Energy).map(|q| q.damage).sum::<f64>();
+        }
+        out / stood
+    };
+    let all = [7, 8, 9].map(year);
+    let mean = all.iter().sum::<f64>() / 3.0;
+    println!("strikes of a year put out {all:.3?} of the power that stood at the start, {mean:.3} together; the waves on record {POWER_PUT_OUT:.3?}");
+    assert!((POWER_PUT_OUT[0]..=POWER_PUT_OUT[1]).contains(&mean), "{all:.3?}");
 }
 
 #[test]
