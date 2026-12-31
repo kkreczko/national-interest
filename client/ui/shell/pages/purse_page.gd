@@ -65,7 +65,7 @@ static func fortune(p: PanelBase) -> void:
 		var firm := str(o.firm)
 		p.add(Kit.row([Kit.wide(Cards.attach(Kit.link(str(o.name), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": firm})), firm)), Kit.term(Kit.t("ui.exchange.buys" if o.buy else "ui.exchange.sells"), "stock.order", 14, Look.GREEN if o.buy else Look.RED), Kit.number("%s / %s" % [I18n.percent(o.done, 2), I18n.percent(o.share, 2)], Look.TEXT_DIM, 15, "stock.order"), Panels.act("market.cancel", {"order": int(o.id)}, Kit.t("ui.exchange.cancel"))], 12))
 	p.section(Kit.t("ui.interest.move"))
-	p.add(Poster.actions([Panels.act("people.stash"), Panels.act("people.trade_shares"), Panels.act("people.donate"), Panels.act("people.fund_campaign")]))
+	p.add(Poster.actions([Panels.act("people.stash"), Panels.act("people.trade_shares"), Panels.act("people.donate"), Cards.skip(Kit.button(Kit.t("ui.sway.gift"), func() -> void: Game.open_panel.emit("law", {"tab": "sway"})))]))
 	p.section(Kit.t("ui.interest.take"))
 	p.add(Kit.row([Kit.wide(Kit.term(Poster.capital(Kit.t("ui.interest.kickback")), "action.people.kickbacks", 15)), Kit.number(I18n.percent(x.kickback, 0), Look.RED if x.kickback > 0 else Look.TEXT, 16, "action.people.kickbacks"), Panels.act("people.kickbacks", {}, Kit.t("ui.interest.set"))], 12))
 	for f in x.state_firms.slice(0, 5):

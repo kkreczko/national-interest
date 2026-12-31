@@ -1,0 +1,12 @@
+[
+ ["prawo pozwala jednemu dawcy dać partii najwyżej {} rocznie; zostało {}", "the law lets one giver pay a party no more than {} a year; {} is left"],
+ ["nie ma takiej partii, której można dać pieniądze", "there is no such party to give money to"],
+ ["nikt w tej partii nie może przyjąć pieniędzy", "nobody in this party can take the money"],
+ ["nikt nie chce zanieść tych pieniędzy za ciebie", "nobody is ready to carry this money for you"],
+ ["żadna firma nie chce dać tych pieniędzy w swoim imieniu", "no company is ready to give this money in its name"],
+ ["wybierz partię z własnego kraju", "choose a party of your own country"],
+ ["nieznany sposób przekazania pieniędzy partii", "unknown way of giving money to a party"],
+ ["świadczenia są już wypłacane z góry albo potrącane", "benefits are already being paid ahead or taken back"],
+ ["państwo nie płaci takich świadczeń", "the state pays no such benefit"],
+ ["nieznane świadczenie", "unknown benefit"]
+]
