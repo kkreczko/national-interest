@@ -128,8 +128,8 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.back_y *= 0.92;
         let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).sum::<f64>() / 1000.0;
         let rate = killed * 12.0 / pops[i].max(1e-9) * 1e5;
-        c.society.refuge.at_war = at_war[i];
-        c.society.refuge.blood += (rate - c.society.refuge.blood) / 6.0;
+        let ended = std::mem::replace(&mut c.society.refuge.at_war, at_war[i]) && !at_war[i];
+        c.society.refuge.blood = if ended { 0.0 } else { c.society.refuge.blood + (rate - c.society.refuge.blood) / 6.0 };
         c.society.refuge.fought |= c.society.refuge.blood > st.flight.calm;
         c.society.refuge.displaced *= 1.0 - if hot > 0.15 || c.society.refuge.blood > st.flight.calm { st.flight.stay } else { st.flight.back };
         let lost: Vec<f64> = c.regions.iter().map(|r| { let n: f64 = r.groups.iter().map(|g| g.size).sum(); dry.get(r.id.i()).copied().unwrap_or(0.0) * r.groups[GroupKind::Farmers.i()].size / n.max(1e-9) }).collect();
