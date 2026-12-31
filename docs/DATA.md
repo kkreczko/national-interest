@@ -31,7 +31,7 @@ The least and most of every number that an order takes stand in the rules file o
 ## `Full` states (59)
 Europe: ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LTU LUX MLT MDA MNE NLD MKD NOR POL PRT ROU RUS SRB SVK SVN ESP SWE CHE UKR GBR.
 World: USA CHN IND JPN KOR TWN CAN BRA TUR ISR IRN SAU ARE QAT KWT BHR OMN.
-The microstates LIE MCO SMR VAT are included as `Simple`. All other states: `Simple`, one region each. Dependent territories are merged into the sovereign state or left out if they have no population.
+The microstates LIE MCO SMR VAT are included as `Simple`. The accounts of the Vatican are guesses; its public consumption (`gov_cons` 0.4245) is the part of public spending it makes in San Marino, 0.566, taken of a spending of 0.75, because consumption is a part of spending and what is left has to pay the pensions. All other states: `Simple`, one region each. Dependent territories are merged into the sovereign state or left out if they have no population.
 
 ## `data/world/countries.json`
 A list of objects, sorted by `iso3`:
