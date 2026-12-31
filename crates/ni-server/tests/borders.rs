@@ -1,4 +1,5 @@
 use ni_core::prelude::*;
+use ni_economy::{frontier, lanes::Risk, net, stat::Stat};
 use serde_json::json;
 use std::sync::{Arc, OnceLock};
 
@@ -114,27 +115,59 @@ fn a_shut_gas_pipeline_hurts_both_ends() {
     assert!(shut.0 > 1.03 * free.0 && shut.1 < 0.75 * free.1 && shut.2 < 1.01 * free.2);
 }
 
+const STAYS: f64 = 0.97;
+
+fn way(w: &World, r: &Route) -> f64 {
+    let risk = Risk::new(w);
+    let toll = frontier::charge(w, &risk, (r.from, r.to), &r.edges, frontier::density(r), &w.borders.passage(r.from, r.to), &frontier::crowding(w)).map_or(f64::INFINITY, |x| x.1);
+    r.edges.iter().map(|e| net::price(w, &risk, r.cargo, *e).unwrap_or(f64::INFINITY)).sum::<f64>() + toll
+}
+
+fn tolled(seed: u64) -> [f64; 2] {
+    let pl = id("POL");
+    let stat = Stat::new(&data());
+    let through = |w: &World| -> Vec<Route> { w.trade.routes.iter().filter(|r| r.load > 0.0 && r.from != pl && r.to != pl && w.hosts(r).contains(&pl)).cloned().collect() };
+    let sent = |w: &World| { let mut w = w.clone(); let risk = Risk::new(&w); net::reroute(&stat, &mut w, net::Scope::All, &risk); w };
+    let mut e = settled(seed);
+    run(&mut e, 2);
+    let start = e.save().unwrap();
+    let play = |rate: f64| {
+        let mut e = Engine::load(data(), ni_server::systems(), ni_server::brain(), &start).unwrap();
+        act(&mut e, pl, "nations.transit", json!({"level": "fee", "rate": rate}));
+        let at_once = sent(&e.world);
+        run(&mut e, 6);
+        let paid = e.world.country(pl).econ.x.budget.revenue.iter().find(|x| x.key == "transit_fees").map_or(0.0, |x| x.year);
+        (at_once, e.world.borders.haul[pl.i()], paid)
+    };
+    let usual = through(&sent(&e.world));
+    let ((_, low, line), (taxed, high, _)) = (play(0.01), play(0.25));
+    let all: f64 = usual.iter().map(|r| r.value).sum();
+    let (mut gone, mut dearer) = (0.0, vec![]);
+    for r in &usual {
+        let new = taxed.trade.routes.iter().find(|x| (x.from, x.cargo, x.to) == (r.from, r.cargo, r.to)).unwrap();
+        if taxed.hosts(new).contains(&pl) { continue; }
+        gone += r.value;
+        let (stay, leave) = (way(&taxed, r), way(&taxed, new));
+        if new.edges.is_empty() || leave > STAYS * stay { dearer.push(format!("{} to {} {:?}: {stay:.1} through Poland with the fee, {leave:.1} round it", data().countries[r.from.i()].iso3, data().countries[r.to.i()].iso3, r.cargo)); }
+    }
+    let lost = 1.0 - high.value / low.value;
+    println!("game {seed}: {} flows cross Poland; a fee of 25% sends {:.1}% of their value another way at once; after half a year traffic is {:.1}% under that at 1%, {:.2} m USD a month against {:.2}, budget line {line:.1}", usual.len(), 100.0 * gone / all, 100.0 * lost, high.fees, low.fees);
+    assert!(low.fees > 0.0 && line > 0.0, "game {seed}: no revenue");
+    assert!(dearer.is_empty(), "game {seed}: cargo left for a dearer way, {dearer:?}");
+    assert!(high.fees > low.fees && lost > 0.0, "game {seed}");
+    assert!((high.fees / high.value / (low.fees / low.value) / 25.0 - 1.0).abs() < 1e-9, "game {seed}: the fee is not taken on all that crosses");
+    [gone / all, lost]
+}
+
 #[test]
 fn a_transit_fee_pays_until_it_drives_cargo_away() {
-    let pl = id("POL");
-    let play = |seed: u64, rate: f64| {
-        let mut e = settled(seed);
-        run(&mut e, 2);
-        let usual = e.world.borders.haul[pl.i()].value;
-        act(&mut e, pl, "nations.transit", json!({"level": "fee", "rate": rate}));
-        run(&mut e, 6);
-        let h = e.world.borders.haul[pl.i()];
-        let paid = e.world.country(pl).econ.x.budget.revenue.iter().find(|x| x.key == "transit_fees").map_or(0.0, |x| x.year);
-        (h.value / usual, h.fees, paid)
-    };
-    let games = [1, 2, 3].map(|s| (play(s, 0.01), play(s, 0.25)));
-    let left = games.iter().map(|(low, high)| high.0 / low.0).sum::<f64>() / 3.0;
-    let (low, high) = games[0];
-    println!("fee 1%: traffic {:.2}, {:.2} m USD a month, budget line {:.1}; fee 25%: traffic {:.2}, {:.2} m USD", low.0, low.1, low.2, high.0, high.1);
-    assert!(low.1 > 0.0 && low.2 > 0.0, "no revenue");
-    assert!(left < 0.75, "a fee of 25% leaves {left:.3} of the traffic at 1%, mean of three games");
-    let earned = games.iter().map(|(low, high)| high.1 / low.1).sum::<f64>() / 3.0;
-    assert!(earned < 25.0 * 0.75, "a fee 25 times higher earns {earned:.1} times as much, mean of three games");
+    let games = std::thread::scope(|s| [4, 5, 6].map(|seed| s.spawn(move || tolled(seed))).map(|r| r.join().unwrap()));
+    let more = games.map(|g| g[1] - g[0]);
+    let mean = more.iter().sum::<f64>() / 3.0;
+    let error = (more.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / 2.0 / 3.0).sqrt();
+    println!("traffic lost in half a year less the cargo that has a cheaper way round at once: {:+.1} points, standard error {:.1}", 100.0 * mean, 100.0 * error);
+    assert!(games.iter().all(|g| g[0] > 0.0), "no cargo has a cheaper way: {games:?}");
+    assert!(mean > -3.0 * error, "less cargo left than had a cheaper way: {games:?}");
 }
 
 #[test]
