@@ -118,7 +118,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if parliament::constitutional(co, data, &ops) { warn(&mut p, "constitutional"); }
             if f.veto { warn(&mut p, "veto"); }
             if f.upper.as_ref().is_some_and(|u| !u.passes() && (u.final_word || f.yes < u.overturn)) { warn(&mut p, "upper"); }
-            if crate::powers::court::risk(co, data, &ops, false).is_some() { warn(&mut p, "court_risk"); }
+            if crate::powers::court::risk(co, data, w.date, &ops, false).is_some() { warn(&mut p, "court_risk"); }
             if laws::size(co, data, &ops) > 0.45 { warn(&mut p, "radical"); }
             if laws::decree_cost(co, data, date, &ops).is_some_and(|x| x <= 0.0) { warn(&mut p, "decree_possible"); }
         }
@@ -133,7 +133,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.effects.insert("legitimacy".into(), -cost);
             p.effects.insert("budget".into(), -laws::fiscal(co, data, &ops) * co.econ.m.gdp);
             if cost > 0.0 { warn(&mut p, "bypass"); }
-            if crate::powers::court::risk(co, data, &ops, cost > 0.0).is_some() { warn(&mut p, if cost > 0.0 { "court_decree" } else { "court_risk" }); }
+            if crate::powers::court::risk(co, data, w.date, &ops, cost > 0.0).is_some() { warn(&mut p, if cost > 0.0 { "court_decree" } else { "court_risk" }); }
             if laws::size(co, data, &ops) > 0.45 { warn(&mut p, "radical"); }
         }
         "negotiate" => {

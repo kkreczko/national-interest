@@ -663,6 +663,7 @@
  "concept.policy.drug_policy.about": "How harshly drug offences are punished.",
  "concept.policy.education_compulsory.about": "The age until which children must attend school.",
  "concept.policy.election_fairness.about": "Whether votes are counted honestly and candidates have equal chances.",
+ "concept.policy.district_seats.about": "The part of the chamber elected in districts where one candidate wins. The other seats are shared out among party lists.",
  "concept.policy.election_threshold.about": "The share of the vote a party needs to win seats.",
  "concept.policy.engineering_focus.about": "How strongly universities favour engineering.",
  "concept.policy.environment_regulation.about": "How strict the rules on clean air and water are.",

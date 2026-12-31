@@ -1938,5 +1938,23 @@
 ],
 "basis": "law",
 "source": "part of the price abroad that is asked at the pump; the start of a state is read from data/economy/fuel_prices.json, the others sell at the price abroad; the leaning of parties is an estimate"
+},
+{
+"id": "district_seats",
+"name_pl": "mandaty z okręgów jednomandatowych",
+"name_en": "seats elected in single-member districts",
+"domain": "system",
+"unit": "rate",
+"min": 0.0,
+"max": 1.0,
+"default": 0.0,
+"axes": [
+0.0,
+0.0,
+0.0,
+0.0
+],
+"basis": "law",
+"source": "part of the chamber elected one member a district, the rest from party lists; the start of a state is read from the way its chamber votes in data/politics; no side of politics leans to it, parties judge it by the seats it gives them"
 }
 ]

@@ -17,7 +17,7 @@ pub fn init(w: &mut World, ctx: &Ctx, c: CountryId, mut k: Court, bench: &[(u8, 
     w.country_mut(c).politics.powers.court = Some(k);
 }
 
-pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> (f64, Vec<String>) {
+pub fn merit(co: &Country, data: &GameData, date: Date, ops: &[LawOp], bypass: bool) -> (f64, Vec<String>) {
     let set = &rules(data).court;
     let p = &co.politics;
     let mut g: Vec<(f64, &str)> = vec![];
@@ -29,6 +29,12 @@ pub fn merit(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> (f64
                 let move_ = (value - co.policy(i)) / (d.max - d.min).max(1e-9) * k.signum();
                 let level = if k < 0.0 { 1.0 - value } else { *value };
                 if k != 0.0 && move_ > set.move_from { g.push((k.abs() * (move_ * set.rights[0] + set.rights[1] * level).min(1.0), "rights")); }
+                if matches!(policy.as_str(), "election_threshold" | "district_seats") {
+                    let r = ballot_rules(data);
+                    let near = p.next_election.is_some_and(|n| n.months_since(date) < r.settled_months);
+                    let size = ((value - co.policy(i)).abs() / (d.max - d.min).max(1e-9)).min(1.0);
+                    if size > set.move_from { g.push(((r.ballot_grounds[0] + r.ballot_grounds[1] * size + if near { r.ballot_grounds[2] } else { 0.0 }).min(1.0), "democracy")); }
+                }
                 if d.domain == "tax" && *value > set.tax_from && move_ >= 0.0 { g.push((set.tax[0] + (value - set.tax_from) * set.tax[1], "property")); }
             },
             LawOp::Nationalize { compensation, .. } => g.push(((1.0 - compensation) * set.seized, "property")),
@@ -103,10 +109,10 @@ pub fn sitting(k: &Court, w: &World) -> usize { k.judges.iter().filter(|j| j.per
 pub fn paralysed(k: &Court, w: &World, data: &GameData) -> bool { (sitting(k, w) as f64) < k.size as f64 * rules(data).court.quorum }
 
 pub fn reserved(co: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> bool { laws::decree_cost(co, data, date, ops).is_none_or(|x| x > 0.0) }
-pub fn risk(co: &Country, data: &GameData, ops: &[LawOp], bypass: bool) -> Option<Vec<String>> {
+pub fn risk(co: &Country, data: &GameData, date: Date, ops: &[LawOp], bypass: bool) -> Option<Vec<String>> {
     let k = co.politics.powers.court.as_ref()?;
     if !bypass && !k.doctrine && parliament::constitutional(co, data, ops) { return None; }
-    let (m, grounds) = merit(co, data, ops, bypass);
+    let (m, grounds) = merit(co, data, date, ops, bypass);
     (m * k.reach >= rules(data).court.floor).then_some(grounds)
 }
 pub struct Reading { pub merit: f64, pub grounds: Vec<String>, pub lean: Vec<(PersonId, f64)> }
@@ -115,7 +121,7 @@ pub fn read(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], bypass: boo
     let k = co.politics.powers.court.as_ref()?;
     if parliament::constitutional(co, data, ops) && !bypass && !k.doctrine { return None; }
     let set = &rules(data).court;
-    let (mut m, grounds) = merit(co, data, ops, bypass);
+    let (mut m, grounds) = merit(co, data, w.date, ops, bypass);
     if k.doctrine { m = (m * set.doctrine[0] - parliament::ideology(w, data, c, ops, &government::lead_views(&co.politics), None).min(0.0) * set.doctrine[1]).min(1.0); }
     if m * k.reach < set.floor { return None; }
     Some(Reading { merit: m, grounds, lean: k.judges.iter().filter_map(|j| j.person).map(|j| (j, parliament::ideology(w, data, c, ops, &w.person(j).views, None))).collect() })
