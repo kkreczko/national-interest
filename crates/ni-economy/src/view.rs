@@ -250,8 +250,8 @@ impl Q<'_> {
         let search = self.p["search"].as_str().unwrap_or("").to_lowercase();
         let region = self.p["region"].as_u64().map(|r| RegionId(r as u16)).or(self.p["region"].as_str().and_then(|s| self.d.find_region(s).or(match s.parse() { Ok(EntityRef::Region(r)) => Some(r), _ => None })));
         let local: Option<Vec<FirmId>> = region.and_then(|r| c.regions.iter().position(|x| x.id == r)).map(|r| { let mut v: Vec<FirmId> = c.econ.plants.iter().filter(|p| p.region as usize == r).filter_map(|p| p.owner).collect(); v.sort(); v.dedup(); v });
-        let dead = self.p["bankrupt"].as_bool().unwrap_or(false);
-        let mut v: Vec<&Firm> = c.firms.iter().filter(|f| f.bankrupt == dead && ind.is_none_or(|i| f.industry.i() == i) && self.p["ownership"].as_str().is_none_or(|o| o == ownership(f.ownership)) && (search.is_empty() || f.name.to_lowercase().contains(&search)) && local.as_ref().is_none_or(|l| l.binary_search(&f.id).is_ok())).collect();
+        let (dead, services) = (self.p["bankrupt"].as_bool().unwrap_or(false), self.p["services"].as_bool().unwrap_or(true));
+        let mut v: Vec<&Firm> = c.firms.iter().filter(|f| f.bankrupt == dead && (services || self.d.industries[f.industry.i()].sector != "public") && ind.is_none_or(|i| f.industry.i() == i) && self.p["ownership"].as_str().is_none_or(|o| o == ownership(f.ownership)) && (search.is_empty() || f.name.to_lowercase().contains(&search)) && local.as_ref().is_none_or(|l| l.binary_search(&f.id).is_ok())).collect();
         let key = |f: &Firm| match self.p["sort"].as_str() { Some("profit") => f.profit_y, Some("loss") => -f.profit_y, Some("workers") => f.workers, Some("debt") => f.debt, Some("value") => act::value(f), _ => f.revenue_y };
         v.sort_by(|a, b| key(b).total_cmp(&key(a)).then(a.id.cmp(&b.id)));
         let (skip, take) = (self.p["offset"].as_u64().unwrap_or(0) as usize, self.p["limit"].as_u64().unwrap_or(60).min(300) as usize);
