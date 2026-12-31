@@ -181,10 +181,10 @@ impl<'a> Count<'a> {
         let every: f64 = (0..done.len()).map(size).sum::<f64>().max(1e-12);
         let stations = (0..done.len()).map(|i| self.part(i, hour).1 * size(i)).sum::<f64>() / every;
         let closed = self.n.places.iter().all(|p| p.closes <= hour + 1e-6);
-        let ahead = (closed && !self.draws.is_empty()).then(|| self.project(&done, counted));
+        let ahead = (closed && !self.draws.is_empty()).then(|| self.project(&done));
         Frame { hour, done, counted, stations, votes, ahead }
     }
-    fn project(&self, done: &[f64], counted: f64) -> Projection {
+    fn project(&self, done: &[f64]) -> Projection {
         let (m, places) = (self.m, &self.n.places);
         let bend: Vec<(f64, f64)> = (0..m).map(|j| {
             let q = self.nation[j].clamp(1e-4, 1.0 - 1e-4);
@@ -205,6 +205,7 @@ impl<'a> Count<'a> {
         let (mut votes, mut seats) = (vec![Vec::with_capacity(runs); m], vec![Vec::with_capacity(runs); m]);
         let (mut lead, mut majority, mut stays) = (vec![0.0; m], vec![0.0; m], 0.0);
         let one = 1.0 / runs as f64;
+        let whole = done.iter().all(|f| *f >= 1.0);
         let over = self.n.seats / 2 + 1;
         for z in &self.draws {
             let mut table = vec![vec![0.0; m]; self.regions.len()];
@@ -236,7 +237,7 @@ impl<'a> Count<'a> {
             let v: Vec<f64> = (0..m).map(|j| table.iter().map(|r| r[j]).sum::<f64>() / self.all).collect();
             if let Some(i) = (0..m).max_by(|a, b| v[*a].total_cmp(&v[*b])) { lead[i] += one; }
             if self.n.seats > 0 {
-                let s = if counted >= 1.0 && !self.end.is_empty() { self.end.clone() } else { self.seats(&table, &v) };
+                let s = if whole && !self.end.is_empty() { self.end.clone() } else { self.seats(&table, &v) };
                 for j in 0..m { if s[j] >= over { majority[j] += one; } seats[j].push(s[j]); }
                 if self.n.ruled.iter().filter_map(|i| s.get(*i as usize)).sum::<u32>() >= over { stays += one; }
             }
