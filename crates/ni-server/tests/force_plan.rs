@@ -136,3 +136,17 @@ fn a_state_plans_its_forces_after_a_war_from_the_level_of_its_peace_years() {
     println!("war {at_war:.3} peace {:.3} plan {:?}", spend(&w, "UKR"), plan.as_ref().map(|x| &x.params));
     assert!(plan.is_none_or(|x| x.params["share"].as_f64().unwrap() < 0.5 * at_war));
 }
+
+#[test]
+fn parties_measure_defence_after_a_war_from_the_level_of_its_peace_years() {
+    let mut e = ni_server::new_engine(data(), 1, "en");
+    let (c, policy) = (id("UKR"), data().policy("spend_military").i());
+    e.step_month(&[]);
+    let at_war = e.world.country(c).politics.norms[policy];
+    let now = e.world.date;
+    for x in &mut e.world.wars { x.until = Some(now); }
+    for _ in 0..2 { e.step_month(&[]); }
+    let (g, norm) = (&e.world.diplomacy.guards[c.i()], e.world.country(c).politics.norms[policy]);
+    println!("in the war {at_war:.3}, after it {norm:.3}, wanted {:.3}", g.want);
+    assert!(at_war > 0.3 && g.falling && norm < 0.5 * at_war);
+}
