@@ -89,6 +89,9 @@ func _escape(s: String) -> String:
 func pick(names: Dictionary) -> String:
 	return names.get(lang, names.get("en", ""))
 
+func blocs(ids: Array) -> String:
+	return ", ".join(ids.map(func(id: String) -> String: return t("choice.bloc." + id) if has("choice.bloc." + id) else id))
+
 func num(x: float, decimals := 0) -> String:
 	var s := String.num(absf(x), decimals)
 	if decimals > 0 and not s.contains("."):

@@ -275,4 +275,4 @@ func _choose(i: int) -> void:
 	_info.add_child(Kit.row([Panels.swatch(i, 58), Kit.text(I18n.pick(c.name), 27, Look.TEXT, Look.caps_bold)]))
 	_info.add_child(Kit.flow([Kit.stat(Kit.t("metric.gdp"), I18n.money(c.gdp, "USD")), Kit.stat(Kit.t("metric.population"), I18n.num(c.population / 1e6, 1) + " " + Kit.t("unit.million"))], 24))
 	if not c.blocs.is_empty():
-		_info.add_child(Kit.dim(", ".join(c.blocs)))
+		_info.add_child(Kit.dim(I18n.blocs(c.blocs)))
