@@ -19,6 +19,7 @@ pub fn weeks(st: &Stat, w: &mut World, ctx: &Ctx, frozen: bool) {
     if !frozen { for c in &mut w.countries { let played = c.human(); crate::why::begin(&mut c.why, played); } }
     w.countries.par_iter_mut().zip(&sky).for_each(|(c, sky)| {
         let stock = (0..st.ng).map(|g| if st.storable[g] { c.regions.iter().map(|r| r.econ.stock[g]).sum() } else { 0.0 }).collect();
+        if !frozen { state::freed(c); }
         c.econ.x.book = GoodsBook { stock, made: vec![0.0; st.ng], imported: vec![0.0; st.ng], used: vec![0.0; st.ng], exported: vec![0.0; st.ng], lost: vec![0.0; st.ng] };
         week::week(st, d, c, sky, date, frozen);
     });
