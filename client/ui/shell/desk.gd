@@ -34,6 +34,12 @@ func _fill() -> void:
 		Sound.play(Sound.matter(fresh))
 	for x: Dictionary in calls:
 		add_child(_entry(x))
+	if calls.is_empty() and Game.mode() == "play" and Game.has_game():
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_left", 14)
+		pad.add_theme_constant_override("margin_right", 14)
+		pad.add_child(Cards.skip(Kit.para(Kit.t("ui.matters.none"), 13 if slim else 15, Look.TEXT_DIM)))
+		add_child(pad)
 
 static func face(x: Dictionary, wide: float) -> Control:
 	if x.who != null:
@@ -74,6 +80,11 @@ func _entry(x: Dictionary) -> Control:
 		var words := Kit.col(3)
 		words.add_child(Kit.text(whose(x), 13, Look.TEXT_DIM))
 		words.add_child(Kit.para(RichCard.plain(str(x.title)), 15, Look.TEXT, Look.ui_bold))
+		if not x.details.is_empty():
+			var what := Kit.para(Poster.capital(RichCard.plain(str(x.details[0]))), 13, Look.TEXT_DIM)
+			what.max_lines_visible = 2
+			what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			words.add_child(what)
 		words.add_child(Kit.gap(1))
 		words.add_child(Kit.row([months, Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
 		var f := face(x, FACE)
