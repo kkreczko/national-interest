@@ -242,7 +242,7 @@ static func trade(p: PanelBase) -> void:
 		if y.free_trade:
 			name.add_child(Cards.attach(Sign.of("paper", 14, Look.GREEN), "free_trade"))
 		rows.append({"cells": [name, two(float(y.imports_usd) / top, p._usd(y.imports_usd), "trade.imports_from/" + who, Look.TEXT), two(float(y.exports_usd) / top, p._usd(y.exports_usd), "trade.exports_to/" + who, ink), relation(y, p)], "by": [str(y.name), float(y.imports_usd), float(y.exports_usd), float(y.relation)]})
-	p.add(Ledger.of([{"name": Kit.t("eco.partner")}, {"name": Kit.t("eco.imports"), "wide": 172.0, "topic": "trade.imports"}, {"name": Kit.t("eco.exports"), "wide": 172.0, "topic": "trade.exports"}, {"name": Kit.t("ui.relation_short"), "wide": 54.0, "figure": true, "topic": "relation"}], rows, 2))
+	p.add(Ledger.of([{"name": Kit.t("eco.partner")}, {"name": Kit.t("eco.imports"), "wide": 172.0, "topic": "trade.imports"}, {"name": Kit.t("eco.exports"), "wide": 172.0, "topic": "trade.exports"}, {"name": Kit.t("ui.relation_short"), "wide": 66.0, "figure": true, "topic": "relation"}], rows, 2))
 	p.section(Kit.t("eco.traded"))
 	rows = []
 	for g in x.goods:
