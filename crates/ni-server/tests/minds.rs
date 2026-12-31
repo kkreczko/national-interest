@@ -372,8 +372,8 @@ fn the_record_shows_the_rate_the_rules_would_set_this_month() {
 fn an_event_shows_that_a_model_caused_it() {
     let (s, dir) = server("marks");
     s.new_game(&json!({"mode": "observer", "seed": 9, "name": "marks", "llm": {"DEU": "", "FRA": "", "USA": "", "SAU": ""}})).unwrap();
-    s.with_idle(|g| { let e = &mut g.engine; e.world.settings.minds.every.insert(MindKind::State, 1); months(e, &Fake::new(|a| Ok(pick(a.date as usize % a.moves.len()))), 6); Ok(()) }).unwrap();
-    let list = ni_server::views::handle(&s, 0, "world.events", &json!({})).unwrap();
+    s.with_idle(|g| { let e = &mut g.engine; e.world.settings.minds.every.insert(MindKind::State, 1); months(e, &Fake::new(|a| Ok(pick(a.moves.iter().position(|m| a.country == "SAU" && m.0 == "politics.decree").unwrap_or(a.date as usize % a.moves.len())))), 6); Ok(()) }).unwrap();
+    let list = ni_server::views::handle(&s, 0, "world.events", &json!({"country": "SAU"})).unwrap();
     let marked: Vec<&Value> = list.as_array().unwrap().iter().filter(|e| e["by_model"] == true).collect();
     assert!(!marked.is_empty() && marked.len() < list.as_array().unwrap().len());
     s.with(|g| {
