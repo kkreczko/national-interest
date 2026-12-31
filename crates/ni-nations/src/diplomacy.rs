@@ -363,7 +363,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let today = w.date;
     for c in &mut w.countries { c.ai.recent.retain(|x| today.months_since(x.0) < 36); }
     w.trade.contracts.retain(|c| c.until > today);
-    let ended: Vec<Treaty> = { let (keep, gone) = std::mem::take(&mut w.diplomacy.treaties).into_iter().partition(|t: &Treaty| t.members.len() > 1 && t.until.is_none_or(|u| u > today)); w.diplomacy.treaties = keep; gone };
+    let ended: Vec<Treaty> = { let (keep, gone) = std::mem::take(&mut *w.diplomacy.treaties).into_iter().partition(|t: &Treaty| t.members.len() > 1 && t.until.is_none_or(|u| u > today)); w.diplomacy.treaties = Treaties::from(keep); gone };
     for t in ended.iter().filter(|t| t.members.len() == 2) { w.emit(Event::new("treaty_expired", 24.0).country(t.members[0]).country(t.members[1]).args(args! {"a" => cref(t.members[0]), "b" => cref(t.members[1]), "kind" => format!("#treaty.{}", kind_id(t.kind))})); }
     let late: Vec<Offer> = w.diplomacy.offers.iter().filter(|o| o.until <= today).cloned().collect();
     w.diplomacy.offers.retain(|o| o.until > today);
