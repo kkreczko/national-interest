@@ -8,5 +8,11 @@
  "event.bloc_vote_yes.title": "{country}: obywatele mówią „tak” ({bloc})",
  "event.bloc_vote_yes.body": "Za wejściem zagłosowało {yes}% i odmowa sprzed lat przestała obowiązywać. Rząd wysyła wniosek.",
  "treaty.customs_union.Mercosur": "unia celna Mercosur",
- "treaty.customs_union.SACU": "Południowoafrykańska Unia Celna"
+ "treaty.customs_union.SACU": "Południowoafrykańska Unia Celna",
+ "demand.drop_recognition": "wycofanie uznania państwa, do którego zgłaszają roszczenie",
+ "option.demand_drop_recognition": "Zażądać wycofania uznania państwa, do którego mamy roszczenie: {country}",
+ "why.demand.recognition": "uznanie państwa, które uważają za swoją ziemię",
+ "event.territory.recognised_state.title": "{by} uznaje niepodległość: {to}",
+ "event.territory.recognised_state.body": "{from} uważa to państwo za swoją ziemię i nie przyjmuje tej decyzji.",
+ "result.recognised_state": "Uznaliśmy państwo: {country}."
 }

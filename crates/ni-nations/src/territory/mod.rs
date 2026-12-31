@@ -169,7 +169,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     if ch.founded && let Some(s) = w.territory.states.iter_mut().rev().find(|s| s.country == b) { s.recognised = yes.clone(); }
     if !ch.basis.lawful() {
         let id = w.territory.id();
-        w.territory.contests.push(LandContest { id, holder: b, loser: a, regions: gone.clone(), since: today, stance: Default::default(), kind: ch.kind, basis: ch.basis, accepted: yes.clone(), settled: None, cause: ch.cause });
+        w.territory.contests.push(LandContest { id, holder: b, loser: a, regions: gone.clone(), since: today, kind: ch.kind, basis: ch.basis, accepted: yes.clone(), cause: ch.cause, ..Default::default() });
         let weight = (0.4 + 2.5 * ch.people.sqrt()).min(1.6);
         for c in w.country_ids().collect::<Vec<_>>() {
             if c == a || c == b { continue; }
@@ -185,7 +185,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
     w.emit(Event::new(key, (72.0 + 60.0 * ch.people.sqrt()).min(97.0)).country(b).country(a).region(main).cause(ch.cause).args(args! {"from" => cref(a), "to" => cref(b), "region" => name(main), "count" => gone.len(), "recognised" => yes.len(), "basis" => format!("#basis.{}", ch.basis.id())}));
 }
 
-const TURN: f64 = 0.35;
+pub const TURN: f64 = 0.35;
 pub fn standing(w: &mut World, ctx: &Ctx) {
     let Some(Value::Object(list)) = ctx.data.extra("nations/recognition.json") else { return };
     let date = |v: &Value| v.as_str().and_then(|s| s.split_once('-')).and_then(|(y, m)| Some(Date::new(y.parse().ok()?, m.parse().ok()?)));
@@ -206,13 +206,30 @@ pub fn standing(w: &mut World, ctx: &Ctx) {
         seen.sort_unstable();
         w.territory.states.push(Statehood { country: me, parent, since, basis, def: ctx.data.countries[me.i()].clone(), recognised: seen, ended: None, cause });
         let id = w.territory.id();
-        w.territory.contests.push(LandContest { id, holder: me, loser: parent, regions, since, kind: Passing::Secession, basis, accepted: yes.clone(), cause, ..Default::default() });
+        w.territory.contests.push(LandContest { id, holder: me, loser: parent, regions, since, kind: Passing::Secession, basis, accepted: yes.clone(), breaks: x["breaks"].as_bool().unwrap_or(false), cause, ..Default::default() });
         let k = case(w, w.territory.contests.last().unwrap());
         let with = heft(w, &yes);
         let stance = w.country_ids().filter(|c| *c != me && *c != parent).map(|c| (c, sum(&view(w, ctx.data, c, &k, with)))).collect();
         w.territory.contests.last_mut().unwrap().stance = stance;
     }
 }
+pub fn price(w: &World, d: &GameData, f: &crate::menace::Field, x: &LandContest, c: CountryId) -> f64 {
+    let from = x.loser;
+    if !w.country(from).alive() { return 0.0; }
+    let ties = if x.breaks && !crate::pacts::broken(w, from, c) { harm(w, d, &f.near, from, c, "break_relations") } else { 0.0 };
+    let threat = |to: CountryId, demand: &str, means: &str, params: Value| Threat { id: 0, from, to, demand: demand.into(), action: means.into(), params, made: w.date, deadline: w.date, nuclear: false, believed: 0.0, resolved: false, shown: 0.0, raised: false, why: vec![], defied: false };
+    let weight = |t: Threat| trusted(w, d, f, &t) * harm(w, d, &f.near, from, t.to, &t.action);
+    let own = ["sanctions", "war"].into_iter().map(|m| weight(threat(c, "drop_recognition", m, json!({})))).fold(0.0, f64::max);
+    let care = (w.diplomacy.score(c, x.holder) / 100.0).clamp(0.0, 1.0);
+    let theirs = x.regions.iter().map(|r| weight(threat(x.holder, "cede_region", "war", json!({"region": name(*r)})))).fold(0.0, f64::max);
+    ties + own + care * theirs
+}
+pub fn recogniser(w: &World, me: CountryId, x: CountryId, settled: bool) -> bool { w.territory.contests.iter().any(|k| k.settled.is_none() && k.loser == me && k.accepted.contains(&x) && (settled || k.turned.contains(&x))) }
+pub fn lost_claim(w: &World, me: CountryId, x: CountryId) -> f64 {
+    let land = w.territory.contests.iter().filter(|k| k.settled.is_none() && k.loser == me && k.accepted.contains(&x)).flat_map(|k| &k.regions).map(|r| w.territory.claim(me, *r)).fold(0.0, f64::max);
+    land * (crate::barter::gdp(w, x) / crate::barter::gdp(w, me)).sqrt().min(1.0)
+}
+pub fn unrecognise(w: &mut World, by: CountryId, of: CountryId) { for i in 0..w.territory.contests.len() { let k = &w.territory.contests[i]; if k.settled.is_none() && k.loser == of && k.accepted.contains(&by) { revoke(w, i, by); } } }
 fn recognition(w: &mut World, ctx: &Ctx) {
     let d = ctx.data;
     let today = w.date;
@@ -225,8 +242,9 @@ fn recognition(w: &mut World, ctx: &Ctx) {
         let mut k = case(w, &x);
         if !x.stance.is_empty() {
             let with = heft(w, &x.accepted);
-            let new: Vec<CountryId> = x.stance.iter().filter(|(c, was)| w.country(**c).alive() && !x.accepted.contains(c) && !answers_himself(w, **c) && sum(&view(w, d, **c, &k, with)) > **was + TURN).map(|p| *p.0).collect();
-            for c in new { accept_land(w, i, c, x.cause); }
+            let mut new: Vec<(CountryId, f64)> = x.stance.iter().filter(|(c, _)| w.country(**c).alive() && !x.accepted.contains(c) && !answers_himself(w, **c)).map(|(c, was)| (*c, sum(&view(w, d, *c, &k, with)) - was - TURN)).filter(|p| p.1 > 0.0).collect();
+            if !new.is_empty() { let f = crate::menace::Field::new(w, d); new.retain(|(c, more)| *more > price(w, d, &f, &x, *c)); }
+            for (c, _) in new { accept_land(w, i, c, x.cause); }
             let gone: Vec<CountryId> = x.stance.iter().filter(|(c, was)| x.accepted.contains(c) && !answers_himself(w, **c) && sum(&view(w, d, **c, &k, with)) < **was - TURN).map(|p| *p.0).collect();
             for c in gone { revoke(w, i, c); }
             continue;
@@ -261,13 +279,17 @@ pub fn accept_land(w: &mut World, i: usize, c: CountryId, cause: CauseId) {
     if let Some(s) = w.territory.states.iter_mut().find(|s| s.country == x.holder && s.ended.is_none()) && !s.recognised.contains(&c) { s.recognised.push(c); s.recognised.sort_unstable(); }
     shift(w, c, x.holder, 12.0, 0.7);
     if c != x.loser && w.country(x.loser).alive() { shift(w, c, x.loser, -14.0, 0.6); }
+    let state = w.territory.states.iter().any(|s| s.country == x.holder && s.ended.is_none());
+    if c != x.loser { w.territory.contests[i].turned.push(c); }
     let great = heft(w, &[c]) > 0.03 || c == x.loser;
     let main = x.regions[0];
-    if great { w.emit(Event::new("territory.recognised", if c == x.loser { 74.0 } else { 52.0 }).country(c).country(x.holder).country(x.loser).region(main).cause(cause).args(args! {"by" => cref(c), "to" => cref(x.holder), "from" => cref(x.loser), "region" => name(main)})); }
+    if great { w.emit(Event::new(if state { "territory.recognised_state" } else { "territory.recognised" }, if c == x.loser { 74.0 } else { 52.0 }).country(c).country(x.holder).country(x.loser).region(main).cause(cause).args(args! {"by" => cref(c), "to" => cref(x.holder), "from" => cref(x.loser), "region" => name(main)})); }
+    if x.breaks && c != x.loser && w.country(x.loser).alive() && !crate::pacts::broken(w, x.loser, c) { crate::pacts::sever(w, x.loser, c); }
 }
 pub fn revoke(w: &mut World, i: usize, c: CountryId) {
     let x = w.territory.contests[i].clone();
     w.territory.contests[i].accepted.retain(|y| *y != c);
+    w.territory.contests[i].turned.retain(|y| *y != c);
     if let Some(s) = w.territory.states.iter_mut().find(|s| s.country == x.holder && s.ended.is_none()) { s.recognised.retain(|y| *y != c); }
     shift(w, c, x.holder, -18.0, 0.7);
     if w.country(x.loser).alive() { shift(w, c, x.loser, 8.0, 0.6); }

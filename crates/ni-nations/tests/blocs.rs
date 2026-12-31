@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_nations::{blocs, brain, power::neighbors, *};
+use ni_nations::{blocs, brain, demands, menace::Field, pacts, power::neighbors, territory, *};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -80,4 +80,47 @@ fn a_member_of_a_customs_union_signs_no_trade_treaty_of_its_own() {
     r.score = 90.0;
     let offers: Vec<String> = brain::candidates(&e.world, &e.ctx(), id("ISR")).into_iter().filter(|c| c.key == "option.free_trade").map(|c| c.params["country"].as_str().unwrap().to_string()).collect();
     assert!(offers.contains(&"GBR".to_string()) && !offers.contains(&"DEU".to_string()), "{offers:?}");
+}
+
+#[test]
+fn recognition_has_a_price_and_the_claimant_answers_it() {
+    let (usa, china, island) = (id("USA"), id("CHN"), id("TWN"));
+    let run = |share: f64| {
+        let mut e = at(data());
+        for (with, s) in [(china, -60.0), (island, 80.0)] { let r = e.world.diplomacy.rel_mut(usa, with); (r.score, r.base) = (s, s); }
+        let n = e.world.countries.len();
+        e.world.trade.flow = vec![vec![0.0; n]; n];
+        e.world.trade.flow[usa.i()][china.i()] = 1.0;
+        e.world.trade.flow[usa.i()][id("CAN").i()] = 3.0;
+        let w = &e.world;
+        let i = w.territory.contests.iter().position(|x| x.holder == island).unwrap();
+        let x = w.territory.contests[i].clone();
+        let price = territory::price(w, &data(), &Field::new(w, &data()), &x, usa);
+        let k = territory::Case { holder: island, loser: china, basis: x.basis, support: 0.4, parent: false, state: true };
+        let now: f64 = territory::view(w, &data(), usa, &k, 0.0).iter().map(|v| v.1).sum();
+        assert!(price > 0.0);
+        e.world.territory.contests[i].stance.insert(usa, now - territory::TURN - share * price);
+        for _ in 0..3 { e.step_month(&[]); }
+        (e, price)
+    };
+    let (calm, price) = run(0.3);
+    let (e, _) = run(4.0);
+    let known = |e: &Engine| e.world.territory.statehood(island).unwrap().recognised.contains(&usa);
+    println!("price {price:.3}");
+    assert!(!known(&calm) && !pacts::broken(&calm.world, usa, china), "a change of view smaller than the price stays a view");
+    assert!(known(&e) && pacts::broken(&e.world, usa, china), "the claimant cuts relations");
+    assert!(events(&e, "territory.recognised_state") == 1 && events(&e, "relations_broken") >= 1);
+
+    let mut e = e;
+    let field = Field::new(&e.world, &data());
+    let all = demands::weigh(&e.world, &data(), &field, china, usa);
+    let best = all.iter().filter(|z| z.ask.demand == "drop_recognition").map(|z| z.ask.worth).fold(f64::MIN, f64::max);
+    println!("worth of the demand {best:.3}, of any {:.3}", all.iter().map(|z| z.ask.worth).fold(f64::MIN, f64::max));
+    assert!(best > f64::MIN && !demands::weigh(&e.world, &data(), &field, china, id("PRY")).iter().any(|z| z.ask.demand == "drop_recognition"), "an old recognition is a settled fact");
+    e.world.diplomacy.threats.clear();
+    act(&mut e, "CHN", "nations.demand", json!({"country": "USA", "demand": "drop_recognition", "means": "sanctions", "months": 3})).unwrap();
+    let t = e.world.diplomacy.threats.last().unwrap().id;
+    act(&mut e, "USA", "nations.answer", json!({"threat": t, "accept": true})).unwrap();
+    assert!(!known(&e));
+    assert!(act(&mut e, "CHN", "nations.demand", json!({"country": "USA", "demand": "drop_recognition", "means": "sanctions", "months": 3})).is_err());
 }

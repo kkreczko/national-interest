@@ -101,6 +101,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if d == "cede_region" { let r = region(w, ctx, cmd)?; if w.region_loc[r.i()].0 != t { return Err("this region does not belong to the addressee".into()); } if w.country(t).capital == r { return Err("nobody gives up a capital without a war".into()); } }
             if d == "return_object" && cmd.str("object").map_or(true, |s| s.trim().is_empty() || s.chars().count() > 80) { return Err("write what must be returned".into()); }
             if d == "yield_dispute" && crate::demands::dispute(w, me, t) <= 0.0 { return Err("there is no open dispute between us and this state".into()); }
+            if d == "drop_recognition" && !crate::territory::recogniser(w, me, t, true) { return Err("this state recognises no land we claim as lost".into()); }
             if d == "end_atom" && crate::demands::program(w, me, t) <= 0.0 { return Err("we know of no nuclear weapon programme there".into()); }
             if d == "stop_support" { cmd.country(ctx.data, "third")?; }
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }

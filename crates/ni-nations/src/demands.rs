@@ -63,6 +63,7 @@ pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, de
         "tribute" => vec![("why.demand.money", "growth", (k.money * k.levy * barter::gdp(w, x) / barter::gdp(w, me)).min(k.money_most))],
         "leave_alliance" => vec![("why.demand.bloc", "security", bloc(w, f, k.bloc, me, x, d))],
         "yield_dispute" => { let v = dispute(w, me, x); vec![("why.demand.dispute", "power", k.claim[0] * v), ("why.demand.dispute", "prestige", k.claim[1] * v)] }
+        "drop_recognition" => { let v = crate::territory::lost_claim(w, me, x); vec![("why.demand.recognition", "power", k.claim[0] * v), ("why.demand.recognition", "prestige", k.claim[1] * v)] }
         "end_atom" => {
             let more = |y: CountryId| f.menace(w, d, y, x).armed() - w.diplomacy.threat(y, x);
             let friends = w.country_ids().filter(|y| *y != x && *y != me).map(|y| (y, (w.diplomacy.score(me, y) / 100.0).clamp(0.0, 1.0))).filter(|y| y.1 > 0.0).map(|y| y.1 * more(y.0)).sum::<f64>().min(1.0);
@@ -164,6 +165,7 @@ fn subjects(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<(&'stat
     if w.country(me).regions.iter().any(|r| r.occupied_by == Some(x)) || w.wars.iter().any(|z| z.until.is_none() && z.attackers.first() == Some(&x) && w.diplomacy.score(me, z.defenders[0]) > rules(d).friend) { v.push(("withdraw", json!({}))); }
     if w.country(x).regions.len() > 1 { v.extend(wanted(w, d, me, x).map(|r| ("cede_region", json!({"region": EntityRef::Region(r)})))); }
     if dispute(w, me, x) > 0.0 { v.push(("yield_dispute", json!({}))); }
+    if crate::territory::recogniser(w, me, x, false) { v.push(("drop_recognition", json!({}))); }
     if program(w, me, x) > 0.0 { v.push(("end_atom", json!({}))); }
     if wars_of(w, me).next().is_none() && (!entering(w, me, x).is_empty() || w.diplomacy.treaties.iter().any(|t| matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && t.members.contains(&x) && !t.members.contains(&me))) { v.push(("leave_alliance", json!({}))); }
     for z in wars_of(w, me) { let foe = if z.attackers.contains(&me) { z.defenders[0] } else { z.attackers[0] }; if foe != x && supplies(w, x, foe) { v.push(("stop_support", json!({"third": iso(foe)}))); } }
