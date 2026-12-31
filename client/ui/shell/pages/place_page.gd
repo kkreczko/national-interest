@@ -121,13 +121,7 @@ static func events(p: PanelBase) -> void:
 		return
 	if list.is_empty():
 		p.add(Poster.note(Kit.t("shell.record.quiet")))
-	list.reverse()
-	var month := -1
-	for e in list.slice(0, 60):
-		if int(e.date) != month:
-			month = int(e.date)
-			p.section(Poster.capital(I18n.date(month)))
-		p.add(RecordPage._event(e))
+	RecordPage.told(p, list, 60)
 
 static func plans(p: PanelBase) -> void:
 	var a: Variant = await p.get_data("nations.ai", {"country": p._id()})

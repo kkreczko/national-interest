@@ -96,10 +96,21 @@ func _load(again := false) -> void:
 		_body.add_child(_ink(Kit.t("press.empty"), 18, Look.serif_italic))
 		return
 	var rest: Array = list.slice(1).filter(func(a: Dictionary) -> bool: return a.event == null or a.event != list[0].event)
+	var told := {str(list[0].get("kind", "")): true}
+	var brief: Array = []
+	var full: Array = []
+	for a: Dictionary in rest:
+		var kind := str(a.get("kind", ""))
+		if kind != "" and told.has(kind):
+			brief.append(a)
+		else:
+			told[kind] = true
+			full.append(a)
+	rest = full
 	var top := Kit.row([], 26)
 	top.add_child(Kit.wide(_lead(list), 2.0))
 	var side := Kit.col(14)
-	var bare: bool = list[0].get("photo") == null and rest.size() == list.size() - 1
+	var bare: bool = list[0].get("photo") == null and not list.slice(1).any(func(a: Dictionary) -> bool: return a.event != null and a.event == list[0].event)
 	var beside := 1 if bare else 2
 	for a in rest.slice(0, beside):
 		side.add_child(_article(a, 21, 15))
@@ -120,6 +131,11 @@ func _load(again := false) -> void:
 			boxes[at].add_child(_article(a, 19, 15))
 			heights[at] += 120 + str(a.body).length()
 		_body.add_child(cols)
+	if not brief.is_empty():
+		_body.add_child(_rule())
+		_body.add_child(_ink(Kit.t("press.brief"), 14, Look.caps_bold))
+		for a in brief:
+			_body.add_child(_ink("%s · %s" % [a.title, a.outlet], 15, Look.serif))
 
 func get_data(method: String, params := {}) -> Variant:
 	var r: Dictionary = await Net.ask(method, params.merged({"country": Game.me()}) if method == "world.history" else params)
