@@ -9,6 +9,7 @@ var night: NightBook
 var at := 0.0
 var shown: Array = []
 var _top := 1.0
+var _foot := 0.0
 var _over := -1.0
 
 static func make(book: NightBook, tall := 320.0, whole := false) -> NightFan:
@@ -30,30 +31,37 @@ func _value(ahead: Dictionary, i: int) -> Array:
 func _range() -> void:
 	shown = []
 	var most := 0.0
+	var least := 1.0
 	for i: int in night.order:
 		var high := 0.0
+		var low := 1.0
 		for f: Dictionary in night.frames:
 			if f.ahead != null:
 				high = maxf(high, _value(f.ahead, i)[2])
+				low = minf(low, _value(f.ahead, i)[0])
 		if high >= (0.04 if night.chief else maxf(2.0, float(night.g.seats_total) * 0.012)):
 			shown.append(i)
 			most = maxf(most, high)
+			least = minf(least, low)
 	_top = maxf(most, 0.5 if night.chief else float(night.g.majority)) * 1.06
+	if night.chief:
+		_top = ceilf(maxf(most, 0.5) * 20.0) / 20.0
+		_foot = floorf(minf(least, 0.5) * 20.0) / 20.0
 
 func _x(share: float) -> float:
 	return lerpf(LEFT, size.x - RIGHT, clampf(share, 0.0, 1.0))
 
 func _y(v: float) -> float:
-	return lerpf(size.y - FOOT, 8.0, v / _top)
+	return lerpf(size.y - FOOT, 8.0, (v - _foot) / (_top - _foot))
 
 func _say(v: float) -> String:
 	return I18n.percent(v, 1) if night.chief else I18n.num(roundf(v), 0)
 
 func _draw() -> void:
-	var step := Lines.round_step(_top, 5)
-	var v := 0.0
-	while v <= _top:
-		draw_rect(Rect2(LEFT, roundf(_y(v)), size.x - RIGHT - LEFT, 2.0 if v == 0.0 else 1.0), Look.TEXT if v == 0.0 else Look.NIGHT_RULE)
+	var step := Lines.round_step(_top - _foot, 5)
+	var v := _foot
+	while v <= _top + 1e-6:
+		draw_rect(Rect2(LEFT, roundf(_y(v)), size.x - RIGHT - LEFT, 2.0 if v == _foot else 1.0), Look.TEXT if v == _foot else Look.NIGHT_RULE)
 		Drawn.put(self, Look.ui, Vector2(0, _y(v) + 4.5), I18n.percent(v, 0) if night.chief else I18n.num(v, 0), HORIZONTAL_ALIGNMENT_RIGHT, LEFT - 8.0, 13, Look.TEXT_DIM)
 		v += step
 	for i in 5:
