@@ -45,7 +45,7 @@ static func energy(p: PanelBase) -> void:
 	p.add(Poster.note(Kit.t("shell.energy.weeks")))
 
 static func _twh(v: float, key: String, topic: String, digits: int) -> Control:
-	return Poster.fact(I18n.num(v, digits) + " TWh", Poster.capital(Kit.t(key)), topic)
+	return Poster.fact(I18n.num(v, digits if absf(v) >= 10.0 else 1) + " TWh", Poster.capital(Kit.t(key)), topic)
 
 static func _state(good: String, g: Dictionary) -> Control:
 	var f := Kit.flow([Cards.attach(Kit.text(Kit.t("shell.energy.price", {"n": Kit.signed(g.price_change) + "%"}), 15), "good.price_year/" + good)], 18)

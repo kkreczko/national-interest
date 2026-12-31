@@ -72,7 +72,10 @@ static func unit(most: float, across: int) -> float:
 	return ten * 10.0
 
 static func people(thousands: float) -> String:
-	return (Kit.t("shell.people.million", {"n": I18n.num(thousands / 1000.0, 1)}) if thousands >= 1000.0 else Kit.t("shell.people.thousand", {"n": I18n.num(thousands, 0 if thousands >= 1.0 else 1)})).replace(" ", "\u00a0")
+	if absf(thousands) < 1.0:
+		var heads := roundi(thousands * 1000.0)
+		return I18n.count("shell.people.heads", heads, {"n": I18n.num(heads)}).replace(" ", "\u00a0")
+	return (Kit.t("shell.people.million", {"n": I18n.num(thousands / 1000.0, 1)}) if thousands >= 1000.0 else Kit.t("shell.people.thousand", {"n": I18n.num(thousands, 0)})).replace(" ", "\u00a0")
 
 static func short(thousands: float) -> String:
 	return I18n.num(thousands / 1000.0, 1) + " " + Kit.t("unit.million") if absf(thousands) >= 1000.0 else I18n.num(thousands) + " " + Kit.t("shell.thousand")
