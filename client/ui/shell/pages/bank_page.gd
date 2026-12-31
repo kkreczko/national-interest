@@ -69,9 +69,10 @@ static func currency(p: PanelBase) -> void:
 	var c: Dictionary = x.currency
 	var ink := Book.ink("economy")
 	var change := float(c.change)
-	p.add(Poster.lead(I18n.num(c.per_usd, 2) + " " + str(c.code), Kit.t("shell.currency.same" if absf(change) < 0.0005 else "shell.currency.weaker" if change > 0.0 else "shell.currency.stronger", {"n": I18n.percent(absf(change))}), 0, 0, "fx"))
+	var dollar := str(c.code) == "USD"
+	p.add(Poster.lead(str(c.code), Kit.t("shell.currency.dollar"), 0, 0, "fx") if dollar else Poster.lead(I18n.num(c.per_usd, 2) + " " + str(c.code), Kit.t("shell.currency.same" if absf(change) < 0.0005 else "shell.currency.weaker" if change > 0.0 else "shell.currency.stronger", {"n": I18n.percent(absf(change))}), 0, 0, "fx"))
 	var course: Array = x.history.get("fx", [])
-	if course.size() > 1:
+	if course.size() > 1 and not dollar:
 		var unit: float = c.per_usd / maxf(course[-1], 1e-9)
 		p.add(Cards.attach(Lines.of([{"values": course.map(func(q: float) -> float: return q * unit), "tone": ink, "main": true}], Game.date() - course.size() + 1, func(v: float) -> String: return I18n.num(v, 2), false), "fx"))
 	p.section(Kit.t("money.regime"), "fx_regime")
