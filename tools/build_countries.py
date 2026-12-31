@@ -29,7 +29,7 @@ MAN = dict(
  pop_0_14=dict(TWN=.115, VAT=.02), pop_65p=dict(TWN=.205, VAT=.3), urban=dict(TWN=.80, VAT=1), fertility=dict(TWN=.79, VAT=0.05), life_exp=dict(TWN=80.9, VAT=84), birth_rate=dict(TWN=.0049, VAT=0), death_rate=dict(TWN=.0088, VAT=.01),
  emp_agr=dict(TWN=.045, KOS=.05, AND=.005, UKR=.145, VAT=0), emp_ind=dict(TWN=.35, KOS=.27, AND=.12, UKR=.235, VAT=.05), emp_srv=dict(TWN=.605, KOS=.68, AND=.875, UKR=.62, VAT=.95),
  va_agr=dict(TWN=.013, PRK=.21, CUB=.03, VAT=0), va_ind=dict(TWN=.39, PRK=.37, VAT=.05), va_manuf=dict(TWN=.35, PRK=.22, CHN=.245, VAT=.02, CAN=.09, ISR=.11), va_srv=dict(TWN=.597, PRK=.42, VAT=.95),
- exports_gdp=dict(TWN=.72, PRK=.06, AFG=.1, VAT=.3, CUB=.12, ERI=.2, SYR=.12, YEM=.08), imports_gdp=dict(TWN=.58, PRK=.1, AFG=.45, VAT=.3, CUB=.16, ERI=.27, SYR=.3, YEM=.45), gov_cons=dict(TWN=.125, PRK=.35, VAT=.8, CUB=.33), priv_cons=dict(TWN=.45, PRK=.44, VAT=.1, CUB=.6), invest=dict(TWN=.285, PRK=.25, VAT=.1, CUB=.11),
+ exports_gdp=dict(TWN=.72, PRK=.06, AFG=.1, VAT=.3, CUB=.12, ERI=.2, SYR=.12, YEM=.08), imports_gdp=dict(TWN=.58, PRK=.1, AFG=.45, VAT=.3, CUB=.16, ERI=.27, SYR=.3, YEM=.45), gov_cons=dict(TWN=.125, PRK=.35, VAT=.4245, CUB=.33), priv_cons=dict(TWN=.45, PRK=.44, VAT=.1, CUB=.6), invest=dict(TWN=.285, PRK=.25, VAT=.1, CUB=.11),
  arable=dict(TWN=.165, VAT=0, KOS=.27), forest=dict(TWN=.607, VAT=0, KOS=.42),
  stability=dict(IRN=.12, VEN=.25))
 MANR = {(i, k) for k, d in MAN.items() for i in d}
