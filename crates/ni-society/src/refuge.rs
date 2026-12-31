@@ -263,7 +263,14 @@ fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
     }
 }
 
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct Keep { pub first: f64, pub later: f64, pub camps: f64 }
+pub fn upkeep(k: &Keep, stock: f64, fresh: f64, camps: f64, means: f64) -> f64 {
+    stock * (k.later + k.camps * camps) + fresh.min(stock) * means.min(1.0) * (k.first - k.later)
+}
+
 fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date) {
+    let made: f64 = w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx.max(1e-9)).sum::<f64>() / pops.iter().sum::<f64>().max(1e-9);
     for (i, c) in w.countries.iter_mut().enumerate() {
         c.society.refuge.settled *= 1.0 - st.flight.settle;
         for x in c.society.refuge.out.iter_mut().chain(c.society.refuge.hosted.iter_mut()) { x.1 *= 1.0 - st.flight.settle; }
@@ -272,7 +279,8 @@ fn keep(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         let stock = c.society.refuge.guests();
         if stock <= 0.0 { c.society.refuge.cost = 0.0; continue; }
         let share = stock / pops[i].max(1e-9);
-        let bill = share * c.econ.m.gdp * (0.004 + 0.02 * c.society.refuge.camps) / 12.0;
+        let head = c.econ.m.gdp / pops[i].max(1e-9);
+        let bill = head * upkeep(&st.flight.keep, stock, c.society.refuge.came_y, c.society.refuge.camps, head / c.econ.m.fx.max(1e-9) / made.max(1e-9)) / 12.0;
         let gov = c.econ.gov;
         let mut paid = 0.0;
         let total = pops[i].max(1e-9);

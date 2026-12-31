@@ -183,3 +183,15 @@ fn lost_harvests_move_few_people_and_mostly_at_home() {
     println!("five years of harvests a fifth lower move {:.2}% of the people, {:.0}% of them abroad; good harvests {:.2}%", 100.0 * some, 100.0 * out, 100.0 * none);
     assert!(some > none + 0.002 && some < 0.05 && out < 0.3);
 }
+
+#[test]
+fn a_refugee_costs_most_in_the_first_year_and_a_poor_host_pays_little_of_it() {
+    let k: refuge::Keep = serde_json::from_value(data().extra("conflict/displacement.json").unwrap()["keep"].clone()).unwrap();
+    let new = refuge::upkeep(&k, 1000.0, 1000.0, 0.0, 1.5);
+    assert!((new / 1000.0 - k.first).abs() < 1e-9, "{new}");
+    assert!((refuge::upkeep(&k, 1000.0, 0.0, 0.0, 1.5) / 1000.0 - k.later).abs() < 1e-9);
+    let poor = refuge::upkeep(&k, 1000.0, 1000.0, 0.0, 0.05);
+    assert!(poor < 0.1 * new && poor > k.later * 1000.0, "{poor}");
+    assert_eq!(refuge::upkeep(&k, 1000.0, 5000.0, 0.0, 1.0), refuge::upkeep(&k, 1000.0, 1000.0, 0.0, 1.0));
+    assert!(refuge::upkeep(&k, 1000.0, 0.0, 1.0, 1.0) > refuge::upkeep(&k, 1000.0, 0.0, 0.0, 1.0));
+}
