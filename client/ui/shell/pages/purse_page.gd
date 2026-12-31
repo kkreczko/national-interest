@@ -48,7 +48,7 @@ static func fortune(p: PanelBase) -> void:
 		p.add(Kit.row([Kit.wide(Kit.entity(s.firm.id, s.firm.name)), Kit.number(I18n.percent(s.share, 2), Look.TEXT_DIM, 15, "holding.shares"), Kit.number(I18n.local(s.value), Look.TEXT, 16, "holding.shares"), Panels.act("people.trade_shares", {"firm": s.firm.id, "sell": true}, Kit.t("ui.interest.sell"))], 12))
 	p.section(Kit.t("ui.interest.flow"))
 	if x.flow.is_empty():
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_month.note")))
 	var most: float = x.flow.reduce(func(n: float, f: Dictionary) -> float: return maxf(n, absf(f.value)), 1e-9)
 	for f in x.flow:
 		p.add(Poster.line(Poster.capital(str(f.name)), Pull.of(float(f.value), most), ("+" if f.value > 0 else "") + I18n.local(f.value), "purse_flow." + str(f.id), Look.TEXT, 134.0))

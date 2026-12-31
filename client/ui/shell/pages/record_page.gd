@@ -77,7 +77,7 @@ static func history(p: PanelBase) -> void:
 		return
 	var long := int(h.series.values().reduce(func(n: int, s: Array) -> int: return maxi(n, s.size()), 0))
 	if long < 2:
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_month.note")))
 		return
 	var coin := float(Game.defs.countries[Game.me()].currency.per_usd)
 	var top := _great(list, int(h.start), long)

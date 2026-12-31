@@ -1,3 +1,5 @@
 {
- "ui.first_month": "known after the first month"
+ "ui.first_month": "known after the first month",
+ "ui.first_month.note": "These figures appear after the first month.",
+ "ui.first_quarter.note": "These figures appear when the first full quarter of the game has passed."
 }

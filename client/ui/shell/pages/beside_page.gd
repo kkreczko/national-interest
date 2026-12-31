@@ -34,7 +34,7 @@ static func fill(p: PanelBase) -> void:
 		if world.has(id) and world[id].size() > 1:
 			all.append({"id": id, "values": world[id]})
 	if all.is_empty() or all[0].id != Game.me():
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_month.note")))
 		return
 	var ours: Array = all[0].values
 	all = all.filter(func(x: Dictionary) -> bool: return x.values.size() == ours.size())

@@ -20,7 +20,7 @@ static func fill(p: PanelBase) -> void:
 	var kept := await OfficePage._kept(p)
 	var live: Array = kept.values().filter(func(f: Dictionary) -> bool: return int(f.known) > QUARTER and f.moves)
 	if live.size() < 2:
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_quarter.note")))
 		return
 	var ids := live.map(func(f: Dictionary) -> String: return f.id)
 	_first = _first if _first in ids else ids[0]

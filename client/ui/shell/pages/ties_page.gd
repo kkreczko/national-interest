@@ -21,7 +21,7 @@ static func fill(p: PanelBase) -> void:
 		return
 	var near: Array = await Published.neighbours(p)
 	if not got.series.has(Game.me()):
-		p.add(Poster.note(Kit.t("ui.first_month")))
+		p.add(Poster.note(Kit.t("ui.first_month.note")))
 		return
 	var now := _now(got.series)
 	if now.ids.size() < LEAST:
