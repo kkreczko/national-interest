@@ -312,3 +312,39 @@ fn new_shares_of_companies_in_need_and_sales_by_the_state_wait_for_the_same_room
     println!("{issues} issues of listed companies and {sold} finished sales by the state, {waits} sales waited, the most net sale abroad in a year {:.4} of output in {}", worst.0, worst.1);
     assert!(issues > 0.0 && sold > 0 && waits > 0 && worst.0 <= gate.room, "{worst:?} against {}", gate.room);
 }
+
+#[test]
+fn a_company_goes_public_when_it_has_traded_long_enough_and_something_has_changed() {
+    let mut e = Engine::new(data(), systems(), Box::new(Idle), 7, "en");
+    let rule = ni_market::rules::rules(&e.data).clone();
+    let least = rule.corporate.history_least;
+    let date = e.world.date;
+    let private: Vec<&Firm> = e.world.countries.iter().flat_map(|c| &c.firms).filter(|f| f.ownership == Ownership::Private).collect();
+    let young = private.iter().filter(|f| date.months_since(f.since.unwrap()) < least).count();
+    let old = private.iter().filter(|f| date.months_since(f.since.unwrap()) >= 26 * 12).count();
+    println!("{} private companies at the start, {young} younger than {least} months, {old} of 26 years and more", private.len());
+    assert!(0 < young && young * 5 < private.len() && old * 4 > private.len());
+    let wish = |e: &Engine, date: Date| e.world.countries.iter().flat_map(|c| ni_market::corporate::floats(&rule, c, &e.data, date).into_iter().map(|x| (c.id, x.1, x.0))).collect::<Vec<_>>();
+    let calm = wish(&e, date);
+    assert!(calm.len() > 300 && calm.iter().all(|x| x.2 < 1e-9), "{} may, some already wish", calm.len());
+    let (c, n, _) = calm[0];
+    let seen = |e: &Engine| wish(e, date).iter().any(|x| (x.0, x.1) == (c, n));
+    e.world.country_mut(c).firms[n].since = Some(date.plus(1 - least));
+    assert!(!seen(&e));
+    e.world.country_mut(c).firms[n].since = Some(date.plus(-least));
+    assert!(seen(&e));
+    for c in &mut e.world.countries { c.market.mind.news += 0.2; }
+    let warm = wish(&e, date).iter().filter(|x| x.2 > 0.0).count();
+    println!("{} may go public, {warm} wish it once the exchanges are a fifth dearer", calm.len());
+    assert!(warm > 0 && warm < calm.len());
+}
+
+#[test]
+fn companies_think_again_all_through_the_year() {
+    let e = Engine::new(data(), systems(), Box::new(Idle), 7, "en");
+    let rule = ni_market::rules::rules(&e.data);
+    let firms: Vec<&Firm> = e.world.countries.iter().flat_map(|c| &c.firms).collect();
+    let turns: Vec<usize> = (0..12).map(|m| { let at = e.world.date.plus(m); firms.iter().filter(|f| ni_market::corporate::spell(rule, f, at) != ni_market::corporate::spell(rule, f, at.plus(-1))).count() }).collect();
+    println!("of {} companies think again, by month: {turns:?}", firms.len());
+    assert!(turns.iter().all(|n| *n * 12 < 2 * turns.iter().sum::<usize>()) && turns.iter().all(|n| *n > 0));
+}

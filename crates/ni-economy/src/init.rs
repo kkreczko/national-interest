@@ -127,6 +127,16 @@ impl Leader {
     }
 }
 
+#[derive(serde::Deserialize)]
+struct Ages { ages: Vec<f64>, sizes: Vec<f64>, firms: std::collections::BTreeMap<String, Vec<Vec<f64>>> }
+pub fn begun(d: &GameData, staff: f64, rng: &mut Rng) -> Date {
+    let t = d.table(|d| serde_json::from_value::<Ages>(d.extra("economy/firm_ages.json").expect("economy/firm_ages.json")).expect("economy/firm_ages.json"));
+    let row = &t.firms[&d.start.to_string()][t.sizes.iter().rposition(|s| *s <= staff).unwrap_or(0)];
+    let i = rng.weighted(row).unwrap_or(t.ages.len() - 1);
+    let years = t.ages[i] + t.ages.get(i + 1).map_or(0.0, |next| rng.f() * (next - t.ages[i]));
+    Date::new(d.start, 1).plus(-(years * 12.0) as i32)
+}
+
 pub fn uref(st: &Stat, i: usize) -> f64 { match st.id.power.iter().position(|x| *x == i) { Some(k) => POWER_LOAD[k], None if st.sec[i] == Sec::Mining => MINE_LOAD, None => week::U0 } }
 
 fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, lang: &str, rng: &mut Rng) {
@@ -222,7 +232,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
             let acc = c.econ.ledger.open(AccKind::Firm, false);
             let owners = match ownership { Ownership::State => vec![(EntityRef::Country(c.id), if special { 1.0 } else { rng.range(0.51, 1.0) })], _ => vec![] };
             firms.push(Firm { id, name, industry: IndustryId(i as u16), hq: c.regions[hq].id, ownership, acc, debt: 0.0, owners, ceo: None, share_price: 100.0, shares: 1.0, revenue_y: 0.0, profit_y: 0.0, workers, bankrupt: false,
-                tax_evasion: if special { 0.0 } else { ((1.0 - ind("corruption")) * 0.3 * rng.range(0.1, 1.8)).min(0.6) }, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0 });
+                tax_evasion: if special { 0.0 } else { ((1.0 - ind("corruption")) * 0.3 * rng.range(0.1, 1.8)).min(0.6) }, profit_hist: vec![], pnl: Pnl::default(), pnl_avg: Pnl::default(), hidden: 0.0, since: None });
         }
         for r in 0..nr { if left[r] > cap * 1e-5 { add(r, None, left[r]); } }
     }
@@ -396,7 +406,7 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     calib::refine(st, d, &mut s, 40);
     let names = Names::load(d);
     let lang = w.settings.lang.clone();
-    w.countries.par_iter_mut().zip(&s).for_each(|(c, s)| { let mut rng = ctx.rng("economy.genesis", c.id.0 as u64); build(st, d, c, s, &names, &lang, &mut rng); });
+    w.countries.par_iter_mut().zip(&s).for_each(|(c, s)| { let mut rng = ctx.rng("economy.genesis", c.id.0 as u64); build(st, d, c, s, &names, &lang, &mut rng); let mut rng = ctx.rng("economy.ages", c.id.0 as u64); for f in &mut c.firms { f.since = Some(begun(d, f.workers * 1000.0, &mut rng)); } });
     parents(w, ctx);
     crate::shares::seed(st, w, ctx);
     let n = w.countries.len();

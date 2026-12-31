@@ -516,7 +516,7 @@
    "corporate.heavy": "bounds of capital over sales on an exchange",
    "corporate.flows": "bounds of cash over profit on an exchange",
    "corporate.typical": "yearly sales of a usual company where there is no exchange, part of output",
-   "corporate.history_least": "months of profits a company needs for a debut",
+   "corporate.history_least": "months a company has to have traded before a debut",
    "corporate.far": "what keeps a foreign parent from a debut of its subsidiary",
    "corporate.list_size": "wish for a debut by size: weight, most size",
    "corporate.list_debt": "wish for a debut by debt",

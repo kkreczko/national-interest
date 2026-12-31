@@ -288,7 +288,7 @@ fn programs(set: &str, show: bool) -> [usize; 3] {
     let c = id("POL");
     let at = e.world.country(c).regions[0].id;
     for (i, k) in ["hospitality_ind", "retail_ind", "arms_ind"].iter().enumerate() {
-        let firm = Firm { id: FirmId::new(c, i), name: format!("Company {i}"), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+        let firm = Firm { id: FirmId::new(c, i), name: format!("Company {i}"), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0, since: None };
         e.world.country_mut(c).firms.push(firm);
     }
     let mut n = [0; 3];
@@ -375,7 +375,7 @@ fn only_companies_are_put_up_for_sale() {
     let at = e.world.country(c).regions[0].id;
     let kinds = ["public_ind", "healthcare_ind", "education_ind", "research_ind", "retail_ind", "power_coal"];
     for (i, k) in kinds.iter().enumerate() {
-        let firm = Firm { id: FirmId::new(c, i), name: k.to_string(), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0 };
+        let firm = Firm { id: FirmId::new(c, i), name: k.to_string(), industry: data().find_industry(k).unwrap(), hq: at, ownership: Ownership::State, acc: Acc(0), debt: 0.0, owners: vec![], ceo: None, share_price: 1.0, shares: 1.0, revenue_y: 100.0, profit_y: 1.0, workers: 1.0, bankrupt: false, tax_evasion: 0.0, profit_hist: vec![], pnl: Default::default(), pnl_avg: Default::default(), hidden: 0.0, since: None };
         e.world.country_mut(c).firms.push(firm);
     }
     let sold = |text: &str| -> Vec<String> {

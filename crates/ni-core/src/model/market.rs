@@ -151,6 +151,7 @@ pub struct Floor {
     pub strikes: f64,
     pub abroad: [f64; 3],
     pub next: u32,
+    pub kept: BTreeMap<u32, (i32, f64)>,
 }
 impl Floor {
     pub fn windfall(&mut self, firm: usize, v: f64) { if let Some(n) = self.at(firm) { self.list[n].once += v; } }
