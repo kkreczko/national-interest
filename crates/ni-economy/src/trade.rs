@@ -85,12 +85,15 @@ fn way_by(st: &Stat, w: &World, from: CountryId, to: CountryId, g: usize, find: 
     let pipe = get(r).map_or((0.0, 0.0), |x| (pass(x, g), x.cost));
     let toll = get(r).map_or(0.0, |x| x.toll);
     let (a, b) = (&w.country(from).econ.x, &w.country(to).econ.x);
-    let limit = |cap: f64, need: f64| if need <= cap { 1.0 } else { cap / need.max(1e-12) };
-    let ship = get(sea).map_or((0.0, 0.0), |x| ((1.0 - pipe.0) * pass(x, g) * limit(a.lng_out, a.lng_need[1]).min(limit(b.lng_in, b.lng_need[0])), x.cost));
+    let ship = get(sea).map_or((0.0, 0.0), |x| ((1.0 - pipe.0) * pass(x, g) * plants(a, b), x.cost));
     let open = pipe.0 + ship.0;
     let (risk, lost) = get(sea).map_or((0.0, 0.0), |x| if open > 0.0 { (x.risk * ship.0 / open, x.lost * ship.0 / open) } else { (0.0, 0.0) });
     Way { open, risk, lost, air: 0.0, cost: if open > 0.0 { (pipe.0 * pipe.1 + ship.0 * ship.1) / open } else { 0.0 }, toll: if open > 0.0 { toll * pipe.0 / open } else { 0.0 }, lng: if open > 0.0 { ship.0 / open } else { 0.0 }, main: r, alt: sea }
 }
+
+fn room(cap: f64, need: f64) -> f64 { if cap <= 0.0 { 0.0 } else if need <= cap { 1.0 } else { cap / need } }
+fn plants(from: &EconX, to: &EconX) -> f64 { room(from.lng_out, from.lng_need[1]) * room(to.lng_in, to.lng_need[0]) }
+fn untried(w: &World, from: &Country, to: &Country) -> bool { find_route(&w.trade.routes, from.id, Cargo::PipeGas, to.id).is_none() }
 
 pub fn offer(st: &Stat, w: &World, e: usize, g: usize) -> f64 {
     if st.sigma[g] < 3.5 || st.sec[st.makers[g][0].0] != Sec::Mining { return 1.0; }
@@ -270,35 +273,52 @@ pub fn order(st: &Stat, d: &GameData, w: &mut World, bans: &Bans, choose: bool) 
     if choose { choose_suppliers(st, d, w, bans); }
     let wr = &*w;
     let atlas = Atlas::new(wr);
-    let plans: Vec<(Vec<Vec<f32>>, f64, f64)> = (0..wr.countries.len()).into_par_iter().map(|c| {
+    let mut plans: Vec<(Vec<Vec<f32>>, f64, Vec<(usize, usize, f64)>)> = (0..wr.countries.len()).into_par_iter().map(|c| {
         let me = &wr.countries[c];
         let mut lng = 0.0;
-        let mut short = 0.0;
+        let mut asked = vec![];
         let p = (0..st.ng).map(|g| {
             let q = me.econ.x.order[g];
-            wr.trade.shares[c][g].iter().map(|(e, s)| {
+            wr.trade.shares[c][g].iter().enumerate().map(|(k, (e, s))| {
                 if q <= 0.0 { return 0.0; }
                 let way = way_by(st, wr, *e, me.id, g, |k| atlas.route(*e, k, me.id));
                 let mut o = q * *s as f64 * if st.roaming[g] { (1.0 - me.econ.x.felt().borders) * (1.0 - wr.country(*e).econ.x.felt().borders) } else { 1.0 };
                 if let Some(k) = atlas.deal(*e, me.id, g) { o = o.max(k.weekly); }
                 if bans.banned(c, e.i(), g) { o = o.min(q * *s as f64 * evasion(wr, *e)); }
-                if way.alt.is_some() { let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { pass(&wr.trade.routes[r], g) } else { 0.0 }); lng += o * (1.0 - pipe); }
-                short += o * (1.0 - way.open);
+                if way.alt.is_some_and(|r| wr.trade.routes[r].cost < 1e9) && me.econ.x.lng_in > 0.0 && wr.country(*e).econ.x.lng_out > 0.0 {
+                    let pipe = way.main.map_or(0.0, |r| if wr.trade.routes[r].cost < 1e9 { pass(&wr.trade.routes[r], g) } else { 0.0 });
+                    lng += o * (1.0 - pipe);
+                    asked.push((k, e.i(), o * (1.0 - pipe)));
+                    return (o * pipe) as f32;
+                }
                 (o * way.open) as f32
             }).collect::<Vec<f32>>()
         }).collect();
-        (p, lng, short)
+        (p, lng, asked)
     }).collect();
-    let mut plans = plans;
+    let wanted = berth(st, w, &mut plans);
     outbid(st, w, &mut plans);
     let plans = plans;
-    let mut need = vec![0.0; w.countries.len()];
     let mut orders = vec![vec![0.0; st.ng]; w.countries.len()];
     for (c, (p, _, _)) in plans.iter().enumerate() {
-        for g in 0..st.ng { for ((e, _), q) in w.trade.shares[c][g].iter().zip(&p[g]) { orders[e.i()][g] += *q as f64; if g == st.id.gas && *q > 0.0 { let y = way(st, w, *e, CountryId(c as u16), g); need[e.i()] += *q as f64 * y.lng; } } }
+        for g in 0..st.ng { for ((e, _), q) in w.trade.shares[c][g].iter().zip(&p[g]) { orders[e.i()][g] += *q as f64; } }
     }
-    for (c, (o, n)) in w.countries.iter_mut().zip(orders.into_iter().zip(need)) { c.econ.x.ex_order = o; c.econ.x.lng_need[1] = n; }
+    for (c, (o, n)) in w.countries.iter_mut().zip(orders.into_iter().zip(wanted)) { c.econ.x.ex_order = o; c.econ.x.lng_need[1] = n; }
     w.trade.plan = plans.into_iter().enumerate().map(|(c, (p, lng, _))| { w.countries[c].econ.x.lng_need[0] = lng; p }).collect();
+}
+
+fn berth(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, Vec<(usize, usize, f64)>)]) -> Vec<f64> {
+    let g = st.id.gas;
+    let landed: Vec<f64> = plans.iter().zip(&w.countries).map(|(p, c)| room(c.econ.x.lng_in, p.1)).collect();
+    let mut wanted = vec![0.0; w.countries.len()];
+    for (p, k) in plans.iter().zip(&landed) { for (_, e, q) in &p.2 { wanted[*e] += q * k; } }
+    for (c, p) in plans.iter_mut().enumerate() {
+        for (n, e, q) in &p.2 {
+            let sea = find_route(&w.trade.routes, w.countries[*e].id, Cargo::Lng, w.countries[c].id).map_or(0.0, |r| pass(&w.trade.routes[r], g));
+            p.0[g][*n] += (q * landed[c] * room(w.countries[*e].econ.x.lng_out, wanted[*e]) * sea) as f32;
+        }
+    }
+    wanted
 }
 
 const LINKED: f64 = 0.1;
@@ -317,7 +337,7 @@ pub fn parity(st: &Stat, w: &mut World) {
     }
 }
 
-fn outbid(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, f64)]) {
+fn outbid<T: Sync + Send>(st: &Stat, w: &World, plans: &mut [(Vec<Vec<f32>>, f64, T)]) {
     let bid: Vec<Vec<f64>> = w.countries.par_iter().map(|c| (0..st.ng).map(|g| c.econ.price[g] / c.econ.m.fx.max(1e-12) * c.econ.x.parity.get(g).map_or(1.0, |v| if *v >= 0.0 { (crate::week::premium(st, &c.econ.x, g) - v).max(0.0).exp() } else { 1.0 })).collect()).collect();
     let seen = &*plans;
     let sums: Vec<Vec<(f64, f64)>> = (0..st.ng).into_par_iter().map(|g| {
@@ -354,6 +374,7 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
     let mut s = pref * ((a * (1.0 + way.toll + way.risk) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.02 + 0.98 * way.open) * (1.0 - habit(d).doubt * (1.0 - x.ex_fill[g]));
+    if g == st.id.gas && way.open <= 0.0 && !untried(w, them, me) { return 0.0; }
     if let Some(k) = &bans.gates { s *= k.factor(st, c, e, g); }
     if evade { s *= evasion(w, them.id); }
     if bans.tech(c, e) && sensitive(d, g) { s *= 0.15; }
@@ -422,7 +443,7 @@ fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
             }
             if sum <= 0.0 { continue; }
             let speed = if st.sigma[g] >= 3.5 { habit.pace_raw } else { habit.pace };
-            let most: Vec<f64> = shares[g].iter().map(|s| { let (asked, able) = (wr.country(s.0).econ.x.ex_order[g], shown[s.0.i()][g]); if asked > able { s.1 as f64 * able / asked } else { f64::INFINITY } }).collect();
+            let most: Vec<f64> = shares[g].iter().map(|s| { let (asked, able) = (wr.country(s.0).econ.x.ex_order[g], shown[s.0.i()][g]); let room = if g == st.id.gas && way(st, wr, s.0, me.id, g).lng > 0.5 { plants(&wr.country(s.0).econ.x, &me.econ.x) } else { 1.0 }; if asked > able || room < 1.0 { s.1 as f64 * (able / asked.max(1e-12)).min(room) } else { f64::INFINITY } }).collect();
             for (s, to) in shares[g].iter_mut().zip(split(&tgt, &most)) { let k = if to < habit.leave_below * s.1 as f64 { habit.leave } else { speed }; s.1 += ((to - s.1 as f64) * k) as f32; }
             let z: f32 = shares[g].iter().map(|s| s.1).sum();
             if z > 0.0 { shares[g].iter_mut().for_each(|s| s.1 /= z); }
@@ -461,14 +482,14 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
         let comp: Vec<BTreeSet<usize>> = w.countries.iter().map(|c| c.regions.iter().filter(|r| touched[r.id.i()]).map(|r| find(&mut root, r.id.i())).collect()).collect();
         (0..n * n).map(|k| !comp[k / n].is_disjoint(&comp[k % n])).collect()
     };
-    let (gas, ships, power) = (link(Cargo::PipeGas), link(Cargo::Lng), link(Cargo::Power));
+    let (gas, ships, power) = (crate::gas::ways(d), link(Cargo::Lng), link(Cargo::Power));
     let near: Vec<f64> = (0..n * n).map(|k| km(k / n, k % n)).collect();
     let known: Vec<(usize, usize, f64)> = d.extra("economy/partners.json").and_then(|v| v[d.start.to_string()].as_object().cloned()).into_iter().flatten().filter_map(|(c, v)| Some((d.find_country(&c)?, v))).flat_map(|(c, v)| v.as_object().cloned().unwrap_or_default().into_iter().filter_map(move |(e, q)| Some((c.i(), d.find_country(&e)?.i(), q.as_f64()?)))).collect();
     let mut lean = vec![1.0; n * n];
     let passes = if known.is_empty() { 1 } else { 5 };
     let mut tables = vec![];
     for pass in 0..passes {
-        tables = spread(st, d, w, s, &near, &gas, &ships, &power, &bans, &lean);
+        tables = spread(st, d, w, s, &near, gas, &ships, &power, &bans, &lean);
         if pass + 1 == passes { break; }
         for c in known.iter().map(|k| k.0).collect::<BTreeSet<_>>() {
             let mut got = vec![0.0; n];
@@ -481,25 +502,31 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &[bool], ships: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
+fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &crate::gas::Ways, ships: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
     let n = s.len();
+    let shipped = |e: usize, c: usize| ships[c * n + e] && gas.shipped(e, c);
     (0..st.ng).into_par_iter().map(|g| {
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
-            let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma) * lean[c * n + e];
+            let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma) * if g == st.id.gas { 1.0 } else { lean[c * n + e] };
             let (x, y) = (&w.countries[c], &w.countries[e]);
             for (b, f) in [("EU", 1.7), ("EAEU", 2.0), ("GCC", 1.4)] { if x.in_bloc(b) && y.in_bloc(b) { k *= f; } }
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
             if bans.banned(c, e, g) { k *= 0.02; }
             if bans.tech(c, e) && sensitive(d, g) { k *= 0.15; }
-            if g == st.id.gas { k *= if gas[c * n + e] { 5.0 } else if ships[c * n + e] { 1.0 } else { 0.02 }; }
+            if g == st.id.gas { k *= if gas.piped(c, e) { 5.0 } else if shipped(e, c) { 1.0 } else { 0.0 }; }
             if g == st.id.electricity { k *= if power[c * n + e] { 1.0 } else { 1e-4 }; }
             k
         }).collect()).collect();
         for round in 0..44 {
             for c in 0..n { let t: f64 = a[c].iter().sum(); if t > 0.0 { let k = s[c].m[g] / t; a[c].iter_mut().for_each(|x| *x *= k); } }
             for e in 0..n { let t: f64 = (0..n).map(|c| a[c][e]).sum(); if t > 0.0 { let k = (s[e].e[g] / t).clamp(0.02, 50.0); for row in a.iter_mut() { row[e] *= k; } } }
+            if g == st.id.gas {
+                let most = |all: f64, room: f64| if all > room { room / all } else { 1.0 };
+                for e in 0..n { let k = most((0..n).filter(|c| shipped(e, *c)).map(|c| a[c][e]).sum(), gas.sells[e]); if k < 1.0 { for c in (0..n).filter(|c| shipped(e, *c)) { a[c][e] *= k; } } }
+                for c in 0..n { let k = most((0..n).filter(|e| shipped(*e, c)).map(|e| a[c][e]).sum(), gas.lands[c]); if k < 1.0 { for e in (0..n).filter(|e| shipped(*e, c)) { a[c][e] *= k; } } }
+            }
             if round == 14 {
                 let mut keep = vec![false; n * n];
                 for c in 0..n {

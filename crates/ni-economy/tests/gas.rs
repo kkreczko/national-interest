@@ -78,3 +78,53 @@ fn gas_reaches_its_old_buyers_by_pipe() {
         for (a, b) in [("TKM", "RUS"), ("TKM", "UKR"), ("RUS", "TUR")] { assert!(joined(&e, d.find_country(a).unwrap(), d.find_country(b).unwrap()), "{year}: no pipe from {a} to {b}"); }
     }
 }
+
+struct Shipped { from: usize, to: usize, twh: f64 }
+
+fn shipped(d: &GameData, e: &Engine) -> Vec<Shipped> {
+    let (st, g, w) = (ni_economy::stat::Stat::new(d), d.good("natural_gas").i(), &e.world);
+    let twh = WEEKS_PER_YEAR * ni_economy::calib::gwh_gas(d) / 1e3;
+    w.countries.iter().flat_map(|c| w.trade.shares[c.id.i()][g].iter().zip(&w.trade.plan[c.id.i()][g]).map(|((from, _), q)| Shipped { from: from.i(), to: c.id.i(), twh: f64::from(*q) * ni_economy::trade::way(&st, w, *from, c.id, g).lng * twh }).collect::<Vec<_>>()).filter(|s| s.twh > 0.0).collect()
+}
+
+#[test]
+fn liquefied_gas_goes_from_plants_to_terminals_and_no_further_than_they_can_bear() {
+    let register: serde_json::Value = serde_json::from_slice(&std::fs::read(GameData::locate().join("world/lng.json")).unwrap()).unwrap();
+    let mut bad = vec![];
+    for year in [2000, 2008, 2014, 2022, 2027] {
+        let (d, mut e) = started(year);
+        for month in 0..=3 {
+            let all = shipped(&d, &e);
+            let mut total = 0.0;
+            for (side, of) in [("sells", (|s| s.from) as fn(&Shipped) -> usize), ("lands", |s| s.to)] {
+                for (i, c) in d.countries.iter().enumerate() {
+                    let room = register["starts"][year.to_string()][&c.iso3][side].as_f64().unwrap_or(0.0);
+                    let sum: f64 = all.iter().filter(|s| of(s) == i).map(|s| s.twh).sum();
+                    total += sum;
+                    if sum > 1.02 * room + 0.01 { bad.push(format!("{year} month {month}: {} {side} {sum:.1} TWh with plants for {room:.1}", c.iso3)); }
+                }
+            }
+            if month == 0 { println!("{year}: {:.0} TWh of liquefied gas", total / 2.0); assert!(total > 0.0); }
+            e.step_month(&[]);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn a_first_terminal_lets_a_state_buy_what_its_pipe_no_longer_brings() {
+    let bought = |terminal: bool| {
+        let (d, mut e) = started(2027);
+        let (me, g) = (d.find_country("IRL").unwrap(), d.good("natural_gas").i());
+        assert_eq!(e.world.country(me).econ.x.lng_in, 0.0);
+        let home: Vec<u16> = e.world.country(me).regions.iter().map(|r| r.id.0).collect();
+        for x in &mut e.world.network.edges { if x.mode == Mode::PipelineGas && (home.contains(&x.a) != home.contains(&x.b)) { x.damage = 1.0; } }
+        if terminal { e.world.country_mut(me).econ.x.lng_in = e.world.country(me).econ.x.dem[g]; }
+        for _ in 0..9 { for x in &mut e.world.network.edges { if x.mode == Mode::PipelineGas && (home.contains(&x.a) != home.contains(&x.b)) { x.damage = 1.0; } } e.step_month(&[]); }
+        let c = e.world.country(me);
+        println!("terminal {terminal}: bought {:.2} of {:.2} a week, filled {:.2}", c.econ.imports[g], c.econ.x.dem[g], c.econ.x.fill[g]);
+        c.econ.imports[g] / c.econ.x.dem[g]
+    };
+    let (without, with) = (bought(false), bought(true));
+    assert!(without < 0.05 && with > 0.3, "{without} without a terminal, {with} with one");
+}
