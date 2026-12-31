@@ -135,6 +135,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 if w.diplomacy.accessions.iter().any(|a| a.country == me && a.bloc == b) { return Err("talks are already under way".into()); }
                 let v = bloc_terms(w, ctx, me, b);
                 p.success = Some(v.iter().map(|x| x.1).fold(1.0, f64::min));
+                if v.iter().any(|x| x.0 == "why.peoples_vote") { p.warnings.push("warn.bloc_vote".into()); }
                 for (k, x) in v { p.effects.insert(k.into(), x); }
                 p.cost = cost(20.0);
             }
@@ -332,6 +333,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.bloc" => {
             let b = cmd.str("bloc")?.to_string();
             if cmd.str("step")? == "leave" { let cause = leave(w, me, &b); return done("result.bloc_left", cause, args! {"bloc" => b}); }
+            if let Some(cause) = crate::blocs::vote(w, ctx.data, me, &b) { return done("result.bloc_vote_no", cause, args! {"bloc" => b}); }
             w.diplomacy.accessions.push(Accession { country: me, bloc: b.clone(), progress: 0.0, since: today });
             let cause = w.cause(Some(me), "cause.bloc_apply", args! {"country" => cref(me), "bloc" => b}, false);
             w.emit(Event::new("bloc_applied", 50.0).country(me).cause(cause).args(args! {"country" => cref(me), "bloc" => b}));

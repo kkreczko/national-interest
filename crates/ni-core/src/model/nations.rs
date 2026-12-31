@@ -49,6 +49,8 @@ pub struct Offer { pub id: u32, pub from: CountryId, pub to: CountryId, pub what
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Accession { pub country: CountryId, pub bloc: String, pub progress: f64, pub since: Date }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Refusal { pub country: CountryId, pub bloc: String, pub since: Date, pub bound: Date, pub yes: Option<f64>, pub mood: f64 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Threat { #[serde(default)] pub id: u32, pub from: CountryId, pub to: CountryId, pub demand: String, pub action: String, pub params: serde_json::Value, pub made: Date, pub deadline: Date, pub nuclear: bool,
     pub believed: f64, pub resolved: bool, #[serde(default)] pub shown: f64, #[serde(default)] pub raised: bool, #[serde(default)] pub why: Vec<(String, f64)>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub defied: bool }
@@ -61,6 +63,7 @@ pub struct Diplomacy {
     pub threats: Vec<Threat>,
     #[serde(default)] pub offers: Vec<Offer>,
     #[serde(default)] pub accessions: Vec<Accession>,
+    #[serde(default)] pub refusals: Vec<Refusal>,
     #[serde(default)] pub next_id: u32,
     #[serde(default)] pub resolve: Vec<f64>,
     #[serde(default)] pub broken: Vec<(CountryId, CountryId, Date)>,

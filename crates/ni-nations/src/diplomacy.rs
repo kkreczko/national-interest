@@ -419,6 +419,7 @@ pub fn bloc_terms(w: &World, ctx: &Ctx, c: CountryId, bloc: &str) -> Vec<(&'stat
     let members: Vec<CountryId> = w.countries.iter().filter(|m| m.id != c && m.in_bloc(bloc)).map(|m| m.id).collect();
     let coldest = members.iter().map(|m| w.diplomacy.score(*m, c)).fold(100.0, f64::min);
     let mut v = vec![("why.members_agree", ((coldest + 5.0) / 40.0).clamp(0.0, 1.0))];
+    v.extend(crate::blocs::refusal(w, c, bloc).and_then(|r| crate::blocs::support(w, ctx.data, r)).map(|x| ("why.peoples_vote", x)));
     if matches!(bloc, "EU" | "NATO" | "EFTA") {
         v.push(("why.democracy", if x.politics.regime.democratic() { ((p("press_freedom") + p("judicial_independence") + p("election_fairness")) / 2.0).min(1.0) } else { 0.0 }));
         v.push(("why.no_war", if wars_of(w, c).next().is_some() || x.regions.iter().any(|r| r.occupied_by.is_some()) { if bloc == "NATO" { 0.0 } else { 0.5 } } else { 1.0 }));
@@ -440,12 +441,14 @@ fn accessions(w: &mut World, ctx: &Ctx) {
 }
 pub fn enter(w: &mut World, c: CountryId, bloc: &str) {
     w.country_mut(c).blocs.push(bloc.into());
+    w.diplomacy.refusals.retain(|r| r.country != c || r.bloc != bloc);
     for t in &mut w.diplomacy.treaties { if t.name.as_deref() == Some(bloc) && !t.members.contains(&c) { t.members.push(c); if matches!(t.kind, TreatyKind::Alliance | TreatyKind::DefensePact) { w.diplomacy.neutral.retain(|x| *x != c); } } }
     let cause = w.cause(Some(c), "cause.bloc_join", args! {"country" => cref(c), "bloc" => bloc}, false);
     w.emit(Event::new("bloc_joined", 68.0).country(c).cause(cause).args(args! {"country" => cref(c), "bloc" => bloc}));
 }
 pub fn leave(w: &mut World, c: CountryId, bloc: &str) -> CauseId {
     w.country_mut(c).blocs.retain(|b| b != bloc);
+    crate::blocs::left(w, c, bloc);
     for t in &mut w.diplomacy.treaties { if t.name.as_deref() == Some(bloc) { t.members.retain(|m| *m != c); } }
     let members: Vec<CountryId> = w.countries.iter().filter(|m| m.in_bloc(bloc)).map(|m| m.id).collect();
     for m in members { shift(w, c, m, -18.0, 0.7); }

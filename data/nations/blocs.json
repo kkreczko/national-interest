@@ -1,0 +1,31 @@
+{
+ "sources": {
+  "second_hand": {
+   "refusals.0": "Britain, 23 June 2016, 48.11% for staying (Electoral Commission); the state left on 31 January 2020",
+   "refusals.1": "Norway, 28 November 1994, 47.8% for joining (Statistics Norway)",
+   "refusals.2": "Switzerland, 6 December 1992, 49.7% for the European Economic Area; the government then froze its application to the Union",
+   "refusals.3": "Switzerland, 4 March 2001, 23.2% for opening talks on joining at once (Federal Department of Foreign Affairs, 76.8% against)",
+   "refusals.5": "Iceland, 29 August 2026, 47.2% for resuming the talks (count reported by the broadcaster RUV)"
+  },
+  "fitted": {
+   "outlook": "how fast support for a union falls along the foreign outlook, in logits: line through the shares that voted to stay in 2016 by party, from a published poll of voters kept outside the repository as a yardstick, against the outlooks of the same parties in data/politics/GBR.json; by hand, no run"
+  }
+ },
+ "open": {
+  "EU": {"continent": "Europe"},
+  "NATO": {"continent": "Europe"},
+  "CSTO": {"states": ["ARM", "AZE", "UZB", "TJK", "MDA", "GEO", "TKM", "KGZ"]},
+  "EAEU": {"states": ["ARM", "AZE", "UZB", "TJK", "MDA", "GEO", "TKM", "KGZ"]},
+  "BRICS": {"outside": ["NATO", "EU"]},
+  "SCO": {"outside": ["NATO", "EU"]}
+ },
+ "refusals": [
+  {"country": "GBR", "bloc": "EU", "date": "2016-06", "yes": 0.4811},
+  {"country": "NOR", "bloc": "EU", "date": "1994-11", "yes": 0.478},
+  {"country": "CHE", "bloc": "EU", "date": "1992-12", "yes": 0.497},
+  {"country": "CHE", "bloc": "EU", "date": "2001-03", "yes": 0.232},
+  {"country": "ISL", "bloc": "EU", "date": "2013-09"},
+  {"country": "ISL", "bloc": "EU", "date": "2026-08", "yes": 0.472}
+ ],
+ "outlook": 2.64
+}
