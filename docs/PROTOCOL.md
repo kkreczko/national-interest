@@ -490,6 +490,23 @@ Mergers: a party too weak for the threshold first talks (`politics.merger_talks`
 
 The four functions `forecast`, `voice`, `rebels` and `vote` of `parliament.rs` have the signatures they had.
 
+## Those in power and an election (`cabinet.sway`)
+
+`cabinet.sway {country, party?, amount?}` answers for the nearest vote. Without one, `vote` is null.
+
+- `vote`: `kind`, `name`, `date`, `months`, `threshold`. `pot`: money of all campaigns, millions of the state's currency. `parties[]`: `own` (its part of the pot, by `funds`), `given` (gifts the asker may know of), and what doubling its money would do. Every effect is `{votes: [middle, low, high], seats: [...]}`, the last two being the ends of the 95 per cent range of the fit.
+- `law`: `limit` and `anonymous` in millions (null: none), `foreign` and `firms` (true: banned).
+- Only to those who see the state from inside: `gift` (`sum`, `free`, `room`: money beyond which nobody more is moved, `ways[]` with `broken` rules, `stop`, `via`, `firm`, `know`, `gap`, `seen`, `found`), `date.stop` (why there can be no early election), `rules` (`districts`, `threshold`, `late`, `settled`, `court`, `options[]` with the change of seats at today's support), `ahead` (`kinds[]` with `monthly`, `group`, `of_income`; `running`), `press`, `policies` (names of the laws the page links to), `past[]`.
+
+Orders:
+- `people.fund_campaign {amount, party, way, via?, firm?}`. `way`: `open` (within the limit, public), `quiet`, `between` (`via` takes a fee), `firm`. A hidden gift that breaks the law is a deal `campaign`, one the law allows is a deal `patronage`; both leak as deals do. The head of the party can refuse and talk. `audit_months` after the vote the accounts are checked: a gap whose part of the campaign times the strength of the state reaches `materiality` is found, the party loses that part of its funds and the one who took the money is investigated.
+- `economy.pay_ahead {kind, part, months}`: benefits of one `kind` (`pensions`, `children`, `social`, `unemployment`) are larger by `part` for `months`, then the same sum is withheld at the same pace. Only the income of people changes.
+- The laws `election_threshold` and `district_seats`: parties judge them by the seats they give (`why.party_seats`), the court under the ground `democracy`, harder within `settled_months` of a vote.
+
+An election keeps `chests[]`: for each party with gifts its own money, the gifts, and the votes and seats they are counted to have moved.
+
+Not there: borders of districts (the game has none), governments of the computer paying benefits ahead, and a trail of an order given to state media.
+
 ## Crisis staff (`crisis.*`)
 
 A crisis has phases and a clock counted in hours. The clock moves only with decisions, conversations and waiting. The end of the turn closes an open crisis with the staff's own decisions. In countries run by the algorithm, and in observer mode, a crisis is settled at once and the outcome goes to the chronicle as `crisis.<kind>.end.<ending>`. The start of a player's crisis is the event `crisis.<kind>.start` with an importance of at least 64, so it interrupts the turn.

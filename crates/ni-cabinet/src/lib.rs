@@ -10,6 +10,7 @@ mod purse;
 pub mod rules;
 pub mod stakes;
 pub mod steer;
+mod sway;
 mod view;
 
 use ni_core::prelude::*;

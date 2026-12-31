@@ -6,6 +6,7 @@ edition.workspace = true
 ni-core.workspace = true
 ni-economy.workspace = true
 ni-politics.workspace = true
+ni-people.workspace = true
 ni-nations.workspace = true
 ni-god.workspace = true
 serde.workspace = true

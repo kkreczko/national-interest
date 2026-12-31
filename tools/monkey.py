@@ -110,7 +110,7 @@ class Monkey:
         plain = ["economy.overview", "economy.budget", "economy.trade", "economy.finance", "economy.shadow", "economy.crypto", "economy.energy", "economy.projects", "economy.regions",
                  "politics.government", "politics.parliament", "politics.parties", "politics.pressure", "politics.bills", "politics.elections", "politics.pillars", "politics.assessment",
                  "people.services", "people.operations", "people.findings", "people.media", "nations.relations", "nations.wars", "nations.threats", "nations.offers", "nations.military",
-                 "society.overview", "society.population", "press.issue", "world.country", "game.status"]
+                 "society.overview", "society.population", "press.issue", "cabinet.sway", "world.country", "game.status"]
         m = self.r.choice(plain)
         r = self.c.ask(m, country=self.me)
         self.check(m, r.get("result"))
