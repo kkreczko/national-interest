@@ -8,6 +8,7 @@ pub mod fiscal;
 pub mod housing;
 pub mod calib;
 mod card;
+pub mod gas;
 pub mod effects;
 pub mod expo;
 pub mod credit;
