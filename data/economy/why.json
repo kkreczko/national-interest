@@ -1,0 +1,245 @@
+{
+ "figures": {
+  "growth": [
+   {
+    "id": "sector",
+    "trail": "growth"
+   },
+   {
+    "id": "use",
+    "trail": "growth:use"
+   }
+  ],
+  "gdp_real": [
+   {
+    "id": "sector",
+    "trail": "growth"
+   },
+   {
+    "id": "use",
+    "trail": "growth:use"
+   }
+  ],
+  "inflation": [
+   {
+    "id": "shelf",
+    "trail": "inflation"
+   },
+   {
+    "id": "source",
+    "trail": "inflation:source"
+   }
+  ],
+  "unemployment": [
+   {
+    "id": "cause",
+    "trail": "unemployment"
+   }
+  ],
+  "balance": [
+   {
+    "id": "cause",
+    "trail": "balance"
+   }
+  ],
+  "balance_gdp": [
+   {
+    "id": "cause",
+    "trail": "balance_gdp"
+   }
+  ],
+  "debt": [
+   {
+    "id": "cause",
+    "trail": "debt"
+   }
+  ],
+  "debt_gdp": [
+   {
+    "id": "cause",
+    "trail": "debt_gdp"
+   }
+  ],
+  "bond_yield": [
+   {
+    "id": "cause",
+    "trail": "bond_yield"
+   }
+  ],
+  "spread": [
+   {
+    "id": "cause",
+    "trail": "spread"
+   }
+  ],
+  "policy_rate": [
+   {
+    "id": "cause",
+    "trail": "policy_rate"
+   }
+  ],
+  "approval": [
+   {
+    "id": "cause",
+    "trail": "approval"
+   },
+   {
+    "id": "group",
+    "trail": "approval:group"
+   }
+  ],
+  "stability": [
+   {
+    "id": "cause",
+    "trail": "stability"
+   }
+  ],
+  "fx": [
+   {
+    "id": "cause",
+    "trail": "fx"
+   }
+  ],
+  "fx_change": [
+   {
+    "id": "cause",
+    "trail": "fx"
+   }
+  ],
+  "wage": [
+   {
+    "id": "cause",
+    "trail": "wage"
+   }
+  ],
+  "trade.balance": [
+   {
+    "id": "cause",
+    "trail": "trade.balance"
+   }
+  ]
+ },
+ "families": {
+  "good.price/": "good.",
+  "good.price_year/": "good.",
+  "trade.good_imports/": "supply.",
+  "good.imports/": "supply."
+ },
+ "links": {
+  "why.use.exports": "trade.balance",
+  "why.use.imports": "trade.balance",
+  "why.shelf.energy": "inflation.energy",
+  "why.shelf.food": "inflation.food",
+  "why.shelf.goods": "inflation.goods",
+  "why.shelf.housing": "inflation.housing",
+  "why.shelf.services": "inflation.services",
+  "why.src.currency": "fx",
+  "why.src.wages": "wage",
+  "why.src.energy": "inflation.energy",
+  "why.raise.prices": "inflation",
+  "why.raise.shortage": "unemployment",
+  "why.jobs.farming": "growth",
+  "why.jobs.mining": "growth",
+  "why.jobs.industry": "growth",
+  "why.jobs.energy": "growth",
+  "why.jobs.construction": "growth",
+  "why.jobs.services": "growth",
+  "why.yield.policy": "policy_rate",
+  "why.yield.term": "inflation",
+  "why.yield.trust": "stability",
+  "why.yield.debt": "debt_gdp",
+  "why.yield.deficit": "balance_gdp",
+  "why.yield.growth": "growth",
+  "why.yield.burden": "debt_gdp",
+  "why.debt.primary": "balance",
+  "why.debt.interest": "bond_yield",
+  "why.debt.currency": "fx",
+  "why.debt.growth": "growth",
+  "why.debt.prices": "inflation",
+  "why.fx.trade": "trade.balance",
+  "why.fx.prices": "inflation",
+  "why.fx.rates": "policy_rate",
+  "why.fx.trust": "inflation",
+  "why.rate_inflation": "inflation",
+  "why.rate_expected": "inflation",
+  "why.rate_jobs": "unemployment",
+  "why.rate_currency": "fx",
+  "why.income": "wage",
+  "why.prices": "inflation",
+  "why.jobs": "unemployment",
+  "why.stability.approval": "approval",
+  "why.polls.mood": "approval"
+ },
+ "imports": [
+  "why.src.abroad",
+  "why.src.shortage",
+  "why.src.freight",
+  "why.src.duty"
+ ],
+ "inputs": {
+  "why.src.energy": true,
+  "why.src.materials": false
+ },
+ "disasters": [
+  "why.src.shortage",
+  "why.sector.farming",
+  "why.sector.mining",
+  "why.sector.industry",
+  "why.sector.energy",
+  "why.jobs.farming"
+ ],
+ "wars": [
+  "why.war",
+  "why.stability.damage"
+ ],
+ "flights": [
+  "why.refugees",
+  "budget.refugees"
+ ],
+ "laws": {
+  "why.src.taxes": [
+   "vat",
+   "vat_food",
+   "excise_fuel",
+   "excise_alcohol_tobacco",
+   "carbon_tax",
+   "corporate_tax",
+   "subsidy_energy",
+   "subsidy_industry",
+   "subsidy_farming",
+   "subsidy_hightech",
+   "subsidy_renewables",
+   "fuel_price"
+  ],
+  "why.src.duty": [
+   "tariff_general"
+  ],
+  "why.raise.catch_up": [
+   "union_rights",
+   "minimum_wage"
+  ],
+  "why.raise.office": [
+   "public_wages"
+  ],
+  "why.jobs.seeking": [
+   "retirement_age"
+  ],
+  "why.rate_inflation": [
+   "inflation_target"
+  ],
+  "why.rate_politics": [
+   "cb_independence"
+  ],
+  "why.fx.bought": [
+   "fx_intervention"
+  ],
+  "why.propaganda": [
+   "propaganda",
+   "state_media"
+  ],
+  "why.critical_press": [
+   "press_freedom",
+   "state_media"
+  ]
+ }
+}

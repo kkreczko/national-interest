@@ -1,7 +1,7 @@
 use crate::game::{Game, Mode};
 use ni_core::{card::Concept, prelude::*};
 
-struct Desk<'a> { g: &'a Game, v: Viewer, lang: &'a str, months: usize }
+pub(crate) struct Desk<'a> { pub(crate) g: &'a Game, pub(crate) v: Viewer, pub(crate) lang: &'a str, pub(crate) months: usize }
 
 const REACH: usize = 3;
 
@@ -23,7 +23,7 @@ fn exists(w: &World, e: EntityRef) -> bool {
 impl Desk<'_> {
     fn w(&self) -> &World { &self.g.engine.world }
     fn d(&self) -> &GameData { &self.g.engine.data }
-    fn t(&self, key: &str) -> String { self.d().text(self.lang, key).to_string() }
+    pub(crate) fn t(&self, key: &str) -> String { self.d().text(self.lang, key).to_string() }
     fn has(&self, key: &str) -> bool { self.d().has_text(key) }
     fn show(&self, s: &str) -> String {
         match (s.strip_prefix('#'), s.strip_prefix('@').and_then(|e| e.parse().ok())) { (Some(k), _) => self.t(k), (_, Some(e)) => self.w().name(self.d(), e, self.lang), _ => s.to_string() }
@@ -62,7 +62,7 @@ impl Desk<'_> {
         if !shaped.is_empty() && self.has(&shaped) { return self.t(&shaped); }
         self.t(&format!("concept.{family}.about"))
     }
-    fn title(&self, topic: &str) -> Option<String> {
+    pub(crate) fn title(&self, topic: &str) -> Option<String> {
         if let Ok(e) = topic.parse::<EntityRef>() { return exists(self.w(), e).then(|| self.w().name(self.d(), e, self.lang)); }
         let (id, c, item) = self.d().concepts.find(topic)?;
         self.name(id, c, &item)
@@ -110,7 +110,7 @@ impl Desk<'_> {
             json!({"text": self.t(&x.key), "value": x.value, "points": metric == "capital", "cause": cause.map(|c| w.render(self.d(), self.lang, &c.key, &c.args)), "by_model": cause.is_some() && x.cause.is_some_and(|c| w.minds.behind_cause(c).is_some())})
         }).collect()
     }
-    fn money(&self, c: CountryId) -> Value { let c = self.w().country(c); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
+    pub(crate) fn money(&self, c: CountryId) -> Value { let c = self.w().country(c); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
 
     fn concept(&self, topic: &str, subject: EntityRef) -> Result<Value, String> {
         let (id, c, item) = self.d().concepts.find(topic).ok_or(format!("unknown topic {topic}"))?;
@@ -141,7 +141,7 @@ impl Desk<'_> {
             v["knowledge"] = json!("estimate");
             return Ok(v);
         }
-        if (sees || !c.inside) && !c.changes.is_empty() && whole { v["changes"] = json!(self.changes(country, &c.changes.replace("{}", match item.as_str() { "clergy" | "apparatus" => "fourth", x => x }))); }
+        if (sees || !c.inside) && !c.changes.is_empty() && whole { v["changes"] = json!(crate::why::moved(self.g, self.v, self.lang, country, &id, self.months).unwrap_or_else(|| self.changes(country, &c.changes.replace("{}", match item.as_str() { "clergy" | "apparatus" => "fourth", x => x })))); }
         let Some(mut card) = card else { if sees && c.kind == "metric" { v["knowledge"] = json!("exact"); v["note"] = json!(self.t("card.absent")); } return Ok(v) };
         if let Some(p) = card.purse { v["money"] = self.money(p); }
         if c.inside && !sees { card.parts.clear(); card.facts.clear(); card.total = None; }
@@ -317,11 +317,15 @@ pub fn title(g: &Game, topic: &str) -> Option<String> { Desk { g, v: Viewer { co
 pub fn card(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     let topic = p["topic"].as_str().ok_or("no topic given")?;
     let desk = Desk { g, v, lang: &g.meta.lang, months: p["months"].as_u64().unwrap_or(12).clamp(1, 24) as usize };
-    if let Ok(e) = topic.parse::<EntityRef>() { return desk.entity(topic, e); }
+    if let Ok(e) = topic.parse::<EntityRef>() { return desk.entity(topic, e).map(|x| reasoned(g, v, topic, e, x)); }
     if let Some(id) = topic.strip_prefix("action.") { return desk.action(topic, id, p); }
     let subject = match p["subject"].as_str().filter(|s| !s.is_empty()) {
         Some(s) => s.parse::<EntityRef>().ok().or_else(|| g.engine.data.find_country(s).map(EntityRef::Country)).filter(|e| exists(&g.engine.world, *e)).ok_or(format!("unknown subject {s}"))?,
         None => EntityRef::Country(v.country.ok_or("choose a country")?),
     };
-    desk.concept(topic, subject)
+    desk.concept(topic, subject).map(|x| reasoned(g, v, topic, subject, x))
+}
+fn reasoned(g: &Game, v: Viewer, topic: &str, e: EntityRef, mut x: Value) -> Value {
+    if let (EntityRef::Country(c) | EntityRef::Party(c, _), true) = (e, x["value"]["now"].is_number()) { if crate::why::known(g, v, c, topic) { x["why"] = json!(true); } }
+    x
 }

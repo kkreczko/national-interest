@@ -130,6 +130,8 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
                 json!({"text": g.engine.data.text(&g.meta.lang, &x.key), "value": x.value, "cause": cause.map(|c| w.render(&g.engine.data, &g.meta.lang, &c.key, &c.args)), "by_model": cause.is_some() && x.cause.is_some_and(|c| w.minds.behind_cause(c).is_some())})
             }).collect::<Vec<_>>()))
         }),
+        "explain.why" => s.with(|g| crate::why::read(g, who(g, player)?.1, p, false)),
+        "explain.chain" => s.with(|g| crate::why::read(g, who(g, player)?.1, p, true)),
         "explain.card" => s.with(|g| crate::cards::card(g, who(g, player)?.1, p)),
         "world.events" => s.with(|g| {
             let w = &g.engine.world;
