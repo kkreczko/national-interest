@@ -33,6 +33,7 @@ func fill(a: Dictionary) -> void:
 	panel.args = a
 	panel.tab = a.get("tab", "")
 	panel.bare = not Book.find(key).is_empty()
+	panel.done.connect(filled.emit)
 	add_child(panel)
 	panel.body.minimum_size_changed.connect(_stretch, CONNECT_DEFERRED)
 

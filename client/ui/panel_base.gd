@@ -1,11 +1,14 @@
 class_name PanelBase
 extends VBoxContainer
 
+signal done
+
 var tab := ""
 var args := {}
 var bare := false
 var aside := false
 var body := VBoxContainer.new()
+var whole := false
 var _serial := 0
 
 func title() -> String:
@@ -74,6 +77,7 @@ func _side_tabs(all: Array) -> void:
 
 func reload() -> void:
 	_serial += 1
+	whole = false
 	var now := _serial
 	var old := body.get_children()
 	for c in old:
@@ -86,6 +90,8 @@ func reload() -> void:
 		if c.has_meta("old"):
 			body.remove_child(c)
 			c.queue_free()
+	whole = true
+	done.emit()
 
 func serial() -> int:
 	return _serial

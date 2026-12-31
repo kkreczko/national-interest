@@ -63,7 +63,7 @@ static func _choice(p: PanelBase, list: Array, now: String, pick: Callable) -> C
 
 static func _card(c: Control, id: int, v := NAN) -> Control:
 	if _figure in ["gdp_real", "gdp_head"]:
-		return Cards.tell(c, "own.beside.%d" % id, {"name": "%s: %s" % [Game.country_name(id), _name(_figure)], "about": Kit.t("shell.beside.card" if _figure == "gdp_real" else "shell.beside.card.gdp_head"), "unit": "percent" if _figure == "gdp_real" else "money", "money": "USD", "value": {} if is_nan(v) else {"now": v}, "facts": []})
+		return Cards.tell(c, "own.beside.%d" % id, {"name": "%s: %s" % [Game.country_name(id), _name(_figure)], "about": Kit.t("shell.beside.card" if _figure == "gdp_real" else "shell.beside.card.gdp_head"), "unit": "percent" if _figure == "gdp_real" else "dollars", "value": {} if is_nan(v) else {"now": v}, "facts": []})
 	return Cards.about(Cards.attach(c, Published.TOPICS.get(_figure, _figure)), "country:%d" % id)
 
 static func _name(k: String) -> String:

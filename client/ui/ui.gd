@@ -51,6 +51,8 @@ func close_modal() -> void:
 		Sound.play("ui.close")
 		_modal.queue_free()
 		_modal = null
+		if is_instance_valid(hud):
+			hud.cover(false)
 
 func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper := false) -> void:
 	close_modal()
@@ -95,6 +97,8 @@ func modal(title: String, inner: Control, width := 620.0, height := 0.0, paper :
 	p.add_to_group(Toasts.STAGE)
 	center.add_child(p)
 	root.add_child(_modal)
+	if is_instance_valid(hud):
+		hud.cover(true)
 	root.move_child(_toasts, -1)
 
 func _fight(id: int) -> void:

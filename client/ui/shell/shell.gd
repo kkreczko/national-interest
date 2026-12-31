@@ -38,6 +38,8 @@ var _told := ColorRect.new()
 var _hint := Kit.para("", 15, Look.TEXT_DIM)
 var _last := {}
 var _domain := ""
+var _seeking := false
+var covered := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -292,12 +294,48 @@ func _refresh() -> void:
 	_contents.refresh()
 	_explain()
 
+func cover(on: bool) -> void:
+	covered = on
+	if on:
+		Cards.close_all()
+	else:
+		_explain.call_deferred()
+
 func _explain() -> void:
-	if not _told.visible or not Cards.stack.is_empty() or _page == null:
+	if covered or _seeking or not _told.visible or not Cards.stack.is_empty() or _page == null:
 		return
-	var topic := Book.topic("%s/%s" % [_page.key, _page.panel.tab])
+	_seeking = true
+	var page := _page
+	var topic := Book.topic("%s/%s" % [page.key, page.panel.tab])
+	var told: CardView = null
 	if topic != "":
-		Cards.open(topic, "country:%d" % Game.me())
+		told = await Cards.open(topic, "country:%d" % Game.me())
+	if told == null and page == _page and is_instance_valid(page):
+		for c: Control in _leads(page.panel.body):
+			if not is_instance_valid(c) or not c.is_inside_tree() or not Cards.stack.is_empty():
+				break
+			told = await Cards.open(str(c.get_meta("card")), Cards.subject_of(c), c.get_meta("card_params", {}))
+			if told != null:
+				break
+	if told == null and page == _page and is_instance_valid(page) and page.panel.whole and not covered and Cards.stack.is_empty():
+		await Cards.open(Book.basis("%s/%s" % [page.key, page.panel.tab]), "country:%d" % Game.me())
+	_seeking = false
+	if covered:
+		Cards.close_all()
+	elif page != _page:
+		_explain.call_deferred()
+
+func _leads(body: Node) -> Array:
+	var figures: Array = []
+	var rest: Array = []
+	for c: Control in body.find_children("*", "Control", true, false):
+		if not c.has_meta("card") or not c.is_visible_in_tree():
+			continue
+		if c is BaseButton or c.has_meta("heading"):
+			rest.append(c)
+		else:
+			figures.append(c)
+	return (figures + rest)
 
 func _settle() -> void:
 	var z := Screen.zone().size
@@ -401,6 +439,7 @@ func _offers() -> void:
 	_save.text = Kit.t("shell.export")
 	_save.visible = _page != null and not Export.charts(_page.panel).is_empty()
 	_put_save()
+	_explain()
 
 func _put_save() -> void:
 	_save.size = _save.get_combined_minimum_size()

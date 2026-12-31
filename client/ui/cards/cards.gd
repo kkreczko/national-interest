@@ -319,8 +319,18 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if not stack.any(func(v: CardView) -> bool: return v.holds(_at)):
-			_quiet = _spot().key
-			_cut(kept)
+			var hit := _spot()
+			if kept > 0 and e.button_index == MOUSE_BUTTON_LEFT and hit.topic != "" and not hit.source is BaseButton:
+				_cut(kept)
+				_pick(hit)
+			else:
+				_quiet = hit.key
+				_cut(kept)
+
+func _pick(hit: Dictionary) -> void:
+	await fetch(hit.topic, hit.subject, hit.params)
+	if is_instance_valid(hit.source) and stack.size() < 2 and (stack.is_empty() or stack[0].key != hit.key):
+		_show(hit)
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not stack.is_empty() and e.pressed and not e.echo and e.keycode == KEY_T:
