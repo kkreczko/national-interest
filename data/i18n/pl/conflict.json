@@ -22,7 +22,7 @@
  "action.conflict.strategy": "Strategia wobec rebelii",
  "action.conflict.strategy.desc": "Wybór między powstrzymywaniem, uderzeniami wojska a zdobywaniem zaufania ludzi. Siła działa szybciej, ale cierpią cywile, a poparcie dla rebeliantów rośnie.",
  "action.conflict.troops": "Wojsko na pomoc rządowi",
- "action.conflict.troops.desc": "Wysyłamy żołnierzy do obcej wojny domowej po stronie rządu. Zero oznacza wycofanie.",
+ "action.conflict.troops.desc": "Wysyłamy żołnierzy do obcej wojny domowej po stronie rządu, gdy traci teren, którego sam nie utrzyma, i prosi o pomoc. Zero oznacza wycofanie.",
  "budget.conflict": "Walka z rebeliantami i interwencje",
  "cause.conflict.act.amnesty": "{country}: amnestia",
  "cause.conflict.act.back": "{country}: wsparcie obcego ruchu",

@@ -1,4 +1,4 @@
-use crate::{rules::{Rules, rules}, abroad, border, ends, facts::*, onset};
+use crate::{rules::{Rules, rules}, abroad, border, ends, facts::*, mind::asks, onset};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -86,6 +86,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let have = m.backing.iter().any(|b| b.country == me && b.state && b.troops > 0.0);
             if men < 1.0 && !have { return Err("we have no troops there".into()); }
             if men >= 1.0 && w.diplomacy.score(host, me) < rule.act.troops_score { return Err("that government does not want our troops".into()); }
+            if men >= 1.0 && !have && !asks(rule, m) { return Err("that government holds its own and asks for no troops".into()); }
             if men > rule.act.troops_most * c.military.personnel { return Err("we cannot spare that many troops".into()); }
             p.cost = Cost { capital: if have { rule.act.price_troops[0] } else if c.politics.regime.democratic() { rule.act.price_troops[1] } else { rule.act.price_troops[2] }, money: men * (rule.abroad.field_kit * c.econ.m.fx + rule.abroad.field_pay * gdp / (c.population() * 1000.0).max(1.0)) / 12.0, covert: 0.0 };
             if men >= 1.0 { p.warnings.push("warn.conflict.quagmire".into()); }

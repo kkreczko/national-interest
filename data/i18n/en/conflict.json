@@ -22,7 +22,7 @@
  "action.conflict.strategy": "Strategy against the rebels",
  "action.conflict.strategy.desc": "Choose between containment, force and winning people over. Force works faster, but civilians suffer and support for the rebels grows.",
  "action.conflict.troops": "Troops to help a government",
- "action.conflict.troops.desc": "We send soldiers into a foreign civil war on the government's side. Zero means withdrawal.",
+ "action.conflict.troops.desc": "We send soldiers into a foreign civil war on the government's side, when it is losing ground it cannot hold alone and asks for help. Zero means withdrawal.",
  "budget.conflict": "Fighting rebels and interventions",
  "cause.conflict.act.amnesty": "{country}: amnesty",
  "cause.conflict.act.back": "{country}: back a foreign movement",

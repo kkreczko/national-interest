@@ -265,3 +265,23 @@ fn a_movement_begins_only_where_its_cause_lives() {
     assert!(seats("AUT", 1).is_empty() && seats("SWE", 1).is_empty());
     for (iso, k) in [("MMR", 0), ("IRN", 0), ("NGA", 1), ("MKD", 1), ("CHN", 1)] { assert!(!seats(iso, k).is_empty(), "{iso}"); }
 }
+
+#[test]
+fn troops_come_to_a_government_that_loses_ground_and_asks() {
+    let (d, sys) = (data(), systems());
+    let mut e = world(3);
+    let (host, near, far) = (id(&e.world, "MLI"), id(&e.world, "DZA"), id(&e.world, "KOR"));
+    let i = e.world.conflict.movements.iter().position(|m| m.alive() && m.against() == host && m.band.rebel() && m.phase.armed()).unwrap();
+    for a in [near, far] { for (x, y) in [(a, host), (host, a)] { e.world.diplomacy.add_score(x, y, 200.0); } }
+    for x in [near, far] { let c = e.world.country_mut(x); (c.econ.x.funding, c.econ.m.debt) = (1.0, 0.0); }
+    let mut offers = |odds: f64, who: CountryId| {
+        let m = &mut e.world.conflict.movements[i];
+        (m.odds, m.held) = (odds, 0.2);
+        let key = m.id;
+        let x = Ctx { data: &d, seed: 3, tick: e.tick(), systems: &sys };
+        let list = ConflictSystem.candidates(&e.world, &x, who);
+        list.iter().any(|c| c.key == "option.conflict.intervene" && c.params["movement"] == json!(key))
+    };
+    println!("neighbour to a losing host {}, to a winning one {}; a distant friend with no stake {}", offers(0.4, near), offers(3.0, near), offers(0.4, far));
+    assert!(offers(0.4, near) && !offers(3.0, near) && !offers(0.4, far));
+}
