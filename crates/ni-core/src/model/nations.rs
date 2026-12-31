@@ -90,7 +90,7 @@ pub enum SlightKind { Expelled, Listed }
 pub struct Slight { pub by: CountryId, pub on: CountryId, pub kind: SlightKind, pub date: Date, pub settled: bool }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Guard { pub usual: f64, pub want: f64, pub danger: f64, pub before: f64, pub share: f64, pub last: f64, pub foe: Option<CountryId>, #[serde(default)] pub climb: Option<Climb> }
+pub struct Guard { pub usual: f64, pub want: f64, pub danger: f64, pub before: f64, pub share: f64, pub last: f64, pub foe: Option<CountryId>, #[serde(default)] pub climb: Option<Climb>, pub peace: Option<f64>, pub falling: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Climb { pub since: Date, pub from: f64, pub foe: CountryId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
