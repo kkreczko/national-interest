@@ -44,7 +44,7 @@ static func fields(p: PanelBase) -> void:
 	p.section(Kit.t("shell.tech.ground"))
 	for k: String in ["talent", "institutions", "openness"]:
 		var name := Kit.t("ui.tech." + k)
-		p.add(_told(Poster.share(name, clampf(d[k], 0.0, 1.0), Look.TEXT), k, name, Kit.t("ui.tech.%s_tip" % k), float(d[k]), "percent0"))
+		p.add(_told(Poster.line(name, ScaleBar.of([[clampf(d[k], 0.0, 1.0), Look.TEXT]], 1.0, [], 14.0), I18n.percent(d[k], 0)), k, name, Kit.t("ui.tech.%s_tip" % k), float(d[k]), "percent0"))
 	if d.fields[0].focus != null:
 		p.section(Kit.t("shell.tech.split"))
 		p.add(Poster.note(Kit.t("shell.tech.split.about")))

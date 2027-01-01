@@ -52,7 +52,7 @@ static func rate(p: PanelBase) -> void:
 	p.add(Poster.facts([
 		Poster.fact(p._cash(s.bonds), Kit.t("money.bonds_held"), "bank_bonds"),
 		Poster.fact(I18n.percent(s.bonds_gdp), Poster.capital(Kit.t("cards.share_gdp")), "bank_bonds_gdp"),
-		Poster.fact(p._cash(s.printed if absf(s.printed) >= 0.001 else 0.0), Kit.t("money.printed"), "printed"),
+		Poster.fact(p._cash(s.printed), Kit.t("money.printed"), "printed"),
 		Poster.fact(I18n.percent(s.reserve_requirement), Kit.t("money.requirement"), "reserve_requirement"),
 	], 2))
 	if s.program_months > 0:
