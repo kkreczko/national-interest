@@ -49,6 +49,12 @@ pub fn level(l: &mut Ledger, acc: Acc, to: f64) {
     if gap > 0.0 { l.issue(acc, gap, Flow::Other); } else { l.retire(acc, -gap, Flow::Other); }
 }
 
+pub fn standing(add: f64, lag: f64, long: bool, grow: f64) -> (f64, f64) {
+    let stage = if long { lag / 2.0 } else { lag };
+    let longer = 1.0 + grow * stage;
+    (add * (stage - 1.0) / longer, if long { add * stage * (1.0 + grow) / (longer * longer) } else { 0.0 })
+}
+
 pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool, rng: &mut Rng) {
     let p = |k: usize| c.policies[k];
     let effort = c.econ.x.tax_effort;
@@ -338,7 +344,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         regions[r].econ.capex += money;
         st.invest(i, |g, a| mix[g] += money * a);
         let (lag, long) = (st.lag[i], st.lag[i] > STAGED);
-        if frozen { (p.building, p.fitting) = if long { (add * lag / 2.0, add * lag / 2.0) } else { (add * lag, 0.0) }; continue; }
+        if frozen { (p.building, p.fitting) = standing(add, lag, long, x.rate_gap / 12.0); continue; }
         p.building += add;
         let pace = x.capex_done.clamp(0.1, 1.0);
         let raised = p.building * pace / if long { lag / 2.0 } else { lag };
