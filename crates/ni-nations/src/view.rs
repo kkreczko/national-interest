@@ -54,6 +54,8 @@ pub fn briefing(w: &World, ctx: &Ctx, me: CountryId) -> Value {
             json!({"attackers": names(&x.attackers), "defenders": names(&x.defenders), "months": w.date.months_since(x.since), "attacker_advantage": round(x.score, 0), "our_exhaustion": round(x.exhaustion[s], 2), "their_exhaustion_as_our_services_judge": weariness(w, ctx.data, me, foe)})
         }).collect::<Vec<_>>(),
         "wars_of_other_states": w.wars.iter().filter(|x| x.until.is_none() && !x.attackers.contains(&me) && !x.defenders.contains(&me)).map(|x| json!({"attackers": names(&x.attackers), "defenders": names(&x.defenders), "months": w.date.months_since(x.since), "attacker_advantage": round(x.score, 0)})).collect::<Vec<_>>(),
+        "what_our_services_expect": crate::warn::heard(w, ctx.data, me, lang),
+        "our_services": ni_people::station::brief(w, ctx.data, me, lang),
         "threats": w.diplomacy.threats.iter().filter(|t| !t.resolved && (t.to == me || t.from == me)).map(|t| json!({"from": name(t.from), "to": name(t.to), "demand": text(&format!("demand.{}", t.demand)), "means": text(&format!("means.{}", t.action)), "their_words": t.params["text"], "months_left": t.deadline.months_since(w.date)})).collect::<Vec<_>>(),
         "recent_events": once(w.events.iter().rev().take_while(|e| w.date.months_since(e.date) <= 3).filter(|e| e.visible_to(me) && e.importance >= if e.countries.contains(&me) { 35.0 } else { 65.0 }).map(|e| format!("{}-{:02}: {}", e.date.year(), e.date.month(), w.render(ctx.data, lang, &format!("event.{}.title", e.key), &e.args)))).into_iter().take(12).collect::<Vec<_>>(),
         "our_recent_moves": c.ai.log.iter().rev().take(6).map(|x| x.1.clone()).collect::<Vec<_>>(),
@@ -67,6 +69,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     let text = |k: &str| ctx.data.text(lang, k).to_string();
     Some(match method {
         "relations" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(json!(w.country_ids().filter(|x| *x != me).map(|x| json!({"country": x, "score": round(w.diplomacy.score(me, x), 1), "trust": if v.sees(me) { json!(round(w.diplomacy.trust(me, x), 2)) } else { Value::Null }, "threat": if v.sees(me) { json!(round(w.diplomacy.threat(me, x), 2)) } else { Value::Null }, "trade": round(trade_share(w, me, x), 4), "allied": allied(w, me, x), "war": at_war(w, me, x), "broken": crate::pacts::broken(w, me, x), "sanctions": [embargoed(w, me, x), embargoed(w, x, me)], "credibility": round(w.diplomacy.resolve[x.i()], 2)})).collect::<Vec<_>>())) }
+        "warnings" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; if !v.sees(me) { return Some(Err("these are another country's services".into())); } Ok(crate::warn::view(w, ctx.data, me, p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(lang))) }
         "orgs" => Ok(crate::orgs::query(w, ctx, v, me)),
         "deals" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(crate::deals::view(w, ctx, v, me)) }
         "answers" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(crate::answers::view(w, ctx, me)) }

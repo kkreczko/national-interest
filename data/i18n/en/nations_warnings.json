@@ -1,0 +1,22 @@
+{
+ "event.nations.warning_attack.body": "The danger, as they judge it: {level}. They are {sure}% sure.",
+ "event.nations.warning_attack.title": "Our services warn: {country} may attack {on}",
+ "event.nations.warning_coup.body": "The danger, as they judge it: {level}. They are {sure}% sure.",
+ "event.nations.warning_coup.title": "Our services warn: a coup may come in {country}",
+ "event.nations.warning_coup_home.body": "The danger, as they judge it: {level}. They are {sure}% sure.",
+ "event.nations.warning_coup_home.title": "Our services warn: somebody here is planning a coup",
+ "event.nations.warning_unrest.body": "The danger, as they judge it: {level}. They are {sure}% sure.",
+ "event.nations.warning_unrest.title": "Our services warn: unrest is growing in {country}",
+ "event.nations.warning_unrest_home.body": "The danger, as they judge it: {level}. They are {sure}% sure.",
+ "event.nations.warning_unrest_home.title": "Our services warn: unrest is growing at home",
+ "option.mobilize_warned": "Call up part of the reserves: our services warn of {country}",
+ "warning.attack": "Danger that {country} attacks {on}: {level}",
+ "warning.band.0": "low",
+ "warning.band.1": "raised",
+ "warning.band.2": "high",
+ "warning.band.3": "immediate",
+ "warning.coup": "Danger of a coup in {country}: {level}",
+ "warning.coup_home": "Danger of a coup in our country: {level}",
+ "warning.unrest": "Danger of unrest in {country}: {level}",
+ "warning.unrest_home": "Danger of unrest in our country: {level}"
+}

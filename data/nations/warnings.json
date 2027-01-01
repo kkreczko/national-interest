@@ -1,0 +1,18 @@
+{
+ "sources": {
+  "cold": "estimate: relation below which a service looks for signs of an attack; the figure below which the game lets a state make demands",
+  "bands": "estimate: where a calm report ends and where a raised, a high and an immediate danger begin",
+  "told": "estimate: how sure a service must be to bring a change to the government at once",
+  "news": "estimate: weight in the news of our own service: a raised, a high and an immediate danger",
+  "arm": "estimate: danger, as the service reports it and as far as it is sure, from which a government calls up part of its reserves; the figure for a danger it sees itself",
+  "shown": "estimate: lowest level that is listed for a state the service was not told to watch",
+  "heard": "estimate: most reports laid before a government at once"
+ },
+ "cold": -20.0,
+ "bands": [0.25, 0.5, 0.75],
+ "told": 0.3,
+ "news": [38.0, 52.0, 66.0],
+ "arm": 0.4,
+ "shown": 0.1,
+ "heard": 5
+}
