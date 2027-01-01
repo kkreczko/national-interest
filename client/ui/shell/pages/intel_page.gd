@@ -6,7 +6,7 @@ const LABEL := 172.0
 const GROUPS := [["ui.agents", "agents"], ["ui.held", "held"], ["ui.watched", "watched"], ["ui.prisoners", "prisoners"]]
 const KINDS := {
 	"look": ["surveil", "gather", "vet", "plan", "steal_crypto", "steal_tech", "implant"],
-	"win": ["recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate"],
+	"win": ["source", "recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate"],
 	"words": ["fabricate", "disclose", "disinformation", "fund_party", "rouse"],
 	"force": ["kidnap", "assassinate", "sabotage", "cyberattack", "support_coup", "trap", "interrogate"],
 }
@@ -34,6 +34,8 @@ static func services(p: PanelBase) -> void:
 	p.section(Kit.t("ui.agencies"))
 	for a in s.agencies:
 		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.RED)))], 12))
+	WarningsPage.reins(p, s.reins)
+	WarningsPage.stations(p, s.stations)
 	p.section(Kit.t("ui.intel_on"))
 	p.add(Poster.note(Kit.t("shell.intel.known")))
 	var rows: Array = []
