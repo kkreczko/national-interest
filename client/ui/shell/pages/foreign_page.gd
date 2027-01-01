@@ -133,9 +133,10 @@ static func treaties(p: PanelBase) -> void:
 			head.add_child(Kit.term(Kit.t("ui.secret"), "treaty." + str(t.kind), 13, Look.RED))
 		head.add_child(Cards.skip(Kit.text(when, 13, Look.TEXT_DIM)))
 		c.add_child(head)
-		c.add_child(members(others))
+		if t.get("pays") == null or others != [t.pays.from]:
+			c.add_child(members(others))
 		if t.get("pays") != null:
-			c.add_child(Kit.row([_who(int(t.pays.from)), Kit.term(Kit.t("shell.world.pays", {"musd": I18n.money(float(t.pays.musd))}), "treaty.aid", 15, Look.TEXT)], 10))
+			c.add_child(Kit.row([_who(int(t.pays.from)), Kit.term(Kit.t("shell.world.pays", {"musd": I18n.money(float(t.pays.musd), "USD")}), "treaty.aid", 15, Look.TEXT)], 10))
 		if others.size() == 1 and Game.can_act():
 			c.add_child(Poster.actions([Panels.act("nations.end_treaty", {"country": int(others[0]), "kind": t.kind})]))
 		c.add_child(Kit.line())
