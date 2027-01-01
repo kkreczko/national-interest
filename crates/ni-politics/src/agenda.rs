@@ -336,6 +336,7 @@ pub fn candidates(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Candidate> {
                     let ideology = parliament::ideology(w, data, c, ops, &x.views, x.party);
                     let late = 1.0 - (g.due.months_since(date).max(0) as f64 / 48.0).min(1.0);
                     let hold = g.to.filter(|i| p.governing(*i) && p.coalition_seats().saturating_sub(p.parties[*i as usize].seats) < government::majority(p)).or(g.to.filter(|i| p.tenure.backers.contains_key(i))).map_or(0.0, |_| 0.35);
+                    own.retain(|i| !crate::once::decides(data, ops, &i.ops));
                     own.insert(0, Idea { ops: ops.clone(), score: 1.0, issue: Some("pledge".into()), weight: 0.2 + 0.4 * late + hold, ideology, policy: id });
                 }
             }

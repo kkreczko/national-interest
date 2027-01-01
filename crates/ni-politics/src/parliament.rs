@@ -284,6 +284,7 @@ pub fn introduce(w: &mut World, data: &GameData, c: CountryId, title: String, te
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     let due: Vec<u32> = w.country(c).politics.bills.iter().filter(|b| b.stage == BillStage::Debate && b.vote_on <= w.date).map(|b| b.id).collect();
     for id in due {
+        if !w.country(c).politics.bills.iter().any(|b| b.id == id && b.stage == BillStage::Debate) { continue; }
         if !powers::panels::read(w, ctx, c, id) { continue; }
         let from = w.told();
         vote(w, ctx, c, id);
@@ -341,9 +342,11 @@ pub fn vote(w: &mut World, ctx: &Ctx, c: CountryId, id: u32) {
     let size = laws::size(w.country(c), ctx.data, &ops);
     let base = args! {"country" => EntityRef::Country(c), "title" => bill.title.clone(), "yes" => f.yes, "no" => f.no, "needed" => f.needed};
     if ok {
+        let law = ops.clone();
         let (cause, _) = enact(w, ctx, c, &bill.title, ops, bill.proposer, exposures, false, 0.0);
         set(w, &|b| { b.stage = BillStage::Passed; b.cause = Some(cause); b.result = Some(result.clone()); });
         w.emit(Event::new(if overridden { "politics.veto_overridden" } else { "politics.law_passed" }, (rule.loud_passed[0] + rule.loud_passed[1] * size) * k).country(c).args(base).cause(cause));
+        crate::once::settle(w, ctx, c, &law, &bill.title, cause);
     } else {
         set(w, &|b| { b.stage = BillStage::Rejected; b.result = Some(result.clone()); });
         let own = bill.government >= 1.0;

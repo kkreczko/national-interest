@@ -353,7 +353,7 @@ pub fn tabled(w: &World, data: &GameData, c: CountryId, petition: u32, reply: &s
 fn table(w: &mut World, ctx: &Ctx, c: CountryId, ops: &[LawOp], to: Option<u8>) {
     let title = agenda::title(w, ctx.data, ops);
     let now = w.date;
-    parliament::introduce(w, ctx.data, c, title, String::new(), ops.to_vec(), vec![], E::Country(c), 1.0, false);
+    if !crate::once::pending(w.country(c), ctx.data, ops) { parliament::introduce(w, ctx.data, c, title, String::new(), ops.to_vec(), vec![], E::Country(c), 1.0, false); }
     w.country_mut(c).politics.pledges.push(Pledge { to, who: None, what: PledgeKind::Law { ops: ops.to_vec() }, made: now, due: now.plus(12), kept: None });
 }
 fn half(co: &Country, data: &GameData, ops: &[LawOp]) -> Vec<LawOp> {

@@ -1,0 +1,4 @@
+{
+ "event.politics.bill_settled.title": "Projekt bezprzedmiotowy: {title}",
+ "event.politics.bill_settled.body": "{country}: sprawę rozstrzygnęła właśnie ustawa „{law}”, więc projekt upada bez głosowania. Wnioskodawca: {by}."
+}
