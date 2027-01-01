@@ -326,6 +326,7 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         c.econ.ledger.pay(dealer, to, v * fx, Flow::Dividend);
     }
     support(st, w, frozen);
+    share_out(w, outs);
     let need: Vec<f64> = w.countries.iter().map(|c| { let n = c.population(); let pc = c.econ.m.gdp / c.econ.m.fx / n.max(1e-9); n.powf(0.85) * (6.0 / pc.max(0.3)).powf(1.3).min(20.0) * if pc < 13.0 { 1.0 } else { 0.0 } }).collect();
     let top: Vec<f64> = w.countries.iter().map(|c| c.econ.m.gdp.min(4.0 * c.econ.m.revenue.max(0.05 * c.econ.m.gdp)) / c.econ.m.fx * 0.09 / 12.0).collect();
     let mut give = vec![0.0; need.len()];
@@ -378,6 +379,21 @@ fn support(st: &Stat, w: &mut World, frozen: bool) {
         let got = c.econ.ledger.pay(dealer, gov, sent / fx * c.econ.m.fx, Flow::ForeignAid);
         c.econ.x.enter("support_received", got, Flow::ForeignAid);
         if !frozen { c.forces.aided += got; }
+    }
+}
+
+fn share_out(w: &mut World, outs: &[Out]) {
+    let clubs: [fn(&Country) -> bool; 2] = [crate::procedure::euro, crate::procedure::member];
+    for (i, o) in outs.iter().enumerate() {
+        for (sum, club) in o.union.into_iter().zip(clubs).filter(|x| x.0 > 0.0) {
+            let size: Vec<f64> = w.countries.iter().map(|c| if c.id.i() != i && club(c) { c.econ.m.gdp / c.econ.m.fx.max(1e-9) } else { 0.0 }).collect();
+            let all: f64 = size.iter().sum();
+            for (c, s) in w.countries.iter_mut().zip(size).filter(|x| x.1 > 0.0) {
+                let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx);
+                let got = c.econ.ledger.pay(dealer, gov, sum * s / all * fx, Flow::ForeignAid);
+                c.econ.x.enter("eu_funds", got, Flow::ForeignAid);
+            }
+        }
     }
 }
 
