@@ -484,33 +484,21 @@ pub fn bilateral(st: &Stat, d: &GameData, w: &World, s: &mut [crate::calib::Solv
     };
     let (gas, ships, power) = (crate::gas::ways(d), link(Cargo::Lng), link(Cargo::Power));
     let near: Vec<f64> = (0..n * n).map(|k| km(k / n, k % n)).collect();
-    let known: Vec<(usize, usize, f64)> = d.extra("economy/partners.json").and_then(|v| v[d.start.to_string()].as_object().cloned()).into_iter().flatten().filter_map(|(c, v)| Some((d.find_country(&c)?, v))).flat_map(|(c, v)| v.as_object().cloned().unwrap_or_default().into_iter().filter_map(move |(e, q)| Some((c.i(), d.find_country(&e)?.i(), q.as_f64()?)))).collect();
-    let mut lean = vec![1.0; n * n];
-    let passes = if known.is_empty() { 1 } else { 5 };
-    let mut tables = vec![];
-    for pass in 0..passes {
-        tables = spread(st, d, w, s, &near, gas, &ships, &power, &bans, &lean);
-        if pass + 1 == passes { break; }
-        for c in known.iter().map(|k| k.0).collect::<BTreeSet<_>>() {
-            let mut got = vec![0.0; n];
-            for g in (0..st.ng).filter(|g| st.storable[*g]) { for (e, q) in &tables[g][c] { got[e.i()] += s[c].m[g] * *q as f64; } }
-            let all: f64 = got.iter().sum::<f64>().max(1e-9);
-            for (_, e, q) in known.iter().filter(|k| k.0 == c) { let v = &mut lean[c * n + e]; *v = (*v * (q / (got[*e] / all).max(1e-4)).powf(1.2).clamp(0.2, 5.0)).clamp(0.05, 25.0); }
-        }
-    }
+    let tables = spread(st, d, w, s, &near, gas, &ships, &power, &bans);
     for (g, t) in tables.into_iter().enumerate() { for (c, v) in t.into_iter().enumerate() { s[c].shares[g] = v; } }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &crate::gas::Ways, ships: &[bool], power: &[bool], bans: &Bans, lean: &[f64]) -> Vec<Vec<Vec<(CountryId, f32)>>> {
+fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: &[f64], gas: &crate::gas::Ways, ships: &[bool], power: &[bool], bans: &Bans) -> Vec<Vec<Vec<(CountryId, f32)>>> {
     let n = s.len();
+    let customs = crate::customs::customs(d);
     let shipped = |e: usize, c: usize| ships[c * n + e] && gas.shipped(e, c);
     (0..st.ng).into_par_iter().map(|g| {
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
             let km = if g == st.id.gas && gas.piped(c, e) { gas.along(e, c).unwrap_or(near[c * n + e]) } else { near[c * n + e] };
-            let mut k = s[e].e[g] * (km + 300.0).powf(-gamma) * if g == st.id.gas { 1.0 } else { lean[c * n + e] };
+            let mut k = s[e].e[g] * (km + 300.0).powf(-gamma);
             let (x, y) = (&w.countries[c], &w.countries[e]);
             for (b, f) in [("EU", 1.7), ("EAEU", 2.0), ("GCC", 1.4)] { if x.in_bloc(b) && y.in_bloc(b) { k *= f; } }
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
@@ -520,6 +508,15 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
             if g == st.id.electricity { k *= if power[c * n + e] { 1.0 } else { 1e-4 }; }
             k
         }).collect()).collect();
+        if let Some(book) = &customs.goods[g] {
+            let way = |c: usize, e: usize| if a[c][e] <= 0.0 || g == st.id.electricity && !power[c * n + e] { 0.0 } else if bans.banned(c, e, g) { 0.02 } else { 1.0 };
+            let known: Vec<Vec<(usize, f64)>> = (0..n).map(|c| book.from[c].iter().map(|(e, q)| (*e, q * way(c, *e))).filter(|v| v.1 > 0.0).collect()).collect();
+            for (c, rows) in known.into_iter().enumerate().filter(|v| !v.1.is_empty()) {
+                let all: f64 = a[c].iter().sum();
+                a[c].iter_mut().for_each(|k| *k *= book.open[c] / all);
+                for (e, q) in rows { a[c][e] += q; }
+            }
+        }
         for round in 0..44 {
             for c in 0..n { let t: f64 = a[c].iter().sum(); if t > 0.0 { let k = s[c].m[g] / t; a[c].iter_mut().for_each(|x| *x *= k); } }
             for e in 0..n { let t: f64 = (0..n).map(|c| a[c][e]).sum(); if t > 0.0 { let k = (s[e].e[g] / t).clamp(0.02, 50.0); for row in a.iter_mut() { row[e] *= k; } } }
