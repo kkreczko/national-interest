@@ -333,6 +333,7 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     x.enter("bond_interest", -i_out, Flow::Interest);
     let grown = [ledger.issue(bank, x.bonds.bank * roll, Flow::Interest), x.bonds.foreign * (1.0 - abroad) * roll, x.bonds.domestic * roll, x.bonds.central * roll];
     x.books.run.coupons += i_own + if frozen { 0.0 } else { grown[3] };
+    x.books.sent = i_out;
     x.books.coupon = Bonds { bank: i_bank + grown[0], central: i_own + grown[3], foreign: i_out + grown[1], domestic: x.books.coupon.domestic + grown[2] };
     x.month_budget.push(("bond_indexation".into(), -grown.iter().sum::<f64>()));
     if !frozen {

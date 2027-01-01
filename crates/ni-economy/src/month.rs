@@ -336,16 +336,20 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         for ((g, n), t) in give.iter_mut().zip(&need).zip(&top) { if *g < *t { *g = (*g + left * n / sum).min(*t); } }
     }
     for (c, n) in w.countries.iter_mut().zip(give) { let (dealer, gov, fx) = (c.econ.fx_dealer, c.econ.gov, c.econ.m.fx); let v = c.econ.ledger.pay(dealer, gov, n * fx, Flow::ForeignAid); if v > 0.0 { c.econ.x.enter("aid_received", v, Flow::ForeignAid); } }
+    crate::books::returns(data, w);
     if frozen {
         let year = w.date.year();
-        for c in &mut w.countries {
+        let senders = crate::books::senders(data, w);
+        let gifts: f64 = w.countries.iter().map(|c| (c.econ.ledger.balance(c.econ.fx_dealer) - 0.04 * c.econ.x.gdp0 / 12.0).max(0.0) / c.econ.m.fx).sum();
+        for (c, part) in w.countries.iter_mut().zip(senders) {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
             let drawn = crate::books::drawn(data, c, year) / y;
+            let sent = -crate::books::income(c, -gifts * part, Flow::Remittance) * c.econ.m.fx;
             steady(&mut c.econ.x, b / y);
-            c.econ.x.capital_flow -= drawn;
+            c.econ.x.capital_flow += sent / y - drawn;
             c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);
-            capital(c, b, Flow::AssetSale);
+            capital(c, b + sent, Flow::AssetSale);
             c.econ.x.foreign_assets = 0.0;
         }
         return;
@@ -531,6 +535,7 @@ pub fn opening(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, ctx.data, c, &e, &mut out);
     });
+    crate::books::returns(ctx.data, w);
     money::exchange(st, w, ctx.data, &e);
     shadow::world(st, w, ctx);
     for (c, m) in w.countries.iter_mut().zip(shown) { c.econ.m = m; }

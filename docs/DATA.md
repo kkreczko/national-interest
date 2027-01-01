@@ -233,6 +233,9 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/economy/abroad.json`
+Built by `python3 tools/build_abroad.py [directory with the raw files]`. `bonds.<year>.<ISO>` is what residents hold in debt securities of foreign issuers, `remittances.<year>.<ISO>` what migrants send out of the state in a year; both in millions of dollars with the year of the figure. Only the shares are used. A state without `bonds` lends by its reserves. A state without `remittances` pays none: the United Arab Emirates and Qatar have no figure before 2008, so others pay for them in the early starts.
+
 ## `data/economy/holders.json`
 Built by `python3 tools/build_holders.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds the shares of the public debt held by banks, the central bank, funds (insurers, pension and investment funds), savers (households and firms) and abroad, then the kind of source and the year of the figure, the last one within three years before the start. Kinds, in the order they are tried:
 - `ecb`, `eurostat`: every holder is on record.
