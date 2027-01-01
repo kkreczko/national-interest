@@ -483,3 +483,36 @@ fn open_borders_are_read_and_bring_immigrants() {
         assert!(rise > 0.0 && rise >= 3.0 * noise, "{at}: net migration rose by {rise}, by {noise} under a placebo");
     }
 }
+
+const FRESH: [u64; 3] = [141, 142, 143];
+
+fn begun(seed: u64, months: usize) -> Engine { let mut e = ni_server::new_engine(data(), seed, "en"); for _ in 0..months { e.step_month(&[]); } e }
+
+#[test]
+fn allies_who_pay_by_treaty_rest_a_state_at_war() {
+    let d = data();
+    let (ua, spend, home) = (d.find_country("UKR").unwrap(), d.policy("spend_military").i(), ni_military::book::book(&d));
+    let run = |seed: u64, uncounted: &[f64]| {
+        let mut e = begun(seed, 1);
+        let at = e.world.wars.iter().position(|x| x.until.is_none() && x.defenders.first() == Some(&ua)).unwrap();
+        let (mut due, mut sums) = (0.0, vec![]);
+        for m in 0..6 {
+            e.world.country_mut(ua).forces.aided -= uncounted.get(m).copied().unwrap_or(0.0);
+            e.step_month(&[]);
+            let c = e.world.country(ua);
+            let got: f64 = c.econ.x.month_budget.iter().filter(|x| x.0 == "support_received").map(|x| x.1).sum();
+            let heat = ni_military::front::scale(&e.world, home, at).heat;
+            due += home.home.wear.cost * heat * (got / ni_military::front::bill(c, spend)).min(home.home.rest) * home.home.wear.home;
+            sums.push(got);
+        }
+        (e.world.wars[at].exhaustion[1], due, sums)
+    };
+    let gaps = std::thread::scope(|s| FRESH.map(|seed| s.spawn({ let run = &run; move || {
+        let counted = run(seed, &[]);
+        let plain = run(seed, &counted.2);
+        println!("game {seed}: weariness of Ukraine after six months {:.4} with the money of treaties counted and {:.4} without; the rule gives {:.4} between them", counted.0, plain.0, counted.1);
+        (plain.0 - counted.0, counted.1)
+    } })).map(|x| x.join().unwrap()));
+    let [gap, due] = [gaps.iter().map(|x| x.0).sum::<f64>(), gaps.iter().map(|x| x.1).sum::<f64>()];
+    assert!(due > 0.0 && gaps.iter().all(|x| x.0 > 0.0) && (gap / due - 1.0).abs() < 1.0 / 3.0, "{gap:.5} where the rule gives {due:.5}");
+}

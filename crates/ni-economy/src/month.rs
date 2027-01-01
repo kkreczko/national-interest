@@ -377,6 +377,7 @@ fn support(st: &Stat, w: &mut World, frozen: bool) {
         let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
         let got = c.econ.ledger.pay(dealer, gov, sent / fx * c.econ.m.fx, Flow::ForeignAid);
         c.econ.x.enter("support_received", got, Flow::ForeignAid);
+        if !frozen { c.forces.aided += got; }
     }
 }
 
