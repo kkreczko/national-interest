@@ -5,6 +5,7 @@ const FOOT := 40.0
 const LEFT := 46.0
 const RIGHT := 96.0
 const APART := 17.0
+const CLEAR := 9.0
 var night: NightBook
 var at := 0.0
 var shown: Array = []
@@ -111,9 +112,14 @@ func _draw() -> void:
 	for e: Array in ends:
 		next = maxf(e[0], next + APART)
 		e.append(next)
-	var spare := maxf(0.0, next - (size.y - FOOT))
+	var room := size.y - FOOT - CLEAR
+	for i in range(ends.size() - 1, -1, -1):
+		ends[i][4] = minf(ends[i][4], room)
+		room = ends[i][4] - APART
 	for e: Array in ends:
-		Drawn.put(self, Look.ui_bold, Vector2(e[1] + 11.0, e[4] - spare + 5.0), e[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - e[1] - 11.0, 15, e[3])
+		var spot := Vector2(e[1] + 11.0, e[4] + 5.0)
+		draw_string_outline(Look.ui_bold, spot, e[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - e[1] - 11.0, 15, 6, Look.SHEET)
+		Drawn.put(self, Look.ui_bold, spot, e[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - e[1] - 11.0, 15, e[3])
 	if _over >= 0.0:
 		_tell()
 
