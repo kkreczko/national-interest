@@ -81,7 +81,7 @@ static func _demand(x: Dictionary, g: Dictionary) -> Control:
 static func _party(x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(10)
 	var role: String = "lead" if x.lead else "partner" if x.inside else "backer"
-	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}) + " · " + Kit.t("ui.mandate.role." + role), 15, Look.TEXT_DIM))], 10))
+	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}) + " · " + Kit.t("ui.mandate.role." + role), 15, Look.TEXT_DIM), str(x.party.ref))], 10))
 	if x.has("pull"):
 		c.add_child(_pull(x, g))
 	elif x.lead:
@@ -116,7 +116,7 @@ static func _undo(x: Dictionary, g: Dictionary) -> Control:
 	c.add_child(Cards.attach(Kit.para(str(x.title), 16, Look.TEXT, Look.ui_bold), "law/%d" % int(x.id)))
 	for s in x.changes:
 		c.add_child(Cards.attach(Kit.para(Poster.capital(str(s)), 14, Look.TEXT_DIM), "law/%d" % int(x.id)))
-	c.add_child(Kit.dim(Kit.t("ui.mandate.undo.by", {"date": I18n.date(int(x.date)), "list": ", ".join(x["for"].map(func(y: Dictionary) -> String: return str(y.name)))}), 13))
+	c.add_child(Cards.attach(Kit.dim(Kit.t("ui.mandate.undo.by", {"date": I18n.date(int(x.date)), "list": ", ".join(x["for"].map(func(y: Dictionary) -> String: return str(y.name)))}), 13), "law/%d" % int(x.id)))
 	c.add_child(_count(x.count, g))
 	var r := Kit.row([Poster.top(Sign.of("paper", 26, Look.TEXT)), Kit.wide(c)], 14)
 	if Game.can_act():
@@ -125,7 +125,7 @@ static func _undo(x: Dictionary, g: Dictionary) -> Control:
 
 static func _out(x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(8)
-	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("ui.mandate.out.seats", {"n": int(x.seats), "polls": I18n.percent(x.polls, 0), "vote": I18n.percent(x.vote, 0)}), 15, Look.TEXT_DIM))], 10))
+	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(Kit.t("ui.mandate.out.seats", {"n": int(x.seats), "polls": I18n.percent(x.polls, 0), "vote": I18n.percent(x.vote, 0)}), 15, Look.TEXT_DIM), str(x.party.ref))], 10))
 	var said := []
 	if x.heads:
 		said.append(Kit.t("ui.mandate.out.heads"))
@@ -150,9 +150,9 @@ static func _out(x: Dictionary, g: Dictionary) -> Control:
 				two.add_child(r)
 		c.add_child(Cards.attach(two, "censure/" + str(int(x.party.id))))
 	for b in x.bills:
-		c.add_child(Kit.row([Sign.of("paper", 18, Look.TEXT_DIM), Kit.wide(Cards.skip(Kit.para(Kit.t("ui.mandate.out.bill", {"title": b.title}), 14)))], 8))
+		c.add_child(Kit.row([Sign.of("paper", 18, Look.TEXT_DIM), Kit.wide(PageCards.give(Kit.para(Kit.t("ui.mandate.out.bill", {"title": b.title}), 14), "mandate.bill", str(int(b.id)), null, "", {"kind": "term", "facts": [PageCards.said("mover", str(x.party.name), str(x.party.ref))]}, {"who": str(b.title)}))], 8))
 	for b in x.inquiries:
-		c.add_child(Kit.row([Sign.of("eye", 18, Look.TEXT_DIM), Kit.wide(Cards.skip(Kit.para(Kit.t("ui.mandate.out.inquiry", {"who": b.who, "title": b.title}), 14)))], 8))
+		c.add_child(Kit.row([Sign.of("eye", 18, Look.TEXT_DIM), Kit.wide(Cards.attach(Kit.para(Kit.t("ui.mandate.out.inquiry", {"who": b.who, "title": b.title}), 14), "inquiry"))], 8))
 	return Kit.card(c)
 
 static func felt(list: Array) -> Control:

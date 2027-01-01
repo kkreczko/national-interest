@@ -52,17 +52,20 @@ static func _talks(t: Dictionary, sides: Array) -> Control:
 	c.add_child(head)
 	var ink := Book.ink("world")
 	if t.agreed != null or t.refused != null:
-		c.add_child(Cards.skip(Kit.para(stage(t), 15, Look.TEXT, Look.ui_medium)))
+		c.add_child(_progress(Kit.para(stage(t), 15, Look.TEXT, Look.ui_medium), t, [int(Game.me()), id]))
 	else:
-		c.add_child(Cards.skip(Poster.line(Kit.t("ui.deals.progress"), ScaleBar.of([[float(t.done), ink]], maxf(float(t.work), 1.0), [], 14.0, Callable(), clampi(int(t.work), 1, 24)), "%d / %d" % [int(t.done), int(t.work)])))
+		c.add_child(_progress(Poster.line(Kit.t("ui.deals.progress"), ScaleBar.of([[float(t.done), ink]], maxf(float(t.work), 1.0), [], 14.0, Callable(), clampi(int(t.work), 1, 24)), "%d / %d" % [int(t.done), int(t.work)]), t, [int(Game.me()), id]))
 	c.add_child(Poster.line(Kit.t("ui.deals.trade"), ScaleBar.of([[float(t.trade), ink]], 1.0, [], 14.0), I18n.percent(t.trade), "trade_share/%d" % id))
-	c.add_child(Cards.skip(Poster.line(Kit.t("ui.deals.apart"), ScaleBar.of([[float(t.apart), ink]], 1.0, [], 14.0), I18n.percent(t.apart, 0))))
+	var gaps: Array = t.chapters.map(func(x: Dictionary) -> Dictionary: return {"name": x.name, "value": float(x.gap) / t.chapters.size(), "topic": "policy." + str(x.policy)})
+	c.add_child(PageCards.give(Poster.line(Kit.t("ui.deals.apart"), ScaleBar.of([[float(t.apart), ink]], 1.0, [], 14.0), I18n.percent(t.apart, 0)), "deal.apart", str(id), t.apart, "percent0", {"parts": PageCards.parts(gaps, float(t.apart))}, {"who": Game.country_name(id)}))
 	var mine := Game.country_name(Game.me())
 	c.add_child(Cards.skip(Kit.dim(Kit.t("ui.deals.table", {"ours": mine, "theirs": Game.country_name(id)}), 13)))
 	for x in t.chapters.slice(0, CHAPTERS):
-		c.add_child(Cards.skip(Poster.line(str(x.name), Pair.of(float(x.ours), float(x.theirs), ink), I18n.percent(x.gap, 0))))
+		c.add_child(PageCards.give(Poster.line(str(x.name), Pair.of(float(x.ours), float(x.theirs), ink), I18n.percent(x.gap, 0)), "deal.chapter", "%d.%s" % [id, x.policy], x.gap, "percent0", {"facts": [_side(mine, x.ours), _side(Game.country_name(id), x.theirs)], "levers": [_policy(x)]}, {"who": Poster.capital(str(x.name))}))
 	if t.will != null:
-		c.add_child(Cards.skip(Kit.para(Kit.t("ui.deals.will" if float(t.will.value) > 0.0 else "ui.deals.unwilling", {"country": Game.country_name(id)}), 15, Look.TEXT, Look.ui_medium)))
+		var will := {"good": 1, "parts": PageCards.parts(t.will.why.map(func(y: Dictionary) -> Dictionary: return {"name": y.text, "value": y.value}), float(t.will.value)), "affects": []}
+		var whose := {"who": Game.country_name(id)}
+		c.add_child(PageCards.give(Kit.para(Kit.t("ui.deals.will" if float(t.will.value) > 0.0 else "ui.deals.unwilling", {"country": Game.country_name(id)}), 15, Look.TEXT, Look.ui_medium), "deal.will", str(id), t.will.value, "signed", will, whose))
 		var two := GridContainer.new()
 		two.columns = 2
 		two.add_theme_constant_override("h_separation", 18)
@@ -72,29 +75,41 @@ static func _talks(t: Dictionary, sides: Array) -> Control:
 			var r := Poster.reason(Poster.capital(str(y.text)), float(y.value))
 			if r:
 				two.add_child(r)
-		c.add_child(Cards.skip(two))
+		c.add_child(PageCards.give(two, "deal.will", str(id), t.will.value, "signed", will, whose))
 	for s in sides:
 		c.add_child(_house(s))
 	if t.refused == null and Game.can_act():
 		c.add_child(Poster.actions([Panels.act("nations.leave_talks", {"country": id})]))
 	return Kit.card(c)
 
+static func _side(who: String, v: Variant) -> Dictionary:
+	return {"name": who, "value": float(v), "unit": "percent0"}
+
+static func _policy(x: Dictionary) -> Dictionary:
+	return {"text": Poster.capital(str(x.name)), "topic": "policy." + str(x.policy), "panel": "law", "tab": "policies", "params": {"policy": x.policy}}
+
+static func _progress(c: Control, t: Dictionary, sides: Array) -> Control:
+	var facts: Array = [PageCards.fact("work", float(t.work), "months"), PageCards.said("since", I18n.date(int(t.since)))]
+	if t.agreed != null:
+		facts.append(PageCards.said("agreed", I18n.date(int(t.agreed))))
+	return PageCards.give(c, "deal.progress", "%d.%d" % sides, t.done, "months", {"facts": facts, "affects": []}, {"who": "%s, %s" % sides.map(func(i: int) -> String: return Game.country_name(i))})
+
 static func _house(s: Dictionary) -> Control:
 	var c := Kit.col(5)
 	var id := int(s.country)
 	var words := Kit.t("ui.deals.assent") if s.assent else Kit.t("ui.deals.no_house") if s.get("forecast") == null else Kit.t("ui.deals.vote_on", {"date": I18n.date(int(s.bill.vote_on))}) if s.bill != null else Kit.t("ui.deals.not_tabled")
-	c.add_child(Cards.skip(Kit.row([Kit.fixed(ForeignPage.whole(id, 15), 220), Kit.wide(Kit.para(words, 15, Look.TEXT_DIM))], 12)))
+	c.add_child(PageCards.give(Kit.row([Kit.fixed(ForeignPage.whole(id, 15), 220), Kit.wide(Kit.para(words, 15, Look.TEXT_DIM))], 12), "deal.house", str(id), null, "", {"kind": "term"}, {"who": Game.country_name(id)}))
 	var f: Variant = s.get("forecast")
 	if f == null:
 		return c
-	c.add_child(_votes(Kit.t("shell.route.lower"), f, float(s.seats)))
+	c.add_child(_votes(Kit.t("shell.route.lower"), f, float(s.seats), id, "lower"))
 	if f.get("upper") != null:
-		c.add_child(_votes(str(f.upper.name), f.upper, float(f.upper.seats)))
-	c.add_child(Cards.skip(Poster.line(Kit.t("ui.chance"), ScaleBar.of([[float(f.chance), Look.TEXT]], 1.0, [0.5], 12.0), I18n.percent(f.chance, 0))))
+		c.add_child(_votes(str(f.upper.name), f.upper, float(f.upper.seats), id, "upper"))
+	c.add_child(PageCards.give(Poster.line(Kit.t("ui.chance"), ScaleBar.of([[float(f.chance), Look.TEXT]], 1.0, [0.5], 12.0), I18n.percent(f.chance, 0)), "deal.chance", str(id), f.chance, "percent0", {"facts": [PageCards.fact("yes", float(f.yes), "number"), PageCards.fact("needed", float(f.needed), "number", "majority")]}, {"who": Game.country_name(id)}))
 	return c
 
-static func _votes(label: String, f: Dictionary, seats: float) -> Control:
-	return Cards.skip(Poster.line(label, ScaleBar.of([[float(f.yes), Look.TEXT if f.passes else Look.fill(Look.RED)]], maxf(seats, 1.0), [float(f.needed)], 14.0, Callable(), 2), "%d / %d" % [int(f.yes), int(f.needed)]))
+static func _votes(label: String, f: Dictionary, seats: float, id: int, house: String) -> Control:
+	return PageCards.give(Poster.line(label, ScaleBar.of([[float(f.yes), Look.TEXT if f.passes else Look.fill(Look.RED)]], maxf(seats, 1.0), [float(f.needed)], 14.0, Callable(), 2), "%d / %d" % [int(f.yes), int(f.needed)]), "deal.votes", "%d.%s" % [id, house], f.yes, "number", {"facts": [PageCards.fact("needed", float(f.needed), "number"), PageCards.fact("seats", seats, "number")]}, {"who": "%s, %s" % [Game.country_name(id), label]})
 
 static func _force(list: Array) -> Control:
 	var ways := {}
@@ -110,16 +125,16 @@ static func _force(list: Array) -> Control:
 			name.add_child(ForeignPage.members(t.with))
 			name.add_child(Kit.gap(2))
 		var by := Kit.t("ui.deals.by.union" if t.shared or t.union else "ui.deals.by.own")
-		var r := {"cells": [name, Poster.cell(I18n.date(int(t.since))), Poster.cell(I18n.percent(t.trade))], "by": [Game.country_name(int(t.with[0])) if one else str(t.title), float(t.since), float(t.trade)]}
+		var r := {"cells": [name, Poster.cell(I18n.date(int(t.since))), Cards.attach(Kit.number(I18n.percent(t.trade), Look.TEXT, 15), "trade_share/%d" % int(t.with[0])) if one else PageCards.cell(I18n.percent(t.trade), "deal.share", "%d.%s" % [int(t.since), "_".join(t.with.map(func(i: int) -> String: return str(i)))], t.trade, "percent", {"facts": [PageCards.fact("members", t.with.size(), "number"), PageCards.said("since", I18n.date(int(t.since)))]}, {"who": str(t.title)})], "by": [Game.country_name(int(t.with[0])) if one else str(t.title), float(t.since), float(t.trade)]}
 		if ways.size() > 1:
-			r.cells.insert(1, Cards.skip(Kit.text(by, 14, Look.TEXT_DIM)))
+			r.cells.insert(1, Cards.attach(Kit.text(by, 14, Look.TEXT_DIM), PageCards.head("deal.by")))
 			r.by.insert(1, by)
 		rows.append(r)
 	var heads: Array = [{"name": Kit.t("ui.deals.partner")}, {"name": Kit.t("ui.deals.since"), "wide": 110.0, "figure": true}, {"name": Kit.t("ui.trade_share"), "wide": 72.0, "figure": true, "topic": "trade_share"}]
 	if ways.size() > 1:
-		heads.insert(1, {"name": Kit.t("ui.deals.made"), "wide": 80.0})
+		heads.insert(1, {"name": Kit.t("ui.deals.made"), "wide": 80.0, "topic": PageCards.head("deal.by")})
 	return Ledger.of(heads, rows, heads.size() - 1)
 
 static func _other(t: Dictionary) -> Control:
 	var both := Kit.flow([Panels.country(int(t.sides[0]), 15), Sign.of("onward", 13, Look.TEXT_DIM), Panels.country(int(t.sides[1]), 15)], 10)
-	return Cards.skip(Kit.row([Kit.wide(both, 1.3), Kit.wide(Kit.para(stage(t), 14, Look.TEXT_DIM))], 12))
+	return Kit.row([Kit.wide(both, 1.3), Kit.wide(_progress(Kit.para(stage(t), 14, Look.TEXT_DIM), t, [int(t.sides[0]), int(t.sides[1])]))], 12)

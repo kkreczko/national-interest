@@ -129,7 +129,7 @@ static func _mark(side: int) -> Control:
 static func _row(p: PanelBase, x: Dictionary, task: bool) -> Control:
 	var said := _answer(x)
 	var words := Kit.wide(Kit.para(str(said[0]), 15, Look.TEXT if said[1] != 0 else Look.TEXT_DIM))
-	var r := Kit.row([Kit.fixed(MajorityPage._party(x.party), 92), Kit.fixed(Cards.skip(Kit.number(str(int(x.seats)), Look.TEXT, 18)), 44), Kit.fixed(_mark(said[1]), 16), words], 12)
+	var r := Kit.row([Kit.fixed(MajorityPage._party(x.party), 92), Kit.fixed(PageCards.give(Kit.number(str(int(x.seats)), Look.TEXT, 18), "talks.seats", str(x.party.ref), x.seats, "number", {"facts": [PageCards.fact("polls", float(x.polls), "percent", str(x.party.ref))]}, {"who": str(x.party.name)}), 44), Kit.fixed(_mark(said[1]), 16), _told(words, x) if x.has("why") else words], 12)
 	if task and not x.leads and x.asked:
 		r.add_child(Switch.of([{"id": "in", "name": Kit.t("ui.talks.in")}, {"id": "out", "name": Kit.t("ui.talks.out")}], "in" if x.chosen else "out", func(to: String) -> void:
 			var i := int(x.party.id)
@@ -162,12 +162,23 @@ static func _deal(p: PanelBase, g: Dictionary, laws: Dictionary) -> void:
 	p.add(Poster.actions(list))
 	p.add(Poster.note(Kit.t("ui.talks.bounds" if g.keeps else "ui.talks.free")))
 
+static func _told(c: Control, x: Dictionary) -> Control:
+	var whole: float = x.why.reduce(func(n: float, y: Dictionary) -> float: return n + float(y.value), 0.0)
+	var facts: Array = [PageCards.fact("price", float(x.price), "number", PageCards.topic("talks.price", str(x.party.ref)))]
+	if x.refusal != null:
+		facts.append(PageCards.said("refusal", str(x.refusal)))
+	_price(Control.new(), x, -1).free()
+	return PageCards.give(c, "talks.answer", str(x.party.ref), whole, "signed", {"good": 1, "facts": facts, "parts": PageCards.parts(x.why.map(func(y: Dictionary) -> Dictionary: return {"name": y.text, "value": y.value}), whole)}, {"who": str(x.party.name)})
+
+static func _price(c: Control, x: Dictionary, most: int) -> Control:
+	return PageCards.give(c, "talks.price", str(x.party.ref), x.price, "number", {"facts": [PageCards.fact("most", float(most), "number")] if most >= 0 else []}, {"who": str(x.party.name)})
+
 static func _party(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool, most: int) -> Control:
 	var i := int(x.party.id)
 	var said := _answer(x)
 	var c := Kit.col(8)
-	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}), 15, Look.TEXT_DIM))], 10))
-	c.add_child(Cards.skip(Kit.row([_mark(said[1]), Kit.wide(Kit.para(str(said[0]), 15, Look.TEXT, Look.ui_medium))], 9)))
+	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}), 15, Look.TEXT_DIM), str(x.party.ref))], 10))
+	c.add_child(_told(Kit.row([_mark(said[1]), Kit.wide(Kit.para(str(said[0]), 15, Look.TEXT, Look.ui_medium))], 9), x))
 	var two := GridContainer.new()
 	two.columns = 2
 	two.add_theme_constant_override("h_separation", 18)
@@ -177,18 +188,18 @@ static func _party(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool, mo
 		var r := Poster.reason(Poster.capital(str(y.text)), float(y.value))
 		if r:
 			two.add_child(r)
-	c.add_child(Cards.skip(two))
+	c.add_child(_told(two, x))
 	if int(x.price) > most:
-		c.add_child(Cards.skip(Kit.para(Kit.t("ui.talks.dear", {"n": int(x.price), "most": most}), 15)))
+		c.add_child(_price(Kit.para(Kit.t("ui.talks.dear", {"n": int(x.price), "most": most}), 15), x, most))
 	_wishes(p, c, x, laws.get(i, []), task, most)
 	return Kit.card(c)
 
 static func _helper(p: PanelBase, x: Dictionary, laws: Dictionary, task: bool) -> Control:
 	var c := Kit.col(8)
-	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}), 15, Look.TEXT_DIM))], 10))
-	c.add_child(Kit.para(I18n.count("ui.talks.help", int(x.price), {"party": x.party.name, "n": int(x.price)}), 15))
+	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}), 15, Look.TEXT_DIM), str(x.party.ref))], 10))
+	c.add_child(_price(Kit.para(I18n.count("ui.talks.help", int(x.price), {"party": x.party.name, "n": int(x.price)}), 15), x, -1))
 	if not x.choice and int(x.price) > 0:
-		c.add_child(Cards.skip(Kit.dim(Kit.t("ui.talks.no_choice"), 13)))
+		c.add_child(_price(Kit.dim(Kit.t("ui.talks.no_choice"), 13), x, -1))
 	var usual: Array = x.laws.filter(func(l: Dictionary) -> bool: return l.usual).map(func(l: Dictionary) -> Array: return l.ops)
 	_wishes(p, c, x, laws.get(int(x.party.id), usual), task and x.choice, int(x.price))
 	return Kit.card(c)
@@ -215,4 +226,4 @@ static func _wishes(p: PanelBase, c: VBoxContainer, x: Dictionary, given: Array,
 				p.reload(), 72.0))
 		elif on or l.usual and not task:
 			r.add_child(Kit.text(Kit.t("ui.talks.promised"), 14, Look.TEXT_DIM))
-		c.add_child(Cards.skip(r))
+		c.add_child(Cards.attach(r, MandatePage._of(l.ops, "pledge")))

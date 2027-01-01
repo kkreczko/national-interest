@@ -103,7 +103,7 @@ static func _show(p: PanelBase, d: Dictionary) -> void:
 	var chart := Fall.of(steps, func(v: float) -> String: return whole.call(v), TALL).leads(func(x: Dictionary) -> void: x.opens.call())
 	chart.say_step = func(v: float) -> String: return step.call(v)
 	chart.set_meta("called", Kit.t("why.called", {"name": name, "n": int(d.months)}))
-	p.add(Cards.skip(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {})))
+	p.add(_drawn(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {}), d))
 	p.add(Poster.note(" ".join([Kit.t("why.note.points") if Reason.shares(str(d.unit)) and str(d.unit) != "index100" else Kit.t("why.note.index") if str(d.unit) == "index100" else "", Kit.t("why.note.open") if steps.any(func(x: Dictionary) -> bool: return x.has("opens")) else "", left]).strip_edges()))
 	_causes(p, d, step)
 	_course(p, d, whole)
@@ -118,22 +118,22 @@ static func _causes(p: PanelBase, d: Dictionary, step: Callable) -> void:
 		any = true
 		var words := Kit.col(3)
 		var name := Kit.para(Poster.capital(str(x.name)), 16, Look.TEXT, Look.ui_medium)
-		words.add_child(Cards.about(Cards.attach(name, str(x.topic)), str(d.subject)) if x.get("topic") != null else Cards.skip(name))
+		words.add_child(Cards.about(Cards.attach(name, str(x.topic)), str(d.subject)) if x.get("topic") != null else _step(name, d, x))
 		for r: Dictionary in x.roots:
-			words.add_child(cause(r, step))
+			words.add_child(cause(r, step, d, x))
 		var value := Kit.fixed(Kit.number(Reason.signed(step, float(x.value)), Reason.tone(float(x.value), int(d.good)), 18), 78)
 		value.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var row := Kit.row([Cards.skip(value), Kit.wide(words)], 16)
+		var row := Kit.row([_step(value, d, x), Kit.wide(words)], 16)
 		if x.get("next") != null:
 			var b := Kit.button(Kit.t("why.open"), door(p, d, str(x.next)))
 			b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			row.add_child(b)
+			row.add_child(Cards.skip(b))
 		p.add(row)
 		p.add(Kit.line())
 	if not any:
 		p.add(Poster.note(Kit.t("why.behind.none")))
 
-static func cause(r: Dictionary, step: Callable) -> Control:
+static func cause(r: Dictionary, step: Callable, d := {}, x := {}) -> Control:
 	var words := str(r.text)
 	var side := I18n.date(int(r.date))
 	if r.get("value") != null and str(step.call(absf(float(r.value)))) != str(step.call(0.0)):
@@ -143,7 +143,10 @@ static func cause(r: Dictionary, step: Callable) -> Control:
 	var c := Kit.col(-1)
 	c.add_child(Kit.para(Poster.capital(words), 15))
 	c.add_child(Kit.text(side, 13, Look.TEXT_DIM))
-	return Cards.skip(Kit.row([Poster.hold(Poster.top(Sign.of("onward", 11.0, ink())), 16), Kit.wide(c)], 6))
+	var facts: Array = [PageCards.said("date", I18n.date(int(r.date)))]
+	if not x.is_empty():
+		facts.append(PageCards.said("through", Poster.capital(str(x.name)), str(x.topic) if x.get("topic") != null else ""))
+	return PageCards.give(Kit.row([Poster.hold(Poster.top(Sign.of("onward", 11.0, ink())), 16), Kit.wide(c)], 6), "why.cause", "%s.%s" % [r.text, x.get("name", "")], r.get("value"), str(d.get("unit", "")), {"money": d.get("money", {}), "facts": facts}, {"who": Poster.capital(words)})
 
 static func _course(p: PanelBase, d: Dictionary, whole: Callable) -> void:
 	if d.course.size() < 3:
@@ -153,4 +156,19 @@ static func _course(p: PanelBase, d: Dictionary, whole: Callable) -> void:
 	values.append_array(d.course.map(func(x: Array) -> float: return float(x[1])))
 	var chart := Lines.of([{"values": values, "tone": ink(), "main": true, "mute": true}], int(d.course[0][0]) - 1, func(v: float) -> String: return whole.call(v), false, 150.0)
 	chart.set_meta("called", Poster.capital(str(d.name)))
-	p.add(Cards.skip(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {})))
+	p.add(_drawn(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {}), d))
+
+static func _drawn(c: Control, d: Dictionary) -> Control:
+	if d.get("topic") != null and str(d.topic) != "":
+		return Cards.about(Cards.attach(c, str(d.topic)), str(d.subject))
+	return PageCards.give(c, "why.figure", str(d.name), d.to, str(d.unit), {"money": d.get("money", {}), "facts": [{"name": I18n.date(int(d.since) - 1), "value": float(d.from), "unit": str(d.unit)}]}, {"who": Poster.capital(str(d.name))})
+
+static func _step(c: Control, d: Dictionary, x: Dictionary) -> Control:
+	var change := float(d.to) - float(d.from)
+	var facts: Array = [PageCards.fact("change", change, str(d.unit))]
+	var all: float = d.parts.reduce(func(n: float, y: Dictionary) -> float: return n + absf(float(y.value)), 0.0)
+	if all > 0.0:
+		facts.append(PageCards.fact("part", absf(float(x.value)) / all, "percent"))
+	for r: Dictionary in x.roots.slice(0, 3):
+		facts.append({"name": I18n.date(int(r.date)), "value": 0.0, "text": Poster.capital(str(r.text))})
+	return PageCards.give(c, "why.rest" if x.rest else "why.step", "%s.%s.%d" % [d.name, x.name, int(d.months)], x.value, str(d.unit), {"money": d.get("money", {}), "facts": facts}, {"who": Poster.capital(str(x.name)), "figure": Poster.capital(str(d.name)), "n": int(d.months)})
