@@ -500,6 +500,23 @@ pub fn declare(w: &mut World, c: CountryId, months: i32, cause: CauseId) {
     for g in 0..10 { w.impact(EntityRef::Group(c, g), -0.12 * (1.0 - need), 0.0, cause); }
     w.emit(Event::new("politics.emergency", (55.0 + 15.0 * (1.0 - need)) * k).country(c).cause(cause).args(args! {"country" => EntityRef::Country(c), "months" => months}));
 }
+fn relieve(w: &mut World, c: CountryId) {
+    let k = government::weight(w.country(c));
+    let p = &mut w.country_mut(c).politics;
+    (p.emergency, p.martial) = (None, false);
+    w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)}));
+}
+pub fn demobilise(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let p = &w.country(c).politics;
+    if !p.martial || w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c))) { return; }
+    if p.emergency.is_some() { relieve(w, c); }
+    let due = w.date.plus(crate::tenure::book(ctx.data).w.campaign);
+    let p = &mut w.country_mut(c).politics;
+    p.martial = false;
+    let [parliament, president] = std::mem::take(&mut p.waiting);
+    if parliament { p.next_election = Some(due); }
+    if let Some(x) = p.presidency.as_mut().filter(|_| president) { x.next = due; }
+}
 pub fn emergency(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     if w.country(c).politics.emergency.is_some_and(|e| e <= date) && invaded(w, c, false) {
@@ -509,9 +526,10 @@ pub fn emergency(w: &mut World, ctx: &Ctx, c: CountryId) {
         let cause = w.cause(Some(c), "cause.politics", args! {"country" => EntityRef::Country(c)}, false);
         declare(w, c, months, cause);
     }
-    let need = need_for_emergency(w, c);
+    let (need, fought) = (need_for_emergency(w, c), invaded(w, c, false));
     let p = &mut w.country_mut(c).politics;
-    let Some(until) = p.emergency else { return };
+    let Some(until) = p.emergency else { p.martial = false; return };
+    p.martial |= fought;
     if p.regime.democratic() { p.legitimacy = (p.legitimacy - 0.008 * (1.0 - need)).max(0.0); }
-    if until <= date { p.emergency = None; let k = government::weight(w.country(c)); w.emit(Event::new("politics.emergency_over", 42.0 * k).country(c).args(args! {"country" => EntityRef::Country(c)})); }
+    if until <= date { relieve(w, c); }
 }

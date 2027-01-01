@@ -620,6 +620,33 @@ fn stability_falls_with_the_dead_of_a_war_at_home_and_comes_back_with_the_peace(
 }
 
 #[test]
+fn the_emergency_ends_with_the_war_and_the_vote_it_held_back_follows() {
+    let run = |peace: bool| {
+        let mut e = engine(4);
+        e.step_month(&[]);
+        let (c, foe) = (id("POL"), id("BLR"));
+        war(&mut e, foe, c);
+        e.world.country_mut(c).regions[0].occupied_by = Some(foe);
+        e.step_month(&[]);
+        let due = e.world.date.plus(1);
+        e.world.country_mut(c).politics.next_election = Some(due);
+        for _ in 0..3 { e.step_month(&[]); }
+        assert_eq!(events(&e, c, "election_postponed"), 1);
+        let today = e.world.date;
+        if peace { for x in &mut e.world.wars { x.until = x.until.or(Some(today)); } }
+        e.step_month(&[]);
+        let p = &e.world.country(c).politics;
+        let found = (p.emergency.is_some(), events(&e, c, "emergency_over"), p.next_election.unwrap().months_since(today));
+        for _ in 0..8 { e.step_month(&[]); }
+        (found, events(&e, c, "election_postponed"), e.world.country(c).politics.elections.iter().any(|x| x.date > today && x.kind == ElectionKind::Parliament))
+    };
+    let (war, peace) = (run(false), run(true));
+    println!("the war goes on {war:?}, peace {peace:?}");
+    assert!(war.0.0 && war.0.1 == 0 && !war.2);
+    assert_eq!(peace, ((false, 1, 6), 1, true));
+}
+
+#[test]
 fn defence_falls_as_fast_as_the_army_goes_home() {
     let cut = |home: f64| {
         let mut e = engine(4);
