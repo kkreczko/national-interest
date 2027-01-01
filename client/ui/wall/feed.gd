@@ -80,7 +80,7 @@ func gather(tiles: Array) -> bool:
 	if not news.is_empty():
 		for mine: bool in [true, false]:
 			if news.any(func(t: Dictionary) -> bool: return bool(t.get("own", true)) == mine):
-				var list: Variant = await get_data("world.events", {"since": Game.date() - NEWS, "min": 0.0 if mine else 35.0, "country": Game.me() if mine else null})
+				var list: Variant = await get_data("world.events", {"since": Game.date() - NEWS, "min": 0.0 if mine else 35.0, "country": Game.me() if mine else null, "joined": true})
 				if now != _serial:
 					return false
 				if mine:

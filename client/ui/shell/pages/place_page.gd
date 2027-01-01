@@ -117,7 +117,7 @@ static func deeds(p: PanelBase) -> void:
 		p.add(Kit.row([Kit.wide(about), Poster.top(Panels.act(d.id, {key: id}, Kit.t("ui.prepare")))], 16))
 
 static func events(p: PanelBase) -> void:
-	var list: Variant = await p.get_data("world.events", {"country": p._id(), "since": Game.date() - 60, "min": 20})
+	var list: Variant = await p.get_data("world.events", {"country": p._id(), "since": Game.date() - 60, "min": 20, "joined": true})
 	if list == null:
 		return
 	if list.is_empty():

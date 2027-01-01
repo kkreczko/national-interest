@@ -2,6 +2,7 @@ class_name TurnPage
 extends RefCounted
 
 const SIDE := 384.0
+const LISTED := 2
 
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("guide.turn", {"lang": I18n.lang})
@@ -91,9 +92,19 @@ static func _decided(c: Container, d: Dictionary) -> void:
 
 static func _event(e: Dictionary) -> Control:
 	var c := Kit.col(1)
-	c.add_child(Kit.para(str(e.title), 15, Look.TEXT, Look.ui_medium))
-	if str(e.body) != "" and not str(e.body).begins_with("event."):
-		c.add_child(Cards.rich(str(e.body), 14, Look.TEXT_DIM))
+	c.add_child(Kit.para(RecordPage.headline(e), 15, Look.TEXT, Look.ui_medium))
+	var one: Array = [e] + e.get("alike", [])
+	var bodies := func(list: Array) -> void:
+		for x: Dictionary in list:
+			if str(x.body) != "" and not str(x.body).begins_with("event."):
+				c.add_child(Cards.rich(str(x.body), 14, Look.TEXT_DIM))
+	bodies.call(one.slice(0, LISTED))
+	if one.size() > LISTED:
+		var more := Kit.link("▸ " + Kit.t("news.others", {"n": one.size() - LISTED}), func() -> void: pass, 13)
+		more.pressed.connect(func() -> void:
+			more.queue_free()
+			bodies.call(one.slice(LISTED)))
+		c.add_child(Cards.skip(more))
 	return Kit.row([Poster.hold(Kit.col(0), 10), Kit.wide(c)], 6)
 
 static func _waits(c: Container, d: Dictionary) -> void:
@@ -116,7 +127,12 @@ static func _orders(c: Container, d: Dictionary) -> void:
 	for x: Dictionary in d.orders:
 		c.add_child(_order(x, d))
 		c.add_child(Kit.line())
-	if d.orders.is_empty():
+	var done: Array = d.get("completed", [])
+	if not done.is_empty():
+		c.add_child(Kit.para(Kit.t("news.completed"), 15, Look.TEXT, Look.ui_medium))
+		for e: Dictionary in done:
+			c.add_child(_event(e))
+	if d.orders.is_empty() and done.is_empty():
 		c.add_child(Poster.note(Kit.t("guide.turn.orders.none" if int(d.months) > 0 else "guide.turn.orders.first")))
 
 static func _order(x: Dictionary, d: Dictionary) -> Control:
@@ -135,7 +151,7 @@ static func _order(x: Dictionary, d: Dictionary) -> Control:
 	for l: Dictionary in x.lines:
 		words.add_child(Cards.attach(Kit.para(Kit.t("guide.turn.line", {"name": Poster.capital(str(l.name)), "from": _say(l, l.from, d.money), "to": _say(l, l.to, d.money)}), 14), str(l.topic)))
 	for e: Dictionary in x.events:
-		words.add_child(Kit.para(str(e.title), 14, Look.TEXT_DIM))
+		words.add_child(Kit.para(RecordPage.headline(e), 14, Look.TEXT_DIM))
 	if x.moved.is_empty() and x.lines.is_empty() and x.events.is_empty() and str(x.state) != "debate" and int(d.months) > 0:
 		words.add_child(Kit.para(Kit.t("guide.turn.untraced"), 13, Look.TEXT_DIM))
 	if x.law != null:

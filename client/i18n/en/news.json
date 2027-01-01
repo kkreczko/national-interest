@@ -1,0 +1,10 @@
+{
+ "news.quiet": "Nothing like this happened from {from} to {to}.",
+ "news.older": "Earlier months",
+ "news.others": "The others: {n}",
+ "news.ring.own": "{country}",
+ "news.ring.near": "Neighbours, allies and opponents",
+ "news.ring.rest": "The rest of the world",
+ "news.completed": "Completed this turn",
+ "news.alike": "{title} (and {n} more like it)"
+}
