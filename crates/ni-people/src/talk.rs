@@ -267,7 +267,7 @@ fn offer_heard(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'stat
     let id = OpId(w.ops.len() as u32);
     w.ops.push(Operation {
         id, kind: "bribe".into(), actor: a, target: me, params: json!({"person": me, "amount": amount, "spoken": true}), insiders: vec![Insider { person: p, since: date, version: 0 }], status: OpStatus::Failed, started: date, progress: 1.0, budget: amount,
-        cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None,
+        cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None, case: Default::default(),
     });
     if !taken {
         remember(w.person_mut(p), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), -rule.feel_bribe[0] - rule.feel_bribe[1] * traits.integrity, "memory.bribe_offer") }, rs);

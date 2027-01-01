@@ -11,7 +11,7 @@ pub fn craft(w: &World, a: CountryId, rs: &'static Rules) -> f64 { let rule = &r
 pub fn watch(w: &World, d: &GameData, target: CountryId, actor: CountryId) -> f64 {
     let rule = &rules(d).moves;
     let s = &w.country(target).services;
-    clamp01(rule.watch[0] * s.counter + rule.watch[1] * s.cyber + rule.watch[2] * s.intel.get(actor.i()).copied().unwrap_or(0.0) as f64 + rule.watch[3] * crate::make::policy(w, d, target, "cyber_defense") + if s.focus.contains(&actor) { rule.watch[4] } else { 0.0 })
+    clamp01(rule.watch[0] * crate::hold::covered(w, d, target, EntityRef::Country(target), s.counter) + rule.watch[1] * s.cyber + rule.watch[2] * s.intel.get(actor.i()).copied().unwrap_or(0.0) as f64 + rule.watch[3] * crate::make::policy(w, d, target, "cyber_defense") + if s.focus.contains(&actor) { rule.watch[4] } else { 0.0 })
 }
 pub fn risk(w: &World, d: &GameData, actor: CountryId, target: CountryId, monthly: f64, check: f64, mode: &str) -> f64 {
     let rs = rules(d);

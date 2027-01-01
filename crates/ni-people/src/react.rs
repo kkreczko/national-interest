@@ -55,7 +55,7 @@ fn moves(w: &World, d: &GameData, p: &Person, g: &Gov, unit: f64) -> Vec<(Act, f
         if co.politics.parties.len() > 1 { offer(Act::Finance, x * (rule.finance[0] + rule.finance[1] * rich) - rule.finance[2]); }
         offer(Act::Capital, x * (rule.capital[0] + rule.capital[1] * t.greed + rule.capital[2] * rich) * (1.0 - rule.capital[3] * co.policy(d.policy("capital_controls"))) - rule.capital[4]);
     }
-    if r(Role::UnionLeader) { offer(Act::Strike, x * (rule.strike[0] + rule.strike[1] * t.aggression) * (rule.strike[2] + rule.strike[3] * co.policy(d.policy("union_rights"))) - rule.strike[4]); offer(Act::Lobby, x.min(rule.lobby_union[0]) * rule.lobby_union[1] - rule.lobby_union[2]); }
+    if r(Role::UnionLeader) { offer(Act::Strike, x * (rule.strike[0] + rule.strike[1] * t.aggression) * (rule.strike[2] + rule.strike[3] * co.policy(d.policy("union_rights"))) - rule.strike[4] * (1.0 - co.services.pressure.fund)); offer(Act::Lobby, x.min(rule.lobby_union[0]) * rule.lobby_union[1] - rule.lobby_union[2]); }
     if r(Role::Cleric) || r(Role::Judge) { offer(Act::Lobby, x.min(rule.lobby_moral[0]) * rule.lobby_moral[1] - rule.lobby_moral[2]); }
     if matches!(p.roles[0], Role::Activist | Role::Cleric | Role::Scientist | Role::Politician | Role::Mp | Role::Senator | Role::Governor | Role::UnionLeader | Role::Journalist) { offer(Act::Speak, x * (rule.speak[0] + rule.speak[1] * t.courage) - rule.speak[2] - rule.speak[3] * (1.0 - free)); }
     if t.cunning > rule.expose_from[0] && x > rule.expose_from[1] && knows_dirt(w, p).is_some() { offer(Act::Expose, x * (rule.expose[0] + rule.expose[1] * t.cunning) - rule.expose[2]); }

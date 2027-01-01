@@ -7,6 +7,6 @@
  },
  "incomes": 24800.0,
  "points": 3.4,
- "alone": ["cyberattack", "disinformation", "recruit", "turn_officer", "steal_crypto", "steal_tech"],
+ "alone": ["cyberattack", "implant", "disinformation", "recruit", "turn_officer", "steal_crypto", "steal_tech"],
  "sectors": {"government": 1.0, "media": 0.347, "military": 0.32, "power": 0.227, "banks": 0.227}
 }

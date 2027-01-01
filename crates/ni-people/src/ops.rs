@@ -1,5 +1,5 @@
 use crate::rules::{Rules, rules};
-use crate::{attitude::*, crew, intel, leak, make::*, press};
+use crate::{attitude::*, crew, hold, intel, leak, make::*, press};
 use ni_core::prelude::*;
 use ni_tech::theft;
 use EntityRef as E;
@@ -15,7 +15,7 @@ pub struct Kind {
     pub money: f64, pub offices: Vec<Office>,
     pub agency: Option<u8>,
 }
-pub const KINDS: [&str; 24] = ["plan", "trap", "surveil", "bribe", "threaten", "blackmail", "gather", "vet", "fabricate", "disclose", "intimidate", "kidnap", "assassinate", "recruit", "turn_officer", "sabotage", "cyberattack", "steal_crypto", "steal_tech", "disinformation", "fund_party", "support_coup", "kill_story", "interrogate"];
+pub const KINDS: [&str; 26] = ["plan", "trap", "surveil", "bribe", "threaten", "blackmail", "gather", "vet", "fabricate", "disclose", "intimidate", "kidnap", "assassinate", "recruit", "turn_officer", "sabotage", "cyberattack", "steal_crypto", "steal_tech", "disinformation", "fund_party", "support_coup", "kill_story", "interrogate", "implant", "rouse"];
 type Name = &'static str;
 fn id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<&'static str, D::Error> {
     let s: String = serde::Deserialize::deserialize(d)?;
@@ -58,6 +58,8 @@ pub fn actions() -> Vec<ActionDef> {
     covert("turn_officer", vec![who("person"), budget()]);
     covert("sabotage", vec![param("region", ParamKind::Region), choice("what", &SABOTAGE), budget()]);
     covert("cyberattack", vec![param("country", ParamKind::Country), choice("sector", &SECTORS), budget()]);
+    covert("implant", vec![param("country", ParamKind::Country), choice("sector", &hold::HOLES), budget()]);
+    covert("rouse", vec![param("country", ParamKind::Country), choice("what", &hold::CROWDS), budget()]);
     covert("steal_crypto", vec![param("holder", ParamKind::Entity { kinds: ["country", "person", "firm", "gang"].map(String::from).to_vec() }), optional("coin", ParamKind::Text), budget()]);
     covert("steal_tech", vec![param("country", ParamKind::Country), choice("field", &TECH_FIELDS), budget()]);
     covert("disinformation", vec![param("country", ParamKind::Country), opt(choice("story", &crate::info::book::PLANTABLE)), optional("about", ParamKind::Entity { kinds: ["country", "person", "party", "region"].map(String::from).to_vec() }), opt(choice("metric", &METRICS)), optional("level", ParamKind::number("level")), opt(param("subject", ParamKind::Country)), budget()]);
@@ -129,7 +131,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
         "plan" => match cmd.entity("target") { Ok(E::Person(p)) if p.i() < w.people.len() => (E::Person(p), w.person(p).country), _ => (E::Country(a), a) },
         "trap" => (E::Country(a), a),
         "sabotage" => match cmd.entity("region").or_else(|e| cmd.str("region").ok().and_then(|s| ctx.data.find_region(s)).map(E::Region).ok_or(e))? { E::Region(r) if r.i() < w.region_loc.len() => (E::Region(r), w.region_loc[r.i()].0), _ => return Err("unknown region".into()) },
-        "cyberattack" | "disinformation" | "support_coup" => { let c = cmd.country(ctx.data, "country")?; (E::Country(c), c) }
+        "cyberattack" | "disinformation" | "support_coup" | "implant" | "rouse" => { let c = cmd.country(ctx.data, "country")?; (E::Country(c), c) }
         "steal_tech" => {
             let c = cmd.country(ctx.data, "country")?;
             if c == a { return Err("this operation is aimed at another country".into()); }
@@ -150,7 +152,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
         _ => { let p = person.ok_or("choose a person")?; (E::Person(p), w.person(p).country) }
     };
     match k.id {
-        "cyberattack" | "support_coup" | "fund_party" | "sabotage" | "disinformation" if country == a => return Err("this operation is aimed at another country".into()),
+        "cyberattack" | "support_coup" | "fund_party" | "sabotage" | "disinformation" | "implant" | "rouse" if country == a => return Err("this operation is aimed at another country".into()),
         "recruit" | "turn_officer" if country == a => return Err("agents are recruited in foreign countries".into()),
         "turn_officer" if !w.person(person.ok_or("choose a person")?).roles.contains(&Role::Officer) => return Err("this person is not an officer".into()),
         "bribe" => { budget = cmd.num("amount")?; if budget <= 0.0 { return Err("enter an amount".into()); } }
@@ -163,6 +165,8 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
             budget = if cmd.str("method")? == "money" { cmd.opt_num("amount", income_unit(w, c) * 60.0) } else { 0.0 };
         }
         "interrogate" if !(country == a || person.is_some_and(|p| w.person(p).status == LifeStatus::Arrested && country == a)) => return Err("only a person within our reach can be questioned".into()),
+        "implant" if !hold::HOLES.contains(&cmd.str("sector")?) => return Err("unknown sector".into()),
+        "rouse" if !hold::CROWDS.contains(&cmd.str("what")?) => return Err("choose whom to help".into()),
         "support_coup" if w.country(country).politics.regime.democratic() && w.country(country).politics.legitimacy > 0.85 => return Err("nobody there will back a coup".into()),
         _ => {}
     }
@@ -204,7 +208,7 @@ pub fn protection(w: &World, p: PersonId, rs: &'static Rules) -> f64 {
     let rich = clamp01((x.wealth / income_unit(w, x.country) / rule.guard_rich_from).max(1.0).log10() * rule.guard_rich + if x.wealth > income_unit(w, x.country) * rule.guard_wealthy_from { rule.guard_wealthy } else { 0.0 });
     post.max(rich).max(if x.roles.contains(&Role::Officer) { rule.guard_officer } else { rule.guard_other[0] + rule.guard_other[1] * x.influence }) + bought
 }
-fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
+fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan, open: f64) -> f64 {
     let rs = rules(d);
     let rule = &rs.ops;
     let (me, it) = (&w.country(a).services, &w.country(p.country).services);
@@ -213,25 +217,27 @@ fn margin(w: &World, d: &GameData, a: CountryId, p: &Plan) -> f64 {
     let guard = p.person.filter(|_| p.relative.is_none()).map_or(0.0, |x| protection(w, x, rs));
     let base = match skill(p, a) {
         Craft::Domestic => rule.at_home[0] + rule.at_home[1] * me.counter + rule.at_home[2] * policy(w, d, a, "police_powers") - guard * rule.at_home[3],
-        Craft::Foreign => rule.abroad[0] + rule.abroad[1] * me.foreign + rule.abroad[2] * me.intel.get(p.country.i()).copied().unwrap_or(0.0) as f64 - rule.abroad[3] * it.counter - guard * rule.abroad[4],
-        Craft::Cyber => rule.cyber[0] + rule.cyber[1] * me.cyber - rule.cyber[2] * it.cyber - rule.cyber[3] * policy(w, d, p.country, "cyber_defense") - if let E::Person(_) | E::Gang(_) = p.target { -rule.cyber[4] } else { 0.0 },
+        Craft::Foreign => rule.abroad[0] + rule.abroad[1] * me.foreign + rule.abroad[2] * me.intel.get(p.country.i()).copied().unwrap_or(0.0) as f64 - rule.abroad[3] * hold::covered(w, d, p.country, p.target, it.counter) - guard * rule.abroad[4],
+        Craft::Cyber => rule.cyber[0] + rule.cyber[1] * me.cyber - hold::wall(w, d, p.country, rs) * (1.0 - open) - if let E::Person(_) | E::Gang(_) = p.target { -rule.cyber[4] } else { 0.0 },
     };
-    base + money - p.kind.hard - rule.disloyal * (1.0 - me.loyalty)
+    base + money - p.kind.hard * (1.0 - open) - rule.disloyal * (1.0 - me.loyalty)
 }
+fn entry(w: &World, a: CountryId, p: &Plan, params: &Value) -> f64 { if p.kind.id == "cyberattack" { params.get("sector").and_then(Value::as_str).and_then(|s| hold::access(w, a, p.country, s)).map_or(0.0, |x| x.1) } else { 0.0 } }
 pub fn means(w: &World, d: &GameData, a: CountryId) -> f64 {
     let all: Vec<f64> = w.country_ids().filter(|x| w.country(*x).full()).map(|x| crew::size(w, d, x)).collect();
     let us = crew::size(w, d, a);
     us / (us + all.iter().sum::<f64>() / all.len().max(1) as f64).max(1e-9)
 }
-pub fn remote(kind: &str) -> bool { matches!(kind, "cyberattack" | "steal_crypto") }
-pub fn traced(w: &World, a: CountryId, x: CountryId, k: &Kind, ok: bool, rs: &'static Rules) -> f64 {
+pub fn remote(kind: &str) -> bool { matches!(kind, "cyberattack" | "steal_crypto" | "implant") }
+pub fn traced(w: &World, a: CountryId, x: CountryId, k: &Kind, ok: bool, rs: &'static Rules) -> f64 { traced_near(w, a, x, k, ok, 0.0, rs) }
+fn traced_near(w: &World, a: CountryId, x: CountryId, k: &Kind, ok: bool, more: f64, rs: &'static Rules) -> f64 {
     let rule = &rs.ops;
     let s = &w.country(a).services;
     let own = if remote(k.id) { s.cyber } else { s.foreign };
     let t = &w.country(x).services;
-    chance(rule.trace[0] * t.counter + rule.trace[1] * t.cyber + rule.trace[2] * k.hard + if ok { 0.0 } else { rule.trace[3] } - rule.trace[4] * own - rule.trace_gap, rs)
+    chance(more + rule.trace[0] * t.counter + rule.trace[1] * t.cyber + rule.trace[2] * k.hard + if ok { 0.0 } else { rule.trace[3] } - rule.trace[4] * own - rule.trace_gap, rs)
 }
-fn skill(p: &Plan, a: CountryId) -> Craft { match p.kind.id { "cyberattack" | "steal_crypto" => Craft::Cyber, _ if p.country == a => Craft::Domestic, _ => Craft::Foreign } }
+fn skill(p: &Plan, a: CountryId) -> Craft { match p.kind.id { "cyberattack" | "steal_crypto" | "implant" => Craft::Cyber, _ if p.country == a => Craft::Domestic, _ => Craft::Foreign } }
 pub fn chance(m: f64, rs: &'static Rules) -> f64 { let rule = &rs.ops; (1.0 / (1.0 + (-rule.chance_slope * m).exp())).clamp(rule.chance_range[0], rule.chance_range[1]) }
 
 pub fn bribe_margin(w: &World, a: CountryId, p: PersonId, t: &Traits, amount: f64, rs: &'static Rules) -> f64 {
@@ -304,6 +310,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         _ => {}
     }
     let p = plan(w, ctx, cmd)?;
+    let open = entry(w, a, &p, &cmd.params);
     out.cost = Cost { capital: p.kind.capital, covert: p.kind.covert, money: p.budget };
     if p.budget > w.country(a).econ.m.gdp.max(1.0) * rule.budget_most { return Err("this is beyond the operational fund".into()); }
     if matches!(p.kind.id, "recruit" | "turn_officer") && p.person.is_some_and(|x| intel::leads(w, x)) { return Err("a head of state or of government cannot be won as an agent; pressure, money and talks are left".into()); }
@@ -315,8 +322,8 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         ("bribe", Some(t), Some(x)) => Some(chance(bribe_margin(w, a, x, t, p.budget, rs), rs)),
         ("blackmail", Some(t), Some(x)) => Some(chance(blackmail_margin(w.person(x).secrets[known_secret(w, v, x, cmd)?].severity, t, rule.stress_shown, demand, rs), rs)),
         ("threaten", Some(t), Some(_)) => Some(chance(threat_margin(menace(cmd.str("against")?, cmd.str("text")?, rs), power(w, a, p.country, rs), t, demand, rs), rs)),
-        ("recruit" | "turn_officer", Some(t), Some(x)) => Some(chance(recruit_margin(w, a, x, t, p.budget, rs) + margin(w, ctx.data, a, &p) * rule.recruit_craft, rs)),
-        _ => Some(chance(margin(w, ctx.data, a, &p), rs)),
+        ("recruit" | "turn_officer", Some(t), Some(x)) => Some(chance(recruit_margin(w, a, x, t, p.budget, rs) + margin(w, ctx.data, a, &p, open) * rule.recruit_craft, rs)),
+        _ => Some(chance(margin(w, ctx.data, a, &p, open), rs)),
     };
     if p.kind.id == "steal_tech" {
         let field = cmd.str("field")?;
@@ -463,7 +470,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     w.ops.push(Operation {
         id: oid, kind: p.kind.id.into(), actor: a, target: p.target, params, status: if now { OpStatus::Running } else { OpStatus::Preparing }, started: date, progress: 0.0, budget: p.budget, cause,
         insiders: p.insiders.iter().enumerate().map(|(i, x)| Insider { person: *x, version: if split { i as u8 } else { 0 }, since: date }).collect(),
-        detected_by: vec![], leak: None, versions, published: None, intercepted: None,
+        detected_by: vec![], leak: None, versions, published: None, intercepted: None, case: Default::default(),
     });
     if now { resolve(w, ctx, oid.0 as usize); }
     let o = &w.ops[oid.0 as usize];
@@ -502,10 +509,14 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             continue;
         }
         w.ops[i].status = OpStatus::Running;
-        w.ops[i].progress += 1.0 / k.months.max(1) as f64;
+        if w.ops[i].case.hold.is_some() { hold::month(w, ctx, i); continue; }
+        let open = plan_of(w, i, rs).map_or(0.0, |p| entry(w, w.ops[i].actor, &p, &w.ops[i].params));
+        w.ops[i].progress += 1.0 / (k.months as f64 * (1.0 - open)).max(1.0);
         intercept(w, ctx, i, k);
-        if w.ops[i].progress >= 0.999 { resolve(w, ctx, i); }
+        if w.ops[i].progress >= 0.999 && hold::live(&w.ops[i]) { resolve(w, ctx, i); }
     }
+    hold::named(w, ctx);
+    hold::settle(w, ctx.data);
 }
 fn refusal(w: &World, i: usize, rs: &'static Rules) -> Option<PersonId> {
     let rule = &rs.ops;
@@ -531,7 +542,14 @@ fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
         let (t, kd) = (w.ops[i].target, format!("#op.{}", k.id));
         intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"kind" => kd.clone(), "target" => t, "actor" => E::Country(a)}, rule.overheard, true, rs);
         let abroad = target.filter(|t| *t != a);
-        let hostile = abroad == Some(c) || w.diplomacy.score(a, c) < rule.hostile && abroad.is_none_or(|t| crew::BOUND.iter().any(|k| w.diplomacy.treaty(c, t, *k)));
+        if abroad == Some(c) {
+            let loud = gravity(&w.ops[i], rs) > rule.publish_from;
+            if loud && !w.country(c).played() { w.ops[i].intercepted = Some((c, w.date)); }
+            hold::met(w, ctx, i, c, loud, "intercept");
+            if !hold::live(&w.ops[i]) { return; }
+            continue;
+        }
+        let hostile = w.diplomacy.score(a, c) < rule.hostile && abroad.is_none_or(|t| crew::BOUND.iter().any(|k| w.diplomacy.treaty(c, t, *k)));
         if hostile && gravity(&w.ops[i], rs) > rule.publish_from && w.ops[i].published.is_none() { w.ops[i].intercepted = Some((c, w.date)); expose(w, ctx, i, "intercept"); }
     }
 }
@@ -594,7 +612,8 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
     let st = |k: &str, d: &str| prm.get(k).and_then(Value::as_str).unwrap_or(d).to_string();
     let demand = st("demand", "support");
     let mut rng = ctx.rng("people.op", i as u64);
-    let m = margin(w, ctx.data, a, &p);
+    let open = entry(w, a, &p, &prm);
+    let m = margin(w, ctx.data, a, &p, open);
     let abroad = p.country != a;
     let mut ok = rng.chance(chance(m, rs));
     let kid = p.kind.id;
@@ -710,7 +729,14 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         }
         ("interrogate", Some(x)) => { leak::interrogate(w, ctx, i, x, prm.get("harsh").and_then(Value::as_bool).unwrap_or(false)); ok = true; }
         ("sabotage", _) => { let E::Region(r) = p.target else { return }; if ok { ok = sabotage(w, a, r, &st("what", "rail"), &mut rng, cause, rs); } }
-        ("cyberattack", _) => if ok { cyberattack(w, ctx, a, p.country, &st("sector", "power"), &mut rng, cause); },
+        ("cyberattack", _) => {
+            let used = hold::access(w, a, p.country, &st("sector", "power")).map(|x| x.0);
+            let trap = used.is_some_and(|n| w.ops[n].case.hold.as_ref().is_some_and(|h| h.turned.is_some()));
+            if let Some(n) = used { w.ops[n].status = if trap { OpStatus::Failed } else { OpStatus::Succeeded }; }
+            ok &= !trap;
+            if ok { cyberattack(w, ctx, a, p.country, &st("sector", "power"), open, &mut rng, cause); }
+        }
+        ("implant" | "rouse", _) => if ok { hold::begin(w, ctx.data, i); },
         ("steal_crypto", _) => if ok { ok = steal(w, i, a, &st("coin", ""), &mut rng, cause, rs); },
         ("steal_tech", _) => if ok { theft::send(w, ctx.data, a, p.country, &st("field", ""), p.budget, Some(OpId(i as u32))); },
         ("disinformation", _) => if ok {
@@ -740,12 +766,16 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         ("kill_story", _) => { let E::Media(c, n) = p.target else { return }; (ok, backfire) = press::kill(w, ctx, a, c, n as usize, prm.get("story").and_then(Value::as_u64).unwrap_or(0) as usize, &st("method", "pressure"), p.budget, i); }
         _ => {}
     }
-    w.ops[i].status = if ok { OpStatus::Succeeded } else { OpStatus::Failed };
-    w.ops[i].progress = 1.0;
+    let stands = w.ops[i].case.hold.is_some();
+    if !stands {
+        w.ops[i].status = if ok { OpStatus::Succeeded } else { OpStatus::Failed };
+        w.ops[i].progress = 1.0;
+    }
     if let Some(x) = p.person { refresh(w, x, rs); }
     if backfire { if let Some(x) = p.person { victim_speaks(w, i, x, rs); } }
-    if abroad && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
-        if rng.chance(traced(w, a, p.country, p.kind, ok, rs)) { uncover(w, ctx, i, p.country); }
+    if abroad && !stands && !matches!(kid, "plan" | "trap" | "bribe" | "threaten" | "blackmail" | "recruit" | "turn_officer") {
+        let more = rule.trace[0] * (hold::covered(w, ctx.data, p.country, p.target, w.country(p.country).services.counter) - w.country(p.country).services.counter);
+        if rng.chance(traced_near(w, a, p.country, p.kind, ok, more, rs)) { if remote(kid) { hold::trace_later(w, ctx, i, rng.f()); } else { uncover(w, ctx, i, p.country); } }
     }
     if w.ops[i].kind != "plan" && p.kind.months > 0 {
         let note = w.ops[i].params.get("note").and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("opres.{kid}.{}", if ok { "ok" } else { "fail" }));
@@ -761,12 +791,16 @@ pub fn uncover(w: &mut World, ctx: &Ctx, i: usize, by: CountryId) {
     let Some(k) = kind(&w.ops[i].kind, rs) else { return };
     let conf = (rule.caught_sure[0] + rule.caught_sure[1] * w.country(by).services.counter).min(rule.caught_sure[2]);
     caught(w, ctx.data, i, by, conf);
-    if k.wrong > rule.caught_publish && w.ops[i].published.is_none() && t_wants(w, by, w.ops[i].actor, rs) { expose(w, ctx, i, "caught"); }
+    let loud = k.wrong > rule.caught_publish && t_wants(w, by, w.ops[i].actor, rs);
+    hold::met(w, ctx, i, by, loud, "caught");
 }
 fn notice(w: &mut World, d: &GameData, i: usize, by: CountryId) {
+    let ours = target_country(w, w.ops[i].target) == Some(by);
+    let date = w.date;
     let o = &mut w.ops[i];
     if o.detected_by.contains(&by) { return; }
     o.detected_by.push(by);
+    if ours && o.case.noticed.is_none() { o.case.noticed = Some(date); }
     if o.kind == "steal_tech" && o.target == E::Country(by) {
         let (a, wrong) = (o.actor, gravity(o, rules(d)));
         w.diplomacy.add_score(a, by, -ni_tech::stat(d).r.theft.anger * wrong);
@@ -907,10 +941,11 @@ fn sabotage(w: &mut World, a: CountryId, r: RegionId, what: &str, rng: &mut Rng,
     true
 }
 
-pub fn cyberattack(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, sector: &str, rng: &mut Rng, cause: CauseId) {
+pub fn cyberattack(w: &mut World, ctx: &Ctx, a: CountryId, c: CountryId, sector: &str, open: f64, rng: &mut Rng, cause: CauseId) {
     let rs = rules(ctx.data);
     let rule = &rs.ops;
     let hit = if sector == "power" { rule.cyber_dark * 12.0 / (365.25 * 24.0) } else { rule.cyber_hit[0] + rule.cyber_hit[1] * rng.f() };
+    hold::outage(w, ctx.data, c, sector, hold::at(&hold::rules(ctx.data).outage, open + (1.0 - open) * rng.f()));
     match sector {
         "power" => {
             let ids: Vec<u16> = w.country(c).regions.iter().map(|r| r.id.0).collect();

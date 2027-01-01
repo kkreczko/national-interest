@@ -9,7 +9,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
     let (assembly, unions, police) = (g("assembly_rights"), g("union_rights"), g("police_powers"));
     let full = c.full();
     let id = c.id;
-    let (sore, revolt) = (c.politics.grievances, c.politics.revolt);
+    let (sore, revolt, roused) = (c.politics.grievances, c.politics.revolt, c.services.pressure.roused);
     let mut waves: std::collections::BTreeMap<&'static str, Vec<(f64, RegionId, f64)>> = Default::default();
     let (mut loose, mut lost) = (0.0, 0.0);
     let begun = c.society.causes.unrest_by.len() == UNREST.len();
@@ -24,7 +24,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, sway: &Sway) -> Vec<Event> {
         let steady = (heat.sqrt() + 0.35 * (revolt - 0.35).max(0.0)) * (1.0 + 2.5 * ready).clamp(0.6, 1.6);
         let anger = (steady * (1.0 + spark)).min(1.2);
         let brave = (1.0 - 0.85 * fear).max(0.1);
-        let target = (anger * brave * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
+        let target = (anger * brave * (1.0 + roused) * if anger > 0.45 { 1.15 - 0.15 * assembly } else { 0.55 + 0.45 * assembly }).clamp(0.0, 1.0);
         let target = target.min(0.3) + (target - 0.3).max(0.0) * (1.0 - 0.45 * assembly);
         let old = r.unrest;
         let pace = if target > r.unrest { if spark > 0.0 { 0.6 } else { 0.3 } } else { 0.15 };

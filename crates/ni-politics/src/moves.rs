@@ -239,7 +239,7 @@ fn secret_op(w: &mut World, c: CountryId, kind: &str, target: E, crew: Vec<Perso
     let date = w.date;
     let mut seen: Vec<PersonId> = vec![];
     for x in crew { if !seen.contains(&x) { seen.push(x); } }
-    w.ops.push(Operation { id, kind: kind.into(), actor: c, target, params: json!({}), insiders: seen.into_iter().map(|person| Insider { person, version: 0, since: date }).collect(), status: OpStatus::Running, started: date, progress: 1.0, budget: money, cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None });
+    w.ops.push(Operation { id, kind: kind.into(), actor: c, target, params: json!({}), insiders: seen.into_iter().map(|person| Insider { person, version: 0, since: date }).collect(), status: OpStatus::Running, started: date, progress: 1.0, budget: money, cause, detected_by: vec![], leak: None, versions: vec![], published: None, intercepted: None, case: Default::default() });
     id
 }
 fn done(w: &mut World, c: CountryId, key: &str, a: Args) -> Outcome {

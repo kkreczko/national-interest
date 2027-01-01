@@ -53,6 +53,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
         "conversation" => person().and_then(|x| need().map(|c| conversation(&q, ctx, c, x))),
         "conversations" => need().map(|c| json!(w.talks.iter().rev().filter(|t| t.country == c && v.sees(c)).take(50).map(|t| json!({"talk": t.id, "person": q.brief(t.with), "closed": t.closed, "last": t.lines.last(), "pending": t.pending.len()})).collect::<Vec<_>>())),
         "services" => need().and_then(|c| if v.sees(c) { Ok(services(&q, c)) } else { Err("these are another country's services".into()) }),
+        "defence" => need().and_then(|c| if v.sees(c) { Ok(crate::hold::view(w, ctx.data, c, lang)) } else { Err("these are another country's services".into()) }),
         "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
         "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m, rs).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
         "insider" => person().map(|x| insider(&q, x)),
