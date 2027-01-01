@@ -90,6 +90,29 @@ fn a_state_under_the_deficit_procedure_takes_and_gives_land() {
 }
 
 #[test]
+fn what_was_paid_ahead_is_owed_by_those_who_got_it() {
+    let mut e = game(2027, 7);
+    run(&mut e, 1);
+    let es = who(&e, "ESP");
+    act(&mut e, es, "economy.pay_ahead", json!({"kind": "pensions", "part": 0.3, "months": 4.0})).unwrap();
+    run(&mut e, 3);
+    let owed = |e: &Engine, c: CountryId| e.world.country(c).econ.x.ahead.owed;
+    let (was, people) = (owed(&e, es), e.world.country(es).population());
+    assert!(was > 0.0);
+    edit(&mut e, "editor.border", json!({"regions": ["ESP-CT"], "state": "CAT", "coin": "keep", "basis": "consent"})).unwrap();
+    edit(&mut e, "editor.settle", json!({})).unwrap();
+    let ct = who(&e, "CAT");
+    let (left, gone) = (owed(&e, es), owed(&e, ct));
+    println!("owed {was:.1} by all, {left:.1} by Spain and {gone:.1} by Catalonia");
+    assert!(((left + gone) / was - 1.0).abs() < 1e-6, "{was} {left} {gone}");
+    assert!((gone / was - e.world.country(ct).population() / people).abs() < 0.01);
+    let ratio = |e: &Engine| owed(e, es) / e.world.country(es).econ.m.gdp;
+    let before = ratio(&e);
+    ni_economy::money::rescale(&mut e.world, es, 1000.0);
+    assert!((ratio(&e) / before - 1.0).abs() < 1e-6, "{before} {}", ratio(&e));
+}
+
+#[test]
 fn a_new_state_lives_two_years() {
     for (iso, regions, coin) in [("CAT", "ESP-CT", "own"), ("SCT", "GBR-SCT", "keep")] {
         let mut e = game(2027, 9);
