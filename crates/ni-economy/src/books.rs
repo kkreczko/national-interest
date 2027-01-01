@@ -240,3 +240,15 @@ pub fn income(c: &mut Country, usd: f64, flow: Flow) -> f64 {
     c.econ.x.foreign_assets += got;
     got
 }
+
+pub fn gifts(w: &World) -> f64 { w.countries.iter().filter(|c| c.alive()).map(|c| c.econ.x.cur.transfers[0] * c.econ.x.gdp0 / c.econ.m.fx).sum() }
+
+pub fn resend(w: &mut World, before: f64) {
+    if before <= 0.0 { return; }
+    let k = gifts(w) / before;
+    for c in &mut w.countries {
+        let x = &mut c.econ.x;
+        x.capital_flow += x.books.passed * (k - 1.0);
+        x.books.passed *= k;
+    }
+}

@@ -344,10 +344,11 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         for (c, part) in w.countries.iter_mut().zip(senders) {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
-            let drawn = crate::books::drawn(data, c, year) / y;
+            c.econ.x.books.drawn = crate::books::drawn(data, c, year) / y;
             let sent = -crate::books::income(c, -gifts * part, Flow::Remittance) * c.econ.m.fx;
-            steady(&mut c.econ.x, b / y);
-            c.econ.x.capital_flow += sent / y - drawn;
+            c.econ.x.books.passed = sent / y;
+            let lack = (b + sent) / y - c.econ.x.books.drawn;
+            steady(&mut c.econ.x, lack);
             c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);
             capital(c, b + sent, Flow::AssetSale);
             c.econ.x.foreign_assets = 0.0;
@@ -380,7 +381,7 @@ fn support(st: &Stat, w: &mut World, frozen: bool) {
 }
 
 pub fn steady(x: &mut EconX, lack: f64) {
-    let gift = (lack - 0.04).max(0.0);
+    let gift = (lack - x.books.passed + x.books.drawn - 0.04).max(0.0);
     x.capital_flow = lack - gift;
     x.cur.transfers[0] = gift;
 }

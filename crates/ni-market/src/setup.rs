@@ -120,6 +120,7 @@ fn owners(rule: &Rules, st: &Stat, w: &mut World, ctx: &Ctx, worth: Kin) {
         if !holdings::trim(w, ctx.data, turn as i32) { break; }
         prices(rule, w, ctx, &mut streams, false);
     }
+    let gifts = ni_economy::books::gifts(w);
     let date = w.date;
     for (c, (now, was)) in w.countries.iter_mut().zip(streams.net.iter().zip(&before)).filter(|x| x.0.alive()) {
         let x = &mut c.econ.x;
@@ -128,6 +129,7 @@ fn owners(rule: &Rules, st: &Stat, w: &mut World, ctx: &Ctx, worth: Kin) {
         c.market.kept.clear();
         crate::corporate::settle(rule, c, ctx.data, date);
     }
+    ni_economy::books::resend(w, gifts);
 }
 
 fn prices(rule: &Rules, w: &mut World, ctx: &Ctx, streams: &mut Streams, refit: bool) {
