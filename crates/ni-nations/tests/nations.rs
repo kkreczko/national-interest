@@ -404,18 +404,24 @@ fn aid_that_goes_on_keeps_its_treaty_and_aid_that_stops_lets_it_lapse() {
 fn supported(e: &Engine, from: &str) -> bool { supports(&e.world, id(from), id("UKR")) }
 
 #[test]
-fn a_government_renews_its_support_while_the_war_goes_on_and_lets_it_lapse_after_peace() {
-    let run = |peace: bool| {
+fn a_government_renews_its_support_in_war_and_lets_it_fade_after_peace() {
+    let run = |peace: bool, sides: bool| {
         let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Idle), 5, "en");
         assert!(supported(&e, "DEU") && supported(&e, "CAN") && !supported(&e, "HUN") && !supports(&e.world, id("UKR"), id("DEU")));
+        let (deu, ukr, rus) = (id("DEU"), id("UKR"), id("RUS"));
+        let share = |e: &Engine| e.world.diplomacy.treaties.iter().filter_map(Treaty::support).find(|(from, to, _)| (*from, *to) == (deu, ukr)).map_or(0.0, |x| x.2.share);
+        let first = share(&e);
         if peace { let today = e.world.date; e.world.wars[0].until = Some(today); }
-        months(&mut e, 11);
-        assert!(supported(&e, "DEU"));
-        months(&mut e, 2);
-        supported(&e, "DEU")
+        for t in e.world.diplomacy.treaties.iter_mut().filter(|t| t.support().is_some()) { t.until = Some(Date(t.until.unwrap().0.min(e.world.date.0 + 12))); }
+        if !sides { for who in [ukr, rus] { let r = e.world.diplomacy.rel_mut(deu, who); (r.score, r.base) = (10.0, 10.0); } }
+        let path: Vec<f64> = (0..37).map(|_| { months(&mut e, 1); share(&e) / first }).collect();
+        println!("peace {peace}, sides with it {sides}: {path:.3?}");
+        path
     };
-    assert!(run(false));
-    assert!(!run(true));
+    assert!(run(false, true).iter().all(|x| (x - 1.0).abs() < 1e-9));
+    let after = run(true, true);
+    assert!(after.windows(2).all(|x| x[1] <= x[0] && x[1] > 0.95 * x[0]) && after[36] < 0.95 && after[36] > 0.85);
+    assert_eq!(run(true, false)[36], 0.0);
 }
 
 #[test]

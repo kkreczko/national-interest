@@ -3,8 +3,12 @@
   "estimate": {
    "cut": "worth of a move, after all its costs, below which a government leaves it alone",
    "unsure": "how far a government misjudges the worth of a move, as the standard deviation of a normal draw; it stands for what the state does not know about its own options"
+  },
+  "fitted": {
+   "after": "part of a yearly pledge that is renewed from year to year after the war in which it was made, while the donor still sides with the state: the 22 wars that ended since 1970 and in which aid had grown, aid received against the income of the donors, by year after the last year of the war (median, twenty years); 90% of redraws 0.952 to 1.002, all 80 wars 0.988. World Bank DT.ODA.ODAT.KD and NY.GNP.MKTP.KD, UCDP/PRIO Armed Conflict Dataset 26.1; tools/fit_aftermath.py"
   }
  },
  "cut": 0.05,
- "unsure": 0.03
+ "unsure": 0.03,
+ "after": 0.971
 }

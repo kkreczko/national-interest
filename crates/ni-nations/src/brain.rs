@@ -2,7 +2,7 @@ use crate::{diplomacy::*, pacts::broken, power::*, war};
 use ni_core::prelude::*;
 
 #[derive(serde::Deserialize)]
-struct Rules { cut: f64, unsure: f64 }
+struct Rules { cut: f64, unsure: f64, after: f64 }
 fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("nations/brain.json").expect("nations/brain.json")).expect("nations/brain.json")) }
 
 pub fn month(w: &mut World, ctx: &Ctx) {
@@ -48,16 +48,26 @@ fn key(c: &Candidate) -> String {
 
 pub fn leaning(w: &World, me: CountryId, x: &War, friend: CountryId, foe: CountryId) -> f64 { (w.diplomacy.score(me, friend) - w.diplomacy.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 } }
 pub fn sides_with(w: &World, me: CountryId, x: &War, friend: CountryId, foe: CountryId) -> bool { leaning(w, me, x, friend, foe) > 0.25 && w.diplomacy.score(me, friend) > if x.attackers[0] == friend { 40.0 } else { 10.0 } }
-pub fn pledges(w: &mut World) {
-    let today = w.date;
-    let changed: Vec<(usize, Date)> = w.diplomacy.treaties.iter().enumerate().filter_map(|(i, t)| {
+fn last_war(w: &World, of: CountryId) -> Option<(&War, CountryId)> {
+    let foe = |x: &War| if x.attackers[0] == of { Some(x.defenders[0]) } else if x.defenders[0] == of { Some(x.attackers[0]) } else { None };
+    w.wars.iter().filter_map(|x| Some((x, foe(x)?))).filter(|(x, f)| x.until.is_some() && w.country(*f).alive()).max_by_key(|(x, _)| x.until)
+}
+pub fn pledges(w: &mut World, d: &GameData) {
+    let (today, kept) = (w.date, rules(d).after);
+    let changed: Vec<(usize, Date, f64)> = w.diplomacy.treaties.iter().enumerate().filter_map(|(i, t)| {
         let (from, to, _) = t.support()?;
         if answers_himself(w, from) { return None; }
         let fights: Vec<(&War, CountryId)> = w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| if x.attackers[0] == to { Some((x, x.defenders[0])) } else if x.defenders[0] == to { Some((x, x.attackers[0])) } else { None }).collect();
-        if fights.iter().any(|(x, foe)| leaning(w, from, x, to, *foe) < 0.0) { return Some((i, today)); }
-        (t.until.is_some_and(|u| u <= today) && fights.iter().any(|(x, foe)| sides_with(w, from, x, to, *foe))).then(|| (i, today.plus(12)))
+        if fights.iter().any(|(x, foe)| leaning(w, from, x, to, *foe) < 0.0) { return Some((i, today, 1.0)); }
+        if t.until.is_none_or(|u| u > today) { return None; }
+        if !fights.is_empty() { return fights.iter().any(|(x, foe)| sides_with(w, from, x, to, *foe)).then(|| (i, today.plus(12), 1.0)); }
+        last_war(w, to).filter(|(x, foe)| x.until.is_some_and(|u| u >= t.since) && sides_with(w, from, x, to, *foe)).map(|_| (i, today.plus(12), kept))
     }).collect();
-    for (i, until) in changed { w.diplomacy.treaties[i].until = Some(until); }
+    for (i, until, part) in changed {
+        let t = &mut w.diplomacy.treaties[i];
+        t.until = Some(until);
+        if let Some(p) = &mut t.pays { p.share *= part; }
+    }
 }
 
 pub struct Purse { pub capital: f64, pub covert: f64, pub most: usize }
