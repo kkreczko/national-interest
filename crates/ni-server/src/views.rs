@@ -144,7 +144,8 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let from = w.events.partition_point(|e| e.date < since);
             let mut out: Vec<&Event> = w.events[from..].iter().filter(|e| e.importance >= min && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c))) && only.is_none_or(|c| e.countries.contains(&c))).collect();
             if out.len() > 400 { out.sort_by(|a, b| b.importance.total_cmp(&a.importance)); out.truncate(400); out.sort_by_key(|e| e.id); }
-            Ok(json!(out.iter().map(|e| event_view(g, v, e)).collect::<Vec<_>>()))
+            let ties = crate::guide::compendium::Ties::of(g, v, &g.meta.lang);
+            Ok(json!(out.iter().map(|e| { let mut x = event_view(g, v, e); x["explained"] = json!(ties.any(e, &format!("{} {}", x["title"].as_str().unwrap_or_default(), x["body"].as_str().unwrap_or_default()))); x }).collect::<Vec<_>>()))
         }),
         "world.name" => s.with(|g| Ok(json!(g.engine.world.name(&g.engine.data, text("entity")?.parse()?, &g.meta.lang)))),
         "world.search" => s.with(|g| {

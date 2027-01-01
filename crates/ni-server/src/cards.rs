@@ -67,6 +67,7 @@ impl Desk<'_> {
         let (id, c, item) = self.d().concepts.find(topic)?;
         self.name(id, c, &item)
     }
+    pub(crate) fn told(&self, topic: &str) -> String { self.d().concepts.find(topic).map(|(id, c, item)| self.about(id, c, &item)).unwrap_or_default() }
     pub(crate) fn affects(&self, list: &[String]) -> Vec<Value> {
         list.iter().filter_map(|x| {
             let (sign, id) = match x.chars().next()? { '+' => ("up", &x[1..]), '-' => ("down", &x[1..]), '~' => ("some", &x[1..]), _ => ("some", x.as_str()) };
@@ -314,18 +315,23 @@ impl Desk<'_> {
 }
 
 pub fn title(g: &Game, topic: &str) -> Option<String> { Desk { g, v: Viewer { country: None, omniscient: false }, lang: &g.meta.lang, months: 12 }.title(topic) }
-pub fn card(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
+pub fn card(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> { card_in(g, v, &g.meta.lang, p) }
+pub(crate) fn card_in(g: &Game, v: Viewer, lang: &str, p: &Value) -> Result<Value, String> {
     let topic = p["topic"].as_str().ok_or("no topic given")?;
-    let desk = Desk { g, v, lang: &g.meta.lang, months: p["months"].as_u64().unwrap_or(12).clamp(1, 24) as usize };
+    let desk = Desk { g, v, lang, months: p["months"].as_u64().unwrap_or(12).clamp(1, 24) as usize };
     if let Ok(e) = topic.parse::<EntityRef>() { return desk.entity(topic, e).map(|x| reasoned(g, v, topic, e, x)); }
-    if let Some(id) = topic.strip_prefix("action.") { return desk.action(topic, id, p); }
+    if let Some(id) = topic.strip_prefix("action.") { return desk.action(topic, id, p).map(|x| entered(g, topic, x)); }
     let subject = match p["subject"].as_str().filter(|s| !s.is_empty()) {
         Some(s) => s.parse::<EntityRef>().ok().or_else(|| g.engine.data.find_country(s).map(EntityRef::Country)).filter(|e| exists(&g.engine.world, *e)).ok_or(format!("unknown subject {s}"))?,
         None => EntityRef::Country(v.country.ok_or("choose a country")?),
     };
-    desk.concept(topic, subject).map(|x| reasoned(g, v, topic, subject, x))
+    desk.concept(topic, subject).map(|x| entered(g, topic, reasoned(g, v, topic, subject, x)))
 }
 fn reasoned(g: &Game, v: Viewer, topic: &str, e: EntityRef, mut x: Value) -> Value {
     if let (EntityRef::Country(c) | EntityRef::Party(c, _), true) = (e, x["value"]["now"].is_number()) { if crate::why::known(g, v, c, topic) { x["why"] = json!(true); } }
+    x
+}
+fn entered(g: &Game, topic: &str, mut x: Value) -> Value {
+    if let Some(e) = crate::guide::compendium::door(&g.engine.data, topic) { x["entry"] = e; }
     x
 }

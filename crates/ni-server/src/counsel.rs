@@ -3,7 +3,7 @@ use ni_core::prelude::*;
 use ni_llm::{Task, prompts};
 use std::collections::BTreeMap;
 
-fn stems(s: &str, n: usize) -> Vec<String> { s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 2).map(|w| w.chars().take(n).collect()).collect() }
+pub(crate) fn stems(s: &str, n: usize) -> Vec<String> { s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 2).map(|w| w.chars().take(n).collect()).collect() }
 fn plain(s: &str) -> String {
     let mut out = String::new();
     for (i, x) in s.split("[[").enumerate() { match x.split_once("]]").filter(|_| i > 0) { Some((link, rest)) => { out += link.split('|').next_back().unwrap_or(link); out += rest; } None => out += x } }

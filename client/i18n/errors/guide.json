@@ -8,6 +8,10 @@
   "choose one of the offered lengths of the trial"
  ],
  [
+  "brak informacji o rzeczy „{}”",
+  "there is no entry “{}”"
+ ],
+ [
   "niejasna treść projektu: {}",
   "unclear content of the bill: {}"
  ]

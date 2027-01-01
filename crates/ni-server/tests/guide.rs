@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_server::{game::Shared, guide::{tasks, trial, turn::Rules}, views::handle};
+use ni_server::{game::Shared, guide::{compendium, tasks, trial, turn::Rules}, views::handle};
 use std::{path::Path, sync::{Arc, atomic::Ordering}, time::{Duration, Instant}};
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap()) }
@@ -44,6 +44,13 @@ fn the_page_of_a_turn_tells_what_moved_who_decided_and_what_an_order_did() {
     println!("{}", serde_json::to_string_pretty(&x).unwrap());
     for _ in 0..4 { turn(&s); }
     println!("{}", serde_json::to_string_pretty(&ask(&s, "guide.turn", json!({"lang": "pl"}))).unwrap());
+    let began = Instant::now();
+    let all = ask(&s, "world.events", json!({"country": "POL"}));
+    println!("{} events in {} ms", all.as_array().unwrap().len(), began.elapsed().as_millis());
+    let told: Vec<Value> = all.as_array().unwrap().iter().filter(|x| x["explained"] == true).cloned().collect();
+    println!("{} events lead to the compendium", told.len());
+    assert!(!told.is_empty());
+    for x in told.iter().take(20) { assert!(!ask(&s, "guide.index", json!({"event": x["id"]}))["entries"].as_array().unwrap().is_empty(), "{x}"); println!("{}: {:?}", x["title"], ask(&s, "guide.index", json!({"event": x["id"]}))["entries"].as_array().unwrap().iter().map(|k| k["name"].as_str().unwrap().to_string()).collect::<Vec<_>>()); }
 }
 
 #[test]
@@ -87,6 +94,29 @@ fn raise_vat(s: &Arc<Shared>) {
 fn ni_core_matter(s: &Arc<Shared>) -> String { s.with(|g| Ok(g.engine.data.book.of("declaration").next().unwrap().id.clone())).unwrap() }
 
 #[test]
+fn the_compendium_holds_every_card_law_and_order_and_leads_both_ways() {
+    let s = game("compendium");
+    let d = data();
+    let r = compendium::Rules::of(&d);
+    let known: Vec<String> = ni_politics::drafting::schema(&d, &[])["properties"]["changes"]["items"]["anyOf"].as_array().unwrap().iter().map(|x| x["properties"]["op"]["enum"][0].as_str().unwrap().to_string()).collect();
+    let lost: Vec<&String> = known.iter().filter(|k| !r.laws.contains(k)).collect();
+    assert!(lost.is_empty(), "{lost:?}");
+    for lang in ["pl", "en"] {
+        let all = ask(&s, "guide.index", json!({"lang": lang}));
+        let list = all["entries"].as_array().unwrap();
+        let bad: Vec<&Value> = list.iter().filter(|e| { let (n, a) = (e["name"].as_str().unwrap(), e["about"].as_str().unwrap()); n.is_empty() || a.is_empty() || n.starts_with("guide.") || n.starts_with("action.") || n.starts_with("concept.") || a.starts_with("concept.") || a.starts_with("action.") }).map(|e| &e["id"]).collect();
+        println!("{lang}: {} entries, {} bytes", list.len(), all.to_string().len());
+        assert!(bad.is_empty(), "{bad:?}");
+        let ids: std::collections::BTreeSet<&str> = list.iter().map(|e| e["id"].as_str().unwrap()).collect();
+        assert_eq!(ids.len(), list.len(), "an entry stands twice");
+        for p in &d.policies { assert!(ids.contains(format!("policy.{}", p.id).as_str()), "{}", p.id); }
+        for id in ids.iter().step_by(23) { let e = ask(&s, "guide.entry", json!({"id": id, "lang": lang})); assert!(!e["card"]["name"].as_str().unwrap().is_empty(), "{e}"); }
+    }
+    let card = ask(&s, "explain.card", json!({"topic": "policy.vat"}));
+    assert_eq!(card["entry"]["entry"], "policy.vat", "{card}");
+}
+
+#[test]
 fn an_order_says_before_it_is_sent_what_the_budget_gains() {
     let s = game("offer");
     let offer = ask(&s, "guide.offer", json!({"ops": [{"op": "set_policy", "policy": "vat", "value": 0.25}]}));
@@ -102,6 +132,18 @@ fn an_order_says_before_it_is_sent_what_the_budget_gains() {
     let law = s.with(|g| Ok(g.engine.world.country(g.engine.data.find_country("POL").unwrap()).politics.laws.iter().find(|l| l.title == "A higher VAT").unwrap().cause.0)).unwrap();
     let undone = ask(&s, "guide.offer", json!({"action": "politics.repeal", "params": {"law": law}}));
     assert!(undone["touches"] == true && undone["yield"]["high"].as_f64().unwrap() < 0.0, "{undone}");
+}
+
+#[test]
+fn a_law_and_its_entry_lead_to_each_other() {
+    let s = game("links");
+    raise_vat(&s);
+    turn(&s);
+    let e = ask(&s, "guide.entry", json!({"id": "policy.vat"}));
+    let law = &e["laws"][0];
+    assert_eq!(law["title"], "A higher VAT", "{e}");
+    let back = ask(&s, "guide.index", json!({"law": law["id"]}));
+    assert!(back["of"] == "A higher VAT" && ["policy.vat", "law.set_policy"].iter().all(|k| back["entries"].as_array().unwrap().iter().any(|x| x["id"] == *k)), "{back}");
 }
 
 #[test]
