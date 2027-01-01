@@ -103,7 +103,7 @@ static func deeds(p: PanelBase) -> void:
 		return
 	p.add(Poster.note(Kit.t("ui.diplomacy.about", {"country": Game.country_name(id)})))
 	for d in Game.defs.actions:
-		if d.editor or not (str(d.id).begins_with("nations.") or d.id in ["people.cyberattack", "people.disinformation", "people.support_coup", "people.focus"]):
+		if d.editor or not (str(d.id).begins_with("nations.") or d.id in ["people.cyberattack", "people.implant", "people.rouse", "people.disinformation", "people.support_coup", "people.focus"]):
 			continue
 		var key := ""
 		for q in d.params:

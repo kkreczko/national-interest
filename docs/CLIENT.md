@@ -108,6 +108,7 @@ The threat column in Foreign affairs opens the card `threat_from/<number of the 
 ## Information
 
 - The Information tab is in `ui/shell/pages/intel_page.gd` (`information`): the pressure on moods, the stories in the country, the tools (defence, own message, control), our campaigns and a look at another country, where a story can be amplified. Data: `people.narratives` and `people.campaigns`. An observer sees every campaign, and the buttons are inactive.
+- The Counter-intelligence tab is in `ui/shell/pages/defence_page.gd`: the report of the service, the cases with what can be done about each, and what is under protection. `holds` in the same file adds the operations that stand to the Operations tab. Data: `people.defence`.
 - Texts: `i18n/{pl,en}/info.json`, errors: `i18n/errors/info.json`.
 - Screenshots: `NI_ONLY='intel/information/click=×/scroll=900'` with the scene `dev/shots.tscn`: `click` closes the newspaper, `press=words#3` presses the third button with these words, `scroll` moves the panel down by that many pixels. `-//layer=flow_trade` shows a map layer without a panel.
 

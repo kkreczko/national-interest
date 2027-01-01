@@ -5,9 +5,9 @@ const Old := preload("res://ui/panels/intel.gd")
 const LABEL := 172.0
 const GROUPS := [["ui.agents", "agents"], ["ui.held", "held"], ["ui.watched", "watched"], ["ui.prisoners", "prisoners"]]
 const KINDS := {
-	"look": ["surveil", "gather", "vet", "plan", "steal_crypto", "steal_tech"],
+	"look": ["surveil", "gather", "vet", "plan", "steal_crypto", "steal_tech", "implant"],
 	"win": ["recruit", "turn_officer", "bribe", "blackmail", "threaten", "intimidate"],
-	"words": ["fabricate", "disclose", "disinformation", "fund_party"],
+	"words": ["fabricate", "disclose", "disinformation", "fund_party", "rouse"],
 	"force": ["kidnap", "assassinate", "sabotage", "cyberattack", "support_coup", "trap", "interrogate"],
 }
 
@@ -70,6 +70,7 @@ static func operations(p: PanelBase) -> void:
 		p.add(Poster.note(Kit.t("ui.no_operations")))
 	if Game.can_act():
 		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("tab.new_operation"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation"})))]))
+	await DefencePage.holds(p)
 	for o in list:
 		p.add(_operation(o))
 

@@ -21,7 +21,7 @@ const DOMAINS := [
 	]},
 	{"id": "world", "sign": "globe", "areas": [
 		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "deals", "treaties", "blocs", "borders", "crossings", "orgs"]},
-		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "web", "new_operation", "findings"]},
+		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "web", "new_operation", "defence", "findings"]},
 	]},
 	{"id": "force", "sign": "shield", "areas": [
 		{"id": "forces", "of": "military", "tabs": ["forces", "military_units", "military_air", "military_navy", "military_nuclear"]},
@@ -101,7 +101,7 @@ const TOPICS := {"society/faith": "", "cabinet/pillars": "coup_risk"}
 
 const BASIS := {
 	"cabinet/ask": "approval", "law/bills": "majority", "law/new_law": "law", "law/programme": "pledge", "powers/regions": "autonomy", "people/conversations": "influence",
-	"country/events_here": "gdp", "country/diplomacy": "gdp", "foreign/offers": "offer", "foreign/deals": "free_trade", "intel/operations": "covert", "intel/new_operation": "covert", "intel/web": "covert", "interest/private_deals": "purse", "interest/private_offers": "purse",
+	"country/events_here": "gdp", "country/diplomacy": "gdp", "foreign/offers": "offer", "foreign/deals": "free_trade", "intel/operations": "covert", "intel/new_operation": "covert", "intel/defence": "covert", "intel/web": "covert", "interest/private_deals": "purse", "interest/private_offers": "purse",
 }
 
 static func basis(key: String) -> String:
@@ -198,6 +198,7 @@ static func _headline(key: String, d: Variant) -> Array:
 			return [str(friends), float(friends), 1, ""]
 		"foreign/deals": return [str(d.talks.size()), float(d.talks.size()), 0, ""]
 		"foreign/blocs": return [str(d.blocs.size()), float(d.blocs.size()), 0, ""]
+		"intel/defence": return [str(d.cases.size()), float(d.cases.size()), 0, ""]
 		"intel/agencies": return [I18n.percent(d.foreign, 0), float(d.foreign), 1, "", 0.005]
 		"intel/information": return [str(d.stories.size()), float(d.stories.size()), 0, ""]
 		"military/forces": return [Poster.short(float(d.personnel) / 1000.0), float(d.personnel), 0, "", 500.0]

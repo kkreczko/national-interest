@@ -162,6 +162,7 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"intel/web": await LeaksPage.web(p)
 		"intel/new_operation": IntelPage.start(p)
 		"intel/findings": await IntelPage.findings(p)
+		"intel/defence": await DefencePage.fill(p)
 		"military/forces": await ForcePage.forces(p)
 		"military/military_units": await ForcePage.units(p)
 		"military/military_air": await ForcePage.air(p)
