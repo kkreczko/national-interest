@@ -1,7 +1,7 @@
 extends Node
 
 const Watch := preload("res://dev/watch.gd")
-const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds", "law", "powers", "people", "tech", "intel", "chronicle", "country", "region"]
+const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds", "law", "powers", "people", "tech", "intel", "chronicle", "guide", "country", "region"]
 const BATCH := 32
 const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
