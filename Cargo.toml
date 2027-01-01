@@ -23,7 +23,7 @@ ni-state = { path = "crates/ni-state" }
 ni-god = { path = "crates/ni-god" }
 ni-llm = { path = "crates/ni-llm" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 rmp-serde = "1"
 zstd = "0.13"
 rayon = "1"
