@@ -139,8 +139,9 @@ const KEPT: usize = 120;
 pub fn year(b: &Books) -> Sides { b.past.iter().fold(Sides::default(), |s, p| s.with(p, 12.0 / b.past.len() as f64)) }
 
 pub fn interest(b: &Books) -> Bonds {
-    let k = 12.0 / b.paid.len().max(1) as f64;
-    b.paid.iter().fold(Bonds::default(), |s, p| Bonds { bank: s.bank + k * p.bank, central: s.central + k * p.central, foreign: s.foreign + k * p.foreign, domestic: s.domestic + k * p.domestic })
+    let list = if b.paid.is_empty() { std::slice::from_ref(&b.coupon) } else { &b.paid[..] };
+    let k = 12.0 / list.len() as f64;
+    list.iter().fold(Bonds::default(), |s, p| Bonds { bank: s.bank + k * p.bank, central: s.central + k * p.central, foreign: s.foreign + k * p.foreign, domestic: s.domestic + k * p.domestic })
 }
 
 pub const HOLDERS: [&str; 5] = ["banks", "central_bank", "funds", "households", "foreign"];
