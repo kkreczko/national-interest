@@ -397,6 +397,10 @@ The spread of exit polls and of projections is measured with `tools/build.sh run
 
 `district_seats` in `data/policies.json` starts from the way a chamber votes in `data/politics/<ISO3>.json`: 0 for lists, 1 for districts, 0.5 for both.
 
+## `data/politics/doors.json`
+
+Which states let in a list that is under the threshold in the whole state but strong in one part of it, read by `Doors` of `crates/ni-core/src/model/night.rs` and put into `Chamber.door` every month. `open`: states whose rule was read: the threshold is counted in a constituency (Belgium, Bosnia and Herzegovina, Croatia, Spain), there is none (Finland, Switzerland), a seat of a constituency is enough (Austria, Denmark, Estonia, Iceland, Norway), three constituencies are (Germany), or 20 of 100 in four constituencies (Romania); `kept`: states taken to have one without their law having been read, a debt; `share`: part of the votes of a region that is enough; `least`: part of the threshold needed in the whole state. Everywhere else, in Poland too, the threshold holds without exception. A joint list is registered by one party, so it needs the threshold of a party; the higher threshold that Poland and others set for a committee of a coalition is not used.
+
 ## `data/politics/trail.json`
 
 The campaign before a free vote, read by `crates/ni-politics/src/trail.rs`.

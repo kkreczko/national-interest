@@ -117,7 +117,8 @@ pub enum Voting { #[default] Proportional, Majoritarian, Mixed }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Chamber { pub name_pl: String, pub name_en: String, pub voting: Voting, pub threshold: f64,
     pub constitutional: f64,
-    #[serde(default)] pub districts: Option<f64> }
+    #[serde(default)] pub districts: Option<f64>,
+    #[serde(default)] pub door: Option<[f64; 2]> }
 impl Chamber { pub fn district_part(&self) -> f64 { self.districts.unwrap_or(match self.voting { Voting::Proportional => 0.0, Voting::Mixed => 0.5, Voting::Majoritarian => 1.0 }) } }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

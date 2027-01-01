@@ -645,6 +645,7 @@ pub fn sync(w: &mut World, ctx: &Ctx) {
         let ch = &mut c.politics.chamber;
         if ch.districts.is_none() { c.policies[s.i()] = ch.district_part(); }
         ch.districts = Some(c.policies[s.i()]);
+        ch.door = doors(ctx.data).of(&c.iso3);
         ch.voting = match c.policies[s.i()] { x if x <= 0.0 => Voting::Proportional, x if x >= 1.0 => Voting::Majoritarian, _ => Voting::Mixed };
     }
 }

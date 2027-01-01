@@ -53,12 +53,22 @@ pub fn dhondt(votes: &[f64], total: u32) -> Vec<u32> {
     for _ in 0..total { let i = (0..votes.len()).max_by(|a, b| (votes[*a] / (out[*a] + 1) as f64).total_cmp(&(votes[*b] / (out[*b] + 1) as f64)).then(b.cmp(a))).unwrap(); out[i] += 1; }
     out
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Entry { Over, Region(usize), Below }
+pub fn entry(ch: &Chamber, regions: &[Vec<f64>], i: usize) -> Entry {
+    let all: f64 = regions.iter().flatten().sum::<f64>().max(1e-9);
+    let share = regions.iter().map(|r| r[i]).sum::<f64>() / all;
+    if share >= ch.threshold { return Entry::Over; }
+    let Some([part, least]) = ch.door else { return Entry::Below };
+    let there = |r: &Vec<f64>| { let s: f64 = r.iter().sum(); if s > 0.0 { r[i] / s } else { 0.0 } };
+    let best = (0..regions.len()).max_by(|a, b| there(&regions[*a]).total_cmp(&there(&regions[*b])).then(b.cmp(a)));
+    best.filter(|r| there(&regions[*r]) >= part && share >= ch.threshold * least).map_or(Entry::Below, Entry::Region)
+}
 pub fn allocate(ch: &Chamber, regions: &[Vec<f64>], total: u32) -> Vec<u32> {
     let n = regions.first().map_or(0, Vec::len);
     let mut nation = vec![0.0; n];
     for r in regions { for i in 0..n { nation[i] += r[i]; } }
-    let all: f64 = nation.iter().sum::<f64>().max(1e-9);
-    let enters = |i: usize| nation[i] / all >= ch.threshold || regions.iter().any(|r| { let s: f64 = r.iter().sum(); s > 0.0 && r[i] / s >= 0.2 && nation[i] / all >= ch.threshold * 0.1 });
+    let enters = |i: usize| entry(ch, regions, i) != Entry::Below;
     let list = |seats: u32| -> Vec<u32> { let v: Vec<f64> = (0..n).map(|i| if enters(i) { nation[i] } else { 0.0 }).collect(); if v.iter().sum::<f64>() > 0.0 { dhondt(&v, seats) } else { dhondt(&nation, seats) } };
     let districts = |seats: u32| -> Vec<u32> {
         let sizes: Vec<f64> = regions.iter().map(|r| r.iter().sum()).collect();
