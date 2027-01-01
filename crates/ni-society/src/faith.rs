@@ -449,7 +449,7 @@ fn exodus(w: &mut World, st: &Stat, p: &P, all: &[Flock], r: &FolkRules) {
             let taken: f64 = share.iter().sum();
             for (o, k) in weight.iter().zip(&share).map(|(x, s)| (CountryId(x.0 as u16), *s)).collect::<Vec<_>>() {
                 let got = gone * k / taken.max(1e-12);
-                if got < 1e-6 { continue; }
+                if got <= 0.0 { continue; }
                 let o = w.country_mut(o);
                 o.society.migration += got;
                 o.society.refuge.settled += got;

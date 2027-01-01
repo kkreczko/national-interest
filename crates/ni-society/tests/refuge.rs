@@ -323,3 +323,22 @@ fn a_war_under_way_has_its_displaced_people_at_the_start() {
     assert!((r.displaced - 3871.0).abs() < 1e-6);
     assert!(e.world.country(id("POL")).society.refuge.displaced == 0.0);
 }
+
+#[test]
+fn nobody_vanishes_on_the_way_out_or_on_the_way_home() {
+    let mut e = engine(9);
+    let count = |e: &Engine| e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.balance()).sum::<f64>();
+    let start = count(&e);
+    wreck(&mut e, "SYR", 0.5);
+    let mut home = 0.0;
+    for m in 0..24 {
+        if m == 6 { for r in &mut e.world.country_mut(id("SYR")).regions { r.damage = 0.9; } }
+        months(&mut e, 1);
+        let c = &e.world.country(id("SYR")).society.refuge;
+        if c.danger.iter().all(|d| *d >= 0.25) { home += c.back_y; }
+        assert!((count(&e) - start).abs() < 1e-3, "month {m}: {} thousand people appeared", count(&e) - start);
+    }
+    let fled: f64 = e.world.country(id("SYR")).society.refuge.abroad();
+    println!("{fled:.0} thousand abroad, came back while nowhere was safe: {home:.1}");
+    assert!(fled > 100.0 && home > 1.0, "{fled} {home}");
+}
