@@ -1,4 +1,5 @@
 import csv, json, pathlib, subprocess, sys
+import numpy as np
 from country_common import RAW, ROOT
 RAWF = RAW / "fdi"; OUT = ROOT / "data/economy/holdings.json"
 OECD = "https://sdmx.oecd.org/public/rest/data/OECD.DAF.INV,DSD_FDI@"
@@ -20,10 +21,12 @@ GROUPS = {"farming": (["A"], ["grain_farming", "rice_farming", "horticulture", "
     "business": (["M", "N", "-M701", "-M72"], ["business_ind"]), "research": (["M72"], ["research_ind"])}
 
 RULES = {"stake_least": 0.1, "listed_most": 0.75, "control": 0.5, "sweeps": 100, "rounds": 3}
-MARKS = {"read": {"starts": "stocks of direct investment by pair of states over the output of the host, as the host reports them or, where it does not, the investor; OECD, positions by counterpart area, units other than special purpose entities, immediate counterpart; Hong Kong, the Census and Statistics Department's tables 315-38011 and 315-38021; output and totals UNCTAD. Built by tools/build_holdings.py",
+MARKS = {"read": {"starts": "stocks of direct investment by pair of states over the output of the host, as the host reports them or, where it does not, the investor; OECD, positions by counterpart area, all units, the ultimate investor where the host reports it; Hong Kong, the Census and Statistics Department's tables 315-38011 and 315-38021; output and totals UNCTAD. Built by tools/build_holdings.py",
+        **{f"starts.{y}.returns": "income over stock, of what a state holds abroad and of what is held in it; OECD, income by counterpart area" + ("" if like >= 2013 else ", as of 2013, the first year with the table") for y, (_, like) in STARTS.items()},
         "starts.2000.activity": "as of 2013, the first year with the table by industry", "starts.2008.activity": "as of 2013, the first year with the table by industry"},
     "second_hand": {"rules.stake_least": "a tenth of the votes makes an investment direct: OECD Benchmark Definition of Foreign Direct Investment", "rules.control": "more than half of the votes is control: the same definition", "rules.listed_most": "a quarter of the shares of a listed company is in public hands: Directive 2001/34/EC, article 48"},
-    "fitted": {**{f"starts.{y}.spread": "pairs that neither state reports: what is left of the two totals, spread in proportion to both" for y in STARTS}, "starts.2000.held": "pattern of 2005, the first year by pair, scaled to the totals of 1999", "rules.rounds": "passes after which owners and prices agree; no rule of behaviour", "rules.sweeps": "most passes of a calculation that stops by itself; no rule of behaviour"}}
+    "fitted": {**{f"starts.{y}.held": ("pattern of 2005, the first year by pair, scaled to the totals of 1999; " if y == 2000 else "") + "what only passes through a state leaves both its sides and goes to those who invest in it: its share is that of the immediate stock missing from the ultimate one over the hosts that report both, and no less than the share of special purpose entities the state reports; a state that passes on more than half keeps holdings worth no more than the income left to it at the rate its hosts pay" for y in STARTS},
+        **{f"starts.{y}.spread": "pairs that neither state reports: what is left of the two totals, spread in proportion to both" for y in STARTS}, "rules.rounds": "passes after which owners and prices agree; no rule of behaviour", "rules.sweeps": "most passes of a calculation that stops by itself; no rule of behaviour"}}
 
 
 def fetch():
@@ -33,21 +36,19 @@ def fetch():
     if not (RAWF / "un/US_FdiFlowsStock.csv").exists(): subprocess.run(["7z", "x", "-y", f"-o{RAWF / 'un'}", RAWF / "un/stock.7z"], check=True, stdout=subprocess.DEVNULL)
 
 
-def read(name, years):
+def read(name, years, level="IMC"):
     out = {}
     with open(RAWF / name) as f:
         for r in csv.DictReader(f):
-            if r["OBS_VALUE"] and int(r["TIME_PERIOD"]) in years and r["ACCOUNTING_ENTRY"] == "NET_FDI" and r["LEVEL_COUNTERPART"] in ("IMC", "_Z") and r["TYPE_ENTITY"] in ("ROU", "ALL", "_Z"):
+            if r["OBS_VALUE"] and int(r["TIME_PERIOD"]) in years and r["ACCOUNTING_ENTRY"] == "NET_FDI" and r["LEVEL_COUNTERPART"] in (level, "_Z"):
                 key = (int(r["TIME_PERIOD"]), r["MEASURE_PRINCIPLE"], r["REF_AREA"], r["COUNTERPART_AREA"], r["ACTIVITY"])
                 out.setdefault(key, {})[r["TYPE_ENTITY"]] = float(r["OBS_VALUE"]) / 1e3
     return out
 
 
 def plain(table):
-    units = {}
-    for (year, side, who, other, act), v in table.items():
-        if other == "W" and act == "_T": units[(year, side, who)] = "ROU" if "ROU" in v else "ALL" if "ALL" in v else "_Z"
-    return {k: v[units[k[:3]]] for k, v in table.items() if k[:3] in units and units[k[:3]] in v}
+    def whole(v): return v["ALL"] if "ALL" in v else v["ROU"] + v.get("RSP", 0) if "ROU" in v else v.get("_Z")
+    return {k: x for k, v in table.items() if (x := whole(v)) is not None}
 
 
 def totals(codes):
@@ -116,16 +117,71 @@ def pairs(year, like, book, all, nodes):
     return {h: {o: known[h].get(o, 0) + rest[h].get(o, 0) for o in sorted(known[h].keys() | rest[h].keys())} for h in nodes}, {h: {o for o, v in rest[h].items() if v > known[h].get(o, 0)} for h in nodes}, size
 
 
-def through(table, gone):
-    for k in gone:
-        line = {o: v for o, v in table.pop(k).items() if o != k}
-        k_sum = max(sum(line.values()), sum(l.get(k, 0) for l in table.values()))
-        for h in table:
-            v = table[h].pop(k, 0)
-            if k_sum > 0:
-                for o, x in line.items():
-                    if o != h: table[h][o] = table[h].get(o, 0) + v * x / k_sum
-    return table
+def chain(table, passed, nodes):
+    at = {n: i for i, n in enumerate(nodes)}
+    move, stay = np.zeros((len(nodes), len(nodes))), np.ones(len(nodes))
+    for k in nodes:
+        line = {o: v for o, v in table[k].items() if o != k and v > 0}
+        t = sum(line.values())
+        if t <= 0 or passed.get(k, 0) <= 0: continue
+        stay[at[k]] = 1 - passed[k]
+        for o, v in line.items(): move[at[k], at[o]] = passed[k] * v / t
+    end = np.linalg.solve(np.eye(len(nodes)) - move * (1 - 1e-9), np.diag(stay))
+    return {k: {nodes[i]: float(end[at[k], i]) for i in np.nonzero(end[at[k]] > 1e-6)[0]} for k in nodes}
+
+
+def follow(line, chains):
+    out = {}
+    for k, v in line.items():
+        for o, x in chains[k].items(): out[o] = out.get(o, 0) + v * x
+    return out
+
+
+def passing(table, last, like, special, nodes, offshore):
+    hosts, out = [h for h in nodes if sum(x == h for x, _ in last) > 20], {k: 1.0 for k in offshore}
+    for k in nodes:
+        if k in offshore: continue
+        near, far = (sum(t.get(k, 0) for t in rows) for rows in ([table[h] for h in hosts if (h, k) in last], [{k: last[(h, k)]} for h in hosts if (h, k) in last]))
+        part = special.get((like, "DO", k, "W", "_T"), {})
+        whole = part.get("ROU", 0) + part.get("RSP", 0)
+        v = max(1 - far / near if near > 0 else 0, part.get("RSP", 0) / whole if whole > 0 else 0)
+        if v > 0.01: out[k] = min(v, 1)
+    return out
+
+
+def without(passed, special, like):
+    def rest(k, v):
+        part = special.get((like, "DO", k, "W", "_T"), {})
+        return max(1 - (1 - v) * (part["ROU"] + part["RSP"]) / part["ROU"], 0) if part.get("ROU", 0) > 0 and "RSP" in part else v
+    return {k: x for k, v in passed.items() if (x := rest(k, v)) > 0}
+
+
+def flows(income, stock, year):
+    found = {}
+    for k in sorted({k for _, _, k, other, act in income if other == "W" and act == "_T"}):
+        def of(table, side): v = table.get((year, side, k, "W", "_T"), {}); return v.get("ROU", v.get("ALL"))
+        v = [of(income, "DO"), of(income, "DI"), of(stock, "DO"), of(stock, "DI")]
+        if None not in v and min(v) > 0: found[k] = v
+    return found
+
+
+def kept(held, flow, passed):
+    found = {k: [got / out, paid / here] for k, (got, paid, out, here) in flow.items()}
+    for k in [k for k in flow if passed.get(k, 0) > RULES["control"]]:
+        got, paid, _, here = flow[k]
+        seen = [(line[k], found[h][1]) for h, line in held.items() if line.get(k, 0) > 0 and h in found and passed.get(h, 0) <= RULES["control"]]
+        own, inward = sum(line.get(k, 0) for line in held.values()), sum(held.get(k, {}).values())
+        rate = sum(v * r for v, r in seen) / sum(v for v, _ in seen)
+        most = max(got - paid + inward * paid / here, 0) / rate
+        if most < own:
+            for h, line in held.items():
+                if line.get(k, 0) <= 0: continue
+                whole, line[k] = sum(line.values()), line[k] * most / own
+                grow = whole / max(sum(line.values()), 1e-9)
+                for o in line: line[o] *= grow
+            own = sum(line.get(k, 0) for line in held.values())
+        found[k] = [rate, max((own * rate - got + paid) / inward, 0) if inward > 0.05 * here else 0]
+    return {k: [round(v, 4) for v in r] for k, r in found.items()}
 
 
 def work(table, year, hosts):
@@ -145,6 +201,27 @@ def work(table, year, hosts):
     return {"all": pooled, **shares}
 
 
+def ends(table, last, reach, passed, offshore, size, nodes):
+    chains, out, left = chain(table, reach, nodes), {}, {}
+    for h, line in table.items():
+        if h in offshore: continue
+        told = {o: last[(h, o)] for o in nodes if (h, o) in last}
+        est = follow(line, chains)
+        rest = {o: v for o, v in est.items() if o not in told}
+        room = max(sum(line.values()) - sum(told.values()), 0) if len(told) > 20 else sum(line.values())
+        k = min(room / max(sum(rest.values()), 1e-9), 1) if len(told) > 20 else 1
+        out[h] = {**{o: v * k for o, v in rest.items()}, **told} if len(told) > 20 else est
+        if len(told) > 20 and sum(out[h].values()) > 0: out[h] = {o: v * max(size[("DI", h)], 0) / sum(out[h].values()) for o, v in out[h].items()}
+        here = sum(line.values())
+        left[h] = max(1 - passed.get(h, 0) * size[("DO", h)] / here, 0) if here > 0 else 1
+        out[h] = {o: v * left[h] for o, v in out[h].items() if v > 0}
+    for a, b in HOME.items():
+        for o, v in out.pop(a, {}).items(): out[b][o] = out[b].get(o, 0) + v
+        for h in out: v = out[h].pop(a, 0); out[h][b] = out[h].get(b, 0) + v
+    for h in out: out[h].pop(h, None); out[h] = {o: v for o, v in out[h].items() if o not in offshore}
+    return out, left
+
+
 def main():
     fetch()
     world = {c["iso3"] for c in json.loads((ROOT / "data/world/countries.json").read_text())}
@@ -152,33 +229,40 @@ def main():
     codes = {p["ISO_N3_EH"]: a for a, p in ne.items() if a in world and p.get("ISO_N3_EH", "-99") != "-99"}
     codes |= {"250": "FRA", "251": "FRA", "578": "NOR", "579": "NOR", "158": "TWN", "840": "USA", "842": "USA", "756": "CHE", "757": "CHE", "275": "PSE", "728": "SSD", "412": "KOS", "383": "KOS", "356": "IND", "699": "IND", **AWAY}
     all = totals(codes)
-    past, now = plain(read("hist.csv", {2005, 2007})), plain(read("pos.csv", {2013, 2021, 2024}))
+    past, now = plain(read("hist.csv", {2005, 2007})), plain(raw := read("pos.csv", {2013, 2021, 2024}))
     for y in (2005, 2007):
         for k, v in plain(read("pos.csv", {y})).items():
             if (y, k[1], k[2], "W", "_T") not in past: past[k] = v
+    gains = read("inc.csv", {2013, 2021, 2024})
     acts = plain(read("ind.csv", {2013, 2021, 2024}))
     for book in (past, now): kong(book, all)
     nodes = sorted(world | set(AWAY.values()))
+    offshore = sorted(set(AWAY.values()) - set(HOME))
+    ultimate = plain(read("pos.csv", {2013, 2021, 2024}, "ULT"))
+    seen = 0
     out = {"starts": {}, "groups": {g: v[1] for g, v in GROUPS.items()}, "rules": RULES, "sources": MARKS}
-    for start, (year, like) in STARTS.items():
+    for start, (year, like) in sorted(STARTS.items(), key=lambda x: (x[1][1] < 2013, x[0])):
         table, guess, size = pairs(year, like, past if like < 2009 else now, all, nodes)
-        for a, b in HOME.items():
-            line = table.pop(a)
-            for o, v in line.items(): table[b][o] = table[b].get(o, 0) + v
-            for h in table: v = table[h].pop(a, 0); table[h][b] = table[h].get(b, 0) + v
-        for h in table: table[h].pop(h, None)
-        table = through(table, [n for n in table if n not in world])
+        last = {(k[2], k[3]): max(v, 0) for k, v in ultimate.items() if k[0] == like and k[1] == "DI" and k[4] == "_T" and k[2] in nodes and k[3] in nodes and v is not None}
+        if like >= 2013: passes, seen = passing(table, last, like, raw, nodes, offshore), like
+        elif seen: wide = passing(*early); passes, seen = without(wide, raw, 2013), 0
+        if like == 2013: early = (table, last, like, raw, nodes, offshore)
+        reach = passes
+        if like < 2013: reach = {k: 1.0 if k in offshore else min(max(1 - (1 - passes.get(k, 0)) * size[("DO", k)] / max(sum(l.get(k, 0) for l in table.values()), 1e-9), 0), 1) for k in wide}
+        table, back = ends(table, last, reach, passes, offshore, size, nodes)
         gdp = {}
         for h in world:
             v = [t[0] / t[1] for s in "IO" if (t := all.get((year, s, h))) and t[1] > 0 and t[0] > 0]
             if v: gdp[h] = max(v)
         held = {h: {o: v for o, v in sorted(line.items(), key=lambda x: (-x[1], x[0])) if v > 0.01 and o in world} for h, line in table.items()}
+        returns = kept(held, flows(gains, raw, like), passes) if like >= 2013 else first
+        if like == 2013: first = returns
         part = lambda told: {h: line for h in sorted(held) if h in gdp and (line := {o: float(f"{v / gdp[h]:.4g}") for o, v in held[h].items() if (o in guess[h]) != told})}
-        out["starts"][str(start)] = {"year": year, "pairs_of": like, "held": part(True), "spread": part(False), "activity": {h: {g: round(v, 4) for g, v in x.items()} for h, x in work(acts, max(year, 2013), sorted({k[2] for k in acts})).items()}}
+        out["starts"][str(start)] = {"returns": returns, "year": year, "pairs_of": like, "held": part(True), "spread": part(False), "activity": {h: {g: round(v, 4) for g, v in x.items()} for h, x in work(acts, max(year, 2013), sorted({k[2] for k in acts})).items()}}
         if "-v" in sys.argv:
             top = sorted(((v, h, o) for h, l in held.items() for o, v in l.items()), reverse=True)[:25]
             print(start, "world", round(sum(sum(l.values()) for l in held.values())), " ".join(f"{h}<{o} {v:.0f}" for v, h, o in top))
-            for n in ("POL", "HUN", "IRL", "NLD", "USA", "DEU", "CHN", "LUX", "SGP", "CHE", "GBR", "VNM"): print("  ", n, f"in {sum(held[n].values()):.0f} of {size[('DI', n)]:.0f}, out {sum(l.get(n, 0) for l in held.values()):.0f} of {size[('DO', n)]:.0f}, gdp {gdp.get(n, 0):.0f}", " ".join(f"{o} {v:.0f}" for o, v in list(held[n].items())[:7]))
+            for n in ("POL", "HUN", "IRL", "NLD", "USA", "DEU", "CHN", "LUX", "SGP", "CHE", "GBR", "VNM", "JPN", "CYP"): print("  ", n, f"pass {passes.get(n, 0):.2f} left {back.get(n, 1):.2f} returns {returns.get(n)}", f"in {sum(held[n].values()):.0f} of {size[('DI', n)]:.0f}, out {sum(l.get(n, 0) for l in held.values()):.0f} of {size[('DO', n)]:.0f}, gdp {gdp.get(n, 0):.0f}", " ".join(f"{o} {v:.0f}" for o, v in list(held[n].items())[:7]))
     OUT.write_text(json.dumps(out, separators=(",", ":"), sort_keys=False) + "\n")
 
 
