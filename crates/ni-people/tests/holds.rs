@@ -181,6 +181,8 @@ fn an_attack_on_banks_stops_work_for_days_as_on_record() {
     let bank = d.industry("finance_ind").i();
     hold::outage(&mut e.world, &d, c, "banks", 7.0);
     assert!((e.world.country(c).econ.x.halt[bank] - 3.5).abs() < 1e-9);
+    hold::outage(&mut e.world, &d, c, "government", 7.0);
+    assert!((e.world.country(c).econ.x.halt[d.industry("public_ind").i()] - 7.0 * hold::rules(&d).wired["public_ind"]).abs() < 1e-9);
     let t = &hold::rules(&d).outage;
     assert_eq!((hold::at(t, 0.1), hold::at(t, 0.582), hold::at(t, 1.0)), (0.0, 1.0, 91.0));
     assert!(hold::at(t, 0.5) > 0.0 && hold::at(t, 0.5) < 1.0);
