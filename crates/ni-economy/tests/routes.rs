@@ -1,6 +1,6 @@
 use ni_core::model::forces::{Grip, Occupation};
 use ni_core::prelude::*;
-use ni_economy::{havoc, ruin, stat::Stat, Economy};
+use ni_economy::{havoc, lanes::Risk, net, ruin, stat::Stat, Economy};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).unwrap())).clone() }
@@ -201,4 +201,43 @@ fn orders_a_seller_cannot_fill_go_to_the_others_by_their_offers() {
     assert_eq!(ni_economy::trade::split(&[1.0, 3.0], &[free, free]), vec![0.25, 0.75]);
     assert_eq!(ni_economy::trade::split(&[97.0, 1.0, 2.0], &[0.1, free, free]).iter().map(|v| (v * 1000.0).round()).collect::<Vec<_>>(), vec![100.0, 300.0, 600.0]);
     assert_eq!(ni_economy::trade::split(&[5.0], &[0.0]), vec![0.0]);
+}
+
+#[test]
+fn cargo_that_finds_the_cheapest_way_full_takes_the_next_one_with_room() {
+    let (d, e) = (data(), load(calm()));
+    let st = Stat::new(&d);
+    let by_land = |w: &World, r: &Route| r.edges.iter().all(|i| matches!(w.network.edges[*i as usize].mode, Mode::Road | Mode::Rail));
+    let mut pairs: Vec<(f64, CountryId, CountryId)> = e.world.trade.routes.iter().filter(|r| r.cargo == Cargo::General && r.load > 0.0 && r.edges.len() > 2 && by_land(&e.world, r)).map(|r| (r.load, r.from, r.to)).collect();
+    pairs.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut judged = 0;
+    for (_, from, to) in pairs.iter().step_by(10).take(40) {
+        let mut w = e.world.clone();
+        for (c, goods) in w.trade.pref.iter_mut().enumerate() { for g in goods { g.retain(|s| c == to.i() && s.0 == *from); } }
+        w.trade.routes.retain(|r| (r.from, r.to, r.cargo) == (*from, *to, Cargo::General));
+        for x in w.network.edges.iter_mut().filter(|x| matches!(x.mode, Mode::Road | Mode::Rail)) { x.load = 0.0; }
+        let choose = |w: &mut World, was: &[u32]| -> Vec<u32> {
+            w.trade.routes.iter_mut().for_each(|r| r.edges = was.to_vec());
+            let risk = Risk::new(w);
+            net::reroute(&st, w, net::Scope::All, &risk);
+            w.trade.routes.iter().find(|r| r.cargo == Cargo::General).map_or(vec![], |r| r.edges.clone())
+        };
+        let cost = |w: &World, way: &[u32]| { let risk = Risk::new(w); way.iter().map(|i| net::price(w, &risk, Cargo::General, *i).unwrap()).sum::<f64>() };
+        let first = choose(&mut w, &[]);
+        let gate = first[first.len() / 2];
+        w.network.edges[gate as usize].closed = true;
+        let second = choose(&mut w, &[]);
+        let Some(other) = second.iter().find(|i| !first.contains(i)) else { continue };
+        w.network.edges[*other as usize].closed = true;
+        let third = choose(&mut w, &[]);
+        for i in [gate, *other] { w.network.edges[i as usize].closed = false; }
+        if third.is_empty() || cost(&w, &second) > 0.95 * cost(&w, &third) || cost(&w, &first) > 0.95 * cost(&w, &second) { continue; }
+        assert_eq!(choose(&mut w, &third), first, "the cheapest way has room and is not taken");
+        w.network.edges[gate as usize].load = 1.0;
+        let taken = choose(&mut w, &third);
+        println!("{} to {}: {:.1} a tonne on the cheapest way, {:.1} on the next, {:.1} on the way it was on; with the cheapest full it pays {:.1}", d.countries[from.i()].iso3, d.countries[to.i()].iso3, cost(&w, &first), cost(&w, &second), cost(&w, &third), cost(&w, &taken));
+        assert!(!taken.contains(&gate) && cost(&w, &taken) <= cost(&w, &second) + 1e-6);
+        judged += 1;
+    }
+    assert!(judged >= 5, "only {judged} pairs have three ways by land");
 }

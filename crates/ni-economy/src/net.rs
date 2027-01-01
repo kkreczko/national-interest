@@ -144,10 +144,13 @@ pub fn reroute(st: &Stat, w: &mut World, scope: Scope, risk: &Risk) {
     let mut routes: Vec<Route> = routes.into_iter().flatten().collect();
     let crowd = crate::frontier::crowding(w);
     crate::frontier::divert(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
-    let spare = spare(w);
-    crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &spare);
+    let mut left = Left::new(w);
+    crate::frontier::widen(st, w, risk, &kinds, &graphs, &mut routes, &crowd, &left.spare);
     crate::frontier::shy(st, w, risk, &kinds, &graphs, &mut routes, &crowd);
-    let mut routes = settle(w, risk, routes, &crowd, spare);
+    let all = (0..routes.len()).collect();
+    let full = settle(w, risk, &mut routes, all, &crowd, &mut left);
+    let other = crate::frontier::around(st, w, risk, &kinds, &graphs, &mut routes, full, &crowd, &left.room);
+    settle(w, risk, &mut routes, other, &crowd, &mut left);
     let wr = &*w;
     routes.par_iter_mut().filter(|r| !r.edges.is_empty() && r.cost < 1e9).for_each(|r| {
         r.cost = r.edges.iter().map(|i| fare(wr, r.cargo, *i).unwrap_or(0.0) * busy(&wr.network.edges[*i as usize]) + wr.lanes.queue.get(*i as usize).map_or(0.0, |q| lanes::demurrage(*q))).sum();
@@ -190,14 +193,23 @@ pub(crate) fn bears(w: &World, cargo: Cargo, kt: f64, i: u32) -> f64 {
 pub(crate) fn freight(w: &World, cargo: Cargo, kt: f64, i: u32) -> f64 { edge_flow(w.network.edges[i as usize].mode, kt, if cargo == Cargo::Liquid { 11.63 } else { 14.5 }) }
 pub(crate) fn narrowest(w: &World, r: &Route, edges: &[u32]) -> f64 { edges.iter().map(|e| bears(w, r.cargo, wanted(r), *e)).fold(f64::MAX, f64::min) }
 
-fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare: Vec<f64>) -> Vec<Route> {
+pub(crate) const BETTER: f64 = 0.97;
+fn whole(w: &World, k: usize) -> f64 { let n = w.network.edges.len(); if k < n { let e = &w.network.edges[k]; e.capacity * usable(e) } else { whole(w, k - n) * tank(w, k - n) } }
+struct Left { room: Vec<f64>, spare: Vec<f64> }
+impl Left {
+    fn new(w: &World) -> Self {
+        let (edges, spare) = (&w.network.edges, spare(w));
+        let n = edges.len();
+        Self { room: (0..2 * n).map(|k| whole(w, k) + if k < n { -edges[k].load * edges[k].capacity } else { spare[k] - limit(&edges[k - n]) * tank(w, k - n) }).collect(), spare }
+    }
+}
+
+fn settle(w: &World, risk: &Risk, new: &mut [Route], mut order: Vec<usize>, crowd: &[f64], left: &mut Left) -> Vec<usize> {
     let edges = &w.network.edges;
-    let n = edges.len();
-    let whole = |k: usize| if k < n { edges[k].capacity * usable(&edges[k]) } else { edges[k - n].capacity * usable(&edges[k - n]) * tank(w, k - n) };
-    let mut room: Vec<f64> = (0..2 * n).map(|k| if k < n { whole(k) - edges[k].load * edges[k].capacity } else { spare[k] - limit(&edges[k - n]) * tank(w, k - n) + whole(k) }).collect();
+    let Left { room, spare } = left;
+    let mut full = vec![];
     let places = |r: &Route, e: u32| [e as usize, slot(w, r.cargo, e)].into_iter().take(if slot(w, r.cargo, e) == e as usize { 1 } else { 2 });
     let flow = |r: &Route, e: usize| edge_flow(edges[e].mode, wanted(r), if r.cargo == Cargo::Liquid { 11.63 } else { 14.5 });
-    let mut order: Vec<usize> = (0..new.len()).collect();
     order.sort_by(|a, b| new[*b].load.total_cmp(&new[*a].load).then(a.cmp(b)));
     for i in order {
         let r = &new[i];
@@ -209,18 +221,19 @@ fn settle(w: &World, risk: &Risk, mut new: Vec<Route>, crowd: &[f64], mut spare:
         let Some((_, kept)) = crate::frontier::charge(w, risk, (r.from, r.to), &was.edges, dense, &rules, crowd) else { continue };
         let moved = crate::frontier::charge(w, risk, (r.from, r.to), &r.edges, dense, &rules, crowd).map_or(0.0, |x| x.1);
         let cost: f64 = was.edges.iter().map(|e| price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
-        let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().flat_map(|e| places(r, *e).map(move |k| (*e, k))).map(|(e, k)| { let extra = if add && !other.edges.contains(&e) { flow(r, e as usize) } else { 0.0 }; (extra - room[k]) / whole(k).max(1e-9) }).fold(-1.0, f64::max);
+        let tight = |r: &Route, other: &Route, add: bool| r.edges.iter().flat_map(|e| places(r, *e).map(move |k| (*e, k))).map(|(e, k)| { let extra = if add && !other.edges.contains(&e) { flow(r, e as usize) } else { 0.0 }; (extra - room[k]) / whole(w, k).max(1e-9) }).fold(-1.0, f64::max);
         let after = tight(r, was, true);
         let stuck = was.edges.iter().any(|e| w.lanes.queue.get(*e as usize).is_some_and(|q| *q > 5.0)) || narrowest(w, r, &was.edges) < narrowest(w, r, &r.edges).min(1.0);
         let lost = r.edges.is_empty() || !r.cost.is_finite() || r.cost >= 1e9;
-        let flees = pinched(w, was, &spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[slot(w, r.cargo, *e)] >= 0.25 * bulk(w, r, *e));
+        let flees = pinched(w, was, spare) && r.edges.iter().all(|e| was.edges.contains(e) || spare[slot(w, r.cargo, *e)] >= 0.25 * bulk(w, r, *e));
         let scared = lanes::refuses(w, risk, r, &was.edges) && !lanes::refuses(w, risk, r, &r.edges);
-        if !lost && (flees || scared || (r.cost + moved < 0.97 * (cost + kept) || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
+        let cheaper = r.cost + moved < BETTER * (cost + kept);
+        if !lost && (flees || scared || (cheaper || narrowest(w, r, &was.edges) < 0.5 * narrowest(w, r, &r.edges).min(1.0)) && (stuck || after <= 0.0 || after < tight(was, r, false) - 0.1)) {
             for e in &r.edges { for k in places(r, *e) { room[k] -= flow(r, *e as usize); } spare[slot(w, r.cargo, *e)] -= bulk(w, r, *e); }
             for e in &was.edges { for k in places(r, *e) { room[k] += flow(r, *e as usize); } spare[slot(w, r.cargo, *e)] += bulk(w, r, *e); }
-        } else { new[i].edges = was.edges.clone(); new[i].cost = cost; }
+        } else { if !lost && cheaper { full.push(i); } new[i].edges = was.edges.clone(); new[i].cost = cost; }
     }
-    new
+    full
 }
 
 const SEABORNE: [(i32, f64); 5] = [(2000, 5984.0), (2008, 8231.0), (2014, 9842.0), (2022, 12027.0), (2027, 12900.0)];
