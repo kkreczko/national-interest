@@ -45,7 +45,7 @@ pub fn week(w: &mut World, ctx: &Ctx) {
         let c = w.country_mut(*o);
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         let Some(acc) = c.market.world.acc else { continue };
-        if v > 0.0 { c.econ.ledger.pay(acc, dealer, v * fx, Flow::AssetSale); } else { c.econ.ledger.pay(dealer, acc, -v * fx, Flow::AssetSale); }
+        if v > 0.0 { c.econ.ledger.pay(acc, dealer, v * fx, Flow::Shares); } else { c.econ.ledger.pay(dealer, acc, -v * fx, Flow::Shares); }
         c.market.abroad[0] += v * fx;
     }
     let r = if cap > 0.0 { gain / cap } else { 0.0 };
@@ -199,8 +199,8 @@ fn trade(rule: &Rules, c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
             let Some(who) = o.who else { continue };
             let sum = v.abs() * p;
             let purse = match who { EntityRef::Country(k) if k == me => *gov, _ => books[0].acc.unwrap_or(hub) };
-            if o.buy { ledger.pay(purse, hub, sum, Flow::AssetSale); } else { ledger.pay(hub, purse, sum, Flow::AssetSale); }
-            if purse == *gov { xs.enter("shares", if o.buy { -sum } else { sum }, Flow::AssetSale); }
+            if o.buy { ledger.pay(purse, hub, sum, Flow::Shares); } else { ledger.pay(hub, purse, sum, Flow::Shares); }
+            if purse == *gov { xs.enter("shares", if o.buy { -sum } else { sum }, Flow::Shares); }
             o.done += v.abs();
             o.paid += sum;
             match f.owners.iter_mut().find(|x| x.0 == who) { Some(x) => x.1 = (x.1 + v).max(0.0), None => f.owners.push((who, v.max(0.0))) }
@@ -209,7 +209,7 @@ fn trade(rule: &Rules, c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         if !hits.is_empty() { f.owners.retain(|x| x.1 > 1e-9); }
         age(l, air.date);
         if taken > 0.0 {
-            let paid = ledger.pay(market.pot.unwrap_or(hub), hub, taken * p, Flow::AssetSale);
+            let paid = ledger.pay(market.pot.unwrap_or(hub), hub, taken * p, Flow::Shares);
             l.pot -= paid;
             l.back = (l.back - paid).max(0.0);
             month.buybacks += paid;
@@ -228,15 +228,15 @@ fn trade(rule: &Rules, c: &mut Country, air: &Air, rng: &mut Rng) -> Net {
         f.share_price = l.last / f.shares.max(1e-12);
         after += p;
     }
-    for (k, v) in cost.iter().enumerate() { if let Some(a) = books[k].acc { if *v > 0.0 { ledger.pay(a, hub, *v, Flow::AssetSale); } else { ledger.pay(hub, a, -v, Flow::AssetSale); } } }
+    for (k, v) in cost.iter().enumerate() { if let Some(a) = books[k].acc { if *v > 0.0 { ledger.pay(a, hub, *v, Flow::Shares); } else { ledger.pay(hub, a, -v, Flow::Shares); } } }
     for (n, v) in away_cost.iter().enumerate() {
-        if *v > 0.0 { ledger.pay(dealer, hub, *v, Flow::AssetSale); } else { ledger.pay(hub, dealer, -v, Flow::AssetSale); }
+        if *v > 0.0 { ledger.pay(dealer, hub, *v, Flow::Shares); } else { ledger.pay(hub, dealer, -v, Flow::Shares); }
         net.away[n] = v / fx;
         month.foreign += v;
         abroad[0] -= v;
     }
     let left = ledger.balance(hub);
-    if let Some(a) = books[0].acc { if left > 0.0 { ledger.pay(hub, a, left, Flow::AssetSale); } else { ledger.pay(a, hub, -left, Flow::AssetSale); } }
+    if let Some(a) = books[0].acc { if left > 0.0 { ledger.pay(hub, a, left, Flow::Shares); } else { ledger.pay(a, hub, -left, Flow::Shares); } }
     month.traded += turned;
     let r = if before > 0.0 { after / before - 1.0 } else { 0.0 };
     market.index *= 1.0 + r;

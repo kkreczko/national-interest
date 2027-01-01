@@ -7,6 +7,7 @@
  "shy": 0.04,
  "dear": 0.4,
  "leap": 0.5,
+ "notes": 0.1,
  "sources": {
   "second_hand": {
    "dear": "rise of prices in a year from which a crisis of inflation is counted: 40%, Bruno and Easterly 1998, Inflation crises and long-run growth",
@@ -20,6 +21,7 @@
    "door": "part of the flows of capital that full controls stop",
    "diverted": "share of export money that goes to the street when the dollar there costs twice the official rate",
    "patience": "how fast the wish to buy dollars falls as the street rate rises, an elasticity",
+   "notes": "banknotes against yearly output: what a central bank owes without paying interest on it; about a tenth in the euro area and the United States",
    "shy": "share a month by which foreign investors move to the caution that closed doors deserve"
   }
  }

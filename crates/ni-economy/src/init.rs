@@ -332,8 +332,9 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
     money += l.issue(c.econ.gov, gdp * 0.03, Flow::Loan);
     let debt = ind("debt_gdp") * gdp;
     let abroad = (0.35 - 0.12 * reg).max(crate::money::abroad(d, c.id, &c.currency.code) / 0.85).min(0.85);
-    let mut b = Bonds { bank: debt * (0.85 * (1.0 - abroad)).min(0.42), central: debt * (0.12 * (1.0 - abroad)).min(0.08), foreign: debt * abroad, domestic: 0.0 };
-    b.domestic = debt - b.bank - b.central - b.foreign;
+    let (mut b, via) = crate::books::Holders::table(d).at(d.start, &c.iso3, abroad);
+    for v in b.cells() { *v *= debt; }
+    x.books.via = via;
     x.bonds = b;
     let reserves = ind("reserves_musd");
     let equity = def.ind.get("bank_capital").copied().unwrap_or(0.1) * (ind("credit_gdp") * gdp).max(0.1 * gdp);

@@ -247,7 +247,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         c.econ.x.capital_in = flow;
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
         let spare = ((c.econ.ledger.balance(bank) - 1.3 * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
-        if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; }
+        if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; c.econ.x.books.abroad += q / c.econ.m.fx; }
     }
 }
 
@@ -261,7 +261,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     revalue(st, w);
     governors(st, w);
     loans(w);
-    program(w);
+    program(st, w);
     for c in w.countries.iter_mut().filter(|c| c.alive()) { crate::books::lend(st, c); }
     flows(st, w, env);
     let dollar = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
@@ -544,7 +544,7 @@ pub fn debt_terms(b: &Debt, r: &Yields, d: &GameData, w: &mut World) {
         x.cur.fx_debt = hard;
         let dear = (m.bond_yield - m.policy_rate - crate::state::term(r, x.expected, m.policy_rate)).max(0.0);
         x.owing.hard = (dollar + dear).min(m.bond_yield.max(dollar)) * b.seasoned * x.cheap[0];
-        let paying = (x.bonds.total() - x.bonds.central).max(1e-9);
+        let paying = x.bonds.total().max(1e-9);
         let abroad = x.bonds.foreign * hard / paying;
         if let Some(rate) = def.ind.get("debt_rate") {
             let part = (rate / (abroad * x.owing.hard + (1.0 - abroad) * x.avg_yield).max(1e-6)).min(1.0);
@@ -629,7 +629,7 @@ fn loans(w: &mut World) {
     }
 }
 
-fn program(w: &mut World) {
+fn program(st: &Stat, w: &mut World) {
     for c in &mut w.countries {
         if c.econ.x.cur.freeze > 0 { c.econ.x.cur.freeze -= 1; }
         let ordered = c.econ.x.cur.qe_left > 0;
@@ -637,13 +637,14 @@ fn program(w: &mut World) {
         let v = if ordered { c.econ.x.cur.qe } else { c.econ.x.cur.auto } / 12.0 * c.econ.m.gdp;
         if v == 0.0 { continue; }
         let dealer = c.econ.fx_dealer;
-        let heads: f64 = c.regions.iter().flat_map(|r| r.groups.iter().enumerate()).map(|(k, g)| g.size * WEALTH[k]).sum::<f64>().max(1e-9);
+        let stakes = crate::books::stakes(&c.regions);
         let Country { regions, econ, .. } = c;
+        let part = crate::books::shared_out(&econ.x.bonds, st.debt.buyers);
         let b = &mut econ.x.bonds;
         if v > 0.0 {
-            let (a, h, f) = ((0.6 * v).min(b.bank), (0.25 * v).min(b.domestic), (0.15 * v).min(b.foreign));
+            let (a, f, h) = ((part[0] * v).min(b.bank), (part[1] * v).min(b.foreign), (part[2] * v).min(b.domestic));
             let mut got = 0.0;
-            for r in regions.iter() { for (k, g) in r.groups.iter().enumerate() { got += econ.ledger.issue(g.acc, h * g.size * WEALTH[k] / heads, Flow::AssetSale); } }
+            for (r, stake) in regions.iter_mut().zip(&stakes) { for (k, s) in stake.iter().enumerate() { let q = econ.ledger.issue(r.groups[k].acc, h * s, Flow::AssetSale); r.econ.bonds[k] -= q; got += q; } }
             let out = econ.ledger.issue(dealer, f, Flow::AssetSale);
             b.bank -= a;
             b.domestic -= got;
@@ -652,7 +653,7 @@ fn program(w: &mut World) {
         } else {
             let v = (-v).min(b.central);
             let mut got = 0.0;
-            for r in regions.iter() { for (k, g) in r.groups.iter().enumerate() { let q = (0.25 * v * g.size * WEALTH[k] / heads).min(econ.ledger.balance(g.acc) * 0.1); got += econ.ledger.retire(g.acc, q, Flow::AssetSale); } }
+            for (r, stake) in regions.iter_mut().zip(&stakes) { for (k, s) in stake.iter().enumerate() { let acc = r.groups[k].acc; let q = econ.ledger.retire(acc, (part[2] * v * s).min(econ.ledger.balance(acc) * st.debt.savers_sold), Flow::AssetSale); r.econ.bonds[k] += q; got += q; } }
             b.domestic += got;
             b.bank += v - got;
             b.central -= v;
@@ -661,8 +662,6 @@ fn program(w: &mut World) {
         if ordered && econ.x.cur.qe_left == 0 { econ.x.cur.qe = 0.0; }
     }
 }
-const WEALTH: [f64; 10] = [0.4, 0.4, 0.3, 1.3, 2.0, 0.8, 3.0, 0.05, 1.4, 0.0];
-
 pub fn yield_shift(x: &EconX, gdp: f64) -> f64 { (-0.045 * (x.bonds.central / gdp.max(1e-9) - x.cur.central0)).clamp(-0.02, 0.03) }
 
 fn transitions(st: &Stat, w: &mut World, data: &GameData) {
@@ -803,8 +802,10 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     x.owing.cash += rounding;
     cut(&mut x.owing.named);
     cut(&mut x.books.held);
+    cut(&mut x.books.parts);
+    for v in x.books.coupon.cells().into_iter().chain(x.books.paid.iter_mut().flat_map(|b| b.cells())) { *v /= k; }
     for v in x.books.run.cells().into_iter().chain(x.books.month.cells()) { *v /= k; }
-    for v in [&mut x.books.balance, &mut x.books.revalued].into_iter().chain(x.books.past.iter_mut()) { for v in v.cells() { *v /= k; } }
+    for v in [&mut x.books.balance, &mut x.books.revalued, &mut x.books.traded].into_iter().chain(x.books.past.iter_mut()) { for v in v.cells() { *v /= k; } }
     for v in [&mut x.owing.run, &mut x.owing.month, &mut x.owing.year].into_iter().chain(x.owing.past.iter_mut()) { for v in v.cells() { *v /= k; } }
     for v in [&mut x.shadow.revenue, &mut x.shadow.laundered, &mut x.shadow.bribes, &mut x.shadow.seized, &mut x.shadow.value_added] { *v /= k; }
     cut(&mut x.own.year);
@@ -822,6 +823,7 @@ pub fn rescale(w: &mut World, id: CountryId, k: f64) {
         for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex] { *v /= k; }
         cut(&mut e.home.loans);
         cut(&mut e.home.aided);
+        cut(&mut e.bonds);
         for v in [&mut e.home.base, &mut e.home.income0] { *v /= k; }
         shrink(&mut e.small_pnl, k);
         shrink(&mut e.small_avg, k);

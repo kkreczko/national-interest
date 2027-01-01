@@ -1,0 +1,17 @@
+{
+ "budget.central_bank_profit": "Zysk banku centralnego",
+ "concept.budget.central_bank_profit.about": "To, co bank centralny zarabia na obligacjach państwa, które trzyma, po odjęciu odsetek dla banków od ich rezerw. Trafia z powrotem do budżetu. Gdy bank płaci więcej, niż zarabia, budżet nie dostaje nic, dopóki strata nie zostanie odrobiona.",
+ "holder.funds": "fundusze emerytalne i inwestycyjne",
+ "side.state": "państwo",
+ "side.homes": "gospodarstwa domowe",
+ "side.firms": "firmy",
+ "side.banks": "banki i fundusze",
+ "side.central": "bank centralny",
+ "side.abroad": "zagranica",
+ "side.private": "sektor prywatny",
+ "card.interest_got": "odsetki otrzymane w ciągu roku",
+ "card.revalued_month": "zmiana wyceny w ostatnim miesiącu, nie wliczona",
+ "card.balances_sum": "Salda zawsze sumują się do zera: nadwyżka jednej strony to deficyt innej. Nie mówi to, czy deficyt jest dobry, czy zły.",
+ "concept.sector_balance": "saldo za rok",
+ "concept.sector_balance.about": "Ile ta strona dostała przez rok, po odjęciu tego, co zapłaciła. Nadwyżka powiększa jej pieniądze i należności albo zmniejsza długi."
+}

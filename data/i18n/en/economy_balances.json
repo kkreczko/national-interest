@@ -1,0 +1,17 @@
+{
+ "budget.central_bank_profit": "Profit of the central bank",
+ "concept.budget.central_bank_profit.about": "What the central bank earns on state bonds it holds, less what it pays banks on their reserves. It goes back to the budget. When it pays more than it earns, nothing comes until the loss is made up.",
+ "holder.funds": "pension and investment funds",
+ "side.state": "the state",
+ "side.homes": "households",
+ "side.firms": "firms",
+ "side.banks": "banks and funds",
+ "side.central": "central bank",
+ "side.abroad": "abroad",
+ "side.private": "private sector",
+ "card.interest_got": "interest received in a year",
+ "card.revalued_month": "change of worth last month, not counted",
+ "card.balances_sum": "The balances always sum to zero: one side's surplus is another's deficit. This says nothing about whether a deficit is good or bad.",
+ "concept.sector_balance": "balance over a year",
+ "concept.sector_balance.about": "What this side took in over a year less what it paid out. A surplus adds to its money and claims or cuts its debts."
+}

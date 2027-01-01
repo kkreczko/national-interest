@@ -646,6 +646,17 @@
    "~balance"
   ]
  },
+ "budget.central_bank_profit": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.central_bank_profit",
+  "levers": [],
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.loan_income": {
   "kind": "metric",
   "unit": "money",
@@ -3807,6 +3818,16 @@
   ],
   "levers": [
    "action:economy.project"
+  ]
+ },
+ "sector_balance": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "economy",
+  "tab": "finance",
+  "item": "side.{}",
+  "affects": [
+   "~debt"
   ]
  },
  "shadow_share": {

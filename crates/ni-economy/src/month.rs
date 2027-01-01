@@ -91,6 +91,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
             if round + 1 < ROUNDS { fit_capacity(st, d, c, round); }
             if round > 0 { fit_jobs(st, d, c); }
+            crate::books::settle(c);
             state::stats(st, c, true);
             let bank = c.econ.ledger.balance(c.econ.bank);
             firms::run(st, d, c, &mut out, true, &mut rng);
@@ -467,6 +468,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         let mut out = Out { date: e.date, origins: origins.clone(), paces: minds.paces(c.id, e.date), stakes: stakes[c.id.i()].clone(), ..Default::default() };
         if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
+        crate::books::settle(c);
         state::stats(st, c, false);
         crate::why::office(st, c);
         crate::effects::track_policies(d, c);
@@ -478,7 +480,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         crate::housing::month(st, d, c, e.date, &mut out);
         shadow::country(st, d, c, &mut out);
         state::budget(st, c, false, &mut out);
-        crate::books::close(&mut c.econ);
+        crate::books::close(c);
         crate::fiscal::month(st, d, c, e.date, &mut out);
         state::finance(st, c, &e, &mut out);
         state::wages_and_growth(st, d, c, &e, &mut out);
