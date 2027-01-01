@@ -170,6 +170,7 @@ pub struct Services {
     #[serde(default)] pub dossiers: BTreeMap<PersonId, f32>,
     #[serde(default)] pub pressure: Pressure,
     #[serde(default)] pub guarded: Vec<(EntityRef, Date)>,
+    #[serde(default)] pub posts: Vec<f32>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Pressure {

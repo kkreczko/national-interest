@@ -16,4 +16,4 @@ pub fn running(w: &World, c: CountryId) -> impl Iterator<Item = &Operation> { w.
 pub fn free(w: &World, d: &GameData, c: CountryId) -> usize { teams(w, d, c).saturating_sub(running(w, c).filter(|o| !crate::hold::quiet(o)).count()) }
 pub fn gain(w: &World, d: &GameData, c: CountryId) -> f64 { rules(d).points * teams(w, d, c) as f64 }
 pub fn alone(d: &GameData, action: &str) -> bool { action.strip_prefix("people.").is_some_and(|k| rules(d).alone.iter().any(|x| x == k)) }
-pub fn twin(a: &Operation, kind: &str, target: EntityRef, params: &Value) -> bool { a.kind == kind && a.target == target && ["sector", "field", "what"].iter().all(|k| a.params.get(k) == params.get(k)) }
+pub fn twin(a: &Operation, kind: &str, target: EntityRef, params: &Value) -> bool { a.kind == kind && a.target == target && ["sector", "field", "what", "place"].iter().all(|k| a.params.get(k) == params.get(k)) }

@@ -7,6 +7,9 @@ pub fn clamp01(x: f64) -> f64 { x.clamp(0.0, 1.0) }
 pub fn policy(w: &World, d: &GameData, c: CountryId, k: &str) -> f64 { w.country(c).policy(d.policy(k)) }
 pub fn income_unit(w: &World, c: CountryId) -> f64 { let co = w.country(c); (co.econ.m.gdp / (co.population() * 1000.0).max(1.0)).max(1e-4) }
 
+pub fn usual(d: &GameData, r: Role) -> Traits { traits(rules(d).make.traits[role_id(r)]) }
+fn traits(t: [f64; 9]) -> Traits { Traits { ambition: t[0], courage: t[1], greed: t[2], integrity: t[3], loyalty: t[4], cunning: t[5], empathy: t[6], aggression: t[7], competence: t[8] } }
+
 pub fn by_country(w: &World) -> Vec<Vec<PersonId>> {
     let mut v = vec![vec![]; w.countries.len()];
     for p in w.people.iter().filter(|p| p.active()) { v[p.country.i()].push(p.id); }
@@ -66,7 +69,7 @@ impl<'a> Maker<'a> {
         let b = rule.traits[role_id(role)];
         let mut t: [f64; 9] = std::array::from_fn(|i| (b[i] + rng.normal() * rule.trait_spread).clamp(rule.trait_range[0], rule.trait_range[1]));
         t[3] = (t[3] - (self.corrupt - rule.corrupt_usual) * rule.corrupt_integrity).clamp(rule.trait_range[0], rule.trait_range[1]);
-        let traits = Traits { ambition: t[0], courage: t[1], greed: t[2], integrity: t[3], loyalty: t[4], cunning: t[5], empathy: t[6], aggression: t[7], competence: t[8] };
+        let traits = traits(t);
         let mut secrets = vec![];
         for (k, roles) in SECRETS {
             if !roles.is_empty() && !roles.contains(&role) { continue; }

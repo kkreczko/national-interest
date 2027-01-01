@@ -115,6 +115,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let there = json!(E::Country(*r));
         let it = w.country(*r);
         let args = args! {"country" => E::Country(*r)};
+        let ground = crate::station::at(w, d, a, *r);
         let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -(w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs));
         if n < rule.rivals && !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
         for (sector, part) in &crew::rules(d).sectors {
@@ -136,12 +137,12 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if n > 1 { continue; }
         if it.politics.regime.democratic() || it.politics.parties.len() > 1 {
             let mine = gov(w, a, rs).views;
-            if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", rule.party[0] * h), ("security", rule.party[1] * h + risk("fund_party"))], args.clone()); }
+            if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", rule.party[0] * h * ground), ("security", (rule.party[1] * h + risk("fund_party")) * ground)], args.clone()); }
         }
         let what = if it.services.pressure.strike > it.services.pressure.protest { "union" } else { "protest" };
-        put("rouse", json!({"country": there, "what": what}), &[("power", rule.party[0] * h * it.unrest().max(it.politics.revolt)), ("security", rule.party[1] * h + risk("rouse"))], args.clone());
+        put("rouse", json!({"country": there, "what": what}), &[("power", rule.party[0] * h * it.unrest().max(it.politics.revolt) * ground), ("security", (rule.party[1] * h + risk("rouse")) * ground)], args.clone());
         let plotter = !co.politics.regime.democratic() || !it.politics.regime.democratic() && t.integrity < rule.coup_abroad;
-        if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h), ("security", rule.coup[1] * h + risk("support_coup"))], args.clone()); }
+        if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h * ground), ("security", (rule.coup[1] * h + risk("support_coup")) * ground)], args.clone()); }
         if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", rule.sabotage[0]), ("power", rule.sabotage[1])], args.clone()); }
     }
     let burnt: BTreeSet<PersonId> = w.ops.iter().filter(|o| crate::hold::offer(o) && (o.published.is_some() || o.actor == a && (o.status == OpStatus::Failed || crate::hold::going(o)))).filter_map(|o| if let E::Person(p) = o.target { Some(p) } else { None }).collect();
@@ -150,12 +151,22 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     for (r, h) in watched.iter().take(crew::free(w, d, a)) {
         let it = w.country(*r);
         let post = |p: &Person| p.office.is_some() || matches!(p.roles[0], Role::Officer | Role::Spy);
+        let ground = crate::station::at(w, d, a, *r);
         let budget = it.econ.m.fx.max(1e-6).recip() * co.econ.m.fx.max(1e-6) * income_unit(w, *r) * rule.agent_pay;
         let sight = f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0));
+        let handle = |p: &Person| hook(p, a) > 0.0 || p.opinion_of(E::Country(p.country)) * dossier(w, v, p.id) < 0.0;
+        let price = |act: &str| kind(act, rs).map_or(0.0, |k| (w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs));
+        let seen = w.ops.iter().filter(|o| o.actor == *r && o.detected_by.contains(&a) && target_country(w, o.target) == Some(a)).count() as f64;
+        let need = |place: &str| match place { "staff" => w.diplomacy.threat(a, *r), "service" => seen / (1.0 + seen), _ => 1.0 };
+        let best = crate::station::PLACES.into_iter().filter(|x| !crate::hold::source(w, a, *r, x) && !crate::station::wary(w, d, *r, x)).map(|x| (x, need(x) * crate::station::willing(w, d, a, *r, x, budget))).max_by(|x, y| x.1.total_cmp(&y.1));
+        if let Some((place, _)) = best {
+            let need = need(place);
+            put("source", json!({"country": json!(E::Country(*r)), "place": place, "budget": budget}), &[("security", (rule.agent[0] * h * need - price("source")) * ground), ("power", rule.agent[1] * h * need * ground)], args! {"country" => E::Country(*r), "place" => format!("#place.{place}")});
+        }
         let worth = |p: &Person| p.influence * chance(recruit_margin(w, a, p.id, &seen_traits(w, v, p.id, rs), budget, rs), rs) * if crate::hold::guarded(w, *r, E::Person(p.id)) { 1.0 - sight } else { 1.0 };
-        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target && post(p) && !crate::intel::leads(w, p.id) && !burnt.contains(&p.id) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| worth(x).total_cmp(&worth(y)).then(y.id.cmp(&x.id))) {
+        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target && post(p) && handle(p) && !crate::intel::leads(w, p.id) && !burnt.contains(&p.id) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| worth(x).total_cmp(&worth(y)).then(y.id.cmp(&x.id))) {
             let act = if at_war(w, a, *r) && p.roles.contains(&Role::Officer) { "turn_officer" } else { "recruit" };
-            put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - kind(act, rs).map_or(0.0, |k| (w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
+            put(act, json!({"person": me(p.id), "budget": budget}), &[("security", (rule.agent[0] * h - price(act)) * ground), ("power", rule.agent[1] * h * ground)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
         }
     }
     for (e, o) in crate::hold::exposed(w, a, d) { put("protect", json!({"what": e}), &[("security", rule.focus * kind(&o.kind, rs).map_or(rule.wrong_none, |k| k.wrong))], args! {"target" => e}); }
