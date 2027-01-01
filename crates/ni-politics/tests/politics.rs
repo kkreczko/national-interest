@@ -636,3 +636,29 @@ fn a_state_invaded_during_the_game_declares_an_emergency() {
     assert_eq!(run(false, false, true), (false, 0), "the one who attacks is not invaded");
     assert_eq!(run(true, true, true), (false, 0), "a player who keeps the office of the interior decides himself");
 }
+
+#[test]
+fn a_party_that_spends_too_much_on_the_police_cuts_it_and_does_not_sell_it() {
+    let mut e = engine(1);
+    let d = data();
+    let p = d.policy("spend_police");
+    let handed = &ni_politics::rules::rules(&d).agenda.handed;
+    let (mut cut, mut sold, mut other) = (0, vec![], 0);
+    let ids: Vec<CountryId> = e.world.countries.iter().filter(|c| c.full()).map(|c| c.id).collect();
+    for c in ids {
+        let was = e.world.country(c).policies[p.i()];
+        e.world.country_mut(c).policies[p.i()] = (2.0 * was).min(d.policies[p.i()].max);
+        for (i, q) in e.world.country(c).politics.parties.iter().enumerate().filter(|x| x.1.live()) {
+            let heat = q.views.iter().map(|x| x.abs()).fold(0.0, f64::max);
+            for o in ni_politics::ideas(&e.world, &d, c, &q.views, Some(i as u8), 0.6, None).iter().flat_map(|x| &x.ops) {
+                match o {
+                    LawOp::SetPolicy { policy, value } if policy == "spend_police" && *value < 2.0 * was => cut += 1,
+                    LawOp::Institution { institution, provider: Some(Provider::Firms | Provider::Nonprofit), .. } => if handed.contains_key(institution) { let least = 0.6 + 0.4 * d.book.institution(institution).unwrap().essential; if heat <= least { sold.push(format!("{} {institution}", d.countries[c.i()].iso3)); } } else { other += 1; },
+                    _ => {}
+                }
+            }
+        }
+    }
+    println!("{cut} parties would cut the police, {other} would hand over another service, {} a power nobody hands over: {sold:?}", sold.len());
+    assert!(cut > 20 && other > 0 && sold.is_empty());
+}

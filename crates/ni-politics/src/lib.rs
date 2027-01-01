@@ -44,7 +44,7 @@ mod territory;
 pub mod yields;
 
 pub use powers::{pens, president::{holder as president, own_camp, signs_from}};
-pub use agenda::{desk, office_for};
+pub use agenda::{desk, ideas, office_for};
 pub use audience::tabled;
 pub use government::{competence, lead, lead_views, leader_name, pledge_text, step_down, valid, weight};
 pub use parliament::{ideology, in_force, lifts};

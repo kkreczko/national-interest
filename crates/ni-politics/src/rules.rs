@@ -305,7 +305,14 @@ pub struct StabilityRules {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AgendaRules {
+    pub handed: BTreeMap<String, u32>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rules {
+    pub agenda: AgendaRules,
     pub votes: VotesRules,
     pub liking: LikingRules,
     pub passage: PassageRules,

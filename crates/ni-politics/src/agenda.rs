@@ -63,16 +63,20 @@ fn discussed(c: &Country, data: &GameData, ops: &[LawOp], now: Date) -> bool {
 }
 const STAKES: [&str; 9] = ["power_coal", "power_nuclear", "finance_ind", "real_estate", "oil_refining", "telecom_ind", "steelmaking", "pharma_ind", "coal_mining"];
 fn blueprints(c: &Country, data: &GameData, heat: f64) -> Vec<LawOp> {
+    let handed = &crate::rules::rules(data).agenda.handed;
     let mut out = vec![];
     for d in &data.book.institutions {
         let Some(now) = c.institutions.list.get(&d.id).map(|i| i.now) else { continue };
         let mut plan = |provider: Provider, funding: Option<Funding>, months: i32, compensation: f64| if provider != now.provider || funding.is_some_and(|f| f != now.funding) { out.push(LawOp::Institution { institution: d.id.clone(), provider: Some(provider), funding: funding.filter(|f| *f != now.funding), access: None, scope: None, months, compensation }); };
-        plan(Provider::Firms, Some(d.sold), 24, 0.0);
-        plan(Provider::Firms, None, 24, 0.0);
+        let bold = heat > 0.6 + 0.4 * d.essential;
+        if bold || handed.get(&d.id) != Some(&0) {
+            plan(Provider::Firms, Some(d.sold), 24, 0.0);
+            plan(Provider::Firms, None, 24, 0.0);
+            plan(Provider::Nonprofit, None, 24, 0.0);
+        }
         plan(Provider::State, Some(d.funding), 12, 0.0);
-        plan(Provider::Nonprofit, None, 24, 0.0);
         plan(Provider::Local, None, 12, 0.0);
-        if heat > 0.6 + 0.4 * d.essential { plan(Provider::Nobody, None, if d.guaranteed { 120 } else { 24 }, if d.guaranteed { 0.6 } else { 0.0 }); }
+        if bold { plan(Provider::Nobody, None, if d.guaranteed { 120 } else { 24 }, if d.guaranteed { 0.6 } else { 0.0 }); }
     }
     for m in &data.book.matters {
         if m.id == "other" || m.price.is_some() || matches!(m.id.as_str(), "wealth" | "immigrants") || m.constitutional && heat < 0.88 { continue; }
