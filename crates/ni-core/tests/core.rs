@@ -45,19 +45,19 @@ fn same_seed_and_commands_give_same_world() {
 fn law_enact_and_undo_restore_state() {
     let d = data();
     let mut e = engine(&d, 7);
-    let pl = d.find_country("POL").unwrap();
-    let before = (e.world.country(pl).policies.clone(), e.world.country(pl).measures.len());
+    let gb = d.find_country("GBR").unwrap();
+    let before = (e.world.country(gb).policies.clone(), e.world.country(gb).measures.len());
     let ops = json!([{"op":"set_policy","policy":"audit_large","value":9.0},{"op":"embargo","country":"ARG","good":"natural_gas","on":true},{"op":"tariff","country":null,"good":"steel","rate":0.25}]);
-    let out = e.execute(Command::new(pl, Source::Player, "pulse.law", json!({"ops": ops}))).unwrap();
-    assert_eq!(e.world.country(pl).policy(d.policy("audit_large")), 1.0, "value clamped to the range");
-    assert_eq!(e.world.country(pl).measures.len(), before.1 + 2);
-    assert_eq!(e.world.country(pl).politics.capital, 20.0);
-    let undo = Command::new(pl, Source::Player, "pulse.law", json!({"ops": out.data}));
+    let out = e.execute(Command::new(gb, Source::Player, "pulse.law", json!({"ops": ops}))).unwrap();
+    assert_eq!(e.world.country(gb).policy(d.policy("audit_large")), 1.0, "value clamped to the range");
+    assert_eq!(e.world.country(gb).measures.len(), before.1 + 2);
+    assert_eq!(e.world.country(gb).politics.capital, 20.0);
+    let undo = Command::new(gb, Source::Player, "pulse.law", json!({"ops": out.data}));
     assert!(e.execute(undo.clone()).unwrap_err().contains("capital"));
     e.execute(Command { source: Source::Editor, ..undo }).unwrap();
-    assert_eq!((e.world.country(pl).policies.clone(), e.world.country(pl).measures.len()), before);
+    assert_eq!((e.world.country(gb).policies.clone(), e.world.country(gb).measures.len()), before);
     assert!(e.world.settings.edited);
-    assert!(e.execute(Command::new(pl, Source::Player, "pulse.law", json!({"ops":[{"op":"embargo","country":"XXX","good":null,"on":true}]}))).is_err());
+    assert!(e.execute(Command::new(gb, Source::Player, "pulse.law", json!({"ops":[{"op":"embargo","country":"XXX","good":null,"on":true}]}))).is_err());
 }
 
 #[test]

@@ -83,7 +83,7 @@ pub fn interpret(e: &Engine, c: CountryId, lang: &str, text: &str, answer: &Valu
             match decision(e, c, lang, x) { Ok((a, trouble)) => { if let Some(t) = trouble { fault(t); } out.actions.push(a); } Err(t) => fault(t) }
             continue;
         }
-        let with = |op: LawOp| { let mut l = out.ops.clone(); if !l.contains(&op) { l.push(op); } ni_core::laws::validate(w, d, c, &l) };
+        let with = |op: LawOp| { let mut l = out.ops.clone(); if !l.contains(&op) { l.push(op); } ni_core::laws::form(w, d, c, &l) };
         match drafting::read(w, d, c, x).and_then(with) { Ok(l) => out.ops = l, Err(t) => fault(t) }
     }
     out
@@ -118,6 +118,6 @@ pub fn by_rules(e: &Engine, c: CountryId, lang: &str, text: &str, trouble: Optio
     let all = |k: &str| plan["points"].as_array().into_iter().flatten().flat_map(|p| p[k].as_array().cloned().unwrap_or_default()).collect::<Vec<Value>>();
     let ops: Vec<LawOp> = all("laws").into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect();
     let title = plan["title"].as_str().filter(|t| !t.is_empty()).map(str::to_string).or_else(|| plan["points"].as_array()?.iter().find_map(|p| p["title"].as_str().filter(|t| !t.is_empty()).map(str::to_string))).unwrap_or_default();
-    let ops = if ops.is_empty() { ops } else { ni_core::laws::validate(&e.world, &e.data, c, &ops)? };
+    let ops = if ops.is_empty() { ops } else { ni_core::laws::form(&e.world, &e.data, c, &ops)? };
     Ok(json!({"title": title, "explanation": "", "parts": ni_politics::parts(&e.world, &e.data, c, lang, &ops), "described": ni_politics::laws::describe_ops_for(&e.world, &e.data, Some(c), lang, &ops), "ops": ops, "unsupported": all("unsupported"), "unread": all("unread"), "actions": all("actions"), "faults": [], "text": text, "by": "rules", "note": trouble}))
 }

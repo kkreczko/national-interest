@@ -1,0 +1,116 @@
+use ni_core::{laws::validate, prelude::*, treaty};
+use ni_politics::PoliticsSystem;
+use std::sync::{Arc, OnceLock};
+
+fn data() -> Arc<GameData> {
+    static D: OnceLock<Arc<GameData>> = OnceLock::new();
+    D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("game data"))).clone()
+}
+fn engine(seed: u64) -> Engine { let mut e = Engine::new(data(), vec![Box::new(PoliticsSystem)], Box::new(Idle), seed, "pl"); e.paranoid = true; e }
+fn id(iso: &str) -> CountryId { data().find_country(iso).expect("country") }
+fn set(policy: &str, value: f64) -> LawOp { LawOp::SetPolicy { policy: policy.into(), value } }
+fn shift(w: &World, c: CountryId, policy: &str, by: f64) -> LawOp { set(policy, w.country(c).enacted(&data(), data().policy(policy)) + by) }
+fn brick(kind: &str, id: &str) -> LawOp {
+    match kind {
+        "ban" => LawOp::Ban { subject: id.into(), label: String::new(), on: true, penalty: Penalty::Fine, enforcement: 0.5, months: 0 },
+        "levy" => LawOp::Levy { base: id.into(), label: String::new(), who: String::new(), rate: 0.1, amount: 0.0, above: 0.0 },
+        _ => LawOp::Limit { matter: id.into(), label: String::new(), who: String::new(), min: None, max: None, on: true, months: 0 },
+    }
+}
+fn full(e: &Engine, c: CountryId, op: LawOp) -> Vec<LawOp> { validate(&e.world, &data(), c, &[op]).expect("a law that may be tabled") }
+fn play(e: &mut Engine, c: CountryId) { let w = e.world.country_mut(c); w.controller = Controller::Player { player: 1 }; w.politics.capital = 200.0; }
+fn act(e: &mut Engine, c: CountryId, action: &str, params: Value) -> Outcome { e.execute(Command::new(c, Source::Player, action, params)).unwrap_or_else(|x| panic!("{action}: {x}")) }
+
+#[test]
+fn a_member_cannot_table_what_it_has_handed_to_its_union() {
+    let mut e = engine(1);
+    let (pol, deu, gbr, kaz) = (id("POL"), id("DEU"), id("GBR"), id("KAZ"));
+    for c in [pol, deu, gbr, kaz] { let p = data().policy("tariff_general").i(); e.world.country_mut(c).policies[p] = 0.05; for k in ["capital_controls", "export_conversion"] { let p = data().policy(k).i(); e.world.country_mut(c).policies[p] = 0.2; } }
+    let no = |e: &Engine, c: CountryId, op: LawOp| validate(&e.world, &data(), c, &[op]).err().unwrap_or_default();
+    let goods = |good: &str| LawOp::ExportBan { good: good.into(), on: true };
+    let steel = |rate: f64| LawOp::Tariff { country: None, good: Some("steel".into()), rate };
+    for by in [0.05, -0.02] { assert!(no(&e, pol, shift(&e.world, pol, "tariff_general", by)).contains("customs union"), "{by}"); }
+    for op in [steel(0.25), goods("cereals"), shift(&e.world, pol, "capital_controls", 0.1), shift(&e.world, pol, "export_conversion", 0.1), brick("levy", "remittances"), brick("ban", "foreign_land"), brick("ban", "foreign_ngos")] {
+        assert!(!no(&e, pol, op.clone()).is_empty(), "{op:?} is open to a member");
+        assert_eq!(no(&e, gbr, op.clone()), "", "{op:?} is closed to a state outside");
+    }
+    for op in [goods("small_arms"), shift(&e.world, pol, "capital_controls", -0.1), shift(&e.world, pol, "export_conversion", -0.1), set("inflation_target", 0.04)] { assert_eq!(no(&e, pol, op.clone()), "", "{op:?}"); }
+    assert!(no(&e, deu, set("inflation_target", 0.04)).contains("common currency"), "a state of the euro area has no target of its own");
+    assert!(no(&e, kaz, shift(&e.world, kaz, "tariff_general", 0.05)).contains("Eurasian") && no(&e, kaz, steel(0.25)).is_empty());
+
+    let cause = e.world.cause(Some(pol), "cause.law", args! {}, false);
+    let since = e.world.date;
+    e.world.country_mut(pol).measures.push(Measure { op: steel(0.25), since, until: None, cause });
+    assert_eq!(no(&e, pol, steel(0.0)), "", "a duty left from before the accession may be lifted");
+
+    let until = e.world.date.plus(12);
+    e.world.country_mut(pol).econ.x.quiet.push(("bank_run".into(), until));
+    assert_eq!(no(&e, pol, shift(&e.world, pol, "capital_controls", 0.1)), "", "a run on the banks opens the exception of article 65");
+    assert!(!no(&e, pol, shift(&e.world, pol, "export_conversion", 0.1)).is_empty());
+
+    e.world.country_mut(pol).blocs.retain(|b| b != "EU");
+    for op in [shift(&e.world, pol, "tariff_general", 0.05), steel(0.3), goods("cereals")] { assert_eq!(no(&e, pol, op.clone()), "", "{op:?} after leaving"); }
+}
+
+#[test]
+fn a_player_is_told_why_in_both_languages() {
+    let mut e = engine(1);
+    let c = id("POL");
+    play(&mut e, c);
+    let bill = json!({"title": "Duties", "ops": [shift(&e.world, c, "tariff_general", 0.1)]});
+    let said = e.preview(&Command::new(c, Source::Player, "politics.bill", bill.clone())).unwrap_err();
+    assert!(e.execute(Command::new(c, Source::Player, "politics.bill", bill.clone())).is_err());
+    assert!(e.execute(Command::new(c, Source::Editor, "politics.decree", bill)).is_ok(), "the editor is not bound by a treaty");
+    let pairs: Vec<[String; 2]> = serde_json::from_str(include_str!("../../../client/i18n/errors/treaty.json")).unwrap();
+    let known = |s: &str| pairs.iter().any(|p| p[1] == s && !p[0].is_empty() && p[0] != s);
+    let frame = &pairs.iter().find(|p| p[1].starts_with("{} ({}, art. {})")).expect("the frame of the refusal")[1];
+    for u in treaty::unions(&data()).values() {
+        assert!(known(&u.act), "{}", u.act);
+        for h in &u.matters { assert!(known(treaty::reason(&h.what)), "{}", h.what); }
+    }
+    let (u, h) = (&treaty::unions(&data())["EU"], &treaty::unions(&data())["EU"].matters[0]);
+    assert_eq!(said, [treaty::reason(&h.what), u.act.as_str(), h.articles.as_str()].iter().fold(frame.clone(), |s, x| s.replacen("{}", x, 1)));
+}
+
+#[test]
+fn every_matter_of_a_treaty_is_one_the_law_knows() {
+    let d = data();
+    for (name, u) in treaty::unions(&d) {
+        assert!(d.countries.iter().any(|c| c.blocs.contains(name)), "{name}");
+        for h in &u.matters {
+            assert!(h.policy.is_empty() != h.op.is_empty() && !h.articles.is_empty(), "{h:?}");
+            assert!(h.policy.is_empty() || d.find_policy(&h.policy).is_some(), "{h:?}");
+            assert!(h.subject.is_empty() || d.book.matter(&h.op, &h.subject).is_some(), "{h:?}");
+            assert!(h.free.iter().all(|g| d.find_good(g).is_some()) && treaty::reason(&h.what) != treaty::reason(""), "{h:?}");
+        }
+    }
+}
+
+#[test]
+fn governments_of_members_leave_the_matters_of_the_union_alone() {
+    let tabled = |inside: bool| {
+        let mut e = engine(3);
+        let members: Vec<CountryId> = e.world.countries.iter().filter(|c| c.in_bloc("EU")).map(|c| c.id).collect();
+        for c in &members {
+            let co = e.world.country_mut(*c);
+            if !inside { co.blocs.retain(|b| b != "EU"); }
+            for q in &mut co.politics.parties { q.views = [-0.6, 0.6, 0.6, 0.9]; }
+        }
+        let mut n = 0;
+        for _ in 0..6 {
+            for c in &members {
+                let mut member = e.world.country(*c).clone();
+                if !inside { member.blocs.push("EU".into()); }
+                let thought = e.candidates(*c).into_iter().filter(|x| x.params["ops"].is_array()).map(|x| serde_json::from_value::<Vec<LawOp>>(x.params["ops"].clone()).unwrap());
+                let before = e.world.date.plus(-1);
+                let moved = member.politics.bills.iter().filter(|b| b.introduced >= before).map(|b| b.ops.clone()).collect::<Vec<_>>();
+                n += thought.chain(moved).flatten().filter(|o| treaty::bar(&data(), &member, e.world.date, o).is_some()).count();
+            }
+            e.step_month(&[]);
+        }
+        n
+    };
+    let (inside, outside) = (tabled(true), tabled(false));
+    println!("matters of the union thought of or tabled in six months under 27 nationalist governments: {inside} as members, {outside} outside");
+    assert!(inside == 0 && outside > 0);
+}

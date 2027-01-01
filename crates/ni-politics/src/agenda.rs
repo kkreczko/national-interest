@@ -146,6 +146,7 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
         if domain.is_some_and(|x| x != d.domain) || out.iter().any(|x| x.policy == p) || settled(co, &d.id, w.date) { return; }
         let Some(op) = step(data, co, p, by) else { return };
         let ops = vec![op];
+        if ni_core::treaty::barred(w, data, c, &ops) { return; }
         let ideology = parliament::ideology(w, data, c, &ops, views, party);
         let weight = issue.map_or(0.0, |x| x.1);
         let score = weight * 1.6 * sense + ideology * (1.4 - 0.6 * sense) - laws::fiscal(co, data, &ops) * 40.0 * tight * (0.3 + 0.7 * sense);

@@ -1,0 +1,32 @@
+{
+ "sources": {
+  "read": {
+   "unions.EU": "Treaty on the Functioning of the European Union, consolidated version 2016 (OJ C 202), articles 3, 31, 35, 63, 65, 127, 128, 130, 131 and 207; Regulation (EU) 2015/479 on common rules for exports, articles 1 and 10; Council Directive 88/361/EEC, annex I, heading II (real estate); judgment of the Court of Justice of 18 June 2020, C-78/18 (money from abroad for associations); all read 1.01.2027",
+   "unions.EAEU": "Treaty on the Eurasian Economic Union of 29 May 2014, English text filed with the World Trade Organization, articles 25 and 40, read 1.01.2027"
+  },
+  "second_hand": {
+   "unions.EU.matters.3.save": "Cyprus from March 2013 and Greece from June 2015 held money back by national law in a run on their banks, and the Commission took it for a measure of public policy under article 65(1)(b)",
+   "unions.EU.matters.2.free": "arms: article 346(1)(b), trade in arms stays with the member"
+  }
+ },
+ "unions": {
+  "EU": {"act": "Treaty on the Functioning of the European Union", "matters": [
+   {"what": "tariff", "articles": "3(1)(a), 31, 207", "policy": "tariff_general"},
+   {"what": "tariff", "articles": "3(1)(a), 31, 207", "op": "tariff"},
+   {"what": "exports", "articles": "35, 207", "op": "export_ban", "free": ["small_arms", "military_vehicles", "advanced_weapons"]},
+   {"what": "capital", "articles": "63, 65", "policy": "capital_controls", "way": "up", "save": ["bank_run", "bank_crisis"]},
+   {"what": "capital", "articles": "63", "policy": "export_conversion", "way": "up"},
+   {"what": "capital", "articles": "63", "op": "levy", "subject": "remittances"},
+   {"what": "capital", "articles": "63", "op": "ban", "subject": "foreign_land"},
+   {"what": "capital", "articles": "63", "op": "ban", "subject": "foreign_ngos"},
+   {"what": "bank", "articles": "130, 131", "policy": "cb_independence", "way": "down"},
+   {"what": "money", "articles": "3(1)(c), 127", "policy": "inflation_target", "currency": "EUR"},
+   {"what": "money", "articles": "3(1)(c), 127", "policy": "reserve_requirement", "currency": "EUR"},
+   {"what": "money", "articles": "3(1)(c), 127", "policy": "fx_intervention", "currency": "EUR"},
+   {"what": "money", "articles": "3(1)(c), 128", "policy": "digital_currency", "currency": "EUR"}
+  ]},
+  "EAEU": {"act": "Treaty on the Eurasian Economic Union", "matters": [
+   {"what": "tariff", "articles": "25", "policy": "tariff_general"}
+  ]}
+ }
+}

@@ -124,7 +124,7 @@ fn an_order_says_before_it_is_sent_what_the_budget_gains() {
     assert!(offer["touches"] == true && y["own"] == true && y["clear"] == true && y["low"].as_f64().unwrap() > 0.0 && y["high"].as_f64() > y["low"].as_f64(), "{offer}");
     assert_eq!(ask(&s, "guide.offer", json!({"action": "politics.address", "params": {"topic": "economy"}}))["touches"], false);
     for a in &trial::Rules::of(&s.data).weighed { assert!(s.data.has_text(&format!("action.{a}")), "{a}"); assert!(ask(&s, "guide.offer", json!({"action": a, "params": {}}))["touches"] == true, "{a}"); }
-    let mixed = ask(&s, "guide.offer", json!({"ops": [{"op": "export_ban", "good": "steel", "on": true}, {"op": "declaration", "matter": ni_core_matter(&s), "on": true}]}));
+    let mixed = ask(&s, "guide.offer", json!({"ops": [{"op": "export_ban", "good": "small_arms", "on": true}, {"op": "declaration", "matter": ni_core_matter(&s), "on": true}]}));
     assert_eq!((mixed["yield"]["clear"].as_bool(), mixed["yield"]["unknown"].as_array().map(Vec::len), mixed["yield"]["quiet"].as_array().map(Vec::len)), (Some(false), Some(1), Some(1)), "{mixed}");
     assert!(handle(&s, 0, "guide.try", &json!({"ops": [{"op": "set_policy", "policy": "vat", "value": 0.25}], "years": 2})).is_err());
     raise_vat(&s);

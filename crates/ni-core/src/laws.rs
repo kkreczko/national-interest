@@ -39,6 +39,11 @@ pub const CONDITIONS: [&str; 7] = ["", "work", "school", "children", "poor", "va
 pub struct Measure { pub op: LawOp, pub since: Date, pub until: Option<Date>, pub cause: CauseId }
 
 pub fn validate(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Result<Vec<LawOp>, String> {
+    let ops = form(w, data, c, ops)?;
+    crate::treaty::allowed(w, data, c, &ops)?;
+    Ok(ops)
+}
+pub fn form(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Result<Vec<LawOp>, String> {
     let good = |g: &String| data.find_good(g).map(|_| ()).ok_or(format!("unknown good {g}"));
     let country = |k: &String| data.find_country(k).filter(|x| *x != c).map(|_| ()).ok_or(format!("unknown country {k}"));
     let finite = |x: f64, lo: f64, hi: f64| if x.is_finite() { Ok(x.clamp(lo, hi)) } else { Err("the value is not a number".to_string()) };
