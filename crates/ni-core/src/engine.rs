@@ -214,12 +214,19 @@ impl Engine {
     pub fn step_month(&mut self, idle: &[CountryId]) { while !self.step(idle) {} }
     pub fn spent(&self) -> &BTreeMap<String, f64> { &self.spent }
     pub fn at_rest(&self) -> bool { !self.decided && self.world.week == 0 }
+    pub fn redo(&mut self, cmd: &Command) -> Result<(), String> {
+        match cmd.action.as_str() {
+            FALLBACK => Ok(()),
+            VERDICT => { self.keep(serde_json::from_value(cmd.params.clone()).map_err(|x| x.to_string())?); Ok(()) }
+            _ => self.execute(cmd.clone()).map(|_| ()),
+        }
+    }
     pub fn replay(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str, log: &[(Date, Command)], until: Date) -> Result<Self, String> {
         let mut e = Self::new(data, systems, brain, seed, lang);
         let mut it = log.iter().peekable();
         while e.world.date < until {
             while let Some((_, cmd)) = it.next_if(|(d, _)| *d == e.world.date) {
-                if cmd.action == FALLBACK { continue; } else if cmd.action == VERDICT { e.keep(serde_json::from_value(cmd.params.clone()).map_err(|x| format!("replay {VERDICT}: {x}"))?); } else { e.execute(cmd.clone()).map_err(|x| format!("replay {}: {x}", cmd.action))?; }
+                e.redo(cmd).map_err(|x| format!("replay {}: {x}", cmd.action))?;
             }
             e.step_month(&[]);
         }
