@@ -7,6 +7,7 @@ const LARGEST: usize = 20;
 const PARTNERS: usize = 8;
 const ABSENT: f64 = 0.1;
 const LEAST: f64 = 1.0;
+const FAINT: f64 = 0.1;
 
 struct Sum { pair: Vec<f64>, good: Vec<Vec<f64>>, gas: [Vec<f64>; 2], months: f64 }
 
@@ -38,8 +39,9 @@ fn off(a: &[f64], b: &[f64]) -> f64 {
 }
 
 fn main() {
-    let a: Vec<i32> = std::env::args().skip(1).filter_map(|x| x.parse().ok()).collect();
+    let a: Vec<i32> = std::env::args().skip(1).take(3).filter_map(|x| x.parse().ok()).collect();
     let (start, seed, years) = (a[0], a[1], a[2]);
+    let asked: Vec<String> = std::env::args().skip(4).collect();
     let d = Arc::new(GameData::load_start(&GameData::locate(), start).unwrap());
     let (st, book, n) = (Stat::new(&d), customs(&d), d.countries.len());
     let mut e = ni_server::new_engine(d.clone(), seed as u64, "en");
@@ -73,6 +75,23 @@ fn main() {
             v
         };
         println!("  goods that carry it: {}", worst.iter().take(PARTNERS).map(|(v, g)| format!("{} {:.4} ({:.2} of its own)", d.goods[*g].id, v, off(&now.good[*g], &record.good[*g]))).collect::<Vec<_>>().join(", "));
+        for (from, to) in asked.iter().filter_map(|p| p.split_once('>')) {
+            let k = d.find_country(to).unwrap().i() * n + d.find_country(from).unwrap().i();
+            let mut v: Vec<(f64, f64, usize)> = (0..d.goods.len()).map(|g| (100.0 * record.good[g][k] / y, 100.0 * now.good[g][k] / x, g)).collect();
+            v.sort_by(|a, b| (b.0 - b.1).abs().total_cmp(&(a.0 - a.1).abs()));
+            println!("  {from}>{to} by good, record% game%: {}", v.iter().take(LARGEST).map(|x| format!("{} {:.3} {:.3}", d.goods[x.2].id, x.0, x.1)).collect::<Vec<_>>().join(", "));
+        }
+        for g in asked.iter().filter(|p| !p.contains('>')).map(|g| d.good(g).i()) {
+            let (p, q) = (&now.good[g], &record.good[g]);
+            let (s, t): (f64, f64) = (p.iter().sum(), q.iter().sum());
+            println!("  {}: {:.2}% of the trade on record, {:.2}% in the game", d.goods[g].id, 100.0 * t / y, 100.0 * s / x);
+            for (side, at) in [("buyers", &(|c: usize, k: usize| c * n + k) as &dyn Fn(usize, usize) -> usize), ("sellers", &|c: usize, k: usize| k * n + c)] {
+                let part = |v: &[f64], c: usize| (0..n).map(|k| v[at(c, k)]).sum::<f64>();
+                let mut v: Vec<(f64, f64, usize)> = (0..n).map(|c| (100.0 * part(q, c) / t, 100.0 * part(p, c) / s, c)).collect();
+                v.sort_by(|a, b| b.0.max(b.1).total_cmp(&a.0.max(a.1)));
+                println!("    {side}, record% game%: {}", v.iter().take(LARGEST).map(|x| format!("{} {:.1} {:.1}", name(x.2), x.0, x.1)).collect::<Vec<_>>().join(", "));
+            }
+        }
         for iso in SHOWN {
             let c = d.find_country(iso).unwrap().i();
             for (side, at) in [("buys from", &(|k: usize| c * n + k) as &dyn Fn(usize) -> usize), ("sells to", &|k: usize| k * n + c)] {
@@ -84,13 +103,22 @@ fn main() {
                 println!("  {iso} {side}, {:.3} astray, record% game%: {}", off(&p, &q), v.iter().take(PARTNERS).map(|k| format!("{} {:.1} {:.1}", name(*k), 100.0 * q[*k] / t, 100.0 * p[*k] / s)).collect::<Vec<_>>().join(", "));
             }
             let sellers = |way: usize| {
-                let mut v: Vec<(f64, f64, usize)> = (0..n).map(|k| (record.gas[way][c * n + k], now.gas[way][c * n + k] / now.months, k)).filter(|x| x.0.max(x.1) >= LEAST).collect();
+                let mut v: Vec<(f64, f64, usize)> = (0..n).map(|k| (record.gas[way][c * n + k], now.gas[way][c * n + k] / now.months, k)).filter(|x| x.0.max(x.1) >= FAINT).collect();
                 v.sort_by(|a, b| b.0.max(b.1).total_cmp(&a.0.max(a.1)));
-                format!("record {:.0} game {:.0}: {}", v.iter().map(|x| x.0).sum::<f64>(), v.iter().map(|x| x.1).sum::<f64>(), v.iter().take(PARTNERS).map(|x| format!("{} {:.1} {:.1}", name(x.2), x.0, x.1)).collect::<Vec<_>>().join(", "))
+                format!("record {:.0} game {:.0}: {}", v.iter().map(|x| x.0).sum::<f64>(), v.iter().map(|x| x.1).sum::<f64>(), v.iter().map(|x| format!("{} {:.1} {:.1}", name(x.2), x.0, x.1)).collect::<Vec<_>>().join(", "))
             };
             println!("    gas TWh a year, by pipe {}; by ship {}", sellers(0), sellers(1));
         }
     };
+    let map = ni_economy::gas::ways(&d);
+    for (way, by, other) in [(0, "pipe", "ship"), (1, "ship", "pipe")] {
+        let mut odd: Vec<(f64, usize, usize, &str)> = (0..n * n).map(|k| (record.gas[way][k], k % n, k / n)).filter(|x| x.0 >= LEAST).filter_map(|(q, from, to)| {
+            let (piped, shipped) = (map.piped(from, to), map.shipped(from, to));
+            if way == 0 && piped || way == 1 && shipped { None } else { Some((q, from, to, if piped || shipped { other } else { "no way" })) }
+        }).collect();
+        odd.sort_by(|a, b| b.0.total_cmp(&a.0));
+        println!("{start} gas by {by} on record that the map does not carry so, seller>buyer TWh, how the game takes it: {}", odd.iter().map(|x| format!("{}>{} {:.1} {}", name(x.1), name(x.2), x.0, x.3)).collect::<Vec<_>>().join(", "));
+    }
     let mut first = fresh();
     seen(&st, &d, &e.world, book, &mut first);
     show(&first, "first day");
