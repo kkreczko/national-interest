@@ -23,7 +23,7 @@ struct StraitRow { id: String, edge: [String; 2], keys: Vec<String>, #[serde(def
 #[derive(Deserialize)]
 struct SeaFile { ships: Vec<ShipDef>, countries: BTreeMap<String, SeaRow>, straits: Vec<StraitRow> }
 #[derive(Deserialize)]
-struct StrikeFile { stores: Vec<StoreDef>, targets: Vec<TargetDef>, countries: BTreeMap<String, BTreeMap<String, [f64; 5]>>, nuclear: BTreeMap<String, NukeDef>, programs: BTreeMap<String, [f64; 5]> }
+struct StrikeFile { mend: f64, stores: Vec<StoreDef>, targets: Vec<TargetDef>, countries: BTreeMap<String, BTreeMap<String, [f64; 5]>>, nuclear: BTreeMap<String, NukeDef>, programs: BTreeMap<String, [f64; 5]> }
 
 #[derive(Clone, Debug)]
 pub struct AirForce { pub lag: f64, pub skill: f64, pub planes: [f64; 8] }
@@ -35,7 +35,7 @@ pub struct Strait { pub id: String, pub seas: [u16; 2], pub keys: Vec<CountryId>
 pub struct Kit {
     pub roles: Vec<RoleDef>, pub ships: Vec<ShipDef>, pub stores: Vec<StoreDef>, pub targets: Vec<TargetDef>,
     pub air: BTreeMap<String, AirForce>, pub navy: BTreeMap<String, Navy>, pub depot: BTreeMap<String, Stores>, pub nukes: BTreeMap<String, NukeDef>,
-    pub programs: BTreeMap<String, f64>, pub straits: Vec<Strait>, pub power: Vec<IndustryId>, pub fuel: Vec<IndustryId>, pub arms: Vec<IndustryId>, pub drones: usize, pub seas: Vec<String>,
+    pub programs: BTreeMap<String, f64>, pub mend: f64, pub straits: Vec<Strait>, pub power: Vec<IndustryId>, pub fuel: Vec<IndustryId>, pub arms: Vec<IndustryId>, pub drones: usize, pub seas: Vec<String>,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(d: &GameData, k: &str) -> Result<T, String> { serde_json::from_value(d.extra(k).ok_or(format!("missing file {k}"))?).map_err(|e| format!("{k}: {e}")) }
@@ -52,7 +52,7 @@ pub fn load(d: &GameData) -> Result<Kit, String> {
         navy: sea.countries.iter().map(|(k, v)| (k.clone(), Navy { lag: v.lag, skill: v.skill, ships: std::array::from_fn(|i| pick(&v.ships, Ship::ALL[i].id())), ports: v.ports.iter().filter_map(|(r, s)| Some((d.find_region(r)?, *s))).collect() })).collect(),
         depot: strike.countries.iter().map(|(k, v)| (k.clone(), std::array::from_fn(|i| pick(v, Store::ALL[i].id())))).collect(),
         straits: sea.straits.iter().map(|s| Ok(Strait { id: s.id.clone(), seas: [sea_ix(&s.edge[0])?, sea_ix(&s.edge[1])?], keys: s.keys.iter().filter_map(|k| d.find_country(k)).collect(), shut: s.warships.contains(&d.start) })).collect::<Result<_, String>>()?,
-        roles: air.roles, ships: sea.ships, stores: strike.stores, targets: strike.targets, nukes: strike.nuclear, programs: strike.programs.iter().map(|(k, v)| (k.clone(), v[at])).collect(),
+        roles: air.roles, ships: sea.ships, stores: strike.stores, targets: strike.targets, mend: strike.mend, nukes: strike.nuclear, programs: strike.programs.iter().map(|(k, v)| (k.clone(), v[at])).collect(),
         power: d.industries.iter().enumerate().filter(|x| x.1.id.starts_with("power_")).map(|x| IndustryId(x.0 as u16)).collect(),
         fuel: trade(&["oil_refining", "nuclear_fuel_ind"]), arms: trade(&["arms_ind", "advanced_arms", "aerospace"]), drones: d.good("drones").i(), seas: d.network.basins.iter().map(|x| x.id.clone()).collect(),
     })

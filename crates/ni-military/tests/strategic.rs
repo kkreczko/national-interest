@@ -147,13 +147,13 @@ fn a_wave_of_strikes_puts_out_the_part_of_the_power_plants_on_record() {
         for k in ["RUS", "UKR"] { e.world.country_mut(id(k)).forces.staff_off = true; }
         e.world.warfare.campaigns.clear();
         if hit { e.execute(play("RUS", "military.campaign", json!({"country": "UKR", "target": "energy", "effort": 1.0}))).unwrap(); }
+        let watts = |e: &Engine| { let c = e.world.country(id("UKR")); c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && c.regions[p.region as usize].occupied_by.is_none()).map(|p| p.capacity).sum::<f64>() };
+        let stood = watts(&e);
         months(&mut e, 1);
-        let c = e.world.country(id("UKR"));
-        let watts: f64 = c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && c.regions[p.region as usize].occupied_by.is_none()).map(|p| p.capacity).sum();
-        (watts, e.world.warfare.campaigns.iter().find(|q| q.by == id("RUS") && q.target == Target::Energy).map_or(0.0, |q| q.damage))
+        (watts(&e) / stood, e.world.warfare.campaigns.iter().find(|q| q.by == id("RUS") && q.target == Target::Energy).map_or(0.0, |q| q.damage))
     };
     let (calm, struck) = (run(false), run(true));
-    let (out, part) = (1.0 - struck.0 / calm.0, b.kit.targets[Target::Energy.i()].wreck);
+    let (out, part) = (calm.0 - struck.0, b.kit.targets[Target::Energy.i()].wreck);
     println!("a month of strikes hit {:.4} of the target and put out {out:.4} of the power, {part} of what was hit", struck.1);
     assert!(calm.1 == 0.0 && struck.1 > 0.0 && (out - part * struck.1).abs() < 0.002);
 }
@@ -161,7 +161,7 @@ fn a_wave_of_strikes_puts_out_the_part_of_the_power_plants_on_record() {
 const POWER_PUT_OUT: [f64; 2] = [13.0 / 32.0, 9.0 / 21.0];
 
 #[test]
-#[ignore = "a year of strikes puts out 0.404 of the power where the record has 0.406 to 0.429, see docs/PLAN.md"]
+#[ignore = "a year of strikes puts out 0.449 of the power where the record has 0.406 to 0.429, see docs/PLAN.md"]
 fn a_year_of_strikes_puts_out_as_much_power_as_a_wave_on_record() {
     let b = book::book(&data());
     let year = |seed: u64| {
@@ -181,6 +181,28 @@ fn a_year_of_strikes_puts_out_as_much_power_as_a_wave_on_record() {
     let mean = all.iter().sum::<f64>() / 3.0;
     println!("strikes of a year put out {all:.3?} of the power that stood at the start, {mean:.3} together; the waves on record {POWER_PUT_OUT:.3?}");
     assert!((POWER_PUT_OUT[0]..=POWER_PUT_OUT[1]).contains(&mean), "{all:.3?}");
+}
+
+#[test]
+fn a_war_the_start_knows_begins_with_its_ruins_and_their_repair() {
+    let b = book::book(&data());
+    let ua = id("UKR");
+    let mut e = full(7);
+    let held = |e: &Engine, r: RegionId| e.world.region(r).occupied_by.is_none();
+    let plants = |e: &Engine| { let c = e.world.country(ua); c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && held(e, c.regions[p.region as usize].id)).map(|p| p.capacity).sum::<f64>() };
+    let broken = |e: &Engine| e.world.warfare.wrecks.iter().filter(|q| e.world.region_loc[q.region.i()].0 == ua && b.kit.power.contains(&q.industry)).map(|q| q.lost).sum::<f64>();
+    let (stand, down) = (plants(&e), broken(&e));
+    println!("power plants of Ukraine at the start: standing {stand:.0}, being repaired {down:.0}, {:.2} of those standing", down / stand);
+    assert!(down > 0.0 && e.world.warfare.wrecks.iter().all(|q| held(&e, q.region)));
+    e.world.warfare.campaigns.clear();
+    let n = e.world.network.regions;
+    let fire = e.world.fire(|_| true);
+    let mine = |e: &Engine, x: &Edge| x.a < n && x.b < n && [x.a, x.b].iter().all(|r| e.world.region_loc[*r as usize].0 == ua && held(e, RegionId(*r)));
+    let near: Vec<usize> = (0..e.world.network.edges.len()).filter(|i| { let x = &e.world.network.edges[*i]; x.mode == Mode::Power && mine(&e, x) && (0.01..0.9).contains(&fire.part(x)) }).collect();
+    assert!(!near.is_empty() && near.iter().all(|i| e.world.network.edges[*i].damage >= fire.broken(&e.world.network.edges[*i]) - 1e-6));
+    for i in &near { e.world.network.edges[*i].damage = 0.9; }
+    ni_economy::lanes::mend(&mut e.world);
+    for i in near { let x = &e.world.network.edges[i]; assert!(x.damage < 0.9 && x.damage >= fire.broken(x) - 1e-6, "{} {}", x.damage, fire.broken(x)); }
 }
 
 #[test]

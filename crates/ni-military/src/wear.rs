@@ -31,6 +31,7 @@ pub fn past(w: &mut World, d: &GameData, b: &Book) {
         let before = known(d).wars.get(i).map(|f| f.before.clone()).unwrap_or_default();
         let heat = front::scale(w, b, i).heat;
         let months = f64::from(n);
+        let mut hits = [0.0; 2];
         for s in 0..2 {
             let c = members(&w.wars[i], s)[0];
             let co = w.country(c);
@@ -39,11 +40,13 @@ pub fn past(w: &mut World, d: &GameData, b: &Book) {
             let joined = (lost + grown).max(0.0);
             let men = if lost > 0.0 { (joined / lost).min(b.home.rest) } else { 1.0 };
             let aid = (before.aid[s] * co.econ.m.fx / months / front::bill(co, spend).max(1e-9)).min(b.home.rest);
-            let hit = struck(&b.home.wear, Target::Energy, before.energy[s].iter().map(|part| -(1.0 - part).ln()).sum::<f64>() / b.kit.targets[Target::Energy.i()].wreck / months);
+            hits[s] = before.energy[s].iter().map(|part| -(1.0 - part).ln()).sum::<f64>() / b.kit.targets[Target::Energy.i()].wreck / months;
+            let hit = struck(&b.home.wear, Target::Energy, hits[s]);
             let (people, approval) = (co.population().max(1.0) * 1000.0, co.politics.approval);
             let worn = (1..=n).fold(0.0, |e, k| (e + hit + month(&b.home.wear, &Month { heat, aid, men, hurt: lost * f64::from(k) / people, approval, home: s == 1 })).clamp(0.0, 1.0));
             w.wars[i].exhaustion[s] = worn;
             crate::upkeep::intake(&mut w.country_mut(c).forces, lost, joined);
         }
+        crate::strategic::scars(w, b, i, hits, n);
     }
 }
