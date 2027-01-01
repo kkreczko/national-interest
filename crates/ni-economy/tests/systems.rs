@@ -295,8 +295,20 @@ fn a_state_with_its_own_money_prints_and_pays_in_prices_while_a_euro_state_defau
     let mut e = calm_after(3);
     for k in ["GBR", "ITA"] {
         let c = e.world.country_mut(id(k));
-        let room = 4.5 * c.econ.m.gdp / c.econ.m.debt.max(1e-9);
+        let room = 4.5 * c.econ.m.gdp / (c.econ.m.debt - c.econ.x.bonds.central).max(1e-9);
         for v in [&mut c.econ.x.bonds.bank, &mut c.econ.x.bonds.foreign, &mut c.econ.x.bonds.domestic] { *v *= room; }
+        let real = 0.09 - c.econ.x.expected.max(0.0);
+        for r in &mut c.regions {
+            for k in 0..10 {
+                let more = r.econ.bonds[k] * (room - 1.0);
+                r.econ.bonds[k] += more;
+                let usual = r.econ.steady[k];
+                if usual <= 0.0 { continue; }
+                let income = usual + more * real / 12.0;
+                for v in [&mut r.econ.nest[k], &mut r.econ.nest0[k]] { *v = (*v * usual + more) / income; }
+                r.econ.steady[k] = income;
+            }
+        }
         c.econ.x.avg_yield = 0.09;
     }
     let seen = |e: &Engine, key: &str, k: &str| e.world.events.iter().any(|x| x.key == key && x.countries.contains(&id(k)));
