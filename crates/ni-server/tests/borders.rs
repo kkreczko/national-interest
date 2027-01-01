@@ -214,6 +214,40 @@ fn a_neighbour_answers_in_kind_and_later_stands_down() {
     assert!(e.world.borders.past.iter().any(|p| p.order.by == on && p.how == "stood_down"));
 }
 
+#[test]
+fn an_answer_that_left_no_cargo_to_stop_is_not_taken_back_for_it() {
+    use ni_nations::borders::{ai, effects::carried, rules::rules};
+    let d = data();
+    let mut e = settled(7);
+    run(&mut e, 1);
+    let ids: Vec<CountryId> = e.world.country_ids().collect();
+    let mut judged = 0;
+    for host in ids {
+        for other in e.world.neighbours(host) {
+            if carried(&e.world, host, Some(other)).1 < 0.5 || ni_nations::borders::union(&e.world, host, other) { continue; }
+            let mut w = e.world.clone();
+            let r = w.diplomacy.rel_mut(host, other);
+            (r.score, r.base) = (-50.0, -50.0);
+            w.borders.orders.retain(|o| (o.by, o.on) != (host, Some(other)));
+            w.borders.put(BorderOrder::new(other, Some(host), Lane::Transit, Bar::Closed, w.date, "sanctions"));
+            let answers = |w: &World| ai::wants(w, &d, &ai::Mood::new(w), host).iter().any(|x| x.on == other && x.matter == Lane::Transit && x.why == "answer" && x.weight >= rules(&d).stay);
+            if !answers(&w) { continue; }
+            let empty = |w: &mut World| w.trade.routes.iter_mut().filter(|r| r.from == other || r.to == other).for_each(|r| r.load = 0.0);
+            let mut idle = w.clone();
+            empty(&mut idle);
+            assert!(!answers(&idle), "{} answers on transit it does not carry", d.countries[host.i()].iso3);
+            w.borders.put(BorderOrder::new(host, Some(other), Lane::Transit, Bar::Closed, w.date, "answer"));
+            empty(&mut w);
+            assert!(answers(&w), "{} takes its answer to {} back because it works", d.countries[host.i()].iso3, d.countries[other.i()].iso3);
+            w.borders.orders.retain(|o| (o.by, o.on) != (other, Some(host)));
+            assert!(!answers(&w), "{} keeps its answer to {} without a reason", d.countries[host.i()].iso3, d.countries[other.i()].iso3);
+            judged += 1;
+        }
+    }
+    println!("{judged} answers on transit looked at");
+    assert!(judged >= 5);
+}
+
 fn ban_all_but_energy(e: &mut Engine, seller: CountryId, buyer: CountryId) {
     let iso = data().countries[seller.i()].iso3.clone();
     let ops: Vec<LawOp> = data().goods.iter().filter(|g| !PIPED.contains(&g.id.as_str())).map(|g| LawOp::Embargo { country: iso.clone(), good: Some(g.id.clone()), on: true }).collect();

@@ -90,7 +90,7 @@ pub fn wants(w: &World, d: &GameData, m: &Mood, me: CountryId) -> Vec<Want> {
             let pride = 0.45 + 0.35 * nation.max(0.0) + 0.3 * hawk - 0.006 * score.max(-60.0) - 2.2 * ours - if club { 0.5 } else { 0.0 };
             let level = match (o.matter, if o.inherited && !m.fresh { mine(o.matter).unwrap_or(o.level).min(o.level) } else { o.level }) { (Lane::Transit, Bar::Fee | Bar::Quota) => Bar::Fee, (_, x) => x };
             if o.matter == Lane::Pipes { if ours < 0.2 { add(t, Lane::Goods, Bar::Checks, "answer", pride * o.weight().min(1.0)); } continue; }
-            if o.matter == Lane::Transit && effects::carried(w, me, Some(t)).1 < 0.5 { add(t, Lane::Goods, Bar::Checks, "answer", pride * o.weight().min(1.0)); continue; }
+            if o.matter == Lane::Transit && !w.borders.get(me, Some(t), Lane::Transit).is_some_and(|x| x.why == "answer") && effects::carried(w, me, Some(t)).1 < 0.5 { add(t, Lane::Goods, Bar::Checks, "answer", pride * o.weight().min(1.0)); continue; }
             add(t, o.matter, level, "answer", pride * (0.55 + 0.45 * o.weight().min(1.0)));
         }
         let hot = sanctions(w, me, t);
