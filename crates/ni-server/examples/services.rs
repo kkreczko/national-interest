@@ -36,6 +36,8 @@ fn main() {
     let mut fear: BTreeMap<(&str, &str), [usize; 2]> = BTreeMap::new();
     let mut weighed: BTreeMap<String, (usize, usize, f64, f64)> = BTreeMap::new();
     let mut stood: BTreeMap<String, usize> = BTreeMap::new();
+    let mut omens: Vec<(Date, Omen)> = vec![];
+    let mut posts = [0.0f64; 3];
     for month in 0..years * 12 {
         {
             let (ctx, w) = (e.ctx(), &e.world);
@@ -52,6 +54,8 @@ fn main() {
         }
         e.step_month(&[]);
         for (i, _) in e.world.ops.iter().enumerate().filter(|(_, o)| !ni_people::hold::live(o)) { ended.entry(i).or_insert(e.world.date); }
+        omens.extend(e.world.diplomacy.warnings.iter().filter(|x| x.kind != Peal::Unrest).map(|x| (e.world.date, x.clone())));
+        for a in e.world.countries.iter().filter(|c| c.full()) { for c in e.world.countries.iter().filter(|c| c.id != a.id && c.full()) { let x = ni_people::station::at(&e.world, &data, a.id, c.id); posts[0] += 1.0; posts[1] += f64::from(u8::from(x < 0.995)); posts[2] += x; } }
         for o in e.world.ops.iter().filter(|o| ni_people::hold::live(o) && o.case.hold.is_some()) { *stood.entry(o.kind.clone()).or_default() += 1; }
         if month % 12 == 11 {
             let kept = std::mem::take(&mut e.world.diplomacy.dreads);
@@ -176,7 +180,7 @@ fn main() {
         for p in l { println!("  {} -> {:?} in {} since {} until {} relation {:.0} known after {:?} public after {:?}", iso(w, p.by), p.band, iso(w, p.home), p.since.year(), p.last.year(), p.score, p.known.map(|d| d.months_since(p.since)), p.open.map(|d| d.months_since(p.since))); }
     }
     let median = |v: &mut Vec<i32>| { v.sort_unstable(); v.get(v.len() / 2).copied().unwrap_or(-1) };
-    for k in ["implant", "rouse"] {
+    for k in ["implant", "rouse", "source"] {
         let l: Vec<&Operation> = orders.iter().filter(|x| x.kind == k).map(|x| &w.ops[x.id]).filter(|o| o.case.hold.is_some()).collect();
         let mut lives: Vec<i32> = l.iter().filter(|o| k != "implant" || o.status == OpStatus::Failed).filter_map(|o| Some(o.case.noticed?.months_since(o.case.hold.as_ref()?.since))).collect();
         let mean = f64::from(lives.iter().sum::<i32>()) / lives.len().max(1) as f64;
@@ -200,6 +204,30 @@ fn main() {
     }
     println!("FILES persons approached {}, by more than one state or more than once {}, again by a state that was refused {}, doubles {doubles}", persons.len(), persons.values().filter(|n| **n > 1).count(), offers.values().map(|x| x.1).sum::<usize>());
     println!("KINDS abroad: {}", ["people.op_passed_on", "people.op_turned", "people.op_closed", "people.access_found", "people.turned_seen", "people.hold_lapsed"].map(|k| format!("{k} {}", w.events.iter().filter(|e| e.key == k).count())).join(", "));
+    let posted: Vec<&Operation> = orders.iter().filter(|x| x.kind == "source").map(|x| &w.ops[x.id]).collect();
+    let mut by: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
+    for o in &posted { let s = by.entry(o.params["place"].as_str().unwrap_or("")).or_default(); s[0] += 1; s[1] += usize::from(o.case.hold.is_some()); s[2] += usize::from(o.case.noticed.is_some()); s[3] += usize::from(o.published.is_some()); }
+    println!("POSTS approached {}, by place (asked, won, seen, public) {by:?}", posted.len());
+    println!("STATIONS pair-months {:.0}, not full {:.3}, mean {:.3}", posts[0], posts[1] / posts[0], posts[2] / posts[0]);
+    let home: Vec<&Operation> = w.ops.iter().filter(|o| ni_people::ops::target_country(w, o.target) == Some(o.actor) && ni_people::oversight::minds(&data, &o.kind)).collect();
+    let bad: Vec<&&Operation> = home.iter().filter(|o| ni_people::oversight::breach(o) > 0.0).collect();
+    println!("HOME orders a court has a say in {}, outside the law {}, gravely (over 0.3) {}, of them public {}, actors {:?}", home.len(), bad.len(), bad.iter().filter(|o| ni_people::oversight::breach(o) > 0.3).count(), bad.iter().filter(|o| o.published.is_some()).count(), bad.iter().map(|o| iso(w, o.actor)).collect::<BTreeSet<_>>());
+    for (kind, key) in [(Peal::Attack, "war_declared"), (Peal::Coup, "politics.coup politics.coup_failed politics.plot_foiled")] {
+        let hit: Vec<(Date, Vec<CountryId>)> = w.events.iter().filter(|e| key.split(' ').any(|k| e.key == k) && w.date.months_since(e.date) < years * 12).map(|e| (e.date, e.countries.clone())).collect();
+        let came = |x: &Omen, t: Date| hit.iter().any(|(at, who)| *at > t && at.months_since(t) <= 12 && who.first() == Some(&x.about) && (kind == Peal::Coup || who.contains(&x.on)));
+        for (foreign, name) in [(true, "abroad"), (false, "at home")] {
+            if kind == Peal::Attack && !foreign { continue; }
+            for band in 0..4u8 {
+                let l: Vec<&(Date, Omen)> = omens.iter().filter(|(t, x)| x.kind == kind && (x.about != x.by) == foreign && x.band == band && w.date.months_since(*t) >= 12).collect();
+                let n = l.iter().filter(|(t, x)| came(x, *t)).count();
+                println!("WARN {} {name} band {band}: reading-months {}, came within a year {n} ({:.3}), mean sure {:.2}", kind.id(), l.len(), part(n, l.len()), l.iter().map(|x| x.1.sure).sum::<f64>() / l.len().max(1) as f64);
+            }
+        }
+        for (at, who) in &hit {
+            let l: Vec<String> = omens.iter().filter(|(t, x)| at.months_since(*t) == 1 && x.kind == kind && who.first() == Some(&x.about) && (kind == Peal::Coup || who.contains(&x.on))).map(|(_, x)| format!("{} {:.2}/{:.2}", iso(w, x.by), x.level, x.sure)).collect();
+            println!("CAME {} {:?} {}-{:02}: a month before, level and certainty by watcher: {}", kind.id(), who.iter().map(|c| iso(w, *c)).collect::<Vec<_>>(), at.year(), at.month(), l.join(", "));
+        }
+    }
     println!("PROTECTED {}", w.countries.iter().map(|c| c.services.guarded.len()).sum::<usize>());
     println!("seed {seed}, {years} years from {}", data.start);
 }
