@@ -116,7 +116,7 @@ impl System for MilitarySystem {
         for i in 0..w.wars.len() { if w.wars[i].until.is_none() { front::score(w, &b, i, spend); } }
         front::settle(w, spend, b.home.rest);
         occupy::month(w, ctx);
-        front::mend(w, ctx.data.policy("spend_infrastructure").i());
+        front::mend(w, &b, ctx.data.policy("spend_infrastructure").i());
         nuclear::aftermath(w);
         publish(w, &b);
     }
