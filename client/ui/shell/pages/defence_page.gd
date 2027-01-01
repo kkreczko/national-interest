@@ -32,7 +32,7 @@ static func fill(p: PanelBase) -> void:
 static func _sums(p: PanelBase, d: Dictionary) -> void:
 	var o: Dictionary = d.own
 	p.section(Kit.t("shell.defence.report", {"n": int(d.months)}))
-	p.add(Poster.facts([_fact("found", d.cases.size()), _fact("unknown", d.unknown), _fact("ordered", o.ordered), _fact("known", o.known)], 4))
+	p.add(Poster.facts([_fact("found", d.found), _fact("unknown", d.unknown), _fact("ordered", o.ordered), _fact("known", o.known)], 4))
 	var most := 1.0
 	for x in d.by + d.kinds:
 		most = maxf(most, float(x.count))
@@ -50,10 +50,26 @@ static func _fact(id: String, n: Variant) -> Control:
 
 static func _case(x: Dictionary) -> Control:
 	var c := Kit.col(6)
+	var file: Array = x.get("more", [])
+	var headed: bool = x.get("stands") != null or not file.is_empty()
+	if headed:
+		var head: Array = [Kit.wide(Kit.entity(x.target, x.target_name, 18))]
+		if x.stands != null:
+			head.append(IntelPage._told(Kit.text(Kit.t("shell.defence.stands." + str(x.stands)), 15, Look.GREEN if x.stands == "double" else Look.RED if x.stands == "agent" else Look.TEXT_DIM), "file.%s" % str(x.target), str(x.target_name), Kit.t("shell.defence.stands.about")))
+		if not file.is_empty():
+			head.append(Cards.skip(Kit.text(Kit.t("shell.defence.file", {"n": file.size() + 1}), 15, Look.TEXT_DIM)))
+		c.add_child(Kit.row(head, 14))
+	_entry(c, x, headed)
+	for y: Dictionary in file:
+		_entry(c, y, headed)
+	c.add_child(Kit.line())
+	return c
+
+static func _entry(c: VBoxContainer, x: Dictionary, headed: bool) -> void:
 	var state := "turned" if x.turned else "live" if x.live else "public" if x.published != null else "unknown" if x.actor == null else "past"
 	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.para(Poster.capital(str(x.text)) + (": " + str(x.place) if x.place != null else ""), 18, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.text(Kit.t("shell.defence.state." + state), 15, Look.RED if state == "live" else Look.GREEN if state == "turned" else Look.TEXT_DIM))], 12))
 	var who: Control = ForeignPage._who(int(x.actor)) if x.actor != null else Cards.skip(Kit.text(Kit.t("shell.defence.nobody"), 15, Look.TEXT_DIM))
-	var line: Array = [who, Kit.wide(Kit.entity(x.target, x.target_name))]
+	var line: Array = [who, Kit.wide(Control.new() if headed else Kit.entity(x.target, x.target_name))]
 	if x.since != null:
 		line.append(Cards.skip(Kit.text(I18n.date(int(x.since)), 14, Look.TEXT_DIM)))
 	c.add_child(Kit.row(line, 14))
@@ -63,8 +79,6 @@ static func _case(x: Dictionary) -> Control:
 			if k in x.can:
 				acts.append(Panels.act("people." + k, {"op": int(x.op)}))
 		c.add_child(Poster.actions(acts))
-	c.add_child(Kit.line())
-	return c
 
 static func holds(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("people.defence")
