@@ -1,0 +1,28 @@
+{
+ "past": 12,
+ "shown": 6,
+ "each": 4,
+ "back": 12,
+ "ahead": 12,
+ "spread": 0.6745,
+ "steps": {
+  "percent": 0.001, "percent0": 0.01, "index": 0.01, "rate": 0.0001, "signed": 0.001, "opinion": 0.001, "index100": 0.01, "score": 1.0, "points": 0.1, "number": 1.0, "number1": 0.1, "number2": 0.01, "gain": 0.1, "weeks": 0.1, "months": 1.0, "people1": 0.1, "degrees": 0.1,
+  "money": 0.001, "usd": 0.001, "people": 0.001, "price": 0.001, "wage": 0.001, "rate_usd": 0.001, "dollars": 0.001, "homes": 0.001, "homes_k": 0.001, "twh": 0.001, "twh1": 0.001, "coin": 0.001
+ },
+ "ratio": ["money", "usd", "people", "price", "wage", "rate_usd", "dollars", "homes", "homes_k", "twh", "twh1", "coin"],
+ "bodies": [
+  {"id": "parliament", "page": "law/bills", "events": ["politics.law_passed", "politics.law_rejected", "politics.bill_amended", "politics.bill_buried", "politics.bill_delayed", "politics.bill_advised", "politics.bill_softened", "politics.upper_blocks", "politics.veto_overridden", "politics.budget_passed", "politics.budget_defeated", "politics.confidence_won", "politics.confidence_lost", "politics.motion_tabled", "politics.motion_carried", "politics.motion_beaten", "politics.motion_failed", "politics.inquiry_opened", "politics.inquiry_report", "politics.nominee_blocked", "politics.judge_blocked"]},
+  {"id": "president", "page": "powers/president", "events": ["politics.law_vetoed", "politics.veto_accepted", "politics.veto_threat", "politics.dissolved_by_president", "politics.president_bill"]},
+  {"id": "court", "page": "powers/court", "events": ["politics.court_case", "politics.court_struck", "politics.court_upheld", "politics.court_paralysed", "politics.law_blocked", "prison.ruling"]},
+  {"id": "partners", "page": "cabinet/majority", "events": ["politics.coalition_exit", "politics.coalition_join", "politics.partner_refused", "politics.partner_terms", "politics.asks_coalition", "politics.support_withdrawn", "politics.talks_failed", "politics.party_switch", "politics.party_split_majority"]},
+  {"id": "ministers", "page": "cabinet/report", "events": ["politics.minister_acts", "politics.minister_left", "cabinet.resigned", "cabinet.leak"]},
+  {"id": "regions", "page": "powers/regions", "events": ["politics.region_refuses", "politics.region_election"]},
+  {"id": "union", "page": "foreign/orgs", "events": ["procedure_open", "procedure_notice", "procedure_fine", "procedure_held", "procedure_later", "procedure_closed", "procedure_spared", "procedure_back", "procedure_failed", "fund_agreed", "fund_refused", "fund_held", "fund_tranche", "bloc_vote_yes", "bloc_vote_no", "bloc_blocked", "org_suspended", "un_passed", "un_vetoed", "un_failed", "un_assembly_passed", "trade_answer_union", "trade_truce_union"]}
+ ],
+ "states": ["sanctions", "sanctions_lifted", "border_order", "border_lifted", "border_fine", "crossing_shut", "crossing_open", "offer", "offer_refused", "treaty_signed", "treaty_broken", "treaty_refused", "treaty_in_force", "treaty_agreed", "trade_barrier", "trade_barriers", "trade_answer", "trade_truce", "trade_case", "trade_case_retaliation", "ultimatum", "threat_obeyed", "bluff_called", "vow_broken", "defiance", "war_declared", "war_joined", "war_left", "war_goes_on", "peace", "talks_broken", "stance_for", "stance_against", "relations_broken", "ties_restored", "envoy_expelled", "reserves_frozen", "tech.control", "tech.control_eased", "mobilization", "exercise", "contract", "aid", "arms_sent", "arms_blocked", "blockade_started", "blockade_ended", "bloc_applied", "bloc_joined", "bloc_left", "calm_dialogue", "politics.ban_abroad", "territory.claimed", "territory.recognised"],
+ "sources": {
+  "read": {"steps": "the last digit the client shows of a figure in that unit (client/ui/cards/card_body.gd); for an amount, where the digits depend on its size, a thousandth"},
+  "physical": {"spread": "the middle deviation of a normal distribution in its standard deviations"},
+  "estimate": {"past": "months of its own past a figure needs before its usual movement is its own", "shown": "figures on the page of the turn", "each": "decisions shown for one body", "back": "months an order is followed after it was given", "ahead": "months before an election from which it stands among what waits"}
+ }
+}

@@ -1,4 +1,4 @@
-use crate::{game::{Game, Shared}, lab};
+use crate::{game::{Game, Shared}, guide::turn::{Mark, Order}, lab};
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
@@ -7,7 +7,7 @@ pub const KIND: &str = "office";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>> }
+pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>>, pub turns: Vec<Mark>, pub orders: Vec<Order> }
 
 pub fn topics(d: &GameData) -> Vec<&str> {
     d.concepts.iter().filter(|(k, c)| c.kind == "metric" && c.history.is_empty() && !k.contains('*')).map(|(k, _)| k.as_str()).collect()
@@ -66,9 +66,9 @@ impl Office {
     }
 }
 
-struct Line { from: Date, values: Vec<Option<f64>> }
+pub(crate) struct Line { pub from: Date, pub values: Vec<Option<f64>> }
 fn sharp(x: f32) -> Option<f64> { format!("{x:.5e}").parse::<f64>().ok().filter(|x| x.is_finite()) }
-fn line(g: &Game, o: &Office, c: CountryId, topic: &str) -> Option<Line> {
+pub(crate) fn line(g: &Game, o: &Office, c: CountryId, topic: &str) -> Option<Line> {
     let w = &g.engine.world;
     let kept = &g.engine.data.concepts.find(topic)?.1.history;
     if !kept.is_empty() { return Some(Line { from: w.settings.start, values: w.country(c).history.get(kept)?.iter().map(|x| sharp(*x)).collect() }); }

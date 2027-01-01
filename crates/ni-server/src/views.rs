@@ -47,6 +47,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "office.alone" => crate::office::alone(s, |g| Ok(who(g, player)?.1)),
         "office.attempt" => crate::office::attempt(s, |g| Ok(who(g, player)?.1), p),
         m if m.starts_with("office.") => crate::office::handle(s, |g| Ok(who(g, player)?.1), m, p),
+        m if m.starts_with("guide.") => crate::guide::handle(s, |g| Ok(who(g, player)?.1), m, p),
         m if m.starts_with("wall.") => crate::wall::handle(s, |g| Ok(who(g, player)?.0.id), m, p),
         m if m.starts_with("record.") => crate::annals::handle(s, m, p),
         m if m.starts_with("lesson.") => crate::lesson::handle(s, m, p),
@@ -79,7 +80,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "chat.send" => { s.push("chat", json!({"player": player, "text": text("text")?.chars().take(500).collect::<String>()})); Ok(json!({})) }
 
         "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
-        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let step = if g.meta.mode == Mode::Play { None } else { crate::scenario::step::record(&g.engine, &c.action, &c.params, c.actor, None).ok() }; let deed = c.clone(); let o = g.engine.execute(c)?; crate::lesson::heard(s, &deed); Ok(json!({"step": step, "text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
+        "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let step = if g.meta.mode == Mode::Play { None } else { crate::scenario::step::record(&g.engine, &c.action, &c.params, c.actor, None).ok() }; let deed = c.clone(); let o = g.engine.execute(c)?; crate::lesson::heard(s, &deed); if g.meta.mode == Mode::Play { s.office.lock().unwrap_or_else(|e| e.into_inner()).heard(&g.engine.data, &g.engine.world, &deed, &o); } Ok(json!({"step": step, "text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
         "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
         "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
         "why.ask" => { let v = s.with(|g| Ok(who(g, player)?.1))?; s.why(v, text("question")?) }
