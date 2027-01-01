@@ -184,6 +184,9 @@ static func region(p: PanelBase) -> void:
 	p.add(ForeignPage._who(owner, 17))
 	if r.occupied_by != null:
 		p.add(Kit.row([Cards.skip(Kit.text(Kit.t("ui.occupied"), 15, Look.RED)), ForeignPage._who(int(r.occupied_by), 15)], 10))
+	elif r.part != null:
+		p.add(Kit.row([Cards.skip(Kit.text(Kit.t("ui.part_held"), 15, Look.RED)), ForeignPage._who(int(r.part.by), 15), Cards.skip(Kit.text(I18n.percent(r.part.share, 0), 15, Look.RED, Look.ui_bold))], 10))
+		p.add(Poster.note(Kit.t("shell.place.part_war") if r.part.since == null else Kit.t("shell.place.part_peace", {"date": I18n.date(r.part.since)})))
 	p.add(Cards.skip(Poster.facts([_fact(I18n.num(r.population / 1e3, 2) + " " + Kit.t("unit.million"), Kit.t("metric.population")), _fact(I18n.money(r.gdp_usd, "USD"), Kit.t("metric.gdp"))], 3)))
 	for k: String in ["transport", "power", "digital", "housing"]:
 		p.add(Cards.skip(Poster.share(Poster.capital(Kit.t("layer." + k)), clampf(r[k], 0.0, 1.0), ink())))

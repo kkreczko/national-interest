@@ -41,7 +41,11 @@ func refresh() -> void:
 		var f: Dictionary = await Net.ask("military.fronts", {})
 		if serial != _serial:
 			return
+		var l: Dictionary = await Net.ask("military.lines", {})
+		if serial != _serial:
+			return
 		_read(f.result if f.ok else [])
+		_stay(l.result if l.ok else [])
 	else:
 		_fronts = []
 	_fade = 0.0
@@ -61,6 +65,18 @@ func _read(wars: Array) -> void:
 				if s.battle != null and int(x.id) == int(s.battle):
 					fight = x
 			_fronts.append({"s": s, "war": w, "fight": fight, "side": w.side, "lines": _trace(s, held), "held": held})
+
+func _stay(lines: Array) -> void:
+	for x: Dictionary in lines:
+		var held := {int(x.region): [0, float(x.share)]}
+		var side: Variant = null
+		if Game.mode() == "play":
+			side = [int(x.by), int(x.holder)].find(Game.me())
+			if side < 0:
+				side = null
+		for r: float in x.beside:
+			var s := {"ends": [r, x.region]}
+			_fronts.append({"s": s, "fight": null, "side": side, "lines": _trace(s, held), "held": held, "quiet": true})
 
 func _trace(s: Dictionary, held: Dictionary) -> Array:
 	var a := int(s.ends[0])
@@ -145,7 +161,8 @@ func _draw() -> void:
 		for f: Dictionary in _fronts:
 			_line(f)
 		for f: Dictionary in _fronts:
-			_forces(f)
+			if not f.has("quiet"):
+				_forces(f)
 	for x: Dictionary in _battles:
 		if on or x.side != null and Game.mode() == "play":
 			_battle(x)

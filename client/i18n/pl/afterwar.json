@@ -1,0 +1,8 @@
+{
+ "ui.part_held": "Część zajmuje",
+ "shell.place.part_war": "Przez ten region biegnie front. Jego ludność, produkcja i podatki pozostają przy państwie, które trzyma resztę.",
+ "shell.place.part_peace": "Linia została tam, gdzie wojna się skończyła ({date}). Ludność, produkcja i podatki całego regionu nadal liczą się państwu, które trzyma resztę.",
+ "shell.war.lines": "Linie pozostałe po wojnach",
+ "shell.war.lines_about": "Pokój, który zostawia każdej stronie to, co trzyma, zostawia też linię wewnątrz regionu. Trwa ona, dopóki ziemia nie zmieni właściciela albo nie przesunie jej nowa wojna.",
+ "shell.war.lines_held": "Część zajmuje: {by}; resztę: {holder}"
+}

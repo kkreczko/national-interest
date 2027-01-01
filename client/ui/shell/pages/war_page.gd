@@ -100,6 +100,22 @@ static func fronts(p: PanelBase) -> void:
 			p.add(Poster.note(Kit.t("shell.war.sides" if w.side != null else "shell.war.sides.other", {"a": Game.country_name(int(w.attackers[0])), "b": Game.country_name(int(w.defenders[0]))})))
 		for s in w.sectors:
 			p.add(_sector(p, s))
+	await _lines(p)
+
+static func _lines(p: PanelBase) -> void:
+	var d: Variant = await p.get_data("military.lines")
+	if d == null or d.is_empty():
+		return
+	p.section(Kit.t("shell.war.lines"))
+	p.add(Poster.note(Kit.t("shell.war.lines_about")))
+	var pairs := {}
+	for x: Dictionary in d:
+		var k := Kit.t("shell.war.lines_held", {"by": Game.country_name(int(x.by)), "holder": Game.country_name(int(x.holder))})
+		pairs[k] = pairs.get(k, []) + [[int(x.region), float(x.share)]]
+	for k: String in pairs:
+		p.add(Kit.term(Poster.capital(k), "war_ground", 15, Look.TEXT, Look.ui_bold))
+		for g in _most(pairs[k]):
+			p.add(_ground(g[0], g[1]))
 
 static func _sector(p: PanelBase, s: Dictionary) -> Control:
 	var c := Kit.col(5)
