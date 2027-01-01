@@ -120,8 +120,10 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         for (sector, part) in &crew::rules(d).sectors {
             let new = if matches!(sector.as_str(), "government" | "military") { 1.0 - f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0)) } else { 1.0 };
             let g = h * new * if at_war(w, a, *r) && sector == "military" { 1.0 } else { *part };
-            if matches!(sector.as_str(), "government" | "military") { put("implant", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("implant"))], args.clone()); }
-            put("cyberattack", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("cyberattack")), ("power", rule.cyber[1] * g)], args.clone());
+            let eyes = if matches!(sector.as_str(), "government" | "military") { rule.cyber[0] * h * new * *part } else { 0.0 };
+            let spent = if crate::hold::access(w, a, *r, sector).is_some() { eyes } else { 0.0 };
+            if eyes > 0.0 { put("implant", json!({"country": there, "sector": sector}), &[("security", eyes + risk("implant"))], args.clone()); }
+            put("cyberattack", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("cyberattack") - spent), ("power", rule.cyber[1] * g)], args.clone());
         }
         if !w.info.campaigns.iter().any(|c| c.actor == a && c.target == *r && c.until > w.date) {
             let bluff = co.military.nukes == 0 || co.military.nuke_reliability > rule.bluff_from;
