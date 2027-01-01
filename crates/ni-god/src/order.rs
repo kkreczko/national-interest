@@ -41,7 +41,7 @@ fn named(w: &World, a: &Cast) -> Result<(CountryId, usize), String> {
 }
 fn law(w: &mut World, a: &Cast, c: CountryId, ops: &[LawOp]) -> Result<(), String> {
     if ops.is_empty() { return Ok(()); }
-    let ops = ni_core::laws::validate(w, a.ctx.data, c, ops)?;
+    let ops = ni_core::laws::form(w, a.ctx.data, c, ops)?;
     ni_core::laws::enact(w, a.ctx.data, c, &ops, a.cause);
     Ok(())
 }

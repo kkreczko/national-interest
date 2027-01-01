@@ -128,7 +128,7 @@ impl Ear<'_> {
         let me = &self.co().iso3;
         let country = self.country(&cl.ws);
         let op = |matter: &str, level: &str, rate: f64, quota: f64| LawOp::Border { country: country.clone().filter(|k| k != me), matter: matter.into(), level: level.into(), rate, quota };
-        let fits = |v: Vec<LawOp>| ni_core::laws::validate(self.w, self.data, self.c, &v).is_ok().then_some(v);
+        let fits = |v: Vec<LawOp>| ni_core::laws::form(self.w, self.data, self.c, &v).is_ok().then_some(v);
         if transit {
             let pct = cl.nums.iter().find(|x| x.kind == Kind::Percent).map_or(0.02, |x| x.value / 100.0);
             let fee = cl.is("oplat|myto|myta$|fee$|fees$|toll|charge");

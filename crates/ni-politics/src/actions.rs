@@ -37,17 +37,22 @@ pub fn defs() -> Vec<ActionDef> {
 }
 
 pub fn parse_ops(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<Vec<LawOp>, String> {
+    let ops = written(w, data, c, v)?;
+    ni_core::treaty::allowed(w, data, c, &ops)?;
+    Ok(ops)
+}
+fn written(w: &World, data: &GameData, c: CountryId, v: &Value) -> Result<Vec<LawOp>, String> {
     let ops = match v {
         Value::Array(a) => a.iter().map(|x| serde_json::from_value::<LawOp>(x.clone()).or_else(|_| laws::parse_op(x))).collect::<Result<Vec<_>, _>>()?,
         Value::String(s) => speech::draft_from_text(w, data, c, s).0,
         _ => vec![],
     };
     if ops.is_empty() { return Err("the bill contains no change that can be made".into()); }
-    ni_core::laws::validate(w, data, c, &ops)
+    ni_core::laws::form(w, data, c, &ops)
 }
 fn law_ops(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Vec<LawOp>, String> {
     let v = cmd.params.get("ops").filter(|x| !x.is_null()).or(cmd.params.get("text")).cloned().unwrap_or(Value::Null);
-    parse_ops(w, ctx.data, cmd.actor, &v)
+    if cmd.source == Source::Editor { written(w, ctx.data, cmd.actor, &v) } else { parse_ops(w, ctx.data, cmd.actor, &v) }
 }
 fn party_of(w: &World, cmd: &Command) -> Result<u8, String> {
     match cmd.entity("party")? { EntityRef::Party(c, i) if c == cmd.actor && (i as usize) < w.country(c).politics.parties.len() => Ok(i), _ => Err("this party is not from this country".into()) }

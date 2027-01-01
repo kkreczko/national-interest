@@ -475,6 +475,12 @@ The spread of exit polls and of projections is measured with `tools/build.sh run
 
 Which states let in a list that is under the threshold in the whole state but strong in one part of it, read by `Doors` of `crates/ni-core/src/model/night.rs` and put into `Chamber.door` every month. `open`: states whose rule was read: the threshold is counted in a constituency (Belgium, Bosnia and Herzegovina, Croatia, Spain), there is none (Finland, Switzerland), a seat of a constituency is enough (Austria, Denmark, Estonia, Iceland, Norway), three constituencies are (Germany), or 20 of 100 in four constituencies (Romania); `kept`: states taken to have one without their law having been read, a debt; `share`: part of the votes of a region that is enough; `least`: part of the threshold needed in the whole state. Everywhere else, in Poland too, the threshold holds without exception. A joint list is registered by one party, so it needs the threshold of a party; the higher threshold that Poland and others set for a committee of a coalition is not used.
 
+## `data/politics/treaties.json`
+
+Matters that a member of a union has handed to it, read by `crates/ni-core/src/treaty.rs`. `unions.<bloc>.act`: the treaty; `matters`: each with its `articles` and `what` it is (`tariff`, `exports`, `capital`, `bank`, `money`), and either a `policy` with the `way` it may not be moved (`any`, `up`, `down`) or an `op` of a law (`tariff`, `export_ban`, `ban`, `levy`) with its `subject`. `free`: goods left to the member; `save`: troubles of the banks that lift the bar while they are remembered (article 65); `currency`: the matter is handed over only by members that use this currency. `laws::validate` refuses such a law to every government, party and player with the article as the reason, parties do not think of it, and a bill under way falls when its state joins. `laws::form` checks the shape of a law alone, for the editor, for god and for reading what the player wrote. Lifting an old duty, ban or control of one's own is always allowed. Acts of the union itself (answers to foreign duties) and crises do not pass through this door.
+
+What is not here: powers the treaty shares between the union and its members (article 4), which a member uses as long as the union has not; sanctions, which each state in the game lays by itself; the common tariff of the Gulf, which a member has raised alone.
+
 ## `data/politics/trail.json`
 
 The campaign before a free vote, read by `crates/ni-politics/src/trail.rs`.

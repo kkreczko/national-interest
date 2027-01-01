@@ -106,7 +106,7 @@ fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
         let mut value = c.policies[i] + gap * laws::span(d) * 0.6;
         value = if d.unit == "years" { value.round() } else { laws::round(value, 3) }.clamp(d.min, d.max);
         (d, LawOp::SetPolicy { policy: d.id.clone(), value })
-    }).filter(|(d, op)| { let new = !parliament::in_force(c, data, op) && !domains.contains(&d.domain.as_str()); if new { domains.push(d.domain.as_str()); } new }).take(3).map(|(_, op)| {
+    }).filter(|(d, op)| { let new = !parliament::in_force(c, data, op) && ni_core::treaty::bar(data, c, date, op).is_none() && !domains.contains(&d.domain.as_str()); if new { domains.push(d.domain.as_str()); } new }).take(3).map(|(_, op)| {
         Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![op] }, made: date, due, kept: None }
     }).collect()
 }
