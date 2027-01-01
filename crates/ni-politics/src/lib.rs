@@ -22,6 +22,7 @@ pub mod manifesto;
 mod moves;
 pub mod night;
 mod night_view;
+pub mod once;
 mod parliament;
 mod parties;
 mod plan;

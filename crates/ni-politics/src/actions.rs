@@ -344,7 +344,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let cost = if edited { 0.0 } else { laws::decree_cost(w.country(c), data, date, &ops).ok_or("this requires a law")? };
             let title = cmd.str("title")?.to_string();
             let ex = ctx.exposure(w, c, &ops);
+            let law = ops.clone();
             let (cause, size) = parliament::enact(w, ctx, c, &title, ops, home, ex, !edited, cost);
+            if !edited { crate::once::settle(w, ctx, c, &law, &title, cause); }
             w.emit(Event::new(if cost > 0.0 { "politics.decree_bypass" } else { "politics.decree" }, (18.0 + 42.0 * size + cost * 150.0).min(75.0) * k).country(c).cause(cause).args(args! {"country" => home, "title" => title.clone()}));
             Outcome { cause: Some(cause), key: "result.politics.decree".into(), args: args! {"title" => title}, data: json!({"law": cause}) }
         }
@@ -415,7 +417,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let title = data.text(&lang, "law.title.repeal").replace("{title}", &l.title);
             if laws::decree_cost(w.country(c), data, date, &ops).is_some_and(|x| x <= 0.0) {
                 let ex = ctx.exposure(w, c, &ops);
+                let law = ops.clone();
                 let (cause, _) = parliament::enact(w, ctx, c, &title, ops, home, ex, true, 0.0);
+                crate::once::settle(w, ctx, c, &law, &title, cause);
                 w.emit(Event::new("politics.decree", 24.0 * k).country(c).cause(cause).args(args! {"country" => home, "title" => title.clone()}));
                 Outcome { cause: Some(cause), key: "result.politics.decree".into(), args: args! {"title" => title}, data: json!({"law": cause}) }
             } else {

@@ -1,5 +1,5 @@
 use ni_core::{laws::validate, prelude::*, treaty};
-use ni_politics::PoliticsSystem;
+use ni_politics::{PoliticsSystem, once};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> {
@@ -113,4 +113,59 @@ fn governments_of_members_leave_the_matters_of_the_union_alone() {
     let (inside, outside) = (tabled(true), tabled(false));
     println!("matters of the union thought of or tabled in six months under 27 nationalist governments: {inside} as members, {outside} outside");
     assert!(inside == 0 && outside > 0);
+}
+
+#[test]
+fn a_matter_just_decided_is_not_voted_on_again() {
+    let mut e = engine(1);
+    let c = id("POL");
+    play(&mut e, c);
+    let d = data();
+    let now = e.world.country(c).policy(d.policy("spend_health"));
+    let bill = |e: &mut Engine, title: &str, ops: Vec<LawOp>| act(e, c, "politics.bill", json!({"title": title, "ops": ops})).data["bill"].as_u64().unwrap() as u32;
+    let first = bill(&mut e, "First", vec![set("spend_health", now + 0.003)]);
+    let again = bill(&mut e, "Again", vec![set("spend_health", now + 0.002)]);
+    let wider = bill(&mut e, "Wider", vec![set("spend_health", now + 0.002), set("spend_education", 0.05)]);
+    e.step_month(&[]);
+    e.step_month(&[]);
+    let stage = |n: u32| e.world.country(c).politics.bills.iter().find(|b| b.id == n).unwrap().stage;
+    assert_eq!((stage(first), stage(again)), (BillStage::Passed, BillStage::Withdrawn));
+    assert!(!matches!(stage(wider), BillStage::Withdrawn), "a bill that also rules on something else goes to its vote");
+    assert_eq!(e.world.events.iter().filter(|x| x.key == "politics.bill_settled" && x.countries.contains(&c)).count(), 1);
+}
+
+#[test]
+fn a_demand_of_a_partner_does_not_table_the_same_bill_twice() {
+    let mut e = engine(1);
+    let c = id("POL");
+    play(&mut e, c);
+    let partner = *e.world.country(c).politics.government.coalition.get(1).expect("a coalition");
+    let ops = full(&e, c, brick("limit", "foreign_benefits"));
+    let ask = |e: &mut Engine, ops: &[LawOp]| {
+        let (now, n) = (e.world.date, 1);
+        let mut p = Petition::new("coalition", EntityRef::Party(c, partner), None, args! {"party" => EntityRef::Party(c, partner), "title" => "Demand"});
+        p.ops = ops.to_vec();
+        e.world.country_mut(c).politics.audience.raise(now, n, p);
+        let k = e.world.country(c).politics.audience.open().map(|p| p.id).max().unwrap();
+        act(e, c, "politics.hear", json!({"petition": k, "reply": "yes"}));
+    };
+    let count = |e: &Engine| { let p = &e.world.country(c).politics; (p.bills.iter().filter(|b| b.stage == BillStage::Debate && once::decides(&data(), &b.ops, &ops)).count(), p.pledges.iter().filter(|x| x.to == Some(partner)).count()) };
+    let start = count(&e).1;
+    ask(&mut e, &ops);
+    assert_eq!(count(&e), (1, start + 1));
+    ask(&mut e, &ops);
+    assert_eq!(count(&e), (1, start + 2), "the promise is made, the house keeps one bill");
+}
+
+#[test]
+fn a_law_and_what_follows_from_it_are_one_subject() {
+    let (e, d) = (engine(1), data());
+    let c = id("POL");
+    let whole = full(&e, c, brick("limit", "foreign_benefits"));
+    assert!(whole.len() > 1 && once::subjects(&d, &whole).len() == 1, "{whole:?}");
+    assert!(once::decides(&d, &whole, &whole));
+    assert!(!once::decides(&d, &whole, &[set("social_assistance", 0.1)]), "a bill on assistance is another matter");
+    assert!(!once::decides(&d, &[set("social_assistance", 0.1)], &whole));
+    let tariff = |k: &str| LawOp::Tariff { country: Some(k.into()), good: None, rate: 0.1 };
+    assert!(once::same(&d, &tariff("CHN"), &tariff("CHN")) && !once::same(&d, &tariff("CHN"), &tariff("USA")));
 }

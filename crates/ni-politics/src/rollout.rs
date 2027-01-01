@@ -134,7 +134,7 @@ pub fn sketch(w: &World, data: &GameData, c: CountryId, ops: &[LawOp]) -> Option
     let steps: Vec<RollStep> = ops.iter().zip(&d.needs).filter(|x| *x.1 > 0.0).map(|(op, need)| RollStep::Measure { full: op.clone(), was: None, need: *need }).collect();
     (!steps.is_empty()).then(|| Rollout { since: w.date, office: Some(d.office), steps, axes: d.axes, cost: d.cost * w.country(c).econ.m.gdp.max(1.0), ..Default::default() })
 }
-fn alike(a: &LawOp, b: &LawOp) -> bool {
+pub(crate) fn alike(a: &LawOp, b: &LawOp) -> bool {
     match (a, b) {
         (LawOp::Tariff { country: a, good: b, .. }, LawOp::Tariff { country: x, good: y, .. }) => a == x && b == y,
         (LawOp::Subsidy { industry: a, .. }, LawOp::Subsidy { industry: b, .. }) => a == b,
