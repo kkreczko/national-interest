@@ -173,7 +173,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if g <= 0.0 { continue; }
         let hands = if mine.is_empty() { g } else { mine.iter().map(|u| u.hands).fold(0.0, f64::max).min(g) };
         if hands > 0.0 { add("diplomatic_ties", json!({"country": iso(by), "step": "expel"}), "expel_meddler", Some(by), &crate::answers::values(w, ctx.data, me, by, RetortKind::Expelled, g, hands)); }
-        if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", 0.4 * g), ("growth", -2.0 * trade_share(w, me, by))]); }
+        if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", crate::embargo::rules(ctx.data).answer * g), ("growth", -crate::embargo::rules(ctx.data).price * trade_share(w, me, by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me && answers_himself(w, me)) {
         let v = appeal(w, ctx, me, o);
@@ -211,7 +211,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
                         add("arms", json!({"country": iso(friend), "share": 0.02}), "arms", Some(friend), &[("security", 0.25 * stake + 0.5 * t + 0.2 * need), ("ideology", 0.35 * stake), ("wealth", -0.05)]);
                         if !supports(w, me, friend) { add("aid", json!({"country": iso(friend), "share": 0.0004}), "aid", Some(friend), &[("security", 0.3 * stake + 0.4 * t), ("ideology", 0.35 * stake)]); }
                     }
-                    if x.attackers[0] == foe && embargoed(w, me, foe) == 0 { add("sanction", json!({"country": iso(foe), "scope": "technology"}), "sanction", Some(foe), &[("ideology", 0.4 * stake), ("security", 0.3 * stake), ("growth", -2.0 * trade_share(w, me, foe))]); }
+                    if x.attackers[0] == foe && embargoed(w, me, foe) == 0 { add("sanction", json!({"country": iso(foe), "scope": "technology"}), "sanction", Some(foe), &{ let k = crate::embargo::rules(ctx.data); [("ideology", k.side[0] * stake), ("security", k.side[1] * stake), ("growth", -k.price * trade_share(w, me, foe))] }); }
                 }
             }
         }
@@ -230,7 +230,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if s > 20.0 && !d.treaty(me, x, TreatyKind::FreeTrade) && !d.treaty(me, x, TreatyKind::CustomsUnion) && crate::blocs::trades_alone(w, me, x) && crate::deals::between(w, me, x).is_none() && crate::diplomacy::sum(&crate::diplomacy::willing(w, me, x, TreatyKind::FreeTrade)) > 0.0 { add("treaty", json!({"country": iso(x), "kind": "free_trade"}), "free_trade", Some(x), &[("growth", 0.12 + 0.8 * trade.min(0.4))]); }
         if s > 30.0 && !allied(w, me, x) && shared > FEAR && !neutral(w, near, me) { add("treaty", json!({"country": iso(x), "kind": "defense_pact"}), "defense_pact", Some(x), &[("security", 0.7 * shared * cover(w, near, me, x) - 0.7 * drawn(w, near, me, x))]); }
         if t > 0.35 && s > -60.0 && !d.treaty(me, x, TreatyKind::NonAggression) && !allied(w, me, x) { add("treaty", json!({"country": iso(x), "kind": "non_aggression"}), "non_aggression", Some(x), &[("security", 0.35 * t)]); }
-        if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
+        if crate::orgs::own_sanctions(w, me, x) > 0 && s > -25.0 && !d.sanctions.iter().any(|z| z.by == me && z.on == x && !matches!(z.grounds, Grounds::Own)) { add("lift_sanctions", json!({"country": iso(x)}), "lift_sanctions", Some(x), &[("growth", 0.1 + 1.5 * trade_share(w, x, me)), ("ideology", s / 100.0)]); }
         if t > 0.4 && c.military.mobilization == 0 && other.military.mobilization > 0 { add("mobilize", json!({"level": "partial"}), "mobilize", None, &[("security", 0.5 * t), ("growth", -0.2), ("survival", -0.1)]); }
         let (told, arm) = (crate::warn::alarm(w, me, x), crate::warn::rules(ctx.data).arm);
         if told > arm && c.military.mobilization == 0 && !(t > 0.4 && other.military.mobilization > 0) { add("mobilize", json!({"level": "partial"}), "mobilize_warned", Some(x), &[("security", 0.5 * told), ("growth", -0.2), ("survival", -0.1)]); }

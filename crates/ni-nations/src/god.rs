@@ -70,7 +70,7 @@ pub fn dissolve(w: &mut World, bloc: &str) -> usize {
 pub fn sanctioned(w: &World, by: CountryId, on: CountryId) -> bool { orgs::own_sanctions(w, by, on) > 0 }
 pub fn sanction(w: &mut World, ctx: &Ctx, by: CountryId, on: CountryId, scope: &str) {
     let cause = w.cause(Some(by), "cause.sanctions", args! {"from" => EntityRef::Country(by), "to" => EntityRef::Country(on)}, false);
-    diplomacy::sanction(w, ctx, by, on, scope, cause);
+    diplomacy::sanction(w, ctx, by, on, scope, Grounds::Own, cause);
 }
 pub fn lift(w: &mut World, by: CountryId, on: CountryId) {
     let k = w.country(on).iso3.clone();

@@ -89,6 +89,7 @@ pub fn retire(w: &mut World, ch: &Change) {
     d.treaties.retain(|t| t.members.len() > 1);
     d.offers.retain(|o| o.from != a && o.to != a);
     d.threats.retain(|t| t.from != a && t.to != a);
+    d.sanctions.retain(|s| s.by != a && s.on != a);
     d.accessions.retain(|x| x.country != a);
     d.stands.retain(|x| x.country != a);
     d.vows.retain(|x| x.from != a && x.about != a);

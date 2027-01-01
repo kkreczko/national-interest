@@ -25,6 +25,7 @@ ni-server/borders
 ni-server/committees
 ni-server/content
 ni-server/draft
+ni-server/embargo
 ni-server/force_plan
 ni-server/god
 ni-server/homefront

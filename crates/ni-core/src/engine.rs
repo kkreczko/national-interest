@@ -359,6 +359,7 @@ impl Engine {
         if !same { return Err("this game was saved on another map of the world, with other regions, and cannot be played on this one; open it in the version of the game it was saved in or begin a new game".into()); }
         if s.world.countries.len() != data.countries.len() || s.world.region_loc.len() != data.regions.len() { return Err("the save was made with a different version of the world data".into()); }
         s.world.ties.reindex();
+        for e in s.world.events.iter_mut().filter(|e| matches!(e.key.as_str(), "sanctions" | "sanctions_lifted")) { let part = if e.key == "sanctions" { "why" } else { "end" }; e.args.entry("why".into()).or_insert_with(|| json!(format!("#sanction.{part}.own"))); }
         for c in &mut s.world.countries {
             if !c.bureaus.ready { c.bureaus = Bureaus::seed(&data, &data.countries[c.id.i()]); }
             for p in data.policies.iter().skip(c.policies.len()) {

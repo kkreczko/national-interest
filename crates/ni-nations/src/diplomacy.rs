@@ -187,14 +187,14 @@ pub fn comply(w: &mut World, data: &GameData, i: usize) {
     w.impact(cref(t.to), k.feeling.yielded, 0.0, cause);
     w.emit(Event::new("threat_obeyed", k.news.obeyed).country(t.from).country(t.to).cause(cause).args(args! {"from" => cref(t.from), "to" => cref(t.to), "demand" => format!("#demand.{}", t.demand)}));
 }
-pub fn carry_out(w: &mut World, ctx: &Ctx, i: usize) -> Result<CauseId, String> {
+pub fn carry_out(w: &mut World, ctx: &Ctx, i: usize, scope: &str) -> Result<CauseId, String> {
     let t = w.diplomacy.threats[i].clone();
     w.diplomacy.threats[i].resolved = true;
     let k = crate::demands::rules(ctx.data);
     w.diplomacy.resolve[t.from.i()] = (w.diplomacy.resolve[t.from.i()] + k.kept).min(1.0);
     let cause = w.cause(Some(t.from), "cause.threat_done", args! {"from" => cref(t.from), "to" => cref(t.to)}, false);
     match t.action.as_str() {
-        "sanctions" => sanction(w, ctx, t.from, t.to, "everything", cause),
+        "sanctions" => sanction(w, ctx, t.from, t.to, scope, Grounds::Demand { demand: t.demand.clone(), params: t.params.clone() }, cause),
         "end_aid" => { w.diplomacy.treaties.retain(|a| !(a.members.len() == 2 && a.members.contains(&t.from) && a.members.contains(&t.to))); shift(w, t.from, t.to, k.feeling.aid_ended[0], k.feeling.aid_ended[1]); }
         "war" => { let price = demand_cost(w, ctx.data, t.from, t.to, &t.demand, &t.params); let goal = if t.demand == "cede_region" { "regions" } else if t.demand == "yield_dispute" && crate::demands::claims_all(w, t.from, t.to) { "regime" } else { "punish" }; let r = t.params["region"].as_str().and_then(|s| s.parse().ok()); war::declare(w, ctx, t.from, t.to, goal, r.and_then(|e| if let EntityRef::Region(r) = e { Some(vec![r]) } else { None }).unwrap_or_default(), cause);
             if let Some(x) = w.wars.iter_mut().rev().find(|x| x.until.is_none() && x.attackers[0] == t.from && x.defenders[0] == t.to) { x.ask = Some(Claimed { demand: t.demand.clone(), params: t.params.clone(), price }); }
@@ -250,13 +250,13 @@ pub fn conclude(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, sec
     w.emit(if secret { e.secret(vec![a, b]) } else { e });
 }
 pub fn scope_goods(scope: &str) -> Vec<Option<String>> { match scope { "technology" => TECH.iter().map(|g| Some(g.to_string())).collect(), "energy" => ENERGY.iter().map(|g| Some(g.to_string())).collect(), "finance" => vec![Some("finance".into())], _ => vec![None] } }
-pub fn sanction(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId, scope: &str, cause: CauseId) {
-    let k = w.country(b).iso3.clone();
-    let ops: Vec<LawOp> = scope_goods(scope).into_iter().map(|good| LawOp::Embargo { country: k.clone(), good, on: true }).collect();
+pub fn sanction(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId, scope: &str, grounds: Grounds, cause: CauseId) {
+    let ops = crate::embargo::ops(w, b, scope, true);
     ni_core::laws::enact(w, ctx.data, a, &ops, cause);
-    shift(w, a, b, if scope == "everything" { -30.0 } else { -15.0 }, 0.4);
+    shift(w, a, b, -crate::embargo::strain(scope), 0.4);
     let weight = 40.0 + 40.0 * trade_share(w, b, a).max(trade_share(w, a, b));
-    w.emit(Event::new("sanctions", weight.min(75.0)).country(a).country(b).cause(cause).args(args! {"from" => cref(a), "to" => cref(b), "scope" => format!("#scope.{scope}")}));
+    w.emit(Event::new("sanctions", weight.min(75.0)).country(a).country(b).cause(cause).args(args! {"from" => cref(a), "to" => cref(b), "scope" => format!("#scope.{scope}"), "why" => format!("#sanction.why.{}", grounds.id())}));
+    w.diplomacy.sanctions.push(Sanction { by: a, on: b, scope: scope.into(), since: w.date, grounds, cause });
     let (ta, tb) = (trade_share(w, a, b), trade_share(w, b, a));
     w.impact(cref(b), -(1.5 * tb).min(0.6), 0.0, cause);
     w.impact(cref(a), -(0.8 * ta).min(0.4), 0.0, cause);
@@ -360,7 +360,8 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             r.trust.iter_mut().for_each(|t| *t += (calm - *t) * 0.01);
         }
     }
-    for r in &mut w.diplomacy.resolve { *r += (0.55 - *r) * 0.008; }
+    let word = crate::demands::rules(ctx.data).word;
+    for r in &mut w.diplomacy.resolve { *r += (word[0] - *r) * word[1]; }
     let today = w.date;
     for c in &mut w.countries { c.ai.recent.retain(|x| today.months_since(x.0) < 36); }
     w.trade.contracts.retain(|c| c.until > today);
@@ -372,6 +373,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     for o in late { refuse(w, &o); }
     by_rule(w, ctx);
     threats(w, ctx, &field);
+    crate::embargo::month(w, ctx, &field);
     accessions(w, ctx);
     unmasked(w, ctx.data);
     crate::designs::settle(w, ctx.data);
@@ -410,9 +412,11 @@ fn threats(w: &mut World, ctx: &Ctx, field: &crate::menace::Field) {
         if !answers_himself(w, t.to) && !t.defied && (t.made < w.date || !by_model(w, t.to)) && would_comply(w, ctx.data, field, &t) > 0.0 { comply(w, ctx.data, i); continue; }
         let grace = i32::from(answers_himself(w, t.from));
         if w.date >= t.deadline.plus(grace) {
-            let act = !answers_himself(w, t.from) && !t.nuclear && crate::demands::meant(w, ctx.data, field, &t);
+            let own = !answers_himself(w, t.from) && !t.nuclear;
+            let (scope, worth) = if own && t.action == "sanctions" { crate::embargo::choose(w, ctx, field, &t) } else { ("everything", 0.0) };
+            let act = own && if t.action == "sanctions" { worth > crate::demands::shame(w, ctx.data, t.from, &t.action) } else { crate::demands::meant(w, ctx.data, field, &t) };
             let bill = if t.action == "war" { (war::bill(w, t.from, t.to) - t.shown).max(0.0) } else { 0.0 };
-            if act && w.country(t.from).politics.capital >= bill && carry_out(w, ctx, i).is_ok() { w.country_mut(t.from).politics.capital -= bill; } else { back_down(w, ctx.data, i); }
+            if act && w.country(t.from).politics.capital >= bill && carry_out(w, ctx, i, scope).is_ok() { w.country_mut(t.from).politics.capital -= bill; } else { back_down(w, ctx.data, i); }
         } else if w.date == t.deadline { w.emit(Event::new("threat_due", 66.0).country(t.from).country(t.to).args(args! {"from" => cref(t.from), "to" => cref(t.to), "threat" => t.id}).secret(vec![t.from])); }
     }
     let today = w.date;
