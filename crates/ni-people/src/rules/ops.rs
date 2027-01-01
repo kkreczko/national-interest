@@ -331,7 +331,7 @@ pub struct AiRules {
     pub bluff_level: f64,
     pub lie: [f64; 2],
     pub party: [f64; 2],
-    pub target: [f64; 2],
+    pub target: f64,
     pub agent_pay: f64,
     pub agent: [f64; 2],
     pub coup_abroad: f64,

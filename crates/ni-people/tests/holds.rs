@@ -185,3 +185,71 @@ fn an_attack_on_banks_stops_work_for_days_as_on_record() {
     assert_eq!((hold::at(t, 0.1), hold::at(t, 0.582), hold::at(t, 1.0)), (0.0, 1.0, 91.0));
     assert!(hold::at(t, 0.5) > 0.0 && hold::at(t, 0.5) < 1.0);
 }
+
+fn approach(e: &mut Engine, a: CountryId, p: PersonId) -> usize { rich(e, a); e.execute(cmd(a, "people.recruit", json!({"person": E::Person(p)}))).unwrap().data["op"].as_u64().unwrap() as usize }
+fn run(e: &mut Engine, i: usize) { let d = data(); for _ in 0..12 { if !hold::live(&e.world.ops[i]) { break; } let ctx = Ctx { data: &d, seed: 3, tick: e.world.date.0 as u64 * 4, systems: &[] }; ops::month(&mut e.world, &ctx); e.world.date = e.world.date.plus(1); } }
+fn loyal(e: &mut Engine, c: CountryId) -> PersonId {
+    let p = e.world.people.iter().find(|p| p.country == c && p.active() && p.office == Some(Office::Interior)).unwrap().id;
+    let x = e.world.person_mut(p);
+    (x.traits.loyalty, x.traits.integrity, x.traits.greed, x.traits.ambition) = (1.0, 1.0, 0.0, 0.0);
+    p
+}
+
+#[test]
+fn whoever_reported_one_offer_says_yes_to_the_next_on_our_order_and_all_of_it_is_one_file() {
+    let mut e = engine(9);
+    let (a, b, c) = (id("RUS"), id("IRN"), id("POL"));
+    for x in [a, b, c] { led(&mut e, x); }
+    for x in e.world.countries.iter_mut() { x.services.cyber = 0.0; x.services.intel.fill(0.0); }
+    let p = loyal(&mut e, c);
+    let i = approach(&mut e, a, p);
+    run(&mut e, i);
+    assert!(e.world.ops[i].status == OpStatus::Failed && e.world.ops[i].case.noticed.is_some());
+    let j = approach(&mut e, b, p);
+    run(&mut e, j);
+    assert!(e.world.ops[j].status == OpStatus::Succeeded && e.world.ops[j].case.asks, "the desk asks what to do with him");
+    assert!(!e.world.ties.of(E::Person(p)).any(|t| t.kind == TieKind::Agent), "he works for nobody");
+    let theirs = e.query(me(b), "people.services", &json!({})).unwrap();
+    assert_eq!(theirs["agents"].as_array().unwrap().iter().filter(|x| x.to_string().contains(&format!("person:{}", p.0))).count(), 1, "the other side counts him as its own");
+    assert!(e.query(me(b), "people.defence", &json!({})).unwrap()["holds"].as_array().unwrap().is_empty());
+    assert_eq!(e.preview(&cmd(b, "people.recruit", json!({"person": E::Person(p)}))).unwrap_err(), "this person already works for us");
+    e.execute(cmd(c, "people.play_back", order(j))).unwrap();
+    let d = data();
+    let known = e.world.country(c).services.intel[b.i()];
+    ops::month(&mut e.world, &Ctx { data: &d, seed: 3, tick: 0, systems: &[] });
+    assert!(e.world.country(c).services.intel[b.i()] > known);
+    let desk = e.query(me(c), "people.defence", &json!({})).unwrap();
+    let files: Vec<&Value> = desk["cases"].as_array().unwrap().iter().filter(|x| x["target"] == json!(E::Person(p))).collect();
+    assert_eq!((files.len(), files[0]["more"].as_array().unwrap().len(), files[0]["stands"].as_str()), (1, 1, Some("double")));
+}
+
+#[test]
+fn an_agent_tells_his_master_of_an_offer_from_another_service() {
+    let mut e = engine(9);
+    let (a, b, c) = (id("RUS"), id("IRN"), id("POL"));
+    for x in e.world.countries.iter_mut() { x.services.cyber = 0.0; x.services.intel.fill(0.0); }
+    let p = loyal(&mut e, c);
+    ni_people::make::tie_between(&mut e.world, E::Person(p), E::Country(a), TieKind::Agent, 0.8, true, vec![a]);
+    let i = approach(&mut e, b, p);
+    run(&mut e, i);
+    assert!(e.world.ops[i].detected_by.contains(&a));
+}
+
+#[test]
+fn an_attack_overheard_before_it_starts_is_known_to_the_victim_and_not_to_the_world() {
+    let mut e = engine(10);
+    let (a, c) = (id("RUS"), id("POL"));
+    let mut heard = 0;
+    for s in ["power", "banks", "government", "media", "military"] {
+        for x in e.world.countries.iter_mut() { x.services.foreign = 0.0; }
+        let z = &mut e.world.country_mut(c).services;
+        (z.foreign, z.cyber) = (1.0, 1.0);
+        z.intel[a.i()] = 1.0;
+        rich(&mut e, a);
+        let i = e.execute(cmd(a, "people.cyberattack", json!({"country": E::Country(c), "sector": s}))).unwrap().data["op"].as_u64().unwrap() as usize;
+        e.world.country_mut(a).services.counter = 0.0;
+        run(&mut e, i);
+        if e.world.ops[i].status == OpStatus::Aborted { heard += 1; assert!(e.world.ops[i].detected_by.contains(&c) && e.world.ops[i].published.is_none()); }
+    }
+    assert!(heard > 0);
+}

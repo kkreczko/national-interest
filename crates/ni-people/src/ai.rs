@@ -1,7 +1,7 @@
 use crate::rules::rules;
 use crate::{attitude::*, crew, make::*, ops::*, press};
 use ni_core::prelude::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use EntityRef as E;
 
 pub fn exposure(w: &World, ctx: &Ctx, c: CountryId, ops: &[LawOp]) -> Vec<Exposure> {
@@ -144,13 +144,16 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h), ("security", rule.coup[1] * h + risk("support_coup"))], args.clone()); }
         if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", rule.sabotage[0]), ("power", rule.sabotage[1])], args.clone()); }
     }
+    let burnt: BTreeSet<PersonId> = w.ops.iter().filter(|o| crate::hold::offer(o) && (o.published.is_some() || o.actor == a && (o.status == OpStatus::Failed || crate::hold::going(o)))).filter_map(|o| if let E::Person(p) = o.target { Some(p) } else { None }).collect();
     let mut watched: Vec<(CountryId, f64)> = w.country_ids().filter(|x| *x != a && w.country(*x).full()).map(|x| { let k = w.diplomacy.design(a, x); (x, (k[0] + k[2]) * able * (1.0 - f64::from(co.services.intel.get(x.i()).copied().unwrap_or(0.0)))) }).filter(|x| x.1 > 0.0).collect();
     watched.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
     for (r, h) in watched.iter().take(crew::free(w, d, a)) {
         let it = w.country(*r);
         let post = |p: &Person| p.office.is_some() || matches!(p.roles[0], Role::Officer | Role::Spy);
-        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target[0] && post(p) && !crate::intel::leads(w, p.id) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| { let f = |p: &Person| p.influence - rule.target[1] * p.opinion_of(E::Country(*r)); f(x).total_cmp(&f(y)).then(y.id.cmp(&x.id)) }) {
-            let budget = it.econ.m.fx.max(1e-6).recip() * co.econ.m.fx.max(1e-6) * income_unit(w, *r) * rule.agent_pay;
+        let budget = it.econ.m.fx.max(1e-6).recip() * co.econ.m.fx.max(1e-6) * income_unit(w, *r) * rule.agent_pay;
+        let sight = f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0));
+        let worth = |p: &Person| p.influence * chance(recruit_margin(w, a, p.id, &seen_traits(w, v, p.id, rs), budget, rs), rs) * if crate::hold::guarded(w, *r, E::Person(p.id)) { 1.0 - sight } else { 1.0 };
+        if let Some(p) = w.people.iter().filter(|p| p.country == *r && p.active() && p.influence > rule.target && post(p) && !crate::intel::leads(w, p.id) && !burnt.contains(&p.id) && !w.ties.of(E::Person(p.id)).any(|t| t.to == own && t.kind == TieKind::Agent)).max_by(|x, y| worth(x).total_cmp(&worth(y)).then(y.id.cmp(&x.id))) {
             let act = if at_war(w, a, *r) && p.roles.contains(&Role::Officer) { "turn_officer" } else { "recruit" };
             put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - kind(act, rs).map_or(0.0, |k| (w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
         }
