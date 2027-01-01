@@ -1,7 +1,7 @@
 class_name Excerpt
 extends RefCounted
 
-const CLOSED := ["tools", "minds", "settings", "law/new_law", "law/programme", "intel/new_operation", "cabinet/ask", "cabinet/speech", "region/", "chronicle/record", "guide/turn"]
+const CLOSED := ["tools", "minds", "settings", "law/new_law", "law/programme", "intel/new_operation", "cabinet/ask", "cabinet/speech", "region/", "chronicle/record", "guide"]
 
 static func allowed(p: PanelBase) -> bool:
 	var at := Pages.key(p, p.tab)

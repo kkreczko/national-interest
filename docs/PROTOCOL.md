@@ -1100,3 +1100,6 @@ Two honest answers to “what will it do”: what was measured beforehand, and a
 - `guide.tried {name}` → `{name, months, worlds, cancelled, refused, rows[{topic, name, value, noise, points, good, real}]}`: the figures of `data/guide/trial.json` at the end, against the world without the order; `real` is the laboratory's own judgement against the placebo.
 
 `effects` of `action.preview` still carries `budget` from the table `laws::fiscal`, which governments use to weigh bills against each other; the client does not show it as a forecast.
+
+### Tasks of a first game (`guide.tasks {lang?}`)
+`{shown, money, done, tasks[{id, title, about, how, since, done, holds, facts[{topic, name, value, unit, good}], look[{panel, tab}], do[lever of a card]}]}`. The tasks and their conditions are in `data/guide/tasks.json`, the same for every state; a task appears when the state first meets all of `when` and is done when it meets any of `done`, whoever brought that about. `holds` tells whether a task that lasts (a coalition, a path of the procedure) is on course. Conditions are checked after every month and when the tasks are asked for; begun and finished tasks are kept in the save (`office.rs`, `tasks`).

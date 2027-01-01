@@ -20,6 +20,7 @@ impl Office {
     pub fn begin(&mut self, w: &World) { if self.country.is_some() { self.turns.retain(|t| t.date != w.date); self.turns.push(Mark { date: w.date, events: w.events.len() as u32 }); } }
     pub fn heard(&mut self, d: &GameData, w: &World, c: &Command, o: &Outcome) {
         if self.country != Some(c.actor) { return; }
+        *self.given.entry(c.action.clone()).or_default() += 1;
         let back = Rules::of(d).back;
         self.orders.retain(|x| w.date.0 - x.date.0 <= back);
         self.orders.push(Order { date: w.date, action: c.action.clone(), params: c.params.clone(), key: o.key.clone(), args: o.args.clone(), data: o.data.clone(), cause: o.cause });

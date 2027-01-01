@@ -22,3 +22,14 @@ static func show() -> void:
 	match after():
 		"turn": Game.open_panel.emit("guide", {"tab": "turn"})
 		"press": Game.open_panel.emit("press", {})
+
+static func on() -> bool:
+	return bool(read("tasks", true))
+
+static func turn(v: bool) -> void:
+	save("tasks", v)
+	Game.guide_switched.emit()
+
+static func begin() -> void:
+	if on():
+		Game.open_panel.emit("guide", {"tab": "tasks"})

@@ -1,0 +1,25 @@
+{
+ "tasks": [
+  {"id": "turn", "done": [["turns", ">=", 1]], "look": ["guide/turn", "cabinet/matters"]},
+  {"id": "desk", "when": [["waits", ">", 0]], "done": [["settled", ">", 0]], "look": ["cabinet/matters", "cabinet/reins"], "do": ["action:cabinet.leave"]},
+  {"id": "reins", "done": [["given:cabinet.field", ">", 0], ["given:cabinet.leave", ">", 0], ["given:cabinet.all", ">", 0], ["given:cabinet.priorities", ">", 0]], "look": ["cabinet/reins", "cabinet/government"], "do": ["action:cabinet.priorities"]},
+  {"id": "procedure", "when": [["procedure", ">", 0]], "hold": [["procedure_gap", "<=", "procedure_room"]], "done": [["procedure", "<=", 0]], "facts": ["balance_gdp", "debt_gdp", "procedure_path", "procedure_gap"], "look": ["budget/revenue", "budget/taxes", "budget/spending"], "do": ["policy:vat", "policy:income_tax_mid", "policy:spend_administration", "policy:spend_military"]},
+  {"id": "deficit", "when": [["procedure", "<=", 0], ["deficit", ">", 0.03]], "done": [["deficit", "<=", 0.03]], "facts": ["balance_gdp", "debt_gdp", "bond_yield"], "look": ["budget/revenue", "budget/taxes", "budget/spending"], "do": ["policy:vat", "policy:income_tax_mid", "policy:spend_administration"]},
+  {"id": "law", "when": [["seats", ">", 0]], "done": [["laws", ">", 0]], "facts": ["capital"], "look": ["law/policies", "law/new_law", "law/bills", "law/parliament"], "do": ["policy:child_benefit", "policy:spend_health"]},
+  {"id": "coalition", "when": [["partners", ">", 0]], "hold": [["majority", ">", 0.5]], "done": [["election", ">", "was:election"]], "facts": ["approval", "stability"], "look": ["cabinet/majority", "cabinet/pledges", "law/parties"], "do": ["action:politics.coalition"]},
+  {"id": "war_near", "when": [["wars_near", ">", 0], ["at_war", "<=", 0]], "done": [["wars_near", "<=", 0], ["given:nations.aid", ">", 0], ["given:nations.arms", ">", 0], ["given:nations.sanction", ">", 0], ["given:nations.talks", ">", 0], ["given:society.refugees", ">", 0], ["given:military.", ">", 0]], "facts": ["refugees_here", "army_strength", "energy_security"], "look": ["military/wars", "foreign/relations", "military/forces", "society/population"], "do": ["action:nations.aid", "action:society.refugees", "policy:spend_military"]},
+  {"id": "war_own", "when": [["at_war", ">", 0]], "done": [["at_war", "<=", 0]], "facts": ["army_strength", "ammunition", "mood"], "look": ["military/wars", "military/military_fronts", "military/forces"], "do": ["action:nations.peace", "action:military.fortify"]},
+  {"id": "election", "when": [["election", ">=", 0], ["election", "<=", 12]], "done": [["election", ">", "was:election"]], "facts": ["approval", "mood"], "look": ["law/elections", "law/trail", "law/sway", "cabinet/pledges"], "do": ["action:politics.address"]},
+  {"id": "prices", "when": [["over_target", ">", 0.01]], "done": [["over_target", "<=", 0.01]], "facts": ["inflation", "inflation_target", "policy_rate"], "look": ["budget/bank", "economy/market"], "do": ["policy:vat_food", "policy:inflation_target"]},
+  {"id": "slump", "when": [["growth", "<", 0.0]], "done": [["growth", ">", 0.0]], "facts": ["growth", "unemployment", "business"], "look": ["economy/overview", "economy/industry"], "do": ["policy:spend_infrastructure", "policy:corporate_tax"]},
+  {"id": "debt", "when": [["procedure", "<=", 0], ["debt_gdp", ">", 0.6]], "done": [["debt_gdp", "<", "was:debt_gdp"]], "facts": ["debt_gdp", "interest", "bond_yield"], "look": ["budget/revenue", "economy/finance"], "do": ["policy:property_tax", "policy:spend_administration"]},
+  {"id": "reserves", "when": [["reserves_months", "<", 3.0]], "done": [["reserves_months", ">=", 3.0]], "facts": ["reserves_months", "fx", "fund_need"], "look": ["budget/currency", "foreign/orgs"], "do": ["action:economy.intervene", "action:nations.fund_program"]}
+ ],
+ "shown": 2,
+ "sources": {
+  "read": {"tasks.3": "no number of its own: the room of the procedure is `over` of data/economy/procedure.json", "tasks.4": "Protocol 12 on the excessive deficit procedure, article 1: 3% of output", "tasks.12": "the same: 60% of output", "tasks.6.hold": "more than half of the seats"},
+  "physical": {"tasks.0": "the first", "tasks.1": "any", "tasks.2": "any", "tasks.5": "any", "tasks.6.when": "any", "tasks.7": "any", "tasks.8": "any", "tasks.9": "none yet, and the months of a year", "tasks.11": "the sign of growth"},
+  "second_hand": {"tasks.13": "three months of imports, the usual rule of thumb for reserves as quoted by the IMF"},
+  "estimate": {"tasks.10": "a point above the target, the band several central banks allow themselves", "shown": "open tasks on the desk"}
+ }
+}

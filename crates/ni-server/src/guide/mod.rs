@@ -1,3 +1,4 @@
+pub mod tasks;
 pub mod trial;
 pub mod turn;
 
@@ -15,6 +16,13 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             let o = s.office.lock().unwrap_or_else(|e| e.into_inner());
             if o.country.is_some_and(|x| x != c) { return Err("the office keeps the figures of its own state only".into()); }
             turn::read(g, v, c, &o, lang(g, p))
+        }),
+        "guide.tasks" => s.with(|g| {
+            let v = v(g)?;
+            let c = v.country.ok_or("choose a country")?;
+            let mut o = s.office.lock().unwrap_or_else(|e| e.into_inner());
+            if o.country != Some(c) { return Err("the office keeps the figures of its own state only".into()); }
+            Ok(tasks::read(g, v, c, &mut o, lang(g, p)))
         }),
         "guide.offer" => s.with(|g| trial::offer(s, g, v(g)?, p)),
         "guide.try" => trial::start(s, v, p),

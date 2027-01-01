@@ -73,7 +73,7 @@ impl Desk<'_> {
             Some(json!({"topic": id, "name": self.title(id)?, "how": self.t(&format!("card.how.{sign}")), "sign": match sign { "up" => 1, "down" => -1, _ => 0 }}))
         }).collect()
     }
-    fn lever(&self, x: &str, item: &str) -> Option<Value> {
+    pub(crate) fn lever(&self, x: &str, item: &str) -> Option<Value> {
         let (kind, rest) = x.split_once(':')?;
         let rest = rest.replace("{}", item);
         Some(match kind {

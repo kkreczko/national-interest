@@ -124,7 +124,11 @@ impl Shared {
         if let Some((x, t)) = script.zip(tape) { self.plans.answered_by(Some((Arc::new(x), Arc::new(t)))); }
         self.with(|g| { self.survey(g); self.autosave(g); self.plan_ahead(g); Ok(self.status(g)) })
     }
-    fn survey(&self, g: &Game) { self.office.lock().unwrap_or_else(|e| e.into_inner()).take(&g.engine, g.meta.players.first().and_then(|p| p.country)); }
+    fn survey(&self, g: &Game) {
+        let mut o = self.office.lock().unwrap_or_else(|e| e.into_inner());
+        o.take(&g.engine, g.meta.players.first().and_then(|p| p.country));
+        crate::guide::tasks::look(g, &mut o);
+    }
     pub fn install(&self, mut g: Game) {
         g.engine.open();
         self.auto.store(false, Ordering::SeqCst);

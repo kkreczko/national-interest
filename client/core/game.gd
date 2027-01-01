@@ -13,6 +13,7 @@ signal layer_changed(layer: String, args: Dictionary)
 signal notice(text: String, bad: bool)
 signal focus_changed(country: int)
 signal borders_changed
+signal guide_switched
 
 var defs := {}
 var status := {}

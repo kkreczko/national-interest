@@ -1,4 +1,4 @@
-use crate::{game::{Game, Shared}, guide::turn::{Mark, Order}, lab};
+use crate::{game::{Game, Shared}, guide::{tasks::Step, turn::{Mark, Order}}, lab};
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
@@ -7,7 +7,7 @@ pub const KIND: &str = "office";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>>, pub turns: Vec<Mark>, pub orders: Vec<Order> }
+pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>>, pub turns: Vec<Mark>, pub orders: Vec<Order>, pub given: BTreeMap<String, u32>, pub tasks: BTreeMap<String, Step> }
 
 pub fn topics(d: &GameData) -> Vec<&str> {
     d.concepts.iter().filter(|(k, c)| c.kind == "metric" && c.history.is_empty() && !k.contains('*')).map(|(k, _)| k.as_str()).collect()
