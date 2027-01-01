@@ -346,6 +346,10 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     Ok(p)
 }
 
+pub fn tabled(w: &World, data: &GameData, c: CountryId, petition: u32, reply: &str) -> Vec<LawOp> {
+    let Some(x) = w.country(c).politics.audience.open().find(|p| p.id == petition) else { return vec![] };
+    match (x.kind.as_str(), reply) { ("coalition" | "strike", "yes") => x.ops.clone(), ("strike", "part") => half(w.country(c), data, &x.ops), _ => vec![] }
+}
 fn table(w: &mut World, ctx: &Ctx, c: CountryId, ops: &[LawOp], to: Option<u8>) {
     let title = agenda::title(w, ctx.data, ops);
     let now = w.date;

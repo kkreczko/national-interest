@@ -333,6 +333,15 @@ What leads from one figure to the next in “Why it changed”; it holds no numb
 
 ## `data/guide/`
 - `turn.json`: what the page of a turn shows (`guide.turn`). `steps` gives for each unit the smallest change that counts, `ratio` the units compared as ratios, `past` the months after which a figure is measured against itself, `bodies` the kinds of events by the body that decided, with the page where that body is found, and `states` the kinds of events that are a decision of another state.
+- `trial.json`: the lengths of a trial of an order, the figures watched in it, `metric of the laboratory: concept`, and `weighed`, the orders that change the budget or a law later without a price on the day.
+
+## `data/politics/yields.json`
+What the budget gains from a policy, measured in the game itself by `crates/ni-server/examples/levers.rs` and put together by `tools/build_yields.py <output> <output of some turns of another seed>`. Every state with a full economy is moved in every run, each by another policy, a tenth of its range by decree of the editor, in turns, so that after as many runs as there are policies every pair of state and policy was measured; all of it against one world left alone.
+- `policies`: those whose median gain over the states stands beyond three standard errors; `quiet`: the rest, whose effect on the budget cannot be told from chance in `months`.
+- `states`: for each, `low` and `high` in the order of `policies`, the ends of the change of the balance summed over the first `months`, in shares of output, from one step (`step` of the range) up, and `noise`, the gap that nine of ten pairs of its quiet moves stay under. The measured gain holds all that followed from the move in that time, such as taxes paid on what the state spent, and the months in which a service was still growing. The width on each side of it is the noise times `times`, fitted so that nine of ten measures repeated in another world fall inside; a gain that lies outside the band of nine in ten states is stretched to that band, because one run in a hundred carries an accident.
+- `year`: the beginning of the world it was measured in. A world that begins in another year, and a state without a full economy, gets `others`: the ends between which nine of ten measured states lie, and the middle of their noise.
+
+Run the example again after a change of the budget, of the delivery of laws or of the policies: `levers <seed> <months> [<first turn> <last turn>]` prints one line for each pair, about 25 seconds for each turn of 115.
 
 ## `data/economy/occupation.json`
 

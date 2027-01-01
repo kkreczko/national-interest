@@ -1,0 +1,10 @@
+{
+ "years": [1, 3],
+ "weighed": ["economy.arms_cancel", "economy.bond_program", "economy.cancel_project", "economy.crisis_shield", "economy.currency_regime", "economy.deposit_freeze", "economy.force_plan", "economy.pay_ahead", "economy.print_money", "economy.redenominate", "economy.set_rate", "economy.war_economy", "military.disband", "military.order_planes", "military.order_ships", "military.raise", "military.warheads", "nations.autonomy", "nations.bank_loan", "nations.dues", "nations.fund_comply", "nations.fund_program", "nations.mobilize", "politics.rollout_money", "politics.soften", "society.health_care", "society.health_policy", "society.refugees", "society.vaccines", "state.freeze_pay", "state.purge", "tech.program", "tech.project", "tech.strategy", "cabinet.purse"],
+ "watched": {
+  "core.balance_to_gdp": "balance_gdp", "core.debt_to_gdp": "debt_gdp", "gdp_real": "gdp_real", "growth": "growth", "inflation": "inflation", "unemployment": "unemployment", "core.real_wage": "real_wage",
+  "policy_rate": "policy_rate", "bond_yield": "bond_yield", "fx": "fx", "core.exports_to_gdp": "trade.exports", "approval": "approval", "stability": "stability", "mood": "mood", "trust": "trust", "legitimacy": "legitimacy", "core.unrest": "unrest",
+  "crime": "crime", "health": "health", "education": "education", "gini": "gini", "shadow_share": "shadow_share", "population": "population"
+ },
+ "sources": {"estimate": {"years": "how far ahead an order is tried, in years"}}
+}

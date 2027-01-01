@@ -1,8 +1,11 @@
+pub mod trial;
 pub mod turn;
 
 use crate::game::{Game, Shared};
 use ni_core::prelude::*;
 use std::sync::Arc;
+
+fn lang<'a>(g: &'a Game, p: &'a Value) -> &'a str { p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(&g.meta.lang) }
 
 pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, method: &str, p: &Value) -> Result<Value, String> {
     match method {
@@ -11,8 +14,11 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             let c = v.country.ok_or("choose a country")?;
             let o = s.office.lock().unwrap_or_else(|e| e.into_inner());
             if o.country.is_some_and(|x| x != c) { return Err("the office keeps the figures of its own state only".into()); }
-            turn::read(g, v, c, &o, p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(&g.meta.lang))
+            turn::read(g, v, c, &o, lang(g, p))
         }),
+        "guide.offer" => s.with(|g| trial::offer(s, g, v(g)?, p)),
+        "guide.try" => trial::start(s, v, p),
+        "guide.tried" => s.with(|g| trial::tell(s, g, v(g)?, p["name"].as_str().ok_or("missing “name”")?)),
         _ => Err(format!("unknown method {method}")),
     }
 }
