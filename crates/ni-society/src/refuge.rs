@@ -86,10 +86,12 @@ fn pay(c: &mut Country, bill: f64) {
 
 fn worth(w: &World) -> f64 { w.countries.iter().map(|c| c.econ.m.gdp / c.econ.m.fx.max(1e-9)).sum::<f64>() / w.countries.iter().map(Country::population).sum::<f64>().max(1e-9) }
 
-fn bill(c: &Country, k: &Keep, made: f64) -> f64 {
+fn reception(budget: f64) -> f64 { (budget / 0.006).min(1.0) }
+fn bill(c: &Country, k: &Keep, made: f64) -> f64 { bill_at(c, k, made, c.society.refuge.camps) }
+fn bill_at(c: &Country, k: &Keep, made: f64, camps: f64) -> f64 {
     let r = &c.society.refuge;
     let head = c.econ.m.gdp / c.population().max(1e-9);
-    head * upkeep(k, r.guests(), r.came_y, r.camps, head / c.econ.m.fx.max(1e-9) / made.max(1e-9)) / 12.0
+    head * upkeep(k, r.guests(), r.came_y, camps, head / c.econ.m.fx.max(1e-9) / made.max(1e-9)) / 12.0
 }
 
 fn collapse(c: &Country) -> f64 {
@@ -387,7 +389,7 @@ pub fn defs() -> Vec<ActionDef> {
     ])]
 }
 
-pub fn preview(w: &World, _: &Ctx, cmd: &Command) -> Result<Preview, String> {
+pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let c = w.country(cmd.actor);
     let how = cmd.str("method")?;
     let budget = cmd.num("budget").unwrap_or(0.0).clamp(0.0, 0.01);
@@ -411,7 +413,8 @@ pub fn preview(w: &World, _: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "camps" => {
             if stock <= 0.0 && budget > 0.0 { return Err("we are not hosting refugees right now".into()); }
             p.cost.capital = 1.0;
-            p.cost.money = budget * c.econ.m.gdp / 12.0;
+            let (k, made) = (&stat(ctx.data).flight.keep, worth(w));
+            p.cost.money = (bill_at(c, k, made, reception(budget)) - bill(c, k, made)).max(0.0);
             p.effects.insert("metric.strain".into(), -0.3 * budget / 0.01 * c.society.refuge.strain);
         }
         _ => return Err("unknown method".into()),
@@ -431,7 +434,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         match how.as_str() {
             "close" => { c.society.refuge.closed = 0.9; }
             "open" => { c.society.refuge.closed = 0.0; }
-            _ => { c.society.refuge.camps = (budget / 0.006).min(1.0); }
+            _ => { c.society.refuge.camps = reception(budget); }
         }
     }
     for e in &origins {
