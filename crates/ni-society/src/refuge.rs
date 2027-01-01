@@ -13,7 +13,15 @@ struct Wave {
     faith: Flock,
 }
 
-pub(crate) fn init(w: &mut World) {
+fn displaced(w: &mut World, d: &GameData) {
+    let Some(x) = d.extra("nations/setup.json") else { return };
+    for (home, n) in x["wars"].as_array().into_iter().flatten().filter_map(|war| war["before"]["displaced"].as_object()).flatten() {
+        if let (Some(c), Some(n)) = (d.find_country(home), n.as_f64()) { w.country_mut(c).society.refuge.displaced += n; }
+    }
+}
+
+pub(crate) fn init(w: &mut World, d: &GameData) {
+    displaced(w, d);
     let at_war: Vec<bool> = w.slots().map(|c| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&c) || x.defenders.contains(&c)))).collect();
     for (i, c) in w.countries.iter_mut().enumerate() {
         c.society.refuge.rot0 = collapse(c);
