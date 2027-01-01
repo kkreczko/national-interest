@@ -90,7 +90,14 @@ fn hosting_costs_money_strains_the_country_and_can_be_steered() {
     println!("Germany: guests {:.0}k, strain {:.2}, cost {:.1}", pl.society.refuge.guests(), pl.society.refuge.strain, pl.society.refuge.cost);
     assert!(pl.society.refuge.guests() > 0.0 && pl.society.refuge.strain > 0.0);
     let before = e.world.country(id("DEU")).society.refuge.strain;
-    e.execute(Command::new(id("DEU"), Source::Player, "society.refugees", json!({"method": "camps", "budget": 0.004}))).unwrap();
+    let order = Command::new(id("DEU"), Source::Player, "society.refugees", json!({"method": "camps", "budget": 0.004}));
+    let said = e.preview(&order).unwrap().cost.money;
+    let keep = data().extra("conflict/displacement.json").unwrap()["keep"]["camps"].as_f64().unwrap();
+    let de = e.world.country(id("DEU"));
+    let due = de.econ.m.gdp / de.population() * de.society.refuge.guests() * keep * (0.004 / 0.006) / 12.0;
+    println!("better reception costs {said:.1} a month more where the bill gives {due:.1}");
+    assert!((said / due - 1.0).abs() < 1e-6);
+    e.execute(order).unwrap();
     months(&mut e, 10);
     let after = e.world.country(id("DEU"));
     println!("after support: strain {:.2} (was {before:.2}), housing {:.2}, cost {:.1}", after.society.refuge.strain, after.society.refuge.camps, after.society.refuge.cost);
