@@ -61,7 +61,7 @@ pub fn silent(d: &GameData, co: &Country) -> f64 {
 pub fn outage(w: &mut World, d: &GameData, c: CountryId, sector: &str, days: f64) {
     let r = rules(d);
     match sector {
-        "banks" | "media" => { let id = if sector == "banks" { "finance_ind" } else { "media_ind" }; halt(w, d, c, d.industry(id).i(), days * r.wired[id]); }
+        "banks" | "media" | "government" => { let id = match sector { "banks" => "finance_ind", "media" => "media_ind", _ => "public_ind" }; halt(w, d, c, d.industry(id).i(), days * r.wired[id]); }
         "military" => { let k = r.army * (days / DAYS).min(1.0); for u in &mut w.country_mut(c).forces.units { u.org *= 1.0 - k; } }
         _ => {}
     }

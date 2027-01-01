@@ -516,3 +516,22 @@ fn allies_who_pay_by_treaty_rest_a_state_at_war() {
     let [gap, due] = [gaps.iter().map(|x| x.0).sum::<f64>(), gaps.iter().map(|x| x.1).sum::<f64>()];
     assert!(due > 0.0 && gaps.iter().all(|x| x.0 > 0.0) && (gap / due - 1.0).abs() < 1.0 / 3.0, "{gap:.5} where the rule gives {due:.5}");
 }
+
+#[test]
+fn an_attack_on_the_offices_of_a_state_stops_their_work() {
+    let d = data();
+    let (de, offices) = (d.find_country("DEU").unwrap(), d.industry("public_ind").i());
+    let part = ni_people::hold::rules(&d).wired["public_ind"];
+    for seed in FRESH {
+        let run = |days: f64| {
+            let mut e = begun(seed, 2);
+            ni_people::hold::outage(&mut e.world, &d, de, "government", days);
+            e.step_month(&[]);
+            e.world.country(de).econ.x.output[offices]
+        };
+        let (calm, week, month) = (run(0.0), run(7.0), run(28.0));
+        let lost = [week, month].map(|x| 1.0 - x / calm);
+        println!("game {seed}: work of the offices lost in the month of an attack: {:.4} after a week of outage, {:.4} after four; the days give {:.4} and {:.4}", lost[0], lost[1], part * 7.0 * 12.0 / 365.25, part * 28.0 * 12.0 / 365.25);
+        assert!(lost[0] > 0.0 && lost[1] > 3.0 * lost[0]);
+    }
+}
