@@ -44,7 +44,6 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Dem, false; &mut x.dem, &mut x.dem0, &mut x.import_qty, &mut x.order, demand, imports, &mut x.shadow.black_market, &mut x.own.market, &mut x.own.out);
     cells!(o, By::Out, true; &mut x.capex_plan, &mut x.gov_plan, &mut x.program_goods);
     for a in x.army.orders() { cells!(o, By::Out, true; &mut a.plan, one(&mut a.paid)); cells!(o, By::Out, false; &mut a.want, &mut a.got); }
-    if let Some(p) = &mut x.fiscal.procedure { cells!(o, By::Out, true; one(&mut p.base), one(&mut p.path), one(&mut p.raised)); }
     cells!(o, By::Make, false; &mut x.dem_ex, &mut x.ex_order, &mut x.ex_out, supply, exports);
     cells!(o, By::Make, true; &mut x.ex_paid);
     cells!(o, By::Ind, false; &mut x.output, &mut x.output0, &mut x.sales_ref);
@@ -85,7 +84,10 @@ fn rates(e: &mut Econ) -> Cells<'_> {
 fn grow(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other] { *v *= k; } }
 fn scale(v: &mut [f64], k: f64) { v.iter_mut().for_each(|x| *x *= k); }
 
+fn pledge(e: &mut Econ, k: f64) { if let Some(p) = &mut e.x.fiscal.procedure { for v in [&mut p.base, &mut p.path, &mut p.raised] { *v *= k; } } }
+
 fn cut(e: &mut Econ, f: impl Fn(By, usize) -> f64) {
+    pledge(e, f(By::Out, 0));
     for (v, by, _) in stocks(e) { for (i, x) in v.iter_mut().enumerate() { *x *= f(by, i); } }
     for (i, v) in e.x.ind_pnl.iter_mut().enumerate().chain(e.x.ind_avg.iter_mut().enumerate()) { grow(v, f(By::Ind, i)); }
 }
@@ -113,6 +115,7 @@ fn blend(to: &mut Econ, from: &mut Econ, mine: &Size, new: &Size, k: f64) {
     from.x.va_year.resize(n, [0.0; 6]);
     from.x.final_year.resize(z, [0.0; 5]);
     let w = |by: By, i: usize| part(new, mine, by, i);
+    if to.m.gdp > 0.0 { let more = from.m.gdp * k / to.m.gdp; pledge(to, 1.0 + more); }
     for ((a, by, cash), (b, _, _)) in rates(to).into_iter().zip(rates(from)) { for (i, (x, y)) in a.iter_mut().zip(b.iter()).enumerate() { let y = y * if cash { k } else { 1.0 }; if y.is_finite() && (y != 0.0 || *x != 0.0) { *x += (y - *x) * if *x == 0.0 && cash { 1.0 } else { w(by, i) }; } } }
     for i in 0..to.x.mix.len() { let s = w(By::Ind, i); for (a, b) in to.x.mix[i].iter_mut().zip(&from.x.mix[i]) { *a += (b - *a) * s; } for (a, b) in to.x.mix0[i].iter_mut().zip(&from.x.mix0[i]) { *a += (b - *a) * s; } }
     for ((a, _, cash), (b, _, _)) in stocks(to).into_iter().zip(stocks(from)) { for (x, y) in a.iter_mut().zip(b.iter()) { *x += y * if cash { k } else { 1.0 }; } }
