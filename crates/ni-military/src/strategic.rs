@@ -1,4 +1,4 @@
-use crate::{act::spend, air, arsenal::*, book::*, nuclear, wear};
+use crate::{act::spend, air, arsenal::*, book::*, front, nuclear, wear};
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -148,7 +148,7 @@ pub fn month(w: &mut World, b: &Book) {
         (*id, volley(w, b, c.war as usize, c.by, c.foe, c.effort / sum))
     }).collect();
     for (id, v) in plan { raid(w, b, id, &v); }
-    repair(w);
+    repair(w, b.kit.mend);
 }
 
 fn raid(w: &mut World, b: &Book, id: u32, v: &Volley) {
@@ -216,15 +216,49 @@ fn outrage(w: &mut World, c: &Campaign, odium: f64, x: f64, dead: f64, at: Optio
     }
 }
 
-fn repair(w: &mut World) {
+fn calm(r: &Region) -> f64 { (1.0 - r.damage).clamp(0.2, 1.0) }
+pub fn scars(w: &mut World, b: &Book, war: usize, hits: [f64; 2], months: i32) {
+    let fire = w.fire(|s| s.war as usize == war);
+    let part = b.kit.targets[Target::Energy.i()].wreck;
+    let foes = [members(&w.wars[war], 0)[0], members(&w.wars[war], 1)[0]];
+    for (foe, x) in foes.into_iter().zip(hits).filter(|q| q.1 > 0.0) {
+        let c = w.country(foe);
+        let owed: Vec<Option<f64>> = c.regions.iter().map(|r| r.occupied_by.is_none().then(|| {
+            let back = b.kit.mend * calm(r);
+            let (up, down) = (0..months).fold((1.0, 0.0), |(up, down), _| { let lost = down + up * part * x; (up * (1.0 - part * x) + lost * back, lost * (1.0 - back)) });
+            down / up
+        })).collect();
+        let list: Vec<Wreck> = c.econ.plants.iter().filter(|p| b.kit.power.contains(&p.industry) && p.capacity > 0.0).filter_map(|p| Some(Wreck { region: c.regions.get(p.region as usize)?.id, industry: p.industry, firm: p.owner, lost: p.capacity * owed[p.region as usize]? })).collect();
+        w.warfare.wrecks.extend(list);
+    }
+    let taken = |v: u16| v < w.network.regions && w.region(RegionId(v)).occupied_by.is_some();
+    let struck = |v: u16| if v < w.network.regions { foes.iter().zip(hits).find(|q| *q.0 == w.region_loc[v as usize].0).map_or(0.0, |q| q.1) } else { 0.0 };
+    let hit: Vec<f64> = w.network.edges.iter().map(|e| if e.mode != Mode::Power || taken(e.a) || taken(e.b) { 0.0 } else { 0.6 * struck(e.a).max(struck(e.b)) }).collect();
+    let n = w.network.regions;
+    for i in 0..w.network.edges.len() {
+        let time = ni_economy::lanes::repair(w, i as u32).0;
+        let e = &mut w.network.edges[i];
+        let hit = hit[i];
+        let inland = e.a < n && e.b < n;
+        if hit <= 0.0 && !(inland && fire.part(e) > 0.0) { continue; }
+        for _ in 0..months {
+            if inland { front::shell(&fire, e); }
+            e.damage += hit * (1.0 - e.damage);
+            let left = (e.damage - fire.broken(e)).max(0.0);
+            e.damage -= ni_economy::lanes::mended(time, left, left);
+        }
+    }
+}
+
+fn repair(w: &mut World, mend: f64) {
     let mut left = vec![];
     let mut bill: BTreeMap<CountryId, f64> = BTreeMap::new();
     for mut q in std::mem::take(&mut w.warfare.wrecks) {
         let (c, i) = w.region_loc[q.region.i()];
         let co = &mut w.countries[c.i()];
-        let calm = (1.0 - co.regions[i as usize].damage).clamp(0.2, 1.0);
+        let calm = calm(&co.regions[i as usize]);
         let Some(p) = co.econ.plants.iter_mut().find(|p| p.region == i && p.industry == q.industry && p.owner == q.firm) else { continue };
-        let back = q.lost * 0.07 * calm;
+        let back = q.lost * mend * calm;
         *bill.entry(c).or_default() += back / (p.capacity + q.lost).max(1e-9);
         p.capacity += back;
         q.lost -= back;
