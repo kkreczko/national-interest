@@ -154,7 +154,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     for g in 0..ng {
         let dem = x.dem[g] + x.dem_ex[g];
         let (rebuild, rush) = if st.storable[g] {
-            let gap = (dem * (1.0 + st.cover[g]) - stock_g[g]) / pace(st, g);
+            let gap = if frozen { 0.0 } else { (dem * (1.0 + st.cover[g]) - stock_g[g]) / pace(st, g) };
             let calm = gap.clamp(-0.6 * dem, 0.15 * x.dem[g]);
             let gain = (x.pd[g] / x.cost[st.makers[g][0].0].max(1e-9) - 0.9).clamp(0.0, 1.0);
             (dem * st.cover[g] * (1.0 - st.keep[g]) + calm, ((gap - calm).max(0.0) * gain).min(0.6 * dem))
