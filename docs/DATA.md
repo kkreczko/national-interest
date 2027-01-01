@@ -233,6 +233,17 @@ Created by `tools/build_climate.py`. `regions.json`: one entry per region, in th
 
 Flood, fire and drought risk is not in the file, because it follows from the model: `ni-climate` computes 120 years of weather at the start and takes the norms of soil and rivers and the thresholds from them. `patterns.json`: 48 shared patterns of temperature and precipitation (EOF, values ×100), the monthly memory of each of them and the memory of the local residual. The patterns explain 79% of the variability of temperature and 60% of precipitation.
 
+## `data/economy/holders.json`
+Built by `python3 tools/build_holders.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds the shares of the public debt held by banks, the central bank, funds (insurers, pension and investment funds), savers (households and firms) and abroad, then the kind of source and the year of the figure, the last one within three years before the start. Kinds, in the order they are tried:
+- `ecb`, `eurostat`: every holder is on record.
+- `fed`: holders of Treasury and municipal securities of the United States; what one part of the government owes another is left out.
+- `whom`, `general`, `central`, `loans`: only the part held abroad is on record, and the part at home is split as `usual.<year>` says, an estimate: the median of states with a currency of their own whose holders are known. For `loans` this is the external debt of the state and of those it vouches for, against the debt of the start.
+- `sheets`: Japan and Canada, whose central banks hold few foreign bonds: the part abroad as in `general`, the central bank by its debt securities, the rest in proportion to the debt securities of each sector.
+
+A state that is not in the file keeps the older guess of the part held abroad (`init.rs`) and the usual split. Known gaps: the bonds held by the central banks of the United Kingdom, Australia, Korea and China are not in a source of this list, so the United Kingdom opens with next to nothing at the central bank although it holds much.
+
+`buyers`, `savers_most` and `savers_sold` in `data/economy/debt.json` and `notes` in `data/economy/currency.json` belong to the same mechanism.
+
 ## `data/economy/foreign_loans.json`
 Built by `python3 tools/build_foreign_loans.py [directory with the raw files]`; missing raw files are downloaded. `starts.<year>.<ISO>` holds three things: what firms owe abroad in foreign currency (millions of dollars), the kind of source and the year of the figure. Kinds, in the order they are tried:
 - `debt`: long-term debt of private debtors without a public guarantee, International Debt Statistics; `debt_old`: the same from an older edition, for states the present one has dropped (Venezuela: 2018, the last year reported).
