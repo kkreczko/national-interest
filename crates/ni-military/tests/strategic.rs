@@ -158,6 +158,34 @@ fn a_wave_of_strikes_puts_out_the_part_of_the_power_plants_on_record() {
     assert!(calm.1 == 0.0 && struck.1 > 0.0 && (out - part * struck.1).abs() < 0.002);
 }
 
+#[test]
+fn the_last_wave_of_strikes_is_the_pace_of_the_year_before_the_start() {
+    let force = |x: f64| -(1.0 - x).ln() / 0.34;
+    let v = ni_military::wear::strikes(&[0.4, 0.3, 0.2], 0.34, 58);
+    assert_eq!(v.len(), 58);
+    assert!((v[46..].iter().sum::<f64>() - force(0.2)).abs() < 1e-9);
+    assert!((v[..46].iter().sum::<f64>() - force(0.4) - force(0.3)).abs() < 1e-9);
+    for (waves, months) in [(vec![0.4, 0.3], 5), (vec![0.4], 30)] {
+        let v = ni_military::wear::strikes(&waves, 0.34, months);
+        assert!(v.len() == months && (v.iter().sum::<f64>() - waves.iter().map(|x| force(*x)).sum::<f64>()).abs() < 1e-9 && v.iter().all(|x| (x - v[0]).abs() < 1e-12));
+    }
+    assert!(ni_military::wear::strikes(&[], 0.34, 3) == vec![0.0; 3]);
+}
+
+#[test]
+fn strikes_that_go_on_as_before_cut_no_more_lines_than_at_the_start() {
+    let mut e = full(7);
+    let rear = ["UKR-LVI", "UKR-TER", "UKR-KHM", "UKR-VIN"].map(|k| data().regions.iter().position(|r| r.id == k).unwrap() as u16);
+    let cut = |e: &Engine| { let v: Vec<f64> = e.world.network.edges.iter().filter(|x| x.mode == Mode::Power && rear.contains(&x.a) && rear.contains(&x.b)).map(|x| x.damage).collect(); v.iter().sum::<f64>() / v.len() as f64 };
+    let before = cut(&e);
+    months(&mut e, 12);
+    let after = cut(&e);
+    let c = e.world.country(id("UKR"));
+    let sent = c.regions.iter().zip(&c.econ.x.grid).filter(|(r, _)| rear.contains(&r.id.0)).map(|(_, g)| *g).fold(1.0, f64::min);
+    println!("lines cut in the rear {before:.3} at the start, {after:.3} a year later; power sent {sent:.3}");
+    assert!(before > 0.0 && (after - before).abs() < 0.04 && sent > 0.97);
+}
+
 const POWER_PUT_OUT: [f64; 2] = [13.0 / 32.0, 9.0 / 21.0];
 
 #[test]
