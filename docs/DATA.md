@@ -330,7 +330,7 @@ Choices of governments towards each other: the threat, the worth of a demand, th
 
 `data/people/crews.json`: how many average incomes stand behind one team abroad, the points of a team-month, the operations a service runs without a minister and how often each sector is attacked; each has its mark in `sources`.
 
-`data/people/holds.json`: accesses kept in networks, help to protests and strikes, the time an attribution takes (`lag`) and the time an attack stops work (`outage`), both as tables of the share of incidents against the value, and what counterintelligence can do. `find` is fitted to the recorded life of an access at the mean of the pairs of full states; the test `a_stranger_in_a_network_is_found_after_as_long_as_on_record` prints the value it should have when the levels of services change.
+`data/people/holds.json`: accesses kept in networks, help to protests and strikes, the time an attribution takes (`lag`), the part of attributions that do not come from the government of the victim (`others`) and the time an attack stops work (`outage`), both as tables of the share of incidents against the value, and what counterintelligence can do. `find` is fitted to the recorded life of an access at the mean of the pairs of full states; the test `a_stranger_in_a_network_is_found_after_as_long_as_on_record` prints the value it should have when the levels of services change.
 
 `designs.json`: weights of secret designs and of the price of exposure; each has its mark in `sources`. The yardstick is the EuRepoC Global Dataset of Cyber Incidents 1.2 (735 incidents of states and groups tied to states since 2010); no number is taken from it, and it is not shipped.
 

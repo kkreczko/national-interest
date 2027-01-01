@@ -49,6 +49,8 @@
  "event.people.op_closed.title": "Obca operacja rozbita bez rozgłosu: {kind}",
  "event.people.op_turned.body": "Zleceniodawca: {actor}. Działają jak dotąd i widzą to, co im pokazujemy.",
  "event.people.op_turned.title": "Obca operacja pracuje teraz dla nas: {kind}",
+ "event.people.op_passed_on.body": "Zlecenie: {actor}. Cel: {target}. Podsłuchał ją tamtejszy wywiad i przekazał nam. Opinia publiczna o niczym nie wie.",
+ "event.people.op_passed_on.title": "{by} ostrzega nas przed obcą operacją: {kind}",
  "event.people.turned_over.body": "Zleceniodawca: {actor}. Zerwali kontakt.",
  "event.people.turned_over.title": "Zorientowali się, że obróciliśmy ich operację: {kind}",
  "event.people.turned_seen.body": "{actor} od pewnego czasu o niej wiedziało i podsuwało nam, co chciało. To, czego się tą drogą dowiedzieliśmy, jest mało warte. Zakończyliśmy ją.",
@@ -78,6 +80,7 @@
  "result.people.unprotect": "Kontrwywiad zabiera swoich ludzi: {target}",
  "warn.people.unmask": "Stosunki ze sprawcą się pogorszą, a sprawca może odpowiedzieć tym samym",
  "why.ai.people.implant": "Wgląd w rywala od środka: {country}",
+ "route.researchers": "raport firmy zajmującej się bezpieczeństwem",
  "why.ai.people.protect": "Działały tu obce służby: {target}",
  "why.ai.people.rouse": "Ludzie tam już są źli: {country}"
 }

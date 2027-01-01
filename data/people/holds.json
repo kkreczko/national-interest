@@ -1,6 +1,7 @@
 {
  "sources": {
   "lag": "read: months from the end of an incident to its attribution, by the share of the incidents: 1,311 with a state or a group tied to a state behind them since 2010 and both dates known, EuRepoC 1.2 (CC BY 4.0): a quarter at once, half within 23 days, three quarters within 335, nine tenths within 870; the last figure repeats the nine tenths",
+  "others": "read: part of the attributions of incidents with a state behind them since 2010 that come from somebody else than the government of the victim: security firms 447, third parties 80, media 50, victims that are no state 21, international bodies 2, against 146 of governments; an incident named by several is split between them, what the attacker claims itself (52) and contested ones are left out; EuRepoC 1.2 (CC BY 4.0)",
   "outage": "read: days of work stopped by a disruption, by the share of the 364 such incidents with a class of duration in the same dataset: none 63, under a day 149, under a week 88, under four weeks 49, months 15; the bounds of the classes are theirs, the three months at the end are ours",
   "wired": "estimate: part of the output of an industry that needs its network; the figure the economy uses for a cut of the net",
   "army": "estimate: order lost by the units of an army whose command networks are down for a whole month; the figure the forces use for a strike on the command",
@@ -26,6 +27,7 @@
  "outage": [[0.0, 0.0], [0.173, 0.0], [0.582, 1.0], [0.824, 7.0], [0.959, 28.0], [1.0, 91.0]],
  "wired": {"finance_ind": 0.5, "media_ind": 0.7},
  "army": 0.45,
+ "others": 0.804,
  "find": 0.855,
  "pairs": [["CHN", "USA", 58], ["RUS", "USA", 40], ["IRN", "ISR", 26], ["UKR", "RUS", 26], ["IRN", "USA", 24], ["PRK", "KOR", 24], ["RUS", "UKR", 20], ["IRN", "GBR", 15], ["CHN", "DEU", 14], ["CHN", "JPN", 14], ["CHN", "IND", 13], ["IRN", "SAU", 13], ["CHN", "AUS", 12], ["CHN", "GBR", 11], ["CHN", "TWN", 11], ["CHN", "VNM", 10], ["RUS", "DEU", 10], ["RUS", "GBR", 10], ["CHN", "MYS", 9], ["CHN", "PHL", 9], ["CHN", "THA", 8], ["IRN", "TUR", 8], ["PAK", "IND", 8], ["PRK", "USA", 8]],
  "settle": 0.25,
