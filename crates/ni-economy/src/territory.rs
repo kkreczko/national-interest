@@ -88,6 +88,7 @@ fn pledge(e: &mut Econ, k: f64) { if let Some(p) = &mut e.x.fiscal.procedure { f
 
 fn cut(e: &mut Econ, f: impl Fn(By, usize) -> f64) {
     pledge(e, f(By::Out, 0));
+    for v in [&mut e.x.ahead.owed, &mut e.x.ahead.monthly] { *v *= f(By::Pop, 0); }
     for (v, by, _) in stocks(e) { for (i, x) in v.iter_mut().enumerate() { *x *= f(by, i); } }
     for (i, v) in e.x.ind_pnl.iter_mut().enumerate().chain(e.x.ind_avg.iter_mut().enumerate()) { grow(v, f(By::Ind, i)); }
 }
