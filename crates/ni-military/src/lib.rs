@@ -55,6 +55,7 @@ fn setup(w: &mut World, ctx: &Ctx) {
     air::station(w, &b);
     for _ in 0..4 { for i in 0..w.wars.len() { if w.wars[i].until.is_none() { air::fly(w, &b, i, true); } } }
     sea::month(w, &b, true);
+    if w.wars.iter().any(|x| x.until.is_none() && w.date.months_since(x.since) > 0) { w.warfare.known = w.warfare.cuts.clone(); }
     front::feed(w, &b);
     for c in &mut w.countries { c.forces.ammo_used = 0.0; }
     staff::appoint(w);
