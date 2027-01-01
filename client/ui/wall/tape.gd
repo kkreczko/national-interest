@@ -14,7 +14,7 @@ static func of(list: Array) -> Tape:
 	t.clip_contents = true
 	t.mouse_filter = Control.MOUSE_FILTER_PASS
 	for e: Dictionary in list:
-		var words := str(e.title)
+		var words := RecordPage.brief(e)
 		var date := I18n.date(int(e.date))
 		var wide := 28.0 + Look.ui.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0 + Look.ui_medium.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		t.items.append({"sign": RecordPage.sign_for(str(e.key)), "date": date, "words": words, "at": t._long, "wide": wide, "great": float(e.importance) >= 60.0, "id": int(e.id)})

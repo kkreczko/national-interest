@@ -193,6 +193,9 @@ func _article(a: Dictionary, size: int, text: int) -> Control:
 	c.add_child(_ink("%s · %s" % [a.outlet, Kit.t("section." + str(a.section))], 13, Look.serif_italic, LINKS))
 	c.add_child(_ink(a.title, size, Look.serif_bold))
 	c.add_child(RichCard.create(str(a.get("rich", a.body)), text, _dark(), Look.serif, LINKS))
+	for x: Dictionary in a.get("alike", []):
+		if str(x.body) != "" and not str(x.body).begins_with("event."):
+			c.add_child(RichCard.create(str(x.body), text, _dark(), Look.serif, LINKS))
 	if a.get("opinion") != null:
 		c.add_child(_ink(Kit.t("press.opinion", {"text": str(a.opinion)}), text, Look.serif_italic, _dark().lerp(_sheet(), 0.25)))
 	var who: Array = a.get("who", [])

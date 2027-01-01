@@ -239,7 +239,8 @@ static func picked(t: Dictionary, f: Feed) -> Array:
 		var roots: Array = Walls.made().news[about]
 		list = list.filter(func(e: Dictionary) -> bool: return str(e.key).get_slice(".", 0).get_slice("_", 0) in roots)
 	var out := list.duplicate()
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.date > b.date if a.date != b.date else a.importance > b.importance)
+	var rank := func(e: Dictionary) -> int: return ["own", "enemy", "ally", "neighbour", "world"].find(str(e.get("near", "world"))) if str(e.get("near", "world")) in ["own", "world"] else 1
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.date > b.date if a.date != b.date else rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else a.importance > b.importance)
 	return out.slice(0, ROWS)
 
 static func _news(t: Tile, f: Feed) -> void:
@@ -257,7 +258,7 @@ static func _news(t: Tile, f: Feed) -> void:
 			month = int(e.date)
 			c.add_child(Kit.text(Poster.capital(I18n.date(month)), 13, Look.TEXT_DIM))
 		var great: bool = float(e.importance) >= 60.0
-		var words := Kit.para(str(e.title), 15, Look.TEXT, Look.ui_bold if great else Look.ui_medium)
+		var words := Kit.para(RecordPage.brief(e), 15, Look.TEXT, Look.ui_bold if great else Look.ui_medium)
 		words.tooltip_text = "" if str(e.body).begins_with("event.") else str(e.body)
 		words.mouse_filter = Control.MOUSE_FILTER_PASS
 		var spec := {"kind": "event", "event": int(e.id), "date": int(e.date), "key": str(e.key), "title": str(e.title), "body": "" if str(e.body).begins_with("event.") else str(e.body)}

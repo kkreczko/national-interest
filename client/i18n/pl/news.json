@@ -1,0 +1,10 @@
+{
+ "news.quiet": "Od {from} do {to} nic takiego się nie wydarzyło.",
+ "news.older": "Wcześniejsze miesiące",
+ "news.others": "Pozostałe: {n}",
+ "news.ring.own": "{country}",
+ "news.ring.near": "Sąsiedzi, sojusznicy i przeciwnicy",
+ "news.ring.rest": "Reszta świata",
+ "news.completed": "Ukończone w tej turze",
+ "news.alike": "{title} (i podobne: {n})"
+}

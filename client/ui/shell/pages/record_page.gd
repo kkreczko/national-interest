@@ -6,6 +6,9 @@ const METRICS := [["shell.record.rule", ["approval", "stability", "mood"]], ["sh
 const GOOD := {"approval": 1, "stability": 1, "mood": 1, "growth": 1, "inflation": -1, "unemployment": -1, "gdp_real": 1, "population": 0}
 const MARKS := 7
 const NOTED := 35.0
+const MONTHS := 12
+const MONTHS_ALL := 3
+const RINGS := {"own": ["own"], "near": ["enemy", "ally", "neighbour"], "rest": ["world"]}
 
 static func ink() -> Color:
 	return Book.ink("record")
@@ -28,14 +31,29 @@ static func events(p: PanelBase) -> void:
 		p._min = [0.0, 35.0, 60.0][i]
 		p.reload())
 	p.add(Kit.row([Kit.wide(Cards.skip(own)), Cards.skip(level)]))
-	var list: Variant = await p.get_data("world.events", {"since": Game.date() - 60, "min": p._min, "country": Game.me() if p._own else null})
+	var span := MONTHS if p._own else MONTHS_ALL
+	await _window(p, p.add(Kit.col(10)), Game.date() + 1, span, p._own, p._min)
+
+static func _window(p: PanelBase, into: Container, until: int, span: int, own: bool, least: float) -> void:
+	var from := maxi(until - span, int(Game.status.meta.get("start", 0)) * 12)
+	var list: Variant = await p.get_data("world.events", {"since": from, "until": until, "min": least, "country": Game.me() if own else null, "joined": true})
 	if list == null:
 		return
 	if list.is_empty():
-		p.add(Poster.note(Kit.t("shell.record.quiet")))
-	told(p, list, 150)
+		into.add_child(Poster.note(Kit.t("news.quiet", {"from": I18n.date(from), "to": I18n.date(until - 1)})))
+	_told(p, into, list, list.size(), not own)
+	if from <= int(Game.status.meta.get("start", 0)) * 12:
+		return
+	var older := Kit.link(Kit.t("news.older"), func() -> void: pass, 15)
+	older.pressed.connect(func() -> void:
+		older.queue_free()
+		await _window(p, into, from, span, own, least))
+	into.add_child(Cards.skip(older))
 
 static func told(p: PanelBase, list: Array, most: int) -> void:
+	_told(p, p.add(Kit.col(10)), list, most, false)
+
+static func _told(p: PanelBase, into: Container, list: Array, most: int, rings: bool) -> void:
 	var months := {}
 	for e: Dictionary in list:
 		months.get_or_add(int(e.date), []).append(e)
@@ -46,50 +64,64 @@ static func told(p: PanelBase, list: Array, most: int) -> void:
 	for month: int in dates:
 		if shown >= most:
 			return
-		p.section(Poster.capital(I18n.date(month)))
-		for one: Array in kinds(months[month]):
-			p.add(_folded(one))
-			shown += 1
+		if into.get_child_count() > 0:
+			into.add_child(Kit.gap(2))
+			into.add_child(Kit.rule())
+		into.add_child(Kit.heading(Poster.capital(I18n.date(month))))
+		for ring: String in RINGS:
+			var here: Array = months[month].filter(func(e: Dictionary) -> bool: return str(e.get("near", "world")) in RINGS[ring])
+			if here.is_empty():
+				continue
+			if rings:
+				into.add_child(Kit.text(Kit.t("news.ring." + ring, {"country": Game.country_name(Game.me())}), 13, Look.TEXT_DIM))
+			var small: Array = here.filter(func(e: Dictionary) -> bool: return float(e.importance) < NOTED)
+			for e: Dictionary in here:
+				if float(e.importance) >= NOTED or small.size() < 3:
+					into.add_child(_folded(p, e))
+					shown += 1
+			if small.size() >= 3:
+				into.add_child(_minor(p, small))
+				shown += 1
 
-static func kinds(month: Array) -> Array:
-	var great := {}
-	var small: Array = []
-	for e: Dictionary in month:
-		if float(e.importance) < NOTED:
-			small.append(e)
-		else:
-			great.get_or_add(str(e.key), []).append(e)
-	var out: Array = great.values()
-	var heavy := func(a: Dictionary, b: Dictionary) -> bool: return float(a.importance) > float(b.importance)
-	for one: Array in out:
-		one.sort_custom(heavy)
-	out.sort_custom(func(a: Array, b: Array) -> bool: return heavy.call(a[0], b[0]))
-	small.sort_custom(heavy)
-	if small.size() < 3:
-		out.append_array(small.map(func(e: Dictionary) -> Array: return [e]))
-	else:
-		out.append(small)
-	return out
+static func times(e: Dictionary) -> int:
+	return 1 + e.get("alike", []).size()
 
-static func _folded(one: Array) -> Control:
-	if one.size() == 1:
-		return _event(one[0])
-	var small := float(one[0].importance) < NOTED
+static func headline(e: Dictionary) -> String:
+	return "%s (×%d)" % [e.title, times(e)] if times(e) > 1 and e.get("same", true) else str(e.title)
+
+static func brief(e: Dictionary) -> String:
+	return headline(e) if e.get("same", true) else Kit.t("news.alike", {"title": e.title, "n": times(e) - 1})
+
+static func _minor(p: PanelBase, small: Array) -> Control:
+	var n: int = small.reduce(func(s: int, e: Dictionary) -> int: return s + times(e), 0)
+	return _fold(Kit.t("shell.record.minor", {"n": n}), func(under: Container) -> void:
+		for e: Dictionary in small:
+			under.add_child(_folded(p, e)))
+
+static func _folded(p: PanelBase, e: Dictionary) -> Control:
+	if times(e) == 1:
+		return _event(e)
 	var c := Kit.col(6)
-	if not small:
-		c.add_child(_event(one[0]))
-	var rest: Array = one if small else one.slice(1)
+	c.add_child(_event(e))
+	c.add_child(_fold(Kit.t("news.others" if e.get("same", true) else "shell.record.alike", {"n": times(e) - 1}), func(under: Container) -> void:
+		var rest: Variant = await p.get_data("world.events", {"ids": e.alike})
+		if rest == null or not is_instance_valid(under):
+			return
+		rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.importance) > float(b.importance))
+		for x: Dictionary in rest:
+			under.add_child(_event(x))))
+	return c
+
+static func _fold(words: String, fill: Callable) -> Control:
+	var c := Kit.col(6)
 	var under := Kit.col(8)
-	var words := Kit.t("shell.record.minor" if small else "shell.record.alike", {"n": rest.size()})
 	var b := Kit.link("▸ " + words, func() -> void: pass, 14)
 	b.pressed.connect(func() -> void:
-		if under.get_child_count() == 0:
-			for e: Dictionary in rest:
-				under.add_child(_event(e))
-			b.text = "▾ " + words
-		else:
-			Kit.clear(under)
-			b.text = "▸ " + words)
+		var open := b.text.begins_with("▾")
+		b.text = ("▸ " if open else "▾ ") + words
+		if not open and under.get_child_count() == 0:
+			fill.call(under)
+		under.visible = not open)
 	c.add_child(Kit.row([Poster.hold(Kit.col(0), 34), Kit.wide(Cards.skip(b))], 12))
 	c.add_child(under)
 	return c
@@ -97,7 +129,7 @@ static func _folded(one: Array) -> Control:
 static func _event(e: Dictionary) -> Control:
 	var great: bool = e.importance >= 60
 	var c := Kit.col(1)
-	c.add_child(Cards.skip(Kit.para(str(e.title), 18 if great else 16, Look.TEXT, Look.ui_bold if great else Look.ui_medium)))
+	c.add_child(Cards.skip(Kit.para(headline(e), 18 if great else 16, Look.TEXT, Look.ui_bold if great else Look.ui_medium)))
 	if str(e.body) != "" and not str(e.body).begins_with("event."):
 		c.add_child(Cards.skip(Kit.para(str(e.body), 14, Look.TEXT_DIM)))
 	var foot: Array = []
