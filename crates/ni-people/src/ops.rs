@@ -154,6 +154,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     match k.id {
         "cyberattack" | "support_coup" | "fund_party" | "sabotage" | "disinformation" | "implant" | "rouse" if country == a => return Err("this operation is aimed at another country".into()),
         "recruit" | "turn_officer" if country == a => return Err("agents are recruited in foreign countries".into()),
+        "recruit" | "turn_officer" if person.is_some_and(|p| w.ties.of(E::Person(p)).any(|t| t.kind == TieKind::Agent && t.to == E::Country(a)) || hold::posing(w, a).any(|x| x.0 == p)) => return Err("this person already works for us".into()),
         "turn_officer" if !w.person(person.ok_or("choose a person")?).roles.contains(&Role::Officer) => return Err("this person is not an officer".into()),
         "bribe" => { budget = cmd.num("amount")?; if budget <= 0.0 { return Err("enter an amount".into()); } }
         "blackmail" | "disclose" => { known_secret(w, viewer, person.ok_or("choose a person")?, cmd)?; }
@@ -499,7 +500,8 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
     let rule = &rs.ops;
     for i in 0..w.ops.len() {
-        if !matches!(w.ops[i].status, OpStatus::Preparing | OpStatus::Running) { continue; }
+        if !hold::going(&w.ops[i]) { continue; }
+        if w.ops[i].status == OpStatus::Succeeded { hold::month(w, ctx, i); continue; }
         let Some(k) = kind(&w.ops[i].kind, rs) else { continue };
         if let Some(p) = refusal(w, i, rs) {
             let o = &mut w.ops[i];
@@ -534,11 +536,11 @@ fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
     let target = target_country(w, w.ops[i].target);
     let mut rng = ctx.rng("people.intercept", i as u64);
     let hunters: Vec<CountryId> = w.country_ids().filter(|c| *c != a && !w.ops[i].detected_by.contains(c) && w.country(*c).services.foreign > rule.hunter_from).collect();
-    for c in hunters {
-        let s = &w.country(c).services;
     let (abroad, far) = (target.filter(|t| *t != a), remote(k.id));
-        let reach = s.intel[a.i()] as f64 * rule.hunter[0] + rule.hunter[1] * s.cyber + if s.focus.contains(&a) { rule.hunter[2] } else { 0.0 } + if Some(c) == target { rule.hunter[3] } else { 0.0 };
+    for c in hunters {
         if w.ops[i].detected_by.contains(&c) { continue; }
+        let s = &w.country(c).services;
+        let reach = s.intel[a.i()] as f64 * rule.hunter[0] + rule.hunter[1] * s.cyber + if s.focus.contains(&a) { rule.hunter[2] } else { 0.0 } + if Some(c) == target { rule.hunter[3] } else { 0.0 };
         if !rng.chance(((reach - guard - rule.hunter_gap) * rule.hunter_chance[0]).clamp(0.0, rule.hunter_chance[1])) { continue; }
         notice(w, ctx.data, i, c);
         let (t, kd) = (w.ops[i].target, format!("#op.{}", k.id));
@@ -725,8 +727,19 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         ("recruit" | "turn_officer", Some(x)) => {
             let mg = recruit_margin(w, a, x, &traits, p.budget, rs) + m * rule.recruit_craft;
             ok = mg > 0.0;
-            if ok {
-                tie_between(w, E::Person(x), E::Country(a), TieKind::Agent, (rule.agent_tie[0] + mg).min(rule.agent_tie[1]), true, vec![a]);
+            let bond = (rule.agent_tie[0] + mg.max(0.0)).min(rule.agent_tie[1]);
+            let masters: Vec<CountryId> = w.ties.of(E::Person(x)).filter(|t| t.kind == TieKind::Agent).filter_map(|t| if let E::Country(y) = t.to { Some(y) } else { None }).filter(|y| *y != a && *y != p.country).collect();
+            for y in masters { caught(w, ctx.data, i, y, rule.report_sure); }
+            if kid == "recruit" && traits.loyalty > rule.report_from && hold::told_us(w, i, x) {
+                ok = true;
+                w.ops[i].status = OpStatus::Succeeded;
+                w.ops[i].case.hold = Some(OpHold { depth: bond, since: date, monthly: 0.0, turned: None });
+                caught(w, ctx.data, i, p.country, rule.report_sure);
+                let loud = p.kind.wrong > rule.caught_publish && t_wants(w, p.country, a, rs);
+                hold::met(w, ctx, i, p.country, loud, "victim");
+                if !hold::going(&w.ops[i]) { return; }
+            } else if ok {
+                tie_between(w, E::Person(x), E::Country(a), TieKind::Agent, bond, true, vec![a]);
                 intel::learn(w, a, x, rule.learn[3], rs);
                 remember(w.person_mut(x), Memory { cause: Some(cause), ..Memory::new(date, E::Country(a), rule.feel_recruited, "memory.recruited") }, rs);
                 if kid == "turn_officer" && at_war(w, a, p.country) {
