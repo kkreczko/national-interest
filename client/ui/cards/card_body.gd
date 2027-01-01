@@ -245,7 +245,7 @@ static func _minds(box: Container, d: Dictionary, topic: String) -> void:
 		box.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("cards.success"), 15)), Kit.number(I18n.percent(float(d.success), 0), Look.TEXT, 15)]))
 	var list: Array = d.get("minds", []) if d.get("minds") is Array else []
 	if not list.is_empty():
-		box.add_child(_title(Kit.t("cards.minds.raise" if topic.begins_with("policy.") else "cards.minds")))
+		box.add_child(_title(Kit.t("cards.minds.raise" if str(d.get("topic", topic)).begins_with("policy.") else "cards.minds")))
 		var c := Kit.col(2)
 		for x in list:
 			c.add_child(Kit.row([_name(x, ""), Kit.signed_bar(float(x.value) * 2.0, 90)], 8))

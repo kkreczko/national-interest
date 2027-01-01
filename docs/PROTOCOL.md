@@ -1103,3 +1103,9 @@ Two honest answers to “what will it do”: what was measured beforehand, and a
 
 ### Tasks of a first game (`guide.tasks {lang?}`)
 `{shown, money, done, tasks[{id, title, about, how, since, done, holds, facts[{topic, name, value, unit, good}], look[{panel, tab}], do[lever of a card]}]}`. The tasks and their conditions are in `data/guide/tasks.json`, the same for every state; a task appears when the state first meets all of `when` and is done when it meets any of `done`, whoever brought that about. `holds` tells whether a task that lasts (a coalition, a path of the procedure) is on course. Conditions are checked after every month and when the tasks are asked for; begun and finished tasks are kept in the save (`office.rs`, `tasks`).
+
+### The compendium (`guide.index`, `guide.entry`)
+Generated at every request from the concepts, the policies, the kinds of law, the subjects of laws and the registered actions, so it cannot fall out of step with them.
+- `guide.index {event? | law?, lang?}` → `{of, entries[{id, kind: concept|policy|law|matter|action, name, family, about}]}`. With an event or a law of the player's state only the entries it touches: the changes of the law, the figures whose record of causes (`explain`, `why`) names its cause, and for an event also the concepts and policies its words name (every word of the name, compared by its beginning).
+- `guide.entry {id, lang?}` → `{id, kind, family, card, kin[{id, name}], laws[{id, title, date}], events[{id, date, title}], given}`. `card` is the same as `explain.card`; `laws` are laws in force that change the entry or a policy that is a lever of it, `events` those whose cause stands in its record, `given` how many times the player gave the order.
+- A card says where its entry is (`entry`: `{entry: id}` or `{law: id}`), and an event of `world.events` says with `explained` that something in the compendium is tied to it.

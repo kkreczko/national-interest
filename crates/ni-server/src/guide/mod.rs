@@ -1,3 +1,4 @@
+pub mod compendium;
 pub mod tasks;
 pub mod trial;
 pub mod turn;
@@ -23,6 +24,11 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             let mut o = s.office.lock().unwrap_or_else(|e| e.into_inner());
             if o.country != Some(c) { return Err("the office keeps the figures of its own state only".into()); }
             Ok(tasks::read(g, v, c, &mut o, lang(g, p)))
+        }),
+        "guide.index" => s.with(|g| compendium::index(g, v(g)?, lang(g, p), p)),
+        "guide.entry" => s.with(|g| {
+            let o = s.office.lock().unwrap_or_else(|e| e.into_inner());
+            compendium::entry(g, v(g)?, lang(g, p), p["id"].as_str().ok_or("missing “id”")?, &o)
         }),
         "guide.offer" => s.with(|g| trial::offer(s, g, v(g)?, p)),
         "guide.try" => trial::start(s, v, p),

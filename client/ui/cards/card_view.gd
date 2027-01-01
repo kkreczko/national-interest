@@ -63,6 +63,8 @@ func fill(d: Dictionary) -> void:
 	var foot := Kit.flow([], 6)
 	if d.get("why", false):
 		foot.add_child(_foot("why.open", func() -> void: Game.open_panel.emit("chronicle", {"tab": "why", "figure": topic, "subject": str(d.get("subject", ""))})))
+	if d.has("entry"):
+		foot.add_child(_foot("guide.compendium.open", func() -> void: Game.open_panel.emit("guide", d.entry.merged({"tab": "compendium"}))))
 	if not spec.is_empty():
 		foot.add_child(_foot("wall.pin", func() -> void: Game.pinned.emit(spec)))
 	if foot.get_child_count() > 0 and _box.get_child_count() > 0:

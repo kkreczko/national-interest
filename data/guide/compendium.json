@@ -1,0 +1,12 @@
+{
+ "skipped": {"approval_driver.*": "its names share the drawer of every reason in the game", "paid_ahead.*": "the same names as the items of the budget"},
+ "laws": ["set_policy", "levy", "benefit", "program", "cancel_program", "subsidy", "price_control", "tariff", "embargo", "export_ban", "border", "good_legality", "ban", "limit", "industry_rule", "nationalize", "privatize", "institution", "declaration", "ratify", "amnesty", "term_length", "change_regime", "ban_party"],
+ "kinds": {"levy": "levy", "benefit": "benefit", "ban": "ban", "limit": "limit", "declaration": "declaration"},
+ "shown": 8,
+ "months": 24,
+ "ending": 3,
+ "sources": {
+  "read": {"months": "the months the record of causes keeps, `KEEP` of crates/ni-core/src/why.rs"},
+  "estimate": {"shown": "laws and events listed under one entry", "ending": "letters in which two forms of one word may differ at the end"}
+ }
+}

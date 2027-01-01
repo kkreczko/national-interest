@@ -158,7 +158,7 @@ static func laws(p: PanelBase) -> void:
 			how += " · " + Kit.t("shell.laws.decree")
 		if l.repealed:
 			how += " · " + Kit.t("shell.laws.repealed")
-		words.add_child(Cards.attach(Kit.dim(how, 13), "law/%d" % int(l.id)))
+		words.add_child(Kit.flow([Cards.attach(Kit.dim(how, 13), "law/%d" % int(l.id)), Cards.skip(CompendiumPage.door({"law": int(l.id)}, 13))], 14))
 		var row := Kit.row([Sign.of("stamp" if l.get("decree", false) else "paper", 26, Look.TEXT_DIM if l.repealed else Look.TEXT), Kit.wide(words)], 14)
 		if l.reversible and Game.can_act():
 			var b := Panels.act("politics.repeal", {"law": int(l.id)}, Kit.t("ui.repeal"))
