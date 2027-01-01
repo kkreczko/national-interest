@@ -125,8 +125,9 @@ pub fn month(w: &mut World, d: &GameData, p: &P) {
         let s = [0, 1].map(|q| enter[i][q] / room[q]);
         let got = moved[0] * s[0] + moved[1] * s[1];
         let weight: Vec<f64> = c.regions.iter().map(|x| x.pop.total() * (x.econ.gdp_y / x.pop.total().max(1e-9)).max(1e-6).sqrt() * (1.0 - x.damage)).collect();
-        let sum = weight.iter().sum::<f64>().max(1e-12);
-        for (x, k) in c.regions.iter_mut().zip(&weight) { for (b, a) in x.pop.ages.iter_mut().enumerate() { for e in 0..3 { a[e] += (pool[0][b][e] * s[0] + pool[1][b][e] * s[1]) * k / sum; } } }
+        let sum = weight.iter().sum::<f64>();
+        let even = 1.0 / weight.len().max(1) as f64;
+        for (x, k) in c.regions.iter_mut().zip(&weight) { for (b, a) in x.pop.ages.iter_mut().enumerate() { for e in 0..3 { a[e] += (pool[0][b][e] * s[0] + pool[1][b][e] * s[1]) * if sum > 0.0 { k / sum } else { even }; } } }
         let net = got - gone[i];
         fresh(&mut c.society.migration, net);
         fresh(&mut c.society.folk.came, got);

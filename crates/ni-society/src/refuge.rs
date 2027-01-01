@@ -232,13 +232,14 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             c.society.refuge.displaced += left;
         }
         for ((j, _), got) in weight.into_iter().zip(share) {
-            if got < 1e-6 { continue; }
+            if got <= 0.0 { continue; }
             let here = pops[j].max(1e-9);
             let near = kin(&wave.faith, &flocks[j], st);
             let o = &mut w.countries[j];
+            let all = o.population().max(1e-9);
             for r in &mut o.regions {
                 let folk = r.pop.total();
-                let add = got * folk / here;
+                let add = got * folk / all;
                 for (a, x) in r.pop.ages.iter_mut().zip(&wave.ages) { for e in 0..3 { a[e] += x[e] / wave.people.max(1e-9) * add; } }
                 blend(&mut r.pop.faith.share, &wave.faith, add, folk);
             }
@@ -256,7 +257,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             match mine.out.iter_mut().find(|x| x.0 == CountryId(j as u16)) { Some(x) => x.1 += got, None => mine.out.push((CountryId(j as u16), got)) }
         }
     }
-    home(w, st, &pops, &mut events, now, at_war);
+    home(w, st, &mut events, now, at_war);
     keep(w, st, &pops, &mut events, now);
     for e in events { w.emit(e); }
 }
@@ -297,7 +298,7 @@ fn told(c: &mut Country, key: &str, now: Date, months: i32) -> bool {
     true
 }
 
-fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Date, at_war: &[bool]) {
+fn home(w: &mut World, st: &Stat, events: &mut Vec<Event>, now: Date, at_war: &[bool]) {
     let calm: Vec<f64> = w.countries.iter().map(|c| { let n = c.population().max(1e-9); c.society.refuge.danger.iter().zip(&c.regions).map(|(d, r)| d * r.pop.total()).sum::<f64>() / n }).collect();
     let pairs: Vec<(usize, usize, f64)> = w.countries.iter().enumerate().flat_map(|(i, c)| c.society.refuge.out.iter().map(move |(o, x)| (i, o.i(), *x))).filter(|x| x.2 > 1e-4).collect();
     for (from, host, stock) in pairs {
@@ -308,7 +309,7 @@ fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         if back < 1e-6 { continue; }
         let mut pool = Pool::default();
         let here = w.countries[host].population();
-        if here < 1e-6 { continue; }
+        if here < 1e-6 || !w.countries[from].alive() { continue; }
         let o = &mut w.countries[host];
         let take = (back / here).min(0.2);
         for r in &mut o.regions {
@@ -326,8 +327,9 @@ fn home(w: &mut World, st: &Stat, pops: &[f64], events: &mut Vec<Event>, now: Da
         let safe: Vec<f64> = w.countries[from].society.refuge.danger.iter().map(|d| (0.25 - d).max(0.0)).collect();
         let sum: f64 = safe.iter().zip(&w.countries[from].regions).map(|(s, r)| s * r.pop.total()).sum();
         let c = &mut w.countries[from];
+        let all = c.population().max(1e-9);
         for (r, s) in c.regions.iter_mut().zip(&safe) {
-            let k = if sum > 0.0 { s * r.pop.total() / sum } else { r.pop.total() / pops[from].max(1e-9) };
+            let k = if sum > 0.0 { s * r.pop.total() / sum } else { r.pop.total() / all };
             for (a, x) in r.pop.ages.iter_mut().zip(&pool) { for e in 0..3 { a[e] += x[e] * k; } }
         }
         c.society.migration += moved;
