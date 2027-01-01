@@ -14,6 +14,8 @@ fn placed(seed: u64, counter: f64) -> Engine {
     let mut e = lab(seed);
     let (thief, victim) = (id("POL"), id("DEU"));
     rich(&mut e, thief);
+    let budget = e.data.policy("spend_intelligence").i();
+    e.world.country_mut(thief).policies[budget] = 0.01;
     let hold = |e: &mut Engine| {
         e.world.country_mut(thief).services.foreign = 1.0;
         for c in &mut e.world.countries { if c.id != thief { c.services.foreign = 0.0; c.services.counter = 0.0; } }
