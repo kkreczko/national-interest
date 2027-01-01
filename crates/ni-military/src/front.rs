@@ -245,10 +245,16 @@ pub fn grind(w: &mut World, b: &Book) {
     for e in w.network.edges.iter_mut().filter(|e| e.a < n && e.b < n) { shell(&fire, e); }
 }
 
-pub fn mend(w: &mut World, infra: usize) {
+pub fn mend(w: &mut World, b: &Book, infra: usize) {
     let hot: BTreeSet<RegionId> = w.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).collect();
     let fire = w.fire(|_| true);
-    for c in &mut w.countries { let k = 0.003 + 0.25 * c.policies[infra]; for r in &mut c.regions { if r.damage > 0.0 { r.damage = (r.damage - k * 0.8 * (1.0 - fire.near(r.id.0))).max(0.0); } } }
+    for c in &mut w.countries {
+        let calm = |r: &Region| if r.occupied_by.is_some() { 0.0 } else { 1.0 - fire.near(r.id.0) };
+        let open: f64 = c.regions.iter().map(|r| r.damage * r.pop.total() * calm(r)).sum();
+        if open <= 0.0 { continue; }
+        let part = (b.field.harm.mend * c.policies[infra] * c.population() / open).min(1.0);
+        for r in &mut c.regions { let k = part * calm(r); r.damage *= 1.0 - k; }
+    }
     let peace: Vec<RegionId> = w.warfare.works.keys().copied().filter(|r| !hot.contains(r)).collect();
     for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
 }

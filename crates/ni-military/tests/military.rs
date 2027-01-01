@@ -510,3 +510,20 @@ fn a_side_without_shells_does_less_harm() {
     println!("civilians killed and rounds fired on a quiet line: {full:?}, short of shells {dry:?}");
     assert!(dry.0 < 0.9 * full.0 && dry.1 < 0.9 * full.1);
 }
+
+#[test]
+fn ruins_are_repaired_with_money_and_not_under_occupation() {
+    let infra = data().policy("spend_infrastructure").i();
+    let left = |share: f64| {
+        let mut e = engine(1);
+        e.world.country_mut(id("UKR")).policies[infra] *= share;
+        let (rear, lost) = (region("UKR-POL"), region("UKR-LUH"));
+        let was = [rear, lost].map(|r| e.world.region(r).damage);
+        front::mend(&mut e.world, book::book(&data()), infra);
+        [rear, lost].iter().zip(was).map(|(r, x)| x - e.world.region(*r).damage).collect::<Vec<_>>()
+    };
+    let (none, some, twice) = (left(0.0), left(1.0), left(2.0));
+    println!("repaired in a month without money, with Ukraine's and with twice as much: {none:?}, {some:?}, {twice:?}");
+    assert!(none[0] == 0.0 && some[0] > 0.0 && (twice[0] / some[0] - 2.0).abs() < 1e-6);
+    assert!(twice[1] == 0.0);
+}
