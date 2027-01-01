@@ -61,6 +61,35 @@ fn a_region_changes_state_and_currency() {
 }
 
 #[test]
+fn a_state_under_the_deficit_procedure_takes_and_gives_land() {
+    for (region, to, held) in [("DEU-SN", "POL", "POL"), ("POL-DS", "DEU", "POL")] {
+        let mut e = game(2027, 6);
+        run(&mut e, 2);
+        let r = at(&e, region);
+        let (from, to, held) = (e.world.owner(r), who(&e, to), who(&e, held));
+        let under = |c: CountryId| e.world.country(c).econ.x.fiscal.procedure.is_some();
+        assert!(under(from) != under(to), "{region}: one side of the border is under the procedure and the other is not");
+        let sums = |e: &Engine| {
+            let (a, b) = (&e.world.country(from).econ, &e.world.country(to).econ);
+            [(&a.x.output, &b.x.output), (&a.supply, &b.supply)].map(|(x, y)| x.iter().zip(y).map(|(x, y)| x + y).collect::<Vec<f64>>())
+        };
+        let terms = |e: &Engine| { let c = &e.world.country(held).econ; let p = c.x.fiscal.procedure.as_ref().unwrap(); [p.base / c.m.gdp, p.path / c.m.gdp, p.raised / c.m.gdp] };
+        let (was, ruled) = (sums(&e), terms(&e));
+        let name = e.data.countries[to.i()].iso3.clone();
+        edit(&mut e, "editor.border", json!({"regions": [region], "country": name})).unwrap();
+        edit(&mut e, "editor.settle", json!({})).unwrap();
+        assert_eq!(e.world.owner(r), to);
+        let now = (sums(&e), terms(&e));
+        println!("{region}: base, path and raised to output {ruled:.4?} before, {:.4?} after", now.1);
+        for (what, (x, y)) in ["output", "supply"].iter().zip(was.iter().zip(&now.0)) {
+            for (n, (x, y)) in x.iter().zip(y).enumerate() { assert!((x - y).abs() <= 1e-6 * x.abs().max(1e-9), "{region}: {what} {n} of the two states {x} before and {y} after"); }
+        }
+        for (x, y) in ruled.iter().zip(&now.1) { assert!((x - y).abs() < 1e-6, "{region}: {ruled:?} before, {:?} after", now.1); }
+        run(&mut e, 1);
+    }
+}
+
+#[test]
 fn a_new_state_lives_two_years() {
     for (iso, regions, coin) in [("CAT", "ESP-CT", "own"), ("SCT", "GBR-SCT", "keep")] {
         let mut e = game(2027, 9);
