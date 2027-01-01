@@ -12,7 +12,7 @@ const IDS: [&str; 6] = ["unmask", "close", "play_back", "leave_be", "protect", "
 
 #[derive(Deserialize)]
 pub struct Rules {
-    pub lag: Vec<[f64; 2]>, pub outage: Vec<[f64; 2]>, pub wired: BTreeMap<String, f64>, pub army: f64, pub find: f64, pub pairs: Vec<(String, String, f64)>, pub settle: f64, pub see: f64, pub dig: i32, pub upkeep: f64, pub call: f64, pub mouths: f64,
+    pub lag: Vec<[f64; 2]>, pub outage: Vec<[f64; 2]>, pub wired: BTreeMap<String, f64>, pub army: f64, pub others: f64, pub find: f64, pub pairs: Vec<(String, String, f64)>, pub settle: f64, pub see: f64, pub dig: i32, pub upkeep: f64, pub call: f64, pub mouths: f64,
     pub home: f64, pub cover: f64, pub cover_months: i32, pub protect: f64, pub strike_days: f64, pub lie: f64, pub answer: i32, pub report: i32, pub news: [f64; 2],
 }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("people/holds.json").expect("people/holds.json")).expect("people/holds.json")) }
@@ -156,13 +156,15 @@ pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
 }
 pub fn trace_later(w: &mut World, ctx: &Ctx, i: usize, q: f64) {
     let wait = at(&rules(ctx.data).lag, q).round() as i32;
-    if wait > 0 { w.ops[i].case.due = Some(w.date.plus(wait)); } else if let Some(c) = target_country(w, w.ops[i].target) { uncover(w, ctx, i, c); }
+    if wait > 0 { w.ops[i].case.due = Some(w.date.plus(wait)); } else if let Some(c) = target_country(w, w.ops[i].target) { name(w, ctx, i, c); }
 }
 pub fn named(w: &mut World, ctx: &Ctx) {
+fn mouths(r: &Rules, kind: &str) -> f64 { if kind == "rouse" { r.mouths } else { 0.0 } }
+fn name(w: &mut World, ctx: &Ctx, i: usize, c: CountryId) { if ctx.rng("people.named", i as u64).chance(rules(ctx.data).others) { expose(w, ctx, i, "researchers"); } else { uncover(w, ctx, i, c); } }
     for i in 0..w.ops.len() {
         if w.ops[i].case.due.is_none_or(|t| t > w.date) { continue; }
         w.ops[i].case.due = None;
-        if let Some(c) = target_country(w, w.ops[i].target).filter(|c| w.country(*c).alive()) { uncover(w, ctx, i, c); }
+        if let Some(c) = target_country(w, w.ops[i].target).filter(|c| w.country(*c).alive()) { name(w, ctx, i, c); }
     }
 }
 

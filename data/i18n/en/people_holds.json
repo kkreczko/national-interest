@@ -49,6 +49,8 @@
  "event.people.op_closed.title": "A foreign operation broken up without noise: {kind}",
  "event.people.op_turned.body": "Ordered by: {actor}. They go on as before and see what we show them.",
  "event.people.op_turned.title": "A foreign operation now works for us: {kind}",
+ "event.people.op_passed_on.body": "Ordered by: {actor}. Target: {target}. Their service overheard it and passed it on. The public does not know.",
+ "event.people.op_passed_on.title": "{by} warns us of a foreign operation: {kind}",
  "event.people.turned_over.body": "Ordered by: {actor}. They have broken contact.",
  "event.people.turned_over.title": "They noticed that we had turned their operation: {kind}",
  "event.people.turned_seen.body": "{actor} had known for some time and fed us what it wanted. What we learned this way is worth little. We have ended it.",
@@ -78,6 +80,7 @@
  "result.people.unprotect": "Counter-intelligence takes its people off: {target}",
  "warn.people.unmask": "Relations with the author will fall, and it may answer in kind",
  "why.ai.people.implant": "Seeing a rival from the inside: {country}",
+ "route.researchers": "a report of a security firm",
  "why.ai.people.protect": "Foreign services have been at work here: {target}",
  "why.ai.people.rouse": "People there are angry already: {country}"
 }

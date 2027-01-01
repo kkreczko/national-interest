@@ -536,20 +536,33 @@ fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
     let hunters: Vec<CountryId> = w.country_ids().filter(|c| *c != a && !w.ops[i].detected_by.contains(c) && w.country(*c).services.foreign > rule.hunter_from).collect();
     for c in hunters {
         let s = &w.country(c).services;
+    let (abroad, far) = (target.filter(|t| *t != a), remote(k.id));
         let reach = s.intel[a.i()] as f64 * rule.hunter[0] + rule.hunter[1] * s.cyber + if s.focus.contains(&a) { rule.hunter[2] } else { 0.0 } + if Some(c) == target { rule.hunter[3] } else { 0.0 };
+        if w.ops[i].detected_by.contains(&c) { continue; }
         if !rng.chance(((reach - guard - rule.hunter_gap) * rule.hunter_chance[0]).clamp(0.0, rule.hunter_chance[1])) { continue; }
         notice(w, ctx.data, i, c);
         let (t, kd) = (w.ops[i].target, format!("#op.{}", k.id));
         intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"kind" => kd.clone(), "target" => t, "actor" => E::Country(a)}, rule.overheard, true, rs);
-        let abroad = target.filter(|t| *t != a);
         if abroad == Some(c) {
-            let loud = gravity(&w.ops[i], rs) > rule.publish_from;
+            let loud = !far && gravity(&w.ops[i], rs) > rule.publish_from;
             if loud && !w.country(c).played() { w.ops[i].intercepted = Some((c, w.date)); }
             hold::met(w, ctx, i, c, loud, "intercept");
             if !hold::live(&w.ops[i]) { return; }
             continue;
         }
-        let hostile = w.diplomacy.score(a, c) < rule.hostile && abroad.is_none_or(|t| crew::BOUND.iter().any(|k| w.diplomacy.treaty(c, t, *k)));
+        if let Some(t) = abroad {
+            if w.ops[i].detected_by.contains(&t) || !crew::BOUND.iter().any(|k| w.diplomacy.treaty(c, t, *k)) || w.diplomacy.score(c, t) <= w.diplomacy.score(c, a) { continue; }
+            notice(w, ctx.data, i, t);
+            let args = args! {"actor" => E::Country(a), "target" => w.ops[i].target, "kind" => kd, "by" => E::Country(c)};
+            intel::finding(w, t, E::Country(a), "finding.people.foreign_op", args.clone(), rule.overheard, true, rs);
+            secret_event(w, t, "people.op_passed_on", rule.loud_uncovered, args, &[E::Country(a), E::Country(c)]);
+            let loud = !far && gravity(&w.ops[i], rs) > rule.publish_from;
+            if loud && !w.country(t).played() { w.ops[i].intercepted = Some((c, w.date)); }
+            hold::met(w, ctx, i, t, loud, "intercept");
+            if !hold::live(&w.ops[i]) { return; }
+            continue;
+        }
+        let hostile = w.diplomacy.score(a, c) < rule.hostile;
         if hostile && gravity(&w.ops[i], rs) > rule.publish_from && w.ops[i].published.is_none() { w.ops[i].intercepted = Some((c, w.date)); expose(w, ctx, i, "intercept"); }
     }
 }
