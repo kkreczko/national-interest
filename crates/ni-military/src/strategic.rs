@@ -78,8 +78,9 @@ fn wreck(w: &mut World, foe: CountryId, pick: impl Fn(&Plant) -> bool, x: f64) -
 }
 fn roads(w: &mut World, foe: CountryId, modes: &[Mode], x: f64) {
     let own: Vec<bool> = w.region_loc.iter().enumerate().map(|(i, l)| l.0 == foe && w.region(RegionId(i as u16)).occupied_by.is_none()).collect();
-    let mine = |n: u16| own.get(n as usize).copied().unwrap_or(false);
-    for e in &mut w.network.edges { if modes.contains(&e.mode) && (mine(e.a) || mine(e.b)) { e.damage = (e.damage + x * (1.0 - e.damage)).min(0.92); } }
+    let taken: Vec<bool> = w.region_loc.iter().enumerate().map(|(i, l)| l.0 == foe && w.region(RegionId(i as u16)).occupied_by.is_some()).collect();
+    let at = |list: &[bool], n: u16| list.get(n as usize).copied().unwrap_or(false);
+    for e in &mut w.network.edges { if modes.contains(&e.mode) && (at(&own, e.a) || at(&own, e.b)) && !at(&taken, e.a) && !at(&taken, e.b) { e.damage = (e.damage + x * (1.0 - e.damage)).min(0.92); } }
 }
 pub fn kill(w: &mut World, r: RegionId, n: f64) -> f64 {
     let x = w.region_mut(r);

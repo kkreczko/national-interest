@@ -257,6 +257,24 @@ pub struct Warfare {
     pub dust: BTreeMap<RegionId, Dust>, pub soot: f64, pub chill: f64, pub tries: Vec<(u32, u8, Date)>,
     pub blood: BTreeMap<RegionId, f64>,
 }
+pub const GUNS: f64 = 100.0;
+pub struct Fire { across: std::collections::BTreeSet<(u16, u16)>, reach: BTreeMap<u16, f64> }
+impl Fire {
+    pub fn near(&self, r: u16) -> f64 { self.reach.get(&r).copied().unwrap_or(0.0).clamp(0.0, 1.0) }
+    pub fn part(&self, e: &super::Edge) -> f64 { if self.across.contains(&(e.a, e.b)) { 1.0 } else { self.near(e.a).max(self.near(e.b)) } }
+    pub fn broken(&self, e: &super::Edge) -> f64 { 0.6 * self.part(e) }
+}
+impl super::World {
+    pub fn fire(&self, of: impl Fn(&Sector) -> bool) -> Fire {
+        let mut f = Fire { across: Default::default(), reach: BTreeMap::new() };
+        for s in self.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0 && of(s)) {
+            let [a, b] = s.ends;
+            f.across.extend([(a.0, b.0), (b.0, a.0)]);
+            for r in s.ends { *f.reach.entry(r.0).or_insert_with(|| self.warfare.gains.get(&r).map_or(0.0, |h| h.share)) += s.km * GUNS / self.region(r).area.max(1.0); }
+        }
+        f
+    }
+}
 impl Warfare {
     pub fn sector(&self, id: u32) -> Option<&Sector> { self.sectors.iter().find(|s| s.id == id) }
     pub fn battle(&self, id: u32) -> Option<&Battle> { self.battles.iter().find(|b| b.id == id) }
