@@ -13,13 +13,13 @@ pub fn view(q: &Q) -> Value {
     if !tenure::runs(p) { return Value::Null; }
     let r = tenure::rules(data, w.country(c));
     let k = &tenure::book(data).w;
-    let why = |v: &[(&'static str, f64)], by: f64| v.iter().filter(|x| x.1.abs() > 0.01).map(|x| json!({"text": q.t(&format!("why.tenure.{}", x.0)), "value": by * x.1})).collect::<Vec<_>>();
+    let why = |v: &[(&'static str, f64)], by: f64| v.iter().filter(|x| x.1.abs() > 0.01).map(|x| json!({"text": q.t(&tenure::word(x)), "value": by * x.1})).collect::<Vec<_>>();
     let rival = tenure::rival(p, k).map(|x| x.1);
     let open = p.forming.is_none();
     let partners: Vec<Value> = p.government.coalition.iter().skip(1).filter(|_| open && q.sees).map(|i| {
         let x = tenure::case(w, data, c, *i, rival.as_deref());
         let b = p.tenure.books.get(i);
-        json!({"party": q.party(*i), "seats": p.parties[*i as usize].seats, "value": x.value, "top": q.t(&format!("why.tenure.{}", x.top())), "kept": b.map_or(0, |b| b.kept), "broken": b.map_or(0, |b| b.broken), "since": b.and_then(|b| b.notice), "why": why(&x.parts, 0.5)})
+        json!({"party": q.party(*i), "seats": p.parties[*i as usize].seats, "value": x.value, "top": q.t(&x.main()), "kept": b.map_or(0, |b| b.kept), "broken": b.map_or(0, |b| b.broken), "since": b.and_then(|b| b.notice), "why": why(&x.parts, 0.5)})
     }).collect();
     let count = (open && r.motion != "none" && q.sees).then(|| {
         let next = if tenure::constructive(r) { rival.clone() } else { None };
@@ -61,7 +61,7 @@ pub fn place(w: &World, data: &GameData, lang: &str, c: CountryId, i: u8) -> Val
     let p = &w.country(c).politics;
     if !tenure::runs(p) || p.forming.is_some() || i as usize >= p.parties.len() { return Value::Null; }
     let k = &tenure::book(data).w;
-    let say = |v: &[(&'static str, f64)], out: bool| v.iter().filter(|x| if out { x.1 > 0.01 } else { x.1 < -0.01 }).map(|x| data.text(lang, &format!("why.tenure.{}", x.0)).to_string()).collect::<Vec<_>>();
+    let say = |v: &[(&'static str, f64)], out: bool| v.iter().filter(|x| if out { x.1 > 0.01 } else { x.1 < -0.01 }).map(|x| data.text(lang, &tenure::word(x)).to_string()).collect::<Vec<_>>();
     if !p.governing(i) {
         if tenure::rules(data, w.country(c)).motion == "none" { return json!({"role": "in opposition"}); }
         let t = tenure::tally(w, data, c, MotionKind::Censure, None);
@@ -74,7 +74,7 @@ pub fn place(w: &World, data: &GameData, lang: &str, c: CountryId, i: u8) -> Val
     let leaves = x.value > 0.0;
     let open: Vec<&Pledge> = p.pledges.iter().filter(|y| y.to == Some(i) && y.kept.is_none()).collect();
     let held = if open.is_empty() { x.value - k.truce } else { x.value } <= k.walk;
-    let top = data.text(lang, &format!("why.tenure.{}", x.top())).to_string();
+    let top = data.text(lang, &x.main()).to_string();
     let away = say(&x.parts, true);
     x.parts.reverse();
     let mut v = json!({"role": "partner in the coalition", "seats": p.parties[i as usize].seats, "the_party_now": if leaves { "wants to leave the government" } else { "wants to stay in the government" }, "speaks_for_leaving": away, "speaks_for_staying": say(&x.parts, false),

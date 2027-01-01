@@ -122,7 +122,7 @@ pub fn view(q: &Q) -> Value {
     let out: Vec<Value> = before(p).into_iter().flat_map(|g| &g.coalition).copied().filter(|i| !p.governing(*i) && (*i as usize) < p.parties.len()).map(|i| {
         let x = &p.parties[i as usize];
         let v = t.as_ref().and_then(|t| t.voters.iter().find(|v| v.party == i));
-        json!({"party": q.party(i), "seats": x.seats, "polls": x.polls, "vote": x.vote, "side": v.map(|v| v.side), "why": v.map(|v| v.parts.iter().filter(|y| y.1.abs() > 0.01).take(3).map(|y| json!({"text": q.t(&format!("why.tenure.{}", y.0)), "value": y.1})).collect::<Vec<_>>()),
+        json!({"party": q.party(i), "seats": x.seats, "polls": x.polls, "vote": x.vote, "side": v.map(|v| v.side), "why": v.map(|v| v.parts.iter().filter(|y| y.1.abs() > 0.01).take(3).map(|y| json!({"text": q.t(&tenure::word(y)), "value": y.1})).collect::<Vec<_>>()),
             "signs": r.motion != "none" && x.seats as f64 >= r.signatures * p.seats_total as f64, "heads": hall == Some(i), "backs": p.tenure.backers.contains_key(&i),
             "motions": p.tenure.counts.iter().filter(|y| y.by == Some(i) && y.date >= p.government.since).count(),
             "bills": p.bills.iter().filter(|b| b.proposer == E::Party(c, i) && b.stage == BillStage::Debate).map(|b| json!({"id": b.id, "title": b.title})).collect::<Vec<_>>(),

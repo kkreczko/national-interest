@@ -51,8 +51,12 @@ fn swing(co: &Country, i: u8) -> f64 {
     s / n.max(1e-9)
 }
 
+pub const BOTH: [&str; 11] = ["accord", "credit", "election", "leaders", "mood", "partner", "policy", "relation", "rival", "temper", "votes"];
+pub fn word(part: &(&'static str, f64)) -> String { if part.1 < 0.0 && BOTH.contains(&part.0) { format!("why.tenure.stay.{}", part.0) } else { format!("why.tenure.{}", part.0) } }
 pub struct Case { pub value: f64, pub parts: Vec<(&'static str, f64)> }
-impl Case { pub fn top(&self) -> &'static str { self.parts.iter().filter(|x| !matches!(x.0, "rupture" | "office" | "truce")).max_by(|a, b| a.1.total_cmp(&b.1)).map_or("policy", |x| x.0) } }
+impl Case { pub fn top(&self) -> &'static str { self.parts.iter().filter(|x| !matches!(x.0, "rupture" | "office" | "truce")).max_by(|a, b| a.1.total_cmp(&b.1)).map_or("policy", |x| x.0) }
+    pub fn main(&self) -> String { let k = self.top(); word(self.parts.iter().find(|x| x.0 == k).unwrap_or(&("policy", 0.0))) }
+}
 
 pub fn case(w: &World, data: &GameData, c: CountryId, i: u8, rival: Option<&[u8]>) -> Case {
     let co = w.country(c);

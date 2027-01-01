@@ -1,5 +1,8 @@
 use ni_core::prelude::*;
-use std::sync::{Arc, OnceLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(&GameData::locate()).expect("data"))).clone() }
 fn id(k: &str) -> CountryId { data().find_country(k).expect("country") }
@@ -511,4 +514,30 @@ fn a_player_chooses_the_laws_promised_to_a_supporter_outside() {
     let given: Vec<Value> = p.pledges.iter().filter(|x| x.to.is_some()).map(|x| serde_json::to_value(&x.what).unwrap()).collect();
     assert_eq!(given.len(), price, "{given:?}");
     for l in &other { assert!(given.iter().any(|g| g.to_string().contains(&l["ops"].to_string())), "{l} is not among {given:?}"); }
+}
+
+#[test]
+fn every_reason_of_a_party_reads_by_its_sign() {
+    use ni_politics::tenure::{BOTH, book, case, rival, tally, word};
+    let d = data();
+    for lang in ["pl", "en"] {
+        for k in BOTH { let (a, b) = (word(&(k, 1.0)), word(&(k, -1.0))); assert!(a != b && d.text(lang, &a) != a && d.text(lang, &b) != b && d.text(lang, &a) != d.text(lang, &b), "{lang} {k}"); }
+    }
+    let (mut e, _) = game(4, "POL");
+    let mut signs: BTreeMap<&'static str, [bool; 2]> = BTreeMap::new();
+    for _ in 0..4 {
+        e.step_month(&[]);
+        for c in e.world.country_ids() {
+            let p = pol(&e, c);
+            if !p.regime.democratic() || p.government.coalition.is_empty() { continue; }
+            let next = rival(p, &book(&d).w).map(|x| x.1);
+            let mut all: Vec<(&'static str, f64)> = p.government.coalition.iter().skip(1).flat_map(|i| case(&e.world, &d, c, *i, next.as_deref()).parts).collect();
+            for kind in [MotionKind::Censure, MotionKind::Trust] { all.extend(tally(&e.world, &d, c, kind, next.as_deref()).voters.into_iter().flat_map(|v| v.parts)); }
+            for (k, v) in all.into_iter().filter(|x| x.1.abs() > 0.005) { signs.entry(k).or_default()[usize::from(v < 0.0)] = true; }
+        }
+    }
+    for (k, [up, down]) in &signs { assert!(!(*up && *down) || BOTH.contains(k), "{k} has one wording for two signs"); }
+    for k in ["office", "rupture", "truce", "backing", "own"] { assert!(!signs.get(k).is_some_and(|x| x[0]), "{k} speaks against the government"); }
+    for k in ["pledges", "scandal", "hostile", "desert", "claim"] { assert!(!signs.get(k).is_some_and(|x| x[1]), "{k} speaks for the government"); }
+    assert!(signs["relation"] == [true, true] && signs["policy"] == [true, true], "{signs:?}");
 }

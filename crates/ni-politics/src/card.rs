@@ -103,7 +103,7 @@ impl Look<'_> {
                 let i: u8 = item.parse().ok()?;
                 if !self.ask.sees || !tenure::runs(p) || !p.governing(i) || government::lead(p) == Some(i) { return None; }
                 let x = tenure::case(w, data, c.id, i, tenure::rival(p, &tenure::book(data).w).map(|r| r.1).as_deref());
-                Card::of(0.5 + 0.5 * x.value).parts([CardPart::new("#why.tenure.even", 0.5)].into_iter().chain(x.parts.iter().filter(|y| y.1.abs() > 5e-3).map(|y| CardPart::new(format!("#why.tenure.{}", y.0), 0.5 * y.1))))
+                Card::of(0.5 + 0.5 * x.value).parts([CardPart::new("#why.tenure.even", 0.5)].into_iter().chain(x.parts.iter().filter(|y| y.1.abs() > 5e-3).map(|y| CardPart::new(format!("#{}", tenure::word(y)), 0.5 * y.1))))
             }
             "censure" => {
                 if !self.ask.sees || !tenure::runs(p) || p.forming.is_some() { return None; }
