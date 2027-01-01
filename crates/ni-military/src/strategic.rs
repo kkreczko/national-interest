@@ -82,12 +82,6 @@ fn roads(w: &mut World, foe: CountryId, modes: &[Mode], x: f64) {
     let at = |list: &[bool], n: u16| list.get(n as usize).copied().unwrap_or(false);
     for e in &mut w.network.edges { if modes.contains(&e.mode) && (at(&own, e.a) || at(&own, e.b)) && !at(&taken, e.a) && !at(&taken, e.b) { e.damage = (e.damage + x * (1.0 - e.damage)).min(0.92); } }
 }
-pub fn kill(w: &mut World, r: RegionId, n: f64) -> f64 {
-    let x = w.region_mut(r);
-    let k = (n / 1000.0 / x.pop.total().max(1e-9)).min(0.6);
-    x.pop.cull(0..x.pop.ages.len(), k) * 1000.0
-}
-
 pub fn staff(w: &mut World, b: &Book) {
     let today = w.date;
     w.warfare.campaigns.retain(|c| w.wars.get(c.war as usize).is_some_and(|x| x.until.is_none() && side_of(x, c.by).is_some()));
@@ -182,7 +176,7 @@ fn raid(w: &mut World, b: &Book, id: u32, v: &Volley) {
     spots.truncate(if c.target == Target::Cities { 3 } else { 6 });
     let sum: f64 = spots.iter().map(|q| q.0).sum::<f64>().max(1e-9);
     let mut dead = 0.0;
-    for (n, r) in &spots { let lost = kill(w, *r, toll * n / sum); w.warfare.spill(*r, 0.0, lost); dead += lost; let q = w.region_mut(*r); q.damage = (q.damage + x * if c.target == Target::Cities { 0.5 } else { 0.06 } * (1.0 - q.damage)).min(0.95); }
+    for (n, r) in &spots { dead += front::kill(w, *r, toll * n / sum); let q = w.region_mut(*r); q.damage = (q.damage + x * if c.target == Target::Cities { 0.5 } else { 0.06 } * (1.0 - q.damage)).min(0.95); }
     w.wars[c.war as usize].civilian += dead;
     w.wars[c.war as usize].exhaustion[1 - side] = (w.wars[c.war as usize].exhaustion[1 - side] + wear::struck(&b.home.wear, c.target, x)).min(1.0);
     for u in &mut w.country_mut(c.foe).forces.units { u.morale = (u.morale - x * if matches!(c.target, Target::Energy | Target::Cities | Target::Command) { 0.06 } else { 0.03 }).max(0.05); }

@@ -106,7 +106,7 @@ impl System for MilitarySystem {
         staff::plan(w, &b);
         staff::plead(w, &b);
         staff::act(w, ctx, &b);
-        front::grind(w, b.home);
+        front::grind(w, &b);
         strategic::month(w, &b);
         nuclear::dampen(w);
         nuclear::ladders(w, ctx, &b);

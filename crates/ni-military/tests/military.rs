@@ -480,3 +480,33 @@ fn land_taken_is_the_ground_the_attackers_stand_on() {
     let lane = x.width / field::LANES as f64;
     assert!((field::taken(&x) - 15.0 * lane).abs() < 1e-9 && field::breach(&x) == lane);
 }
+
+#[test]
+fn rounds_kill_by_the_people_who_still_live_there() {
+    let harm = &book::book(&data()).field.harm;
+    let mut e = engine(1);
+    let (r, i) = (region("UKR-KHA"), 0);
+    let (people, area) = (e.world.region(r).pop.total() * 1000.0, e.world.region(r).area);
+    let dead = front::bomb(&mut e.world, harm, i, r, 1e5);
+    assert!((dead / (0.1 * harm.kill * people / area) - 1.0).abs() < 1e-6, "{dead}");
+    for b in &mut e.world.region_mut(r).pop.ages { for x in b { *x *= 0.5; } }
+    let (was, left) = (e.world.region(r).damage, front::bomb(&mut e.world, harm, i, r, 1e5));
+    assert!((left / dead - 0.5).abs() < 0.01, "half the people, half the dead: {left} of {dead}");
+    assert!(e.world.region(r).damage > was);
+}
+
+#[test]
+fn a_side_without_shells_does_less_harm() {
+    let harm = |share: f64| {
+        let mut e = engine(1);
+        for c in ["RUS", "UKR"] { let f = &mut e.world.country_mut(id(c)).forces; f.staff_off = true; f.ammo *= share; }
+        for s in &mut e.world.warfare.sectors { s.manual = [true; 2]; s.posture = [Posture::Hold; 2]; }
+        let was = e.world.wars[0].civilian;
+        months(&mut e, 1);
+        let struck: f64 = e.world.warfare.campaigns.iter().map(|q| q.civilian).sum();
+        (e.world.wars[0].civilian - was - struck, e.world.warfare.sectors.iter().map(|s| s.fired[0] + s.fired[1]).sum::<f64>())
+    };
+    let (full, dry) = (harm(1.0), harm(0.05));
+    println!("civilians killed and rounds fired on a quiet line: {full:?}, short of shells {dry:?}");
+    assert!(dry.0 < 0.9 * full.0 && dry.1 < 0.9 * full.1);
+}

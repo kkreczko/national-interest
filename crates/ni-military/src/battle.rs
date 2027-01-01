@@ -242,13 +242,13 @@ pub fn sync(w: &mut World, b: &Book, i: usize) {
         let lost = std::mem::take(&mut p.lost);
         match hurt.iter_mut().find(|h| h.1 == p.unit) { Some(h) => { h.3 += lost; h.4 += p.org * p.full; h.5 += p.ammo * p.full; h.6 += p.full; } None => hurt.push((p.owner, p.unit, p.side, lost, p.org * p.full, p.ammo * p.full, p.full)) }
     }
-    let spent = std::mem::take(&mut x.ammo_spent);
+    let spent = std::mem::take(&mut x.ammo_spent).map(|n| n / 4000.0 * 0.5);
     let place = x.region;
     let (war, total) = (x.war as usize, [0u8, 1].map(|s| hurt.iter().filter(|h| h.2 == s).map(|h| h.6).sum::<f64>()));
     let mut wrecks = [[0.0; 8]; 2];
     for (c, unit, side, lost, org, ammo, full) in hurt {
         let f = &mut w.country_mut(c).forces;
-        f.ammo_used += spent[side as usize] * full / total[side as usize].max(1.0) / 4000.0 * 0.5;
+        f.ammo_used += spent[side as usize] * full / total[side as usize].max(1.0);
         let Some(u) = f.units.iter_mut().find(|u| u.id == unit) else { continue };
         let k = (lost / u.men.max(1.0)).min(1.0);
         u.men = (u.men - lost).max(0.0);
@@ -262,6 +262,8 @@ pub fn sync(w: &mut World, b: &Book, i: usize) {
         }
         casualties(w, b.home, war, side as usize, c, place, lost);
     }
+    let dead: f64 = spent.iter().map(|n| front::bomb(w, &b.field.harm, war, place, n * b.rates.rounds.month)).sum();
+    w.warfare.battles[i].civilian += dead;
     for s in 0..2 { for g in 0..8 { w.warfare.battles[i].gear_lost[s][g] += wrecks[s][g]; } }
 }
 use front::casualties;
@@ -291,16 +293,12 @@ pub fn finish(w: &mut World, b: &Book, i: usize) {
         if x.commanders[mine].is_some() { for q in f.corps.iter_mut().filter(|q| q.commander == x.commanders[mine]) { if good { q.won += 1 } else { q.lost += 1 } } }
     }
     for g in 0..8 { let q = x.gear_lost[1 - won][g] * 0.08; if q > 0.0 && g != 5 { let y = w.country(x.lead[1 - won]).forces.units.first().map_or(2000.0, |u| u.year[g]); crate::upkeep::store(&mut w.country_mut(x.lead[won]).forces, g, q, y); } }
-    let ground = b.ground[x.region.i()];
-    let dead = front::bomb(w, x.region, 0.02 + 0.05 * ground.town, 0.00005 * (0.5 + ground.town), x.width * 4.0);
-    w.wars[x.war as usize].civilian += dead;
     let beach = w.warfare.sector(x.sector).is_some_and(|s| front::beach(w, s));
     if let Some(s) = w.warfare.sectors.iter_mut().find(|s| s.id == x.sector) { s.battle = None; s.rest = if beach { 6 } else if x.limited { 0 } else { 1 }; s.losses = [s.losses[0] + x.losses[0], s.losses[1] + x.losses[1]]; }
     let km = v.km + run;
     let area = field::taken(&x) + run * field::breach(&x);
     if area > 0.0 { front::advance(w, x.sector, a, area, cause); }
     let y = &mut w.warfare.battles[i];
-    y.civilian = dead;
     y.verdict = Some(Verdict { km, date, factors, ..v.clone() });
     if x.men[1 - a] <= 0.0 { return; }
     let big = !x.limited || v.reason == "breakthrough";
