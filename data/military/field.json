@@ -3,7 +3,7 @@
 "cover": {"direct": 0.5, "above": 0.9, "roof": 0.545, "advance": 1.6, "ground": 0.35, "reserve": 0.8},
 "dig": {"pace": 0.02, "field": 0.6, "works": 0.4, "ready": 0.7, "keep": 6.0},
 "through": {"hold": 1.46, "breach": 4.01, "pace": 12.6, "works": 0.47, "rugged": 0.8, "wet": 0.68, "march": {"wheels": 282, "foot": 32}, "leave": 0.35},
-"harm": {"ruin": 1513, "kill": 4.37, "bomb": 5.5},
+"harm": {"ruin": 1513, "kill": 4.37, "bomb": 5.5, "strike": 0.409, "homes": 173},
 "sources": {
 "read": {
 "through.march.wheels": "U.S. War Department, FM 101-10 Staff Officers' Field Manual, 1941, table on page 82: a day's march of motorized units, 175 miles; km a day of a formation with all its trucks",
@@ -17,6 +17,8 @@
 "through.breach": "the same attacks: the ratio at which half of them ended in a breakthrough",
 "harm.kill": "m2 on which one artillery round kills whoever lives there: civilians killed within 40 km of the line in Ukraine in 2024 and 2025 (UCDP GED 26.1), 1943 a year, over the rounds of both sides that land in the game's first twelve months and the people of the regions they land in, seeds 4, 5 and 6 (`examples/harm.rs`); `tools/fit_harm.py`",
 "harm.ruin": "m2 on which one round damages or destroys homes: 1.54% of Ukraine's homes a year in 2024 and 2025 (the 14% of the end of 2025 by the growth of direct damage from 152 to 195 billion dollars, European Commission), parted between the line and the strikes by the civilians killed, over the same rounds",
+"harm.strike": "civilians killed by one unit of load that gets through, times `civil` of the target in `strategic.json`, without shelters: 612 a year farther than 40 km from the line in the same years, over the strikes of the same runs",
+"harm.homes": "people whose homes a strike damages for one civilian it kills where there are no shelters, from the same record",
 "through.pace, through.works, through.rugged, through.wet": "the same database, all 210 battles since 1914 on at least 8 km: km a day of a breakthrough on dry level ground without works, and how much of that is left where the position is fortified, the ground rugged, the weather wet"
 },
 "physical": {"harm.bomb": "rounds that one guided bomb stands for: area of blast grows with explosive to the power 2/3, 89 kg in a 500 lb bomb against 6.86 kg in a 155 mm shell"},
