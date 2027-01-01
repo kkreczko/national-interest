@@ -59,6 +59,8 @@ pub struct PressRules {
     pub business_from: f64,
     pub home_most: usize,
     pub world_most: usize,
+    pub world_far: usize,
+    pub routine: Vec<String>,
     pub lead_world: f64,
     pub weight_economy: f64,
     pub weight_claim: [f64; 2],

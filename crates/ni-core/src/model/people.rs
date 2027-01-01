@@ -189,7 +189,7 @@ pub struct MediaOutlet { pub name: String, pub owner: Option<EntityRef>, pub vie
     #[serde(default)] pub articles: Vec<Article>, #[serde(default)] pub inquiries: Vec<Inquiry> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Article { pub date: Date, pub section: String, pub key: String, pub args: Args,
-    pub slant: i8, pub variant: u32, pub author: Option<PersonId>, pub importance: f64, pub event: Option<u32> }
+    pub slant: i8, pub variant: u32, pub author: Option<PersonId>, pub importance: f64, pub event: Option<u32>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub alike: Vec<u32> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Inquiry { pub journalist: PersonId, pub about: EntityRef,
     pub secret: Option<u16>, pub op: Option<OpId>, pub evidence: f64, pub source: Option<PersonId>, pub since: Date,

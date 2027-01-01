@@ -12,6 +12,7 @@ pub mod interest;
 pub mod leak;
 pub mod make;
 pub mod names;
+pub mod near;
 pub mod ops;
 pub mod oversight;
 pub mod press;
