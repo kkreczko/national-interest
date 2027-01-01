@@ -127,7 +127,7 @@ pub fn close(c: &mut Country) {
         b.past.push(b.balance.with(&traded, -1.0));
         b.paid.push(b.coupon);
         let year = year(b);
-        let k = 12.0 / b.past.len() as f64 / c.econ.m.gdp.max(1e-9);
+        let k = 1.0 / c.econ.m.gdp.max(1e-9);
         if b.years.len() >= KEPT { b.years.remove(0); }
         b.years.push([year.state, year.private + year.central, year.abroad].map(|v| (v * k) as f32));
     }
@@ -136,9 +136,12 @@ pub fn close(c: &mut Country) {
 
 const KEPT: usize = 120;
 
-pub fn year(b: &Books) -> Sides { b.past.iter().fold(Sides::default(), |s, p| s.with(p, 1.0)) }
+pub fn year(b: &Books) -> Sides { b.past.iter().fold(Sides::default(), |s, p| s.with(p, 12.0 / b.past.len() as f64)) }
 
-pub fn interest(b: &Books) -> Bonds { b.paid.iter().fold(Bonds::default(), |s, p| Bonds { bank: s.bank + p.bank, central: s.central + p.central, foreign: s.foreign + p.foreign, domestic: s.domestic + p.domestic }) }
+pub fn interest(b: &Books) -> Bonds {
+    let k = 12.0 / b.paid.len().max(1) as f64;
+    b.paid.iter().fold(Bonds::default(), |s, p| Bonds { bank: s.bank + k * p.bank, central: s.central + k * p.central, foreign: s.foreign + k * p.foreign, domestic: s.domestic + k * p.domestic })
+}
 
 pub const HOLDERS: [&str; 5] = ["banks", "central_bank", "funds", "households", "foreign"];
 pub fn by_holder(b: &Bonds, via: f64) -> [f64; 5] { [b.bank, b.central, b.domestic * via, b.domestic * (1.0 - via), b.foreign] }
