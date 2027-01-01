@@ -157,6 +157,7 @@
  "pillars": null,
  "pillar_power": null,
  "policies": {
+  "spend_intelligence": 0.00039,
   "corporate_tax": 0.2,
   "vat": 0.18,
   "vat_food": 0.009,
