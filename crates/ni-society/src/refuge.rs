@@ -134,7 +134,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         c.society.refuge.left_y *= 0.92;
         c.society.refuge.came_y *= 0.92;
         c.society.refuge.back_y *= 0.92;
-        let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).sum::<f64>() / 1000.0;
+        let killed: f64 = c.regions.iter().filter_map(|r| blood.get(&r.id)).flatten().sum::<f64>() / 1000.0;
         let rate = killed * 12.0 / pops[i].max(1e-9) * 1e5;
         let ended = std::mem::replace(&mut c.society.refuge.at_war, at_war[i]) && !at_war[i];
         c.society.refuge.blood = if ended { 0.0 } else { c.society.refuge.blood + (rate - c.society.refuge.blood) / 6.0 };
@@ -145,7 +145,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
         let lost: Vec<f64> = lost.iter().zip(&mut c.society.refuge.dry).map(|(x, usual)| { let worse = (x - *usual).max(0.0); *usual += (x - *usual) / st.flight.memory; worse }).collect();
         if hot < 0.15 && killed <= 0.0 && lost.iter().all(|x| *x <= 0.0) { continue; }
         let far = (0.12 + 0.45 * (c.society.refuge.blood / 100.0).min(1.0)).min(0.6);
-        let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18 && blood.get(&c.regions[*k].id).copied().unwrap_or(0.0) < 0.01 * c.regions[*k].pop.total()).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();
+        let safe: Vec<(usize, f64)> = (0..c.regions.len()).filter(|k| c.society.refuge.danger[*k] < 0.18 && blood.get(&c.regions[*k].id).map_or(0.0, |b| b[0] + b[1]) < 0.01 * c.regions[*k].pop.total()).map(|k| (k, c.regions[k].pop.total() * (1.0 - c.regions[k].damage))).collect();
         let room: f64 = safe.iter().map(|x| x.1).sum();
         let (mut away, mut inside) = (Pool::default(), Pool::default());
         let (mut gone, mut moved, mut mix) = (0.0, 0.0, Flock::default());
@@ -155,7 +155,7 @@ pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P, at_war: &[bool]) {
             let d = c.society.refuge.danger[k];
             let fear = if d < 0.22 { 0.0 } else { (0.04 * d * d).min(0.05) };
             let here = c.regions[k].pop.total().max(1e-9);
-            let terror = (st.flight.fled * blood.get(&c.regions[k].id).copied().unwrap_or(0.0) / 1000.0 / here).min(0.08);
+            let terror = (blood.get(&c.regions[k].id).map_or(0.0, |b| st.flight.fled[0] * b[0] + st.flight.fled[1] * b[1]) / 1000.0 / here).min(0.08);
             let fields = st.flight.fields * lost[k];
             let flight = fear.max(terror) * spent;
             let rate = flight + fields;

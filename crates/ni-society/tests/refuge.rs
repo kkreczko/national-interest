@@ -8,6 +8,7 @@ fn engine(seed: u64) -> Engine {
     for c in &mut e.world.countries { c.politics.capital = 100.0; c.politics.stability = 0.6; for g in c.regions.iter_mut().flat_map(|r| &mut r.groups) { g.income = 1.0; } }
     e
 }
+const FOUGHT: f64 = 0.51;
 fn id(k: &str) -> CountryId { data().find_country(k).unwrap() }
 fn months(e: &mut Engine, n: u32) { for _ in 0..n { e.step_month(&[]); } }
 fn wreck(e: &mut Engine, k: &str, hit: f64) {
@@ -135,7 +136,7 @@ fn a_small_neighbour_is_never_buried_under_a_great_exodus() {
     for _ in 0..180 {
         wreck(&mut e, "BGD", 0.9);
         let toll: Vec<(RegionId, f64)> = e.world.country(id("BGD")).regions.iter().map(|r| (r.id, 0.0002 * 1000.0 * r.pop.total())).collect();
-        for (r, dead) in toll { e.world.warfare.spill(r, dead); }
+        for (r, dead) in toll { e.world.warfare.spill(r, FOUGHT * dead, (1.0 - FOUGHT) * dead); }
         months(&mut e, 1);
         for c in &e.world.countries {
             let people = c.population();
@@ -163,7 +164,7 @@ fn killing_moves_people_in_step_with_the_dead() {
     let run = |dead: f64| {
         let mut e = engine(37);
         let r = e.world.country(id("SDN")).regions[0].id;
-        for _ in 0..24 { e.world.warfare.spill(r, dead); months(&mut e, 1); }
+        for _ in 0..24 { e.world.warfare.spill(r, FOUGHT * dead, (1.0 - FOUGHT) * dead); months(&mut e, 1); }
         let [home, abroad] = fled(&e, "SDN");
         ((home + abroad) * 1000.0, abroad / (home + abroad).max(1e-9))
     };
@@ -171,6 +172,27 @@ fn killing_moves_people_in_step_with_the_dead() {
     println!("2400 dead move {few:.0}, 24000 dead move {many:.0} ({:.0} and {:.0} per death), abroad {out:.2}", few / 2400.0, many / 24_000.0);
     assert!((13.0..120.0).contains(&(few / 2400.0)) && (13.0..120.0).contains(&(many / 24_000.0)), "UNHCR against UCDP: a quarter of wars below 13, a quarter above 119");
     assert!((0.07..0.6).contains(&out));
+}
+
+#[test]
+fn soldiers_who_die_at_a_standing_front_move_few_people() {
+    let run = |dead: [f64; 2]| {
+        let mut e = world(2027);
+        let ua = e.data.find_country("UKR").unwrap();
+        assert!(e.world.wars.iter().any(|x| x.until.is_none() && x.defenders.contains(&ua)));
+        let front: Vec<RegionId> = e.world.country(ua).regions.iter().filter(|r| r.occupied_by.is_none() && r.damage > 0.3).map(|r| r.id).collect();
+        for _ in 0..12 {
+            for r in &front { let n = front.len() as f64 * 12.0; e.world.warfare.spill(*r, dead[0] / n, dead[1] / n); }
+            months(&mut e, 1);
+        }
+        let r = &e.world.country(ua).society.refuge;
+        (r.displaced + r.abroad()) * 1000.0
+    };
+    let least = run([2_000.0, 0.0]);
+    let (war, soldiers, civilians) = (run([89_700.0, 2_640.0]) - least, run([12_000.0, 0.0]) - least, run([2_000.0, 10_000.0]) - least);
+    println!("the dead of 2025 move {war:.0}, ten thousand soldiers {soldiers:.0}, ten thousand civilians {civilians:.0}");
+    assert!((675_000.0 / 1.5..869_000.0 * 1.5).contains(&war), "675, 758 and 869 thousand on record in 2023 to 2025, UNHCR with returns: {war}");
+    assert!(civilians > 4.0 * soldiers && soldiers > 0.0, "{soldiers} {civilians}");
 }
 
 #[test]
@@ -280,7 +302,7 @@ fn a_peace_sends_refugees_home_faster_at_once() {
     let place = e.world.country(ua).regions[0].id;
     let mut path = vec![];
     for m in 0..24 {
-        if m < 13 { e.world.warfare.spill(place, 3000.0); }
+        if m < 13 { e.world.warfare.spill(place, 3000.0 * FOUGHT, 3000.0 * (1.0 - FOUGHT)); }
         if m >= 12 { for x in e.world.wars.iter_mut().filter(|x| x.defenders.contains(&ua) || x.attackers.contains(&ua)) { x.until = x.until.or(Some(e.world.date)); } }
         let was = e.world.country(ua).society.refuge.back_y;
         months(&mut e, 1);

@@ -255,7 +255,7 @@ pub struct Warfare {
     pub waters: Vec<Water>, pub sieges: Vec<Siege>, pub gates: Vec<Gate>, pub cuts: BTreeMap<u32, f64>, pub known: BTreeMap<u32, f64>,
     pub campaigns: Vec<Campaign>, pub wrecks: Vec<Wreck>, pub ladders: Vec<Ladder>,
     pub dust: BTreeMap<RegionId, Dust>, pub soot: f64, pub chill: f64, pub tries: Vec<(u32, u8, Date)>,
-    pub blood: BTreeMap<RegionId, f64>,
+    pub blood: BTreeMap<RegionId, [f64; 2]>,
 }
 pub const GUNS: f64 = 100.0;
 pub struct Fire { across: std::collections::BTreeSet<(u16, u16)>, reach: BTreeMap<u16, f64> }
@@ -279,5 +279,5 @@ impl Warfare {
     pub fn sector(&self, id: u32) -> Option<&Sector> { self.sectors.iter().find(|s| s.id == id) }
     pub fn battle(&self, id: u32) -> Option<&Battle> { self.battles.iter().find(|b| b.id == id) }
     pub fn id(&mut self) -> u32 { self.next += 1; self.next }
-    pub fn spill(&mut self, r: RegionId, dead: f64) { if dead > 0.0 { *self.blood.entry(r).or_default() += dead; } }
+    pub fn spill(&mut self, r: RegionId, fighters: f64, civilians: f64) { if fighters + civilians > 0.0 { let b = self.blood.entry(r).or_default(); b[0] += fighters; b[1] += civilians; } }
 }
