@@ -719,6 +719,26 @@ fn big_economies_start_near_potential() {
 }
 
 #[test]
+fn works_under_way_at_the_opening_finish_at_the_pace_of_growth() {
+    for (lag, long) in [(8.0, false), (24.0, true), (36.0, true), (42.0, true)] {
+        for grow in [0.0, 0.002, 0.005] {
+            let stage = if long { lag / 2.0 } else { lag };
+            let (mut building, mut fitting) = ni_economy::firms::standing(1.0, lag, long, grow);
+            let (mut add, mut last): (f64, Option<f64>) = (1.0, None);
+            for month in 1..=60 {
+                building += add;
+                let raised = building / stage;
+                building -= raised;
+                let done = if long { let v = fitting / stage; fitting += raised - v; v } else { raised };
+                if let Some(was) = last { assert!((done / was - 1.0 - grow).abs() < 1e-9, "{lag} months, growth {grow}, month {month}: {was} then {done}"); }
+                last = Some(done);
+                add *= 1.0 + grow;
+            }
+        }
+    }
+}
+
+#[test]
 #[ignore]
 fn ten_quiet_years_keep_wages_and_jobs() {
     let mut e = engine();
