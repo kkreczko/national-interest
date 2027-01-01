@@ -176,8 +176,7 @@ pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f6
     let near = (km * GUNS / x.area.max(1.0)).min(1.0);
     x.damage = (x.damage + damage * near * (1.0 - x.damage)).min(1.0);
     let k = deaths * near * (1.0 + x.damage);
-    let dead = x.pop.total() * k * 1000.0;
-    for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
+    let dead = x.pop.cull(0..x.pop.ages.len(), k) * 1000.0;
     x.ward.admit(0, dead);
     w.warfare.spill(r, 0.0, dead);
     dead

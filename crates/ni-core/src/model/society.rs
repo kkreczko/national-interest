@@ -24,10 +24,22 @@ pub struct Population {
     pub gap: Option<[f64; 3]>,
     #[serde(default)]
     pub moved_y: f64,
+    #[serde(default)]
+    pub killed: f64,
+    #[serde(default)]
+    pub tally: [f64; 2],
 }
 pub const AGE_BANDS: usize = 17;
 impl Population {
     pub fn total(&self) -> f64 { self.ages.iter().flatten().sum() }
+    pub fn balance(&self) -> f64 { self.total() - self.tally[0] + self.tally[1] }
+    pub fn bury(&mut self, dead: f64) { self.killed += dead; self.tally[1] += dead; }
+    pub fn cull(&mut self, bands: std::ops::Range<usize>, k: f64) -> f64 {
+        let mut dead = 0.0;
+        for x in self.ages[bands].iter_mut().flatten() { let d = *x * k; *x -= d; dead += d; }
+        self.bury(dead);
+        dead
+    }
     pub fn townspeople(&self) -> f64 { self.ages.iter().zip(&self.town).map(|(a, s)| a.iter().sum::<f64>() * s).sum() }
     pub fn urban(&self) -> f64 { self.townspeople() / self.total().max(1e-12) }
     pub fn slums(&self) -> f64 { self.slum * self.urban() }

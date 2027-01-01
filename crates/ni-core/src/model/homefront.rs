@@ -41,7 +41,7 @@ impl Country {
             let n = dead / 1000.0 * s;
             let men: f64 = r.pop.ages.iter().zip(h.ages).map(|(a, k)| a.iter().sum::<f64>() * k).sum();
             if n <= 0.0 || men <= 0.0 { continue; }
-            for ((a, k), gone) in r.pop.ages.iter_mut().zip(h.ages).zip(lost.iter_mut()) { let cut = (n * k / men).min(0.2); *gone += cut * a.iter().sum::<f64>(); for e in a { *e *= 1.0 - cut; } }
+            for (i, (k, gone)) in h.ages.iter().zip(lost.iter_mut()).enumerate() { *gone += r.pop.cull(i..i + 1, (n * k / men).min(0.2)); }
             r.pop.fallen += n;
             r.pop.grief += n;
         }

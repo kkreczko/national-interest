@@ -137,7 +137,7 @@ fn kill(rule: &Rules, c: &mut Country, r: RegionId, dead: f64) {
     let Some(r) = c.regions.iter_mut().find(|x| x.id == r) else { return };
     let base = r.pop.aged(15, 60).max(1e-9);
     let k = (dead / 1000.0 / base).min(rule.fight.kill_most);
-    for b in &mut r.pop.ages[3..12] { for e in b { *e *= 1.0 - k; } }
+    r.pop.cull(3..12, k);
 }
 fn fallen(rule: &Rules, c: &mut Country, h: &HomeRules, dead: f64) {
     c.mourn(h, dead);

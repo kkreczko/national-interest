@@ -125,7 +125,7 @@ pub fn simmer(w: &mut World, g: &mut Plague, rng: &mut Rng) -> bool {
             let shield = 1.0 - 0.96 * g.spots[r.id.i()].primed;
             let (mut gone, n) = (0.0, r.pop.total());
             for ((a, l), b) in r.pop.ages.iter_mut().zip(&g.lethal).zip(&mut by) { let k = (hit * crate::plague::fatal(*l, care * soft) * shield).min(0.05); for x in a.iter_mut() { let d = *x * k; *x -= d; gone += d; *b += d; } }
-            r.pop.deaths_y += gone;
+            r.pop.bury(gone);
             cases += hit * n;
             dead += gone;
         }
