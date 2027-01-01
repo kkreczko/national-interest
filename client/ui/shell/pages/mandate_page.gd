@@ -40,7 +40,7 @@ static func fill(p: PanelBase) -> void:
 
 static func _story(p: PanelBase, g: Dictionary) -> void:
 	var lead: Dictionary = g.parties.filter(func(x: Dictionary) -> bool: return x.lead)[0]
-	p.add(Kit.para(Kit.t("ui.mandate.head", {"leader": g.leader, "party": lead.party.name, "date": I18n.date(int(g.since))}), 20, Look.TEXT, Look.ui_medium))
+	p.add(Cards.attach(Kit.para(Kit.t("ui.mandate.head", {"leader": g.leader, "party": lead.party.name, "date": I18n.date(int(g.since))}), 20, Look.TEXT, Look.ui_medium), "tenure"))
 	if g.before != null:
 		p.add(Kit.para(Kit.t("ui.mandate.before", {"leader": g.before.leader, "why": g.before.fall if g.before.fall != null else ""}), 16))
 		p.add(Kit.row([Kit.dim(Kit.t("ui.mandate.then"), 14), Kit.flow(g.before.parties.map(func(x: Dictionary) -> Control: return MajorityPage._party(x)), 12)], 12))
@@ -57,13 +57,19 @@ static func _count(n: Dictionary, g: Dictionary) -> Control:
 		c.add_child(Kit.dim(Kit.t("ui.mandate.against", {"list": ", ".join(n.against.map(func(x: Dictionary) -> String: return str(x.name)))}), 13))
 	return Cards.attach(c, "majority")
 
+static func _of(ops: Variant, other: String) -> String:
+	for o in ops if ops is Array else []:
+		if o.op == "set_policy":
+			return "policy." + str(o.policy)
+	return other
+
 static func _demand(x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(4)
-	c.add_child(Kit.para(Poster.capital(str(x.text)), 16, Look.TEXT if x.get("kept") == null else Look.TEXT_DIM, Look.ui_medium))
+	c.add_child(Cards.attach(Kit.para(Poster.capital(str(x.text)), 16, Look.TEXT if x.get("kept") == null else Look.TEXT_DIM, Look.ui_medium), _of(x.get("ops"), "pledge")))
 	if x.get("kept") != null:
-		c.add_child(Kit.dim(Kit.t("ui.pledge.kept" if x.kept else "ui.pledge.broken"), 14))
+		c.add_child(Cards.attach(Kit.dim(Kit.t("ui.pledge.kept" if x.kept else "ui.pledge.broken"), 14), "pledge"))
 	elif x.has("due"):
-		c.add_child(Kit.dim(Kit.t("ui.mandate.due", {"date": I18n.date(int(x.due))}), 14))
+		c.add_child(Cards.attach(Kit.dim(Kit.t("ui.mandate.due", {"date": I18n.date(int(x.due))}), 14), "pledge"))
 	if x.has("count"):
 		c.add_child(_count(x.count, g))
 	var state: Variant = x.get("kept")
@@ -83,11 +89,11 @@ static func _party(x: Dictionary, g: Dictionary) -> Control:
 	else:
 		c.add_child(Kit.para(Kit.t("ui.mandate.backer"), 15, Look.TEXT_DIM))
 	if not x.owed.is_empty():
-		c.add_child(Kit.text(Kit.t("ui.mandate.owed"), 14, Look.TEXT_DIM))
+		c.add_child(Cards.attach(Kit.text(Kit.t("ui.mandate.owed"), 14, Look.TEXT_DIM), "pledge"))
 		for y in x.owed:
 			c.add_child(_demand(y, g))
 	if not x.wishes.is_empty():
-		c.add_child(Kit.text(Kit.t("ui.mandate.wishes"), 14, Look.TEXT_DIM))
+		c.add_child(Cards.attach(Kit.text(Kit.t("ui.mandate.wishes"), 14, Look.TEXT_DIM), str(x.party.ref)))
 		for y in x.wishes:
 			c.add_child(_demand(y, g))
 	return Kit.card(c)
@@ -109,7 +115,7 @@ static func _undo(x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(4)
 	c.add_child(Cards.attach(Kit.para(str(x.title), 16, Look.TEXT, Look.ui_bold), "law/%d" % int(x.id)))
 	for s in x.changes:
-		c.add_child(Kit.para(Poster.capital(str(s)), 14, Look.TEXT_DIM))
+		c.add_child(Cards.attach(Kit.para(Poster.capital(str(s)), 14, Look.TEXT_DIM), "law/%d" % int(x.id)))
 	c.add_child(Kit.dim(Kit.t("ui.mandate.undo.by", {"date": I18n.date(int(x.date)), "list": ", ".join(x["for"].map(func(y: Dictionary) -> String: return str(y.name)))}), 13))
 	c.add_child(_count(x.count, g))
 	var r := Kit.row([Poster.top(Sign.of("paper", 26, Look.TEXT)), Kit.wide(c)], 14)
@@ -132,7 +138,7 @@ static func _out(x: Dictionary, g: Dictionary) -> Control:
 	if int(x.motions) > 0:
 		said.append(I18n.count("ui.mandate.out.motions", int(x.motions), {"n": int(x.motions)}))
 	if not said.is_empty():
-		c.add_child(Kit.para(" ".join(said), 15))
+		c.add_child(Cards.attach(Kit.para(" ".join(said), 15), "censure/" + str(int(x.party.id))))
 	if x.why != null and not x.why.is_empty():
 		var two := GridContainer.new()
 		two.columns = 2
