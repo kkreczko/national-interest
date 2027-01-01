@@ -13,6 +13,7 @@ pub mod leak;
 pub mod make;
 pub mod names;
 pub mod ops;
+pub mod oversight;
 pub mod press;
 pub mod query;
 pub mod react;

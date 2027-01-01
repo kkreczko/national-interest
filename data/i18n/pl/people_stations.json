@@ -5,11 +5,17 @@
  "choice.source.place.ministry": "ministerstwo",
  "choice.source.place.service": "tamtejsza służba specjalna",
  "choice.source.place.staff": "sztab generalny",
+ "event.people.outside_law.body": "{kind}, cel: {target}. Żaden sąd na to nie pozwolił. Sprawę badają prokuratorzy, a parlament może zadać własne pytania.",
+ "event.people.outside_law.title": "Służby działały bezprawnie: polecenie wydał {who}",
  "op.source": "źródło w instytucji",
  "opres.source.fail": "Nikt, do kogo tam dotarliśmy, nie chciał dla nas pracować.",
  "opres.source.ok": "Ktoś stamtąd zgodził się z nami rozmawiać.",
  "place.ministry": "ministerstwo",
  "place.service": "tamtejsza służba specjalna",
  "place.staff": "sztab generalny",
+ "secret.unlawful_order": "bezprawne polecenie dla służb",
+ "story.unlawful_order": "Teczka była. Zgody sądu nie było.",
+ "warn.people.committee": "Dowie się o tym poseł opozycji w komisji do spraw służb",
+ "warn.people.outside_law": "Żaden sąd by na to nie pozwolił. Jeśli to wyjdzie na jaw, odpowie ten, kto wydał polecenie",
  "why.ai.people.source": "Źródło blisko ich decyzji: {country}, {place}"
 }

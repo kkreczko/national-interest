@@ -1,5 +1,5 @@
 use crate::rules::{Rules, rules};
-use crate::{attitude::*, crew, hold, intel, leak, make::*, press, station};
+use crate::{attitude::*, crew, hold, intel, leak, make::*, oversight, press, station};
 use ni_core::prelude::*;
 use ni_tech::theft;
 use EntityRef as E;
@@ -349,6 +349,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     if p.insiders.len() > rule.warn_insiders { out.warnings.push("warn.people.many_insiders".into()); }
     if p.country != a && p.kind.wrong > rule.warn_wrong { out.warnings.push("warn.people.diplomatic".into()); }
     if p.person.is_some() && dossier(w, v, p.person.unwrap_or_default()) < rule.warn_known && out.success.is_some() { out.warnings.push("warn.people.little_known".into()); }
+    let outside = oversight::outside(w, ctx.data, a, p.kind.id, cmd.flag("harsh"), p.target);
+    if outside > 0.0 { out.warnings.push("warn.people.outside_law".into()); }
+    if oversight::told(w, ctx.data, a, p.kind.id, p.target, outside).is_some() { out.warnings.push("warn.people.committee".into()); }
     out.warnings.dedup();
     if let Some(x) = p.person { affected(w, v, x, rule.harm_shown.get(p.kind.id).copied().unwrap_or(0.0), &mut out, rs); }
     Ok(out)
@@ -479,11 +482,13 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     let oid = OpId(w.ops.len() as u32);
     let mut params = cmd.params.clone();
     if let Some(r) = p.relative { params["relative"] = json!(r); }
-    if let Some(o) = params.as_object_mut() { o.remove("insiders"); }
+    let outside = oversight::outside(w, ctx.data, a, p.kind.id, cmd.flag("harsh"), p.target);
+    if let Some(o) = params.as_object_mut() { o.remove("insiders"); o.remove("outside"); if outside > 0.0 { o.insert("outside".into(), json!(outside)); } }
+    let member = oversight::told(w, ctx.data, a, p.kind.id, p.target, outside).filter(|x| !p.insiders.contains(x));
     let now = p.kind.months == 0;
     w.ops.push(Operation {
         id: oid, kind: p.kind.id.into(), actor: a, target: p.target, params, status: if now { OpStatus::Running } else { OpStatus::Preparing }, started: date, progress: 0.0, budget: p.budget, cause,
-        insiders: p.insiders.iter().enumerate().map(|(i, x)| Insider { person: *x, version: if split { i as u8 } else { 0 }, since: date }).collect(),
+        insiders: p.insiders.iter().enumerate().map(|(i, x)| Insider { person: *x, version: if split { i as u8 } else { 0 }, since: date }).chain(member.map(|x| Insider { person: x, version: 0, since: date })).collect(),
         detected_by: vec![], leak: None, versions, published: None, intercepted: None, case: Default::default(),
     });
     if now { resolve(w, ctx, oid.0 as usize); }
@@ -619,11 +624,11 @@ pub fn expose(w: &mut World, ctx: &Ctx, i: usize, route: &str) {
     public_event(w, &cs, key, (rule.loud_exposed[0] + rule.loud_exposed[1] * wrong).min(rule.loud_exposed[2]), args, &[E::Country(a), target], Some(cause));
     let pf = policy(w, ctx.data, a, "press_freedom");
     for g in GroupKind::ALL { w.impact(E::Group(a, g.i() as u8), -rule.scandal_groups * wrong * pf * blame, 0.0, cause); }
-    if tc == a { return; }
+    if tc == a { oversight::came_out(w, ctx, i, cause); return; }
     notice(w, ctx.data, i, tc);
     if w.ops[i].params.get("planted").is_none() { w.info.unmasked.push(Unmasked { by: a, against: tc, date, weight: wrong, hands: if remote(&w.ops[i].kind) { 0.0 } else { wrong }, story: 0, cause }); }
 }
-pub fn gravity(o: &Operation, rs: &'static Rules) -> f64 { let rule = &rs.ops; if o.kind == "plan" { o.params.get("gravity").and_then(Value::as_f64).unwrap_or(rule.gravity_none).clamp(0.0, 1.0) } else { kind(&o.kind, rs).map_or(rule.gravity_none, |k| k.wrong) } }
+pub fn gravity(o: &Operation, rs: &'static Rules) -> f64 { let rule = &rs.ops; if o.kind == "plan" { o.params.get("gravity").and_then(Value::as_f64).unwrap_or(rule.gravity_none).clamp(0.0, 1.0) } else { kind(&o.kind, rs).map_or(rule.gravity_none, |k| oversight::weight(k, oversight::breach(o))) } }
 
 fn plan_of(w: &World, i: usize, rs: &'static Rules) -> Option<Plan> {
     let o = &w.ops[i];
