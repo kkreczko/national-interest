@@ -157,8 +157,8 @@ static func _effects(c: VBoxContainer, v: Dictionary) -> void:
 	for k in v.effects:
 		if k == "private_cost" or absf(float(v.effects[k])) < 0.0005:
 			continue
-		var good := float(v.effects[k]) > 0.0
-		c.add_child(Kit.row([Sign.of("up" if good else "down", 12, Look.TEXT_DIM), Kit.para(ActionForm.effect_name(k), 13, Look.TEXT_DIM), Kit.number(Kit.signed(v.effects[k], absf(float(v.effects[k])) < 5.0), Look.TEXT_DIM, 13)], 8))
+		var x := float(v.effects[k])
+		c.add_child(Kit.row([Sign.of("onward" if Outcome.neutral(k) else "up" if x > 0.0 else "down", 12, Look.TEXT_DIM), Kit.para(ActionForm.effect_name(k), 13, Look.TEXT_DIM), Kit.number(Outcome.say(k, x), Look.TEXT_DIM, 13)], 8))
 	for side in ["winners", "losers"]:
 		if v[side].is_empty():
 			continue

@@ -1,8 +1,6 @@
 class_name ActionForm
 extends VBoxContainer
 
-const PLAIN := ["relations", "gap", "stolen", "votes_yes", "votes_no", "conditions", "members", "their_allies", "monthly_cost", "tranche", "owed", "saved_yearly", "trade_affected", "transit_value", "transit_kt", "fee_revenue", "trade_with_them", "trade_of_others", "guests_from_them", "stamina", "promises"]
-
 signal done(outcome: Dictionary)
 signal cancelled
 signal composed(step: Dictionary)
@@ -244,10 +242,8 @@ static func fill_preview(box: VBoxContainer, v: Dictionary, longest := 8) -> voi
 	if not fx.is_empty():
 		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.TEXT_DIM))
 		for k in fx:
-			if k == "private_cost":
-				box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(("+" if fx[k] > 0 else "") + I18n.local(fx[k]), Look.score(signf(fx[k])))]))
-				continue
-			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Kit.signed(fx[k]) + "%" if absf(fx[k]) < 5 and k not in PLAIN else Kit.signed(fx[k], false), Look.score(signf(fx[k])))]))
+			var x := float(fx[k])
+			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Outcome.say(k, x), Look.TEXT if Outcome.neutral(k) else Look.score(signf(x)))]))
 	for side in ["winners", "losers"]:
 		var list: Array = v[side]
 		if list.is_empty():
