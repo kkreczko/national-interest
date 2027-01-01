@@ -101,3 +101,69 @@ fn who_uses_the_money_of_another_state_has_its_rate_from_the_first_day() {
     for (user, issuer) in [("MNE", "DEU"), ("KOS", "DEU"), ("LIE", "CHE"), ("ECU", "USA"), ("PSE", "ISR"), ("KIR", "AUS")] { assert!((rate(user) - rate(issuer)).abs() < 1e-9, "{user} {} {issuer} {}", rate(user), rate(issuer)); }
     for k in ["MNE", "ECU"] { assert!(econ(&e, k).m.bond_yield > rate(k), "{k}"); }
 }
+
+fn bought_abroad(pegged: bool) -> (Engine, FirmId, FirmId) {
+    let mut e = engine();
+    let (host, home) = (id("FRA"), id("HUN"));
+    if pegged {
+        e.world.country_mut(home).politics.capital = 100.0;
+        e.execute(Command::new(home, Source::Player, "economy.currency_regime", serde_json::json!({"regime": "peg", "anchor": "EUR"}))).unwrap();
+        months(&mut e, 4);
+        assert!(econ(&e, "HUN").x.cur.regime == FxRegime::Peg);
+    }
+    let worth = |f: &Firm| f.share_price * f.shares;
+    let size = 0.1 * econ(&e, "HUN").m.gdp / econ(&e, "HUN").m.fx * econ(&e, "FRA").m.fx;
+    let firm = e.world.country(host).firms.iter().filter(|f| !f.bankrupt && f.owners.is_empty()).min_by(|a, b| (worth(a) - size).abs().total_cmp(&(worth(b) - size).abs())).unwrap().id;
+    let owner = e.world.country(home).firms.iter().filter(|f| !f.bankrupt && f.ownership != Ownership::State).max_by(|a, b| worth(a).total_cmp(&worth(b))).unwrap().id;
+    let f = e.world.firm_mut(firm);
+    (f.ownership, f.owners) = (Ownership::Foreign, vec![(EntityRef::Firm(owner), 0.6)]);
+    (e, firm, owner)
+}
+fn seize(e: &mut Engine, firm: FirmId, compensation: f64) {
+    let cause = e.world.cause(Some(firm.country()), "cause.law", Default::default(), false);
+    e.world.country_mut(firm.country()).pending_ops.push((LawOp::Nationalize { firm, compensation }, cause));
+}
+
+#[test]
+fn what_a_state_pays_for_a_seized_firm_is_what_its_owner_abroad_gets() {
+    for compensation in [0.0, 0.5, 1.0] {
+        let (mut e, firm, owner) = bought_abroad(false);
+        let before = e.world.clone();
+        seize(&mut e, firm, compensation);
+        let d = data();
+        ni_economy::act::pending(&ni_economy::stat::Stat::new(&d), &mut e.world, &Ctx { data: &d, seed: 7, tick: 0, systems: &[] });
+        let worth = { let f = before.firm(firm); f.share_price * f.shares };
+        let moved = |c: CountryId, of: &dyn Fn(&Country) -> f64| of(e.world.country(c)) - of(before.country(c));
+        let near = |a: f64, b: f64| (a - b).abs() <= 1e-5 + 1e-6 * b.abs();
+        let (host, home) = (firm.country(), owner.country());
+        let (paid, due) = (-moved(host, &|c| c.econ.ledger.balance(c.econ.gov)), 0.6 * worth * compensation);
+        let got = moved(home, &|c| c.econ.ledger.balance(c.firms[owner.idx()].acc));
+        println!("compensation {compensation}: worth {worth:.1}, paid abroad {paid:.1}, the owner got {got:.1} of its own money");
+        assert!(near(paid, due) && near(moved(host, &|c| c.econ.ledger.balance(c.econ.fx_dealer)), paid));
+        assert!(near(got / before.country(home).econ.m.fx, paid / before.country(host).econ.m.fx) && near(moved(home, &|c| c.econ.ledger.balance(c.econ.fx_dealer)), -got));
+        assert!(near(moved(host, &|c| c.econ.x.bonds.domestic), 0.4 * worth * compensation));
+        for c in &e.world.countries {
+            c.econ.ledger.check().unwrap();
+            assert!(near(moved(c.id, &|c| c.econ.ledger.issued()), 0.0) && moved(c.id, &|c| c.econ.m.reserves) == 0.0 && moved(c.id, &|c| c.econ.x.foreign_assets) == 0.0, "{}", c.iso3);
+        }
+        assert_eq!(e.world.firm(firm).owners, vec![(EntityRef::Country(host), 1.0)]);
+    }
+}
+
+#[test]
+fn a_seized_firm_brings_its_home_no_more_reserves_than_were_paid() {
+    let (e, firm, owner) = bought_abroad(true);
+    let kept = e.save().unwrap();
+    let paid = { let f = e.world.firm(firm); 0.6 * f.share_price * f.shares / econ(&e, "FRA").m.fx };
+    let play = |compensation: Option<f64>| {
+        let mut e = Engine::load(data(), vec![Box::new(Economy)], Box::new(Idle), &kept).unwrap();
+        if let Some(k) = compensation { seize(&mut e, firm, k); }
+        months(&mut e, 6);
+        (e.world.country(owner.country()).econ.m.reserves, e.world.country(firm.country()).econ.m.reserves)
+    };
+    let (quiet, free, full) = (play(None), play(Some(0.0)), play(Some(1.0)));
+    println!("paid {paid:.0} m USD; reserves of the owner's home {:.0} left alone, {:.0} without compensation, {:.0} with it; of the state that seized {:.0}, {:.0}, {:.0}", quiet.0, free.0, full.0, quiet.1, free.1, full.1);
+    assert!((free.0 - quiet.0).abs() < 0.05 * paid);
+    assert!(full.0 - quiet.0 > 0.5 * paid && full.0 - quiet.0 < 1.02 * paid);
+    assert!(full.1 < quiet.1);
+}
