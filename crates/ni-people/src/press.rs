@@ -1,7 +1,9 @@
+use crate::near::{Circle, Near};
 use crate::rules::{Rules, rules};
 use crate::{attitude::*, leak, make::*, ops, ops::*};
 use ni_core::prelude::*;
 use rayon::prelude::*;
+use std::collections::BTreeMap;
 use EntityRef as E;
 
 #[allow(clippy::too_many_arguments)]
@@ -196,7 +198,7 @@ fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
     if let Some(e) = w.events[first..].iter().find(|e| e.visibility == Visibility::Public).cloned() {
         let date = w.date;
         let s = slant(w, &w.country(c).media[m], &gov(w, c, rs), rs).min(0);
-        w.country_mut(c).media[m].articles.push(Article { date, section: "front".into(), key: format!("event.{}", e.key), args: e.args, slant: s, variant: e.id, author: Some(x.journalist), importance: e.importance + rule.front, event: Some(e.id) });
+        w.country_mut(c).media[m].articles.push(Article { date, section: "front".into(), key: format!("event.{}", e.key), args: e.args, slant: s, variant: e.id, author: Some(x.journalist), importance: e.importance + rule.front, event: Some(e.id), alike: vec![] });
         let j = w.person_mut(x.journalist);
         j.influence = clamp01(j.influence + rule.fame);
     }
@@ -232,7 +234,7 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
     let slants: Vec<i8> = co.media.iter().map(|m| slant(w, m, g, rs)).collect();
     let free = co.policy(ctx.data.policy("press_freedom"));
     let bold = co.media.iter().any(|m| m.independence > rule.bold);
-    let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= rule.again).filter_map(|a| a.event).collect();
+    let done: Vec<u32> = co.media.iter().flat_map(|m| m.articles.iter()).filter(|a| now.months_since(a.date) <= rule.again).flat_map(|a| a.event.into_iter().chain(a.alike.iter().copied())).collect();
     let largest = w.countries.iter().map(|x| x.econ.m.gdp).fold(1e-9, f64::max);
     let near = w.neighbours(c);
     let sources = w.trade.shares.get(c.i());
@@ -245,32 +247,51 @@ fn compose(w: &World, ctx: &Ctx, g: &Gov, from: usize) -> Vec<(usize, Article)> 
         size.max(feeling).max(border).max(ally).max((rule.near[3] * goods(x.id)).min(rule.near[4]))
     };
     let distant = |e: &Event| 1.0 - e.countries.iter().filter_map(|x| w.countries.get(x.i())).map(tie).fold(0.0, f64::max).min(1.0);
-    let mut news: Vec<(&Event, f64, bool)> = w.events[from..].iter().filter(|e| e.visibility == Visibility::Public && !done.contains(&e.id)).filter_map(|e| {
+    let circle = Circle::of(w, c);
+    let mut news: Vec<(&Event, f64, Near)> = w.events[from..].iter().filter(|e| e.visibility == Visibility::Public && !done.contains(&e.id)).filter_map(|e| {
         let home = e.countries.contains(&c);
+        if home && e.countries.first() == Some(&c) && rule.routine.contains(&e.key) { return None; }
         if !home && e.importance < if e.key == "people.scandal" || e.key == "people.died" { rule.world_from[0] } else { rule.world_from[1] } { return None; }
         let awkward = home && ["exposed", "leaked", "intercepted", "scandal", "act_"].iter().any(|k| e.key.contains(k));
         if awkward && free < rule.free_from && !bold { return None; }
-        Some((e, e.importance + if home { rule.home[0] } else { -rule.home[1] * distant(e) }, home))
+        Some((e, e.importance + if home { rule.home[0] } else { -rule.home[1] * distant(e) }, circle.event(e)))
     }).collect();
     news.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
+    let mut told: Vec<(&Event, f64, Near, Vec<u32>)> = vec![];
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    for (e, score, near) in news {
+        match seen.get(&e.about(ctx.data)) {
+            Some(i) => told[*i].3.push(e.id),
+            None => { seen.insert(e.about(ctx.data), told.len()); told.push((e, score, near, vec![])); }
+        }
+    }
+    let close = rule.world_most - told.iter().filter(|x| !x.2.concerns()).count().min(rule.world_far);
+    let (mine, others): (Vec<_>, Vec<_>) = told.into_iter().partition(|x| x.2 == Near::Own);
+    let home_n = mine.len();
+    let (near, far): (Vec<_>, Vec<_>) = others.into_iter().partition(|x| x.2.concerns());
+    let room = rule.world_most - near.len().min(close);
+    let mut chosen: Vec<_> = mine.into_iter().take(rule.home_most).chain(near.into_iter().take(close)).collect();
+    chosen.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
+    chosen.extend(far.into_iter().take(room));
     let mut out: Vec<(usize, Article)> = vec![];
     let mut used = vec![0usize; co.media.len()];
     let shut: Vec<u8> = w.info.land(c).map(|l| l.revoked.iter().map(|x| x.0).collect()).unwrap_or_default();
-    let mut put = |rng: &mut Rng, sec: &str, key: String, args: Args, imp: f64, ev: Option<u32>, want: Option<i8>| {
+    let mut put = |rng: &mut Rng, sec: &str, key: String, args: Args, imp: f64, ev: Option<(u32, Vec<u32>)>, want: Option<i8>| {
         let load = |i: usize| used[i] as f64 - co.media[i].reach - if sec == "economy" && co.media[i].views[0] > rule.business_from { rule.business } else { 0.0 };
         let Some(m) = (0..co.media.len()).filter(|i| want.is_none_or(|s| slants[*i] == s) && !co.media[*i].journalists.is_empty() && !shut.contains(&(*i as u8))).min_by(|a, b| load(*a).total_cmp(&load(*b))) else { return };
         used[m] += 1;
         let author = rng.pick(&co.media[m].journalists).copied();
-        out.push((m, Article { date: now, section: sec.into(), key, args, slant: slants[m], variant: rng.next_u64() as u32, author, importance: imp, event: ev }));
+        let (event, alike) = ev.map_or((None, vec![]), |x| (Some(x.0), x.1));
+        out.push((m, Article { date: now, section: sec.into(), key, args, slant: slants[m], variant: rng.next_u64() as u32, author, importance: imp, event, alike }));
     };
-    let (mut home_n, mut world_n, mut lead) = (0, 0, false);
-    for (e, score, home) in news {
-        if home { home_n += 1; if home_n > rule.home_most { continue; } } else { world_n += 1; if world_n > rule.world_most { continue; } }
+    let mut lead = false;
+    for (e, score, place, alike) in chosen {
+        let home = place == Near::Own;
         let first = !lead && (home || score > rule.lead_world);
         lead |= first;
         let sec = if first { "front" } else if home { section(e) } else { "world" };
-        put(&mut rng, sec, format!("event.{}", e.key), e.args.clone(), score, Some(e.id), None);
-        if let (true, Some(s)) = (first && home, other_side(&slants)) { put(&mut rng, "front", format!("event.{}", e.key), e.args.clone(), score - 1.0, Some(e.id), Some(s)); }
+        put(&mut rng, sec, format!("event.{}", e.key), e.args.clone(), score, Some((e.id, alike.clone())), None);
+        if let (true, Some(s)) = (first && home, other_side(&slants)) { put(&mut rng, "front", format!("event.{}", e.key), e.args.clone(), score - 1.0, Some((e.id, alike)), Some(s)); }
     }
     for (key, args, size) in economy(co, rs) { put(&mut rng, "economy", key, args, rule.weight_economy + size, None, None); }
     for (key, sec, args, reach, want) in crate::info::view::headlines(w, ctx.data, c, free, &slants, &mut rng) { put(&mut rng, sec, key, args, rule.weight_claim[0] + rule.weight_claim[1] * reach, None, want); }
@@ -412,7 +433,7 @@ pub fn paper(w: &World, d: &GameData, c: CountryId, date: Date, lang: &str) -> V
         let (title, rich, abroad) = article(w, d, lang, c, i, a, true);
         let body = plain(&rich);
         let who = who(w, d, lang, c, &format!("{} {rich}", tell(w, d, lang, &format!("{}.title", a.key), &a.args, true)));
-        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "kind": a.key, "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first()), "by_model": a.event.and_then(|e| w.events.get(e as usize)).is_some_and(|e| w.minds.behind_event(e).is_some()), "rich": rich, "who": who, "abroad": abroad.map(E::Country)})
+        json!({"outlet": w.country(c).media[i].name, "media": E::Media(c, i as u8), "kind": a.key, "slant": slant_id(a.slant), "section": a.section, "title": title, "body": body, "author": a.author.map(|p| w.person(p).called(lang)), "journalist": a.author.map(E::Person), "importance": a.importance, "event": a.event, "photo": photo(w, a, date, lang), "place": a.event.and_then(|e| w.events.get(e as usize)).and_then(|e| e.countries.first()), "by_model": a.event.and_then(|e| w.events.get(e as usize)).is_some_and(|e| w.minds.behind_event(e).is_some()), "rich": rich, "who": who, "abroad": abroad.map(E::Country), "alike": a.alike.iter().filter_map(|e| w.events.get(*e as usize)).map(|e| json!({"event": e.id, "body": tell(w, d, lang, &format!("event.{}.body", e.key), &e.args, true)})).collect::<Vec<_>>()})
     }).collect();
     json!({"date": date.0, "year": date.year(), "month": date.month(), "country": E::Country(c), "name": d.text(lang, "press.review"), "articles": articles})
 }
