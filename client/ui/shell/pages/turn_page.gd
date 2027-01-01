@@ -127,7 +127,8 @@ static func _order(x: Dictionary, d: Dictionary) -> Control:
 		"debate": when = Kit.t("guide.turn.state.debate", {"date": I18n.date(int(x.vote_on))})
 		"delivery": when = Kit.t("guide.turn.state.delivery", {"n": I18n.percent(float(x.done), 0) if x.done != null else ""})
 		"rejected", "withdrawn", "law": when = Kit.t("guide.turn.state." + str(x.state))
-	words.add_child(Kit.text(when, 13, Look.TEXT_DIM))
+	var state := Kit.text(when, 13, Look.TEXT_DIM)
+	words.add_child(Cards.attach(state, "law/%d" % int(x.law)) if x.law != null else state)
 	for m: Dictionary in x.moved:
 		var room := absf(float(m.value))
 		words.add_child(Cards.attach(Kit.para(Kit.t("guide.turn.did", {"name": Poster.capital(str(m.name)), "n": _shift(m, room, d.money)}), 14, Look.GREEN if float(m.value) * int(m.good) > 0.0 else Look.fill(Look.RED) if int(m.good) != 0 else Look.TEXT), str(m.topic)))
@@ -137,8 +138,14 @@ static func _order(x: Dictionary, d: Dictionary) -> Control:
 		words.add_child(Kit.para(str(e.title), 14, Look.TEXT_DIM))
 	if x.moved.is_empty() and x.lines.is_empty() and x.events.is_empty() and str(x.state) != "debate" and int(d.months) > 0:
 		words.add_child(Kit.para(Kit.t("guide.turn.untraced"), 13, Look.TEXT_DIM))
-	if x.bill != null or x.law != null:
-		return Kit.row([Kit.wide(words), _door("ui.inbox.open", "law", {"tab": "laws" if x.law != null else "bills"})], 10)
+	if x.law != null:
+		if not x.did.is_empty():
+			words.add_child(Cards.skip(Kit.dim(Kit.t("did.against"), 13)))
+		for m: Dictionary in x.did:
+			words.add_child(Cards.attach(Kit.para(Kit.t("did.first", {"name": Poster.capital(str(m.name)), "n": Did.lead(m)}), 14), str(m.topic)))
+		return Kit.row([Kit.wide(words), _door("did.door", "law", {"tab": "laws", "law": int(x.law)})], 10)
+	if x.bill != null:
+		return Kit.row([Kit.wide(words), _door("ui.inbox.open", "law", {"tab": "bills"})], 10)
 	return Cards.attach(words, "action." + str(x.action)) if x.known else words
 
 static func _shift(m: Dictionary, room: float, money: Dictionary) -> String:

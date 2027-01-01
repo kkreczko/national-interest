@@ -148,6 +148,11 @@ static func laws(p: PanelBase) -> void:
 	if list == null:
 		return
 	p.add(Cards.skip(Poster.lead(str(list.size()), I18n.count("shell.laws.lead", list.size()) if not list.is_empty() else Kit.t("ui.no_laws"))))
+	var asked := int(p.args.get("law", -1))
+	p.args.erase("law")
+	if asked >= 0:
+		Did.opened[Did.key(asked)] = true
+		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) == asked and int(b.id) != asked)
 	for l in list.slice(0, 60):
 		var words := Kit.col(2)
 		words.add_child(Cards.attach(Kit.para(str(l.title), 16, Look.TEXT_DIM if l.repealed else Look.TEXT, Look.ui_bold), "law/%d" % int(l.id)))
@@ -158,13 +163,20 @@ static func laws(p: PanelBase) -> void:
 			how += " · " + Kit.t("shell.laws.decree")
 		if l.repealed:
 			how += " · " + Kit.t("shell.laws.repealed")
-		words.add_child(Kit.flow([Cards.attach(Kit.dim(how, 13), "law/%d" % int(l.id)), Cards.skip(CompendiumPage.door({"law": int(l.id)}, 13))], 14))
+		var held := Kit.col(0)
+		var under := Kit.flow([Cards.attach(Kit.dim(how, 13), "law/%d" % int(l.id)), Cards.skip(CompendiumPage.door({"law": int(l.id)}, 13))], 14)
+		if not l.repealed and Game.mode() == "play" and Game.sees(Game.me()):
+			under.add_child(Did.door(int(l.id), held))
+			if Did.opened.has(Did.key(int(l.id))):
+				held.add_child(Did.of(int(l.id)))
+		words.add_child(under)
 		var row := Kit.row([Sign.of("stamp" if l.get("decree", false) else "paper", 26, Look.TEXT_DIM if l.repealed else Look.TEXT), Kit.wide(words)], 14)
 		if l.reversible and Game.can_act():
 			var b := Panels.act("politics.repeal", {"law": int(l.id)}, Kit.t("ui.repeal"))
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(b)
 		p.add(row)
+		p.add(held)
 		p.add(Kit.line())
 
 static func policies(p: PanelBase) -> void:
