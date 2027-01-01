@@ -224,9 +224,7 @@ fn build(st: &Stat, d: &GameData, c: &mut Country, s: &Solved, names: &Names, la
             }
             let sector = d.industries[i].sector.as_str();
             let p_state = state_pull * match (sector, d.industries[i].id.as_str()) { (_, "oil_extraction" | "gas_extraction") => 0.75, (_, "power_nuclear") => 0.9, ("utility", _) => 0.6, ("military", _) => 0.45, ("mining", _) => 0.35, (_, "passenger_ind") => 0.6, (_, "oil_refining") => 0.45, (_, "finance_ind" | "telecom_ind") => 0.22, ("heavy", _) => 0.15, _ => 0.04 } / (1.0 + k as f64 * 0.4);
-            let p_foreign = c.policies[st.p.foreign_ownership] * match sector { "light" | "high" => 0.35, "heavy" => 0.3, "service" => 0.22, "mining" => 0.3, _ => 0.1 } * (1.3 - kusd / 120.0).clamp(0.3, 1.1);
-            let roll = rng.f();
-            let ownership = if special || roll < p_state { Ownership::State } else if roll < p_state + (1.0 - p_state) * p_foreign { Ownership::Foreign } else if rng.f() < (0.25 + kusd / 90.0).min(0.75) / (1.0 + k as f64 * 0.15) { Ownership::Listed } else { Ownership::Private };
+            let ownership = if special || rng.f() < p_state { Ownership::State } else if rng.f() < (0.25 + kusd / 90.0).min(0.75) / (1.0 + k as f64 * 0.15) { Ownership::Listed } else { Ownership::Private };
             let ownership = first.map_or(ownership, |x| x.1);
             let name = if let Some(x) = first { x.0.clone() } else if special { d.text(lang, &format!("firm.{}", d.industries[i].id)).to_string() } else { names.make(st, d, &c.iso3, i, ownership == Ownership::State, &firms, rng) };
             let acc = c.econ.ledger.open(AccKind::Firm, false);
@@ -407,7 +405,6 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     let names = Names::load(d);
     let lang = w.settings.lang.clone();
     w.countries.par_iter_mut().zip(&s).for_each(|(c, s)| { let mut rng = ctx.rng("economy.genesis", c.id.0 as u64); build(st, d, c, s, &names, &lang, &mut rng); let mut rng = ctx.rng("economy.ages", c.id.0 as u64); for f in &mut c.firms { f.since = Some(begun(d, f.workers * 1000.0, &mut rng)); } });
-    parents(w, ctx);
     crate::shares::seed(st, w, ctx);
     let n = w.countries.len();
     w.trade.shares = s.iter().map(|c| c.shares.clone()).collect();
@@ -426,17 +423,4 @@ pub fn init(w: &mut World, ctx: &Ctx) {
     crate::money::start(st, d, w);
     crate::procedure::start(d, w);
     crate::housing::start(w, ctx.data);
-}
-
-fn parents(w: &mut World, ctx: &Ctx) {
-    let pool: Vec<(FirmId, IndustryId, f64)> = w.countries.iter().flat_map(|c| { let g = c.econ.m.gdp; let k = ctx.data.countries[c.id.i()].ind("reg_quality"); c.firms.iter().filter(|f| matches!(f.ownership, Ownership::Listed | Ownership::Private)).map(move |f| (f.id, f.industry, g.sqrt() * k * f.workers.max(0.01).sqrt())) }).collect();
-    let mut set = vec![];
-    for c in &w.countries {
-        let mut rng = ctx.rng("economy.parents", c.id.0 as u64);
-        for f in c.firms.iter().filter(|f| f.ownership == Ownership::Foreign) {
-            let v: Vec<f64> = pool.iter().map(|(id, i, k)| if *i == f.industry && id.country() != c.id { k * (1.0 + (w.diplomacy.score(c.id, id.country()) / 60.0)).max(0.0) } else { 0.0 }).collect();
-            set.push((f.id, rng.weighted(&v).map(|i| pool[i].0), rng.range(0.51, 1.0)));
-        }
-    }
-    for (f, p, share) in set { let f = w.firm_mut(f); match p { Some(p) => f.owners.push((EntityRef::Firm(p), share)), None => f.ownership = Ownership::Private } }
 }

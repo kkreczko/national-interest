@@ -192,6 +192,21 @@ The World Bank figure for India jumps from 136% of GDP in 2024 to 270% in 2025. 
 
 The game has 5–130 named companies per state instead of thousands, so `listed` is information only. The register starts with the companies whose value adds up to `size`.
 
+## `data/economy/holdings.json`
+
+Who owns the firms of whom across a border on the first day; built by `tools/build_holdings.py`, read by `ni-economy/src/holdings.rs`.
+
+- `starts.<year>.held`: `{host: {investor: share}}`, the stock of direct investment of the investor in the host over the yearly output of the host. The host's report counts, and where it has none the investor's. `year` is the year of the totals (the last before the start), `pairs_of` the year of the pairs: the start of 2000 takes the pairs of 2005, the first year recorded, scaled to the totals of 1999.
+- `starts.<year>.spread`: the pairs neither side reports. What is left of the totals of both is spread in proportion to both. This is a fit to sums and no record of the pair.
+- `starts.<year>.activity`: the split of the stock of a host over groups of industries (`groups` names them), `all` for hosts without a table. 2000 and 2008 use 2013, the first year with one.
+- `rules`: a stake is at least a tenth, a holder of more than half controls, a quarter of a listed company stays with the public. `rounds` and `sweeps` bound calculations and are no rules of behaviour.
+
+Hong Kong and Macao are counted in China, so what they and China hold of each other is no longer foreign. Offshore centres that are not states of the game are passed through: what they hold is given to those who hold them.
+
+**The first day.** The largest pair goes first. A firm of the investor takes a stake in a firm of the host: in the same industry if there is one, then in the same group, then a supplier or customer, then a finance house; a stake of control before a smaller one. Industries of the host are filled by `activity`. No firm owns itself through others, and no parent holds abroad more than it is worth, all holdings together. Where the firms of a state cannot carry its recorded stock, the rest passes to those who invest in that state. This happens to Luxembourg, Singapore and Cyprus, whose stock is that of firms from elsewhere registered there; the game has no such shells. Prices, sizes of exchanges and dividends are worked out together with the owners, the stakes are then scaled to the record pair by pair, and last a parent that is still too small is cut back. No draw takes part.
+
+Still drawn: whether a firm belongs to its state or is listed (`init.rs`), and a foreign firm that enters during play (`firms.rs`), which has no parent.
+
 ## `data/market/`
 - `rules.json`: every number of the mechanisms of `crates/ni-market` that is a choice, one group for each file of the crate; a rule used in several files stands once, in the group it belongs to. `sources` says in plain words what each stands for and names the places of a list in order; lists by kind of holder follow the order households, active funds, index funds, pension funds, insurers, hedge funds, the state. Read by `crates/ni-market/src/rules.rs`, which fails when a key is missing or unknown. The bounds of the action forms are named constants in `act.rs`.
 

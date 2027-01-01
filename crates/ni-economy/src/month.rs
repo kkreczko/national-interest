@@ -70,6 +70,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::infrastructure(st, d, c, true);
     }
     const ROUNDS: usize = 9;
+    const OWNERS: usize = 3;
     for round in 0..ROUNDS {
         let held: Vec<Vec<f64>> = w.countries.iter().map(|c| c.econ.x.pool.clone()).collect();
         for k in 0..4 {
@@ -127,6 +128,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             out
         }).collect();
         settle(st, w, ctx.data, &e, &outs, true);
+        if round == OWNERS { crate::holdings::assign(st, w, d); }
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
         if round > 3 { stock_pools(st, w, &held); }
         if round + 1 == ROUNDS { for c in &mut w.countries { crate::own::anchor(st, d, c); crate::supply::offered(st, d, c); crate::supply::floor(st, d, c); } finish(st, w, ctx); money::positions(st, w, e.world_real); }
@@ -338,9 +340,8 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         for c in &mut w.countries {
             let b = c.econ.ledger.balance(c.econ.fx_dealer);
             let y = c.econ.x.gdp0 / 12.0;
-            let gift = (b / y - 0.04).max(0.0);
-            c.econ.x.capital_flow = b / y - gift;
-            c.econ.x.cur.transfers = [gift, y / c.econ.m.fx.max(1e-12)];
+            steady(&mut c.econ.x, b / y);
+            c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);
             capital(c, b, Flow::AssetSale);
             c.econ.x.foreign_assets = 0.0;
         }
@@ -369,6 +370,12 @@ fn support(st: &Stat, w: &mut World, frozen: bool) {
         let got = c.econ.ledger.pay(dealer, gov, sent / fx * c.econ.m.fx, Flow::ForeignAid);
         c.econ.x.enter("support_received", got, Flow::ForeignAid);
     }
+}
+
+pub fn steady(x: &mut EconX, lack: f64) {
+    let gift = (lack - 0.04).max(0.0);
+    x.capital_flow = lack - gift;
+    x.cur.transfers[0] = gift;
 }
 
 pub fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {

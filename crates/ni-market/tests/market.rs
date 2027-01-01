@@ -106,7 +106,8 @@ fn a_closed_exchange_does_not_trade_and_catches_up() {
 fn state_firms_are_sold_through_the_exchange() {
     let mut e = engine();
     let c = e.world.country(id("FRA"));
-    let best = |public: bool| c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && (e.data.industries[f.industry.i()].sector == "public") == public).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y)).map(|f| f.id).unwrap();
+    let most = ni_market::corporate::entry(ni_market::rules::rules(&e.data), c.econ.m.gdp, c.market.abroad[2]);
+    let best = |public: bool| c.firms.iter().filter(|f| !f.bankrupt && f.ownership == Ownership::State && f.profit_y > 0.0 && (public || 0.3 * f.share_price * f.shares < most) && (e.data.industries[f.industry.i()].sector == "public") == public).max_by(|a, b| a.profit_y.total_cmp(&b.profit_y)).map(|f| f.id).unwrap();
     let (f, service) = (best(false), best(true));
     assert!(act(&mut e, "FRA", "market.float", json!({"firm": EntityRef::Firm(service), "share": 0.3, "months": 2})).is_err());
     let had: f64 = e.world.firm(f).owners.iter().filter(|o| o.0 == EntityRef::Country(id("FRA"))).map(|o| o.1).sum();
@@ -319,10 +320,10 @@ fn a_company_goes_public_when_it_has_traded_long_enough_and_something_has_change
     let rule = ni_market::rules::rules(&e.data).clone();
     let least = rule.corporate.history_least;
     let date = e.world.date;
-    let private: Vec<&Firm> = e.world.countries.iter().flat_map(|c| &c.firms).filter(|f| f.ownership == Ownership::Private).collect();
+    let private: Vec<&Firm> = e.world.countries.iter().flat_map(|c| &c.firms).filter(|f| matches!(f.ownership, Ownership::Private | Ownership::Foreign)).collect();
     let young = private.iter().filter(|f| date.months_since(f.since.unwrap()) < least).count();
     let old = private.iter().filter(|f| date.months_since(f.since.unwrap()) >= 26 * 12).count();
-    println!("{} private companies at the start, {young} younger than {least} months, {old} of 26 years and more", private.len());
+    println!("{} unlisted companies at the start, {young} younger than {least} months, {old} of 26 years and more", private.len());
     assert!(0 < young && young * 5 < private.len() && old * 4 > private.len());
     let wish = |e: &Engine, date: Date| e.world.countries.iter().flat_map(|c| ni_market::corporate::floats(&rule, c, &e.data, date).into_iter().map(|x| (c.id, x.1, x.0))).collect::<Vec<_>>();
     let calm = wish(&e, date);
