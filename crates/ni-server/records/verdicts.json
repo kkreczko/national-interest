@@ -72,16 +72,16 @@
     "model": -0.0039
   },
   "oil/crude/asleep": {
-    "verdict": "fails",
-    "model": 1.5571
+    "verdict": "passes",
+    "model": 2.2123
   },
   "oil/crude/whole": {
     "verdict": "fails",
     "model": 1.5798
   },
   "oil/inflation/asleep": {
-    "verdict": "fails",
-    "model": 0.0
+    "verdict": "passes",
+    "model": 0.0299
   },
   "oil/inflation/whole": {
     "verdict": "fails",

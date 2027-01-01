@@ -18,8 +18,8 @@
 | **laffer**, real revenue at the highest taxes on labour | asleep | +17.5% (+15.9% to +21.3%, n=6) | +17.5% (0.00%) | at most +14.9% | at most +14.9% | **fails**: above the band |
 | **laffer**, output at the highest taxes on labour | asleep | -6.9% (-7.8% to -5.9%, n=6) | -6.9% (0.00%) | -22.0% to -14.2% | -44.0% to -7.1% | **fails**: weaker than the band |
 | **minimum_wage**, inequality of incomes | asleep | -0.4 pts (-0.8 pts to +0.0 pts, n=2) | -0.4 pts (0.01 pts) | -2.5 pts | -5.0 pts to -1.2 pts | **fails**: weaker than the band |
-| **oil**, the world price of crude after a year | asleep | ×1.56 (×1.54 to ×1.57, n=4) | ×1.66 (0.0000) | ×3.90 | ×1.95 to ×7.81 | **fails**: weaker than the band |
-| **oil**, the highest inflation within two years | asleep | +0.0 pts (+0.0 pts to +0.0 pts, n=4) | +1.6 pts (0.00 pts) | +4.5 pts | +2.3 pts to +9.1 pts | **fails**: weaker than the band |
+| **oil**, the world price of crude after a year | asleep | ×2.21 (×2.18 to ×2.24, n=12) | ×2.06 (0.0000) | ×3.90 | ×1.95 to ×7.81 | **passes** |
+| **oil**, the highest inflation within two years | asleep | +3.0 pts (+1.5 pts to +4.4 pts, n=12) | +2.1 pts (0.01 pts) | +4.5 pts | +2.3 pts to +9.1 pts | **passes** |
 | **oil**, the rise of unemployment within two years | asleep | +2.1 pts (+1.8 pts to +3.9 pts, n=12) | +1.5 pts (0.01 pts) | +4.4 pts | +2.2 pts to +8.8 pts | **fails**: weaker than the band |
 | **oil**, the world price of crude after a year | whole | ×1.58 (×1.58 to ×1.58, n=4) | ×1.67 (0.0000) | ×3.90 | ×1.95 to ×7.81 | **fails**: weaker than the band |
 | **oil**, the highest inflation within two years | whole | +0.5 pts (+0.0 pts to +1.5 pts, n=4) | +1.6 pts (0.03 pts) | +4.5 pts | +2.3 pts to +9.1 pts | **fails**: weaker than the band |
@@ -47,4 +47,4 @@
 | **tariffs**, the price of appliances after a year | whole | +8.9% (+7.0% to +10.7%, n=4) | +6.7% (0.00%) | +7.2% | +3.6% to +14.4% | **passes** |
 | **tariffs**, the price of appliances after half a year | whole | +7.9% (+7.5% to +8.4%, n=4) | +7.9% (0.00%) | +5.0% | +2.5% to +10.0% | **passes** |
 
-fails: 30, passes: 16
+fails: 28, passes: 18
