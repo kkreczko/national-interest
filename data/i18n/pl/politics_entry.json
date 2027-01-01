@@ -1,0 +1,14 @@
+{
+ "entry.below": "{who}: {share}% głosów, za mało na próg {threshold}%.",
+ "entry.below.short": "pod progiem {threshold}%",
+ "entry.district": "{who}: mandaty z wygranych okręgów. Z listy krajowej nic, bo próg to {threshold}%.",
+ "entry.district.short": "mandaty z okręgów, próg {threshold}%",
+ "entry.list": "Wspólna lista: {who}. Zebrała {share}% głosów (część wyborców partnera jej nie poparła). Zgłosiła ją jedna partia ({head}), więc liczy się próg dla partii: {threshold}%.",
+ "entry.list.short": "wspólna lista {shorts}: {share}%, próg {threshold}%",
+ "entry.list_below": "Wspólna lista: {who}. Zebrała {share}% głosów (część wyborców partnera jej nie poparła), za mało na próg {threshold}%.",
+ "entry.list_below.short": "wspólna lista {shorts}: {share}%, próg {threshold}%",
+ "entry.nobody": "{who}: żadna lista nie przekroczyła progu {threshold}%, więc mandaty podzielono między wszystkie.",
+ "entry.nobody.short": "nikt nie przekroczył progu {threshold}%",
+ "entry.region": "{who}: {share}% głosów w regionie {region}. Prawo tego państwa wpuszcza listę silną w jednym regionie mimo progu {threshold}%.",
+ "entry.region.short": "{region}: {share}% głosów, dość mimo progu"
+}

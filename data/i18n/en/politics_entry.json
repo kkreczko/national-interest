@@ -1,0 +1,14 @@
+{
+ "entry.below": "{who}: {share}% of the votes, short of the threshold of {threshold}%.",
+ "entry.below.short": "under the threshold of {threshold}%",
+ "entry.district": "{who}: seats from districts it won. Nothing from the national list, as the threshold is {threshold}%.",
+ "entry.district.short": "seats from districts, threshold {threshold}%",
+ "entry.list": "A joint list: {who}. It took {share}% of the votes (some voters of the partner did not follow). One party ({head}) registered it, so the threshold for a party counts: {threshold}%.",
+ "entry.list.short": "joint list {shorts}: {share}%, threshold {threshold}%",
+ "entry.list_below": "A joint list: {who}. It took {share}% of the votes (some voters of the partner did not follow), short of the threshold of {threshold}%.",
+ "entry.list_below.short": "joint list {shorts}: {share}%, threshold {threshold}%",
+ "entry.nobody": "{who}: no list passed the threshold of {threshold}%, so the seats were shared among all of them.",
+ "entry.nobody.short": "nobody passed the threshold of {threshold}%",
+ "entry.region": "{who}: {share}% of the votes in the region {region}. The law of this state lets in a list strong in one region despite the threshold of {threshold}%.",
+ "entry.region.short": "{region}: {share}% of votes, enough despite it"
+}

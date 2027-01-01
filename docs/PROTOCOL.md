@@ -551,6 +551,8 @@ Not there: borders of districts (the game has none), governments of the computer
 - `moments[]`: `hour, claim, party`. A claim is made when no way of the missing votes can undo it: `first`, `elected`, `majority`, `hung`, `keeps`, `loses`, `enters`.
 - `exit`: `stations, people, answers, votes[], error`, or null where votes are not free.
 
+`parties[].entry` is null for a list over the threshold that sits, else `{rule, with[], region, share, threshold, short, text}`: why a list under the threshold sits or does not. `rule`: `list` (a joint list passed it together, `with` names its parties, the one that registered it first), `region` (enough votes in one region, where the law allows it), `district` (seats of districts), `nobody` (no list passed), `below`, `list_below`. `share` is the one the rule looked at. `politics.elections` gives the same in `past[].entries[] {party, votes, seats, text}` while the night of the vote is kept, without lists under half of the threshold.
+
 ## Campaign (`politics.trail`)
 
 `politics.trail {country?}` answers for the next free vote.

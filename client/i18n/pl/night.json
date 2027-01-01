@@ -76,5 +76,6 @@
  "ui.night.table.low": "dół",
  "ui.night.table.middle": "środek",
  "ui.night.table.high": "góra",
- "ui.night.board.key": "Kreska pod kolorem: partia rządząca przed wyborami."
+ "ui.night.board.key": "Kreska pod kolorem: partia rządząca przed wyborami.",
+ "ui.night.entries": "Listy poniżej progu"
 }

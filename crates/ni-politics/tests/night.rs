@@ -118,3 +118,31 @@ fn a_list_strong_in_one_region_sits_only_where_the_law_lets_it_in() {
         assert_eq!(entry(ch, &votes, 2), if sits { Entry::Region(0) } else { Entry::Below }, "{iso}");
     }
 }
+
+#[test]
+fn a_list_under_the_threshold_says_why_it_sits() {
+    let c = id("POL");
+    let mut e = engine(5);
+    let of = |e: &Engine, s: &str| e.world.country(c).politics.parties.iter().position(|q| q.short == s).unwrap() as u8;
+    let (a, b) = (of(&e, "RLU"), of(&e, "CEN"));
+    call(&mut e, c);
+    e.step_month(&[]);
+    for i in [a, b] { e.world.country_mut(c).politics.parties[i as usize].list = Some(a); }
+    e.step_month(&[]);
+    let x = last(&e, c).clone();
+    let ask = |lang: &str| e.query(Viewer { country: Some(c), omniscient: false }, "politics.night", &json!({"lang": lang})).unwrap();
+    let (pl, en) = (ask("pl"), ask("en"));
+    let bar = x.night.as_ref().unwrap().chamber.threshold;
+    let mut joint = 0;
+    for (i, v) in x.votes.iter().enumerate() {
+        let (said, told) = (&pl["parties"][i]["entry"], &en["parties"][i]["entry"]);
+        assert_eq!(said.is_null(), *v >= bar && x.seats[i] > 0 || *v <= 0.0, "party {i} with {v}");
+        if said.is_null() { continue; }
+        for t in [&said["text"], &said["short"], &told["text"], &told["short"]] { let t = t.as_str().unwrap(); assert!(!t.contains('{') && !t.contains("entry."), "{t}"); }
+        let share = said["share"].as_f64().unwrap();
+        if x.seats[i] > 0 { assert!(share >= bar - 1e-4, "{said}"); }
+        if [a, b].contains(&(i as u8)) { joint += 1; assert!(["list", "list_below"].contains(&said["rule"].as_str().unwrap())); assert_eq!(said["with"], json!([a, b])); }
+        assert_eq!(said["rule"] == "list", x.seats[i] > 0, "{said}");
+    }
+    assert!(joint > 0, "{:?}", x.votes);
+}

@@ -76,5 +76,6 @@
  "ui.night.table.low": "low",
  "ui.night.table.middle": "middle",
  "ui.night.table.high": "high",
- "ui.night.board.key": "Line under the colour: a party that governed before the vote."
+ "ui.night.board.key": "Line under the colour: a party that governed before the vote.",
+ "ui.night.entries": "Lists under the threshold"
 }
