@@ -36,7 +36,10 @@ func _run() -> void:
 		I18n.lang = "en"
 		I18n.changed.emit()
 		var mode := setup.get_slice(":", 1) if setup.contains(":") else "play"
-		await Watch.entered(await Game.new_game({"mode": mode, "country": iso, "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"}))
+		if OS.has_environment("NI_SAVE"):
+			await Watch.entered(await Game.load_game(OS.get_environment("NI_SAVE")))
+		else:
+			await Watch.entered(await Game.new_game({"mode": mode, "country": iso, "lang": "en", "turn_months": 1, "seed": 7, "name": "Cards"}))
 		if mode != "play":
 			for i in Game.defs.countries.size():
 				if Game.defs.countries[i].iso3 == iso:
@@ -47,6 +50,7 @@ func _run() -> void:
 				_fail("minds.set: %s" % said.error)
 		for i in int(OS.get_environment("NI_TURNS")) if OS.has_environment("NI_TURNS") else 1:
 			await Watch.turn()
+		await Watch.deeds()
 		_seen = {}
 		await _tour(iso)
 		await _ask(iso, "en")
