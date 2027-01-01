@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source { Player, Algorithm, Llm, Editor, System }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Command { pub actor: CountryId, pub source: Source, pub action: String, #[serde(default)] pub params: Value }
 impl Command {
     pub fn new(actor: CountryId, source: Source, action: &str, params: Value) -> Self { Command { actor, source, action: action.into(), params } }
