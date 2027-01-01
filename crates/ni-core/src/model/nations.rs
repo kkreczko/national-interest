@@ -99,6 +99,7 @@ pub struct Diplomacy {
     #[serde(default)] pub returned: Vec<(String, CountryId, CountryId, Date)>,
     #[serde(default)] pub neutral: Vec<CountryId>,
     #[serde(default)] pub grudges: Vec<Grudge>,
+    #[serde(default)] pub sanctions: Vec<Sanction>,
     #[serde(default)] pub customs: Vec<f64>,
     #[serde(default)] pub scanned: Option<Date>,
     #[serde(default)] pub guards: Vec<Guard>,
@@ -146,6 +147,12 @@ pub struct Guard { pub usual: f64, pub want: f64, pub danger: f64, pub before: f
 pub struct Climb { pub since: Date, pub from: f64, pub foe: CountryId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Grudge { pub id: u32, pub by: CountryId, pub on: CountryId, pub since: Date, pub until: Option<Date>, pub kind: String, pub rate: f64, pub hit: f64, pub harm: f64, pub aimed: f64, pub grave: bool, pub reply: bool, pub ops: Vec<LawOp>, pub base: f64, pub answer: String, pub answered: Option<Date>, pub cause: CauseId }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Grounds { Demand { demand: String, params: serde_json::Value }, Exposed, War { war: u32 }, Own }
+impl Grounds { pub fn id(&self) -> &'static str { match self { Grounds::Demand { .. } => "demand", Grounds::Exposed => "exposed", Grounds::War { .. } => "war", Grounds::Own => "own" } } }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Sanction { pub by: CountryId, pub on: CountryId, pub scope: String, pub since: Date, pub grounds: Grounds, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Founded { pub name: String, pub by: CountryId, pub union: bool, pub since: Date, pub invited: Vec<CountryId> }
 #[derive(Clone, Debug, Serialize, Deserialize)]

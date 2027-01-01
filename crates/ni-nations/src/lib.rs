@@ -8,6 +8,7 @@ pub mod calls;
 mod card;
 pub mod deals;
 pub mod designs;
+pub mod embargo;
 pub mod menace;
 pub mod peace;
 pub mod demands;

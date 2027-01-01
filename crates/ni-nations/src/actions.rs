@@ -268,7 +268,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.sanction" => {
             let t = other(w, ctx, cmd)?;
             let cause = w.cause(Some(me), "cause.sanctions", args! {"from" => cref(me), "to" => cref(t)}, false);
-            sanction(w, ctx, me, t, cmd.str("scope")?, cause);
+            let grounds = crate::embargo::grounds(w, ctx.data, me, t);
+            sanction(w, ctx, me, t, cmd.str("scope")?, grounds, cause);
             done("result.sanctioned", cause, named(t))
         }
         "nations.lift_sanctions" => {
@@ -278,7 +279,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             w.country_mut(me).measures.retain(|m| un.contains(&m.cause) || !matches!(&m.op, LawOp::Embargo { country, .. } if *country == k));
             shift(w, me, t, 18.0, 0.5);
             let cause = w.cause(Some(me), "cause.sanctions_lifted", args! {"from" => cref(me), "to" => cref(t)}, false);
-            w.emit(Event::new("sanctions_lifted", 48.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t)}));
+            w.emit(Event::new("sanctions_lifted", 48.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "why" => "#sanction.end.own"}));
             done("result.sanctions_lifted", cause, named(t))
         }
         "nations.aid" => {
@@ -358,7 +359,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "nations.follow_through" => {
             let i = threat(w, cmd)?;
             let t = w.diplomacy.threats[i].to;
-            if cmd.flag("act") { let cause = carry_out(w, ctx, i)?; return done("result.carried_out", cause, named(t)); }
+            if cmd.flag("act") { let cause = carry_out(w, ctx, i, "everything")?; return done("result.carried_out", cause, named(t)); }
             back_down(w, ctx.data, i);
             done("result.backed_down", CauseId(w.causes.len() as u32 - 1), named(t))
         }

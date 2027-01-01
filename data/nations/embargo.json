@@ -1,0 +1,16 @@
+{
+ "sources": {
+  "estimate": {
+   "answer": "security a government sees in answering exposed operations of full gravity with sanctions, and in keeping them while the grievance lasts; the figure ni_nations::brain used before",
+   "side": "worth to ideology and to security of sanctions on a state that attacked another, for a full difference of relations with the two sides; the figures ni_nations::brain used before",
+   "price": "growth a government sees in the whole trade with a state it considers putting sanctions on, before it weighs how wide they should be; the figure ni_nations::brain used before",
+   "eased": "part of the relations lost to sanctions that comes back when they are lifted; the same figure as for a trade barrier in nations/reprisal.json",
+   "capital": "political capital of lifting sanctions, the price of the same order of a player"
+  }
+ },
+ "answer": 0.4,
+ "side": [0.4, 0.3],
+ "price": 2.0,
+ "eased": 0.5,
+ "capital": 7.0
+}
