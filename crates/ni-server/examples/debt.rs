@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 struct Month { debt: f64, cash: f64, gdp: f64, fx: f64 }
 
+fn used(d: &GameData, c: &Country) -> f64 { let (a, b) = c.econ.plants.iter().fold((0.0, 0.0), |s, p| { let v = p.capacity * d.industries[p.industry.i()].labor; (s.0 + v * p.utilization, s.1 + v) }); a / b.max(1e-12) }
 fn m_debt(c: &Country) -> f64 { c.econ.m.debt }
 
 fn main() {
@@ -16,6 +17,7 @@ fn main() {
     let mut last = see(&e);
     let mut sums = vec![[0.0f64; 4]; last.len()];
     let mut named = vec![[0.0f64; 5]; last.len()];
+    for c in e.world.countries.iter().filter(|c| watch.contains(&c.id)) { println!("U {} use of capacity at the start {:.2}", c.iso3, 100.0 * used(&data, c)); }
     for month in 1..=years * 12 {
         e.step_month(&[]);
         let now = see(&e);
@@ -45,10 +47,10 @@ fn main() {
             if watch.contains(&c.id) && month % 12 == 0 {
                 let s = &sums[i];
                 let m = &c.econ.m;
-                println!("D {} {:>3} debt {:6.1} grew {:6.2} deficit {:6.2} cash {:6.2} currency {:6.2} rest {:6.2} | interest {:5.2} average {:5.2} market {:5.2} spread {:5.2} policy {:5.2} inflation {:5.1} expected {:5.1} growth {:5.1} | hard {:5.1} bank {:5.1} central {:5.1} abroad {:5.1} home {:5.1} fx {:8.3} | capital {:.2} unemployment {:.1}",
+                println!("D {} {:>3} debt {:6.1} grew {:6.2} deficit {:6.2} cash {:6.2} currency {:6.2} rest {:6.2} | interest {:5.2} average {:5.2} market {:5.2} spread {:5.2} policy {:5.2} inflation {:5.1} expected {:5.1} growth {:5.1} | hard {:5.1} bank {:5.1} central {:5.1} abroad {:5.1} home {:5.1} fx {:8.3} | capital {:.2} unemployment {:.1} | use of capacity {:.2}",
                     c.iso3, month / 12, 100.0 * m.debt / y, 100.0 * s[0], 100.0 * s[1], 100.0 * s[2], 100.0 * s[3], 100.0 * (s[0] - s[1] - s[2] - s[3]),
                     100.0 * b.spending.iter().filter(|k| k.key.starts_with("bond_") || k.key == "official_interest").map(|k| k.year).sum::<f64>() / y, 100.0 * x.avg_yield, 100.0 * m.bond_yield, 100.0 * x.spread, 100.0 * m.policy_rate, 100.0 * m.inflation, 100.0 * x.expected, 100.0 * m.growth,
-                    100.0 * hard / y, 100.0 * x.bonds.bank / y, 100.0 * x.bonds.central / y, 100.0 * x.bonds.foreign / y, 100.0 * x.bonds.domestic / y, m.fx, c.econ.ledger.balance(c.econ.bank) / (0.105 * (c.econ.loans + 0.15 * x.bonds.bank)).max(1e-9), 100.0 * m.unemployment);
+                    100.0 * hard / y, 100.0 * x.bonds.bank / y, 100.0 * x.bonds.central / y, 100.0 * x.bonds.foreign / y, 100.0 * x.bonds.domestic / y, m.fx, c.econ.ledger.balance(c.econ.bank) / (0.105 * (c.econ.loans + 0.15 * x.bonds.bank)).max(1e-9), 100.0 * m.unemployment, 100.0 * used(&data, c));
             }
         }
         if month % 12 == 0 {
