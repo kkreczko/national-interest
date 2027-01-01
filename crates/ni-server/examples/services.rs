@@ -19,6 +19,7 @@ fn main() {
     let iso = |w: &World, c: CountryId| w.country(c).iso3.clone();
     let (mut kinds, mut orders, mut table, mut patrons, mut met, mut fed) = (BTreeMap::<String, Tally>::new(), Vec::<Order>::new(), BTreeMap::<(String, String), usize>::new(), Vec::<Patron>::new(), 0, [0usize; 3]);
     let mut heard: BTreeSet<usize> = BTreeSet::new();
+    let mut ended: BTreeMap<usize, Date> = BTreeMap::new();
     if years == 0 {
         let (w, d) = (&e.world, &data);
         for a in w.countries.iter().filter(|c| c.full()) {
@@ -50,6 +51,7 @@ fn main() {
             }
         }
         e.step_month(&[]);
+        for (i, _) in e.world.ops.iter().enumerate().filter(|(_, o)| !ni_people::hold::live(o)) { ended.entry(i).or_insert(e.world.date); }
         for o in e.world.ops.iter().filter(|o| ni_people::hold::live(o) && o.case.hold.is_some()) { *stood.entry(o.kind.clone()).or_default() += 1; }
         if month % 12 == 11 {
             let kept = std::mem::take(&mut e.world.diplomacy.dreads);
@@ -180,12 +182,24 @@ fn main() {
         let mean = f64::from(lives.iter().sum::<i32>()) / lives.len().max(1) as f64;
         println!("STAND {k}: in place {}, found by the target {}, months until then: mean {mean:.1}, median {}; turned {}, used {}, still there {}, months in place {}, for each one found {:.1}", l.len(), lives.len(), median(&mut lives), l.iter().filter(|o| o.case.hold.as_ref().is_some_and(|h| h.turned.is_some())).count(), l.iter().filter(|o| o.status == OpStatus::Succeeded).count(), l.iter().filter(|o| ni_people::hold::live(o)).count(), stood.get(k).copied().unwrap_or(0), stood.get(k).copied().unwrap_or(0) as f64 / lives.len().max(1) as f64);
     }
-    let mut lag: Vec<i32> = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].detected_by.contains(&x.target)).filter_map(|x| Some((w.ops[x.id].case.noticed?.months_since(x.date) - 4).max(0))).collect();
-    let (soon, late, all) = (lag.iter().filter(|m| **m <= 1).count() as f64, lag.iter().filter(|m| **m >= 12).count() as f64, lag.len().max(1) as f64);
-    let after: Vec<i32> = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].detected_by.contains(&x.target) && w.ops[x.id].intercepted.is_none() && w.ops[x.id].leak.is_none()).filter_map(|x| Some((w.ops[x.id].case.noticed?.months_since(x.date) - 4).max(0))).collect();
-    println!("LAG of those neither overheard nor leaked {}: within a month {:.2}, a year or later {:.2}", after.len(), after.iter().filter(|m| **m <= 1).count() as f64 / after.len().max(1) as f64, after.iter().filter(|m| **m >= 12).count() as f64 / after.len().max(1) as f64);
-    println!("LAG cyberattacks traced {}: within a month {:.2}, a year or later {:.2}, median {}", lag.len(), soon / all, late / all, median(&mut lag));
-    println!("KINDS abroad: {}", ["people.op_turned", "people.op_closed", "people.access_found", "people.turned_seen", "people.hold_lapsed"].map(|k| format!("{k} {}", w.events.iter().filter(|e| e.key == k).count())).join(", "));
+    let open: Vec<&Order> = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].published.is_some() && w.ops[x.id].leak.is_none()).collect();
+    let mut lag: Vec<i32> = open.iter().filter_map(|x| Some(w.ops[x.id].published?.months_since(*ended.get(&x.id)?).max(0))).collect();
+    let part = |n: usize, of: usize| n as f64 / of.max(1) as f64;
+    println!("LAG cyberattacks named in public {}: within a month {:.2}, a year or later {:.2}, median {}", lag.len(), part(lag.iter().filter(|m| **m <= 1).count(), lag.len()), part(lag.iter().filter(|m| **m >= 12).count(), lag.len()), median(&mut lag));
+    let (known, said) = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].detected_by.contains(&x.target)).fold((0, 0), |n, x| (n.0 + 1, n.1 + usize::from(w.ops[x.id].published.is_some())));
+    println!("SILENT the victim knows of {known} cyberattacks, the world of {said} of them");
+    let mut offers: BTreeMap<(CountryId, PersonId), (usize, usize)> = BTreeMap::new();
+    let (mut doubles, mut persons) = (0, BTreeMap::<PersonId, usize>::new());
+    for x in orders.iter().filter(|x| ni_people::hold::offer(&w.ops[x.id])) {
+        let EntityRef::Person(p) = w.ops[x.id].target else { continue };
+        *persons.entry(p).or_default() += 1;
+        doubles += usize::from(w.ops[x.id].case.hold.is_some());
+        let slot = offers.entry((x.actor, p)).or_default();
+        slot.1 += usize::from(slot.0 > 0);
+        slot.0 += usize::from(w.ops[x.id].status == OpStatus::Failed);
+    }
+    println!("FILES persons approached {}, by more than one state or more than once {}, again by a state that was refused {}, doubles {doubles}", persons.len(), persons.values().filter(|n| **n > 1).count(), offers.values().map(|x| x.1).sum::<usize>());
+    println!("KINDS abroad: {}", ["people.op_passed_on", "people.op_turned", "people.op_closed", "people.access_found", "people.turned_seen", "people.hold_lapsed"].map(|k| format!("{k} {}", w.events.iter().filter(|e| e.key == k).count())).join(", "));
     println!("PROTECTED {}", w.countries.iter().map(|c| c.services.guarded.len()).sum::<usize>());
     println!("seed {seed}, {years} years from {}", data.start);
 }
