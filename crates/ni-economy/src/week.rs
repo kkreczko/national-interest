@@ -768,7 +768,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     if frozen {
         x.norm = (0..ng).map(|g| {
             let dem = x.dem[g] + x.dem_ex[g];
-            let v = if st.storable[g] { regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() / (dem * (1.0 + st.cover[g])).max(1e-12) } else if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { U0 };
+            let v = if st.storable[g] { shelf(regions, x, g) / (dem * (1.0 + st.cover[g])).max(1e-12) } else if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { U0 };
             v.clamp(0.01, 30.0)
         }).collect();
         x.run0 = (0..ni).map(|i| { let made: f64 = plants.iter().filter(|p| p.industry.i() == i).map(|p| p.capacity * p.utilization * regions[p.region as usize].econ.eff.min(1.0)).sum(); if cap_i[i] > 0.0 && made > 0.0 { (made / cap_i[i]).clamp(0.2, 1.0) } else { crate::init::uref(st, i) } }).collect();
@@ -792,7 +792,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let rule: Vec<f64> = (0..ni).map(|i| (1.0 + law.push[i]) * (1.0 - rules.subsidy[i])).collect();
         crate::why::bills(why, st, x, &crate::why::Made { coef: &coef, price, carbon: rules.carbon, wage: &wage_ix, crew: &crew, tfp: &tfp_i, margin: &margin, levy: &levy, thrift: &thrift, ground: &ground, rule: &rule })
     } else { vec![] };
-    if !frozen { let asked: Vec<f64> = need_dom.iter().zip(&sent_for).zip(&market).map(|((a, b), c)| a + b + c).collect(); scarcity(st, x, &asked, supply, &regions.iter().fold(vec![0.0; ng], |mut s, r| { s.iter_mut().zip(&r.econ.stock).for_each(|(a, b)| *a += b); s })); }
+    if !frozen { let asked: Vec<f64> = need_dom.iter().zip(&sent_for).zip(&market).map(|((a, b), c)| a + b + c).collect(); let held: Vec<f64> = (0..ng).map(|g| shelf(regions, x, g)).collect(); scarcity(st, x, &asked, supply, &held); }
     for g in 0..ng {
         let (was_lift, rise) = (x.lift.get(g).copied().unwrap_or(0.0), x.rise.get(g).copied().unwrap_or(0.0));
         let base = x.pd[g] * (-was_lift).exp();
@@ -807,7 +807,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
         let dem = x.dem[g] + x.dem_ex[g];
         let raw = st.sigma[g] >= 3.5;
         let tight = if dem <= 1e-9 { 0.0 } else if st.storable[g] {
-            let s: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
+            let s = shelf(regions, x, g);
             -(s / (dem * (1.0 + st.cover[g]) * x.norm[g])).max(0.05).ln().clamp(-1.2, 3.0) * if raw { 0.035 } else { 0.014 }
         } else { let u = if cap_g[g] > 0.0 { need_dom[g] / cap_g[g] } else { 1.0 }; (u / x.norm[g] - 1.0).clamp(-0.6, 0.6) * if g == id.electricity { 0.05 } else { 0.022 } };
         let tight = if tight < 0.0 && !raw && g != id.electricity { tight / (1.0 - tight / 0.0012) } else { tight };
@@ -867,6 +867,8 @@ fn table(st: &Stat, d: &GameData, buys: &[usize], price: &[f64], gamma: &[f64], 
     let k = (lack / (money * grain / cost - food)).min(1.0);
     for (b, g) in buys.iter().enumerate() { if st.food[*g] { dish[b][0] *= 1.0 - k; } if st.staple.contains(g) { dish[b][0] += k * money / cost * gamma[*g]; } }
 }
+
+fn shelf(regions: &[Region], x: &EconX, g: usize) -> f64 { regions.iter().map(|r| r.econ.stock[g]).sum::<f64>() + x.import_qty[g] }
 
 pub fn premium(st: &Stat, x: &EconX, g: usize) -> f64 { x.short.get(g).map_or(0.0, |s| ((s - SLACK).max(0.0) / (1.0 - SLACK) / st.flex[g]).min(DEAR)) }
 
