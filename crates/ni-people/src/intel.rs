@@ -76,7 +76,7 @@ pub fn risen(w: &mut World, rule: &IntelRules) {
     }
 }
 
-fn trail(rule: &IntelRules, counter: f64, craft: f64) -> f64 { rule.trail[0] * counter * (rule.trail[1] - craft) }
+pub fn trail(rule: &IntelRules, counter: f64, craft: f64) -> f64 { rule.trail[0] * counter * (rule.trail[1] - craft) }
 fn hunt_thieves(w: &mut World, ctx: &Ctx, rule: &IntelRules) {
     let nets: Vec<(CountryId, CountryId, usize)> = w.countries.iter().flat_map(|c| c.tech.spying.iter().filter_map(|h| Some((c.id, h.from, h.op?.0 as usize)))).filter(|x| !w.ops[x.2].detected_by.contains(&x.1)).collect();
     for (thief, victim, op) in nets {

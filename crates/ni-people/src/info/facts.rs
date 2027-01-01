@@ -68,6 +68,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
     let open = get("media_transparency");
     let land = w.info.land(c);
     let g = crate::attitude::gov(w, c, rs);
+    let dark = crate::hold::silent(d, co);
     let voices: Vec<Voice> = co.media.iter().enumerate().map(|(i, m)| {
         let mine = m.owner == Some(E::Country(c));
         let slant = f64::from(crate::press::slant(w, m, &g, rs));
@@ -76,7 +77,7 @@ fn here(w: &World, d: &GameData, c: CountryId, people: &[PersonId], mass: &[f64]
             index: i as u8, reach: m.reach, quality: m.quality, independence: m.independence, views: m.views, state: mine,
             slant: if mine { slant * (1.0 - state) + state } else { slant * free + (1.0 - free) * rule.tame },
             paid: w.ties.of(E::Media(c, i as u8)).filter_map(|t| match (t.kind, t.to) { (TieKind::Funds, E::Country(x)) => Some((x, t.strength * (1.0 - rule.open * open))), _ => None }).collect(),
-            muted: land.and_then(|l| l.revoked.iter().find(|x| x.0 == i as u8)).map_or(0.0, |x| x.1),
+            muted: land.and_then(|l| l.revoked.iter().find(|x| x.0 == i as u8)).map_or(0.0, |x| x.1).max(dark),
         }
     }).collect();
     let reach: f64 = voices.iter().map(|v| v.reach).sum::<f64>().max(1e-9);

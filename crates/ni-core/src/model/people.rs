@@ -152,7 +152,12 @@ pub struct Operation {
     #[serde(default)] pub versions: Vec<String>,
     #[serde(default)] pub published: Option<Date>,
     #[serde(default)] pub intercepted: Option<(CountryId, Date)>,
+    #[serde(default)] pub case: OpCase,
 }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct OpCase { pub hold: Option<OpHold>, pub due: Option<Date>, pub noticed: Option<Date>, pub asks: bool }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OpHold { pub depth: f64, pub since: Date, pub monthly: f64, pub turned: Option<CountryId> }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Services {
@@ -164,11 +169,14 @@ pub struct Services {
     #[serde(default)] pub watched: Vec<(PersonId, Date)>,
     #[serde(default)] pub dossiers: BTreeMap<PersonId, f32>,
     #[serde(default)] pub pressure: Pressure,
+    #[serde(default)] pub guarded: Vec<(EntityRef, Date)>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Pressure {
     pub strike: f64, pub protest: f64, pub support: f64, pub capital_flight: f64,
     #[serde(default)] pub scandal: f64,
+    #[serde(default)] pub roused: f64,
+    #[serde(default)] pub fund: f64,
     pub conspiracy: f64, pub conspirators: Vec<PersonId>, pub backer: Option<CountryId>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -217,7 +217,9 @@
    {"id": "fund_party", "months": 1, "hard": 0.0, "wrong": 0.45, "axes": [0.0, 0.0, 0.0, 0.2], "covert": 7.0, "capital": 0.0, "money": 5.0, "offices": ["Foreign"], "agency": 0},
    {"id": "support_coup", "months": 4, "hard": 0.2, "wrong": 0.85, "axes": [0.0, 0.0, 0.4, 0.4], "covert": 28.0, "capital": 0.0, "money": 12.0, "offices": ["IntelligenceChief", "Defense"], "agency": null},
    {"id": "kill_story", "months": 0, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.6, 0.0], "covert": 3.0, "capital": 1.0, "money": 0.0, "offices": [], "agency": null},
-   {"id": "interrogate", "months": 0, "hard": 0.0, "wrong": 0.25, "axes": [0.0, 0.0, 0.4, 0.0], "covert": 3.0, "capital": 0.0, "money": 0.0, "offices": [], "agency": 1}
+   {"id": "interrogate", "months": 0, "hard": 0.0, "wrong": 0.25, "axes": [0.0, 0.0, 0.4, 0.0], "covert": 3.0, "capital": 0.0, "money": 0.0, "offices": [], "agency": 1},
+   {"id": "implant", "months": 4, "hard": 0.12, "wrong": 0.35, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 14.0, "capital": 0.0, "money": 0.8, "offices": [], "agency": 5},
+   {"id": "rouse", "months": 2, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 9.0, "capital": 0.0, "money": 0.42, "offices": ["Foreign"], "agency": 0}
   ]
  },
  "intel": {
@@ -550,7 +552,7 @@
    "ops.returned_influence": "influence left after captivity",
    "ops.feel_returned": "what the person feels after captivity",
    "ops.loud_returned": "weight of the news of a return",
-   "ops.kinds": "the operations: months, how hard, how wrong (what a decent person makes of it), the values it offends (economy, tradition, authority, nation), covert points, political capital, money in millionths of output, who must agree and which service does it; the 4 months of a cyberattack are read: 125 days, mean of the 180 incidents with a state behind them since 2010 whose start and end are known in EuRepoC 1.2",
+   "ops.kinds": "the operations: months, how hard, how wrong (what a decent person makes of it), the values it offends (economy, tradition, authority, nation), covert points, political capital, money in millionths of output, who must agree and which service does it; the 4 months of a cyberattack are read: 125 days, mean of the 180 incidents with a state behind them since 2010 whose start and end are known in EuRepoC 1.2; an access kept in a network takes the time, the points and the money of a cyberattack, help to protests or strikes every month a twelfth of the money of help to a party",
    "intel.findings": "most reports a service keeps",
    "intel.finding_age": "confidence a report loses with each month of age when the least useful is dropped",
    "intel.sure": "confidence of a report: on a hidden tie, on a secret found by search, on a tie named by a person, on a secret named by a person, on a fellow plotter",

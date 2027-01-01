@@ -120,6 +120,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         for (sector, part) in &crew::rules(d).sectors {
             let new = if matches!(sector.as_str(), "government" | "military") { 1.0 - f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0)) } else { 1.0 };
             let g = h * new * if at_war(w, a, *r) && sector == "military" { 1.0 } else { *part };
+            if matches!(sector.as_str(), "government" | "military") { put("implant", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("implant"))], args.clone()); }
             put("cyberattack", json!({"country": there, "sector": sector}), &[("security", rule.cyber[0] * g + risk("cyberattack")), ("power", rule.cyber[1] * g)], args.clone());
         }
         if !w.info.campaigns.iter().any(|c| c.actor == a && c.target == *r && c.until > w.date) {
@@ -135,6 +136,8 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
             let mine = gov(w, a, rs).views;
             if let Some(i) = (0..it.politics.parties.len()).filter(|i| !it.politics.governing(*i as u8) && !it.politics.parties[*i].banned).min_by(|x, y| view_distance(&it.politics.parties[*x].views, &mine).total_cmp(&view_distance(&it.politics.parties[*y].views, &mine))) { put("fund_party", json!({"party": E::Party(*r, i as u8)}), &[("power", rule.party[0] * h), ("security", rule.party[1] * h + risk("fund_party"))], args.clone()); }
         }
+        let what = if it.services.pressure.strike > it.services.pressure.protest { "union" } else { "protest" };
+        put("rouse", json!({"country": there, "what": what}), &[("power", rule.party[0] * h * it.unrest().max(it.politics.revolt)), ("security", rule.party[1] * h + risk("rouse"))], args.clone());
         let plotter = !co.politics.regime.democratic() || !it.politics.regime.democratic() && t.integrity < rule.coup_abroad;
         if plotter && *h > rule.coup_from[0] && it.politics.legitimacy < rule.coup_from[1] && t.aggression > rule.coup_from[2] { put("support_coup", json!({"country": there}), &[("power", rule.coup[0] * h), ("security", rule.coup[1] * h + risk("support_coup"))], args.clone()); }
         if at_war(w, a, *r) { put("sabotage", json!({"region": E::Region(it.capital), "what": "rail"}), &[("security", rule.sabotage[0]), ("power", rule.sabotage[1])], args.clone()); }
@@ -150,6 +153,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
             put(act, json!({"person": me(p.id), "budget": budget}), &[("security", rule.agent[0] * h - kind(act, rs).map_or(0.0, |k| (w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs))), ("power", rule.agent[1] * h)], args! {"who" => E::Person(p.id), "country" => E::Country(*r)});
         }
     }
+    for (e, o) in crate::hold::exposed(w, a, d) { put("protect", json!({"what": e}), &[("security", rule.focus * kind(&o.kind, rs).map_or(rule.wrong_none, |k| k.wrong))], args! {"target" => e}); }
     let theft = |o: CountryId| { let k = w.diplomacy.design(a, o); (able * (1.0 + k[0]), kind("steal_tech", rs).map_or(0.0, |x| (k[1] * x.wrong + w.diplomacy.dread(a, o)) * traced(w, a, o, x, true, rs))) };
     if let Some(x) = ni_tech::theft_wish(w, d, a, theft) {
         let (own, rival, price) = (x.worth * able, x.worth * able * w.diplomacy.design(a, x.from)[0], theft(x.from).1);

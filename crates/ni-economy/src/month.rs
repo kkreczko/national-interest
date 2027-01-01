@@ -496,6 +496,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::spending(st, d, c, false);
         crate::effects::watch(st, d, c, &e, &mut out);
         confidence(st, c, e.date);
+        for days in &mut c.econ.x.halt { *days = (*days - 365.25 / 12.0).max(0.0); }
         out
     }).collect();
     for (i, n) in late { outs[i].notes.push(n); }

@@ -378,7 +378,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 let gravity = (0.12 + 0.13 * (1.0 + dead).log10() + if t == Tone::Silence { 0.2 } else { 0.0 }).min(0.95);
                 let id = OpId(w.ops.len() as u32);
                 let insiders = circle(w, me).into_iter().map(|x| Insider { person: x, version: 0, since: date }).collect();
-                w.ops.push(Operation { id, kind: "plan".into(), actor: me, target: E::Country(me), params: json!({"title": format!("#climate.cover.title.{}", kind.id()), "text": format!("#climate.cover.{}", t.id()), "gravity": gravity, "disaster": w.climate.disasters[i].id}), insiders, status: OpStatus::Preparing, started: date, progress: 0.0, budget: 0.0, cause, detected_by: vec![], leak: None, versions: vec![format!("#climate.cover.{}", t.id())], published: None, intercepted: None });
+                w.ops.push(Operation { id, kind: "plan".into(), actor: me, target: E::Country(me), params: json!({"title": format!("#climate.cover.title.{}", kind.id()), "text": format!("#climate.cover.{}", t.id()), "gravity": gravity, "disaster": w.climate.disasters[i].id}), insiders, status: OpStatus::Preparing, started: date, progress: 0.0, budget: 0.0, cause, detected_by: vec![], leak: None, versions: vec![format!("#climate.cover.{}", t.id())], published: None, intercepted: None, case: Default::default() });
                 w.climate.disasters[i].op = Some(id);
                 if t == Tone::Calm { report(w, i, "climate.calm", 22.0, a.clone()); }
             }

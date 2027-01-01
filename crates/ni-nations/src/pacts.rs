@@ -152,9 +152,10 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let t = cmd.country(ctx.data, "country")?;
             let named = args! {"country" => cref(t)};
             match cmd.str("step")? {
-                "break" => { let cause = sever(w, me, t); done("result.ties_broken", cause, named) }
+                "break" => { ni_people::hold::sent_home(w, ctx.data, me, t, true); ni_people::hold::sent_home(w, ctx.data, t, me, true); let cause = sever(w, me, t); done("result.ties_broken", cause, named) }
                 "expel" => {
                     shift(w, me, t, -EXPEL, 0.5);
+                    ni_people::hold::sent_home(w, ctx.data, me, t, false);
                     crate::answers::strike(w, ctx.data, me, t, SlightKind::Expelled);
                     crate::answers::retort(w, ctx.data, me, t, RetortKind::Expelled);
                     let cause = w.cause(Some(me), "cause.envoy_expelled", args! {"from" => cref(me), "to" => cref(t)}, false);

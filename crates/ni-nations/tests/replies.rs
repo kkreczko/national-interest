@@ -16,7 +16,7 @@ fn exposed(e: &mut Engine, by: &str, against: &str, who: PersonId, weight: f64) 
     let cause = e.world.cause(Some(by), "cause.people.info_exposed", args! {}, false);
     let date = e.world.date;
     let op = OpId(e.world.ops.len() as u32);
-    e.world.ops.push(Operation { id: op, kind: "sabotage".into(), actor: by, target: EntityRef::Country(against), params: json!({}), insiders: vec![Insider { person: who, version: 0, since: date }], status: OpStatus::Succeeded, started: date, progress: 1.0, budget: 0.0, cause, detected_by: vec![against], leak: None, versions: vec![], published: Some(date), intercepted: None });
+    e.world.ops.push(Operation { id: op, kind: "sabotage".into(), actor: by, target: EntityRef::Country(against), params: json!({}), insiders: vec![Insider { person: who, version: 0, since: date }], status: OpStatus::Succeeded, started: date, progress: 1.0, budget: 0.0, cause, detected_by: vec![against], leak: None, versions: vec![], published: Some(date), intercepted: None, case: Default::default() });
     e.world.info.unmasked.push(Unmasked { by, against, date, weight, hands: weight, story: 0, cause });
 }
 fn person(p: PersonId) -> String { EntityRef::Person(p).to_string() }

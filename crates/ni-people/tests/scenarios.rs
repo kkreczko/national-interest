@@ -492,7 +492,7 @@ fn a_cyberattack_puts_power_lines_out_for_hours() {
     let loss = |seed: &str| {
         let mut w = e.world.clone();
         let cause = w.cause(None, "cause.people.op", args! {}, false);
-        ops::cyberattack(&mut w, &e.ctx(), a, c, "power", &mut e.ctx().rng(seed, 0), cause);
+        ops::cyberattack(&mut w, &e.ctx(), a, c, "power", 0.0, &mut e.ctx().rng(seed, 0), cause);
         w.network.edges.iter().zip(&before).map(|(x, b)| (x.damage - b) / (1.0 - b).max(1e-9)).collect::<Vec<f64>>()
     };
     let (one, two) = (loss("one"), loss("two"));
