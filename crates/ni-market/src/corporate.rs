@@ -8,14 +8,14 @@ pub struct Till<'a> { pub ledger: &'a mut Ledger, pub books: &'a [Book; BOOKS], 
 impl Till<'_> {
     pub fn collect(&mut self, home: &[f64; BOOKS], away: &[f64], price: f64, to: Acc) -> f64 {
         let mut sum = 0.0;
-        for (k, v) in home.iter().enumerate() { if let Some(a) = self.books[k].acc { sum += self.ledger.pay(a, to, v * price, Flow::AssetSale); } }
-        for (n, v) in away.iter().enumerate() { if *v > 0.0 { let q = self.ledger.pay(self.dealer, to, v * price, Flow::AssetSale); self.bills.push((n, q / self.fx)); sum += q; } }
+        for (k, v) in home.iter().enumerate() { if let Some(a) = self.books[k].acc { sum += self.ledger.pay(a, to, v * price, Flow::Shares); } }
+        for (n, v) in away.iter().enumerate() { if *v > 0.0 { let q = self.ledger.pay(self.dealer, to, v * price, Flow::Shares); self.bills.push((n, q / self.fx)); sum += q; } }
         sum
     }
     pub fn pay_out(&mut self, home: &[f64; BOOKS], away: &[f64], price: f64, from: Acc) -> f64 {
         let mut sum = 0.0;
-        for (k, v) in home.iter().enumerate() { if let Some(a) = self.books[k].acc { sum += if *v >= 0.0 { self.ledger.pay(from, a, v * price, Flow::AssetSale) } else { -self.ledger.pay(a, from, -v * price, Flow::AssetSale) }; } }
-        for (n, v) in away.iter().enumerate() { if *v > 0.0 { let q = self.ledger.pay(from, self.dealer, v * price, Flow::AssetSale); self.bills.push((n, -q / self.fx)); sum += q; } }
+        for (k, v) in home.iter().enumerate() { if let Some(a) = self.books[k].acc { sum += if *v >= 0.0 { self.ledger.pay(from, a, v * price, Flow::Shares) } else { -self.ledger.pay(a, from, -v * price, Flow::Shares) }; } }
+        for (n, v) in away.iter().enumerate() { if *v > 0.0 { let q = self.ledger.pay(from, self.dealer, v * price, Flow::Shares); self.bills.push((n, -q / self.fx)); sum += q; } }
         sum
     }
 }
@@ -52,7 +52,7 @@ pub fn bills(w: &mut World, list: Vec<(usize, f64)>) {
         let Some(acc) = c.market.world.acc else { continue };
         c.market.abroad[0] += v * c.econ.m.fx;
         let e = &mut c.econ;
-        if v > 0.0 { e.ledger.pay(acc, e.fx_dealer, v * e.m.fx, Flow::AssetSale); } else { e.ledger.pay(e.fx_dealer, acc, -v * e.m.fx, Flow::AssetSale); }
+        if v > 0.0 { e.ledger.pay(acc, e.fx_dealer, v * e.m.fx, Flow::Shares); } else { e.ledger.pay(e.fx_dealer, acc, -v * e.m.fx, Flow::Shares); }
     }
 }
 
@@ -209,13 +209,13 @@ fn list(rule: &Rules, c: &mut Country, n: usize, l: &mut Listing, parent: Option
     let got = till.collect(&home, &away, value * rule.corporate.opening, hub);
     let due = till.bills;
     let mut sent = None;
-    let fresh = econ.ledger.pay(hub, f.acc, got * rule.corporate.fresh, Flow::AssetSale);
+    let fresh = econ.ledger.pay(hub, f.acc, got * rule.corporate.fresh, Flow::Shares);
     l.once = fresh;
     match parent.filter(|p| p.country() != c.id || !firms[p.idx()].bankrupt) {
-        Some(p) if p.country() != c.id => { let q = econ.ledger.pay(hub, econ.fx_dealer, got - fresh, Flow::AssetSale); sent = Some((p, q / econ.m.fx.max(1e-12))); }
+        Some(p) if p.country() != c.id => { let q = econ.ledger.pay(hub, econ.fx_dealer, got - fresh, Flow::Shares); sent = Some((p, q / econ.m.fx.max(1e-12))); }
         Some(p) => {
             let x = &mut firms[p.idx()];
-            let q = econ.ledger.pay(hub, x.acc, got - fresh, Flow::AssetSale);
+            let q = econ.ledger.pay(hub, x.acc, got - fresh, Flow::Shares);
             let back = econ.ledger.retire(x.acc, (rule.corporate.parent_debt * q).min(x.debt), Flow::Repayment);
             x.debt -= back;
             econ.loans -= back;
@@ -260,7 +260,7 @@ fn place(rule: &Rules, econ: &mut Econ, books: &[Book; BOOKS], hub: Option<Acc>,
     due.extend(till.bills);
     *net += econ.ledger.balance(econ.fx_dealer) - before;
     add(l, &home, &away);
-    l.once += econ.ledger.pay(hub, f.acc, got, Flow::AssetSale);
+    l.once += econ.ledger.pay(hub, f.acc, got, Flow::Shares);
     l.last += got;
     f.share_price = l.last / f.shares.max(1e-12);
     got
@@ -394,7 +394,7 @@ fn merge(rule: &Rules, w: &mut World, by: FirmId, mind: Option<u32>, p: &Prey, o
     let loan = loan + fresh;
     if let Some(n) = c.market.at(by.idx()) { let l = &mut c.market.list[n]; l.moved = date; l.shock -= rule.corporate.bid_news * (price / l.last).min(1.0); }
     let acc = f.acc;
-    if !home { c.market.abroad[2] += c.econ.ledger.pay(acc, c.econ.fx_dealer, loan, Flow::AssetSale); }
+    if !home { c.market.abroad[2] += c.econ.ledger.pay(acc, c.econ.fx_dealer, loan, Flow::Shares); }
     let c = w.country_mut(to);
     let Some(n) = c.market.at(p.firm.idx()) else { return due };
     let l = c.market.list.remove(n);
@@ -402,7 +402,7 @@ fn merge(rule: &Rules, w: &mut World, by: FirmId, mind: Option<u32>, p: &Prey, o
     let hub = market.hub.unwrap_or(econ.bank);
     let total = p.price * econ.m.fx;
     let before = econ.ledger.balance(econ.fx_dealer);
-    let paid = if home { econ.ledger.pay(acc, hub, total, Flow::AssetSale) } else { econ.ledger.pay(econ.fx_dealer, hub, total, Flow::AssetSale) };
+    let paid = if home { econ.ledger.pay(acc, hub, total, Flow::Shares) } else { econ.ledger.pay(econ.fx_dealer, hub, total, Flow::Shares) };
     let mut till = Till { ledger: &mut econ.ledger, books: &market.books, dealer: econ.fx_dealer, fx: econ.m.fx.max(1e-12), bills: vec![] };
     till.pay_out(&l.own, &l.abroad, paid, hub);
     due.extend(till.bills);
@@ -411,10 +411,10 @@ fn merge(rule: &Rules, w: &mut World, by: FirmId, mind: Option<u32>, p: &Prey, o
     let mut sent = vec![];
     for (e, s) in &owners {
         match e {
-            EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; let q = econ.ledger.pay(hub, a, paid * s, Flow::AssetSale); market.windfall(o.idx(), q); }
-            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Sale(*o), q / econ.m.fx.max(1e-12))); }
-            EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::AssetSale); econ.x.enter("shares", q, Flow::AssetSale); }
-            EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::AssetSale); sent.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
+            EntityRef::Firm(o) if o.country() == to => { let a = firms[o.idx()].acc; let q = econ.ledger.pay(hub, a, paid * s, Flow::Shares); market.windfall(o.idx(), q); }
+            EntityRef::Firm(o) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::Shares); sent.push((Remit::Sale(*o), q / econ.m.fx.max(1e-12))); }
+            EntityRef::Country(k) if *k == to => { let q = econ.ledger.pay(hub, econ.gov, paid * s, Flow::Shares); econ.x.enter("shares", q, Flow::Shares); }
+            EntityRef::Country(k) => { let q = econ.ledger.pay(hub, econ.fx_dealer, paid * s, Flow::Shares); sent.push((Remit::Country(*k), q / econ.m.fx.max(1e-12))); }
             EntityRef::Person(_) => fills.push(Fill { who: *e, firm: p.firm, share: -s, money: paid * s, inside: false, done: true }),
             _ => {}
         }

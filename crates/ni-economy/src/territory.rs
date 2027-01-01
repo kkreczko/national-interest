@@ -53,7 +53,7 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     for v in &mut x.final_year { o.push((&mut v[..], By::Out, true)); }
     cells!(o, By::Out, false; one(&mut m.gdp_real), one(&mut x.real_month), one(&mut x.mining), one(&mut x.state_mining), one(&mut x.freight_abroad), one(&mut x.lng_in), one(&mut x.lng_out), &mut x.lng_need, one(&mut x.foreign_assets), one(&mut x.books.union), one(&mut x.cur.transfers[1]), &mut x.gdp_real_months, &mut x.real_years);
     cells!(o, By::Loan, true; one(loans), one(bad_loans), one(bank_equity), one(&mut x.new_loans), one(&mut x.books.owed));
-    cells!(o, By::Loan, false; one(&mut x.books.owed0));
+    cells!(o, By::Loan, false; one(&mut x.books.owed0), one(&mut x.books.abroad));
     cells!(o, By::Pop, true; one(&mut x.hh_loans), one(&mut x.homes.lent), one(&mut x.homes.lost), one(&mut x.homes.taxed), one(&mut x.homes.covered));
     cells!(o, By::Pop, false; one(&mut x.mil0));
     cells!(o, By::Work, false; one(&mut x.labor_force), one(&mut x.employed0), one(&mut x.force0), one(&mut x.own.sellers));
@@ -128,7 +128,7 @@ fn region_cash(r: &mut Region, k: f64) {
     if k == 1.0 { return; }
     let e = &mut r.econ;
     scale(&mut e.price, k);
-    for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent, &mut e.home.loans, &mut e.home.aided] { scale(v, k); }
+    for v in [&mut e.plan, &mut e.earned, &mut e.other_income, &mut e.steady, &mut e.spent, &mut e.home.loans, &mut e.home.aided, &mut e.bonds] { scale(v, k); }
     scale(&mut e.small_by, k);
     scale(&mut e.own.cash, k);
     for v in [&mut e.gdp_y, &mut e.gdp_m, &mut e.small_debt, &mut e.capex, &mut e.home.base, &mut e.home.income0] { *v *= k; }

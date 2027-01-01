@@ -534,7 +534,7 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     for (x, usd, worth) in out {
         let p = &mut w.countries[x.country().i()];
         let (dealer, fx) = (p.econ.fx_dealer, p.econ.m.fx);
-        if let Some(a) = p.firms.get(x.idx()).map(|f| f.acc) { p.econ.ledger.pay(dealer, a, usd * fx, Flow::AssetSale); }
+        if let Some(a) = p.firms.get(x.idx()).map(|f| f.acc) { p.econ.ledger.pay(dealer, a, usd * fx, Flow::Shares); }
         e = e.country(x.country()).entity(EntityRef::Firm(x));
         w.impact(EntityRef::Firm(x), -0.5 * (1.0 - 0.8 * compensation), (usd - worth) * w.countries[x.country().i()].econ.m.fx, cause);
     }
@@ -563,10 +563,10 @@ fn privatize(st: &Stat, w: &mut World, id: CountryId, firm: FirmId, share: f64, 
     let ask = value(&f) * sold * (0.62 + 0.38 * c.bureaus.honest(TENDERS).clamp(0.0, 1.0));
     let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
     let foreign = (0.45 * c.policies[st.p.foreign_ownership]).min(world_cash * 1e-4 / ask.max(1e-9) * c.econ.m.fx).min(0.6);
-    let mut got = c.econ.ledger.pay(dealer, gov, ask * foreign, Flow::AssetSale);
+    let mut got = c.econ.ledger.pay(dealer, gov, ask * foreign, Flow::Shares);
     const WHO: [(usize, f64); 5] = [(6, 0.45), (3, 0.2), (4, 0.25), (8, 0.08), (0, 0.02)];
-    for (r, n) in c.regions.iter().zip(&h) { if *n > 0.0 { for (k, s) in WHO { let a = r.groups[k].acc; let v = (ask * (1.0 - foreign) * n / all * s).min(c.econ.ledger.balance(a) * 0.25); got += c.econ.ledger.pay(a, gov, v, Flow::AssetSale); } } }
-    c.econ.x.enter("privatization", got, Flow::AssetSale);
+    for (r, n) in c.regions.iter().zip(&h) { if *n > 0.0 { for (k, s) in WHO { let a = r.groups[k].acc; let v = (ask * (1.0 - foreign) * n / all * s).min(c.econ.ledger.balance(a) * 0.25); got += c.econ.ledger.pay(a, gov, v, Flow::Shares); } } }
+    c.econ.x.enter("privatization", got, Flow::Shares);
     let done = sold * (got / ask.max(1e-9)).min(1.0);
     let left = had - done;
     let fi = &mut c.firms[firm.idx()];

@@ -124,15 +124,15 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     let taken_in = |r: &Region, k: usize| (r.econ.earned[k] + r.econ.other_income[k]).max(0.0);
     let takings = regions.iter().zip(&heads).filter(|h| *h.1 > 0.0).flat_map(|(r, _)| (0..10).map(|k| taken_in(r, k))).sum::<f64>().max(1e-9);
     let deposit_rate = saver_rate(m.policy_rate) / 12.0;
-    let domestic = x.bonds.domestic;
     let mut bond_paid = 0.0;
-    let bond_income = domestic * coupon(&st.debt, x.avg_yield) / 12.0;
+    let stakes = crate::books::stakes(regions);
+    let bond_income = x.bonds.domestic * coupon(&st.debt, x.avg_yield) / 12.0;
     let target_debt = x.hh_ratio * (1.0 - 1.5 * (fisher(m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15)).max(0.2) * (0.5 + 0.5 * x.credit);
     let (mut debt_now, mut taken) = (0.0, 0.0);
     let k_smooth = if frozen { 0.5 } else { 0.12 };
     let pace = if frozen { 0.0 } else { pace(x) };
     let eaten = yearly(x.expected.max(0.0)) / 12.0;
-    for (r, h) in regions.iter_mut().zip(&heads) {
+    for ((r, h), stake) in regions.iter_mut().zip(&heads).zip(&stakes) {
         if *h <= 0.0 { r.groups.iter_mut().for_each(|g| { g.income = 0.0; g.spending = 0.0; }); r.econ.earned = [0.0; 10]; r.econ.other_income = [0.0; 10]; r.econ.spent = [0.0; 10]; continue; }
         let mortgage: [f64; 10] = std::array::from_fn(|k| crate::housing::interest(r, k, x, m.loan_rate));
         let homes = r.econ.home.count > 0.0;
@@ -164,10 +164,10 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
             if top.leaving > 0.0 { ledger.pay(g.acc, dealer, (top.leaving * g.size * RICH[k].powf(st.tails.wealth.alpha) / top.wealth.2).min(0.2 * dep.max(0.0)), Flow::Other); }
             if heirs > 0.0 { ledger.pay(g.acc, gov, heirs * dep.max(0.0) * 0.022 / 12.0, Flow::WealthTax); }
             let i = ledger.pay(bank, g.acc, dep * deposit_rate, Flow::Interest);
-            let b = ledger.pay(gov, g.acc, bond_income * share, Flow::Interest);
+            let b = ledger.pay(gov, g.acc, bond_income * stake[k], Flow::Interest);
             bond_paid += b;
             income += i + b;
-            let loss = eaten * (dep - g.debt - e.home.loans[k]);
+            let loss = eaten * (dep + e.bonds[k] - g.debt - e.home.loans[k]);
             let steady = e.steady[k] + loss;
             let goal = target_debt * steady.max(0.0) * 12.0 * if homes { e.home.plain[k] } else { 1.0 };
             let pay = ledger.pay(g.acc, bank, g.debt * m.loan_rate / 12.0 + mortgage[k], Flow::Interest);
@@ -191,6 +191,7 @@ pub fn households(st: &Stat, c: &mut Country, frozen: bool, heirs: f64) {
     x.top_taken = taken * 12.0 / (st.tails.incomes.personal * m.gdp).max(1e-9);
     if frozen { x.top_taken0 = x.top_taken; }
     x.enter("bond_interest_home", -bond_paid, Flow::Interest);
+    x.books.coupon.domestic = bond_paid;
 }
 
 pub fn bank_share(st: &Stat, c: &mut Country, before: f64) {
@@ -205,12 +206,12 @@ pub fn bank_share(st: &Stat, c: &mut Country, before: f64) {
 }
 
 pub fn interest(b: &Debt, x: &EconX) -> [f64; 2] {
-    let (own, abroad) = (x.bonds.bank + x.bonds.domestic, x.cur.fx_debt.clamp(0.0, 1.0));
+    let (own, abroad) = (x.bonds.bank + x.bonds.central + x.bonds.domestic, x.cur.fx_debt.clamp(0.0, 1.0));
     let home = own + x.bonds.foreign * (1.0 - abroad);
     [home * coupon(b, x.avg_yield) + x.bonds.foreign * abroad * x.owing.hard, home * (x.avg_yield - coupon(b, x.avg_yield)).max(0.0)]
 }
 
-pub fn debt_rate(b: &Debt, x: &EconX) -> f64 { interest(b, x).iter().sum::<f64>() / (x.bonds.total() - x.bonds.central).max(1e-9) }
+pub fn debt_rate(b: &Debt, x: &EconX) -> f64 { interest(b, x).iter().sum::<f64>() / x.bonds.total().max(1e-9) }
 
 pub fn coupon(b: &Debt, rate: f64) -> f64 { rate.min(b.paid_whole + b.paid_beyond * (rate - b.paid_whole).max(0.0)) }
 
@@ -297,15 +298,15 @@ fn line(f: Flow, gained: bool) -> Option<&'static str> {
         Flow::PropertyTax => "property_tax", Flow::WealthTax => "wealth_tax", Flow::CapitalTax => "capital_gains_tax", Flow::BankLevy => "bank_levy", Flow::Royalty => "royalties", Flow::CarbonTax => "carbon_tax",
         Flow::WindfallTax => "windfall_tax", Flow::AuditFines => "audit_fines", Flow::Fee => "fees", Flow::Seizure => "seizures", Flow::Subsidy => "subsidies", Flow::MilitarySpend => "military_extra",
         Flow::Bailout => "bailouts", Flow::GovInvestment => "investments", Flow::Pension | Flow::UnemploymentBenefit | Flow::FamilyBenefit | Flow::SocialAid => "social", Flow::Dividend => "dividends",
-        Flow::ForeignAid => if gained { "aid_received" } else { "foreign_aid" }, Flow::Interest => if gained { "loan_income" } else { "bond_interest" }, Flow::AssetSale | Flow::CryptoTrade => "shares",
+        Flow::ForeignAid => if gained { "aid_received" } else { "foreign_aid" }, Flow::Interest => if gained { "loan_income" } else { "bond_interest" }, Flow::AssetSale | Flow::Shares | Flow::CryptoTrade => "shares",
         Flow::Loan | Flow::Repayment | Flow::BondSale | Flow::BondRedemption => return None,
         _ => "one_off",
     })
 }
 
 pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
-    let Econ { ledger, gov, fx_dealer, bank, x, m, loans, .. } = &mut c.econ;
-    let (gov, dealer, bank) = (*gov, *fx_dealer, *bank);
+    let Econ { ledger, gov, fx_dealer, bank, central_bank, x, m, loans, .. } = &mut c.econ;
+    let (gov, dealer, bank, vault) = (*gov, *fx_dealer, *bank, *central_bank);
     let y = m.gdp / 12.0;
     let other = firms::other_income(st, x, m.gdp);
     let aid = ledger.pay(gov, dealer, c.policies[st.p.spend_foreign_aid] * y * crate::fiscal::paid(x), Flow::ForeignAid);
@@ -327,13 +328,19 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
     let roll = (x.avg_yield / 12.0 - r).max(0.0);
     let i_bank = ledger.pay(gov, bank, x.bonds.bank * r, Flow::Interest);
     let i_out = ledger.pay(gov, dealer, x.bonds.foreign * ((1.0 - abroad) * r + abroad * hard), Flow::Interest);
-    x.enter("bond_interest_home", -i_bank, Flow::Interest);
+    let i_own = ledger.pay(gov, vault, x.bonds.central * r, Flow::Interest);
+    x.enter("bond_interest_home", -i_bank - i_own, Flow::Interest);
     x.enter("bond_interest", -i_out, Flow::Interest);
-    let grown = [ledger.issue(bank, x.bonds.bank * roll, Flow::Interest), x.bonds.foreign * (1.0 - abroad) * roll, x.bonds.domestic * roll];
+    let grown = [ledger.issue(bank, x.bonds.bank * roll, Flow::Interest), x.bonds.foreign * (1.0 - abroad) * roll, x.bonds.domestic * roll, x.bonds.central * roll];
+    x.books.run.coupons += i_own + if frozen { 0.0 } else { grown[3] };
+    x.books.coupon = Bonds { bank: i_bank + grown[0], central: i_own + grown[3], foreign: i_out + grown[1], domestic: x.books.coupon.domestic + grown[2] };
     x.month_budget.push(("bond_indexation".into(), -grown.iter().sum::<f64>()));
     if !frozen {
-        for (v, g) in [&mut x.bonds.bank, &mut x.bonds.foreign, &mut x.bonds.domestic].into_iter().zip(grown) { *v += g; }
+        for (v, g) in [&mut x.bonds.bank, &mut x.bonds.foreign, &mut x.bonds.domestic, &mut x.bonds.central].into_iter().zip(grown) { *v += g; }
     }
+    crate::books::bank_of_issue(st, &c.regions, &mut c.econ, frozen);
+    let Econ { ledger, gov, x, m, .. } = &mut c.econ;
+    let gov = *gov;
     let forces = if x.army.ordered { crate::army::paid(&x.army).min(x.final_use[1]) } else { 0.0 };
     if forces > 0.0 { x.enter("military", -forces, Flow::GovPurchase); }
     let bought = x.final_use[1] - forces;
@@ -402,12 +409,14 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let want = bills * st.debt.cash_target - cash;
     if want > 0.0 {
         let sold = want * x.funding.clamp(0.0, 1.0);
-        let b = ledger.issue(gov, sold * 0.5, Flow::BondSale);
+        let part = crate::books::shared_out(&x.bonds, st.debt.buyers);
+        let b = ledger.issue(gov, sold * part[0], Flow::BondSale);
         x.bonds.bank += b;
-        let f = ledger.pay(dealer, gov, sold * 0.25 * (1.0 - x.cur.shy) * x.cur.open0.max(1.0 - st.cash.door * (1.0 - openness)), Flow::BondSale);
+        let f = ledger.pay(dealer, gov, sold * part[1] * (1.0 - x.cur.shy) * x.cur.open0.max(1.0 - st.cash.door * (1.0 - openness)), Flow::BondSale);
         x.bonds.foreign += f;
         let mut h = 0.0;
-        for (r, n) in regions.iter().zip(&heads) { for (k, s) in [(6usize, 0.3), (3, 0.25), (4, 0.25), (8, 0.2)] { h += ledger.pay(r.groups[k].acc, gov, ((sold - b - f) * n / all * s).min(ledger.balance(r.groups[k].acc) * 0.05), Flow::BondSale); } }
+        let stakes = crate::books::stakes(regions);
+        for (r, stake) in regions.iter_mut().zip(&stakes) { for (k, s) in stake.iter().enumerate() { let acc = r.groups[k].acc; let v = ledger.pay(acc, gov, ((sold - b - f) * s).min(ledger.balance(acc) * st.debt.savers_most), Flow::BondSale); r.econ.bonds[k] += v; h += v; } }
         x.bonds.domestic += h;
         let left = want - b - f - h;
         if left > 0.0 { let q = ledger.issue(gov, left, Flow::BondSale); let sane = (sold - b - f - h).clamp(0.0, q); x.bonds.bank += sane; x.bonds.central += q - sane; x.printed += q - sane; }
@@ -423,8 +432,8 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
             x.bonds.central -= r * (1.0 - k);
             x.bonds.foreign -= ledger.pay(gov, dealer, b, Flow::BondRedemption);
             let h = v * x.bonds.domestic / total;
-            let who: [(usize, f64); 4] = [(6, 0.3), (3, 0.25), (4, 0.25), (8, 0.2)];
-            for (r, n) in regions.iter().zip(&heads) { for (k, s) in who { x.bonds.domestic -= ledger.pay(gov, r.groups[k].acc, h * n / all * s, Flow::BondRedemption); } }
+            let stakes = crate::books::stakes(regions);
+            for (r, stake) in regions.iter_mut().zip(&stakes) { for (k, s) in stake.iter().enumerate() { let v = ledger.pay(gov, r.groups[k].acc, h * s, Flow::BondRedemption); r.econ.bonds[k] -= v; x.bonds.domestic -= v; } }
         }
     }
     if m.debt < 0.02 * y && !regions.is_empty() {
@@ -526,9 +535,6 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     } else { x.alarm = (x.alarm - 0.5).max(0.0); }
 
     let saved: f64 = regions.iter().flat_map(|r| r.groups.iter()).map(|g| ledger.balance(g.acc)).sum();
-    let idle = (saved - *loans - x.bonds.bank).max(0.0);
-    x.reserve_pay = ledger.issue(bank, idle * ((m.policy_rate - 0.01) * 0.65).max(0.0) / 12.0, Flow::Interest);
-    x.books.run.reserves -= x.reserve_pay;
     let assets = *loans + 0.15 * x.bonds.bank;
     let need = (capital.max(0.04) * assets).max(1e-6);
     x.weak_bank = if ledger.balance(bank) < 0.05 * need { x.weak_bank + 1 } else { 0 };
@@ -553,7 +559,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     if health < 0.95 && x.panic < 0.3 {
         let raise = (0.95 - health.max(0.0)) * need * 0.04;
         let own = &st.own_to[Sec::Service as usize];
-        for (r, n) in regions.iter().zip(&heads) { for (g, k) in r.groups.iter().zip(own) { let v = (raise * k * n / all).min(0.01 * ledger.balance(g.acc).max(0.0)); if v > 0.0 { ledger.pay(g.acc, bank, v, Flow::AssetSale); } } }
+        for (r, n) in regions.iter().zip(&heads) { for (g, k) in r.groups.iter().zip(own) { let v = (raise * k * n / all).min(0.01 * ledger.balance(g.acc).max(0.0)); if v > 0.0 { ledger.pay(g.acc, bank, v, Flow::Shares); } } }
     }
     let fear = ((0.55 - health).max(0.0) * 0.5 + 0.25 * (0.3 - trust).max(0.0) + 0.6 * (m.inflation - 1.2 * x.expected - 0.3).clamp(0.0, 1.0) + 1.2 * (-x.rumour).max(0.0)) * (1.0 - 0.5 * x.rumour.max(0.0)) * (1.2 - guarantee) * (1.0 - 0.5 * p(st.p.reserve_requirement)) * if x.cur.freeze > 0 { 0.3 } else { 1.0 };
     x.panic += (fear.min(1.0) - x.panic) * 0.2;

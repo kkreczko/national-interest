@@ -114,7 +114,7 @@ fn settle(w: &mut World, outs: &mut [Out]) {
                 Remit::People(c) => { let c = w.country_mut(c); shares::inherit(c, usd * c.econ.m.fx, Flow::Dividend); }
                 Remit::Country(c) => { let c = w.country_mut(c); let e = &mut c.econ; e.ledger.pay(e.fx_dealer, e.gov, usd * e.m.fx, Flow::Dividend); }
                 Remit::Firm(f) => { arrive(w.country_mut(f.country()), f, usd, Flow::Dividend); }
-                Remit::Sale(f) => { let c = w.country_mut(f.country()); let v = arrive(c, f, usd, Flow::AssetSale); c.market.windfall(f.idx(), v); }
+                Remit::Sale(f) => { let c = w.country_mut(f.country()); let v = arrive(c, f, usd, Flow::Shares); c.market.windfall(f.idx(), v); }
             }
         }
     }

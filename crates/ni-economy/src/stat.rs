@@ -12,7 +12,7 @@ pub struct Ids {
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
-pub struct Cash { pub lent: f64, pub door: f64, pub rebuild: f64, pub diverted: f64, pub patience: f64, pub shy: f64, pub dear: f64, pub leap: f64 }
+pub struct Cash { pub lent: f64, pub door: f64, pub rebuild: f64, pub diverted: f64, pub patience: f64, pub shy: f64, pub dear: f64, pub leap: f64, pub notes: f64 }
 impl Cash { pub fn load(d: &GameData) -> Self { serde_json::from_value(d.extra("economy/currency.json").expect("data/economy/currency.json")).expect("data/economy/currency.json") } }
 
 pub struct Stat {
@@ -67,7 +67,7 @@ pols!(integration_programs, income_tax_low, income_tax_mid, income_tax_high, soc
     drug_policy, cannabis_legal, organized_crime_focus, border_control, anticorruption, private_healthcare, tuition_fees, alcohol_control, engineering_focus, cyber_defense);
 
 #[derive(Clone, Copy, serde::Deserialize)]
-pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64 }
+pub struct Debt { pub interest_cap: f64, pub seasoned: f64, pub held_rate: f64, pub neutral_least: f64, pub paid_whole: f64, pub paid_beyond: f64, pub dollar_yield: f64, pub turnover: f64, pub restructured: f64, pub real_part: f64, pub cash_target: f64, pub cash_low: f64, pub fund_build: f64, pub fund_return: f64, pub fund_draw: f64, pub buyers: [f64; 3], pub savers_most: f64, pub savers_sold: f64 }
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
 pub struct Lenders { pub abroad: f64, pub home: f64, pub deficit: f64, pub growth: f64 }
 #[derive(Clone, Copy, Debug, serde::Deserialize)]

@@ -80,6 +80,10 @@ fn the_balances_of_the_state_the_private_sector_and_abroad_sum_to_nought_every_m
             let m = c.econ.x.owing.month;
             let budget = b.balance.state + m.deficit + m.assumed - m.relief + m.rest;
             if month > 1 && (budget / y).abs() > TOLERANCE { faults.push(format!("{} month {month}: the balance of the state is {budget:e} away from its budget", c.iso3)); }
+            let p = b.balance;
+            if ((p.homes + p.firms + p.banks - p.private) / y).abs() > TOLERANCE || (b.traded.sum() / y).abs() > TOLERANCE { faults.push(format!("{} month {month}: the parts of the private sector {p:?}, shares {:?}", c.iso3, b.traded)); }
+            let paid: f64 = c.econ.x.budget.spending.iter().filter(|i| ["bond_interest", "bond_interest_home", "bond_indexation"].contains(&i.key.as_str())).map(|i| i.month).sum();
+            if ((b.coupon.total() - paid) / y).abs() > TOLERANCE { faults.push(format!("{} month {month}: interest of {paid} was received as {:?}", c.iso3, b.coupon)); }
             if gap > TOLERANCE || turned > TOLERANCE { faults.push(format!("{} month {month}: {:?} revalued {:?} rest {:e} of {y}", c.iso3, b.balance, b.revalued, b.rest)); }
         }
     }
@@ -108,4 +112,44 @@ fn money_from_nowhere_shows_as_the_rest_and_a_swap_line_does_not() {
         paid += e.world.country(from).econ.x.books.month.swaps;
     }
     assert!(paid > 0.0 && e.world.country(from).econ.x.books.swaps.abs() < 1e-6);
+}
+
+#[test]
+fn the_debt_of_the_first_day_is_held_by_those_the_record_names() {
+    let table = |d: &GameData| books::Holders::table(d).starts[&d.start.to_string()].clone();
+    for start in [2008, 2027] {
+        let d = Arc::new(GameData::load_start(&GameData::locate(), start).unwrap());
+        let e = Engine::new(d.clone(), vec![Box::new(Economy)], Box::new(Idle), 1, "en");
+        let record = table(&d);
+        for iso in ["POL", "DEU", "JPN", "USA", "ITA", "GRC"] {
+            let c = e.world.country(d.find_country(iso).unwrap());
+            let (x, h) = (&c.econ.x, &record[iso]);
+            let has = books::by_holder(&x.bonds, x.books.via).map(|v| v / x.bonds.total());
+            for (k, (now, was)) in books::HOLDERS.iter().zip(has.into_iter().zip([h.0, h.1, h.2, h.3, h.4])) { assert!((now - was).abs() < 0.01, "{start} {iso} {k}: {now:.3}, on record {was:.3}"); }
+            let of_groups: f64 = c.regions.iter().flat_map(|r| r.econ.bonds).sum();
+            assert!((of_groups - x.bonds.domestic).abs() < 1e-9 * x.bonds.total(), "{start} {iso}: {of_groups} of {}", x.bonds.domestic);
+        }
+    }
+}
+
+#[test]
+fn a_central_bank_that_buys_bonds_changes_who_is_owed_and_not_what_is_owed() {
+    let (d, mut e) = game();
+    let id = d.find_country("POL").unwrap();
+    e.step_month(&[]);
+    let c = e.world.country_mut(id);
+    (c.econ.x.cur.qe, c.econ.x.cur.qe_left) = (0.12, 3);
+    let (before, y) = (c.econ.x.bonds, c.econ.m.gdp);
+    let mut moved = 0.0;
+    for _ in 0..3 {
+        let was = e.world.country(id).econ.x.owing.debt;
+        e.step_month(&[]);
+        let x = &e.world.country(id).econ.x;
+        let m = x.owing.month;
+        assert!((x.owing.debt - was - m.deficit - m.cash - m.currency - m.assets - m.assumed + m.relief).abs() < TOLERANCE * y && (m.rest / y).abs() < TOLERANCE, "{m:?}");
+        assert!((x.books.rest / y).abs() < TOLERANCE, "{}", x.books.rest);
+        moved += x.books.coupon.central;
+    }
+    let after = e.world.country(id).econ.x.bonds;
+    assert!(after.central - before.central > 0.025 * y && after.bank < before.bank && after.foreign < before.foreign && moved > 0.0, "{before:?} {after:?}");
 }

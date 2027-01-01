@@ -13,13 +13,13 @@ pub fn call(rule: &Rules, l: &mut Ledger, regions: &[Region], heads: &[f64], all
     let mut got = 0.0;
     for (r, h) in regions.iter().zip(heads) {
         if *h <= 0.0 { continue; }
-        for (k, s) in shares::OWNERS { let a = r.groups[k].acc; let v = (want * h / all * s).min(rule.funds.call_most * l.balance(a).max(0.0)); got += l.pay(a, to, v, Flow::AssetSale); }
+        for (k, s) in shares::OWNERS { let a = r.groups[k].acc; let v = (want * h / all * s).min(rule.funds.call_most * l.balance(a).max(0.0)); got += l.pay(a, to, v, Flow::Shares); }
     }
     got
 }
 pub fn give(l: &mut Ledger, regions: &[Region], heads: &[f64], all: f64, from: Acc, v: f64) -> f64 {
     let mut sum = 0.0;
-    for (r, h) in regions.iter().zip(heads) { if *h > 0.0 { for (k, s) in shares::OWNERS { sum += l.pay(from, r.groups[k].acc, v * h / all * s, Flow::AssetSale); } } }
+    for (r, h) in regions.iter().zip(heads) { if *h > 0.0 { for (k, s) in shares::OWNERS { sum += l.pay(from, r.groups[k].acc, v * h / all * s, Flow::Shares); } } }
     sum
 }
 
@@ -45,8 +45,8 @@ pub fn month(rule: &Rules, st: &Stat, c: &mut Country) {
         if k == Holder::Sovereign.i() {
             let due: f64 = if aid.left > 0 && aid.monthly > 0.0 { list.iter().map(|l| (l.base[k] - l.own[k]).max(0.0) * l.last).sum() } else { 0.0 };
             let v = cash - due;
-            if v > 0.0 { if aid.bank { let q = ledger.retire(acc, v, Flow::Other); x.printed -= q; x.books.shares -= q; } else { let q = ledger.pay(acc, gov, v, Flow::AssetSale); x.enter("shares", q, Flow::AssetSale); } }
-            else if cash < 0.0 { if aid.bank { let q = ledger.issue(acc, -cash, Flow::Other); x.printed += q; x.books.shares += q; } else { let q = ledger.pay(gov, acc, -cash, Flow::AssetSale); x.enter("shares", -q, Flow::AssetSale); } }
+            if v > 0.0 { if aid.bank { let q = ledger.retire(acc, v, Flow::Other); x.printed -= q; x.books.shares -= q; } else { let q = ledger.pay(acc, gov, v, Flow::Shares); x.enter("shares", q, Flow::Shares); } }
+            else if cash < 0.0 { if aid.bank { let q = ledger.issue(acc, -cash, Flow::Other); x.printed += q; x.books.shares += q; } else { let q = ledger.pay(gov, acc, -cash, Flow::Shares); x.enter("shares", -q, Flow::Shares); } }
             continue;
         }
         let keep = if k == 0 { 0.0 } else { rule.funds.cash * wealth[k] };

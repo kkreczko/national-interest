@@ -14,6 +14,9 @@
 "fund_build": 0.25,
 "fund_return": 0.03,
 "fund_draw": 0.05,
+"buyers": [0.5, 0.25, 0.25],
+"savers_most": 0.05,
+"savers_sold": 0.1,
 "sources": {
 "second_hand": {
 "neutral_least": "a low rate held through a burst of inflation does not pull the neutral real rate below this: the lowest estimate the Bank of Japan publishes is -0.9% (Review 26-E-4, March 2026, as reported)"
@@ -32,7 +35,10 @@
 "cash_low": "months of bills in cash, below which the state draws on its fund",
 "fund_build": "part of idle cash a debt-free state moves abroad each month",
 "fund_return": "yearly income of the fund",
-"fund_draw": "most of the capital of the fund drawn in a month"
+"fund_draw": "most of the capital of the fund drawn in a month",
+"buyers": "who buys the first bonds of a state without debt: banks, abroad, savers at home; any other state sells in proportion to who holds its bonds already",
+"savers_most": "most of their deposits savers put into new bonds in a month",
+"savers_sold": "the same when the central bank sells what it holds"
 }
 }
 }
