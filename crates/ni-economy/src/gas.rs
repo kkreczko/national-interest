@@ -10,7 +10,7 @@ pub struct Flows { pub r#use: f64, pub output: f64, pub imports: f64, pub export
 #[derive(serde::Deserialize)]
 struct Uses { starts: BTreeMap<String, BTreeMap<String, BTreeMap<String, Flows>>> }
 
-pub struct Ways { pub pipe: Vec<Option<usize>>, pub sells: Vec<f64>, pub lands: Vec<f64>, pub record: Vec<Option<Flows>>, along: Vec<f64> }
+pub struct Ways { pub pipe: Vec<Option<usize>>, pub sells: Vec<f64>, pub lands: Vec<f64>, pub record: Vec<Option<Flows>>, along: Vec<f64>, through: Vec<f64> }
 
 impl Ways {
     pub fn sold(&self, c: usize) -> bool { self.pipe[c].is_some() || self.sells[c] > 0.0 }
@@ -18,7 +18,7 @@ impl Ways {
     pub fn piped(&self, a: usize, b: usize) -> bool { self.pipe[a].is_some() && self.pipe[a] == self.pipe[b] }
     pub fn along(&self, a: usize, b: usize) -> Option<f64> { Some(self.along[a * self.pipe.len() + b]).filter(|km| km.is_finite()) }
     pub fn shipped(&self, from: usize, to: usize) -> bool { !self.piped(from, to) && self.sells[from] > 0.0 && self.lands[to] > 0.0 }
-    pub fn both(&self, c: usize) -> f64 { self.record[c].filter(|r| r.r#use > 0.0).map_or(0.0, |r| r.imports.min(r.exports) / r.r#use) }
+    pub fn both(&self, c: usize) -> f64 { self.record[c].filter(|r| r.r#use > 0.0).map_or(0.0, |r| r.imports.min(r.exports).max(self.through[c]) / r.r#use) }
 }
 
 fn read<T: serde::de::DeserializeOwned>(d: &GameData, file: &str) -> T { serde_json::from_value(d.extra(file).unwrap_or_else(|| panic!("data/{file} is missing"))).unwrap_or_else(|e| panic!("data/{file}: {e}")) }
@@ -59,7 +59,11 @@ fn load(d: &GameData) -> Ways {
     for (i, r) in d.regions.iter().enumerate() { if let Some(c) = d.find_country(&r.iso3) { let v = nets.entry(top(&root, i)).or_default(); if !v.contains(&c.i()) { v.push(c.i()); } } }
     let mut pipe = vec![None; d.countries.len()];
     for (net, on) in nets.iter().filter(|n| n.1.len() > 1) { for c in on { pipe[*c] = Some(*net); } }
+    let n = d.countries.len();
+    let (mut bought, mut sold) = (vec![0.0; n], vec![0.0; n]);
+    for (c, row) in crate::customs::customs(d).gas.iter().flat_map(|way| way.iter().enumerate()) { for (e, q) in row { bought[c] += q; sold[*e] += q; } }
     Ways {
+        through: bought.iter().zip(&sold).map(|(a, b)| a.min(*b)).collect(),
         pipe, along: lengths(d),
         sells: d.countries.iter().map(|c| plant(&c.iso3).map_or(0.0, |p| p.sells * units)).collect(),
         lands: d.countries.iter().map(|c| plant(&c.iso3).map_or(0.0, |p| p.lands * units)).collect(),
