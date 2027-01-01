@@ -80,7 +80,7 @@ impl System for SocietySystem {
         faith::init(w, ctx.data, &p);
         plague::init(w, ctx.data);
         cohorts::init(w, ctx.data);
-        refuge::init(w);
+        refuge::init(w, ctx.data);
         let at_war = in_war(w);
         refuge::lodge(w, ctx.data, &at_war);
     }

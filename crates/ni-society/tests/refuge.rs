@@ -292,3 +292,12 @@ fn a_peace_sends_refugees_home_faster_at_once() {
     println!("share of refugees going home in a month: {:.2}% at war, {:.2}% in the half-year after the peace; {path:.4?}", war * 100.0, peace * 100.0);
     assert!(peace > 2.0 * war, "{war} {peace}");
 }
+
+#[test]
+fn a_war_under_way_has_its_displaced_people_at_the_start() {
+    let e = world(2027);
+    let r = &e.world.country(id("UKR")).society.refuge;
+    println!("Ukraine at the start: {:.0}k displaced inside, {:.0}k abroad", r.displaced, r.abroad());
+    assert!((r.displaced - 3871.0).abs() < 1e-6);
+    assert!(e.world.country(id("POL")).society.refuge.displaced == 0.0);
+}
