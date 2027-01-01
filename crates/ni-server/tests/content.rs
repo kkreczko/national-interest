@@ -130,9 +130,12 @@ fn a_law_is_still_read_when_the_model_fails_or_is_off() {
         assert_eq!((deeds, r["ops"].as_array().unwrap().len(), r["unsupported"].as_array().unwrap().len()), (vec!["nations.sanction", "economy.project"], 2, 1), "{r}");
     }
     for (lang, text) in [("pl", "Podnieś płacę minimalną do 6000 zł"), ("en", "Raise the minimum wage to 6000 PLN")] {
-        let r = game(&format!("wage-{lang}"), "POL", lang, None).translate_law(c, text).unwrap();
+        let g = game(&format!("wage-{lang}"), "POL", lang, None);
+        let average = g.with(|g| { let c = g.engine.world.country(c); Ok(c.econ.m.wage * c.currency.per_usd) }).unwrap();
+        let r = g.translate_law(c, text).unwrap();
         let v = r["ops"][0]["value"].as_f64().unwrap();
-        assert!((0.70..0.76).contains(&v), "{r}");
+        println!("average wage {average:.0} PLN, minimum {v:.4}");
+        assert!((v * average - 6000.0).abs() < 0.001 * average, "{r}");
     }
     let down = game("down", "POL", "pl", Some(stub(|_| (400, json!({}))))).translate_law(c, "Obniżcie VAT do 15%").unwrap();
     assert_eq!((down["by"].as_str(), down["ops"] == off["ops"]), (Some("rules"), true), "{down}");
