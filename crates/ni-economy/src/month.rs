@@ -83,9 +83,10 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         let e = env(&st.debt, d, w);
         for c in &mut w.countries { c.econ.x.world_real0 = e.world_real; }
         let origins = w.market.origins.clone();
+        let stakes = crate::holdings::stakes(w);
         let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
             let def = &d.countries[c.id.i()];
-            let mut out = Out { origins: origins.clone(), ..Default::default() };
+            let mut out = Out { origins: origins.clone(), stakes: stakes[c.id.i()].clone(), ..Default::default() };
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
             if round + 1 < ROUNDS { fit_capacity(st, d, c, round); }
             if round > 0 { fit_jobs(st, d, c); }
@@ -451,9 +452,10 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     crate::havoc::month(st, d, w);
     let late = crate::credit::month(w);
     let origins = w.market.origins.clone();
+    let stakes = crate::holdings::stakes(w);
     let minds = &w.minds;
     let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
-        let mut out = Out { date: e.date, origins: origins.clone(), paces: minds.paces(c.id, e.date), ..Default::default() };
+        let mut out = Out { date: e.date, origins: origins.clone(), paces: minds.paces(c.id, e.date), stakes: stakes[c.id.i()].clone(), ..Default::default() };
         if !c.alive() { return out; }
         let mut rng = ctx.rng("economy.month", c.id.0 as u64);
         state::stats(st, c, false);

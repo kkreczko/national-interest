@@ -8,7 +8,7 @@ pub const STAGED: f64 = 12.0;
 pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64, pub dollar: f64 }
 
 #[derive(Default)]
-pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)> }
+pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)>, pub stakes: Vec<f64> }
 #[derive(Clone, Copy)]
 pub enum Remit { Firm(FirmId), Sale(FirmId), Country(CountryId), People(CountryId) }
 #[derive(Default)]
@@ -237,7 +237,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         fi.profit_y = fi.pnl_avg.profit() * 12.0;
         let g = (x.tfp_trend + x.expected).clamp(0.0, 0.2);
         let disc = (m.bond_yield + 0.055 + 0.03 * (1.0 - calm) - g).max(0.03);
-        let fair = ((fi.profit_y - st.dep[i].min(0.06) * firm_value[f]).max(fi.revenue_y * 0.01) / disc * 0.5 + firm_value[f] * 0.5 + cash - fi.debt).max(firm_value[f] * 0.02) / fi.shares.max(1e-9);
+        let fair = ((fi.profit_y - st.dep[i].min(0.06) * firm_value[f]).max(fi.revenue_y * 0.01) / disc * 0.5 + firm_value[f] * 0.5 + cash - fi.debt + out.stakes.get(f).copied().unwrap_or(0.0)).max(firm_value[f] * 0.02) / fi.shares.max(1e-9);
         if let Some(n) = market.at(f) { market.list[n].capital = firm_value[f]; }
         if frozen || market.at(f).is_none() || !market.awake(out.date) { fi.share_price = if first || frozen { fair } else { fi.share_price + (fair - fi.share_price) * 0.12 }; }
         if !frozen && !special && fi.profit_hist.len() >= 9 {
