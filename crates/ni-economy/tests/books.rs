@@ -169,3 +169,28 @@ fn remittances_and_interest_that_leave_one_state_reach_another() {
         }
     }
 }
+
+#[test]
+fn people_whose_bonds_become_deposits_are_no_richer() {
+    let (d, mut e) = game();
+    let id = d.find_country("ITA").unwrap();
+    e.step_month(&[]);
+    let kept = e.save().unwrap();
+    let plan = |part: f64, given: bool| -> f64 {
+        let mut e = Engine::load(d.clone(), vec![Box::new(Economy)], Box::new(Idle), &kept).unwrap();
+        let Country { regions, econ, .. } = e.world.country_mut(id);
+        for r in regions.iter_mut() {
+            for k in 0..10 {
+                let v = econ.ledger.issue(r.groups[k].acc, r.econ.bonds[k] * part, Flow::AssetSale);
+                if given { continue; }
+                r.econ.bonds[k] -= v;
+                econ.x.bonds.domestic -= v;
+                econ.x.bonds.central += v;
+            }
+        }
+        e.step_month(&[]);
+        e.world.country(id).regions.iter().flat_map(|r| r.econ.plan).sum()
+    };
+    let (usual, swapped, given) = (plan(0.0, false), plan(0.05, false), plan(0.05, true));
+    assert!((swapped / usual - 1.0).abs() < 0.25 * (given / usual - 1.0), "plans {usual}, after a swap {swapped}, after a gift {given}");
+}

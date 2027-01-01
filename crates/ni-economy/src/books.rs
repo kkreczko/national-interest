@@ -157,7 +157,16 @@ pub fn settle(c: &mut Country) {
     let have: f64 = c.regions.iter().flat_map(|r| r.econ.bonds).sum();
     if have > 0.0 { let k = owed / have; for r in &mut c.regions { r.econ.bonds.iter_mut().for_each(|v| *v *= k); } return; }
     let part = stakes(&c.regions);
-    for (r, p) in c.regions.iter_mut().zip(part) { r.econ.bonds = p.map(|v| v * owed); }
+    for (r, p) in c.regions.iter_mut().zip(part) {
+        let e = &mut r.econ;
+        e.bonds = p.map(|v| v * owed);
+        for k in 0..10 {
+            if e.steady[k] <= 1e-12 { continue; }
+            let more = e.bonds[k] / e.steady[k];
+            e.nest[k] += more;
+            if e.nest0[k] != 0.0 { e.nest0[k] += more; }
+        }
+    }
 }
 
 pub fn stakes(regions: &[Region]) -> Vec<[f64; 10]> {

@@ -242,14 +242,15 @@ fn planned(c: &mut Country, who: impl Fn(&Region) -> bool) {
             let e = &mut r.econ;
             let steady = e.steady[k].max(0.0);
             let wealth = econ.ledger.balance(r.groups[k].acc);
+            let worth = wealth + e.bonds[k];
             if e.nest0[k] == 0.0 { e.nest0[k] = if e.nest[k] > 0.0 { e.nest[k] / keep } else { e.nest[k] }; }
             let want = e.nest0[k] * if e.nest0[k] > 0.0 { keep } else { 1.0 };
             if e.nest[k] > want && steady > 0.0 {
-                let melt = ((pace(x) - yearly(x.expected.max(0.0)) / 12.0).max(0.0) * wealth.max(0.0) / steady - SLOW * (e.nest[k] - wealth / steady)).max(0.0);
+                let melt = ((pace(x) - yearly(x.expected.max(0.0)) / 12.0).max(0.0) * worth.max(0.0) / steady - SLOW * (e.nest[k] - worth / steady)).max(0.0);
                 e.nest[k] = (e.nest[k] - melt).max(want);
             } else { e.nest[k] += (want - e.nest[k]) * 0.015; }
             let real = 1.0 - 0.6 * (fisher(econ.m.loan_rate, x.expected) - x.hh_rate).clamp(-0.1, 0.15);
-            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - wealth) + sudden * wealth.max(0.0)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
+            e.plan[k] = ((steady - SLOW * (e.nest[k] * steady - worth) + sudden * wealth.max(0.0)) * mood * real * careful + rich[k]).clamp(0.02 * wealth.max(0.0), 0.6 * wealth.max(0.0) + steady) / 4.0;
         }
     }
 }
