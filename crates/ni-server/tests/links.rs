@@ -535,3 +535,31 @@ fn an_attack_on_the_offices_of_a_state_stops_their_work() {
         assert!(lost[0] > 0.0 && lost[1] > 3.0 * lost[0]);
     }
 }
+
+#[test]
+fn a_state_whose_owners_lose_a_firm_for_nothing_turns_away() {
+    let d = data();
+    let k = ni_nations::reprisal::rules(&d);
+    for seed in FRESH {
+        let e = begun(seed, 2);
+        let w = &e.world;
+        let income = |f: &Firm, o: &(EntityRef, f64)| f.profit_y * o.1 / w.country(f.id.country()).econ.m.fx;
+        let (firm, home, pain) = w.countries.iter().flat_map(|c| &c.firms).filter(|f| !f.bankrupt && f.profit_y > 0.0).flat_map(|f| f.owners.iter().filter_map(move |o| match o.0 { EntityRef::Firm(x) if x.country() != f.id.country() => Some((f.id, x.country(), income(f, o) / ni_nations::barter::gdp(w, x.country()))), _ => None }))
+            .filter(|x| w.diplomacy.score(x.0.country(), x.1) > 0.0).max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
+        let host = firm.country();
+        let save = e.save().unwrap();
+        let after = |compensation: Option<f64>| {
+            let mut e = Engine::load(d.clone(), ni_server::systems(), Box::new(Idle), &save).unwrap();
+            if let Some(x) = compensation {
+                let cause = e.world.cause(Some(host), "cause.law", Default::default(), false);
+                e.world.country_mut(host).pending_ops.push((ni_core::laws::LawOp::Nationalize { firm, compensation: x }, cause));
+            }
+            e.step_month(&[]);
+            (e.world.diplomacy.score(host, home), e.world.events.iter().any(|x| x.key == "firms_taken" && x.countries == [home, host]))
+        };
+        let (still, paid, robbed) = (after(None), after(Some(1.0)), after(Some(0.0)));
+        let due = (k.relations * pain.sqrt()).min(k.worst);
+        println!("game {seed}: {} takes a firm of {} worth {:.3}% of its output a year: relations {:.1} without it, {:.1} at full price, {:.1} for nothing; the rule takes {due:.1}", d.countries[host.i()].iso3, d.countries[home.i()].iso3, 100.0 * pain, still.0, paid.0, robbed.0);
+        assert!(robbed.1 && !paid.1 && (paid.0 - robbed.0 - due).abs() < 0.2 * due);
+    }
+}

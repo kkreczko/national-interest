@@ -108,7 +108,10 @@ pub struct Diplomacy {
     #[serde(default)] pub blows: Vec<Slight>,
     #[serde(default)] pub retorts: Vec<Retort>,
     #[serde(default)] pub dreads: Vec<f32>,
+    #[serde(default)] pub takings: Vec<Taking>,
 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Taking { pub by: CountryId, pub on: CountryId, pub yearly: f64, pub cause: CauseId }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Talks { pub sides: [CountryId; 2], pub kind: TreatyKind, pub secret: bool, pub since: Date, pub work: f64, pub done: f64, #[serde(default)] pub agreed: Option<Date>, #[serde(default)] pub bills: [Option<u32>; 2], #[serde(default)] pub assent: [bool; 2], #[serde(default)] pub refused: Option<(CountryId, Date)> }
 impl Talks {

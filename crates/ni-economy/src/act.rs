@@ -517,7 +517,7 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     let mut out = vec![];
     let abroad: f64 = f.owners.iter().filter(|o| matches!(o.0, EntityRef::Firm(x) if x.country() != id)).map(|o| o.1).sum();
     let quote = pay / (1.0 - mine).max(1e-9);
-    for (o, s) in &f.owners { if let EntityRef::Firm(x) = o { if x.country() != id { let q = c.econ.ledger.pay(gov, dealer, quote * s, Flow::Bailout); out.push((*x, q / fx, value(&f) * s / fx)); } else if let Some(a) = c.firms.get(x.idx()).map(|f| f.acc) { c.econ.ledger.pay(gov, a, quote * s, Flow::Bailout); } } }
+    for (o, s) in &f.owners { if let EntityRef::Firm(x) = o { if x.country() != id { let q = c.econ.ledger.pay(gov, dealer, quote * s, Flow::Bailout); out.push((*x, q / fx, value(&f) * s / fx, f.profit_y.max(0.0) * s * (1.0 - compensation).max(0.0) / fx)); } else if let Some(a) = c.firms.get(x.idx()).map(|f| f.acc) { c.econ.ledger.pay(gov, a, quote * s, Flow::Bailout); } } }
     let rest = quote * (1.0 - mine - abroad).max(0.0);
     c.econ.x.bonds.domestic += rest;
     c.econ.x.owing.run.assumed += rest;
@@ -531,7 +531,8 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     w.impact(EntityRef::Industry(id, f.industry), -0.3 * (1.0 - 0.6 * compensation), 0.0, cause);
     for o in &f.owners { if matches!(o.0, EntityRef::Person(_) | EntityRef::Gang(_)) { w.impact(o.0, -(1.0 - compensation) * (0.3 + o.1).min(1.0), -(1.0 - compensation) * value(&f) * o.1, cause); } }
     let mut e = Event::new("nationalized", 32.0 + (f.revenue_y / w.country(id).econ.m.gdp * 800.0).min(26.0)).country(id).entity(EntityRef::Firm(firm)).cause(cause).args(args! {"firm" => EntityRef::Firm(firm), "country" => me, "amount" => pay.round()});
-    for (x, usd, worth) in out {
+    for (x, usd, worth, yearly) in out {
+        if yearly > 0.0 { w.diplomacy.takings.push(Taking { by: id, on: x.country(), yearly, cause }); }
         let p = &mut w.countries[x.country().i()];
         let (dealer, fx) = (p.econ.fx_dealer, p.econ.m.fx);
         if let Some(a) = p.firms.get(x.idx()).map(|f| f.acc) { p.econ.ledger.pay(dealer, a, usd * fx, Flow::Shares); }
