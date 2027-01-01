@@ -125,6 +125,8 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -
 	c.add_child(list)
 	if r.preview != null:
 		_effects(c, r.preview)
+		if Game.mode() == "play" and str(r.action) != "":
+			c.add_child(Expect.of({"action": r.action, "params": r.params}, true))
 	if r.blocked != null:
 		c.add_child(Kit.para(I18n.error(str(r.blocked)), 15, Look.RED))
 	var under := MarginContainer.new()
@@ -155,7 +157,7 @@ static func _effects(c: VBoxContainer, v: Dictionary) -> void:
 	for w in v.warnings:
 		c.add_child(Kit.para(str(I18n.t(w)), 13, Look.RED))
 	for k in v.effects:
-		if k == "private_cost" or absf(float(v.effects[k])) < 0.0005:
+		if k in ["private_cost", "budget"] or absf(float(v.effects[k])) < 0.0005:
 			continue
 		var x := float(v.effects[k])
 		c.add_child(Kit.row([Sign.of("onward" if Outcome.neutral(k) else "up" if x > 0.0 else "down", 12, Look.TEXT_DIM), Kit.para(ActionForm.effect_name(k), 13, Look.TEXT_DIM), Kit.number(Outcome.say(k, x), Look.TEXT_DIM, 13)], 8))

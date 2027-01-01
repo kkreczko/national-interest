@@ -120,18 +120,17 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 	if not f.get("felt", []).is_empty():
 		v.add_child(Kit.heading(Kit.t("ui.mandate.felt"), "partner_case"))
 		v.add_child(MandatePage.felt(f.felt))
-	var money := float(f.budget)
 	v.add_child(Cards.skip(Poster.facts([
-		Poster.fact(("+" if money > 0.0 else "") + I18n.local(money).replace("-", "−"), Kit.t("shell.draft.budget")),
 		Poster.fact(I18n.num(f.cost, 0), Kit.t("shell.draft.capital")),
 		Poster.fact(I18n.num(f.decree_capital, 0) if f.decree != null else "–", Kit.t("shell.draft.decree" if f.decree != null else "shell.draft.no_decree")),
-	], 3)))
+	], 2)))
 	if f.decree != null and float(f.decree) > 0.0:
 		v.add_child(Cards.skip(Kit.row([Sign.of("scales", 16, Look.TEXT_DIM), Kit.wide(Kit.para(Kit.t("shell.draft.bypass", {"n": I18n.percent(f.decree, 1)}), 14, Look.TEXT_DIM))], 10)))
 	for way in ["law", "decree"]:
 		var why: Variant = f.get("court", {}).get(way)
 		if why != null:
 			v.add_child(Cards.skip(Kit.row([Sign.of("scales", 16, Look.TEXT_DIM), Kit.wide(Kit.para(Kit.t("shell.draft.court." + way, {"why": ", ".join(PackedStringArray(why))}), 14, Look.TEXT_DIM))], 10)))
+	v.add_child(Expect.of({"ops": f.ops}))
 	if Game.can_act() and Game.sees(Game.me()):
 		var send := func(action: String) -> void:
 			var out: Dictionary = await Game.act(action, {"title": name.text, "text": draft.get("text", ""), "ops": f.ops})

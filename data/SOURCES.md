@@ -306,6 +306,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/politics/trail.json` | mixed | how long a campaign lasts, who hears a leader, who watches a debate, how far a promise is believed; every number is marked | ANES, Wikipedia, press reports of audiences |
 | `data/politics/cabinets.json` | mixed | rules of 43 states on investiture, no confidence, dissolution and the budget, read article by article in the texts of the Constitute Project (as in force in the year of the text kept there; the United Kingdom from memory); lengths of talks, the rule for other states and all weights are estimates; `yardstick` was counted from ParlGov | facts only; ParlGov CC0 1.0 |
 | `data/politics/institutions.json`, `data/politics/matters.json` | writing | institutions and matters of law that a bill can touch, the words by which they are recognised, and what they do: sizes chosen by hand | made for the game |
+| `data/politics/yields.json` | data | what the budget gains from each policy | measured in the game itself by `crates/ni-server/examples/levers.rs`, built by `tools/build_yields.py` |
 | `data/politics/crises.json` | writing | thirteen scripts for the crisis staff with odds and effects chosen by hand | made for the game |
 | `data/politics/names.json` | writing | parts from which names of new parties are put together, and names that are refused | made for the game |
 | `data/state/desks.json` | data | `tools/build_state.py` (reproduces): how the bodies of a state differ in corruption, from the Enterprise Surveys, and people in public administration, from the Worldwide Bureaucracy Indicators; `filled` lists the gaps. See "Corruption and the civil service" below | World Bank, CC BY 4.0 |
@@ -354,6 +355,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/tech/races.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |
 | `data/guide/turn.json` | writing | what the page of a turn shows: units, kinds of events by who decided, lengths of lists | made for the game; the numbers carry marks in the file |
+| `data/guide/trial.json` | writing | lengths of a trial of an order and the figures watched | made for the game; the numbers carry marks in the file |
 | `data/lessons/*.json` | writing | the steps, tasks and texts of the lessons | made for the game |
 | `data/lessons/history/*.json` | data | `tools/lesson_history.py`: every series carries its source, address, code and day of fetching. Federal Reserve, BLS, BIS, Eurostat, World Bank; `weimar` copied by hand from the pages of 1925 | as of each source |
 

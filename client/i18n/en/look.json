@@ -383,7 +383,6 @@
   "shell.months.many": "{n} months",
   "shell.draft.pick": "Choose from the list of policies",
   "shell.draft.chance": "is the chance that parliament passes it.",
-  "shell.draft.budget": "a year for the budget",
   "shell.draft.capital": "political capital for a bill",
   "shell.draft.decree": "political capital for a decree",
   "shell.draft.no_decree": "a decree cannot do this",

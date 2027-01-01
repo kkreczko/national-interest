@@ -10,6 +10,8 @@ var shown_ops: Array = []
 var longest := 8
 var _def := {}
 var _preview: VBoxContainer
+var _expect := Kit.col(8)
+var _tried := ""
 var _button: Button
 var _timer := Timer.new()
 var _serial := 0
@@ -47,6 +49,7 @@ func _ready() -> void:
 	params.merge(_given, true)
 	_preview = Kit.col(8)
 	add_child(Kit.card(_preview))
+	add_child(_expect)
 	_button = Kit.button(Kit.t("ui.do" if _by.is_null() else "scenario.put"), _execute, true)
 	_button.disabled = true
 	add_child(Kit.row([Cards.skip(_button), Cards.skip(Kit.button(Kit.t("ui.cancel"), func() -> void: cancelled.emit()))]))
@@ -217,6 +220,11 @@ func _say(s: String) -> void:
 func _show(v: Dictionary) -> void:
 	Kit.clear(_preview)
 	fill_preview(_preview, v, longest)
+	var key := JSON.stringify(params)
+	if Game.mode() == "play" and key != _tried:
+		_tried = key
+		Kit.clear(_expect)
+		_expect.add_child(Expect.of({"action": action, "params": params.duplicate(true)}))
 	_button.disabled = Game.busy or not Game.can_act()
 
 static func costs(c: Dictionary) -> Control:
@@ -239,9 +247,11 @@ static func fill_preview(box: VBoxContainer, v: Dictionary, longest := 8) -> voi
 	for w in v.warnings:
 		box.add_child(Kit.para("! " + str(I18n.t(w)), 15, Look.AMBER))
 	var fx: Dictionary = v.effects
-	if not fx.is_empty():
+	if not fx.is_empty() and fx.keys() != ["budget"]:
 		box.add_child(Kit.text(Kit.t("ui.effects"), 14, Look.TEXT_DIM))
 		for k in fx:
+			if k == "budget":
+				continue
 			var x := float(fx[k])
 			box.add_child(Kit.row([Kit.para(effect_name(k), 15), Kit.number(Outcome.say(k, x), Look.TEXT if Outcome.neutral(k) else Look.score(signf(x)))]))
 	for side in ["winners", "losers"]:

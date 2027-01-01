@@ -34,6 +34,7 @@ impl Plans {
     pub fn rest(&self) { let mut i = lock(&self.inner); i.rested = Some(Instant::now()); i.run = None; }
     pub fn run(&self, months: u32) { lock(&self.inner).run = Some(months); }
     pub fn expect_pause(&self, seconds: Option<f64>) { lock(&self.inner).fixed = seconds; }
+    pub fn month(&self) -> f64 { lock(&self.inner).took }
     pub fn month_seconds(&self, rules: &MindRules, s: &MindSettings, months: u32) -> Option<f64> { let i = lock(&self.inner); i.wait(rules, s).map(|w| i.pause(rules) / f64::from(months.max(1)) + i.took + w) }
     fn idle(&self) -> bool {
         let i = lock(&self.inner);
