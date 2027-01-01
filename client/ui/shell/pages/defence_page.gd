@@ -90,7 +90,7 @@ static func holds(p: PanelBase) -> void:
 		var id := "hold.%d" % int(x.op)
 		var name := Poster.capital(str(x.place))
 		var bar: Control = IntelPage._told(IntelPage._bar(float(x.depth), Book.ink("world"), 120.0), id, name, Kit.t("shell.defence.depth.%s.about" % str(x.kind)), float(x.depth))
-		var cost := Kit.t("shell.defence.points", {"n": I18n.num(float(x.points), 1)}) if x.kind == "implant" else Kit.t("shell.defence.money", {"sum": I18n.local(float(x.usd))})
+		var cost := Kit.t("shell.defence.points", {"n": I18n.num(float(x.points), 1)}) if float(x.points) > 0.0 else Kit.t("shell.defence.money", {"sum": I18n.local(float(x.usd))})
 		var c := Kit.col(4)
 		c.add_child(Kit.row([Kit.wide(Kit.entity(x.target, x.target_name)), bar, Kit.fixed(Cards.skip(Kit.text(cost, 14, Look.TEXT_DIM)), 170)], 12))
 		var line: Array = [Kit.wide(Cards.skip(Kit.text(name, 15, Look.TEXT_DIM)))]
