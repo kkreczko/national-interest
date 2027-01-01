@@ -521,7 +521,7 @@ pub fn install(w: &mut World, ctx: &Ctx, c: CountryId, id: Option<PersonId>, rea
 
 pub fn pledge_text(w: &World, data: &GameData, lang: &str, c: CountryId, what: &PledgeKind) -> String {
     match what {
-        PledgeKind::Law { ops } => laws::describe_ops_for(w, data, None, lang, ops).join(" "),
+        PledgeKind::Law { ops } => laws::sentences(laws::describe_ops_for(w, data, None, lang, ops)),
         PledgeKind::Office { office } => data.text(lang, "pledge.office").replace("{office}", data.text(lang, &format!("office.{}", office.id()))),
         PledgeKind::Region { region, money } => data.text(lang, "pledge.region").replace("{region}", &w.name(data, EntityRef::Region(*region), lang)).replace("{money}", &format!("{money:.0}")),
         PledgeKind::Bill { bill } => data.text(lang, "pledge.bill").replace("{title}", w.country(c).politics.bills.iter().find(|b| b.id == *bill).map_or("", |b| &b.title)),

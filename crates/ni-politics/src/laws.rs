@@ -98,6 +98,10 @@ pub fn describe_ops(w: &World, data: &GameData, lang: &str, ops: &[LawOp]) -> Ve
     let me = w.countries.iter().find(|c| matches!(c.controller, Controller::Player { .. })).map(|c| c.id);
     describe_ops_for(w, data, me, lang, ops)
 }
+pub fn sentences(list: Vec<String>) -> String {
+    let next = |s: String| { let mut c = s.chars(); c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect()) };
+    list.into_iter().enumerate().map(|(i, s)| if i == 0 { s } else { next(s) }).collect::<Vec<String>>().join(" ")
+}
 pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: &str, ops: &[LawOp]) -> Vec<String> {
     let pl = lang == "pl";
     let pick = |a: &String, b: &String| if pl { a.clone() } else { b.clone() };
