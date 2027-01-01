@@ -10,7 +10,7 @@ const RATES := {
 }
 const SIGNS := {
 	"social_contributions": "people", "vat": "price", "income_tax": "worker", "fees": "stamp", "dividends": "factory", "corporate_tax": "owner", "property_tax": "house", "excise": "bolt", "capital_gains_tax": "growth", "customs": "gate",
-	"royalties": "tools", "audit_fines": "paper", "bank_levy": "coins", "carbon_tax": "fire", "seizures": "chain", "loan_income": "coin", "pensions": "pensioner", "other_transfers": "hand", "health": "ambulance", "administration": "official",
+	"royalties": "tools", "audit_fines": "paper", "bank_levy": "coins", "carbon_tax": "fire", "seizures": "chain", "loan_income": "coin", "central_bank_profit": "coin", "pensions": "pensioner", "other_transfers": "hand", "health": "ambulance", "administration": "official",
 	"military": "soldier", "education": "student", "infrastructure": "road", "police": "siren", "bond_interest_home": "coins", "bond_interest": "globe", "subsidies": "wagon", "children": "child", "culture": "mask", "research": "drop",
 	"social": "bowl", "housing": "house", "unemployment": "jobless", "foreign_aid": "globe", "projects": "tools", "intelligence": "eye", "prisons": "prisoner", "refugees": "refugee", "disability": "heart",
 }

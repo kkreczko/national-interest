@@ -1,0 +1,7 @@
+{
+ "shell.finance.interest": "Kto dostaje odsetki",
+ "shell.finance.returned": "Bank centralny oddał z tego budżetowi {n} w ciągu roku.",
+ "shell.finance.sides": "Trzy salda",
+ "shell.finance.sides_note": "Dochody minus wydatki w ciągu roku, w stosunku do PKB. To, co jedna strona wydaje ponad swoje dochody, zarabia inna, dlatego trzy salda zawsze sumują się do zera.",
+ "shell.finance.sides_private": "Sektor prywatny w podziale:"
+}
