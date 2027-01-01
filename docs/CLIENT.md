@@ -497,3 +497,7 @@ The tab `law/trail` reads `politics.trail`: the promises of the leading party wi
 
 The tab `law/sway`, reached also from the page of private money. One page for the coming vote: money of each party and what more would do, the law, a private gift, the date, the rules of voting, benefits paid ahead, media and services, fraud and bans, and what earlier gifts did. All figures come from `cabinet.sway`; the page counts nothing itself. The choice of the party and of the sum is kept in `args.sway_party` and `args.sway_sum`. Texts: `client/i18n/<lang>/sway.json`, errors `client/i18n/errors/sway.json`.
 - Screenshots: `NI_ONLY=law/sway` with the scene `dev/shots.tscn`.
+
+## Lines left by wars
+
+The war layer of the map draws `military.lines` as it draws a front, without forces and arrows: the part held is hatched in the colour of its side and the line stands where the share puts it. `world.region` carries `part = {by, share, since}` (`since` is null while the war goes on) and the page of a region names the holder of the part under its owner. The page of the fronts lists the lines of all ended wars under the wars under way. Text in `client/i18n/<lang>/afterwar.json`.

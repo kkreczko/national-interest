@@ -363,12 +363,16 @@ fn country_view(g: &Game, v: Viewer, p: &Value) -> Result<Value, String> {
     }
     Ok(out)
 }
+fn part(w: &World, r: RegionId) -> Value {
+    if let Some(l) = w.warfare.lines.get(&r) { return json!({"by": l.by, "share": l.share, "since": l.since}); }
+    w.warfare.gains.get(&r).filter(|h| h.share > 0.0).and_then(|h| w.wars.get(h.war as usize).map(|x| (x, h))).map_or(Value::Null, |(x, h)| json!({"by": if h.side == 0 { x.attackers[0] } else { x.defenders[0] }, "share": h.share.min(1.0), "since": null}))
+}
 fn region_view(g: &Game, p: &Value) -> Result<Value, String> {
     let w = &g.engine.world;
     let id = p["region"].as_u64().map(|i| RegionId(i as u16)).or_else(|| g.engine.data.find_region(p["region"].as_str()?)).filter(|r| r.i() < w.region_loc.len()).ok_or("unknown region")?;
     let (c, _) = w.region_loc[id.i()];
     let r = w.region(id);
-    Ok(json!({"id": id, "country": c, "name": w.name(&g.engine.data, EntityRef::Region(id), &g.meta.lang), "population": r.pop.total(), "area": r.area, "coastal": r.coastal, "occupied_by": r.occupied_by, "unrest": r.unrest, "damage": r.damage,
+    Ok(json!({"id": id, "country": c, "name": w.name(&g.engine.data, EntityRef::Region(id), &g.meta.lang), "population": r.pop.total(), "area": r.area, "coastal": r.coastal, "occupied_by": r.occupied_by, "part": part(w, id), "unrest": r.unrest, "damage": r.damage,
         "ages": r.pop.ages, "gdp": r.econ.gdp_y, "gdp_usd": r.econ.gdp_y / w.country(c).econ.m.fx.max(1e-9), "transport": r.econ.transport, "power": r.econ.power, "digital": r.econ.digital, "housing": r.econ.housing,
         "groups": r.groups.iter().zip(GroupKind::ALL).map(|(x, k)| json!({"kind": k.id(), "size": x.size, "income": x.income, "views": x.views, "approval": x.approval, "mood": x.mood, "radicalism": x.radicalism, "party_support": x.party_support})).collect::<Vec<_>>()}))
 }

@@ -1,0 +1,8 @@
+{
+ "ui.part_held": "Part held by",
+ "shell.place.part_war": "The front runs through this region. Its people, its output and its taxes stay with the state that holds the rest.",
+ "shell.place.part_peace": "The line stayed where the war ended in {date}. The people, the output and the taxes of the whole region still count with the state that holds the rest.",
+ "shell.war.lines": "Lines left by wars",
+ "shell.war.lines_about": "A peace that leaves each side what it holds also leaves the line inside a region. It stays until the land changes hands or a new war moves it.",
+ "shell.war.lines_held": "Part held by: {by}; the rest: {holder}"
+}
