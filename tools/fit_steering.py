@@ -15,12 +15,27 @@ LEFT = {"GBR": 2020}
 SHARED = {k: 1980 for k in "BEN BFA CIV MLI NER SEN TGO CMR CAF TCD COG GAB GNQ ATG DMA GRD KNA LCA VCT AND MCO SMR LIE PAN FSM MHL PLW KIR NRU TUV".split()} | {"GNB": 1997, "ECU": 2000, "SLV": 2001, "TLS": 2000, "MNE": 2002, "XKX": 2002, "ZWE": 2009}
 
 
-def oecd():
+def oecd(name, unit=None):
     out = {}
-    with open(RAW / "steering/oecd.csv") as f:
+    with open(RAW / f"steering/{name}.csv") as f:
         for r in csv.DictReader(f):
-            if r["OBS_VALUE"]: out.setdefault(r["MEASURE"], {})[r["REF_AREA"], int(r["TIME_PERIOD"])] = float(r["OBS_VALUE"])
+            if r["OBS_VALUE"] and (unit is None or r["UNIT_MEASURE"] == unit): out.setdefault(r["MEASURE"], {})[r["REF_AREA"], int(r["TIME_PERIOD"])] = float(r["OBS_VALUE"])
     return out
+
+
+def eurostat(name, item=None):
+    t = json.loads((RAW / f"steering/eurostat/{name}.json").read_text())
+    axes = [sorted(t["dimension"][n]["category"]["index"], key=t["dimension"][n]["category"]["index"].get) for n in t["id"]]
+    out = {}
+    for n, v in t["value"].items():
+        at = dict(zip(t["id"], (a[i] for a, i in zip(axes, np.unravel_index(int(n), t["size"])))))
+        if item in (None, at["na_item"]): out[{"CY": "CYP", "MT": "MLT"}.get(at["geo"]), int(at["time"])] = float(v)
+    return out
+
+
+def quarterly():
+    rows = json.loads((RAW / "steering/quarterly_debt.json").read_text())[1]
+    return {(r["countryiso3code"], int(r["date"][:4])): float(r["value"]) for r in rows if r["value"] is not None and r["date"].endswith("Q4")}
 
 
 def bank(name):
@@ -92,11 +107,23 @@ def rest(b): return {"speed": b[3], "debt": b[1] / -b[0], "jobless": b[2] / -b[0
 def eased(b, years, alone=False): return -b[0] - (1.0 + (3.0 if alone else 1.0) * (1.0 + b[0])) / years
 
 
-E = oecd()
-first = sorted({k for k, _ in E["NLGXQ"]} & set(STATES))
+E, more, glance = oecd("oecd"), oecd("oecd_more"), oecd("oecd_glance", "PT_B1GQ")
 net, paid, income, owed, idle = (bank(n) for n in ("GC.NLD.TOTL.GD.ZS", "GC.XPN.INTP.RV.ZS", "GC.REV.XGRT.GD.ZS", "GC.DOD.TOTL.GD.ZS", "SL.UEM.TOTL.ZS"))
+union = {k: v + eurostat("main", "D41PAY")[k] for k, v in eurostat("main", "B9").items() if k in eurostat("main", "D41PAY")}
+BALANCE, DEBT, IDLE = dict(E["NLGXQ"]), dict(E["GGFLQ"]), dict(E["UNR"])
+
+
+def enough(k, balance, debt): return sum((k, y) in balance and (k, y - 1) in balance and (k, y - 1) in debt and y not in SKIP for y in range(FIRST, LAST + 1)) >= FEW
+
+
+for balance, debt in ((more["NLGXQ"], quarterly()), (union, eurostat("debt")), (glance["GNLBP"], quarterly()), (glance["GNLBP"], glance["GGD"])):
+    fresh = {k for k in STATES if enough(k, balance, debt) and not enough(k, BALANCE, DEBT)}
+    for kept, found in ((BALANCE, balance), (DEBT, debt), (IDLE, idle)):
+        for q in [q for q in kept if q[0] in fresh]: del kept[q]
+        kept |= {q: v for q, v in found.items() if q[0] in fresh}
+first = sorted({k for k, _ in BALANCE} & set(STATES))
 central = {k: v + paid[k] * income[k] / 100 for k, v in net.items() if k in paid and k in income}
-known = rows(E["NLGXQ"], E["GGFLQ"], E["UNR"], first)
+known = rows(BALANCE, DEBT, IDLE, first)
 others = rows(central, owed, idle, sorted(set(STATES) - set(first)))
 whole = known + others
 slopes, final = {}, {}
@@ -173,7 +200,7 @@ out["wild"] = WILD / 100
 out["strained"] = {"funding": 0.95, "inflation": 0.02, "speed": 0.05}
 out["sources"] = {
     "fitted": {
-        "groups": "speed of the return in a year, slope of the primary balance on the debt, slope on unemployment above its mean of five years; tools/fit_steering.py on the OECD Economic Outlook and, for groups it does not hold, the World Bank's central governments, 1980 to 2025; the speed is eased for the shortness of the records (Nickell 1981, first order)",
+        "groups": "speed of the return in a year, slope of the primary balance on the debt, slope on unemployment above its mean of five years; tools/fit_steering.py on general governments of the OECD and Eurostat and, for states they do not hold, the World Bank's central governments, 1980 to 2025; the speed is eased for the shortness of the records (Nickell 1981, first order)",
         "states": "the same for a state with 20 years or more in its group, drawn to the group by precision; its speed eased after Kendall 1954",
         "levels": "mean of the state's own years before the start at its slopes",
         "starts": "the same from the accounts of the starts (data/world/accounts.json, data/scenarios), where every number is read",
