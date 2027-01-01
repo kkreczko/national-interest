@@ -125,9 +125,22 @@ impl Look<'_> {
             }
             "revenue" => Card::of(m.revenue).parts(gather(list(&x.budget.revenue, 1.0), "#card.others")),
             "spending" => Card::of(m.spending).parts(gather(list(&x.budget.spending, 1.0), "#card.others")),
-            "debt" => { let year = x.owing.window(m.debt, c.econ.ledger.balance(c.econ.gov)).2; Card::of(m.debt).parts([("banks", x.bonds.bank), ("central_bank", x.bonds.central), ("foreign", x.bonds.foreign), ("households", x.bonds.domestic)].map(|(k, v)| CardPart::new(format!("#holder.{k}"), v).topic(format!("holder/{k}")))).fact("#card.debt_deficit", year.deficit, "money", "balance").fact("#card.debt_currency", year.currency, "money", "exchange_rate").fact("#card.debt_other", year.debt - year.deficit - year.currency, "money", "") }
+            "debt" => { let year = x.owing.window(m.debt, c.econ.ledger.balance(c.econ.gov)).2; Card::of(m.debt).parts(crate::books::HOLDERS.into_iter().zip(crate::books::by_holder(&x.bonds, x.books.via)).map(|(k, v)| CardPart::new(format!("#holder.{k}"), v).topic(format!("holder/{k}")))).fact("#card.debt_deficit", year.deficit, "money", "balance").fact("#card.debt_currency", year.currency, "money", "exchange_rate").fact("#card.debt_other", year.debt - year.deficit - year.currency, "money", "") }
             "debt_gdp" => { let (d, y) = (year("debt"), year("gdp")); Card::of(ratio(m.debt, m.gdp)).past(d.iter().zip(&y).map(|(a, b)| ratio(*a, *b))).fact("#concept.debt", m.debt, "money", "debt").fact("#card.gdp_year", m.gdp, "money", "gdp") }
-            "holder" => { let b = &x.bonds; let v = match self.ask.item { "banks" => b.bank, "central_bank" => b.central, "foreign" => b.foreign, "households" => b.domestic, _ => return None }; Card::of(ratio(v, m.debt)).fact("#card.held", v, "money", "debt") }
+            "holder" => {
+                let n = crate::books::HOLDERS.iter().position(|k| *k == self.ask.item)?;
+                let (held, paid) = (crate::books::by_holder(&x.bonds, x.books.via)[n], crate::books::by_holder(&crate::books::interest(&x.books), x.books.via)[n]);
+                Card::of(ratio(held, m.debt)).fact("#card.held", held, "money", "debt").fact("#card.interest_got", paid, "money", "interest")
+            }
+            "sector_balance" => {
+                let b = &x.books;
+                let (year, turned) = (crate::books::by_side(&crate::books::year(b)), crate::books::by_side(&b.revalued));
+                let n = crate::books::SIDES.iter().position(|k| *k == self.ask.item)?;
+                let rest: &[usize] = match self.ask.item { "state" => &[6, 5], "abroad" => &[0, 6], "private" => &[1, 2, 3, 4], _ => &[] };
+                let mut card = Card::of(year[n]).fact("#card.share_gdp", ratio(year[n], m.gdp), "percent", "").fact("#card.revalued_month", turned[n], "money", "");
+                for k in rest { card = card.fact(&format!("#side.{}", crate::books::SIDES[*k]), year[*k], "money", &format!("sector_balance/{}", crate::books::SIDES[*k])); }
+                card.note("card.balances_sum")
+            }
             "interest" => Card::of(state::interest(&self.st.debt, x).iter().sum()).part("#card.interest_paid", state::interest(&self.st.debt, x)[0], "interest").part("#card.interest_added", state::interest(&self.st.debt, x)[1], "interest").fact("#concept.debt", m.debt, "money", "debt").fact("#card.average_yield", state::debt_rate(&self.st.debt, x), "rate", "bond_yield").fact("#concept.bond_yield", m.bond_yield, "rate", "bond_yield").note("card.interest_slow"),
             "bond_yield" => {
                 let (term, shift) = (state::term(&self.st.yields, x.expected, m.policy_rate), money::yield_shift(x, m.gdp.max(1e-6)));

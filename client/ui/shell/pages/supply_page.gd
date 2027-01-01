@@ -70,6 +70,8 @@ static func finance(p: PanelBase) -> void:
 	p.add(Poster.facts([
 		Poster.fact(p._cash(b.debt), Poster.capital(Kit.t("eco.debt")), "debt"), Poster.fact(I18n.percent(b.debt_gdp, 0), Poster.capital(Kit.t("eco.debt_gdp")), "debt_gdp"), Poster.fact(I18n.percent(b.funding, 0), Poster.capital(Kit.t("eco.funding")), "funding"),
 	], 3))
+	_interest(p, b, ink)
+	_sides(p, x.balances, ink)
 	var m: Dictionary = x.currency
 	p.section(Kit.t("shell.finance.currency"))
 	p.add(Poster.facts([
@@ -93,6 +95,37 @@ static func finance(p: PanelBase) -> void:
 		var id := IndustryPage._firm_id(f)
 		p.add(Kit.row([MarketPage.cut(p._go("firms", "firm", id, f.name, id)), Cards.attach(Kit.fixed(ScaleBar.of([[float(f.get("value", 0.0)) / top, ink]], 1.0, [], 12.0), 150), "firm.value", id), Kit.fixed(MarketPage.figure(p._cash(f.get("value", 0.0)), "firm.value", id), 118)], 12))
 	p.add(Poster.actions([Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {})), "stock_index")]))
+
+static func _interest(p: PanelBase, b: Dictionary, ink: Color) -> void:
+	var all: float = b.holders.reduce(func(n: float, h: Dictionary) -> float: return n + float(h.interest), 0.0)
+	if all <= 0.0:
+		return
+	p.section(Kit.t("shell.finance.interest"), "interest")
+	for h in b.holders:
+		p.add(Poster.apart(Poster.capital(str(h.name)), ScaleBar.of([[float(h.interest) / all, ink]], 1.0, [], 14.0), p._cash(h.interest), "holder/" + str(h.id)))
+	if float(b.returned) > 0.0:
+		p.add(Poster.note(Kit.t("shell.finance.returned", {"n": p._cash(b.returned)})))
+
+static func _share(v: float) -> String:
+	return ("−" if v < -0.0005 else "+" if v >= 0.0005 else "") + I18n.percent(absf(v), 1)
+
+static func _sides(p: PanelBase, x: Dictionary, ink: Color) -> void:
+	if int(x.months) < 1:
+		return
+	p.section(Kit.t("shell.finance.sides"), "sector_balance/state")
+	p.add(Poster.note(Kit.t("shell.finance.sides_note")))
+	var tones := {"state": Look.RED, "private": ink, "abroad": Look.TEXT}
+	var by := {}
+	for i: Dictionary in x.sides:
+		by[str(i.id)] = i
+	if x.history.state.size() > 1:
+		var lines: Array = []
+		for k: String in tones:
+			lines.append({"name": Poster.capital(str(by[k].name)), "values": x.history[k], "tone": tones[k], "main": k == "state"})
+		p.add(Cards.attach(Lines.of(lines, int(x.since), _share, true), "sector_balance/state"))
+	p.add(Poster.facts(tones.keys().map(func(k: String) -> Control: return Poster.fact(_share(float(by[k].share)), Poster.capital(str(by[k].name)), "sector_balance/" + k)), 3))
+	p.add(Poster.note(Kit.t("shell.finance.sides_private")))
+	p.add(Poster.facts(["homes", "firms", "banks", "central"].map(func(k: String) -> Control: return Poster.fact(_share(float(by[k].share)), Poster.capital(str(by[k].name)), "sector_balance/" + k)), 4))
 
 static func home_year(x: Dictionary) -> float:
 	if x.history.price.size() > 12:

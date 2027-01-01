@@ -1,0 +1,7 @@
+{
+ "shell.finance.interest": "Who receives the interest",
+ "shell.finance.returned": "The central bank gave {n} of it back to the budget over the year.",
+ "shell.finance.sides": "Three balances",
+ "shell.finance.sides_note": "Income less spending over a year, against GDP. What one side spends beyond its income another side earns, so the three always sum to zero.",
+ "shell.finance.sides_private": "The private sector, side by side:"
+}
