@@ -73,9 +73,20 @@ fn stands(w: &World, d: &GameData, g: &Grudge) -> bool {
         _ => false,
     })
 }
+fn takings(w: &mut World, k: &Rules) {
+    let mut sum: BTreeMap<(CountryId, CountryId), (f64, CauseId)> = BTreeMap::new();
+    for t in std::mem::take(&mut w.diplomacy.takings) { let e = sum.entry((t.by, t.on)).or_insert((0.0, t.cause)); e.0 += t.yearly; }
+    for ((by, on), (yearly, cause)) in sum {
+        let pain = yearly / barter::gdp(w, on);
+        if pain <= k.notice || at_war(w, by, on) || !w.country(on).alive() { continue; }
+        shift(w, by, on, -strain(k, pain), k.lasting);
+        w.emit(Event::new("firms_taken", k.news.barrier[0] + k.news.barrier[1] * heat(k, pain) * (pain * 100.0).min(1.0)).country(on).country(by).cause(cause).args(args! {"from" => cref(by), "to" => cref(on), "musd" => (yearly * 10.0).round() / 10.0}));
+    }
+}
 pub fn month(w: &mut World, ctx: &Ctx) {
     let k = rules(ctx.data);
     let now = w.date;
+    takings(w, k);
     let Some(since) = w.diplomacy.scanned else {
         w.diplomacy.customs = w.slots().map(|c| general(w, ctx.data, c)).collect();
         w.diplomacy.scanned = Some(now);
