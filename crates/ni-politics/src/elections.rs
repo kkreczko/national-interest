@@ -354,16 +354,19 @@ pub fn congress(w: &mut World, ctx: &Ctx, c: CountryId) {
 }
 
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
+    crate::power::demobilise(w, ctx, c);
     let date = w.date;
     let p = &w.country(c).politics;
     let waits = crate::tenure::rules(ctx.data, w.country(c)).wartime == "waits";
-    let emergency = waits && p.emergency.is_some_and(|e| e >= date);
+    let emergency = waits && p.emergency.is_some_and(|e| e > date || e == date && crate::power::invaded(w, c, false));
     let pres = p.presidency.as_ref().is_some_and(|x| x.next <= date);
     let parl = p.next_election.is_some_and(|n| n <= date);
     let soon = p.next_election.is_some_and(|n| n.months_since(date) == 2 && !(waits && p.emergency.is_some_and(|e| e >= n))) && p.regime.democratic();
     if emergency && (pres || parl) {
+        let campaign = crate::tenure::book(ctx.data).w.campaign;
         let p = &mut w.country_mut(c).politics;
-        let next = p.emergency.unwrap().plus(3);
+        let next = p.emergency.unwrap().plus(campaign);
+        p.waiting = [p.waiting[0] || parl, p.waiting[1] || pres];
         if parl { p.next_election = Some(next); }
         if let Some(x) = p.presidency.as_mut().filter(|x| x.next <= date) { x.next = next; }
         let k = government::weight(w.country(c));
@@ -371,8 +374,9 @@ pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
         return;
     }
     if soon { let p = &w.country(c).politics; let i = (0..p.parties.len()).max_by(|a, b| p.parties[*a].polls.total_cmp(&p.parties[*b].polls)).unwrap_or(0) as u8; let k = government::weight(w.country(c)); w.emit(Event::new("politics.election_campaign", 42.0 * k).country(c).args(args! {"country" => EntityRef::Country(c), "party" => EntityRef::Party(c, i), "share" => (w.country(c).politics.parties[i as usize].polls * 1000.0).round() / 10.0})); }
-    if pres { support::polls(w.country_mut(c)); president(w, ctx, c); }
+    if pres { w.country_mut(c).politics.waiting[1] = false; support::polls(w.country_mut(c)); president(w, ctx, c); }
     if w.country(c).politics.next_election.is_some_and(|n| n <= date) {
+        w.country_mut(c).politics.waiting[0] = false;
         match w.country(c).politics.regime { Regime::OneParty => congress(w, ctx, c), Regime::Junta => crate::power::junta_deadline(w, ctx, c), _ => parliament(w, ctx, c) }
     }
 }

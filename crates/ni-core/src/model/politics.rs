@@ -179,6 +179,8 @@ pub struct Politics {
     #[serde(default)] pub pledges: Vec<Pledge>,
     #[serde(default)] pub elections: Vec<Election>,
     #[serde(default)] pub emergency: Option<Date>,
+    #[serde(default)] pub martial: bool,
+    #[serde(default)] pub waiting: [bool; 2],
     #[serde(default)] pub last_address: Option<Date>,
     #[serde(default)] pub forming: Option<Date>,
     #[serde(default)] pub plot: Option<Plot>,
