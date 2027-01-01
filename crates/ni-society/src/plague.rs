@@ -388,7 +388,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
             s.primed += (1.0 - s.primed) * news[i];
             s.cases += s.new;
             s.dead += gone;
-            r.pop.deaths_y += gone;
+            r.pop.bury(gone);
             cases += s.new;
             dead += gone;
             toll[ci][0] += s.new;

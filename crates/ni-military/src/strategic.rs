@@ -85,9 +85,7 @@ fn roads(w: &mut World, foe: CountryId, modes: &[Mode], x: f64) {
 pub fn kill(w: &mut World, r: RegionId, n: f64) -> f64 {
     let x = w.region_mut(r);
     let k = (n / 1000.0 / x.pop.total().max(1e-9)).min(0.6);
-    let dead = x.pop.total() * k * 1000.0;
-    for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
-    dead
+    x.pop.cull(0..x.pop.ages.len(), k) * 1000.0
 }
 
 pub fn staff(w: &mut World, b: &Book) {

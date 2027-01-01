@@ -218,7 +218,7 @@ fn breakdowns(r: &UpkeepRules, c: &mut Country, ctx: &Ctx, date: Date) -> Vec<Ev
 fn bury(x: &mut Region, dead: f64) {
     if dead <= 0.0 { return; }
     let k = (dead / 1000.0 / x.pop.total().max(1e-6)).clamp(0.0, 0.01);
-    for b in &mut x.pop.ages { for e in b { *e *= 1.0 - k; } }
+    x.pop.cull(0..x.pop.ages.len(), k);
 }
 
 pub fn ends(st: &Stat, c: &mut Country, slot: usize, kind: usize, spent: f64) {

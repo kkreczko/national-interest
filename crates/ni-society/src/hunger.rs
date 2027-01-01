@@ -95,7 +95,7 @@ pub fn month(c: &mut Country, now: Date, sky: &ni_core::model::climate::Climate,
         if rate < 1e-7 { continue; }
         let people = r.pop.total().max(1e-9);
         let base = r.pop.ages.iter().zip(FRAIL).map(|(a, f)| a.iter().sum::<f64>() * f).sum::<f64>() / people;
-        for (i, a) in r.pop.ages.iter_mut().enumerate() { let k = (rate * FRAIL[i] / base.max(1e-9)).min(0.6); for x in a.iter_mut() { let d = *x * k; *x -= d; dead += d; killed[i] += d; } }
+        for i in 0..AGE_BANDS { let d = r.pop.cull(i..i + 1, (rate * FRAIL[i] / base.max(1e-9)).min(0.6)); dead += d; killed[i] += d; }
     }
     let people: f64 = all.iter().sum::<f64>().max(1e-9);
     let id = c.id;

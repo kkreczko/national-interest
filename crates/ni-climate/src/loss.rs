@@ -63,5 +63,5 @@ pub fn kill(r: &mut Region, dead: f64, old: bool) {
     let from = if old { 13 } else { 0 };
     let base: f64 = r.pop.ages.iter().skip(from).flatten().sum::<f64>().max(1e-9);
     let k = (dead / 1000.0 / base).clamp(0.0, 0.3);
-    for b in r.pop.ages.iter_mut().skip(from) { for e in b { *e *= 1.0 - k; } }
+    r.pop.cull(from..r.pop.ages.len(), k);
 }

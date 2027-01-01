@@ -64,6 +64,9 @@ pub fn month(c: &mut Country, d: &GameData, p: &P, r: &PrisonRules, now: Date) {
         crate::towns::Passage::new(was, up, born).pass(&mut r.pop, children, town_rules(d));
         all += born;
         r.pop.births_y += (born * 12.0 - r.pop.births_y) / 6.0;
+        r.pop.tally[0] += born;
+        r.pop.tally[1] += dead;
+        let dead = dead + std::mem::take(&mut r.pop.killed);
         r.pop.deaths_y += (dead * 12.0 - r.pop.deaths_y) / 6.0;
     }
     folk::live(&mut c.society.folk, all, harm, passed, rules);

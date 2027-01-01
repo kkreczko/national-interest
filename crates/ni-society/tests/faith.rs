@@ -15,6 +15,7 @@ fn ban(e: &mut Engine, c: &str, subject: &str) {
     let since = e.world.date;
     e.world.country_mut(id(c)).measures.push(Measure { op: LawOp::Ban { subject: subject.into(), label: String::new(), on: true, penalty: Penalty::Prison, enforcement: 0.8, months: 0 }, since, until: None, cause });
 }
+fn natural(e: &Engine) -> f64 { e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.tally[0] - r.pop.tally[1]).sum() }
 fn at(k: &str) -> usize { faith_index(k).unwrap() }
 
 #[test]
@@ -139,10 +140,9 @@ fn a_small_host_beside_a_large_source_takes_no_more_than_it_can_hold() {
         let mut e = engine(5);
         let start: f64 = e.world.countries.iter().map(|c| c.population()).sum();
         if law { ban(&mut e, "IND", "hinduism"); }
-        let (mut year, mut most, mut natural) = (0.0f64, 0.0f64, 0.0f64);
+        let (mut year, mut most) = (0.0f64, 0.0f64);
         for _ in 0..144 {
             months(&mut e, 1);
-            natural += e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.births_y - r.pop.deaths_y).sum::<f64>() / 12.0;
             for c in e.world.countries.iter().filter(|c| c.alive()) {
                 let r = &c.society.refuge;
                 year = year.max(r.year / c.population());
@@ -151,7 +151,7 @@ fn a_small_host_beside_a_large_source_takes_no_more_than_it_can_hold() {
         }
         let now: f64 = e.world.countries.iter().map(|c| c.population()).sum();
         let look = |k: &str| { let c = e.world.country(id(k)); (c.population(), c.society.refuge.settled) };
-        (look("IND"), look("NPL"), year, most, (now - start - natural) / start)
+        (look("IND"), look("NPL"), year, most, (now - start - natural(&e)) / start)
     };
     let (calm, harsh) = (run(false), run(true));
     println!("without a ban {calm:?}\nwith a ban {harsh:?}");
@@ -169,9 +169,9 @@ fn a_faith_that_loses_the_favour_of_the_state_but_is_not_hindered_sends_nobody_a
         months(&mut e, 1);
         if let Some(v) = favour { e.world.country_mut(id("SAU")).policies[p.i()] = v; }
         let people = |e: &Engine| e.world.countries.iter().map(|c| c.population()).sum::<f64>();
-        let (start, mut natural) = (people(&e), 0.0);
-        for _ in 0..24 { months(&mut e, 1); natural += e.world.countries.iter().flat_map(|c| &c.regions).map(|r| r.pop.births_y - r.pop.deaths_y).sum::<f64>() / 12.0; }
-        let odd = (people(&e) - start - natural) / start;
+        let (start, before) = (people(&e), natural(&e));
+        months(&mut e, 24);
+        let odd = (people(&e) - start - natural(&e) + before) / start;
         let c = e.world.country(id("SAU"));
         (c.society.faith.pressure[at("sunni")], c.society.faith.pressure0[at("sunni")], c.society.faith.apart[at("sunni")], odd)
     };

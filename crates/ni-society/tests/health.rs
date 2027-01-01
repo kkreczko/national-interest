@@ -256,3 +256,19 @@ fn the_first_sick_are_cases_and_may_die_of_it() {
     println!("{:.1} fell ill first, {:.1} cases, {:.1} dead", first * 1000.0, g.cases * 1000.0, g.dead * 1000.0);
     assert!((g.cases / first - 1.0).abs() < 0.02 && g.dead > 0.1 * first && g.dead < g.cases, "{} {} {}", first, g.cases, g.dead);
 }
+
+#[test]
+fn everyone_a_disease_kills_is_among_the_deaths() {
+    let mut e = engine(11);
+    let sum = |e: &Engine, f: fn(&Population) -> f64| e.world.countries.iter().flat_map(|c| &c.regions).map(|r| f(&r.pop)).sum::<f64>();
+    months(&mut e, 1);
+    let i = outbreak(&mut e, "influenza", "CHN-GD");
+    let (start, dead0, left0) = (sum(&e, |p| p.deaths_y), sum(&e, |p| p.tally[1]), sum(&e, |p| p.killed));
+    let mut told = 0.0;
+    for _ in 0..30 { months(&mut e, 1); told += sum(&e, |p| p.deaths_y); }
+    let end = sum(&e, |p| p.deaths_y);
+    let shown = (told + 5.0 * (end - start)) / 12.0 + sum(&e, |p| p.killed) - left0;
+    let (real, sick) = (sum(&e, |p| p.tally[1]) - dead0, dead(&e, i));
+    println!("{shown:.1} thousand deaths shown, {real:.1} in the count of people, {sick:.1} of the disease");
+    assert!(sick > 1000.0 && (shown / real - 1.0).abs() < 1e-6, "{shown} {real} {sick}");
+}

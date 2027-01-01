@@ -186,8 +186,7 @@ fn blast(w: &mut World, b: &Book, r: RegionId, by: CountryId, damage: f64, death
     let x = w.region_mut(r);
     x.damage = (x.damage + damage * (1.0 - x.damage)).min(1.0);
     let k = (deaths * (1.0 + x.damage) * safe).min(0.8);
-    let dead = x.pop.total() * k * 1000.0;
-    for g in &mut x.pop.ages { for e in g { *e *= 1.0 - k; } }
+    let dead = x.pop.cull(0..x.pop.ages.len(), k) * 1000.0;
     let mut mark = |r: RegionId, n: f64| { let d = w.warfare.dust.entry(r).or_insert(Dust { level: 0.0, since: date, by }); d.level = (d.level + n * (1.0 - d.level)).min(1.0); };
     mark(r, ash);
     for y in &b.borders[r.i()] { mark(y.to, ash * 0.12); }
@@ -288,7 +287,7 @@ pub fn aftermath(w: &mut World) {
         let x = w.region_mut(r);
         x.damage = x.damage.max(0.6 * d.level);
         let k = 0.0009 * d.level;
-        for g in &mut x.pop.ages { for e in g { *e *= 1.0 - k; } }
+        x.pop.cull(0..x.pop.ages.len(), k);
         let level = d.level * 0.9885;
         if level > 0.02 { w.warfare.dust.insert(r, Dust { level, ..d }); }
     }
