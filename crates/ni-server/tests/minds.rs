@@ -532,7 +532,14 @@ fn a_board_changes_the_pace_of_investment() {
 #[test]
 fn a_board_takes_the_company_to_the_exchange_or_keeps_it_away() {
     let listed = |e: &Engine, f: FirmId| e.world.country(f.country()).market.at(f.idx()).is_some();
-    assert!(with(&world(None, &[]), "firm.list").is_empty());
+    let mut first = world(None, &[]);
+    let (now, least) = (first.world.date, ni_market::rules::rules(&data()).corporate.history_least);
+    let offered: Vec<FirmId> = with(&first, "firm.list").iter().map(|x| x.0).collect();
+    println!("{} may list on the first day", offered.len());
+    assert!(offered.len() > 6 && offered.iter().all(|f| now.months_since(first.world.firm(*f).since.unwrap()) >= least));
+    for (n, f) in offered[..6].iter().enumerate() { first.world.countries[f.country().i()].firms[f.idx()].since = Some(now.plus(i32::from(n < 3) - least)); }
+    let later = with(&first, "firm.list");
+    for (n, f) in offered[..6].iter().enumerate() { assert_eq!(later.iter().any(|x| x.0 == *f), n >= 3, "company {n}"); }
     let mut e = grown();
     boards(&mut e);
     let list = with(&e, "firm.list");
