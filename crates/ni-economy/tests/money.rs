@@ -169,3 +169,21 @@ fn a_seized_firm_brings_its_home_no_more_reserves_than_were_paid() {
     assert!(full.0 - quiet.0 > 0.5 * paid && full.0 - quiet.0 < 1.02 * paid);
     assert!(full.1 < quiet.1);
 }
+
+#[test]
+fn a_bank_answers_to_output_before_work_and_prices_tell() {
+    let states = ["USA", "AUS", "POL"];
+    let after = |k: f64| {
+        let mut e = engine();
+        for s in states { let v = &mut e.world.country_mut(id(s)).econ.x.gdp_real_months; let n = v.len(); for m in &mut v[n - 2..] { *m *= k; } }
+        months(&mut e, 1);
+        states.map(|s| { let m = econ(&e, s); (m.m.policy_rate, m.x.cur.reasons.iter().find(|r| r.0 == "why.rate_growth").unwrap().1, m.m.unemployment) })
+    };
+    let (usual, fallen) = (after(1.0), after(0.97));
+    for (s, (a, b)) in states.iter().zip(usual.iter().zip(&fallen)) {
+        println!("{s}: rate {:.3}% as it was, {:.3}% after output fell by 3% for two months; the wish moved by {:.2} points", 100.0 * a.0, 100.0 * b.0, 100.0 * (b.1 - a.1));
+        assert!(b.0 < a.0, "{s}: the bank does not see that output has fallen");
+        assert!((a.0 - b.0) < 0.1 * (a.1 - b.1), "{s}: the bank goes the whole way at once");
+        assert!((a.2 - b.2).abs() < 0.002, "{s}: unemployment told first");
+    }
+}
