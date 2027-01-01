@@ -123,6 +123,8 @@
  "branch.utility": "energy and water",
  "budget.administration": "Administration",
  "budget.aid_received": "Foreign aid received",
+ "budget.support_received": "Allies' support for the budget",
+ "budget.support_given": "Support for other budgets",
  "budget.audit_fines": "Audit fines and arrears",
  "budget.bailouts": "Bank and company bailouts",
  "budget.bank_levy": "Bank levy",

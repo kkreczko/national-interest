@@ -156,7 +156,7 @@ The parameter `country` is an ISO code or a number; without it, the player's cou
 | Method | Result |
 |---|---|
 | `nations.relations` | list of `{country, score, trust, threat, trade, allied, war, sanctions:[ours, theirs], credibility}`; `trust` and `threat` for one's own country only |
-| `nations.treaties` | `{kind, text, members, since, until, secret}` |
+| `nations.treaties` | `{kind, text, members, since, until, secret, pays}`; `pays` is null or `{from, musd}`, money paid to the budget of the other state in a year |
 | `nations.deals` | `{talks, world, force, union}`, see "Trade talks as a player sees them" |
 | `politics.ratifying` | `[{with, sides[{country, assent, seats, bill{id, vote_on}, forecast}]}]`, our side first: the vote on each trade treaty we are negotiating |
 | `nations.wars` | `{name, attackers, defenders, since, until, outcome, score, exhaustion, losses (thousands), civilian (thousands), front:[[region, progress]], goal}` |

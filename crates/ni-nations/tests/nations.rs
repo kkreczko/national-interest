@@ -400,3 +400,16 @@ fn aid_that_goes_on_keeps_its_treaty_and_aid_that_stops_lets_it_lapse() {
     assert_eq!(run(true), (1, 0));
     assert_eq!(run(false), (0, 0));
 }
+
+#[test]
+fn a_state_promises_support_and_ends_it_by_its_own_decision() {
+    let mut e = engine(5);
+    let give = |share: f64, yearly: bool| play("AUS", "nations.aid", json!({"country": "UKR", "share": share, "yearly": yearly}));
+    e.execute(give(0.001, true)).unwrap();
+    let held = |e: &Engine| e.world.diplomacy.treaties.iter().filter_map(Treaty::support).filter(|(from, to, _)| *from == id("AUS") && *to == id("UKR")).map(|x| x.2.share).collect::<Vec<_>>();
+    assert_eq!(held(&e), [0.001]);
+    e.execute(give(0.0005, true)).unwrap();
+    assert_eq!(held(&e), [0.0005]);
+    e.execute(play("AUS", "nations.end_treaty", json!({"country": "UKR", "kind": "aid"}))).unwrap();
+    assert!(held(&e).is_empty());
+}

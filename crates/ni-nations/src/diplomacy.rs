@@ -21,6 +21,7 @@ pub fn kind_id(k: TreatyKind) -> &'static str {
 }
 pub const KINDS: [TreatyKind; 9] = [TreatyKind::Alliance, TreatyKind::DefensePact, TreatyKind::NonAggression, TreatyKind::FreeTrade, TreatyKind::CustomsUnion, TreatyKind::IntelSharing, TreatyKind::Transit, TreatyKind::BasingRights, TreatyKind::ArmsControl];
 pub fn parse_kind(s: &str) -> Option<TreatyKind> { KINDS.into_iter().find(|k| kind_id(*k) == s) }
+pub fn in_force(s: &str) -> Option<TreatyKind> { parse_kind(s).or_else(|| (s == kind_id(TreatyKind::Aid)).then_some(TreatyKind::Aid)) }
 
 pub fn answers_himself(w: &World, c: CountryId) -> bool { w.country(c).played() }
 pub fn by_model(w: &World, c: CountryId) -> bool {
@@ -240,7 +241,7 @@ pub fn sign(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret:
 pub fn conclude(w: &mut World, a: CountryId, b: CountryId, kind: TreatyKind, secret: bool, months: Option<i32>, news: &str) {
     if w.diplomacy.treaty(a, b, kind) { return; }
     let since = w.date;
-    w.diplomacy.treaties.push(Treaty { kind, members: vec![a, b], since, until: months.map(|m| since.plus(m)), name: None, secret });
+    w.diplomacy.treaties.push(Treaty { kind, members: vec![a, b], since, until: months.map(|m| since.plus(m)), name: None, secret, pays: None });
     if matches!(kind, TreatyKind::Alliance | TreatyKind::DefensePact) { w.diplomacy.neutral.retain(|c| *c != a && *c != b); }
     shift(w, a, b, 6.0, 0.7);
     let cause = w.cause(Some(a), "cause.treaty", args! {"kind" => format!("#treaty.{}", kind_id(kind)), "a" => cref(a), "b" => cref(b)}, secret);
@@ -363,6 +364,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
     let today = w.date;
     for c in &mut w.countries { c.ai.recent.retain(|x| today.months_since(x.0) < 36); }
     w.trade.contracts.retain(|c| c.until > today);
+    crate::brain::pledges(w);
     let ended: Vec<Treaty> = { let (keep, gone) = std::mem::take(&mut *w.diplomacy.treaties).into_iter().partition(|t: &Treaty| t.members.len() > 1 && t.until.is_none_or(|u| u > today)); w.diplomacy.treaties = Treaties::from(keep); gone };
     for t in ended.iter().filter(|t| t.members.len() == 2) { w.emit(Event::new("treaty_expired", 24.0).country(t.members[0]).country(t.members[1]).args(args! {"a" => cref(t.members[0]), "b" => cref(t.members[1]), "kind" => format!("#treaty.{}", kind_id(t.kind))})); }
     let late: Vec<Offer> = w.diplomacy.offers.iter().filter(|o| o.until <= today).cloned().collect();

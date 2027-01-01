@@ -255,6 +255,26 @@
    "~balance"
   ]
  },
+ "budget.support_received": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.support_received",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.support_given": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "spending",
+  "name": "budget.support_given",
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.audit_fines": {
   "kind": "metric",
   "unit": "money",
