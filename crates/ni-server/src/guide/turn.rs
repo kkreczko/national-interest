@@ -1,5 +1,6 @@
-use crate::{cards::Desk, game::Game, office::{self, Office}, why};
+use crate::{cards::Desk, digest::{self, Entry}, game::Game, office::{self, Office}, why};
 use ni_core::prelude::*;
+use ni_people::near::Circle;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +14,7 @@ pub struct Mark { pub date: Date, pub events: u32 }
 #[derive(Clone, Deserialize)]
 pub struct Body { pub id: String, pub page: String, pub events: Vec<String> }
 #[derive(Clone, Deserialize)]
-pub struct Rules { past: usize, shown: usize, each: usize, back: i32, ahead: i32, steps: BTreeMap<String, f64>, ratio: Vec<String>, pub bodies: Vec<Body>, pub states: Vec<String>, spread: f64 }
+pub struct Rules { past: usize, shown: usize, each: usize, back: i32, ahead: i32, steps: BTreeMap<String, f64>, ratio: Vec<String>, pub bodies: Vec<Body>, pub states: Vec<String>, pub completed: Vec<String>, spread: f64 }
 impl Rules { pub fn of(d: &GameData) -> &Rules { d.table(|d| d.extra("guide/turn.json").and_then(|v| serde_json::from_value(v).ok()).expect("data/guide/turn.json does not hold the rules of the page of a turn")) } }
 
 impl Office {
@@ -81,7 +82,7 @@ impl Usual<'_> {
     }
 }
 
-struct Reader<'a> { desk: Desk<'a>, c: CountryId, o: &'a Office, rule: &'a Rules, start: Mark, months: usize }
+struct Reader<'a> { circle: Circle, desk: Desk<'a>, c: CountryId, o: &'a Office, rule: &'a Rules, start: Mark, months: usize }
 impl Reader<'_> {
     fn g(&self) -> &Game { self.desk.g }
     fn w(&self) -> &World { &self.g().engine.world }
@@ -111,6 +112,13 @@ impl Reader<'_> {
     fn event(&self, e: &Event) -> Value {
         json!({"id": e.id, "date": e.date, "title": self.w().render(self.d(), self.desk.lang, &format!("event.{}.title", e.key), &e.args), "body": self.say(&format!("event.{}.body", e.key), &e.args), "importance": e.importance, "by_model": self.w().minds.behind_event(e).is_some()})
     }
+    fn entry(&self, x: &Entry) -> Value {
+        let mut v = self.event(x.head);
+        v["near"] = json!(x.near.id());
+        v["alike"] = json!(x.rest.iter().map(|e| self.event(e)).collect::<Vec<_>>());
+        v
+    }
+    fn same<'a>(&self, list: impl IntoIterator<Item = &'a Event>) -> Vec<Entry<'a>> { digest::same(self.d(), Some(&self.circle), list) }
     fn news(&self) -> impl Iterator<Item = &Event> {
         let v = self.desk.v;
         self.w().events.iter().skip(self.start.events as usize).filter(move |e| v.omniscient || v.country.is_some_and(|c| e.visible_to(c)))
@@ -130,10 +138,10 @@ impl Reader<'_> {
         }
         let order = self.rule.bodies.iter().map(|b| (b.id.as_str(), b.page.as_str())).chain([("neighbours", "foreign/relations"), ("abroad", "foreign/relations")]);
         json!(order.filter_map(|(id, page)| {
-            let mut list = groups.remove(id)?;
-            list.sort_by(|a, b| b.countries.contains(&self.c).cmp(&a.countries.contains(&self.c)).then(b.importance.total_cmp(&a.importance)).then(a.id.cmp(&b.id)));
+            let mut list = self.same(groups.remove(id)?);
+            list.sort_by(|a, b| a.near.cmp(&b.near).then(b.head.importance.total_cmp(&a.head.importance)).then(a.head.id.cmp(&b.head.id)));
             let (panel, tab) = page.split_once('/')?;
-            Some(json!({"id": id, "name": self.desk.t(&format!("guide.body.{id}")), "panel": panel, "tab": tab, "more": list.len().saturating_sub(self.rule.each), "events": list.iter().take(self.rule.each).map(|e| self.event(e)).collect::<Vec<_>>()}))
+            Some(json!({"id": id, "name": self.desk.t(&format!("guide.body.{id}")), "panel": panel, "tab": tab, "more": list.len().saturating_sub(self.rule.each), "events": list.iter().take(self.rule.each).map(|e| self.entry(e)).collect::<Vec<_>>()}))
         }).collect::<Vec<_>>())
     }
 
@@ -172,7 +180,7 @@ impl Reader<'_> {
             let cause = bill.and_then(|b| b.cause).or(x.cause);
             let law = cause.and_then(|k| co.politics.laws.iter().find(|l| l.cause == k));
             let moved = cause.map(|k| why::done(self.g(), self.desk.v, self.desk.lang, self.c, k, self.months)).unwrap_or_default();
-            let events: Vec<Value> = cause.or(x.cause).map(|k| self.news().filter(|e| e.cause == Some(k) || e.cause == x.cause && x.cause.is_some()).take(self.rule.each).map(|e| self.event(e)).collect()).unwrap_or_default();
+            let events: Vec<Value> = cause.or(x.cause).map(|k| self.same(self.news().filter(|e| e.cause == Some(k) || e.cause == x.cause && x.cause.is_some())).iter().take(self.rule.each).map(|e| self.entry(e)).collect()).unwrap_or_default();
             if !fresh && moved.is_empty() && events.is_empty() { return None; }
             let ops: Vec<LawOp> = law.map(|l| l.ops.clone()).unwrap_or_default();
             let state = match (bill.map(|b| &b.stage), law) {
@@ -188,12 +196,20 @@ impl Reader<'_> {
     }
 }
 
+impl Reader<'_> {
+    fn completed(&self) -> Value {
+        let mine: BTreeSet<CauseId> = self.o.orders.iter().filter_map(|x| x.cause).collect();
+        let list = self.news().filter(|e| e.countries.first() == Some(&self.c) && self.rule.completed.contains(&e.key) && e.cause.is_none_or(|c| !mine.contains(&c)));
+        json!(self.same(list).iter().map(|e| self.entry(e)).collect::<Vec<_>>())
+    }
+}
+
 pub fn read(g: &Game, v: Viewer, c: CountryId, o: &Office, lang: &str) -> Result<Value, String> {
     let w = &g.engine.world;
     let rule = Rules::of(&g.engine.data);
     let start = o.turns.iter().rev().find(|t| t.date < w.date).copied();
     let months = start.map_or(0, |t| (w.date.0 - t.date.0) as usize);
-    let r = Reader { desk: Desk { g, v, lang, months: months.max(1) }, c, o, rule, start: start.unwrap_or(Mark { date: w.date, events: w.events.len() as u32 }), months };
-    let (figures, decided) = if months > 0 { (r.figures(), r.decided()) } else { (json!({"list": [], "over": 0, "unranked": 0}), json!([])) };
-    Ok(json!({"from": r.start.date, "to": w.date, "months": months, "money": r.desk.money(c), "figures": figures, "decided": decided, "waits": r.waits(), "orders": r.orders()}))
+    let r = Reader { circle: Circle::of(w, c), desk: Desk { g, v, lang, months: months.max(1) }, c, o, rule, start: start.unwrap_or(Mark { date: w.date, events: w.events.len() as u32 }), months };
+    let (figures, decided, completed) = if months > 0 { (r.figures(), r.decided(), r.completed()) } else { (json!({"list": [], "over": 0, "unranked": 0}), json!([]), json!([])) };
+    Ok(json!({"from": r.start.date, "to": w.date, "months": months, "money": r.desk.money(c), "figures": figures, "decided": decided, "completed": completed, "waits": r.waits(), "orders": r.orders()}))
 }
