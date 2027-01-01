@@ -35,7 +35,7 @@ pub struct Solved {
     pub cons: Vec<f64>, pub gov: Vec<f64>, pub inv_pub: Vec<f64>, pub inv: Vec<f64>, pub demand: Vec<f64>, pub m: Vec<f64>, pub e: Vec<f64>,
     pub cap_scale: f64, pub growth: f64,
     pub shares: Vec<Vec<(CountryId, f32)>>,
-    k_m: f64, k_x: f64, k_ms: f64, k_xs: f64, k_man: f64, k_agr: f64, k_srv: f64, tilt_man: f64, tilt_agr: f64, k_mine: f64,
+    k_m: f64, k_x: f64, k_ms: f64, k_xs: f64, k_man: f64, k_agr: f64, k_srv: f64, tilt_man: f64, tilt_agr: f64, k_mine: f64, coal: f64,
     pub gwh: f64, pub extra: Vec<f64>, pub mu: Vec<f64>, pub gasless: f64,
 }
 
@@ -180,7 +180,7 @@ impl Turn { fn by(&self, k: f64, ratio: f64) -> f64 { (k * ratio.powf(self.power
 struct Steps {
     rounds: usize, early: usize, first: f64, later: f64, ratio: [f64; 2],
     exports: Turn, imports: Turn, manufacturing: Turn, manufacturing_taste: Turn, farming: Turn, farming_taste: Turn, services: Turn, mining: Turn,
-    world_fuel: Turn, world_gas: Turn, world_manufacturing: Turn, world_farming: Turn, world_goods: Turn, world_goods_early: usize, world_goods_first: f64, electricity: Turn, gas: Turn,
+    world_fuel: Turn, world_gas: Turn, world_manufacturing: Turn, world_farming: Turn, world_goods: Turn, world_goods_early: usize, world_goods_first: f64, electricity: Turn, gas: Turn, coal: Turn,
 }
 
 #[derive(serde::Deserialize)]
@@ -233,7 +233,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
         Solved {
             gdp, product_tax: (0.32 * budget(c)[0]).min(0.14) * gdp, x: vec![0.0; st.ni], q: vec![0.0; st.ng], mix: d.industries.iter().map(|i| i.outputs.iter().map(|o| o.1).collect()).collect(),
             intensity: vec![1.0; st.ng], cons: vec![0.0; st.ng], gov: vec![0.0; st.ng], inv_pub: vec![0.0; st.ng], inv: vec![0.0; st.ng], demand: vec![0.0; st.ng], m: vec![0.0; st.ng], e: vec![0.0; st.ng],
-            cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_ms: 1.0, k_xs: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng], gasless: 0.0,
+            cap_scale: 1.0, growth, shares: vec![vec![]; st.ng], k_m: 1.0, k_x: 1.0, k_ms: 1.0, k_xs: 1.0, k_man: 1.0, k_agr: 1.0, k_srv: 1.0, tilt_man: 1.0, tilt_agr: 1.0, k_mine: 1.0, coal: 1.0, gwh: GWH_ELECTRICITY, extra: vec![0.0; st.ng], mu: vec![0.0; st.ng], gasless: 0.0,
         }
     }).collect();
     let mut gl = Glob { theta: vec![1.0; st.ng], fuel: 1.0, gas: 1.0, man: 1.0, agr: 1.0, pool: vec![0.0; st.ng], wx: vec![1.0; st.ng], world: vec![world_gdp * 0.01; st.ng], anchor_sum: vec![1.0; st.ng], dug_gas: 1.0 };
@@ -277,7 +277,7 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
             let def = &d.countries[ci];
             let kusd = c.gdp / def.ind("population") * 1e3;
             let mixp = |k: &str| def.production.mix.get(k).copied().unwrap_or(0.0);
-            for g in 0..st.ng { if !st.energy[g] || g == st.id.coal { c.intensity[g] = gl.theta[g] * if man_good[g] { c.tilt_man.powf(0.5) } else { 1.0 }; } }
+            for g in 0..st.ng { if !st.energy[g] || g == st.id.coal { c.intensity[g] = gl.theta[g] * if g == st.id.coal { c.coal } else { 1.0 } * if man_good[g] { c.tilt_man.powf(0.5) } else { 1.0 }; } }
             c.intensity[st.id.motor] = gl.fuel * burn[ci];
             c.intensity[st.id.aviation] = gl.fuel;
             let field = def.production.natural_gas_twh / gwh_gas(d) * 1e3;
@@ -353,6 +353,10 @@ pub fn solve(st: &Stat, d: &GameData, policies: &[Vec<f64>]) -> Vec<Solved> {
                 } else if anchored[g] {
                     let raw = gl.world[g] * dug(c, &gl, ci, g) / gl.anchor_sum[g].max(1e-12);
                     let y = raw * t + dem * (1.0 - t);
+                    if g == st.id.coal && dem > 0.0 && let Some(f) = book.whole[ci].and(book.goods[g].as_ref()) {
+                        let sold = (f.sold[ci] - f.bought[ci]) * scale[ci] * among(c, g, f.group);
+                        c.coal = turns.coal.by(c.coal, ((raw - sold / t) / dem).max(0.0));
+                    }
                     let two_way = match book.whole[ci].and(book.goods[g].as_ref()) { Some(f) => f.bought[ci].min(f.sold[ci]) * scale[ci] * among(c, g, f.group), None => 0.12 * t * y.min(dem) };
                     c.m[g] = (dem - y).max(0.0) + two_way;
                     c.e[g] = c.m[g] + y - dem;

@@ -88,6 +88,11 @@
    "power": 0.4,
    "low": 0.0001,
    "high": 1000.0
+  },
+  "coal": {
+   "power": 0.3,
+   "low": 0.5,
+   "high": 2.0
   }
  },
  "bounds": {
@@ -125,6 +130,7 @@
    "steps": "how fast and how far the solver turns each of its multipliers: power of the ratio of the record to the present figure, least and most; a path to the solution, but a multiplier that rests on its bound is part of the solution",
    "steps.farming_taste.high": "most times over its usual diet that a farming state eats what it grows and does not sell",
    "steps.gas": "wide enough that no state but one rests on it: Turkmenistan in 2022, whose gas reaches part of its users only",
+   "steps.coal": "how far from the usual the coal burnt for a unit of output may lie in a state so that what it digs, burns, buys and sells fit together",
    "steps.mining.high": "no mine starts above its recorded output",
    "bounds": "least and most of the parts of output the solver may reach",
    "bounds.exports_met": "recorded exports are aimed at from below, imports from above, so that the two-way trade added at the end has room",
