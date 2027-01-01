@@ -96,7 +96,7 @@ pub fn view(q: &Q) -> Value {
     let owed = |to: Option<u8>| p.pledges.iter().filter(|x| x.to == to && x.who.is_none()).map(demand).collect::<Vec<_>>();
     let wishes = |i: u8| -> Vec<Value> {
         agenda::wishes(w, data, c, i).into_iter().filter(|x| !p.pledges.iter().any(|y| matches!(&y.what, PledgeKind::Law { ops } if bearing(co, data, ops, &x.ops).is_some()))).take(WISHES)
-            .map(|x| json!({"text": laws::describe_ops_for(w, data, Some(c), q.lang, &x.ops).join(" "), "ops": x.ops, "title": agenda::title(w, data, &x.ops), "count": count(q, &x.ops)})).collect()
+            .map(|x| json!({"text": laws::sentences(laws::describe_ops_for(w, data, Some(c), q.lang, &x.ops)), "ops": x.ops, "title": agenda::title(w, data, &x.ops), "count": count(q, &x.ops)})).collect()
     };
     let parties: Vec<Value> = p.government.coalition.iter().copied().chain(p.tenure.backers.keys().copied()).map(|i| {
         let inside = p.governing(i);

@@ -277,7 +277,7 @@ pub fn view(q: &Q) -> Value {
     let group = |k: usize| json!({"id": GroupKind::ALL[k].id(), "name": q.t(&format!("group.{}", GroupKind::ALL[k].id()))});
     let parties: Vec<Value> = p.parties.iter().enumerate().filter(|(i, x)| x.live() && (now[*i] > 0.002 || Some(*i as u8) == own)).map(|(i, x)| {
         let stands: Vec<Value> = t.stands.iter().filter(|s| s.party as usize == i).map(|s| json!({
-            "ops": s.ops, "text": laws::describe_ops_for(w, data, Some(c), q.lang, &s.ops).join(" "), "made": s.made,
+            "ops": s.ops, "text": laws::sentences(laws::describe_ops_for(w, data, Some(c), q.lang, &s.ops)), "made": s.made,
             "groups": (0..10).filter(|k| s.gain[*k].abs() > 0.004).map(|k| { let mut g = group(k); g["value"] = json!(s.gain[k]); g }).collect::<Vec<_>>(),
         })).collect();
         json!({
