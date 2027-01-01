@@ -1,3 +1,4 @@
+use crate::office;
 use ni_core::prelude::*;
 use std::collections::BTreeMap;
 
@@ -18,6 +19,8 @@ fn flatten(path: &str, v: &Value, depth: usize, out: &mut Figures) {
     }
 }
 
+pub const BALANCE: &str = "flow.balance";
+pub const TRADE: &str = "flow.trade";
 pub fn positional(key: &str) -> bool { key.as_bytes().windows(2).any(|w| w[0] == b'[' && w[1].is_ascii_digit()) }
 
 pub fn core(e: &Engine, c: CountryId) -> Figures {
@@ -49,6 +52,18 @@ pub fn pick(e: &Engine, c: CountryId, keys: &[String]) -> Figures {
         all.insert(k.clone(), v);
     }
     for k in keys.iter().filter(|k| k.starts_with("world.price.")) { if let Some(v) = e.data.find_good(&k[12..]).and_then(|g| e.world.trade.world_price.get(g.i())) { all.insert(k.clone(), *v); } }
+    let own = e.world.country(c);
+    let year = own.econ.m.gdp.max(1e-9);
+    let flow = |v: &[BudgetItem], k: &str| v.iter().filter(|i| k.is_empty() || i.key == k).map(|i| i.month).sum::<f64>() * 12.0 / year;
+    for k in keys {
+        let v = if let Some(t) = k.strip_prefix("card.") { office::figure(e, c, t) }
+            else if let Some(p) = k.strip_prefix("policy.") { e.data.find_policy(p).map(|p| own.policy(p)) }
+            else if k == TRADE { Some((own.econ.m.exports - own.econ.m.imports) / year) }
+            else if k == BALANCE { Some(flow(&own.econ.x.budget.revenue, "") - flow(&own.econ.x.budget.spending, "")) }
+            else if let Some(i) = k.strip_prefix("line.") { Some(flow(&own.econ.x.budget.revenue, i) + flow(&own.econ.x.budget.spending, i)) }
+            else { None };
+        if let Some(v) = v { all.insert(k.clone(), v); }
+    }
     keys.iter().map(|k| (k.clone(), all.get(k).copied().unwrap_or(0.0))).collect()
 }
 

@@ -1,0 +1,11 @@
+{
+ "copies": 5,
+ "sure": 0.95,
+ "spans": [12, 36],
+ "figures": ["balance_gdp", "growth", "gdp_real", "inflation", "unemployment", "debt_gdp", "bond_yield", "approval", "stability", "fx", "real_wage", "trade.balance", "mood", "trust", "gini"],
+ "groups": 3,
+ "felt": ["group_approval", "group_mood"],
+ "kinds": {"levy": ["budget.law_levies"], "benefit": ["budget.law_benefits"], "program": ["budget.programs"], "subsidy": ["budget.subsidies"], "tariff": ["budget.customs", "trade.balance"], "embargo": ["trade.balance"], "export_ban": ["trade.balance"]},
+ "least": 0.0001,
+ "sources": {"estimate": {"copies": "how many pairs of worlds, with and without the law, are run", "sure": "the share of cases in which the range shown holds the work of the law", "spans": "the shorter lengths a measurement can have, in months", "groups": "how many of the groups a law touches most are looked at", "least": "the smallest change worth showing, as a share of output, of people or of the figure itself"}}
+}

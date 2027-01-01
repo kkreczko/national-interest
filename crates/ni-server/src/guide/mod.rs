@@ -1,4 +1,6 @@
 pub mod compendium;
+pub mod did;
+pub mod past;
 pub mod tasks;
 pub mod trial;
 pub mod turn;
@@ -31,6 +33,8 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             compendium::entry(g, v(g)?, lang(g, p), p["id"].as_str().ok_or("missing “id”")?, &o)
         }),
         "guide.offer" => s.with(|g| trial::offer(s, g, v(g)?, p)),
+        "guide.did" => s.with(|g| did::read(s, g, v(g)?, p, lang(g, p))),
+        "guide.measure" => did::start(s, v, p),
         "guide.try" => trial::start(s, v, p),
         "guide.tried" => s.with(|g| trial::tell(s, g, v(g)?, p["name"].as_str().ok_or("missing “name”")?)),
         _ => Err(format!("unknown method {method}")),

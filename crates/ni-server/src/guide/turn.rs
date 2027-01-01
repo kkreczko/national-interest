@@ -181,7 +181,7 @@ impl Reader<'_> {
                 _ => "done",
             };
             let rollout = cause.and_then(|k| co.politics.delivery.list.iter().find(|r| r.law == k));
-            Some(json!({"date": x.date, "action": x.action, "name": self.desk.t(&format!("action.{}", x.action)), "text": self.say(&x.key, &x.args), "fresh": fresh, "state": state, "vote_on": bill.filter(|b| b.stage == BillStage::Debate).map(|b| b.vote_on), "bill": bill.map(|b| b.id), "law": law.map(|l| l.cause),
+            Some(json!({"date": x.date, "action": x.action, "name": self.desk.t(&format!("action.{}", x.action)), "text": self.say(&x.key, &x.args), "fresh": fresh, "state": state, "vote_on": bill.filter(|b| b.stage == BillStage::Debate).map(|b| b.vote_on), "bill": bill.map(|b| b.id), "law": law.map(|l| l.cause), "did": law.map(|l| super::did::first(&self.desk, self.o, self.c, l.cause, self.rule.each)).unwrap_or_default(),
                 "voted": voted.is_some(), "done": rollout.map(|r| r.done), "moved": moved, "lines": self.lines(&ops), "events": events, "traced": cause.is_some(), "known": d.has_text(&format!("action.{}", x.action)), "age": now.0 - x.date.0}))
         }).collect();
         json!(rows)

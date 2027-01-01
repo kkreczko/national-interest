@@ -1,4 +1,4 @@
-use crate::{game::{Game, Shared}, guide::{tasks::Step, turn::{Mark, Order}}, lab};
+use crate::{game::{Game, Shared}, guide::{did::Did, tasks::Step, turn::{Mark, Order}}, lab};
 use ni_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
@@ -7,10 +7,16 @@ pub const KIND: &str = "office";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>>, pub turns: Vec<Mark>, pub orders: Vec<Order>, pub given: BTreeMap<String, u32>, pub tasks: BTreeMap<String, Step> }
+pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months: usize, pub wage: f32, pub lines: BTreeMap<String, Vec<f32>>, pub regions: BTreeMap<u16, BTreeMap<String, Vec<f32>>>, pub turns: Vec<Mark>, pub orders: Vec<Order>, pub given: BTreeMap<String, u32>, pub tasks: BTreeMap<String, Step>, pub did: BTreeMap<u32, Did> }
 
 pub fn topics(d: &GameData) -> Vec<&str> {
     d.concepts.iter().filter(|(k, c)| c.kind == "metric" && c.history.is_empty() && !k.contains('*')).map(|(k, _)| k.as_str()).collect()
+}
+pub fn figure(e: &Engine, c: CountryId, topic: &str) -> Option<f64> {
+    let (w, ctx) = (&e.world, e.ctx());
+    let (concept, _, item) = e.data.concepts.find(topic)?;
+    let ask = CardAsk { viewer: Viewer { country: Some(c), omniscient: false }, concept, item: &item, subject: EntityRef::Country(c), country: c, sees: true, lang: "en" };
+    ctx.systems.iter().find_map(|s| s.card(w, &ctx, &ask)).and_then(|x| x.value).filter(|v| v.is_finite())
 }
 pub const PLACES: [&str; 9] = ["unemployment", "output", "people", "approval", "mood", "unrest", "damage", "transport", "housing"];
 fn place(c: &Country, r: &Region, k: &str) -> f64 {
@@ -37,10 +43,8 @@ impl Office {
         let at = (w.date.0 - self.since.0) as usize;
         if at < self.months { return; }
         self.revalue(&e.data, w.country(c));
-        let (ctx, subject) = (e.ctx(), EntityRef::Country(c));
         for k in topics(&e.data) {
-            let ask = CardAsk { viewer: Viewer { country: me, omniscient: false }, concept: k, item: "", subject, country: c, sees: true, lang: "en" };
-            let Some(v) = ctx.systems.iter().find_map(|s| s.card(w, &ctx, &ask)).and_then(|x| x.value).filter(|v| v.is_finite()) else { continue };
+            let Some(v) = figure(e, c, k) else { continue };
             let line = self.lines.entry(k.into()).or_default();
             line.resize(at, f32::NAN);
             line.push(v as f32);
@@ -87,7 +91,7 @@ fn figures(g: &Game, o: &Office, c: CountryId) -> Value {
     }).collect();
     json!(list)
 }
-fn meant(d: &GameData, ops: &[LawOp]) -> Vec<String> {
+pub(crate) fn meant(d: &GameData, ops: &[LawOp]) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     for id in ops.iter().filter_map(|x| match x { LawOp::SetPolicy { policy, .. } => Some(format!("policy:{policy}")), _ => None }) {
         for k in d.concepts.iter().filter(|(k, c)| c.kind == "metric" && !k.contains('*') && c.levers.contains(&id)).map(|x| x.0) { if !out.contains(k) { out.push(k.clone()); } }

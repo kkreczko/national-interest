@@ -1117,6 +1117,21 @@ Two honest answers to “what will it do”: what was measured beforehand, and a
 
 `effects` of `action.preview` still carries `budget` from the table `laws::fiscal`, which governments use to weigh bills against each other; the client does not show it as a forecast.
 
+### What a law has done (`guide.did`, `guide.measure`)
+A measurement of a law or a decree in force, never a promise: the world is taken back to the month the law took effect and run on beside the world as it is, once with the law and once without it. Only for the state the player leads; the game itself does not change.
+- `guide.measure {law, months?}` starts it in the background through the laboratory (`lab.status`, `lab.cancel` and the push `lab` as there; the report stays in `experiments/`). `law` is the id from `politics.laws`. `months` counts from the month the law took effect: one of `spans` of `data/guide/did.json`, or the whole age of the law, which is the default.
+- `guide.did {law, lang?}` → `{law, title, date, age, copies, sure, cannot, choices[{months, whole, seconds}], money, did}`. `cannot` is the reason why this law cannot be measured, or null. `seconds` is the estimate from the measured length of a month on this machine, null until one is known. `did` is null before the first measurement, then `{months, until, copies, same, orders, lost, seconds, sure, rows[{topic, name, unit, good, own, flow, points, value, low, high, now, without, real, money}]}`. `value` is the work of the law and `low` to `high` its range: shares of output a year for lines of the budget (`flow`, with `money` the same in money), points for other shares (`points`), a ratio for the rest. `own` marks the figures the law acts on, `real` those that can be told from chance.
+- `guide.turn` gives an order with a measured law the same rows in `did`, at most the first few that are `real`.
+
+How it is done:
+- The world before the law is rebuilt from the newest automatic save that is older than it, or from the beginning of the game, by carrying out the recorded orders again (`Engine::redo`). The world is fixed by its seed, so the copy with the law in the first pair comes out exactly as the game did; the server checks that month by month and says it in `same`.
+- Pairs (`copies`): in each both worlds share their chance, and every pair but the first has another from the month after the law. Later orders of the player are repeated in both worlds. An order whose object does not exist in the world without the law is left out and counted in `lost`.
+- A law that came from a bill is taken out of parliament in the world without it and is not put there again; a decree is not given.
+- The range is Student's over the differences of the pairs, at `sure` for each figure the law acts on, and at `sure` for the whole list of the others together (each at a narrower chance), because many figures looked at once always show something.
+- Everything that follows from the law counts, also what the state stops doing because of it: an order that sets a lever takes it out of the hands of the cabinet, so VAT set at the rate it already has still changes the budget by a tenth of a per cent.
+- It costs (months back to the save + months measured x pairs x 2) months of the world. The worlds wait while the turn is being calculated. About a second and a half for a month on sixteen threads shared with other work, so a law of one year takes some four minutes.
+- The example `lawdid` of `ni-server` measures laws whose result can be reckoned by hand and laws that change nothing: `tools/build.sh run --release -p ni-server --example lawdid -- 12 5 131,132,133 tax,benefit,rule,nothing`.
+
 ### Tasks of a first game (`guide.tasks {lang?}`)
 `{shown, money, done, tasks[{id, title, about, how, since, done, holds, facts[{topic, name, value, unit, good}], look[{panel, tab}], do[lever of a card]}]}`. The tasks and their conditions are in `data/guide/tasks.json`, the same for every state; a task appears when the state first meets all of `when` and is done when it meets any of `done`, whoever brought that about. `holds` tells whether a task that lasts (a coalition, a path of the procedure) is on course. Conditions are checked after every month and when the tasks are asked for; begun and finished tasks are kept in the save (`office.rs`, `tasks`).
 

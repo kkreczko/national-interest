@@ -297,6 +297,10 @@ impl Shared {
         v.sort();
         v
     }
+    pub fn kept_before(&self, g: &Game, date: Date) -> Vec<(Date, PathBuf)> {
+        self.settle();
+        self.known(g).into_iter().rev().filter(|x| x.0 <= date.0).map(|(d, n)| (Date(d), self.saves.join(n).with_extension("nis"))).collect()
+    }
     pub fn rewind(&self, name: &str) -> Result<Value, String> {
         if self.busy() { return Err("the turn is being calculated".into()); }
         self.with(|g| if g.meta.mode == Mode::Play { Err("available in observer and editor modes".into()) } else if !self.known(g).iter().any(|x| x.1 == name) { Err("this save belongs to another world".into()) } else { self.mark(g); Ok(()) })?;
