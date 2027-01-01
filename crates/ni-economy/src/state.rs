@@ -317,9 +317,10 @@ pub fn budget(st: &Stat, c: &mut Country, frozen: bool, out: &mut Out) {
         x.enter("eu_funds", v, Flow::ForeignAid);
     }
     let price = x.fiscal.procedure.as_ref().map_or([0.0; 2], |p| p.paying);
-    for (v, key) in price.into_iter().zip(["union_fine", "union_held"]) {
+    for ((v, key), sent) in price.into_iter().zip(["union_fine", "union_held"]).zip(&mut out.union) {
         if v <= 0.0 { continue; }
         let paid = ledger.pay(gov, dealer, v * y, Flow::ForeignAid);
+        *sent = paid / m.fx;
         x.enter(key, -paid, Flow::ForeignAid);
         if let Some(p) = &mut x.fiscal.procedure { p.paid += paid; }
     }

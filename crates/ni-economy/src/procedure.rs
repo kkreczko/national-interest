@@ -17,7 +17,7 @@ pub struct Rules {
 
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| crate::tables::read(d, "procedure")) }
 
-fn member(c: &Country) -> bool { c.alive() && c.in_bloc("EU") }
+pub fn member(c: &Country) -> bool { c.alive() && c.in_bloc("EU") }
 pub fn euro(c: &Country) -> bool { member(c) && c.currency.code == "EUR" && c.econ.x.cur.regime == FxRegime::Union }
 pub fn deficit(c: &Country) -> f64 { (c.econ.m.spending - c.econ.m.revenue) / c.econ.m.gdp.max(1e-9) }
 fn when(s: &str) -> Option<Date> { let (y, m) = s.split_once('-')?; Some(Date::new(y.parse().ok()?, m.parse().ok()?)) }

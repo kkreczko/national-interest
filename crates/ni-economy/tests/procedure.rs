@@ -125,3 +125,25 @@ fn a_better_year_does_not_make_a_state_stray_and_a_higher_tax_buys_room() {
     let one = months_of(&mut again(), &d, id, 1, |_| {});
     assert!((spends - one - 0.01).abs() < 1e-6 && r.over < 0.01, "{spends} {one}");
 }
+
+#[test]
+fn what_one_member_loses_the_others_get() {
+    let (d, mut e) = engine(2);
+    let (pol, fra) = (d.find_country("POL").unwrap(), d.find_country("FRA").unwrap());
+    let now = e.world.date;
+    let p = path(&mut e, pol);
+    (p.holds, p.held) = (Some(now), 0.002);
+    path(&mut e, fra).fined = true;
+    e.step_month(&[]);
+    let line = |c: CountryId, key: &str| { let c = e.world.country(c); c.econ.x.budget.spending.iter().find(|b| b.key == key).map_or(0.0, |b| b.month / c.econ.m.fx) };
+    let (held, fine) = (line(pol, "union_held"), line(fra, "union_fine"));
+    let got = |c: &Country| c.econ.x.month_budget.iter().filter(|x| x.0 == "eu_funds").map(|x| x.1 / c.econ.m.fx).sum::<f64>();
+    let all: f64 = e.world.countries.iter().map(got).sum();
+    println!("funds held from Poland {held:.1}, fine of France {fine:.1}, the others got {all:.1} million dollars in the month");
+    assert!(held > 0.0 && fine > 0.0 && (all / (held + fine) - 1.0).abs() < 0.02);
+    for c in &e.world.countries {
+        let due = (procedure::member(c) && c.id != pol || procedure::euro(c) && c.id != fra) && c.alive();
+        assert_eq!(got(c) > 0.0, due, "{}", c.iso3);
+        c.econ.ledger.check().unwrap();
+    }
+}

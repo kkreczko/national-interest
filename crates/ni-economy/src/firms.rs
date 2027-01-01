@@ -8,7 +8,7 @@ pub const STAGED: f64 = 12.0;
 pub struct Env { pub date: Date, pub world_price: f64, pub world_infl: f64, pub world_real: f64, pub world_score: f64, pub frontier: f64, pub edge: f64, pub dollar: f64 }
 
 #[derive(Default)]
-pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)>, pub stakes: Vec<f64> }
+pub struct Out { pub remit: Vec<(Remit, f64)>, pub notes: Vec<Note>, pub aid: f64, pub union: [f64; 2], pub date: Date, pub origins: Vec<CountryId>, pub paces: Vec<(usize, f64)>, pub stakes: Vec<f64> }
 #[derive(Clone, Copy)]
 pub enum Remit { Firm(FirmId), Sale(FirmId), Country(CountryId), People(CountryId) }
 #[derive(Default)]
