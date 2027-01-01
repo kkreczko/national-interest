@@ -274,6 +274,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let mean = |f: &dyn Fn(&Country) -> f64| ids.iter().map(|i| f(&w.countries[*i]) * gdp(i)).sum::<f64>() / y;
         let b = ids.iter().map(|i| { let c = &w.countries[*i]; c.econ.ledger.balance(c.econ.fx_dealer) / c.econ.m.fx }).sum::<f64>() / (y / 12.0);
         let (infl, exp, target) = (mean(&|c| crate::state::core(&c.econ.x, c.econ.m.inflation)), mean(&|c| c.econ.x.expected), mean(&|c| aim(st, c)));
+        let (year, ahead) = (mean(&|c| c.econ.m.inflation), mean(&|c| grown(&c.econ.x).unwrap_or(c.econ.m.growth) - usual(c)));
         let slack = mean(&|c| c.econ.x.u_natural - c.econ.m.unemployment - crate::own::slack(&c.econ.x));
         let still = mean(&|c| c.econ.x.neutral);
         let neutral = still + mean(&|c| c.econ.x.lesson);
@@ -288,13 +289,14 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
         let e = mean(&|c| effective_independence(st, c));
         let hawk = mean(&|c| c.econ.x.cur.hawk);
         let lean = mean(&|c| c.econ.x.cur.lean);
-        let gap = 0.5 * (0.5 * (infl + recent) + exp) - target;
+        let rule = &st.bank;
+        let gap = year - target;
         let stance = hawk * (0.0025 + 0.2 * gap.abs().min(0.1));
-        let jobs = if slack > 0.0 { 1.5 * slack.min(0.03) } else { (1.4 * slack).max(-0.08) * (1.0 - 12.0 * (gap - 0.01).max(0.0)).max(0.0) };
-        let bite = if gap > 0.0 { 0.7 * (0.3 + 1.2 * e).min(1.0) } else { 0.9 };
-        let raw = neutral + exp + bite * gap + jobs + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
+        let (jobs, pulse) = (rule.work * slack.clamp(rule.work_seen[0], rule.work_seen[1]), rule.growth * ahead.clamp(rule.growth_seen[0], rule.growth_seen[1]));
+        let bite = (rule.prices - 1.0) * if gap > 0.0 { (0.3 + 1.2 * e).min(1.0) } else { 1.0 };
+        let raw = neutral + year + bite * gap + jobs + pulse + 0.02 * b.clamp(-1.0, 2.0) * hold + stance;
         let political = -(1.0 - e) * 0.45 * (raw - rate).max(0.0) - lean * 0.03;
-        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_expected".into(), exp), ("why.rate_inflation".into(), bite * gap), ("why.rate_jobs".into(), jobs), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
+        let mut why: Vec<(String, f64)> = vec![("why.rate_neutral".into(), neutral), ("why.rate_prices".into(), year), ("why.rate_inflation".into(), bite * gap), ("why.rate_jobs".into(), jobs), ("why.rate_growth".into(), pulse), ("why.rate_currency".into(), 0.02 * b.clamp(-1.0, 2.0) * hold), ("why.rate_governor".into(), stance), ("why.rate_politics".into(), political)];
         let guide = if w.date < m.guide_until.unwrap_or(w.date) { m.guide } else { 0.0 };
         if guide != 0.0 { why.push(("why.rate_promise".into(), guide)); }
         let own = raw + political + guide;
@@ -344,6 +346,8 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     let usd = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     let slip = (usd / dollar).max(1e-12).ln();
     for c in &mut w.countries {
+        let before = usual(c);
+        c.econ.x.cur.usual = Some(before + (grown(&c.econ.x).unwrap_or(before) - before) / st.bank.usual_months);
         let old = c.econ.m.fx;
         let now = c.econ.x.ext_value / usd;
         c.econ.m.fx = now;
@@ -424,9 +428,8 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
     let goal = wish.clamp(0.0, 2.0);
     let infl = c.econ.m.inflation - aim(st, c);
     let auto = if cur.forced.is_some() || cur.yields > 0 || fixed(z.regime) && base.is_some() { 0.0 } else if infl < 0.005 && z.rate0 < 0.004 { (3.0 * (-wish).max(0.0)).min(0.12) } else if c.econ.x.bonds.central > cur.central0 * c.econ.m.gdp + 0.001 * c.econ.m.gdp && z.rate0 > 0.015 { -0.02 } else { 0.0 };
-    let slump = goal < z.rate0 && c.econ.m.unemployment > c.econ.x.u_natural + 0.02;
-    let pace = |gap: f64| (pace(gap) * if slump { 2.0 } else { 1.0 }).min(0.4);
-    let mine = z.rate0 + (goal - z.rate0) * pace(goal - z.rate0);
+    let led = base.is_some() || threat > 0.0;
+    let mine = z.rate0 + (goal - z.rate0) * st.bank.pace(goal - z.rate0, led);
     let vote = if fixed(z.regime) { None } else { w.minds.rate(c.id, w.date) };
     let next = cur.forced.or(vote).unwrap_or(mine);
     let hold = if broken { 0.0 } else { z.hold };
@@ -448,7 +451,7 @@ fn settle(st: &Stat, w: &mut World, env: &Env, z: &Zone, base: Option<(f64, f64,
         x.cur.jolt -= release;
         x.cur.basis *= 1.0 - 1.0 / 84.0;
         x.cur.auto = auto;
-        x.cur.next = cur.forced.unwrap_or(next + (goal - next) * pace(goal - next));
+        x.cur.next = cur.forced.unwrap_or(next + (goal - next) * st.bank.pace(goal - next, led));
         if x.cur.forced.is_some() { x.cur.forced_left -= 1; if x.cur.forced_left <= 0 { x.cur.forced = None; } }
         if base.is_some() { x.cur.reasons.push(("why.rate_anchor".into(), goal - z.rate)); }
         x.cur.yields = (x.cur.yields - 1).max(0);
@@ -476,7 +479,8 @@ fn pool(w: &mut World, ids: &[usize]) {
 }
 
 fn race(x: &EconX, year: f64) -> f64 { let n = crate::state::near(x); let e = yearly(x.expected); e + n * (yearly(crate::state::fresh(x, year)) - e) }
-fn pace(gap: f64) -> f64 { (0.1 + 2.0 * (gap.abs() - 0.04).max(0.0)).min(0.3) }
+fn grown(x: &EconX) -> Option<f64> { let v = &x.gdp_real_months; let n = v.len(); (n > 15).then(|| v[n - 3..].iter().sum::<f64>() / v[n - 15..n - 12].iter().sum::<f64>().max(1e-9) - 1.0) }
+fn usual(c: &Country) -> f64 { c.econ.x.cur.usual.unwrap_or(c.econ.m.growth) }
 
 fn rebuild(st: &Stat, c: &Country) -> f64 {
     let (m, cur) = (&c.econ.m, &c.econ.x.cur);

@@ -393,6 +393,8 @@ pub struct Monetary {
     #[serde(default)]
     pub path: f64,
     #[serde(default)]
+    pub usual: Option<f64>,
+    #[serde(default)]
     pub invoice: [f64; 2],
     #[serde(default)]
     pub pact: i32,
