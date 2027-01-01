@@ -1,7 +1,43 @@
 use crate::{firms::{Note, Out}, state::Quiet};
 use ni_core::prelude::*;
+use std::collections::BTreeMap;
 
 const SETTLED: i32 = 18;
+
+#[derive(Debug, serde::Deserialize)]
+pub struct Habit { pub group: String, pub slopes: [f64; 3] }
+#[derive(Debug, serde::Deserialize)]
+pub struct Strained { pub funding: f64, pub inflation: f64, pub speed: f64 }
+type Levels = BTreeMap<String, BTreeMap<String, f64>>;
+#[derive(Debug, serde::Deserialize)]
+pub struct Steering { pub groups: BTreeMap<String, [f64; 3]>, pub states: BTreeMap<String, Habit>, pub levels: Levels, pub starts: Levels, pub guesses: Levels, pub pace: [f64; 2], pub reach: [f64; 2], pub wild: f64, pub strained: Strained }
+
+pub fn steering(d: &GameData) -> &'static Steering { d.table(|d| crate::tables::read(d, "steering")) }
+
+pub fn group(c: &Country) -> &'static str {
+    let shared = matches!(c.econ.x.cur.regime, FxRegime::Union | FxRegime::Adopted);
+    match (c.in_bloc("EU"), shared) {
+        (true, true) => "union_shared",
+        (true, false) => "union_own",
+        (false, true) => "shared",
+        _ if c.politics.regime.democratic() => "free",
+        _ => "unfree",
+    }
+}
+
+impl Steering {
+    pub fn slopes(&self, iso: &str, group: &str) -> [f64; 3] { self.states.get(iso).filter(|h| h.group == group).map_or_else(|| self.groups[group], |h| h.slopes) }
+    pub fn level(&self, iso: &str, start: i32) -> Option<f64> { [&self.levels, &self.starts, &self.guesses].iter().find_map(|t| t.get(&start.to_string())?.get(iso)).copied() }
+    pub fn rest(&self, slopes: [f64; 3], level: f64, debt: f64, idle: f64) -> f64 { (level + slopes[1] * debt + slopes[2] * idle.clamp(self.reach[0], self.reach[1])).clamp(-self.wild, self.wild) }
+}
+
+fn settle(r: &Steering, d: &GameData, iso: &str, now: &'static str, f: &mut Fiscal, debt: f64, balance: f64) -> [f64; 3] {
+    let slopes = r.slopes(iso, now);
+    if f.group.is_empty() { f.level = r.level(iso, d.start).unwrap_or(balance - slopes[1] * debt); }
+    else if f.group != now { f.level += (r.slopes(iso, &f.group)[1] - slopes[1]) * debt; }
+    if f.group != now { f.group = now.into(); }
+    slopes
+}
 
 pub fn paid(x: &EconX) -> f64 { x.funding * (1.0 - x.fiscal.held) }
 
@@ -11,7 +47,10 @@ pub fn law(c: &Country) -> Option<(f64, Date, i32)> {
 
 pub fn settled(date: Date, since: Date, months: i32) -> f64 { (f64::from(date.months_since(since)) / f64::from(SETTLED + months)).clamp(0.0, 1.0) }
 
-pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out) {
+pub fn month(st: &crate::stat::Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
+    let r = steering(d);
+    let kind = group(c);
+    let iso = c.iso3.clone();
     let law = law(c);
     let id = c.id;
     let own = c.steered("finance");
@@ -20,16 +59,16 @@ pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out)
     let sum = |v: &[BudgetItem]| v.iter().map(|i| i.month).sum::<f64>();
     let grown = crate::state::indexed(&x.budget).month;
     let exp = sum(&x.budget.spending) - grown;
-    let grown = grown / y;
+    let owed: f64 = x.budget.spending.iter().filter(|i| matches!(i.key.as_str(), "bond_interest" | "bond_interest_home" | "official_interest")).map(|i| i.month).sum::<f64>() / y;
     let fixed: f64 = x.budget.spending.iter().filter(|i| matches!(i.key.as_str(), "bond_interest" | "bond_interest_home" | "bailouts") || x.army.ordered && i.key == "military").map(|i| i.month).sum();
     let deficit = (exp - sum(&x.budget.revenue)) / y;
     let waiting = m.unemployment + crate::own::slack(x) - x.u_natural;
     let slack = waiting.clamp(0.0, 0.14);
-    let hot = (-waiting - 0.004).clamp(0.0, 0.03);
     let fire = (m.inflation.min(x.expected.max(0.0) * 2.0 + 0.02) - x.cur.path - 0.04).clamp(0.0, 0.2) * if x.cur.pact > 0 { 1.5 } else { 1.0 };
     let dug = crate::firms::digging(st, x, m.gdp);
     let f = &mut x.fiscal;
-    if !f.known { f.now = deficit; f.habit = deficit.clamp(-0.02, 0.09); f.known = true; }
+    if !f.known { f.now = deficit; f.known = true; }
+    let slopes = settle(r, d, &iso, kind, f, m.debt / m.gdp.max(1e-9), owed - deficit);
     f.now += (deficit - f.now) * 0.25;
     f.by_law = law.is_some();
     let step = match law {
@@ -42,21 +81,15 @@ pub fn month(st: &crate::stat::Stat, c: &mut Country, date: Date, out: &mut Out)
         None => {
             f.since = None;
             let debt = m.debt / m.gdp.max(1e-9);
-            let goal = x.debt_ref.clamp(0.4, 1.25);
-            let nominal = x.expected.clamp(0.0, 0.06) + x.tfp_trend.clamp(0.0, 0.07);
-            let easy = if x.funding > 0.95 { 0.5 + 0.3 * ((nominal + 0.01 - x.avg_yield) / 0.02).clamp(0.0, 1.0) } else { 0.5 };
-            let usual = easy * f.habit + (1.0 - easy) * (goal * nominal - grown);
             let saved = if x.ore > 0.08 { (0.3 * (dug - x.ore)).clamp(0.0, 0.06) } else { 0.0 };
-            let pull = (0.06 * (goal - debt)).clamp(-0.025, 0.02);
-            let pull = if pull < 0.0 { pull * (1.0 - slack / 0.05).clamp(0.0, 1.0) } else { pull };
             let drain = if crate::money::fixed(x.cur.regime) { 0.05 * (0.9 - x.cur.cover).clamp(0.0, 0.9) * f64::from(u8::from(x.cur.cover > 0.0)) + 0.12 * x.cur.gap.clamp(0.0, 0.25) } else { 0.0 };
-            f.limit = (usual + pull - saved).clamp(-0.06, 0.09) + 0.6 * slack.min(0.06) + 0.35 * (slack - 0.06).max(0.0) - 1.2 * hot - 0.4 * fire - drain + x.army.stake.max(0.0) - f.procedure.as_ref().map_or(0.0, |p| p.stake);
-            let shut = x.funding < 0.9;
-            let steady = debt < goal + 0.05 && f.now + grown < debt * nominal + 0.01 && x.funding > 0.95 && fire <= 0.02 && drain <= 0.0 && hot <= 0.005;
-            let calm = if steady { 0.0 } else if x.funding < 0.75 { 0.008 + (0.15 * (f.now - 0.1)).clamp(0.0, 0.05) } else if shut { 0.004 } else if fire > 0.02 { 0.0025 + 0.03 * fire } else if x.cur.yields > 0 { 0.003 } else if m.unemployment > x.u_natural + 0.015 { if f.now > f.limit + 0.03 && debt > goal + 0.3 && slack < 0.04 { 0.0015 } else { 0.0 } } else { 0.001 };
-            let ease = if fire > 0.02 { 0.0 } else if f.now < -0.04 && slack > 0.01 { 0.012 } else if x.funding < 0.95 { 0.0 } else if slack > 0.04 { 0.006 } else if slack > 0.015 { 0.003 } else if hot > 0.005 { 0.0003 } else { 0.001 };
-            let speed = if x.funding > 0.95 && fire <= 0.02 { 0.03 } else { 0.05 };
-            if own { ((speed + if f.now < f.limit { slack } else { 0.0 }) * (f.now - f.limit)).clamp(-ease, calm) } else { -0.004 }
+            let rest = r.rest(slopes, f.level, debt, waiting);
+            f.limit = owed - rest - saved - 0.4 * fire - drain + x.army.stake.max(0.0) - f.procedure.as_ref().map_or(0.0, |p| p.stake);
+            let strained = x.funding < r.strained.funding || fire > r.strained.inflation || x.cur.yields > 0;
+            let usual = 1.0 - (1.0 - slopes[0]).powf(1.0 / 12.0);
+            let speed = if strained { usual.max(r.strained.speed) } else { usual };
+            let ease = if strained { 0.0 } else { r.pace[0] / 12.0 };
+            if own { (speed * (f.now - f.limit)).clamp(-ease, r.pace[1] / 12.0) } else { -0.004 }
         }
     };
     let base = ((exp - fixed) / y / (1.0 - f.held)).max(0.02);

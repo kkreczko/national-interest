@@ -305,7 +305,7 @@ impl Army {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub habit: f64, pub procedure: Option<Procedure>, pub effort0: f64 }
+pub struct Fiscal { pub known: bool, pub by_law: bool, pub now: f64, pub limit: f64, pub from: f64, pub since: Option<Date>, pub cut: f64, pub held: f64, pub relief: f64, pub group: String, pub level: f64, pub procedure: Option<Procedure>, pub effort0: f64 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
