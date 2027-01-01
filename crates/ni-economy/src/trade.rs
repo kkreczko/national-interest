@@ -35,7 +35,8 @@ impl Bans {
             if old == now { continue; }
             for x in 0..n { for y in 0..n { if x != y { let k = x * n + y; let gap = f64::from(u8::from(old[x] && old[y])) - f64::from(u8::from(now[x] && now[y])); b.rub[k] += cost * gap * if gap > 0.0 && b.free[k] { 0.5 } else { 1.0 }; } } }
         }
-        for (x, y, _) in &w.diplomacy.broken { for (x, y) in [(x.i(), y.i()), (y.i(), x.i())] { b.rub[x * n + y] += 0.12; } }
+        let opened = Date::new(d.start, 1);
+        for (x, y, _) in w.diplomacy.broken.iter().filter(|x| x.2 >= opened) { for (x, y) in [(x.i(), y.i()), (y.i(), x.i())] { b.rub[x * n + y] += 0.12; } }
         b
     }
     pub fn friction(&self, importer: usize, exporter: usize) -> f64 { self.rub[importer * self.n + exporter].clamp(-0.1, 0.4) }

@@ -126,6 +126,15 @@ fn feel(w: &mut World, me: CountryId, k: f64, cause: CauseId) {
     let v: Vec<f64> = w.country(me).group_views().into_iter().map(|v| v[3]).collect();
     for (i, x) in v.iter().enumerate() { w.impact(EntityRef::Group(me, i as u8), (x * k).clamp(-0.3, 0.3), 0.0, cause); }
 }
+pub fn standing(w: &mut World, d: &GameData) {
+    let list: Vec<Vec<String>> = d.extra("nations/ties.json").and_then(|x| serde_json::from_value(x["severed"].clone()).ok()).expect("nations/ties.json");
+    let date = |s: &String| s.split_once('-').and_then(|(y, m)| Some(Date::new(y.parse().ok()?, m.parse().ok()?))).expect("a month of nations/ties.json");
+    for x in &list {
+        let (Some(a), Some(b), since) = (d.find_country(&x[0]), d.find_country(&x[1]), date(&x[2])) else { continue };
+        if since > w.date || x.get(3).is_some_and(|t| date(t) <= w.date) || !w.country(a).alive() || !w.country(b).alive() || broken(w, a, b) { continue; }
+        w.diplomacy.broken.push((a.min(b), a.max(b), since));
+    }
+}
 pub fn sever(w: &mut World, me: CountryId, t: CountryId) -> CauseId {
     let date = w.date;
     let score = w.diplomacy.score(me, t);

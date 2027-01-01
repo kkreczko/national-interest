@@ -100,6 +100,7 @@ fn a_peace_closes_the_operations_of_the_war_and_not_those_begun_after_it() {
     assert!(anger(&e) > 0.8 && !halts(&e), "at war there are no talks to break off");
     let date = e.world.date;
     for r in e.world.wars.iter_mut().filter(|r| r.until.is_none() && r.attackers.contains(&rus) && r.defenders.contains(&ukr)) { r.until = Some(date); }
+    e.world.diplomacy.broken.retain(|x| (x.0, x.1) != (rus.min(ukr), rus.max(ukr)));
     e.world.date = date.plus(1);
     assert!(anger(&e) == 0.0 && !halts(&e));
     exposed(&mut e, "RUS", "UKR", x, 0.9);
