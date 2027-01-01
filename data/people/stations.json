@@ -1,0 +1,22 @@
+{
+ "sources": {
+  "needs": "estimate: operations that cannot be done from home: somebody has to meet a person or stand in a place there; attacks through networks, lies and forged papers can",
+  "bare": "estimate: part of the people a service has under an embassy that it can keep in a state without one",
+  "rebuild": "estimate: months in which a service fills a whole station again after its people were sent away",
+  "exposed": "estimate: how much more often an operation is found when nobody who runs it has the cover of an embassy",
+  "human": "second_hand: part of what a service knows of a state that comes from people there: part of the Central Intelligence Agency, 14.7 billion, in the 52.6 billion dollars of national intelligence of the United States in 2013; the rest is listening and pictures, which need nobody there",
+  "wealth": "estimate: wealth of an official, an officer of a staff or of a service, in average yearly incomes of his country",
+  "desk": "estimate: part of the operations of its service that a source inside it comes across in a month, when it sees all that its post can see",
+  "slope": "physical: slope at which a logistic curve lies within 0.01 of the normal distribution",
+  "roles": "estimate: whose character an official of a ministry, an officer of a staff and an officer of a service have"
+ },
+ "needs": ["surveil", "gather", "vet", "bribe", "threaten", "blackmail", "intimidate", "kidnap", "assassinate", "recruit", "turn_officer", "source", "sabotage", "steal_tech", "fund_party", "rouse", "support_coup"],
+ "bare": 0.2,
+ "rebuild": 24.0,
+ "exposed": 0.3,
+ "human": 0.28,
+ "wealth": 3.0,
+ "desk": 0.1,
+ "slope": 1.702,
+ "roles": {"ministry": "diplomat", "staff": "officer", "service": "spy"}
+}

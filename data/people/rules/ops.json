@@ -219,7 +219,8 @@
    {"id": "kill_story", "months": 0, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.6, 0.0], "covert": 3.0, "capital": 1.0, "money": 0.0, "offices": [], "agency": null},
    {"id": "interrogate", "months": 0, "hard": 0.0, "wrong": 0.25, "axes": [0.0, 0.0, 0.4, 0.0], "covert": 3.0, "capital": 0.0, "money": 0.0, "offices": [], "agency": 1},
    {"id": "implant", "months": 4, "hard": 0.12, "wrong": 0.35, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 14.0, "capital": 0.0, "money": 0.8, "offices": [], "agency": 5},
-   {"id": "rouse", "months": 2, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 9.0, "capital": 0.0, "money": 0.42, "offices": ["Foreign"], "agency": 0}
+   {"id": "rouse", "months": 2, "hard": 0.0, "wrong": 0.5, "axes": [0.0, 0.0, 0.0, 0.3], "covert": 9.0, "capital": 0.0, "money": 0.42, "offices": ["Foreign"], "agency": 0},
+   {"id": "source", "months": 3, "hard": 0.0, "wrong": 0.15, "axes": [0.0, 0.0, 0.0, 0.1], "covert": 10.0, "capital": 0.0, "money": 0.5, "offices": [], "agency": 0}
   ]
  },
  "intel": {

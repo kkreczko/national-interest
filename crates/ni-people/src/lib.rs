@@ -18,6 +18,7 @@ pub mod query;
 pub mod react;
 pub mod rules;
 pub mod seats;
+pub mod station;
 pub mod talk;
 pub mod vitals;
 mod territory;
@@ -122,6 +123,7 @@ impl System for PeopleSystem {
         impact::ideology(w, ctx.data, &people);
         let govs = governments(w, rs);
         attitude::refresh_all(w, &govs, rs);
+        station::month(w, ctx.data);
         ops::month(w, ctx);
         leak::month(w, ctx);
         interest::month(w, ctx);

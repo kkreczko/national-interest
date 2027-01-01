@@ -1,0 +1,15 @@
+{
+ "action.people.source": "Zdobądź źródło w instytucji",
+ "action.people.source.desc": "Ktoś, kogo nikt nie zna z nazwiska, zostaje na stanowisku i przekazuje nam to, co przechodzi przez jego biurko. Z ministerstwa i sztabu wiemy, co wie ich rząd, a ze służby, co robi przeciw nam. Potrzebne: wolny zespół przez trzy miesiące, potem punkty co miesiąc. Rozstrzyga: nastrój takich ludzi, pieniądze i nasz wywiad przeciw ich kontrwywiadowi.",
+ "cause.people.source": "Źródło w instytucji: {target}",
+ "choice.source.place.ministry": "ministerstwo",
+ "choice.source.place.service": "tamtejsza służba specjalna",
+ "choice.source.place.staff": "sztab generalny",
+ "op.source": "źródło w instytucji",
+ "opres.source.fail": "Nikt, do kogo tam dotarliśmy, nie chciał dla nas pracować.",
+ "opres.source.ok": "Ktoś stamtąd zgodził się z nami rozmawiać.",
+ "place.ministry": "ministerstwo",
+ "place.service": "tamtejsza służba specjalna",
+ "place.staff": "sztab generalny",
+ "why.ai.people.source": "Źródło blisko ich decyzji: {country}, {place}"
+}

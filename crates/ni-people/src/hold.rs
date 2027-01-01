@@ -1,5 +1,5 @@
 use crate::rules::rules as book;
-use crate::{info::moves, intel, make::{clamp01, policy}, ops::*};
+use crate::{info::moves, intel, make::{clamp01, policy}, ops::*, station};
 use ni_core::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -35,11 +35,12 @@ pub fn going(o: &Operation) -> bool { live(o) || o.kind == "recruit" && o.status
 pub fn offer(o: &Operation) -> bool { matches!(o.kind.as_str(), "recruit" | "turn_officer") }
 pub fn told_us(w: &World, i: usize, p: PersonId) -> bool { w.ops.iter().enumerate().any(|(n, o)| n != i && offer(o) && o.target == E::Person(p) && o.status == OpStatus::Failed && o.case.noticed.is_some()) }
 pub fn posing(w: &World, a: CountryId) -> impl Iterator<Item = (PersonId, f64)> + '_ { w.ops.iter().filter(move |o| o.actor == a && o.kind == "recruit" && going(o)).filter_map(|o| match (o.target, &o.case.hold) { (E::Person(p), Some(h)) => Some((p, h.depth)), _ => None }) }
-pub fn standing(kind: &str) -> bool { matches!(kind, "implant" | "rouse") }
-pub fn quiet(o: &Operation) -> bool { o.kind == "implant" && o.case.hold.is_some() }
+pub fn standing(kind: &str) -> bool { matches!(kind, "implant" | "rouse" | "source") }
+pub fn quiet(o: &Operation) -> bool { matches!(o.kind.as_str(), "implant" | "source") && o.case.hold.is_some() }
 pub fn access(w: &World, a: CountryId, c: CountryId, sector: &str) -> Option<(usize, f64)> {
     w.ops.iter().enumerate().filter(|(_, o)| o.actor == a && o.kind == "implant" && o.target == E::Country(c) && live(o) && o.params.get("sector").and_then(Value::as_str) == Some(sector)).find_map(|(i, o)| o.case.hold.as_ref().map(|h| (i, h.depth)))
 }
+pub fn source(w: &World, a: CountryId, c: CountryId, place: &str) -> bool { w.ops.iter().any(|o| o.actor == a && o.kind == "source" && o.target == E::Country(c) && live(o) && station::of(o) == place) }
 pub fn guarded(w: &World, c: CountryId, target: E) -> bool { w.country(c).services.guarded.iter().any(|x| x.0 == target && x.1 >= w.date) }
 pub fn covered(w: &World, d: &GameData, c: CountryId, target: E, level: f64) -> f64 { if guarded(w, c, target) || matches!(target, E::Party(..)) && guarded(w, c, E::Country(c)) { level + (1.0 - level) * rules(d).cover } else { level } }
 
@@ -71,7 +72,7 @@ fn eyes(w: &World, d: &GameData, c: CountryId) -> f64 { covered(w, d, c, E::Coun
 pub fn found(w: &World, d: &GameData, a: CountryId, c: CountryId, kind: &str, depth: f64) -> f64 {
     let (r, rule) = (rules(d), &book(d).intel);
     let (us, it) = (&w.country(a).services, &w.country(c).services);
-    clamp01(if kind == "implant" { r.find * eyes(w, d, c) * (rule.trail[1] - us.cyber) } else { intel::trail(rule, covered(w, d, c, E::Country(c), it.counter), us.foreign) * (1.0 + r.mouths * depth) })
+    clamp01(if kind == "implant" { r.find * eyes(w, d, c) * (rule.trail[1] - us.cyber) } else { intel::trail(rule, covered(w, d, c, E::Country(c), it.counter), us.foreign) * (1.0 + mouths(r, kind) * depth) * (1.0 + station::exposed(w, d, a, c, kind)) })
 }
 pub fn strength(w: &World, d: &GameData, o: &Operation, c: CountryId) -> f64 { o.case.hold.as_ref().filter(|h| h.turned.is_none() && live(o)).map_or(0.0, |h| h.depth * moves::force(w, o.actor, c, h.monthly, book(d))) }
 
@@ -101,7 +102,7 @@ pub fn begin(w: &mut World, d: &GameData, i: usize) {
 }
 fn start(w: &World, d: &GameData, a: CountryId, c: CountryId, kind: &str, rs: &'static crate::rules::Rules) -> f64 { rules(d).settle * reach(w, d, a, c, kind, rs) }
 fn reach(w: &World, d: &GameData, a: CountryId, c: CountryId, kind: &str, rs: &'static crate::rules::Rules) -> f64 {
-    if kind == "implant" { chance(rs.ops.cyber[0] + rs.ops.cyber[1] * w.country(a).services.cyber - wall(w, d, c, rs), rs) } else { clamp01(f64::from(w.country(a).services.intel.get(c.i()).copied().unwrap_or(0.0))) }
+    if kind == "source" { rs.ops.agent_tie[1] } else if kind == "implant" { chance(rs.ops.cyber[0] + rs.ops.cyber[1] * w.country(a).services.cyber - wall(w, d, c, rs), rs) } else { clamp01(f64::from(w.country(a).services.intel.get(c.i()).copied().unwrap_or(0.0))) }
 }
 pub fn wall(w: &World, d: &GameData, c: CountryId, rs: &'static crate::rules::Rules) -> f64 { rs.ops.cyber[2] * w.country(c).services.cyber + rs.ops.cyber[3] * policy(w, d, c, "cyber_defense") }
 
@@ -114,7 +115,7 @@ fn told(w: &mut World, to: CountryId, key: &str, n: f64, i: usize, other: Option
 }
 pub fn place(o: &Operation) -> String {
     let s = |k: &str| o.params.get(k).and_then(Value::as_str).unwrap_or_default();
-    if o.kind == "implant" { format!("#hole.{}", s("sector")) } else if o.kind == "rouse" { format!("#crowd.{}", s("what")) } else { format!("#op.{}", o.kind) }
+    if o.kind == "implant" { format!("#hole.{}", s("sector")) } else if o.kind == "rouse" { format!("#crowd.{}", s("what")) } else if o.kind == "source" { format!("#place.{}", s("place")) } else { format!("#op.{}", o.kind) }
 }
 
 pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
@@ -124,7 +125,7 @@ pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
     let (Some(h), Some(c)) = (w.ops[i].case.hold.clone(), target_country(w, w.ops[i].target)) else { return };
     if !w.country(a).alive() || !w.country(c).alive() || a == c { w.ops[i].status = OpStatus::Aborted; return; }
     if let E::Person(p) = w.ops[i].target { if !w.person(p).active() || h.turned.is_none() && date.months_since(h.since) >= r.answer { w.ops[i].status = OpStatus::Failed; w.ops[i].case.asks = false; return; } }
-    if kind == "implant" {
+    if quiet(&w.ops[i]) {
         let s = &mut w.country_mut(a).services;
         if s.points < r.upkeep { w.ops[i].status = OpStatus::Aborted; told(w, a, "people.hold_lapsed", r.news[1], i, None); return; }
         s.points -= r.upkeep;
@@ -151,6 +152,7 @@ pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
             if let Some(x) = who.filter(|x| w.people.get(x.i()).is_some_and(|x| x.active())) { intel::dig(w, a, x, &mut rng, rs); }
         }
     }
+    if kind == "source" { told_by_source(w, ctx, i, a, c, depth); }
     if !rng.chance(found(w, d, a, c, &kind, depth)) { return; }
     if kind != "implant" { uncover(w, ctx, i, c); return; }
     w.ops[i].status = OpStatus::Failed;
@@ -158,6 +160,19 @@ pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
     told(w, a, "people.access_lost", r.news[1], i, None);
     told(w, c, "people.access_found", r.news[0], i, None);
     if let Some(k) = crate::ops::kind(&kind, rs) { if rng.chance(traced(w, a, c, k, false, rs)) { trace_later(w, ctx, i, rng.f()); } }
+}
+fn told_by_source(w: &mut World, ctx: &Ctx, i: usize, a: CountryId, c: CountryId, depth: f64) {
+    let d = ctx.data;
+    let eye = depth * station::at(w, d, a, c);
+    if station::of(&w.ops[i]) != "service" { know(w, a, c, rules(d).see * eye); return; }
+    let odds = station::rules(d).desk * eye;
+    for n in 0..w.ops.len() {
+        let o = &w.ops[n];
+        let theirs = o.actor == c && !o.detected_by.contains(&a) && target_country(w, o.target) == Some(a) && (going(o) || o.case.due.is_some());
+        let fed = o.actor == a && going(o) && o.case.hold.as_ref().is_some_and(|h| h.turned == Some(c));
+        if !theirs && !fed || !ctx.rng("people.mole", (i as u64) << 32 | n as u64).chance(odds) { continue; }
+        if theirs { uncover(w, ctx, n, a); } else { w.ops[n].status = OpStatus::Aborted; told(w, a, "people.turned_seen", rules(d).news[0], n, Some(c)); }
+    }
 }
 fn mouths(r: &Rules, kind: &str) -> f64 { if kind == "rouse" { r.mouths } else { 0.0 } }
 fn name(w: &mut World, ctx: &Ctx, i: usize, c: CountryId) { if ctx.rng("people.named", i as u64).chance(rules(ctx.data).others) { expose(w, ctx, i, "researchers"); } else { uncover(w, ctx, i, c); } }
@@ -197,6 +212,7 @@ fn close(w: &mut World, d: &GameData, i: usize, by: CountryId) {
 pub fn sent_home(w: &mut World, d: &GameData, host: CountryId, of: CountryId, all: bool) {
     let left = if all { 0.0 } else { 1.0 - rules(d).home };
     if let Some(x) = w.country_mut(of).services.intel.get_mut(host.i()) { *x *= left as f32; }
+    station::leave(w, d, host, of, rules(d).home, all);
     for o in w.ops.iter_mut().filter(|o| o.actor == of && o.target == E::Country(host) && o.kind == "rouse" && matches!(o.status, OpStatus::Running)) { if let Some(h) = &mut o.case.hold { h.depth *= left; o.progress = h.depth; } }
 }
 
@@ -265,7 +281,7 @@ pub fn calls(w: &World, d: &GameData, me: CountryId) -> Vec<Call> {
 }
 pub fn exposed<'a>(w: &'a World, me: CountryId, d: &GameData) -> Vec<(E, &'a Operation)> {
     let r = rules(d);
-    cases(w, me).filter(|(_, o)| o.detected_by.contains(&me) && o.case.noticed.is_some_and(|t| w.date.months_since(t) < r.answer)).map(|(_, o)| (match o.target { E::Country(_) if !matches!(o.kind.as_str(), "disinformation" | "rouse" | "implant") => None, t => Some(t) }, o)).filter_map(|(t, o)| t.map(|t| (t, o))).filter(|(t, _)| matches!(t, E::Person(_) | E::Party(..) | E::Region(_) | E::Country(_)) && !guarded(w, me, *t)).collect()
+    cases(w, me).filter(|(_, o)| o.detected_by.contains(&me) && o.case.noticed.is_some_and(|t| w.date.months_since(t) < r.answer)).map(|(_, o)| (match o.target { E::Country(_) if !matches!(o.kind.as_str(), "disinformation" | "rouse" | "implant" | "source") => None, t => Some(t) }, o)).filter_map(|(t, o)| t.map(|t| (t, o))).filter(|(t, _)| matches!(t, E::Person(_) | E::Party(..) | E::Region(_) | E::Country(_)) && !guarded(w, me, *t)).collect()
 }
 
 pub fn view(w: &World, d: &GameData, me: CountryId, lang: &str) -> Value {
@@ -313,7 +329,7 @@ pub fn view(w: &World, d: &GameData, me: CountryId, lang: &str) -> Value {
         "kinds": kinds.iter().map(|(k, n)| json!({"kind": k, "name": words(format!("op.{k}")), "count": n})).collect::<Vec<_>>(),
         "found": list.len(), "cases": files,
         "guarded": s.guarded.iter().map(|(e, t)| json!({"id": e, "name": w.name(d, *e, lang), "until": t, "vote": *e == E::Country(me)})).collect::<Vec<_>>(),
-        "holds": w.ops.iter().enumerate().filter(|(_, o)| o.actor == me && live(o) && standing(&o.kind)).filter_map(|(i, o)| o.case.hold.as_ref().map(|h| (i, o, h))).map(|(i, o, h)| json!({"op": i, "kind": o.kind, "text": words(format!("op.{}", o.kind)), "place": words(place(o)), "sector": o.params.get("sector"), "target": o.target, "target_name": w.name(d, o.target, lang), "since": h.since, "depth": h.depth, "usd": h.monthly / w.country(me).econ.m.fx.max(1e-6), "points": if o.kind == "implant" { r.upkeep } else { 0.0 }})).collect::<Vec<_>>(),
+        "holds": w.ops.iter().enumerate().filter(|(_, o)| o.actor == me && live(o) && standing(&o.kind)).filter_map(|(i, o)| o.case.hold.as_ref().map(|h| (i, o, h))).map(|(i, o, h)| json!({"op": i, "kind": o.kind, "text": words(format!("op.{}", o.kind)), "place": words(place(o)), "sector": o.params.get("sector"), "target": o.target, "target_name": w.name(d, o.target, lang), "since": h.since, "depth": h.depth, "usd": h.monthly / w.country(me).econ.m.fx.max(1e-6), "points": if quiet(o) { r.upkeep } else { 0.0 }})).collect::<Vec<_>>(),
         "own": {"ordered": own.len(), "won": n(&|o| o.status == OpStatus::Succeeded || o.case.hold.is_some() && live(o)), "failed": n(&|o| o.status == OpStatus::Failed), "dropped": n(&|o| o.status == OpStatus::Aborted), "known": n(&|o| o.published.is_some())},
     })
 }

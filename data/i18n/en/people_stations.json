@@ -1,0 +1,15 @@
+{
+ "action.people.source": "Win a source in an institution",
+ "action.people.source.desc": "Somebody whom nobody knows by name stays in his post and passes on what crosses his desk. From a ministry and a staff we learn what their government knows, from their service what it does against us. Needed: a free team for three months, then points every month. What decides: the mood of such people, the money and our service against theirs.",
+ "cause.people.source": "A source in an institution: {target}",
+ "choice.source.place.ministry": "a ministry",
+ "choice.source.place.service": "their intelligence service",
+ "choice.source.place.staff": "the general staff",
+ "op.source": "a source in an institution",
+ "opres.source.fail": "Nobody we could reach there wanted to work for us.",
+ "opres.source.ok": "Somebody there has agreed to talk to us.",
+ "place.ministry": "a ministry",
+ "place.service": "their intelligence service",
+ "place.staff": "the general staff",
+ "why.ai.people.source": "A source close to their decisions: {country}, {place}"
+}

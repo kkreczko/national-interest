@@ -34,6 +34,12 @@ fn losing(e: &mut Engine, host: &str) {
     ni_conflict::god::civil_war(&mut e.world, &ctx, find(host), 0.3, None, cause).unwrap();
 }
 
+fn forgotten(e: &mut Engine, who: &str) {
+    let c = find(who);
+    e.world.country_mut(c).ai.recent.clear();
+    e.world.diplomacy.threats.retain(|t| t.from != c);
+}
+
 #[test]
 fn a_year_of_questions_tells_each_actor_what_it_would_know() {
     let dir = std::env::temp_dir().join(format!("ni-minds-told-{}", std::process::id()));
@@ -46,6 +52,7 @@ fn a_year_of_questions_tells_each_actor_what_it_would_know() {
     ni_server::views::handle(&s, 0, "minds.set", &json!({"settings": {"on": true, "kinds": ["state", "bank", "firm", "person"], "reach": "named", "states": ["RUS", "USA", "CHN"], "wait": "all"}})).unwrap();
     for n in 0..8 {
         if n == 2 { s.with_idle(|g| { losing(&mut g.engine, "PHL"); Ok(()) }).unwrap(); }
+        s.with_idle(|g| { forgotten(&mut g.engine, "CHN"); Ok(()) }).unwrap();
         s.end_turn(0).unwrap();
         let t = Instant::now();
         while s.busy() { assert!(t.elapsed() < Duration::from_secs(120), "the turn did not finish"); std::thread::sleep(Duration::from_millis(20)); }
@@ -123,13 +130,13 @@ fn a_leader_learns_how_an_operation_ended() {
     e.execute(control(&data(), find("USA"), &Controller::Llm { profile: String::new() })).unwrap();
     let seat = minds::seats(&e, &e.world.settings.minds, &[]).into_iter().find(|s| s.kind == MindKind::State).unwrap();
     let q = minds::question(&e, &seat).unwrap();
-    let i = q.options.iter().position(|o| o.action == "people.recruit").unwrap();
+    let i = q.options.iter().position(|o| o.action == "people.source").unwrap();
     minds::settle(&mut e, &q, &Ok(Reply { text: String::new(), json: json!({"strategy": "", "choices": [{"option": i, "reason": "an eye there"}]}), provider: "scripted".into() }));
     let told = |e: &Engine| part(&minds::question(e, &seat).unwrap().ask.request.turns[0].text, "report")["what_you_decided_before"][0]["what_came_of_it"].clone();
-    assert_eq!(told(&e)[0], "recruiting an agent: still under way");
+    assert_eq!(told(&e)[0], "a source in an institution: still under way");
     for _ in 0..8 { e.step_month(&[]); }
     let end = told(&e)[0].as_str().unwrap().to_string();
-    assert!(end.contains("turned down") || end.contains("new agent"), "{end}");
+    assert!(end.contains("wanted to work for us") || end.contains("agreed to talk"), "{end}");
 }
 
 #[test]

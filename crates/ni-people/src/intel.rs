@@ -99,7 +99,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             if b == c { return 1.0; }
             let cur = s.intel.get(b.i()).copied().unwrap_or(0.0) as f64;
             let shared = w.diplomacy.treaty(c, b, TreatyKind::IntelSharing);
-            let t = clamp01(s.foreign * closeness(w, c, b, rs) * if s.focus.contains(&b) { rule.focus[0] } else if s.focus.is_empty() { 1.0 } else { rule.focus[1] } - rule.known[0] * w.country(b).services.counter + rule.known[1] + if shared { rule.known[2] } else { 0.0 });
+            let t = clamp01(s.foreign * closeness(w, c, b, rs) * crate::station::eyes(w, ctx.data, c, b) * if s.focus.contains(&b) { rule.focus[0] } else if s.focus.is_empty() { 1.0 } else { rule.focus[1] } - rule.known[0] * w.country(b).services.counter + rule.known[1] + if shared { rule.known[2] } else { 0.0 });
             (cur + (t - cur) * rule.known_speed) as f32
         }).collect();
         (service_target(w, ctx.data, c), if n > 0.0 { rule.loyal[0] + rule.loyal[1] * sum / n } else { rule.loyal[2] }, intel, crate::crew::gain(w, ctx.data, c))
