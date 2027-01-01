@@ -123,6 +123,8 @@
  "branch.utility": "energia i woda",
  "budget.administration": "Administracja",
  "budget.aid_received": "Pomoc zagraniczna otrzymana",
+ "budget.support_received": "Wsparcie sojuszników dla budżetu",
+ "budget.support_given": "Wsparcie budżetów innych państw",
  "budget.audit_fines": "Kary i zaległości z kontroli",
  "budget.bailouts": "Pomoc dla banków i firm",
  "budget.bank_levy": "Podatek bankowy",

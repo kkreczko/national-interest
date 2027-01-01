@@ -46,6 +46,20 @@ fn key(c: &Candidate) -> String {
     format!("{}:{}", c.action, p.join(","))
 }
 
+pub fn leaning(w: &World, me: CountryId, x: &War, friend: CountryId, foe: CountryId) -> f64 { (w.diplomacy.score(me, friend) - w.diplomacy.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 } }
+pub fn sides_with(w: &World, me: CountryId, x: &War, friend: CountryId, foe: CountryId) -> bool { leaning(w, me, x, friend, foe) > 0.25 && w.diplomacy.score(me, friend) > if x.attackers[0] == friend { 40.0 } else { 10.0 } }
+pub fn pledges(w: &mut World) {
+    let today = w.date;
+    let changed: Vec<(usize, Date)> = w.diplomacy.treaties.iter().enumerate().filter_map(|(i, t)| {
+        let (from, to, _) = t.support()?;
+        if answers_himself(w, from) { return None; }
+        let fights: Vec<(&War, CountryId)> = w.wars.iter().filter(|x| x.until.is_none()).filter_map(|x| if x.attackers[0] == to { Some((x, x.defenders[0])) } else if x.defenders[0] == to { Some((x, x.attackers[0])) } else { None }).collect();
+        if fights.iter().any(|(x, foe)| leaning(w, from, x, to, *foe) < 0.0) { return Some((i, today)); }
+        (t.until.is_some_and(|u| u <= today) && fights.iter().any(|(x, foe)| sides_with(w, from, x, to, *foe))).then(|| (i, today.plus(12)))
+    }).collect();
+    for (i, until) in changed { w.diplomacy.treaties[i].until = Some(until); }
+}
+
 pub struct Purse { pub capital: f64, pub covert: f64, pub most: usize }
 pub const ROUTINE: &str = "economy.arms_order";
 pub struct Strategist;
@@ -183,13 +197,13 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             }
         } else {
             for (friend, foe) in [(b, a), (a, b)] {
-                let stake = (d.score(me, friend) - d.score(me, foe)) / 200.0 - if x.attackers[0] == friend { 0.3 } else { 0.0 };
-                if stake > 0.25 && d.score(me, friend) > if x.attackers[0] == friend { 40.0 } else { 10.0 } {
+                let stake = leaning(w, me, x, friend, foe);
+                if sides_with(w, me, x, friend, foe) {
                     let need = 1.0 - w.country(friend).military.supplies;
                     let t = d.threat(me, foe);
                     if c.military.equipment > 1500.0 && c.ai.recent.iter().all(|r| r.1 != format!("no_aid:{}", friend.0)) {
                         add("arms", json!({"country": iso(friend), "share": 0.02}), "arms", Some(friend), &[("security", 0.25 * stake + 0.5 * t + 0.2 * need), ("ideology", 0.35 * stake), ("wealth", -0.05)]);
-                        add("aid", json!({"country": iso(friend), "share": 0.0004}), "aid", Some(friend), &[("security", 0.3 * stake + 0.4 * t), ("ideology", 0.35 * stake)]);
+                        if !supports(w, me, friend) { add("aid", json!({"country": iso(friend), "share": 0.0004}), "aid", Some(friend), &[("security", 0.3 * stake + 0.4 * t), ("ideology", 0.35 * stake)]); }
                     }
                     if x.attackers[0] == foe && embargoed(w, me, foe) == 0 { add("sanction", json!({"country": iso(foe), "scope": "technology"}), "sanction", Some(foe), &[("ideology", 0.4 * stake), ("security", 0.3 * stake), ("growth", -2.0 * trade_share(w, me, foe))]); }
                 }

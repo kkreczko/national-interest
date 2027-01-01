@@ -185,7 +185,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let mut all = vec![me];
             all.extend(&joined);
             for c in &all { w.country_mut(*c).blocs.push(name.clone()); }
-            w.diplomacy.treaties.push(Treaty { kind: kind(union), members: all.clone(), since: date, until: None, name: Some(name.clone()), secret: false });
+            w.diplomacy.treaties.push(Treaty { kind: kind(union), members: all.clone(), since: date, until: None, name: Some(name.clone()), secret: false, pays: None });
             for (i, a) in all.iter().enumerate() { for b in &all[..i] { shift(w, *a, *b, 7.0, 0.7); } }
             feel(w, me, -0.06, cause);
             let mut e = Event::new("bloc_founded", 60.0 + 3.0 * joined.len().min(8) as f64).country(me).cause(cause).args(args! {"country" => cref(me), "bloc" => name.clone(), "n" => all.len()});
@@ -232,7 +232,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let Some(t) = f.invited.iter().copied().filter(|t| !answers_himself(w, *t)).map(|t| (total(&joining(w, ctx, t, f.by, f.union, &f.name)), t)).filter(|x| x.0 > 0.0).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1))).map(|x| x.1) else { continue };
         w.diplomacy.founded[i].invited.retain(|x| *x != t);
         if !w.country(f.by).in_bloc(&f.name) { w.country_mut(f.by).blocs.push(f.name.clone()); }
-        if !w.diplomacy.treaties.iter().any(|x| x.name.as_deref() == Some(&f.name)) { w.diplomacy.treaties.push(Treaty { kind: kind(f.union), members: vec![f.by], since: date, until: None, name: Some(f.name.clone()), secret: false }); }
+        if !w.diplomacy.treaties.iter().any(|x| x.name.as_deref() == Some(&f.name)) { w.diplomacy.treaties.push(Treaty { kind: kind(f.union), members: vec![f.by], since: date, until: None, name: Some(f.name.clone()), secret: false, pays: None }); }
         enter(w, t, &f.name);
     }
 }

@@ -8,12 +8,12 @@ pub fn list() -> Vec<ActionDef> {
     let num = |min, max, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
     vec![
         action("nations.treaty", "foreign", false, vec![who(), param("kind", choice(&kinds)), optional("secret", ParamKind::Bool)]),
-        action("nations.end_treaty", "foreign", false, vec![who(), param("kind", choice(&kinds))]),
+        action("nations.end_treaty", "foreign", false, vec![who(), param("kind", choice(&[&kinds[..], &["aid"]].concat()))]),
         action("nations.leave_talks", "foreign", false, vec![who()]),
         action("nations.contract", "foreign", false, vec![who(), param("good", ParamKind::Good), param("side", choice(&["buy", "sell"])), param("weekly", num(0.1, 100_000.0, "musd")), param("price", num(0.1, 10.0, "index")), param("months", num(6.0, 120.0, "months"))]),
         action("nations.sanction", "foreign", false, vec![who(), param("scope", choice(&SCOPES))]),
         action("nations.lift_sanctions", "foreign", false, vec![who()]),
-        action("nations.aid", "foreign", false, vec![who(), param("share", num(0.0001, 0.02, "gdp"))]),
+        action("nations.aid", "foreign", false, vec![who(), param("share", num(0.0001, 0.02, "gdp")), optional("yearly", ParamKind::Bool)]),
         action("nations.arms", "defense", false, vec![who(), param("share", num(0.005, 0.3, "share"))]),
         action("nations.demand", "foreign", false, vec![who(), param("demand", choice(&DEMANDS)), param("means", choice(&MEANS)), param("months", num(1.0, 12.0, "months")), optional("show", ParamKind::Bool), optional("region", ParamKind::Region), optional("third", ParamKind::Country), optional("text", ParamKind::Text), optional("object", ParamKind::Text)]),
         action("nations.answer", "foreign", false, vec![param("threat", num(0.0, 1e9, "id")), param("accept", ParamKind::Bool)]),
@@ -72,7 +72,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "nations.end_treaty" => {
             let t = other(w, ctx, cmd)?;
-            let k = parse_kind(cmd.str("kind")?).ok_or("unknown type of treaty")?;
+            let k = in_force(cmd.str("kind")?).ok_or("unknown type of treaty")?;
             if !w.diplomacy.treaties.iter().any(|x| x.kind == k && x.members.len() == 2 && x.members.contains(&me) && x.members.contains(&t)) { return Err("there is no such bilateral treaty (a bloc can only be left)".into()); }
             p.cost = cost(8.0);
             p.warnings.push("warn.trust".into());
@@ -98,7 +98,11 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if trade_share(w, me, t) > 0.05 { p.warnings.push("warn.own_trade".into()); }
         }
         "nations.lift_sanctions" => { let t = other(w, ctx, cmd)?; if crate::orgs::own_sanctions(w, me, t) == 0 { return Err("we have no sanctions on this country".into()); } p.cost = cost(7.0); }
-        "nations.aid" => { other(w, ctx, cmd)?; p.cost = Cost { capital: 4.0, money: cmd.num("share")?.clamp(0.0, 0.02) * gdp, covert: 0.0 }; }
+        "nations.aid" => {
+            other(w, ctx, cmd)?;
+            let money = cmd.num("share")?.clamp(0.0, 0.02) * gdp;
+            if cmd.flag("yearly") { p.cost.capital = 4.0; p.effects.insert("yearly_cost".into(), money); } else { p.cost = Cost { capital: 4.0, money, covert: 0.0 }; }
+        }
         "nations.arms" => { let t = other(w, ctx, cmd)?; p.cost = cost(6.0); if let Some(x) = wars_of(w, t).next() { let foe = if x.attackers.contains(&t) { x.defenders[0] } else { x.attackers[0] }; p.losers.push((cref(foe), -0.4, "why.arms_enemy".into())); } p.warnings.push("warn.own_stock".into()); }
         "nations.demand" => {
             let t = other(w, ctx, cmd)?;
@@ -247,7 +251,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             propose(w, ctx, me, t, OfferKind::Peace { war: i as u32, terms, reparations }, |_| v)
         }
         "nations.end_treaty" => {
-            let (t, k) = (other(w, ctx, cmd)?, parse_kind(cmd.str("kind")?).ok_or("unknown type of treaty")?);
+            let (t, k) = (other(w, ctx, cmd)?, in_force(cmd.str("kind")?).ok_or("unknown type of treaty")?);
             w.diplomacy.treaties.retain(|x| !(x.kind == k && x.members.len() == 2 && x.members.contains(&me) && x.members.contains(&t)));
             shift(w, me, t, -20.0, 0.6);
             *w.diplomacy.trust_mut(t, me) *= 0.7;
@@ -279,12 +283,24 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         }
         "nations.aid" => {
             let t = other(w, ctx, cmd)?;
+            if cmd.flag("yearly") {
+                let share = cmd.num("share")?.clamp(0.0, 0.02);
+                let weight = share * usd(w.country(me), w.country(me).econ.m.gdp) / usd(w.country(t), w.country(t).econ.m.gdp).max(1.0);
+                let line = w.country(me).policies[ctx.data.policy("spend_foreign_aid").i()];
+                let first = !supports(w, me, t);
+                w.diplomacy.treaties.retain(|a| !(a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t)));
+                w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: Some(Pays { share, line }) });
+                if first { shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5); }
+                let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
+                w.emit(Event::new("aid_yearly", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => (share * usd(w.country(me), w.country(me).econ.m.gdp)).round()}));
+                return done("result.aid_yearly", cause, named(t));
+            }
             let sent = transfer(w, me, t, cost.money);
             helped(w, t, usd(w.country(me), sent));
             let weight = usd(w.country(me), sent) / (usd(w.country(t), w.country(t).econ.m.gdp)).max(1.0);
             shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5);
             let held = w.diplomacy.treaties.iter_mut().find(|a| a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t));
-            if let Some(a) = held { a.until = a.until.map(|u| u.max(today.plus(12))); } else { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false }); }
+            if let Some(a) = held { if a.pays.is_none() { a.until = a.until.map(|u| u.max(today.plus(12))); } } else { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: None }); }
             let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
             w.emit(Event::new("aid", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => usd(w.country(me), sent).round()}));
             done("result.aid", cause, named(t))

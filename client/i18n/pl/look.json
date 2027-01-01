@@ -469,6 +469,7 @@
   "shell.world.sanctions": "państw, z którymi dzielą nas sankcje",
   "shell.world.broken": "zerwanych stosunków",
   "shell.world.relations": "Kolejność liczy handel, siłę stosunku, zagrożenie i wielkość gospodarki.",
+  "shell.world.pays": "wpłaca do budżetu {musd} rocznie, co miesiąc",
   "shell.world.until": "do: {date}",
   "shell.world.treaties.one": "obowiązujący traktat.",
   "shell.world.treaties.few": "obowiązujące traktaty.",

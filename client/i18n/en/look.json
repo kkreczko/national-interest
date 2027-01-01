@@ -469,6 +469,7 @@
   "shell.world.sanctions": "states under sanctions between us",
   "shell.world.broken": "broken ties",
   "shell.world.relations": "The order counts trade, the strength of the relation, the threat and the size of the economy.",
+  "shell.world.pays": "pays the budget {musd} a year, month by month",
   "shell.world.until": "until {date}",
   "shell.world.treaties.one": "treaty in force.",
   "shell.world.treaties.few": "treaties in force.",

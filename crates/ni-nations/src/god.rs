@@ -48,7 +48,7 @@ pub fn found(w: &mut World, members: &[CountryId], name: &str, union: bool) -> C
     let cause = w.cause(Some(by), "cause.bloc_founded", args! {"country" => EntityRef::Country(by), "bloc" => name}, false);
     w.diplomacy.founded.push(Founded { name: name.into(), by, union, since, invited: vec![] });
     for c in members { w.country_mut(*c).blocs.push(name.into()); }
-    w.diplomacy.treaties.push(Treaty { kind: pacts::kind(union), members: members.to_vec(), since, until: None, name: Some(name.into()), secret: false });
+    w.diplomacy.treaties.push(Treaty { kind: pacts::kind(union), members: members.to_vec(), since, until: None, name: Some(name.into()), secret: false, pays: None });
     for (i, a) in members.iter().enumerate() { for b in &members[..i] { diplomacy::shift(w, *a, *b, 7.0, 0.7); } }
     let mut e = Event::new("bloc_founded", 60.0 + 3.0 * members.len().min(8) as f64).country(by).cause(cause).args(args! {"country" => EntityRef::Country(by), "bloc" => name, "n" => members.len()});
     for c in &members[1..] { e = e.country(*c); }

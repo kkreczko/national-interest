@@ -258,6 +258,8 @@
  "concept.budget.about": "Ile ta pozycja dała albo kosztowała przez ostatni rok.",
  "concept.budget.administration.about": "Urzędy i ich pracownicy. Bez nich ustawy zostają na papierze.",
  "concept.budget.aid_received.about": "| Pieniądze od innych państw i organizacji.",
+ "concept.budget.support_received.about": "| Pieniądze, które inne rządy obiecały naszemu budżetowi na dłużej i wypłacają co miesiąc. Kończą się, gdy one je wstrzymają, a dziura, którą łatały, zostaje.",
+ "concept.budget.support_given.about": "| Pieniądze, które obiecaliśmy budżetom innych państw na dłużej i wypłacamy co miesiąc. Kończy je zerwanie umowy o pomocy z tym państwem; cięcie pomocy zagranicznej je zmniejsza.",
  "concept.budget.audit_fines.about": "Kary i zaległe podatki znalezione podczas kontroli skarbowych.",
  "concept.budget.bailouts.about": "Pieniądze, które uratowały banki i firmy przed upadkiem.",
  "concept.budget.bank_levy.about": "Osobny podatek płacony przez banki. Zmniejsza ich [[bank_health|kapitał]].",

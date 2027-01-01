@@ -258,6 +258,8 @@
  "concept.budget.about": "What this item brought in or cost over the last year.",
  "concept.budget.administration.about": "The offices and their staff. Without them laws stay on paper.",
  "concept.budget.aid_received.about": "Money from other states and organisations.",
+ "concept.budget.support_received.about": "Money that other governments have promised our budget for a longer time and pay every month. It stops when they stop it, and the hole it filled stays.",
+ "concept.budget.support_given.about": "Money we have promised to the budgets of other states for a longer time and pay every month. Ending the aid agreement with that state ends it; cutting foreign aid cuts it.",
  "concept.budget.audit_fines.about": "Fines and overdue taxes found by tax inspections.",
  "concept.budget.bailouts.about": "Money that kept banks and companies from going under.",
  "concept.budget.bank_levy.about": "A separate tax paid by banks. It eats into their [[bank_health|capital]].",

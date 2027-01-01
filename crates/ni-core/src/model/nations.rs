@@ -32,7 +32,12 @@ pub struct Relation {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum TreatyKind { Alliance, DefensePact, NonAggression, FreeTrade, CustomsUnion, IntelSharing, Aid, Transit, BasingRights, ArmsControl }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool }
+pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool, #[serde(default)] pub pays: Option<Pays> }
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub struct Pays { pub share: f64, pub line: f64 }
+impl Treaty {
+    pub fn support(&self) -> Option<(CountryId, CountryId, Pays)> { match (self.members.as_slice(), self.pays) { ([from, to], Some(p)) if p.share > 0.0 => Some((*from, *to, p)), _ => None } }
+}
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Treaties { list: Vec<Treaty>, #[serde(skip)] pairs: OnceLock<(usize, Vec<u16>)> }

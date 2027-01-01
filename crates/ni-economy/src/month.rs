@@ -102,7 +102,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             let x = &mut c.econ.x;
             let gdp = if round < 4 { x.gdp0 } else { (x.va_month.iter().sum::<f64>() + x.product_tax) * 12.0 };
             let find = |v: &[BudgetItem], k: &str| v.iter().find(|i| i.key == k).map_or(0.0, |i| i.month);
-            let rev: f64 = x.budget.revenue.iter().map(|i| i.month).sum::<f64>() * 12.0 - find(&x.budget.revenue, "fees") * 12.0;
+            let rev: f64 = x.budget.revenue.iter().map(|i| i.month).sum::<f64>() * 12.0 - find(&x.budget.revenue, "fees") * 12.0 - find(&x.budget.revenue, "support_received") * 12.0;
             let target = crate::calib::budget(def)[0] * gdp;
             let taxes = rev - find(&x.budget.revenue, "dividends") * 12.0;
             let k = ((target - (rev - taxes)).max(0.1 * target) / taxes.max(1e-9)).clamp(0.4, 2.5);
@@ -321,6 +321,7 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         let (dealer, fx) = (c.econ.fx_dealer, c.econ.m.fx);
         c.econ.ledger.pay(dealer, to, v * fx, Flow::Dividend);
     }
+    support(st, w, frozen);
     let need: Vec<f64> = w.countries.iter().map(|c| { let n = c.population(); let pc = c.econ.m.gdp / c.econ.m.fx / n.max(1e-9); n.powf(0.85) * (6.0 / pc.max(0.3)).powf(1.3).min(20.0) * if pc < 13.0 { 1.0 } else { 0.0 } }).collect();
     let top: Vec<f64> = w.countries.iter().map(|c| c.econ.m.gdp.min(4.0 * c.econ.m.revenue.max(0.05 * c.econ.m.gdp)) / c.econ.m.fx * 0.09 / 12.0).collect();
     let mut give = vec![0.0; need.len()];
@@ -344,6 +345,28 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
         return;
     }
     money::exchange(st, w, data, env);
+}
+
+fn support(st: &Stat, w: &mut World, frozen: bool) {
+    let line = st.p.spend_foreign_aid;
+    if frozen {
+        let lines: Vec<f64> = w.countries.iter().map(|c| c.policies[line]).collect();
+        for t in w.diplomacy.treaties.iter_mut() { if let (Some(from), Some(p)) = (t.members.first().copied(), &mut t.pays) { p.line = lines[from.i()]; } }
+    }
+    let due: Vec<(CountryId, CountryId, Pays)> = w.diplomacy.treaties.iter().filter_map(Treaty::support).collect();
+    for (from, to, p) in due {
+        if !w.country(from).alive() || !w.country(to).alive() { continue; }
+        let c = w.country_mut(from);
+        let kept = if p.line > 0.0 { (c.policies[line] / p.line).min(1.0) } else { 1.0 };
+        let (gov, dealer, fx) = (c.econ.gov, c.econ.fx_dealer, c.econ.m.fx);
+        let y = if frozen { c.econ.x.gdp0 } else { c.econ.m.gdp };
+        let sent = c.econ.ledger.pay(gov, dealer, p.share * kept * y / 12.0 * crate::fiscal::paid(&c.econ.x), Flow::ForeignAid);
+        c.econ.x.enter("support_given", -sent, Flow::ForeignAid);
+        let c = w.country_mut(to);
+        let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
+        let got = c.econ.ledger.pay(dealer, gov, sent / fx * c.econ.m.fx, Flow::ForeignAid);
+        c.econ.x.enter("support_received", got, Flow::ForeignAid);
+    }
 }
 
 pub fn capital(c: &mut Country, v: f64, flow: Flow) -> f64 {
