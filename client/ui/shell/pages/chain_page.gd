@@ -44,4 +44,5 @@ static func fill(p: PanelBase) -> void:
 	var say := func(r: Dictionary) -> Callable: return Reason.step({"unit": r.unit, "money": d.get("money", {})}, rooms.get(r.of, 1.0))
 	var chart := Chain.of(d, say, func(r: Dictionary) -> void: Game.open_panel.emit("chronicle", {"tab": "why", "figure": str(r.next) if r.get("next") != null else str(r.trail), "subject": _subject, "months": 12}))
 	chart.set_meta("called", Kit.t("why.chain.of", {"name": Poster.capital(str(d.name))}))
-	p.add(Cards.skip(chart))
+	var top_row: Dictionary = d.rows[0]
+	p.add(WhyPage._drawn(chart, {"topic": d.get("topic"), "subject": d.subject, "name": d.name, "unit": top_row.unit, "money": d.get("money", {}), "since": d.since, "from": top_row.from, "to": top_row.to}))

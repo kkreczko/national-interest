@@ -106,7 +106,7 @@ static func _event(e: Dictionary) -> Control:
 	if e.by_model:
 		foot.append(Kit.link(Kit.t("minds.mark"), func() -> void: Game.open_panel.emit("minds", {"decision": int(e.decision)}), 13) if e.decision != null else Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM))
 	if str(e.key) == "politics.task_given":
-		foot.append(Kit.link(Kit.t("ui.talks.open"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "talks"}), 14))
+		foot.append(Cards.skip(Kit.link(Kit.t("ui.talks.open"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "talks"}), 14)))
 	if e.get("explained", false):
 		foot.append(Cards.skip(CompendiumPage.door({"event": int(e.id)})))
 	if not foot.is_empty():

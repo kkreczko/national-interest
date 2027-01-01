@@ -177,8 +177,8 @@ static func elections(p: PanelBase) -> void:
 	p.section(Kit.t("ui.past_elections"))
 	for x in g.past:
 		var words := Kit.col(0)
-		words.add_child(Kit.text("%s, %s" % [x.kind_name, I18n.date(int(x.date))], 16, Look.TEXT, Look.ui_medium))
+		words.add_child(NightPage.vote(Kit.text("%s, %s" % [x.kind_name, I18n.date(int(x.date))], 16, Look.TEXT, Look.ui_medium), x))
 		if x.winner != null:
 			words.add_child(Kit.row([block(x.winner, 13.0), Kit.term(str(x.winner.name), str(x.winner.ref), 14, Look.TEXT_DIM)], 7))
-		p.add(Kit.row([Sign.of("ballot", 28, Look.TEXT), Kit.wide(words), Cards.skip(Kit.text("%s %s" % [Kit.t("ui.turnout"), I18n.percent(x.turnout, 0)], 15))] + ([NightPage.button(Game.me(), x)] if x.get("night", false) else []), 12))
+		p.add(Kit.row([Sign.of("ballot", 28, Look.TEXT), Kit.wide(words), NightPage.vote(Kit.text("%s %s" % [Kit.t("ui.turnout"), I18n.percent(x.turnout, 0)], 15), x)] + ([NightPage.button(Game.me(), x)] if x.get("night", false) else []), 12))
 		NightPage.entries(p, x.get("entries", []))
