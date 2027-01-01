@@ -262,6 +262,7 @@ pub fn repair(w: &World, i: u32) -> (f64, f64) {
         (Mode::Road, _) => (4.0, 60.0),
     }
 }
+pub fn mended(months: f64, hit: f64, left: f64) -> f64 { (hit / months).max(0.02).min(left) }
 pub fn dues(w: &World, r: &Route) -> f64 { r.edges.iter().map(|e| w.network.edges[*e as usize].dues).sum::<f64>() / w.lanes.scale.max(0.1) }
 pub fn collect(w: &mut World) {
     let mut now: BTreeMap<CountryId, f64> = BTreeMap::new();
@@ -297,21 +298,22 @@ fn hosts(w: &World, i: usize) -> Vec<CountryId> {
 
 pub fn mend(w: &mut World) {
     let n = w.network.regions;
-    let hot: std::collections::BTreeSet<RegionId> = w.warfare.sectors.iter().flat_map(|s| s.ends).chain(w.warfare.occupations.iter().map(|o| o.region)).collect();
+    let lost: std::collections::BTreeSet<RegionId> = w.warfare.occupations.iter().map(|o| o.region).collect();
+    let fire = w.fire(|_| true);
     let at_war = |a: CountryId, b: CountryId| w.wars.iter().any(|x| x.until.is_none() && (x.attackers.contains(&a) && x.defenders.contains(&b) || x.attackers.contains(&b) && x.defenders.contains(&a)));
     let mut left: BTreeMap<u32, f64> = BTreeMap::new();
     for x in &w.lanes.wounds { *left.entry(x.edge).or_default() += x.left; }
     let mut work: Vec<(usize, f64, f64)> = vec![];
     for (i, e) in w.network.edges.iter().enumerate().filter(|(_, e)| e.damage > 0.0) {
         let cut = w.warfare.cuts.get(&(i as u32)).copied().unwrap_or(0.0);
-        let real = (e.damage - cut).max(0.0);
+        let real = (e.damage - cut - fire.broken(e)).max(0.0);
         if real <= 1e-4 { continue; }
         let ends = hosts(w, i);
-        if ends.is_empty() || [e.a, e.b].iter().any(|x| *x < n && hot.contains(&RegionId(*x))) { continue; }
+        if ends.is_empty() || [e.a, e.b].iter().any(|x| *x < n && lost.contains(&RegionId(*x))) { continue; }
         if let [a, b] = ends[..] && (at_war(a, b) || w.diplomacy.score(a, b) < -70.0) { continue; }
         let (months, cost) = repair(w, i as u32);
         let base: f64 = w.lanes.wounds.iter().filter(|x| x.edge == i as u32).map(|x| x.hit).sum::<f64>().max(real);
-        work.push((i, (base / months).max(0.02).min(real), cost));
+        work.push((i, mended(months, base, real), cost));
     }
     w.lanes.mended = 0.0;
     for (i, step, cost) in work {

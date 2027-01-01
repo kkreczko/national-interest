@@ -1,6 +1,6 @@
 use crate::{book::*, supply, wear};
 use ni_core::prelude::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 pub const BIG: f64 = 45_000.0;
 
@@ -171,10 +171,9 @@ pub fn feed(w: &mut World, b: &Book) {
     }
 }
 
-const DEPTH: f64 = 100.0;
 pub fn bomb(w: &mut World, r: RegionId, damage: f64, deaths: f64, km: f64) -> f64 {
     let x = w.region_mut(r);
-    let near = (km * DEPTH / x.area.max(1.0)).min(1.0);
+    let near = (km * GUNS / x.area.max(1.0)).min(1.0);
     x.damage = (x.damage + damage * near * (1.0 - x.damage)).min(1.0);
     let k = deaths * near * (1.0 + x.damage);
     let dead = x.pop.total() * k * 1000.0;
@@ -196,6 +195,10 @@ pub fn casualties(w: &mut World, h: &HomeRules, war: usize, side: usize, c: Coun
 
 pub fn ashore(w: &World, s: &Sector) -> bool { s.ends.iter().any(|r| w.region(*r).occupied_by.is_some() || w.warfare.gains.get(r).is_some_and(|g| g.war == s.war && g.share > 0.02)) }
 pub fn beach(w: &World, s: &Sector) -> bool { s.sea && !ashore(w, s) }
+pub fn shell(f: &Fire, e: &mut Edge) {
+    let most = f.broken(e);
+    if e.damage < most { e.damage = (e.damage + 0.05 * f.part(e)).min(most); }
+}
 pub fn grind(w: &mut World, h: &HomeRules) {
     let list = w.warfare.sectors.clone();
     for s in &list {
@@ -228,23 +231,15 @@ pub fn grind(w: &mut World, h: &HomeRules) {
             w.wars[s.war as usize].civilian += dead;
         }
     }
+    let fire = w.fire(|_| true);
     let n = w.network.regions;
-    let (mut reach, mut across): (BTreeMap<u16, f64>, BTreeSet<(u16, u16)>) = Default::default();
-    for s in list.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0) {
-        let [a, b] = s.ends;
-        across.extend([(a.0, b.0), (b.0, a.0)]);
-        for r in s.ends { *reach.entry(r.0).or_insert_with(|| w.warfare.gains.get(&r).map_or(0.0, |h| h.share)) += s.km * DEPTH / w.region(r).area.max(1.0); }
-    }
-    let part = |r: u16| reach.get(&r).copied().unwrap_or(0.0).clamp(0.0, 1.0);
-    for e in w.network.edges.iter_mut().filter(|e| e.a < n && e.b < n) {
-        let k = if across.contains(&(e.a, e.b)) { 1.0 } else { part(e.a).max(part(e.b)) };
-        if e.damage < 0.6 * k { e.damage = (e.damage + 0.05 * k).min(0.6 * k); }
-    }
+    for e in w.network.edges.iter_mut().filter(|e| e.a < n && e.b < n) { shell(&fire, e); }
 }
 
 pub fn mend(w: &mut World, infra: usize) {
     let hot: BTreeSet<RegionId> = w.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0).flat_map(|s| s.ends).collect();
-    for c in &mut w.countries { let k = 0.003 + 0.25 * c.policies[infra]; for r in &mut c.regions { if r.damage > 0.0 && !hot.contains(&r.id) { r.damage = (r.damage - k * 0.8).max(0.0); } } }
+    let fire = w.fire(|_| true);
+    for c in &mut w.countries { let k = 0.003 + 0.25 * c.policies[infra]; for r in &mut c.regions { if r.damage > 0.0 { r.damage = (r.damage - k * 0.8 * (1.0 - fire.near(r.id.0))).max(0.0); } } }
     let peace: Vec<RegionId> = w.warfare.works.keys().copied().filter(|r| !hot.contains(r)).collect();
     for r in peace { if let Some(x) = w.warfare.works.get_mut(&r) { *x -= 0.002; if *x < 0.01 { w.warfare.works.remove(&r); } } }
 }
