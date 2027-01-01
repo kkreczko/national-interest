@@ -760,6 +760,21 @@ fn works_under_way_at_the_opening_finish_at_the_pace_of_growth() {
 }
 
 #[test]
+fn a_land_that_imports_its_fruit_and_fish_sees_no_shortage_of_them() {
+    let price = |e: &Engine, k: &str, g: &str| { let c = &e.world.country(id(k)).econ; c.x.pd[data().good(g).i()] / c.m.cpi };
+    let (first, last) = (engine(), calm_after(36));
+    let mut bad = vec![];
+    for k in ["POL", "DEU", "USA", "FRA", "GBR", "JPN"] {
+        for g in ["fruit_veg", "fish"] {
+            let rise = price(&last, k, g) / price(&first, k, g);
+            println!("{k} {g} growers' price against the price level {rise:.3}");
+            if (rise - 1.0).abs() > 0.15 { bad.push(format!("{k} {g} {rise:.3}")); }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
 #[ignore]
 fn ten_quiet_years_keep_wages_and_jobs() {
     let mut e = engine();
