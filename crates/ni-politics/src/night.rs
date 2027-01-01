@@ -1,4 +1,4 @@
-use crate::{elections, parties, support, trail};
+use crate::{elections::{self, Entry}, parties, support, trail};
 use ni_core::{prelude::*, rng::Rng};
 
 pub const KINDS: [&str; 3] = ["village", "town", "city"];
@@ -315,4 +315,31 @@ impl<'a> Count<'a> {
         out
     }
     pub fn poll(&self) -> Vec<f64> { self.nation.clone() }
+}
+
+pub struct Reason { pub rule: &'static str, pub with: Vec<u8>, pub region: Option<RegionId>, pub share: f64 }
+pub fn reasons(n: &Night, kept: f64, seats: &[u32]) -> Vec<Option<Reason>> {
+    let m = n.places.first().map_or(0, |p| p.votes.len());
+    if n.seats == 0 || n.chamber.threshold <= 0.0 || n.chamber.district_part() >= 1.0 { return (0..m).map(|_| None).collect(); }
+    let mut table: Vec<(RegionId, Vec<f64>)> = vec![];
+    for p in &n.places { if table.last().is_none_or(|l| l.0 != p.region) { table.push((p.region, vec![0.0; m])); } for (a, b) in table.last_mut().unwrap().1.iter_mut().zip(&p.votes) { *a += b; } }
+    let raw: Vec<Vec<f64>> = table.iter().map(|x| x.1.clone()).collect();
+    let lists = parties::pooled_by(&n.lists, kept, &raw);
+    let part = |rows: &[Vec<f64>], i: usize| rows.iter().map(|r| r[i]).sum::<f64>() / rows.iter().flatten().sum::<f64>().max(1e-12);
+    let nobody = (0..m).all(|i| elections::entry(&n.chamber, &lists, i) == Entry::Below);
+    (0..m).map(|i| {
+        let own = part(&raw, i);
+        let sits = seats.get(i).is_some_and(|s| *s > 0);
+        if own >= n.chamber.threshold && sits || own <= 0.0 { return None; }
+        let head = n.lists.get(i).copied().flatten().map_or(i, |h| h as usize);
+        let with: Vec<u8> = std::iter::once(head).chain((0..m).filter(|j| *j != head && n.lists.get(*j).copied().flatten() == Some(head as u8))).map(|j| j as u8).collect();
+        let (share, joint) = (part(&lists, head), with.len() > 1);
+        Some(match elections::entry(&n.chamber, &lists, head) {
+            Entry::Region(r) if sits => Reason { rule: "region", with, region: Some(table[r].0), share: lists[r][head] / lists[r].iter().sum::<f64>().max(1e-12) },
+            Entry::Over if joint => Reason { rule: "list", with, region: None, share },
+            _ if sits && n.chamber.district_part() > 0.0 => Reason { rule: "district", with, region: None, share },
+            _ if sits && nobody => Reason { rule: "nobody", with, region: None, share },
+            _ => Reason { rule: if joint { "list_below" } else { "below" }, with, region: None, share },
+        })
+    }).collect()
 }

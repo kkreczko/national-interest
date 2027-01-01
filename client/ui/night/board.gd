@@ -78,6 +78,10 @@ func _draw() -> void:
 			if v > 0.0:
 				words += "   " + NightBook.words("board.gap", {"n": Kit.signed(v - said)})
 			Drawn.put(self, Look.ui, Vector2(from, y + 47.0), words, HORIZONTAL_ALIGNMENT_LEFT, wide, 13, Look.TEXT_DIM)
+		var entry: Variant = night.parties[i].get("entry")
+		if entry != null and at >= night.last():
+			var left := from + 158.0 if polled else from
+			Drawn.put(self, Look.ui_medium, Vector2(left, y + 47.0), str(entry.short), HORIZONTAL_ALIGNMENT_RIGHT, size.x - left, 13, Look.AMBER if int(night.parties[i].seats) > 0 else Look.TEXT_DIM)
 		Drawn.put(self, Look.ui_bold, Vector2(middle, y + 28.0), I18n.percent(v, 1) if v > 0.0 else "–", HORIZONTAL_ALIGNMENT_RIGHT, 88, 20, Look.TEXT)
 		if seats > 0.0 and not _ahead.is_empty():
 			var s: Array = _ahead.seats[i]

@@ -19,6 +19,10 @@ static func past(p: PanelBase, country: int, past_list: Array) -> void:
 			words.add_child(Kit.row([AssemblyPage.block(x.winner, 13.0), Kit.text(str(x.winner.name), 14, Look.TEXT_DIM)], 7))
 		p.add(Kit.row([Sign.of("ballot", 28, Look.TEXT), Kit.wide(words), button(country, x)], 12))
 
+static func entries(p: PanelBase, list: Array) -> void:
+	for x: Dictionary in list:
+		p.add(Cards.skip(Kit.row([Kit.fixed(Kit.text(""), 28), AssemblyPage.block(x.party, 14.0), Kit.wide(Kit.para(str(x.text), 14, Look.TEXT if int(x.seats) > 0 else Look.TEXT_DIM))], 8)))
+
 static func fill(p: PanelBase) -> void:
 	var ask := {}
 	for k: String in ["date", "kind"]:
@@ -40,6 +44,10 @@ static func fill(p: PanelBase) -> void:
 	var won := I18n.percent(float(b.parties[best].votes), 1)
 	p.add(Poster.lead(won, _t("lead", {"party": b.parties[best].party.name, "what": b.g.kind_name, "date": I18n.date(int(b.g.date)), "turnout": I18n.percent(float(b.g.turnout), 1)})))
 	p.add(Poster.actions([button(country, b.g, _t("open.again"))]))
+	var said: Array = b.order.filter(func(i: int) -> bool: return b.parties[i].get("entry") != null and (int(b.parties[i].seats) > 0 or float(b.parties[i].votes) >= float(b.g.threshold) * 0.5)).map(func(i: int) -> Dictionary: return {"party": b.parties[i].party, "seats": b.parties[i].seats, "text": b.parties[i].entry.text})
+	if not said.is_empty():
+		p.section(_t("entries"))
+		entries(p, said)
 	if b.g.exit != null:
 		p.section(_t("fan.votes" if b.chief else "fan"))
 		p.add(Poster.note(_t("fan.about", {"n": I18n.percent(float(b.g.band), 0)})))
