@@ -1,4 +1,5 @@
 {
  "event.politics.bill_settled.title": "Overtaken by a law: {title}",
- "event.politics.bill_settled.body": "{country}: the matter has just been decided by “{law}”, so this bill falls without a vote. Tabled by: {by}."
+ "event.politics.bill_settled.body": "{country}: the matter has just been decided by “{law}”, so this bill falls without a vote. Tabled by: {by}.",
+ "issue.meddling": "foreign meddling"
 }

@@ -15,6 +15,7 @@ pub fn court_merit(co: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> 
 pub mod formateur;
 pub mod god;
 pub mod government;
+pub mod issue;
 pub mod laws;
 mod lexicon;
 pub mod mandate;

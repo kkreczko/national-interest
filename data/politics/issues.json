@@ -1,0 +1,50 @@
+{
+ "sources": {
+  "estimate": {
+   "answers": "which worry a law speaks to, read from what the law does and not from a study: kind and matter of data/politics/matters.json against a worry of the public (the list a state has each month), “meddling” (campaigns and operations of other states brought to light here and still remembered) or “threat” (the defence the state wants beside the one it has)",
+   "against": "the faiths a law is aimed at: a state where they are the majority does not think of it",
+   "eases": "effects of data/politics/matters.json that ease a worry of the public when they move this way, for laws without an answer of their own"
+  }
+ },
+ "answers": {
+  "limit.foreign_benefits": "migration",
+  "limit.foreign_workers": "migration",
+  "limit.immigrants": "migration",
+  "levy.foreign_workers": "migration",
+  "levy.remittances": "migration",
+  "ban.dual_citizenship": "migration",
+  "ban.face_covering": "migration",
+  "ban.mosques": "migration",
+  "ban.foreign_ngos": "meddling",
+  "ban.foreign_media": "meddling",
+  "limit.national_anthem": "threat",
+  "limit.military_training": "threat",
+  "benefit.soldiers": "threat",
+  "limit.local_content": "jobs",
+  "benefit.jobless": "jobs",
+  "ban.short_rental": "housing",
+  "ban.landlords": "housing",
+  "limit.homes": "housing",
+  "limit.reserve_income": "housing",
+  "levy.empty_homes": "housing",
+  "levy.extra_homes": "housing",
+  "levy.third_homes": "housing",
+  "benefit.first_home": "housing",
+  "benefit.renters": "housing",
+  "limit.ceo_pay": "inequality",
+  "limit.max_income": "inequality",
+  "ban.inherited_wealth": "inequality",
+  "levy.inheritance": "inequality",
+  "levy.incomes": "inequality",
+  "levy.luxury": "inequality",
+  "benefit.poor": "inequality",
+  "ban.corruption": "corruption",
+  "ban.lobbying": "corruption",
+  "limit.politician_pay": "corruption",
+  "limit.margins": "prices",
+  "limit.solar_roofs": "energy",
+  "benefit.home_insulation": "energy"
+ },
+ "against": {"ban.face_covering": ["sunni", "shia", "other_muslim"], "ban.mosques": ["sunni", "shia", "other_muslim"]},
+ "eases": {"crime": ["crime", -1], "education": ["schools", 1], "health": ["health", 1], "corruption": ["corruption", -1]}
+}
