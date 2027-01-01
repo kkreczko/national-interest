@@ -65,6 +65,7 @@ fn load(d: &GameData) -> Result<Book, String> {
 pub fn book(d: &GameData) -> &'static Book { d.table(|d| load(d).unwrap_or_else(|e| panic!("military data: {e}"))) }
 
 pub fn age(year: f64) -> f64 { ((year - 2000.0) / 40.0).clamp(-2.5, 2.0).exp() }
+pub fn wheels(u: &Unit) -> f64 { (u.gear[6] / u.need[6].max(1.0)).min(1.0) }
 pub fn skill(u: &Unit) -> f64 { 0.5 + 0.6 * u.training + 0.4 * u.experience }
 pub fn fire(b: &Book, u: &Unit) -> [f64; 3] {
     let a = &b.arms[u.arm.i()];

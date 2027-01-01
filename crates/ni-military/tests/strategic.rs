@@ -371,7 +371,7 @@ const RUSSIA_A_YEAR: [f64; 2] = [30_000.0 * 12.0, 34_000.0 * 12.0];
 const UKRAINE_A_YEAR: [f64; 2] = [525_000.0 / 52.0 * 12.0, 625_000.0 / 52.0 * 12.0];
 
 #[test]
-#[ignore = "the attacker loses 268 thousand men a year where the start records 360 to 408 thousand, see docs/PLAN.md"]
+#[ignore = "the attacker loses 264 thousand men a year where the start records 360 to 408 thousand, see docs/PLAN.md"]
 fn losses_go_on_at_the_pace_the_start_records() {
     let n = 6;
     let (mut r, mut u) = (0.0, 0.0);

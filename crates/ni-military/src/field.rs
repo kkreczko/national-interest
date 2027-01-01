@@ -6,7 +6,11 @@ pub struct Cover { pub direct: f64, pub above: f64, pub roof: f64, pub advance: 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Digging { pub pace: f64, pub field: f64, pub works: f64, pub ready: f64, pub keep: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Rules { pub above: [bool; 8], pub cover: Cover, pub dig: Digging }
+pub struct March { pub wheels: f64, pub foot: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Through { pub hold: f64, pub breach: f64, pub pace: f64, pub works: f64, pub rugged: f64, pub wet: f64, pub march: March, pub leave: f64 }
+#[derive(Clone, Debug, Deserialize)]
+pub struct Rules { pub above: [bool; 8], pub cover: Cover, pub dig: Digging, pub through: Through }
 impl Rules {
     fn under(&self, dug: f64) -> [f64; 2] {
         let k = &self.cover;
@@ -23,6 +27,8 @@ impl Rules {
 pub const TICK: u32 = 4;
 pub const START: f64 = 10.0;
 pub const DEPTH: f64 = 56.0;
+pub const REAR: f64 = 14.0;
+pub const LANES: usize = 5;
 const KILL: f64 = 0.14;
 
 pub const OPEN: u8 = 0;
@@ -141,13 +147,18 @@ pub fn grade(b: &Battle, s: u8) -> f64 {
 }
 pub fn strength(b: &Battle, s: u8) -> f64 { b.pieces.iter().filter(|p| p.side == s && alive(p)).map(|p| (p.soft + 0.7 * p.hard) * p.men / p.full.max(1.0) * p.skill * (0.3 + 0.7 * p.org)).sum() }
 
-pub fn front(b: &Battle) -> f64 {
-    let lanes = 5usize;
-    let mut best = vec![0.0f64; lanes];
+fn lanes(b: &Battle) -> [f64; LANES] {
+    let mut best = [0.0f64; LANES];
     for p in b.pieces.iter().filter(|p| p.side == b.attacker && alive(p) && !support(p.arm) && p.task != Task::Reserve) {
-        let l = ((p.x / b.width * lanes as f64) as usize).min(lanes - 1);
+        let l = ((p.x / b.width * LANES as f64) as usize).min(LANES - 1);
         best[l] = best[l].max(p.y);
     }
+    best
+}
+pub fn taken(b: &Battle) -> f64 { lanes(b).iter().map(|y| (y - START).max(0.0)).sum::<f64>() * b.width / LANES as f64 }
+pub fn breach(b: &Battle) -> f64 { lanes(b).iter().filter(|y| **y >= START + REAR).count().max(1) as f64 * b.width / LANES as f64 }
+pub fn front(b: &Battle) -> f64 {
+    let mut best = lanes(b);
     best.sort_by(|a, b| b.total_cmp(a));
     (best[0] + best[1] + best[2]) / 3.0
 }
@@ -366,7 +377,7 @@ fn step(b: &mut Battle, rules: &Rules) {
     if b.log.len() > 80 { let k = b.log.len() - 80; b.log.drain(..k); }
 }
 
-fn judge(b: &Battle) -> Option<(u8, &'static str)> {
+fn judge(b: &Battle, r: &Rules) -> Option<(u8, &'static str)> {
     let (a, d) = (b.attacker, 1 - b.attacker);
     let live = |s: u8| b.pieces.iter().filter(|p| p.side == s && alive(p) && !support(p.arm)).count();
     let share = |s: u8| b.losses[s as usize] / b.men[s as usize].max(1.0);
@@ -374,12 +385,11 @@ fn judge(b: &Battle) -> Option<(u8, &'static str)> {
     if live(d) == 0 { return Some((a, if b.plans[d as usize].intent == Intent::Retreat { "defender_withdrew" } else { "breakthrough" })); }
     if live(a) == 0 { return Some((d, if b.plans[a as usize].intent == Intent::Retreat { "attacker_withdrew" } else { "repelled" })); }
     if b.hour < 24 { return None; }
-    if f > DEPTH - 12.0 || f > START + 14.0 && strength(b, a) > 4.0 * strength(b, d) { return Some((a, "breakthrough")); }
+    if f > DEPTH - 12.0 || f > START + REAR && strength(b, a) > r.through.breach * strength(b, d) { return Some((a, "breakthrough")); }
     if !b.plans[a as usize].manual {
         let (tired, bled) = if b.limited { (0.4, 0.1) } else { (0.3, 0.24) };
         if grade(b, a) < tired || share(a) > bled { return Some(if f - START >= 9.0 { (a, "ground_gained") } else { (d, "culminated") }); }
     }
-    if !b.plans[d as usize].manual && grade(b, d) < 0.16 { return Some((a, "breakthrough")); }
     if b.hour >= limit(b) { return Some(if f - START >= 8.0 { (a, "ground_gained") } else { (d, "line_held") }); }
     None
 }
@@ -388,8 +398,8 @@ pub fn run(b: &mut Battle, r: &Rules, hours: u32) {
     let until = b.hour + hours;
     while b.hour < until && b.verdict.is_none() {
         step(b, r);
-        if let Some((winner, reason)) = judge(b) {
-            let km = if winner == b.attacker { b.front - START } else { (front(b) - START) * 0.6 }.max(0.0);
+        if let Some((winner, reason)) = judge(b, r) {
+            let km = if winner == b.attacker { b.front - START } else { front(b) - START }.max(0.0);
             b.verdict = Some(Verdict { winner, reason: reason.into(), km, ..Default::default() });
         }
     }

@@ -1,4 +1,4 @@
-use crate::{book::*, field, front};
+use crate::{book::*, field, front, staff};
 use ni_core::prelude::*;
 
 pub fn commander(w: &World, units: &[(CountryId, usize)], lead: CountryId) -> (Option<PersonId>, f64) {
@@ -53,6 +53,16 @@ pub fn recon(w: &World, b: &Book, s: &Sector, side: usize) -> f64 {
     (0.12 + 0.3 * (eyes / (eyes + 12.0 * s.km)).min(1.0) + 0.27 * intel + seen.min(0.27) + 0.3 * s.eyes[side]).clamp(0.05, 0.95)
 }
 
+fn piece(w: &World, b: &Book, c: CountryId, u: &Unit, at: [f64; 2]) -> Piece {
+    let a = &b.arms[u.arm.i()];
+    let n = a.pieces as f64;
+    let f = fire(b, u).map(|x| x * edge(w.country(c)));
+    Piece {
+        unit: u.id, owner: c, arm: u.arm, x: at[0], y: at[1], tx: at[0], ty: at[1], men: u.men / n, full: u.full / n, soft: f[0] / n, hard: f[1] / n, armor: f[2] / n,
+        range: a.range, speed: a.speed * (0.5 + 0.5 * wheels(u)) * (0.4 + 0.6 * u.fuel), skill: skill(u) / 0.8, morale: u.morale, org: u.org, ammo: u.ammo.max(0.05), above: above(b, u), ..Default::default()
+    }
+}
+
 pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limited: bool) -> Option<u32> {
     let s = w.warfare.sector(sector)?.clone();
     if s.battle.is_some() { return None; }
@@ -99,20 +109,15 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
         for (c, i) in &picked[k] {
             let u = &w.country(*c).forces.units[*i];
             let a = &b.arms[u.arm.i()];
-            let f = fire(b, u).map(|x| x * edge(w.country(*c)));
-            let n = a.pieces as f64;
             men[k] += u.men;
             feed[k] += u.supply * u.men;
             for _ in 0..a.pieces {
                 let back = field::support(u.arm);
                 let reserve = !back && { seen += 1; seen > line - hold.min(line) };
                 let px = width * (0.08 + 0.84 * ((pieces.len() * 37 % 100) as f64 / 100.0 + 0.06 * rng.normal()).clamp(0.0, 1.0));
-                let py = match (attack, back, reserve) { (true, true, _) => 2.0, (true, _, true) => 3.0, (true, ..) => field::START - 3.0 + rng.range(-1.0, 1.0), (_, true, _) => field::START + 17.0, (_, _, true) => field::START + 14.0, _ => field::START + 2.0 + if seen % 3 == 0 { 5.0 } else { 0.0 } };
-                pieces.push(Piece {
-                    unit: u.id, owner: *c, side: k as u8, arm: u.arm, x: px, y: py, tx: px, ty: py, men: u.men / n, full: u.full / n, soft: f[0] / n, hard: f[1] / n, armor: f[2] / n,
-                    range: a.range, speed: a.speed * (0.5 + 0.5 * (u.gear[6] / u.need[6].max(1.0)).min(1.0)) * (0.4 + 0.6 * u.fuel), skill: skill(u) / 0.8, morale: u.morale, org: u.org, ammo: u.ammo.max(0.05), dug: if attack { 0.0 } else { (0.4 * u.dug + 0.6 * fort).min(1.0) },
-                    seen: if attack { 0.3 } else { 0.15 + 0.4 * s.recon[side] }, task: if back { Task::Support } else if reserve { Task::Reserve } else if attack { Task::Advance } else { Task::Hold }, above: above(b, u), ..Default::default()
-                });
+                let py = match (attack, back, reserve) { (true, true, _) => 2.0, (true, _, true) => 3.0, (true, ..) => field::START - 3.0 + rng.range(-1.0, 1.0), (_, true, _) => field::START + 17.0, (_, _, true) => field::START + field::REAR, _ => field::START + 2.0 + if seen % 3 == 0 { 5.0 } else { 0.0 } };
+                let task = if back { Task::Support } else if reserve { Task::Reserve } else if attack { Task::Advance } else { Task::Hold };
+                pieces.push(Piece { side: k as u8, dug: if attack { 0.0 } else { (0.4 * u.dug + 0.6 * fort).min(1.0) }, seen: if attack { 0.3 } else { 0.15 + 0.4 * s.recon[side] }, task, ..piece(w, b, *c, u, [px, py]) });
             }
         }
         feed[k] /= men[k].max(1.0);
@@ -135,6 +140,90 @@ pub fn open(w: &mut World, ctx: &Ctx, b: &Book, sector: u32, side: usize, limite
     Some(id)
 }
 
+pub struct Help { pub owner: CountryId, pub unit: usize, pub hour: f64, pub power: f64 }
+
+fn ground(w: &World, b: &Book, x: &War, side: usize, from: RegionId) -> std::collections::BTreeSet<RegionId> {
+    let mut seen = std::collections::BTreeSet::from([from]);
+    let mut next = vec![from];
+    while let Some(r) = next.pop() { for y in &b.borders[r.i()] { if side_of(x, holder(w, y.to)) == Some(side) && seen.insert(y.to) { next.push(y.to); } } }
+    seen
+}
+fn march(r: &field::March, u: &Unit) -> f64 { let k = wheels(u); (k * r.wheels + (1.0 - k) * r.foot) / 24.0 }
+
+pub fn help(w: &World, b: &Book, x: &Battle, side: usize) -> Vec<Help> {
+    let Some(s) = w.warfare.sector(x.sector) else { return vec![] };
+    let war = &w.wars[x.war as usize];
+    let rule = &b.field.through;
+    let free = |u: &Unit| u.battle.is_none() && !u.manual && staff::able(u);
+    let rest = |id: u32, k: usize| members(war, k).iter().flat_map(|c| { let co = w.country(*c); let e = edge(co); co.forces.units.iter().enumerate().filter(move |(_, u)| u.sector == Some(id) && u.duty == Duty::Front && u.battle.is_none()).map(move |(i, u)| (*c, i, u, e * power(b, u))) }).collect::<Vec<_>>();
+    let land = ground(w, b, war, side, if side_of(war, holder(w, x.region)) == Some(side) { x.region } else { s.ends[side] });
+    let away = |u: &Unit| apart(w, u.region, x.region).max(0.5 * x.width) / march(&rule.march, u);
+    let mut out = vec![];
+    for q in w.warfare.sectors.iter().filter(|q| q.war == x.war && land.contains(&q.ends[side])) {
+        let line = rest(q.id, side);
+        let n = line.len() as f64;
+        let mut spare = line.iter().map(|q| q.3).sum::<f64>() - rest(q.id, 1 - side).iter().map(|q| q.3).sum::<f64>() / rule.hold;
+        for (k, (c, i, u, p)) in line.into_iter().enumerate() {
+            if p > spare || !free(u) || q.id != s.id && w.country(c).forces.staff_off { continue; }
+            spare -= p;
+            let hour = if q.id == s.id { (((k as f64 + 0.5) / n - 0.5).abs() * s.km).max(0.5 * x.width) / march(&rule.march, u) } else { away(u) };
+            out.push(Help { owner: c, unit: i, hour, power: p });
+        }
+    }
+    for c in members(war, side) {
+        let co = w.country(*c);
+        if co.forces.staff_off { continue; }
+        for (i, u) in co.forces.units.iter().enumerate().filter(|(_, u)| u.duty == Duty::Reserve && free(u) && land.contains(&u.region)) {
+            out.push(Help { owner: *c, unit: i, hour: away(u), power: edge(co) * power(b, u) });
+        }
+    }
+    out.sort_by(|p, q| p.hour.total_cmp(&q.hour).then((p.owner, p.unit).cmp(&(q.owner, q.unit))));
+    out
+}
+
+fn answer(w: &mut World, b: &Book, i: usize) {
+    let x = &w.warfare.battles[i];
+    let (a, d) = (x.attacker, 1 - x.attacker);
+    let side = d as usize;
+    let gap = |x: &Battle| field::strength(x, a) - b.field.through.hold * field::strength(x, d);
+    if x.men[side] <= 0.0 || x.plans[side].intent == Intent::Retreat || gap(x) <= 0.0 { return; }
+    let hour = f64::from(x.hour);
+    for h in help(w, b, x, side).into_iter().filter(|h| h.hour <= hour) {
+        let x = &w.warfare.battles[i];
+        if gap(x) <= 0.0 { break; }
+        let u = w.country(h.owner).forces.units[h.unit].clone();
+        let (at, n) = (x.plans[side], b.arms[u.arm.i()].pieces);
+        let goal = at.fire.map_or(at.axis, |f| f[0]);
+        let y = (at.line + field::REAR).min(field::DEPTH - 2.0);
+        let task = if field::support(u.arm) { Task::Support } else { Task::Reserve };
+        let fresh: Vec<Piece> = (0..n).map(|k| Piece { side: d, task, seen: 0.15, ..piece(w, b, h.owner, &u, [(goal + x.width * 0.1 * (k as f64 - 0.5 * (n as f64 - 1.0))).clamp(1.0, x.width - 1.0), y]) }).collect();
+        let id = x.id;
+        w.country_mut(h.owner).forces.units[h.unit].battle = Some(id);
+        let x = &mut w.warfare.battles[i];
+        x.supply[side] = (x.supply[side] * x.men[side] + u.supply * u.men) / (x.men[side] + u.men);
+        x.men[side] += u.men;
+        x.pieces.extend(fresh);
+        let hour = x.hour;
+        x.log.push((hour, "battle.log.reserve".into(), args! {"unit" => u.id, "side" => side}));
+    }
+}
+
+pub fn chase(w: &World, b: &Book, x: &Battle) -> f64 {
+    let (a, d) = (x.attacker as usize, 1 - x.attacker as usize);
+    let rule = &b.field.through;
+    let here = |k: usize| members(&w.wars[x.war as usize], k).iter().map(|c| { let co = w.country(*c); edge(co) * co.forces.units.iter().filter(|u| u.battle == Some(x.id)).map(|u| power(b, u)).sum::<f64>() }).sum::<f64>();
+    let most = here(a) / rule.hold;
+    let now = f64::from(x.hour);
+    let mut foe = here(d);
+    let mut until = MONTH * 24.0;
+    for h in help(w, b, x, d) { if foe >= most { break; } foe += h.power; if foe >= most { until = until.min(h.hour); } }
+    if here(d) >= most { return 0.0; }
+    let rough = b.ground[x.region.i()].hills;
+    let pace = rule.pace * rule.works.powf(x.fort) * rule.rugged.powf(rough) * rule.wet.powf(x.mud) * x.supply[a].min(1.0);
+    (until - now).max(0.0) / 24.0 * pace
+}
+
+const MONTH: f64 = 30.0;
 const WRECK: Gear = [1.5, 1.4, 0.5, 0.35, 0.35, 3.0, 1.1, 1.0];
 
 pub fn sync(w: &mut World, b: &Book, i: usize) {
@@ -180,7 +269,9 @@ use front::casualties;
 pub fn finish(w: &mut World, b: &Book, i: usize) {
     let date = w.date;
     let x = w.warfare.battles[i].clone();
-    let Some(v) = x.verdict.clone() else { return };
+    let Some(mut v) = x.verdict.clone() else { return };
+    let run = if v.reason == "breakthrough" && !x.limited { chase(w, b, &x) } else { 0.0 };
+    if v.reason == "breakthrough" && !x.limited && run <= 0.0 { v.reason = "ground_gained".into(); }
     let a = x.attacker as usize;
     let won = v.winner as usize;
     let cause = w.wars[x.war as usize].cause;
@@ -205,12 +296,9 @@ pub fn finish(w: &mut World, b: &Book, i: usize) {
     w.wars[x.war as usize].civilian += dead;
     let beach = w.warfare.sector(x.sector).is_some_and(|s| front::beach(w, s));
     if let Some(s) = w.warfare.sectors.iter_mut().find(|s| s.id == x.sector) { s.battle = None; s.rest = if beach { 6 } else if x.limited { 0 } else { 1 }; s.losses = [s.losses[0] + x.losses[0], s.losses[1] + x.losses[1]]; }
-    let mut km = v.km;
-    if v.reason == "breakthrough" && !x.limited {
-        let fast = x.pieces.iter().filter(|p| p.side as usize == a && p.fate == Fate::Fighting && matches!(p.arm, Arm::Armored | Arm::Mechanized | Arm::Airborne)).map(|p| p.org * p.men / p.full.max(1.0)).sum::<f64>();
-        km = km.max(20.0) + (6.0 * fast).min(90.0) * x.supply[a] * (1.0 - 0.5 * x.mud) * (1.0 - 0.6 * ground.hills);
-    }
-    if km > 0.0 { front::advance(w, x.sector, a, km * x.width * if x.limited { 0.4 } else { 1.3 }, cause); }
+    let km = v.km + run;
+    let area = field::taken(&x) + run * field::breach(&x);
+    if area > 0.0 { front::advance(w, x.sector, a, area, cause); }
     let y = &mut w.warfare.battles[i];
     y.civilian = dead;
     y.verdict = Some(Verdict { km, date, factors, ..v.clone() });
@@ -251,7 +339,15 @@ pub fn week(w: &mut World, b: &Book) {
 pub const REACH: u32 = 672;
 pub fn held(w: &World, x: &Battle) -> bool { [0usize, 1].iter().any(|k| w.country(x.lead[*k]).played() && (x.plans[*k].manual || x.pieces.iter().any(|p| p.side as usize == *k && p.own.is_some()))) }
 pub fn push(w: &mut World, b: &Book, i: usize, hours: u32) {
-    field::run(&mut w.warfare.battles[i], &b.field, hours);
+    let mut left = hours;
+    while left > 0 && w.warfare.battles[i].active() {
+        let x = &w.warfare.battles[i];
+        if x.hour % 24 == 0 { answer(w, b, i); }
+        let x = &mut w.warfare.battles[i];
+        let n = (24 - x.hour % 24).min(left);
+        field::run(x, &b.field, n);
+        left -= n;
+    }
     sync(w, b, i);
     if !w.warfare.battles[i].active() { finish(w, b, i); }
 }
