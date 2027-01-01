@@ -251,6 +251,7 @@
   }
  ],
  "policies": {
+  "spend_intelligence": 0.0002,
   "corporate_tax": 0.385,
   "vat": 0.12,
   "vat_food": 0.0171,

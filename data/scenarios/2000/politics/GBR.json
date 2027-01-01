@@ -231,6 +231,7 @@
   "constitutional": 0.5
  },
  "policies": {
+  "spend_intelligence": 0.00179,
   "corporate_tax": 0.3,
   "vat": 0.175,
   "vat_food": 0.0,

@@ -653,7 +653,7 @@
 "unit": "gdp",
 "min": 0.0,
 "max": 0.03,
-"default": 0.0015,
+"default": 0.001,
 "axes": [
 0.0,
 0.1,

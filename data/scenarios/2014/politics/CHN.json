@@ -136,6 +136,7 @@
   "clarity": 0.4
  },
  "policies": {
+  "spend_intelligence": 0.00018,
   "corporate_tax": 0.25,
   "vat": 0.17,
   "vat_food": 0.117,

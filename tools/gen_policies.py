@@ -39,7 +39,7 @@ spend_infrastructure|wydatki na infrastrukturę|infrastructure spending|spending
 spend_research|wydatki na naukę|public research spending|spending|gdp|0|0.05|0.007|0,-0.2,0,0|law
 spend_military|wydatki na wojsko|military spending|spending|gdp|0|0.45|0.02|0.1,0.2,0.4,0.3|law
 spend_police|wydatki na policję i sądy|police and courts spending|spending|gdp|0|0.08|0.017|0.1,0.2,0.5,0|law
-spend_intelligence|wydatki na służby specjalne|intelligence spending|spending|gdp|0|0.03|0.0015|0,0.1,0.5,0.2|decree
+spend_intelligence|wydatki na służby specjalne|intelligence spending|spending|gdp|0|0.03|0.001|0,0.1,0.5,0.2|decree
 spend_administration|wydatki na administrację|administration spending|spending|gdp|0|0.12|0.03|-0.2,0,0.1,0|law
 spend_culture|wydatki na kulturę|culture spending|spending|gdp|0|0.03|0.006|-0.2,-0.2,0,0|law
 spend_housing|budownictwo społeczne|social housing|spending|gdp|0|0.05|0.004|-0.7,0,0,0|law

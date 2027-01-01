@@ -530,29 +530,29 @@ OMN .12 .05 0 0 0 .05 .15 65 .35 0 .1 0 .15 0 0 .7 .1 .5"""
 COLS = "corporate_tax vat vat_food income_tax_low income_tax_mid income_tax_high social_contributions retirement_age minimum_wage conscription abortion_access same_sex_rights gun_rights nuclear_power cannabis_legal religion_state decentralization immigration".split()
 X = """
 POL child_benefit .1,bank_levy .0045,judicial_independence .5,state_media .45,sentencing .55
-DEU carbon_tax .5,union_rights .7,labor_protection .65,cb_independence .95
-FRA union_rights .65,labor_protection .75,working_week 35,wealth_tax .002,property_tax .012,executive_power .65,carbon_tax .4
-GBR tuition_fees .9,property_tax .013,cb_independence .9,surveillance .4,private_healthcare .12,carbon_tax .4
-USA tuition_fees .85,private_healthcare .65,labor_protection .15,union_rights .3,unemployment_benefit .2,child_benefit .02,gender_equality .35,capital_gains_tax .2,property_tax .011,party_funding_limits .1,sentencing .8,working_week 40,tariff_general .16,crypto_policy .85,surveillance .4,executive_power .65
-CHN capital_controls .8,internet_control .95,surveillance .95,party_restrictions 1,election_fairness .02,state_media .95,propaganda .9,foreign_ownership .4,union_rights .1,sentencing .8,drug_policy .95,crypto_policy .02,engineering_focus .7,judicial_independence .1,cb_independence .2,working_week 46,subsidy_hightech .012,subsidy_industry .012,wealth_tax 0,property_tax .001,export_controls .5
-RUS election_fairness .1,party_restrictions .85,press_freedom .05,propaganda .9,state_media .95,internet_control .8,surveillance .8,capital_controls .4,resource_royalty .4,judicial_independence .1,executive_power .95,foreign_ownership .25,assembly_rights .05,crypto_policy .4
-UKR executive_power .7,state_media .5,capital_controls .4,deposit_guarantee .9,anticorruption .5,propaganda .35,border_control .7
-TUR election_fairness .5,press_freedom .15,judicial_independence .25,state_media .75,cb_independence .35,executive_power .85,propaganda .55,inflation_target .05,union_rights .25
-IND tariff_general .11,press_freedom .4,working_week 48,capital_controls .35,labor_protection .4,alcohol_control .35,subsidy_farming .012,gender_equality .45
+DEU carbon_tax .5,union_rights .7,labor_protection .65,cb_independence .95,spend_intelligence .00038
+FRA union_rights .65,labor_protection .75,working_week 35,wealth_tax .002,property_tax .012,executive_power .65,carbon_tax .4,spend_intelligence .00048
+GBR tuition_fees .9,property_tax .013,cb_independence .9,surveillance .4,private_healthcare .12,carbon_tax .4,spend_intelligence .00179
+USA tuition_fees .85,private_healthcare .65,labor_protection .15,union_rights .3,unemployment_benefit .2,child_benefit .02,gender_equality .35,capital_gains_tax .2,property_tax .011,party_funding_limits .1,sentencing .8,working_week 40,tariff_general .16,crypto_policy .85,surveillance .4,executive_power .65,spend_intelligence .00329
+CHN capital_controls .8,internet_control .95,surveillance .95,party_restrictions 1,election_fairness .02,state_media .95,propaganda .9,foreign_ownership .4,union_rights .1,sentencing .8,drug_policy .95,crypto_policy .02,engineering_focus .7,judicial_independence .1,cb_independence .2,working_week 46,subsidy_hightech .012,subsidy_industry .012,wealth_tax 0,property_tax .001,export_controls .5,spend_intelligence .00018
+RUS election_fairness .1,party_restrictions .85,press_freedom .05,propaganda .9,state_media .95,internet_control .8,surveillance .8,capital_controls .4,resource_royalty .4,judicial_independence .1,executive_power .95,foreign_ownership .25,assembly_rights .05,crypto_policy .4,spend_intelligence .00151
+UKR executive_power .7,state_media .5,capital_controls .4,deposit_guarantee .9,anticorruption .5,propaganda .35,border_control .7,spend_intelligence .0019
+TUR election_fairness .5,press_freedom .15,judicial_independence .25,state_media .75,cb_independence .35,executive_power .85,propaganda .55,inflation_target .05,union_rights .25,spend_intelligence .00039
+IND tariff_general .11,press_freedom .4,working_week 48,capital_controls .35,labor_protection .4,alcohol_control .35,subsidy_farming .012,gender_equality .45,spend_intelligence .0002
 JPN gender_equality .4,sentencing .6,working_week 40,inflation_target .02,private_healthcare .15,drug_policy .85
 TWN working_week 40,sentencing .65,drug_policy .85,tuition_fees .3,engineering_focus .5,cyber_defense .7,gender_equality .7,press_freedom .85,foreign_ownership .7,private_healthcare .1
 KOR working_week 40,surveillance .35,drug_policy .85,tuition_fees .55,engineering_focus .5
-CAN carbon_tax .3,tuition_fees .5,private_healthcare .3,integration_programs .7
+CAN carbon_tax .3,tuition_fees .5,private_healthcare .3,integration_programs .7,spend_intelligence .00084
 BRA tariff_general .1,labor_protection .6,wealth_tax 0,inflation_target .03,sentencing .5,property_tax .006
 ISR spend_intelligence .004,surveillance .5,police_powers .5,private_healthcare .35,minority_rights .4
-IRN election_fairness .15,party_restrictions .85,press_freedom .05,internet_control .85,gender_equality .02,alcohol_control 1,drug_policy .95,sentencing .95,capital_controls .85,foreign_ownership .15,subsidy_energy .1,cb_independence .1,inflation_target .15,surveillance .8
+IRN election_fairness .15,party_restrictions .85,press_freedom .05,internet_control .85,gender_equality .02,alcohol_control 1,drug_policy .95,sentencing .95,capital_controls .85,foreign_ownership .15,subsidy_energy .1,cb_independence .1,inflation_target .15,surveillance .8,spend_intelligence .00075
 SAU election_fairness 0,party_restrictions 1,press_freedom .05,alcohol_control .95,drug_policy .95,subsidy_energy .045,gender_equality .25,resource_royalty .8,union_rights 0,sentencing .9,judicial_independence .25,executive_power .95,foreign_ownership .55
 ARE election_fairness 0,party_restrictions 1,press_freedom .1,alcohol_control .35,drug_policy .85,subsidy_energy .01,resource_royalty .7,union_rights 0,crypto_policy .95,foreign_ownership .9,working_week 44,executive_power .95,surveillance .8
 QAT election_fairness 0,party_restrictions 1,alcohol_control .75,drug_policy .9,subsidy_energy .03,resource_royalty .8,union_rights .05,executive_power .95,foreign_ownership .7
 KWT election_fairness .2,party_restrictions .9,alcohol_control 1,drug_policy .9,subsidy_energy .06,resource_royalty .85,public_wages 1.5,crypto_policy .02,executive_power .9
 BHR election_fairness .2,party_restrictions .85,alcohol_control .4,subsidy_energy .04,resource_royalty .7,executive_power .9,crypto_policy .8
 OMN election_fairness .25,party_restrictions .95,alcohol_control .6,subsidy_energy .03,resource_royalty .7,executive_power .9
-BLR election_fairness .02,party_restrictions .95,press_freedom .03,propaganda .85,state_media .98,judicial_independence .05,executive_power 1,union_rights .1,subsidy_industry .025,foreign_ownership .2,cb_independence .15,crypto_policy .8,assembly_rights .02
+BLR election_fairness .02,party_restrictions .95,press_freedom .03,propaganda .85,state_media .98,judicial_independence .05,executive_power 1,union_rights .1,subsidy_industry .025,foreign_ownership .2,cb_independence .15,crypto_policy .8,assembly_rights .02,spend_intelligence .00124
 HUN state_media .5,election_fairness .65,judicial_independence .5,child_benefit .1,bank_levy .004,windfall_tax .1,press_freedom .55
 SRB election_fairness .6,press_freedom .5,state_media .45,judicial_independence .4,subsidy_industry .009
 SVK press_freedom .65,state_media .45,bank_levy .004,judicial_independence .55
