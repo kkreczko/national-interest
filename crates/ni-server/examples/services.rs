@@ -34,6 +34,7 @@ fn main() {
     }
     let mut fear: BTreeMap<(&str, &str), [usize; 2]> = BTreeMap::new();
     let mut weighed: BTreeMap<String, (usize, usize, f64, f64)> = BTreeMap::new();
+    let mut stood: BTreeMap<String, usize> = BTreeMap::new();
     for month in 0..years * 12 {
         {
             let (ctx, w) = (e.ctx(), &e.world);
@@ -49,6 +50,7 @@ fn main() {
             }
         }
         e.step_month(&[]);
+        for o in e.world.ops.iter().filter(|o| ni_people::hold::live(o) && o.case.hold.is_some()) { *stood.entry(o.kind.clone()).or_default() += 1; }
         if month % 12 == 11 {
             let kept = std::mem::take(&mut e.world.diplomacy.dreads);
             let ids: Vec<CountryId> = e.world.countries.iter().filter(|c| c.full()).map(|c| c.id).collect();
@@ -171,5 +173,19 @@ fn main() {
         println!("patrons {}: {}, known to the victim {}, public {}", if old { "from the start" } else { "taken on in play" }, l.len(), l.iter().filter(|p| p.known.is_some()).count(), l.iter().filter(|p| p.open.is_some()).count());
         for p in l { println!("  {} -> {:?} in {} since {} until {} relation {:.0} known after {:?} public after {:?}", iso(w, p.by), p.band, iso(w, p.home), p.since.year(), p.last.year(), p.score, p.known.map(|d| d.months_since(p.since)), p.open.map(|d| d.months_since(p.since))); }
     }
+    let median = |v: &mut Vec<i32>| { v.sort_unstable(); v.get(v.len() / 2).copied().unwrap_or(-1) };
+    for k in ["implant", "rouse"] {
+        let l: Vec<&Operation> = orders.iter().filter(|x| x.kind == k).map(|x| &w.ops[x.id]).filter(|o| o.case.hold.is_some()).collect();
+        let mut lives: Vec<i32> = l.iter().filter(|o| k != "implant" || o.status == OpStatus::Failed).filter_map(|o| Some(o.case.noticed?.months_since(o.case.hold.as_ref()?.since))).collect();
+        let mean = f64::from(lives.iter().sum::<i32>()) / lives.len().max(1) as f64;
+        println!("STAND {k}: in place {}, found by the target {}, months until then: mean {mean:.1}, median {}; turned {}, used {}, still there {}, months in place {}, for each one found {:.1}", l.len(), lives.len(), median(&mut lives), l.iter().filter(|o| o.case.hold.as_ref().is_some_and(|h| h.turned.is_some())).count(), l.iter().filter(|o| o.status == OpStatus::Succeeded).count(), l.iter().filter(|o| ni_people::hold::live(o)).count(), stood.get(k).copied().unwrap_or(0), stood.get(k).copied().unwrap_or(0) as f64 / lives.len().max(1) as f64);
+    }
+    let mut lag: Vec<i32> = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].detected_by.contains(&x.target)).filter_map(|x| Some((w.ops[x.id].case.noticed?.months_since(x.date) - 4).max(0))).collect();
+    let (soon, late, all) = (lag.iter().filter(|m| **m <= 1).count() as f64, lag.iter().filter(|m| **m >= 12).count() as f64, lag.len().max(1) as f64);
+    let after: Vec<i32> = orders.iter().filter(|x| x.kind == "cyberattack" && w.ops[x.id].detected_by.contains(&x.target) && w.ops[x.id].intercepted.is_none() && w.ops[x.id].leak.is_none()).filter_map(|x| Some((w.ops[x.id].case.noticed?.months_since(x.date) - 4).max(0))).collect();
+    println!("LAG of those neither overheard nor leaked {}: within a month {:.2}, a year or later {:.2}", after.len(), after.iter().filter(|m| **m <= 1).count() as f64 / after.len().max(1) as f64, after.iter().filter(|m| **m >= 12).count() as f64 / after.len().max(1) as f64);
+    println!("LAG cyberattacks traced {}: within a month {:.2}, a year or later {:.2}, median {}", lag.len(), soon / all, late / all, median(&mut lag));
+    println!("KINDS abroad: {}", ["people.op_turned", "people.op_closed", "people.access_found", "people.turned_seen", "people.hold_lapsed"].map(|k| format!("{k} {}", w.events.iter().filter(|e| e.key == k).count())).join(", "));
+    println!("PROTECTED {}", w.countries.iter().map(|c| c.services.guarded.len()).sum::<usize>());
     println!("seed {seed}, {years} years from {}", data.start);
 }
