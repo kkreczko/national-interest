@@ -20,8 +20,6 @@ fn all_neighbours(e: &mut Engine, me: CountryId, action: &str, v: Value) -> usiz
     for t in &near { let mut p = v.clone(); p["country"] = json!(data().countries[me.i()].iso3); act(e, *t, action, p); }
     near.len()
 }
-fn landed(e: &Engine, me: CountryId) -> Vec<f64> { let c = e.world.country(me); c.econ.x.landed.iter().map(|x| x / c.econ.m.fx).collect() }
-fn dearer(a: &[f64], b: &[f64]) -> f64 { let v: Vec<f64> = a.iter().zip(b).filter(|(x, y)| **x > 0.0 && **y > 0.0).map(|(x, y)| (y / x).ln()).collect(); (v.iter().sum::<f64>() / v.len().max(1) as f64).exp() }
 fn goods_share(w: &World, me: CountryId, with: CountryId) -> f64 {
     let d = data();
     let bought = |buyer: CountryId, from: &dyn Fn(CountryId) -> bool| -> f64 {
@@ -34,6 +32,7 @@ fn events(e: &Engine, key: &str) -> usize { e.world.events.iter().filter(|x| x.k
 fn fingerprint(e: &Engine) -> Vec<(u64, u64, u64, u64)> { e.world.countries.iter().map(|c| (c.econ.m.gdp.to_bits(), c.econ.m.exports.to_bits(), c.politics.approval.to_bits(), c.population().to_bits())).collect() }
 
 struct Rerouted { dearer: usize, same: usize, value: f64 }
+fn seeds(usual: &[u64]) -> Vec<u64> { std::env::var("NI_SEEDS").map_or(usual.to_vec(), |x| x.split(',').map(|y| y.parse().unwrap()).collect()) }
 fn shut_railway(seed: u64) -> Rerouted {
     let mut e = calm(seed);
     run(&mut e, 2);
@@ -65,40 +64,62 @@ const VALUE_MEASURED: [f64; 6] = [0.9583, 0.9305, 0.9311, 0.9569, 0.9584, 0.9583
 
 #[test]
 fn a_shut_crossing_reroutes_land_trade_and_makes_it_dearer() {
-    let games = std::thread::scope(|s| [1, 2, 3, 4, 5, 6].map(|seed| s.spawn(move || shut_railway(seed))).map(|r| r.join().unwrap()));
+    let seeds = seeds(&[1, 2, 3, 4, 5, 6]);
+    let games: Vec<Rerouted> = std::thread::scope(|s| seeds.iter().map(|seed| s.spawn(move || shut_railway(*seed))).collect::<Vec<_>>().into_iter().map(|r| r.join().unwrap()).collect());
     let (dearer, same) = games.iter().fold((0, 0), |a, g| (a.0 + g.dearer, a.1 + g.same));
     assert!(dearer > 3 * same.max(1), "{dearer} against {same} over the games");
     let (low, high) = VALUE_MEASURED.iter().fold((1.0, 0.0), |a: (f64, f64), x| (a.0.min(*x), a.1.max(*x)));
     let least = low - (high - low);
-    for (i, g) in games.iter().enumerate() { assert!(g.value > least, "game {}: {:.4} of the trade by value pays more, at least {least:.4} expected", i + 1, g.value); }
+    for (seed, g) in seeds.iter().zip(&games) { assert!(g.value > least, "game {seed}: {:.4} of the trade by value pays more, at least {least:.4} expected", g.value); }
+}
+
+struct Inner { exports: f64, imports: f64, carriage: f64, asked: f64, near: f64, gdp: f64, prices: f64, dollar: f64 }
+fn inner_states(seed: u64, states: &[&str], ban: bool) -> Vec<Inner> {
+    let d = data();
+    let st = ni_economy::stat::Stat::new(&d);
+    let mut e = calm(seed);
+    run(&mut e, 2);
+    let heavy: Vec<usize> = d.goods.iter().enumerate().filter(|x| x.1.tonnes > 0.0).map(|x| x.0).collect();
+    let bought = |w: &World, me: CountryId| -> Vec<(CountryId, usize, f64)> {
+        let c = w.country(me);
+        heavy.iter().flat_map(|g| w.trade.shares[me.i()][*g].iter().map(|s| (s.0, *g, f64::from(s.1) * c.econ.imports[*g] * c.econ.x.landed[*g] / c.econ.m.fx)).collect::<Vec<_>>()).filter(|x| x.2 > 0.0).collect()
+    };
+    let usual: Vec<(Vec<(CountryId, usize, f64)>, Vec<(CountryId, f64)>)> = states.iter().map(|k| {
+        let me = id(k);
+        let near = e.world.neighbours(me);
+        (bought(&e.world, me).into_iter().filter(|x| !near.contains(&x.0)).collect(), e.world.trade.routes.iter().filter(|r| r.to == me && r.load > 0.0 && r.cargo == Cargo::General).map(|r| (r.from, r.value)).collect())
+    }).collect();
+    if ban { for k in states { assert!(all_neighbours(&mut e, id(k), "nations.transit", json!({"level": "closed"})) > 0); } }
+    run(&mut e, 12);
+    let w = &e.world;
+    let bans = ni_economy::trade::Bans::new(&d, w);
+    states.iter().zip(usual).map(|(k, (basket, ways))| {
+        let me = id(k);
+        let near = w.neighbours(me);
+        let ((exports, imports), m, tariff) = (flows(&e, me), &w.country(me).econ.m, w.country(me).policy(d.policy("tariff_general")));
+        let mean = |v: &mut dyn Iterator<Item = (f64, f64)>| { let (s, n) = v.fold((0.0, 0.0), |a, x| (a.0 + x.0 * x.1, a.1 + x.1)); s / n.max(1e-9) };
+        let carriage = mean(&mut ways.iter().filter_map(|(from, v)| w.trade.routes.iter().find(|r| r.from == *from && r.to == me && r.cargo == Cargo::General).map(|r| (r.cost.min(5000.0), *v))));
+        let asked = mean(&mut basket.iter().map(|(from, g, v)| {
+            let way = ni_economy::trade::way(&st, w, *from, me, *g);
+            let (price, duty, freight) = ni_economy::trade::landed(&st, w, &bans, tariff, me.i(), from.i(), *g, way.cost, false);
+            ((price * (1.0 + way.toll + way.risk) + duty + freight).ln(), *v)
+        })).exp();
+        let now = bought(w, me);
+        let near = mean(&mut now.iter().map(|x| (f64::from(near.contains(&x.0)), x.2)));
+        Inner { exports, imports, carriage, asked, near, gdp: m.gdp_real, prices: m.cpi, dollar: m.fx }
+    }).collect()
 }
 
 #[test]
 fn landlocked_states_suffer_when_neighbours_ban_transit() {
     const INNER: [&str; 6] = ["MNG", "RWA", "PRY", "LAO", "ETH", "MWI"];
-    let play = |ban: bool| {
-        let mut e = calm(1);
-        run(&mut e, 2);
-        let usual: Vec<Vec<(CountryId, Cargo, f64)>> = INNER.iter().map(|k| { let me = id(k); e.world.trade.routes.iter().filter(|r| r.to == me && r.load > 0.0 && r.cargo == Cargo::General).map(|r| (r.from, r.cargo, r.value)).collect() }).collect();
-        if ban { for k in INNER { assert!(all_neighbours(&mut e, id(k), "nations.transit", json!({"level": "closed"})) > 0); } }
-        run(&mut e, 12);
-        INNER.iter().zip(usual).map(|(k, list)| {
-            let me = id(k);
-            let (out, inn) = flows(&e, me);
-            let m = &e.world.country(me).econ.m;
-            let (mut cost, mut all) = (0.0, 0.0);
-            for (from, cargo, v) in list { if let Some(r) = e.world.trade.routes.iter().find(|r| r.from == from && r.to == me && r.cargo == cargo) { cost += v * r.cost.min(5000.0); all += v; } }
-            (out, inn, cost / all.max(1e-9), landed(&e, me), m.gdp_real, m.cpi, m.fx)
-        }).collect::<Vec<_>>()
-    };
-    let (free, shut) = (play(false), play(true));
-    let mut worse = 0;
-    for ((k, a), b) in INNER.iter().zip(&free).zip(&shut) {
-        println!("{k}: exports ×{:.2}, imports ×{:.2}, carriage from usual suppliers {:.0} → {:.0} USD a tonne, landed price ×{:.3} in dollars and ×{:.3} in its own money, real GDP ×{:.3}, prices ×{:.3}, dollar ×{:.3}", b.0 / a.0, b.1 / a.1, a.2, b.2, dearer(&a.3, &b.3), dearer(&a.3, &b.3) * b.6 / a.6, b.4 / a.4, b.5 / a.5, b.6 / a.6);
-        assert!(b.0 < 0.95 * a.0 && b.2 > 1.2 * a.2 && dearer(&a.3, &b.3) * b.6 / a.6 > 1.02, "{k}");
-        if b.4 < 0.99 * a.4 { worse += 1; }
+    for seed in seeds(&[1]) {
+        let (free, shut) = (inner_states(seed, &INNER, false), inner_states(seed, &INNER, true));
+        for ((k, a), b) in INNER.iter().zip(&free).zip(&shut) { println!("game {seed}, {k}: exports ×{:.2}, imports ×{:.2}, carriage from usual suppliers {:.0} → {:.0} USD a tonne, the usual suppliers beyond the neighbours ask ×{:.3} in its own money, {:.3} → {:.3} of its goods come from neighbours, real GDP ×{:.3}, prices ×{:.3}, dollar ×{:.3}", b.exports / a.exports, b.imports / a.imports, a.carriage, b.carriage, b.asked / a.asked, a.near, b.near, b.gdp / a.gdp, b.prices / a.prices, b.dollar / a.dollar); }
+        for ((k, a), b) in INNER.iter().zip(&free).zip(&shut) { assert!(b.exports < 0.95 * a.exports && b.carriage > 1.2 * a.carriage && b.asked > 1.02 * a.asked && b.near > a.near, "game {seed}, {k}"); }
+        let worse = free.iter().zip(&shut).filter(|(a, b)| b.gdp < 0.99 * a.gdp).count();
+        assert!(worse >= 4, "game {seed}: {worse} of 6 are poorer");
     }
-    assert!(worse >= 4, "{worse} of 6 are poorer");
 }
 
 #[test]
