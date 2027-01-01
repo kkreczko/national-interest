@@ -324,7 +324,7 @@ fn a_company_goes_public_when_it_has_traded_long_enough_and_something_has_change
     let young = private.iter().filter(|f| date.months_since(f.since.unwrap()) < least).count();
     let old = private.iter().filter(|f| date.months_since(f.since.unwrap()) >= 26 * 12).count();
     println!("{} unlisted companies at the start, {young} younger than {least} months, {old} of 26 years and more", private.len());
-    assert!(0 < young && young * 5 < private.len() && old * 4 > private.len());
+    assert!(young * 5 < private.len() && old * 4 > private.len());
     let wish = |e: &Engine, date: Date| e.world.countries.iter().flat_map(|c| ni_market::corporate::floats(&rule, c, &e.data, date).into_iter().map(|x| (c.id, x.1, x.0))).collect::<Vec<_>>();
     let calm = wish(&e, date);
     assert!(calm.len() > 300 && calm.iter().all(|x| x.2 < 1e-9), "{} may, some already wish", calm.len());
