@@ -719,6 +719,27 @@ fn big_economies_start_near_potential() {
 }
 
 #[test]
+fn the_first_month_earns_what_the_opening_was_set_on() {
+    let mut e = engine();
+    let share = |e: &Engine| BIG.map(|k| { let x = &e.world.country(id(k)).econ.x; x.profits * 12.0 / x.gdp0 });
+    let first = share(&e);
+    months(&mut e, 1);
+    let bad: Vec<String> = BIG.iter().zip(first.iter().zip(share(&e))).map(|(k, (a, b))| (k, b - a)).inspect(|(k, v)| println!("{k} profits {:+.2} of output", v * 100.0)).filter(|v| v.1 < -0.005).map(|(k, v)| format!("{k} {v:.4}")).collect();
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
+fn states_of_the_union_open_on_their_recorded_deficits() {
+    let (d, e) = (data(), engine());
+    let bad: Vec<String> = e.world.countries.iter().filter(|c| c.in_bloc("EU")).filter_map(|c| {
+        let [revenue, spending] = ni_economy::calib::budget(&d.countries[c.id.i()]);
+        let off = (c.econ.m.spending - c.econ.m.revenue) / c.econ.m.gdp - (spending - revenue);
+        (off.abs() > 0.004).then(|| format!("{} {off:+.4}", c.iso3))
+    }).collect();
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[test]
 fn works_under_way_at_the_opening_finish_at_the_pace_of_growth() {
     for (lag, long) in [(8.0, false), (24.0, true), (36.0, true), (42.0, true)] {
         for grow in [0.0, 0.002, 0.005] {

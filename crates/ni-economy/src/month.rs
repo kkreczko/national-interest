@@ -70,9 +70,8 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         state::infrastructure(st, d, c, true);
     }
     const ROUNDS: usize = 9;
-    let mut held: Vec<Vec<f64>> = vec![];
     for round in 0..ROUNDS {
-        if round + 2 == ROUNDS { held = w.countries.iter().map(|c| c.econ.x.pool.clone()).collect(); }
+        let held: Vec<Vec<f64>> = w.countries.iter().map(|c| c.econ.x.pool.clone()).collect();
         for k in 0..4 {
             weeks(st, w, ctx, true);
             if round == 0 && k < 2 { for c in &mut w.countries { let x = &mut c.econ.x; let fee = c.econ.price[st.id.freight]; let paid = x.import_freight.iter().sum::<f64>(); let limit = (0.45 * x.dem0[st.id.freight] * fee).min(0.2 * x.import_bill.iter().sum::<f64>()); let k = if paid > 0.0 { (limit / paid).min(1.0) } else { 1.0 }; x.haul *= k; x.freight_abroad = paid * k / fee; fit_freight(st, d, x, 1.0); x.logistics = x.logistics0; } }
@@ -128,7 +127,8 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         }).collect();
         settle(st, w, ctx.data, &e, &outs, true);
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
-        if round + 1 == ROUNDS { for c in &mut w.countries { crate::own::anchor(st, d, c); crate::supply::offered(st, d, c); crate::supply::floor(st, d, c); } stock_pools(st, w, &held); finish(st, w, ctx); money::positions(st, w, e.world_real); }
+        if round > 3 { stock_pools(st, w, &held); }
+        if round + 1 == ROUNDS { for c in &mut w.countries { crate::own::anchor(st, d, c); crate::supply::offered(st, d, c); crate::supply::floor(st, d, c); } finish(st, w, ctx); money::positions(st, w, e.world_real); }
         for c in &mut w.countries { state::reset(st, c); c.econ.ledger.close_month(); }
     }
     for c in &mut w.countries {
@@ -216,8 +216,9 @@ fn stock_pools(st: &Stat, w: &mut World, held: &[Vec<f64>]) {
         for g in 0..st.ng {
             let turn = (x.dem[g] + x.dem_ex[g]) * price[g];
             if turn <= 1e-9 { continue; }
-            let need = ((old[g] - x.pool[g]) / (8.0 * turn) + week::mark(x, g, price[g]) + state::yearly(x.expected) / WEEKS_PER_YEAR).clamp(0.0, 0.016);
-            let to = 2.0 * turn * (1.0 - need / 0.02);
+            let need = (old[g] - x.pool[g]) / (4.0 * turn) + week::mark(x, g, price[g]) + state::yearly(x.expected) / WEEKS_PER_YEAR;
+            if need < 0.0 { continue; }
+            let to = (2.0 * turn * (1.0 - need / 0.02)).max(x.dem_ex[g] * price[g]);
             let gap = to - x.pool[g];
             if gap > 0.0 { ledger.issue(merchant, gap, Flow::Other); } else { ledger.retire(merchant, -gap, Flow::Other); }
             x.pool[g] = to;
