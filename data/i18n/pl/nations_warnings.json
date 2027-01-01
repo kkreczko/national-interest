@@ -1,0 +1,22 @@
+{
+ "event.nations.warning_attack.body": "Groźba według ich oceny: {level}. Pewność: {sure}%.",
+ "event.nations.warning_attack.title": "Nasze służby ostrzegają: {country} może zaatakować, cel: {on}",
+ "event.nations.warning_coup.body": "Groźba według ich oceny: {level}. Pewność: {sure}%.",
+ "event.nations.warning_coup.title": "Nasze służby ostrzegają przed zamachem stanu: {country}",
+ "event.nations.warning_coup_home.body": "Groźba według ich oceny: {level}. Pewność: {sure}%.",
+ "event.nations.warning_coup_home.title": "Nasze służby ostrzegają: ktoś u nas planuje zamach stanu",
+ "event.nations.warning_unrest.body": "Groźba według ich oceny: {level}. Pewność: {sure}%.",
+ "event.nations.warning_unrest.title": "Nasze służby ostrzegają przed zamieszkami: {country}",
+ "event.nations.warning_unrest_home.body": "Groźba według ich oceny: {level}. Pewność: {sure}%.",
+ "event.nations.warning_unrest_home.title": "Nasze służby ostrzegają: w kraju narasta wzburzenie",
+ "option.mobilize_warned": "Powołać część rezerw po ostrzeżeniu naszych służb: {country}",
+ "warning.attack": "Groźba ataku ({country}, cel: {on}): {level}",
+ "warning.band.0": "mała",
+ "warning.band.1": "podwyższona",
+ "warning.band.2": "duża",
+ "warning.band.3": "bezpośrednia",
+ "warning.coup": "Groźba zamachu stanu ({country}): {level}",
+ "warning.coup_home": "Groźba zamachu stanu u nas: {level}",
+ "warning.unrest": "Groźba zamieszek ({country}): {level}",
+ "warning.unrest_home": "Groźba zamieszek u nas: {level}"
+}

@@ -109,9 +109,15 @@ pub struct Diplomacy {
     #[serde(default)] pub retorts: Vec<Retort>,
     #[serde(default)] pub dreads: Vec<f32>,
     #[serde(default)] pub takings: Vec<Taking>,
+    #[serde(default)] pub warnings: Vec<Omen>,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Taking { pub by: CountryId, pub on: CountryId, pub yearly: f64, pub cause: CauseId }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Peal { Attack, Coup, Unrest }
+impl Peal { pub fn id(self) -> &'static str { match self { Peal::Attack => "attack", Peal::Coup => "coup", Peal::Unrest => "unrest" } } }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Omen { pub by: CountryId, pub about: CountryId, pub on: CountryId, pub kind: Peal, pub level: f64, pub sure: f64, pub fresh: Date, pub band: u8, pub since: Date }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Talks { pub sides: [CountryId; 2], pub kind: TreatyKind, pub secret: bool, pub since: Date, pub work: f64, pub done: f64, #[serde(default)] pub agreed: Option<Date>, #[serde(default)] pub bills: [Option<u32>; 2], #[serde(default)] pub assent: [bool; 2], #[serde(default)] pub refused: Option<(CountryId, Date)> }
 impl Talks {

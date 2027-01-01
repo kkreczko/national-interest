@@ -21,6 +21,7 @@ pub mod territory;
 pub mod reprisal;
 mod view;
 pub mod war;
+pub mod warn;
 
 pub use brain::Strategist;
 pub use diplomacy::{belief, harm, shift, willing};
@@ -37,6 +38,7 @@ impl System for NationsSystem {
     fn opening(&self, w: &mut World, ctx: &Ctx) {
         orgs::member::heads(w);
         borders::opening(w);
+        warn::opening(w, ctx);
         brain::month(w, ctx);
     }
     fn month(&self, w: &mut World, ctx: &Ctx) {
@@ -48,6 +50,7 @@ impl System for NationsSystem {
         orgs::month(w, ctx);
         territory::month(w, ctx);
         borders::month(w, ctx);
+        warn::month(w, ctx);
         brain::month(w, ctx);
     }
     fn actions(&self, _: &GameData) -> Vec<ActionDef> { let mut v = actions::list(); v.extend(pacts::defs()); v.extend(orgs::defs()); v.extend(territory::acts::defs()); v.extend(borders::defs()); v.extend(reprisal::defs()); v.extend(answers::defs()); v }
