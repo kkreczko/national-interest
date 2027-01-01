@@ -1,5 +1,5 @@
 use ni_core::{laws::validate, prelude::*, treaty};
-use ni_politics::{PoliticsSystem, once};
+use ni_politics::{PoliticsSystem, issue, once};
 use std::sync::{Arc, OnceLock};
 
 fn data() -> Arc<GameData> {
@@ -113,6 +113,95 @@ fn governments_of_members_leave_the_matters_of_the_union_alone() {
     let (inside, outside) = (tabled(true), tabled(false));
     println!("matters of the union thought of or tabled in six months under 27 nationalist governments: {inside} as members, {outside} outside");
     assert!(inside == 0 && outside > 0);
+}
+
+fn worry(e: &mut Engine, c: CountryId, about: f64) {
+    let v = &mut e.world.country_mut(c).society.issues;
+    v.clear();
+    v.push(("issue.jobs".into(), 0.4));
+    if about > 0.0 { v.push(("issue.migration".into(), about)); }
+}
+
+#[test]
+fn a_law_against_foreigners_is_tabled_where_newcomers_are_a_worry() {
+    let mut e = engine(2);
+    let c = id("GBR");
+    let party = e.world.country(c).politics.parties.iter().position(|q| q.live() && q.seats > 0).unwrap();
+    e.world.country_mut(c).politics.parties[party].views = [0.2, 0.8, 0.5, 0.9];
+    let op = brick("limit", "foreign_benefits");
+    let mut seen = vec![];
+    for about in [0.0, 0.2, 0.4] {
+        worry(&mut e, c, about);
+        let l = issue::live(&e.world, &data(), c, &op).unwrap();
+        let wishes = e.query(Viewer { country: Some(c), omniscient: true }, "politics.wishes", &json!({"party": EntityRef::Party(c, party as u8)})).unwrap().to_string();
+        let family = ["foreign_benefits", "foreign_workers", "remittances", "dual_citizenship"].iter().any(|k| wishes.contains(k));
+        println!("worry {about}: share {:.2}, weight {:.2}, in the wishes of the party: {family}", l.share, l.weight);
+        seen.push((l.share, family));
+    }
+    assert_eq!(seen[0], (0.0, false));
+    assert!(seen[1].0 < seen[2].0 && seen[2] == (1.0, true));
+    let unread = issue::live(&e.world, &data(), c, &brick("limit", "humanities_hours")).unwrap();
+    assert!(unread.issue.is_none() && unread.share == 1.0, "a matter nothing in the game measures weighs as much as a worry does on average: {unread:?}");
+    let mut lift = op.clone();
+    if let LawOp::Limit { on, .. } = &mut lift { *on = false; }
+    assert!(issue::live(&e.world, &data(), c, &lift).is_none(), "to lift such a law needs no worry");
+}
+
+#[test]
+fn a_ban_on_money_from_abroad_answers_meddling_that_came_to_light() {
+    let mut e = engine(2);
+    let (c, by) = (id("GBR"), id("RUS"));
+    let op = brick("ban", "foreign_ngos");
+    let share = |e: &Engine| issue::live(&e.world, &data(), c, &op).unwrap().share;
+    e.world.info.unmasked.clear();
+    assert_eq!(share(&e), 0.0);
+    let (date, cause) = (e.world.date, e.world.cause(Some(by), "cause.law", args! {}, false));
+    for (by, against, weight) in [(c, by, 0.9), (by, c, 0.3), (by, c, 0.6)] { e.world.info.unmasked.push(Unmasked { by, against, date, weight, hands: weight, story: 0, cause }); }
+    assert_eq!(share(&e), 0.6);
+}
+
+#[test]
+fn a_law_that_eases_a_worry_weighs_as_much_as_the_worry() {
+    let mut e = engine(2);
+    let c = id("GBR");
+    let share = |e: &Engine, op: &LawOp| issue::live(&e.world, &data(), c, op).unwrap().share;
+    let (classes, pupils) = (brick("limit", "class_size"), |e: &mut Engine, v: f64| e.world.country_mut(c).society.issues = vec![("issue.jobs".into(), 0.5), ("issue.schools".into(), v)]);
+    pupils(&mut e, 0.1);
+    let calm = share(&e, &classes);
+    pupils(&mut e, 0.4);
+    assert!((calm - 0.2).abs() < 1e-9 && (share(&e, &classes) - 0.8).abs() < 1e-9);
+    let p = data().policy("spend_military");
+    let now = e.world.country(c).enacted(&data(), p);
+    let n = e.world.countries.len();
+    e.world.diplomacy.guards.resize(n, Default::default());
+    let drill = brick("limit", "national_anthem");
+    let mut wants = |want: f64| { e.world.diplomacy.guards[c.i()].want = want; share(&e, &drill) };
+    let (safe, uneasy, alarmed) = (wants(now * 0.9), wants(now * 1.1), wants(now * 2.0));
+    assert!(safe == 0.0 && uneasy > 0.0 && alarmed > uneasy && alarmed < 1.0, "{safe} {uneasy} {alarmed}");
+}
+
+#[test]
+fn a_state_does_not_think_of_a_law_against_the_faith_of_its_majority() {
+    let mut e = engine(2);
+    let c = id("KWT");
+    worry(&mut e, c, 0.4);
+    let sunni = ni_core::model::faith_index("sunni").unwrap();
+    let veil = brick("ban", "face_covering");
+    let mut share = |of: f64| {
+        for r in &mut e.world.country_mut(c).regions { r.pop.faith.share = Default::default(); r.pop.faith.share[sunni] = of; }
+        issue::live(&e.world, &data(), c, &veil).unwrap().share
+    };
+    assert_eq!((share(0.1), share(0.7)), (1.0, 0.0));
+}
+
+#[test]
+fn every_law_that_answers_a_worry_is_one_the_law_knows() {
+    let d = data();
+    for (k, a) in issue::answered(&d) {
+        let (kind, id) = k.split_once('.').unwrap();
+        assert!(d.book.matter(kind, id).is_some(), "{k}");
+        for lang in ["pl", "en"] { let key = format!("issue.{a}"); assert_ne!(d.text(lang, &key), key, "{k}: {a}"); }
+    }
 }
 
 #[test]

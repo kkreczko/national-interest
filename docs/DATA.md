@@ -481,6 +481,10 @@ Matters that a member of a union has handed to it, read by `crates/ni-core/src/t
 
 What is not here: powers the treaty shares between the union and its members (article 4), which a member uses as long as the union has not; sanctions, which each state in the game lays by itself; the common tariff of the Gulf, which a member has raised alone.
 
+## `data/politics/issues.json`
+
+Which worry a law on a ban, a duty, a tax or a benefit speaks to, read by `crates/ni-politics/src/issue.rs`. Parties still think only of laws that suit their beliefs, but order them by belief times how large the worry is beside the largest one in their own state, so the same belief brings other laws in other states. `answers`: laws made for one worry, either one of the public's list, `meddling` (the gravest campaign or operation of another state that came to light and is still remembered) or `threat` (how far the defence the state wants is above the one it has, as in `guard.json`); where that worry is absent the law is not thought of. `eases`: a law without an answer weighs as much as the largest worry its effects ease. A law nothing in the game measures weighs as much as a worry does on average. `against`: the faiths a law is aimed at; a state where they are the majority does not think of it. To lift a law in force needs no worry.
+
 ## `data/politics/trail.json`
 
 The campaign before a free vote, read by `crates/ni-politics/src/trail.rs`.

@@ -1,4 +1,4 @@
-use crate::{government, laws, manifesto, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}};
+use crate::{government, issue, laws, manifesto, parliament::{self, Offer, Sponsor}, power, reform::{self, Crowd}};
 use ni_core::{prelude::*, statute};
 use std::collections::BTreeMap;
 
@@ -23,8 +23,16 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
 }
 #[derive(serde::Deserialize)]
 struct Defence { eager: f64, step: f64, least: f64 }
+fn guarded(data: &GameData) -> &'static Defence { data.table(|d| serde_json::from_value::<Defence>(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json")) }
+pub fn threat(data: &GameData, w: &World, c: CountryId) -> f64 {
+    let (Some(g), Some(p)) = (w.diplomacy.guards.get(c.i()), data.find_policy("spend_military")) else { return 0.0 };
+    let now = w.country(c).enacted(data, p);
+    if now <= 0.0 || g.want <= now { return 0.0; }
+    let gap = (g.want / now).ln();
+    gap / (gap + guarded(data).eager)
+}
 pub fn defence(data: &GameData, w: &World, c: CountryId) -> Option<(LawOp, f64)> {
-    let k = data.table(|d| serde_json::from_value::<Defence>(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json"));
+    let k = guarded(data);
     let co = w.country(c);
     let (g, p) = (w.diplomacy.guards.get(c.i())?, data.find_policy("spend_military")?);
     let now = co.enacted(data, p);
@@ -110,17 +118,18 @@ fn reforms(w: &World, data: &GameData, c: CountryId, views: &Views, party: Optio
     let heat = views.iter().map(|x| x.abs()).fold(0.0, f64::max);
     let center = co.politics.center;
     let pull = |v: Views| (0..4).map(|i| v[i] * (0.5 * views[i] + 0.5 * (views[i] - center[i]))).sum::<f64>();
-    let mut list: Vec<(f64, LawOp)> = blueprints(co, data, heat).into_iter().filter(|o| domain.is_none_or(|d| d == domain_of(data, o))).map(|o| (pull(statute::axes(co, data, &o)), o)).filter(|x| x.0 > 0.16).collect();
+    let mut list: Vec<(f64, LawOp, Option<issue::Live>)> = blueprints(co, data, heat).into_iter().filter(|o| domain.is_none_or(|d| d == domain_of(data, o))).map(|o| (pull(statute::axes(co, data, &o)), o)).filter(|x| x.0 > 0.16).map(|(x, o)| { let live = issue::live(w, data, c, &o); (x * live.as_ref().map_or(1.0, |l| l.share), o, live) }).filter(|x| x.0 > 0.0).collect();
     list.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut out: Vec<Idea> = vec![];
-    for (_, op) in list {
+    for (_, op, live) in list {
         if out.len() >= 4 { break; }
         let ops = vec![op];
         if discussed(co, data, &ops, w.date) || out.iter().any(|x| std::mem::discriminant(&x.ops[0]) == std::mem::discriminant(&ops[0])) { continue; }
         let Ok(ops) = ni_core::laws::validate(w, data, c, &ops) else { continue };
         let ideology = parliament::ideology(w, data, c, &ops, views, party);
-        let score = 0.45 * ideology * (0.5 + 0.6 * heat) * (1.4 - 0.7 * sense) - laws::fiscal(co, data, &ops).max(0.0) * 12.0 * (0.4 + strain(co)) - 0.12 * laws::size(co, data, &ops);
-        if score > 0.05 { out.push(Idea { ops, score, issue: None, weight: 0.0, ideology, policy: PolicyId(u16::MAX) }); }
+        let (share, weight) = live.as_ref().map_or((1.0, 0.0), |l| (l.share, l.weight));
+        let score = weight * 1.6 * sense + 0.45 * ideology * share * (0.5 + 0.6 * heat) * (1.4 - 0.7 * sense) - laws::fiscal(co, data, &ops).max(0.0) * 12.0 * (0.4 + strain(co)) - 0.12 * laws::size(co, data, &ops);
+        if score > 0.05 { out.push(Idea { ops, score, issue: live.and_then(|l| l.issue), weight, ideology, policy: PolicyId(u16::MAX) }); }
     }
     out
 }
