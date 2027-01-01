@@ -40,7 +40,7 @@ fn consumption_plan(c: &mut Country, target_month: f64) {
         for k in 0..10 {
             let s = r.econ.steady[k].max(0.0);
             let want = s * (1.0 - rate * SAVE[k]) * fit;
-            let wealth = econ.ledger.balance(r.groups[k].acc);
+            let wealth = econ.ledger.balance(r.groups[k].acc) + r.econ.bonds[k];
             r.econ.plan[k] = want / 4.0;
             r.econ.nest[k] = if s > 1e-12 { ((1.0 - want / s) / SLOW + wealth / s).clamp(-30.0, 60.0) } else { 0.0 };
         }
