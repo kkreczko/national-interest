@@ -262,6 +262,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
             let group = w.ties.of(me).find_map(|t| if let (TieKind::Member, E::Group(..)) = (t.kind, t.to) { Some(t.to) } else { None }).unwrap_or(E::Group(c, 0));
             let firm = w.ties.of(me).find_map(|t| if let (TieKind::WorksFor, E::Firm(_)) = (t.kind, t.to) { Some(t.to) } else { None });
             let cause = w.cause(None, "cause.people.strike", args! {"leader" => me, "group" => group}, false);
+            if let Some(E::Firm(f)) = firm { crate::hold::stop(w, ctx.data, f); }
             if let Some(f) = firm { w.impact(f, -rule.strike_firm * (p.influence + u).min(1.0), 0.0, cause); }
             Some((args! {"group" => group}, vec![group], rule.strike_loud))
         }
