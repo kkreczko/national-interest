@@ -509,7 +509,8 @@ fn spread(st: &Stat, d: &GameData, w: &World, s: &[crate::calib::Solved], near: 
         let gamma = if g == st.id.electricity { 2.0 } else if g == st.id.gas { 1.3 } else if !st.storable[g] { 0.7 } else if st.sigma[g] >= 5.0 { 0.75 } else { 1.3 };
         let mut a: Vec<Vec<f64>> = (0..n).map(|c| (0..n).map(|e| {
             if c == e || s[e].e[g] <= 0.0 || s[c].m[g] <= 0.0 { return 0.0; }
-            let mut k = s[e].e[g] * (near[c * n + e] + 300.0).powf(-gamma) * if g == st.id.gas { 1.0 } else { lean[c * n + e] };
+            let km = if g == st.id.gas && gas.piped(c, e) { gas.along(e, c).unwrap_or(near[c * n + e]) } else { near[c * n + e] };
+            let mut k = s[e].e[g] * (km + 300.0).powf(-gamma) * if g == st.id.gas { 1.0 } else { lean[c * n + e] };
             let (x, y) = (&w.countries[c], &w.countries[e]);
             for (b, f) in [("EU", 1.7), ("EAEU", 2.0), ("GCC", 1.4)] { if x.in_bloc(b) && y.in_bloc(b) { k *= f; } }
             k *= (w.diplomacy.score(x.id, y.id) * 0.012).exp();
