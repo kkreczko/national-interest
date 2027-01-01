@@ -140,7 +140,7 @@ pub struct Sector {
     pub posture: [Posture; 2], pub manual: [bool; 2],
     pub power: [f64; 2], pub men: [f64; 2], pub supply: [f64; 2], pub recon: [f64; 2],
     pub air: [f64; 2], pub blockade: [f64; 2], pub sky: [f64; 2], pub eyes: [f64; 2], pub landed: Option<Date>,
-    pub moved: f64, pub losses: [f64; 2], pub battle: Option<u32>, pub rest: u8,
+    pub moved: f64, pub losses: [f64; 2], pub battle: Option<u32>, pub rest: u8, pub fired: [f64; 2],
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]

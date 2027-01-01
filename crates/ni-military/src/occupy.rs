@@ -65,7 +65,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             w.country_mut(o.by).mourn(home_rules(ctx.data), 0.35 * men * k);
         }
         let toll = match o.rule { Grip::Mild => 0.0, Grip::Firm => 1e-6, Grip::Harsh => 1.2e-5 } * (0.3 + o.resistance);
-        if toll > 0.0 { front::bomb(w, o.region, 0.0, toll, f64::INFINITY); }
+        if toll > 0.0 { let n = people * 1000.0 * toll * (1.0 + w.region(o.region).damage); let dead = front::kill(w, o.region, n); w.region_mut(o.region).ward.admit(0, dead); }
         let cause = w.wars.iter().rev().find(|x| side_of(x, o.by).is_some() && side_of(x, owner).is_some()).map(|x| x.cause);
         if o.rule == Grip::Harsh {
             for x in w.country_ids().collect::<Vec<_>>() { if x != o.by && w.diplomacy.score(x, o.by) < 60.0 { w.diplomacy.add_score(x, o.by, -0.12); } }

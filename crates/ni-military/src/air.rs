@@ -164,11 +164,11 @@ pub fn fly(w: &mut World, b: &Book, war: usize, dry: bool) {
         for s in 0..2 { q.sky[s] += (now[s] - q.sky[s]) * 0.6; q.air[s] += (air[s] - q.air[s]) * 0.6; q.eyes[s] = eyes[s]; }
     }
     if dry { return; }
-    interdict(w, war, &t, &guns);
+    interdict(w, b, war, &t, &guns);
     toll(w, b, war, &t, &guns);
 }
 
-fn interdict(w: &mut World, war: usize, t: &Theatre, guns: &[f64; 2]) {
+fn interdict(w: &mut World, b: &Book, war: usize, t: &Theatre, guns: &[f64; 2]) {
     let n = w.network.regions;
     for s in 0..2 {
         let force = t.force[s][Sortie::Interdict.i()];
@@ -182,7 +182,8 @@ fn interdict(w: &mut World, war: usize, t: &Theatre, guns: &[f64; 2]) {
         let hit = (force * (0.15 + 0.85 * free) * precise / (force * 0.5 + 28.0 * rear.len() as f64)).min(1.0) * 0.16;
         for c in members(&w.wars[war], s).clone() { use_up(w.country_mut(c), Store::Guided, bombs * 0.5); }
         for e in &mut w.network.edges { if matches!(e.mode, Mode::Rail | Mode::Road) && e.a < n && e.b < n && (rear.contains(&e.a) || rear.contains(&e.b)) { e.damage = (e.damage + hit * (1.0 - e.damage)).min(0.85); } }
-        for r in rear { let dead = front::bomb(w, RegionId(r), hit * 0.03, hit * 2e-6, 400.0); w.wars[war].civilian += dead; }
+        let through = bombs * (0.15 + 0.85 * free) * b.field.harm.bomb / rear.len() as f64;
+        for r in rear { front::bomb(w, &b.field.harm, war, RegionId(r), through); }
     }
 }
 pub fn use_up(c: &mut Country, k: Store, n: f64) -> f64 { let i = k.i(); let q = n.clamp(0.0, c.forces.stores[i]); c.forces.stores[i] -= q; c.forces.used[i] += q; q }
