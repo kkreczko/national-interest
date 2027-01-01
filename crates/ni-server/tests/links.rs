@@ -219,7 +219,7 @@ struct Work { output: [f64; 2], months: Vec<[[f64; 3]; 2]> }
 
 const SHORT: [&str; 2] = ["JPN", "USA"];
 
-fn month_under_the_same_laws(e: &mut Engine, at: &[CountryId; 2], kept: &mut Option<[Vec<f64>; 2]>) {
+fn month_under_the_same_laws<const N: usize>(e: &mut Engine, at: &[CountryId; N], kept: &mut Option<[Vec<f64>; N]>) {
     e.step(&[]);
     for (c, laws) in at.iter().zip(kept.iter().flatten()) { let c = e.world.country_mut(*c); c.policies.clone_from(laws); c.institutions.phases.clear(); }
     e.step_month(&[]);
@@ -269,16 +269,48 @@ fn a_shorter_week_at_the_same_pay_costs_the_output_that_hours_and_jobs_give() {
     }
 }
 
+const FREED: [(&str, &str); 4] = [("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty."), ("TUR", "Release everyone serving under one year."), ("JPN", "Declare a new national holiday.")];
+
+fn freed(seed: u64, on: bool) -> Vec<[(Prisons, f64); 4]> {
+    let d = data();
+    let at = FREED.map(|x| d.find_country(x.0).unwrap());
+    let look = |e: &Engine| at.map(|c| { let c = e.world.country(c); (c.society.prisons.clone(), c.society.crime) });
+    let mut e = ni_server::new_engine(d.clone(), seed, "en");
+    for _ in 0..3 { e.step_month(&[]); }
+    let mut months = vec![look(&e)];
+    if on { for (c, x) in at.iter().zip(FREED) { ni_server::programme::enact(&mut e, *c, x.1).unwrap(); } }
+    let mut kept = None;
+    for _ in 0..12 { month_under_the_same_laws(&mut e, &at, &mut kept); months.push(look(&e)); }
+    months
+}
+
 #[test]
 fn a_general_amnesty_is_read_and_raises_crime() {
-    let base = world(&[], 12);
-    let with = world(&[("POL", "Release all prisoners in a general amnesty."), ("BRA", "Release all prisoners in a general amnesty."), ("TUR", "Release everyone serving under one year."), ("JPN", "Declare a new national holiday.")], 12);
-    let crime = |at: &str| change(base[at]["core.crime"], with[at]["core.crime"]);
-    let held = |at: &str| change(base[at]["society.prisons.inmates"], with[at]["society.prisons.inmates"]);
-    for at in ["POL", "BRA", "TUR", "JPN"] { println!("{at}: crime {:+.1}%, inmates {:+.1}%, prisons in the budget {:+.1}%", 100.0 * crime(at), 100.0 * held(at), 100.0 * change(base[at]["economy.budget.spending[prisons].month"], with[at]["economy.budget.spending[prisons].month"])); }
-    let noise = crime("JPN").abs().max(0.002);
-    for at in ["POL", "BRA"] { assert!(crime(at) > 0.05 && crime(at) > 3.0 * noise && held(at) < -0.2, "{at}: crime did not rise after the amnesty"); }
-    assert!(crime("TUR") < 0.5 * crime("POL"), "releasing short sentences is milder");
+    let d = data();
+    let r = prison_rules(&d);
+    let mut wrong = vec![];
+    for seed in [16, 17, 18] {
+        let (base, with) = std::thread::scope(|s| { let (a, b) = (s.spawn(|| freed(seed, false)), s.spawn(|| freed(seed, true))); (a.join().unwrap(), b.join().unwrap()) });
+        let crime = [0, 1, 2, 3].map(|i| change(base[12][i].1, with[12][i].1));
+        let noise = crime[3].abs().max(0.002);
+        for (i, (at, _)) in FREED.iter().enumerate() {
+            let fewer = -change(base[12][i].0.total(), with[12][i].0.total());
+            print!("game {seed}, {at}: crime {:+.1}%, inmates {:+.1}%", 100.0 * crime[i], -100.0 * fewer);
+            if i < 2 {
+                let (usual, empty) = (&base[0][i].0, &with[1][i].0);
+                let cases: Vec<f64> = (2..13).map(|m| with[m][i].0.judged / base[m][i].0.judged).collect();
+                let path = stock(r, usual, empty, &vec![usual.at("harsh"); 11], &cases, &vec![0.0; 11]);
+                let due = 1.0 - path[10] / base[12][i].0.total();
+                print!(" where the cases closed, the terms and the returns give {:+.1}%; {:.1} of {:.1} inside after the amnesty, {:.1} brought in that month", -100.0 * due, empty.total(), usual.total(), empty.entered);
+                if empty.total() > 1.001 * empty.entered { wrong.push(format!("game {seed}, {at}: {:.1} inside after the amnesty", empty.total())); }
+                if (fewer - due).abs() > due / 3.0 { wrong.push(format!("game {seed}, {at}: {fewer:.3} fewer inmates, expected {due:.3}")); }
+                if crime[i] <= 0.05 || crime[i] <= 3.0 * noise { wrong.push(format!("game {seed}, {at}: crime did not rise after the amnesty")); }
+            }
+            println!();
+        }
+        if crime[2] >= 0.5 * crime[0] { wrong.push(format!("game {seed}: releasing short sentences is milder")); }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("; "));
 }
 
 #[test]
@@ -347,16 +379,16 @@ fn cells(seed: u64, law: &str) -> Vec<Vec<Cells>> {
 
 fn pardoned(run: &[&Cells]) -> Vec<f64> { run.windows(2).map(|w| if w[1].prisons.amnesty != w[0].prisons.amnesty { w[1].prisons.freed } else { 0.0 }).collect() }
 
-fn stock(r: &PrisonRules, start: &Prisons, harsh: &[f64], freed: &[f64]) -> Vec<f64> {
-    let mut x = start.clone();
+fn stock(r: &PrisonRules, start: &Prisons, from: &Prisons, harsh: &[f64], cases: &[f64], freed: &[f64]) -> Vec<f64> {
+    let mut x = from.clone();
     let caught: [f64; 4] = std::array::from_fn(|k| start.returning(r, k) * start.out[k]);
-    harsh.iter().zip(freed).map(|(h, pardoned)| {
+    harsh.iter().zip(cases).zip(freed).map(|((h, brought), pardoned)| {
         let more = h - start.at("harsh");
         for k in 0..4 {
             let back = x.returning(r, k) * x.out[k];
             let judged = x.wait[k] / start.stay;
             let [brief, long] = x.leaving(r, k);
-            x.wait[k] += start.wait[k] / start.stay + start.first[k] * ((r.oftener * more).exp() - 1.0) + back - caught[k] - judged;
+            x.wait[k] += (start.wait[k] / start.stay - caught[k]) * brought + start.first[k] * ((r.oftener * more).exp() - 1.0) + back - judged;
             x.term[k] += (start.term0[k] * (r.longer * more).exp() - x.term[k]) * judged / (x.held[k] + judged);
             x.held[k] += judged - brief - long;
             x.long[k] += judged * r.long_entries() - long;
@@ -379,7 +411,7 @@ fn harsher_sentences_cost_the_budget() {
         for (k, at) in JAILED.iter().enumerate() {
             let [base, calm, with] = [&base, &calm, &with].map(|run| run.iter().map(|m| &m[k]).collect::<Vec<_>>());
             let start = &calm[0].prisons;
-            let path = |run: &[&Cells], pardons: bool| stock(r, start, &run[..run.len() - 1].iter().map(|m| m.harsh).collect::<Vec<_>>(), &if pardons { pardoned(run) } else { vec![0.0; run.len() - 1] });
+            let path = |run: &[&Cells], pardons: bool| stock(r, start, start, &run[..run.len() - 1].iter().map(|m| m.harsh).collect::<Vec<_>>(), &vec![1.0; run.len() - 1], &if pardons { pardoned(run) } else { vec![0.0; run.len() - 1] });
             let rise = |pardons: bool| path(&with, pardons).iter().zip(path(&calm, pardons)).map(|(a, b)| a / b - 1.0).collect::<Vec<_>>();
             let (due, law) = (rise(true), rise(false));
             let last = due.len() - 1;
