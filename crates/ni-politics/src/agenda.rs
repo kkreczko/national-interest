@@ -23,13 +23,14 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
 }
 #[derive(serde::Deserialize)]
 struct Defence { eager: f64, step: f64, least: f64 }
-fn defence(data: &GameData, w: &World, c: CountryId) -> Option<(LawOp, f64)> {
+pub fn defence(data: &GameData, w: &World, c: CountryId) -> Option<(LawOp, f64)> {
     let k = data.table(|d| serde_json::from_value::<Defence>(d.extra("nations/guard.json").expect("nations/guard.json")).expect("nations/guard.json"));
     let co = w.country(c);
     let (g, p) = (w.diplomacy.guards.get(c.i())?, data.find_policy("spend_military")?);
     let now = co.enacted(data, p);
     if now <= 0.0 || g.want <= 0.0 { return None; }
-    let goal = (g.want.clamp(now * (1.0 - k.step), now * (1.0 + k.step)) * 10_000.0).round() / 10_000.0;
+    let army = g.army.filter(|a| a[1] > 0.0).map_or(now, |[share, men]| share * co.military.personnel / men);
+    let goal = (g.want.clamp((now * (1.0 - k.step)).min(army), now * (1.0 + k.step)) * 10_000.0).round() / 10_000.0;
     let gap = (g.want / now).ln().abs();
     ((goal - now).abs() > k.least).then(|| (LawOp::SetPolicy { policy: "spend_military".into(), value: goal }, gap / (gap + k.eager)))
 }

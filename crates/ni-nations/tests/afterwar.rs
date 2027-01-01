@@ -42,6 +42,20 @@ fn a_peace_that_keeps_the_line_leaves_the_part_of_a_region_with_its_holder() {
 }
 
 #[test]
+fn a_state_remembers_the_army_and_the_outlays_of_the_day_of_the_peace() {
+    let Small { mut e, war, .. } = small_war(0.4);
+    let (peru, spend) = (id("PER"), data().policy("spend_military").i());
+    months(&mut e, 2);
+    e.world.country_mut(peru).policies[spend] = 0.2;
+    months(&mut e, 1);
+    war::settle(&mut e.world, &data(), war, "status_quo", id("CHL"), 0.0);
+    let men = e.world.country(peru).military.personnel;
+    months(&mut e, 1);
+    let [share, then] = e.world.diplomacy.guards[peru.i()].army.expect("the budget comes down from the war");
+    assert!((share - 0.2).abs() < 1e-9 && (then / men - 1.0).abs() < 0.15, "{share} {then} {men}");
+}
+
+#[test]
 fn a_new_war_starts_from_the_line_the_last_one_left() {
     let Small { mut e, war, north, .. } = small_war(0.4);
     let (chile, peru) = (id("CHL"), id("PER"));

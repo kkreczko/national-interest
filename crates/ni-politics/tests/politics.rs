@@ -620,6 +620,25 @@ fn stability_falls_with_the_dead_of_a_war_at_home_and_comes_back_with_the_peace(
 }
 
 #[test]
+fn defence_falls_as_fast_as_the_army_goes_home() {
+    let cut = |home: f64| {
+        let mut e = engine(4);
+        let c = id("PER");
+        let p = data().policy("spend_military");
+        let n = e.world.countries.len();
+        e.world.country_mut(c).policies[p.i()] = 0.3;
+        let men = 100_000.0;
+        e.world.diplomacy.guards.resize_with(n, Guard::default);
+        e.world.diplomacy.guards[c.i()] = Guard { want: 0.02, usual: 0.02, last: 0.3, falling: true, army: Some([0.3, men]), ..Default::default() };
+        e.world.country_mut(c).military.personnel = men * (1.0 - home);
+        ni_politics::defence(&data(), &e.world, c).map(|(op, _)| if let LawOp::SetPolicy { value, .. } = op { value } else { 0.0 }).unwrap()
+    };
+    let (still, half, gone) = (cut(0.0), cut(0.5), cut(0.99));
+    println!("a law on defence with the army whole {still}, half of it home {half}, all of it home {gone}");
+    assert!((still - 0.225).abs() < 1e-3 && (half - 0.15).abs() < 1e-3 && (gone - 0.02).abs() < 1e-3);
+}
+
+#[test]
 fn a_state_invaded_during_the_game_declares_an_emergency() {
     let run = |attacked: bool, played: bool, taken: bool| {
         let mut e = engine(4);
