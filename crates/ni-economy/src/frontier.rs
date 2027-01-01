@@ -58,7 +58,7 @@ fn used(w: &World) -> Vec<(f64, Option<f64>)> {
 }
 
 #[derive(Clone, Copy)]
-struct Need<'a> { cargo: Cargo, kt: f64, ends: &'a [u16], room: Option<(&'a [f64], &'a Route)> }
+struct Need<'a> { cargo: Cargo, kt: f64, ends: &'a [u16], room: Option<(&'a [f64], &'a Route)>, most: f64 }
 impl Need<'_> {
     fn fits(&self, w: &World, e: u32) -> bool {
         let flow = net::freight(w, self.cargo, self.kt, e);
@@ -77,7 +77,7 @@ fn search(w: &World, risk: &Risk, g: &Graph, sources: &[u16], from: CountryId, t
     while let Some(Reverse((k, u))) = heap.pop() {
         let du = dist[u as usize];
         if k > key(du) { continue; }
-        if need.is_some_and(|n| n.ends.contains(&g.place(u))) { break; }
+        if need.is_some_and(|n| du >= n.most || n.ends.contains(&g.place(u))) { break; }
         for (v, e, c) in &g.adj[u as usize] {
             if need.is_some_and(|n| !n.fits(w, *e)) { continue; }
             if bar < f64::MAX && risk.premium(w, *e, from, to.unwrap_or(from)) > bar { continue; }
@@ -109,7 +109,7 @@ pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: 
         let ends = net::hubs(st, w.country(r.to), r.cargo, false);
         for part in [1.0, 0.5, 0.25] {
             if was.is_none() && net::narrowest(w, r, &r.edges) >= part { return None; }
-            let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some(Need { cargo: r.cargo, kt: part * net::wanted(r), ends: &ends, room: was.map(|was| (spare, was)) }), f64::MAX);
+            let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, density(r), crowd, Some(Need { cargo: r.cargo, kt: part * net::wanted(r), ends: &ends, room: was.map(|was| (spare, was)), most: f64::MAX }), f64::MAX);
             let Some(mut at) = g.nearest(&dist, &ends) else { continue };
             let mut edges = vec![];
             while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
@@ -120,6 +120,26 @@ pub(crate) fn widen(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: 
         None
     }).collect();
     for (i, edges, cost) in found { let r = &mut routes[i]; r.edges = edges; r.cost = cost; }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn around(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], full: Vec<usize>, crowd: &[f64], room: &[f64]) -> Vec<usize> {
+    let old = &*routes;
+    let found: Vec<(usize, Vec<u32>, f64)> = full.into_par_iter().filter_map(|i| {
+        let r = &old[i];
+        let g = &graphs[kinds.iter().position(|k| *k == r.cargo).unwrap_or(0)];
+        let (p, ends, dense) = (w.borders.passage(r.from, r.to), net::hubs(st, w.country(r.to), r.cargo, false), density(r));
+        let most = net::BETTER * (r.cost + charge(w, risk, (r.from, r.to), &r.edges, dense, &p, crowd)?.1);
+        let (dist, prev) = search(w, risk, g, &net::hubs(st, w.country(r.from), r.cargo, true), r.from, Some(r.to), &p, dense, crowd, Some(Need { cargo: r.cargo, kt: net::wanted(r), ends: &ends, room: Some((room, r)), most }), f64::MAX);
+        let mut at = g.nearest(&dist, &ends).filter(|x| dist[*x as usize] < most)?;
+        let mut edges = vec![];
+        while prev[at as usize].1 != u32::MAX { let (q, e) = prev[at as usize]; edges.push(e); at = q; }
+        edges.reverse();
+        if crate::lanes::refuses(w, risk, r, &edges) { return None; }
+        let cost = edges.iter().map(|e| net::price(w, risk, r.cargo, *e).unwrap_or(0.0)).sum();
+        Some((i, edges, cost))
+    }).collect();
+    found.into_iter().map(|(i, edges, cost)| { let r = &mut routes[i]; r.edges = edges; r.cost = cost; i }).collect()
 }
 
 pub(crate) fn divert(st: &Stat, w: &World, risk: &Risk, kinds: &[Cargo], graphs: &[Graph], routes: &mut [Route], crowd: &[f64]) {
