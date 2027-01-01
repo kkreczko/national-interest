@@ -10,7 +10,7 @@ pub struct March { pub wheels: f64, pub foot: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Through { pub hold: f64, pub breach: f64, pub pace: f64, pub works: f64, pub rugged: f64, pub wet: f64, pub march: March, pub leave: f64 }
 #[derive(Clone, Debug, Deserialize)]
-pub struct Harm { pub ruin: f64, pub kill: f64, pub bomb: f64 }
+pub struct Harm { pub ruin: f64, pub kill: f64, pub bomb: f64, pub strike: f64, pub homes: f64 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Rules { pub above: [bool; 8], pub cover: Cover, pub dig: Digging, pub through: Through, pub harm: Harm }
 impl Rules {

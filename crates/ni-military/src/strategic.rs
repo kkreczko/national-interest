@@ -170,13 +170,13 @@ fn raid(w: &mut World, b: &Book, id: u32, v: &Volley) {
     }
     for (f, hit) in &firms { w.impact(EntityRef::Firm(*f), -(hit * 1.5).min(0.9), 0.0, c.cause); }
     let safe = 1.0 - 0.7 * w.country(c.foe).forces.shelter;
-    let toll = h.load * def.civil * 1.6 * safe;
+    let bare = h.load * def.civil * b.field.harm.strike;
     let mut spots: Vec<(f64, RegionId)> = w.country(c.foe).regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| (r.pop.total(), r.id)).collect();
     spots.sort_by(|a, z| z.0.total_cmp(&a.0).then(a.1.cmp(&z.1)));
     spots.truncate(if c.target == Target::Cities { 3 } else { 6 });
     let sum: f64 = spots.iter().map(|q| q.0).sum::<f64>().max(1e-9);
     let mut dead = 0.0;
-    for (n, r) in &spots { dead += front::kill(w, *r, toll * n / sum); let q = w.region_mut(*r); q.damage = (q.damage + x * if c.target == Target::Cities { 0.5 } else { 0.06 } * (1.0 - q.damage)).min(0.95); }
+    for (n, r) in &spots { dead += front::kill(w, *r, bare * safe * n / sum); let q = w.region_mut(*r); q.damage += (1.0 - q.damage) * (1.0 - (-bare * b.field.harm.homes / (sum * 1000.0)).exp()); }
     w.wars[c.war as usize].civilian += dead;
     w.wars[c.war as usize].exhaustion[1 - side] = (w.wars[c.war as usize].exhaustion[1 - side] + wear::struck(&b.home.wear, c.target, x)).min(1.0);
     for u in &mut w.country_mut(c.foe).forces.units { u.morale = (u.morale - x * if matches!(c.target, Target::Energy | Target::Cities | Target::Command) { 0.06 } else { 0.03 }).max(0.05); }
