@@ -286,12 +286,11 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.real_years = (0..25).rev().map(|n| m.gdp_real * (1.0 + m.growth.clamp(-0.1, 0.15)).powf(-n as f64 / 12.0)).collect();
         for g in 0..st.ng {
             if !st.storable[g] { continue; }
-            let to = x.norm[g].clamp(0.7, 1.5);
-            let need = (x.dem[g] + x.dem_ex[g]) * (1.0 + st.cover[g]) * to;
+            let need = (x.dem[g] + x.dem_ex[g]) * (1.0 + st.cover[g]);
             let have: f64 = regions.iter().map(|r| r.econ.stock[g]).sum();
             let all: f64 = regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.econ.demand[g]).sum();
-            if to != x.norm[g] { for r in regions.iter_mut().filter(|r| r.occupied_by.is_none()) { r.econ.stock[g] = if have > 0.2 * need { r.econ.stock[g] * need / have } else if all > 0.0 { need * r.econ.demand[g] / all } else { r.econ.stock[g] }; } }
-            x.norm[g] = to;
+            for r in regions.iter_mut().filter(|r| r.occupied_by.is_none()) { r.econ.stock[g] = if have > 0.2 * need { r.econ.stock[g] * need / have } else if all > 0.0 { need * r.econ.demand[g] / all } else { r.econ.stock[g] }; }
+            x.norm[g] = 1.0;
             x.fill[g] = x.fill[g].max(0.97);
         }
         x.ore = firms::digging(st, x, m.gdp);
