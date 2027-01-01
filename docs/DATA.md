@@ -331,6 +331,9 @@ One file for all starts; the state in a given year follows from the dates. Secti
 ## `data/economy/why.json`
 What leads from one figure to the next in “Why it changed”; it holds no numbers. `figures`: the divisions of a figure, `{id, trail}`, the first is shown at once. `families`: topics of cards with an item and the trail they belong to. `links`: a part and the trail that explains it. `imports`: parts of a price explained by the imports of that good; `inputs`: parts explained by the energy (true) or other input that moved the cost most. `laws`: a part and the policies it is reckoned from, for the laws shown under it; for a line of the budget these are the levers of its concept. `disasters`, `wars`, `flights`: parts under which disasters, wars of the state and wars in the states the refugees came from are shown. A new part of a trail needs its text in `data/i18n/<lang>/economy_why.json`.
 
+## `data/guide/`
+- `turn.json`: what the page of a turn shows (`guide.turn`). `steps` gives for each unit the smallest change that counts, `ratio` the units compared as ratios, `past` the months after which a figure is measured against itself, `bodies` the kinds of events by the body that decided, with the page where that body is found, and `states` the kinds of events that are a decision of another state.
+
 ## `data/economy/occupation.json`
 
 The economy of a region under foreign occupation, read by `ni-economy/src/havoc.rs`. `staff` is the part of the staff that works, by the kind of rule, `resisted` the part lost at full resistance, `helped` the factor without and with full collaboration, `staff_bound` the limits; `taken` the part of the goods the occupier takes; `savings` the part of the people's savings it takes in a month; `plate` the elasticity of calories to the income left; `plate_pace` the part of the way moved in a month.

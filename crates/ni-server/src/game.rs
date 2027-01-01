@@ -152,6 +152,7 @@ impl Shared {
                 let co = g.engine.world.country(c);
                 if co.human() && co.politics.cabinet.pace != months as i32 { g.engine.execute(Command::new(c, Source::System, "cabinet.pace", json!({"months": months})))?; }
             }
+            if months > 0 { self.office.lock().unwrap_or_else(|e| e.into_inner()).begin(&g.engine.world); }
             Ok(months)
         })?;
         self.pending.store(months, Ordering::SeqCst);

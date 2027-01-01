@@ -67,7 +67,7 @@ impl Desk<'_> {
         let (id, c, item) = self.d().concepts.find(topic)?;
         self.name(id, c, &item)
     }
-    fn affects(&self, list: &[String]) -> Vec<Value> {
+    pub(crate) fn affects(&self, list: &[String]) -> Vec<Value> {
         list.iter().filter_map(|x| {
             let (sign, id) = match x.chars().next()? { '+' => ("up", &x[1..]), '-' => ("down", &x[1..]), '~' => ("some", &x[1..]), _ => ("some", x.as_str()) };
             Some(json!({"topic": id, "name": self.title(id)?, "how": self.t(&format!("card.how.{sign}")), "sign": match sign { "up" => 1, "down" => -1, _ => 0 }}))
@@ -225,7 +225,7 @@ impl Desk<'_> {
         Ok(v)
     }
 
-    fn ask(&self, method: &str, p: Value) -> Value { let mut p = p; p["lang"] = json!(self.lang); self.g.engine.query(self.v, method, &p).unwrap_or(Value::Null) }
+    pub(crate) fn ask(&self, method: &str, p: Value) -> Value { let mut p = p; p["lang"] = json!(self.lang); self.g.engine.query(self.v, method, &p).unwrap_or(Value::Null) }
 
     fn entity(&self, topic: &str, e: EntityRef) -> Result<Value, String> {
         let w = self.w();

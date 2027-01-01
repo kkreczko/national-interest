@@ -353,6 +353,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/tech/megaprojects.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/tech/races.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |
+| `data/guide/turn.json` | writing | what the page of a turn shows: units, kinds of events by who decided, lengths of lists | made for the game; the numbers carry marks in the file |
 | `data/lessons/*.json` | writing | the steps, tasks and texts of the lessons | made for the game |
 | `data/lessons/history/*.json` | data | `tools/lesson_history.py`: every series carries its source, address, code and day of fetching. Federal Reserve, BLS, BIS, Eurostat, World Bank; `weimar` copied by hand from the pages of 1925 | as of each source |
 

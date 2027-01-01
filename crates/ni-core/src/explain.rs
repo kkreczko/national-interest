@@ -21,6 +21,7 @@ impl Explain {
         }
     }
     pub fn now(&self, metric: &str, key: &str) -> f64 { self.now.get(metric).map_or(0.0, |v| v.iter().filter(|p| p.key == key).map(|p| p.value).sum()) }
+    pub fn topics(&self) -> impl Iterator<Item = &str> { self.past.iter().flat_map(|m| m.keys()).map(String::as_str).collect::<std::collections::BTreeSet<_>>().into_iter() }
     pub fn close_month(&mut self) {
         let mut m = std::mem::take(&mut self.now);
         for v in m.values_mut() { v.sort_by(|a, b| b.value.abs().total_cmp(&a.value.abs())); v.truncate(12); }

@@ -9,6 +9,7 @@ pub mod dialogue;
 pub mod editorial;
 pub mod game;
 pub mod grounds;
+pub mod guide;
 pub mod lab;
 pub mod lesson;
 pub mod minds;

@@ -224,6 +224,30 @@ pub fn moved(g: &Game, v: Viewer, lang: &str, c: CountryId, topic: &str, months:
     }).collect())
 }
 
+pub fn done(g: &Game, v: Viewer, lang: &str, c: CountryId, cause: CauseId, months: usize) -> Vec<Value> {
+    if !v.sees(c) { return vec![]; }
+    let (d, k) = (&g.engine.data, Links::of(&g.engine.data));
+    let co = g.engine.world.country(c);
+    let r = Reader { desk: Desk { g, v, lang, months }, c, k, st: Stat::new(d) };
+    let mut out: Vec<(f64, Value)> = vec![];
+    for (id, list) in k.figures.iter().filter(|(id, _)| id.as_str() != "fx_change") {
+        let Some(x) = list.first().and_then(|s| r.trail(&s.trail)).and_then(|t| t.change(months)) else { continue };
+        let sum: f64 = x.steps.iter().filter(|s| s.cause == Some(cause)).map(|s| s.value).sum();
+        if sum == 0.0 { continue; }
+        let (unit, good) = r.unit(id);
+        out.push((sum.abs() / x.moved().max(1e-12), json!({"topic": id, "name": r.title(id), "value": sum, "unit": unit, "good": good, "share": sum.abs() / x.moved().max(1e-12)})));
+    }
+    for id in co.explain.topics().filter(|id| !k.figures.contains_key(*id)) {
+        let Some((_, x, _)) = d.concepts.find(id).filter(|x| x.1.kind == "metric") else { continue };
+        let all = co.explain.sum(id, months);
+        let sum: f64 = all.iter().filter(|p| p.cause == Some(cause)).map(|p| p.value).sum();
+        let whole = all.iter().map(|p| p.value.abs()).sum::<f64>().max(1e-12);
+        if sum != 0.0 && let Some(name) = r.desk.title(id) { out.push((sum.abs() / whole, json!({"topic": id, "name": name, "value": sum, "unit": x.unit, "good": x.good, "share": sum.abs() / whole}))); }
+    }
+    out.sort_by(|a, b| b.0.total_cmp(&a.0));
+    out.into_iter().take(WIDE).map(|x| x.1).collect()
+}
+
 pub fn read(g: &Game, v: Viewer, p: &Value, chain: bool) -> Result<Value, String> {
     let topic = p["figure"].as_str().ok_or("no figure given")?;
     let d = &g.engine.data;
