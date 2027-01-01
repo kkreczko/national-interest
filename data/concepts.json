@@ -8247,5 +8247,148 @@
   "levers": [
    "action:society.health_policy"
   ]
+ },
+ "campaign_pot": {
+  "kind": "term",
+  "unit": "money",
+  "panel": "law",
+  "tab": "sway"
+ },
+ "campaign_money": {
+  "kind": "term",
+  "unit": "money",
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "~coalition"
+  ],
+  "levers": [
+   "action:people.fund_campaign"
+  ]
+ },
+ "gift_effect": {
+  "kind": "term",
+  "unit": "number2",
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "~coalition"
+  ],
+  "levers": [
+   "action:people.fund_campaign"
+  ]
+ },
+ "gift_room": {
+  "kind": "term",
+  "unit": "money",
+  "panel": "law",
+  "tab": "sway",
+  "levers": [
+   "action:people.fund_campaign"
+  ]
+ },
+ "gift_limit": {
+  "kind": "term",
+  "unit": "money",
+  "panel": "law",
+  "tab": "sway",
+  "levers": [
+   "policy:party_funding_limits"
+  ]
+ },
+ "gift_circle": {
+  "kind": "term",
+  "unit": "number",
+  "panel": "law",
+  "tab": "sway",
+  "levers": [
+   "action:people.fund_campaign"
+  ]
+ },
+ "gift_gap": {
+  "kind": "term",
+  "unit": "percent",
+  "good": -1,
+  "panel": "law",
+  "tab": "sway",
+  "levers": [
+   "action:people.fund_campaign",
+   "policy:anticorruption",
+   "policy:judicial_independence",
+   "policy:press_freedom"
+  ]
+ },
+ "voting_rules": {
+  "kind": "term",
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "~coalition"
+  ],
+  "levers": [
+   "policy:election_threshold",
+   "policy:district_seats"
+  ]
+ },
+ "voting_change": {
+  "kind": "term",
+  "unit": "number",
+  "good": 1,
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "~coalition"
+  ],
+  "levers": [
+   "policy:election_threshold",
+   "policy:district_seats"
+  ]
+ },
+ "voting_court": {
+  "kind": "term",
+  "panel": "law",
+  "tab": "sway"
+ },
+ "paid_ahead.*": {
+  "kind": "term",
+  "unit": "money",
+  "panel": "law",
+  "tab": "sway",
+  "name": "budget.{}",
+  "affects": [
+   "~approval"
+  ],
+  "levers": [
+   "action:economy.pay_ahead?kind={}"
+  ]
+ },
+ "ahead_owed": {
+  "kind": "term",
+  "unit": "money",
+  "good": -1,
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "~approval"
+  ]
+ },
+ "state_newsrooms": {
+  "kind": "term",
+  "unit": "number",
+  "panel": "law",
+  "tab": "sway",
+  "affects": [
+   "+approval"
+  ],
+  "levers": [
+   "policy:state_media",
+   "policy:press_freedom"
+  ]
+ },
+ "past_gift": {
+  "kind": "term",
+  "unit": "number2",
+  "panel": "law",
+  "tab": "sway"
  }
 }

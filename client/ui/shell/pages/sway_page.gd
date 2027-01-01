@@ -4,6 +4,9 @@ extends RefCounted
 static func _t(key: String, args := {}) -> String:
 	return Kit.t("ui.sway." + key, args)
 
+static func _told(words: String, topic: String, size := 15, color := Look.TEXT, font: Font = null) -> Control:
+	return Cards.attach(Kit.para(words, size, color, font), topic)
+
 static func points(v: float) -> String:
 	return ("+" if v > 0.0 else "") + I18n.num(v * 100.0, 2)
 
@@ -37,7 +40,7 @@ static func fill(p: PanelBase) -> void:
 
 static func _money(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("money"))
-	p.add(Kit.para(_t("money.about", {"sum": I18n.local(g.pot)}), 15))
+	p.add(_told(_t("money.about", {"sum": I18n.local(g.pot)}), "campaign_pot"))
 	var most: float = g.parties.reduce(func(n: float, x: Dictionary) -> float: return maxf(n, float(x.own) + float(x.given)), 1e-9)
 	var list: Array = g.parties.duplicate()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.own) > float(b.own))
@@ -48,8 +51,8 @@ static func _money(p: PanelBase, g: Dictionary) -> void:
 		var bars: Array = [[float(x.own), AssemblyPage.tone(x.party)]]
 		if float(x.given) > 0.0:
 			bars.append([float(x.given), Look.TEXT])
-		c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.fixed(Kit.term(str(x.party.short), str(x.party.ref), 16, Look.TEXT, Look.ui_bold), 62), Kit.wide(ScaleBar.of(bars, most, [], 14.0)), Cards.skip(Kit.number(I18n.local(float(x.own) + float(x.given)), Look.TEXT, 16))], 10))
-		c.add_child(Poster.note(_t("double", {"votes": points(x.double.votes[0]), "low": points(x.double.votes[1]), "high": points(x.double.votes[2])})))
+		c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.fixed(Kit.term(str(x.party.short), str(x.party.ref), 16, Look.TEXT, Look.ui_bold), 62), Kit.wide(ScaleBar.of(bars, most, [], 14.0)), Kit.number(I18n.local(float(x.own) + float(x.given)), Look.TEXT, 16, "campaign_money/%d" % int(x.party.id))], 10))
+		c.add_child(_told(_t("double", {"votes": points(x.double.votes[0]), "low": points(x.double.votes[1]), "high": points(x.double.votes[2])}), "gift_effect/%d:%s" % [int(x.party.id), str(float(x.own))], 13, Look.TEXT_DIM))
 		p.add(c)
 
 static func _law(p: PanelBase, g: Dictionary) -> void:
@@ -63,12 +66,12 @@ static func _law(p: PanelBase, g: Dictionary) -> void:
 	say.append(_t("law.firms.no" if l.firms else "law.firms.yes"))
 	say.append(_t("law.foreign.no" if l.foreign else "law.foreign.yes"))
 	for s: String in say:
-		p.add(Kit.para(s, 15))
+		p.add(_told(s, "gift_limit"))
 
 static func _gift(p: PanelBase, g: Dictionary) -> void:
 	var x: Dictionary = g.gift
 	p.section(_t("gift"), "action.people.fund_campaign")
-	p.add(Kit.para(_t("gift.about", {"sum": I18n.local(x.free)}), 15))
+	p.add(_told(_t("gift.about", {"sum": I18n.local(x.free)}), "purse_free"))
 	var who := OptionButton.new()
 	for i in g.parties.size():
 		who.add_item(str(g.parties[i].party.name))
@@ -88,10 +91,11 @@ static func _gift(p: PanelBase, g: Dictionary) -> void:
 		p.reload())
 	p.add(Kit.row([Kit.wide(who, 2.0), Kit.wide(how)], 12))
 	var e: Dictionary = x.effect
-	p.add(Kit.para(_t("effect", {"votes": points(e.votes[0]), "low": points(e.votes[1]), "high": points(e.votes[2])}), 17, Look.TEXT, Look.ui_bold))
+	var gain := "gift_effect/%d:%s" % [int(x.party.id), str(float(x.sum))]
+	p.add(_told(_t("effect", {"votes": points(e.votes[0]), "low": points(e.votes[1]), "high": points(e.votes[2])}), gain, 17, Look.TEXT, Look.ui_bold))
 	if g.vote.kind == "Parliament":
-		p.add(Kit.para(_t("effect.none") if int(e.seats[0]) == 0 and int(e.seats[2]) == 0 else _t("effect.seats", {"n": int(e.seats[0]), "low": int(e.seats[1]), "high": int(e.seats[2])}), 15))
-	p.add(Kit.para(_t("effect.room", {"sum": I18n.local(x.room)}), 15))
+		p.add(_told(_t("effect.none") if int(e.seats[0]) == 0 and int(e.seats[2]) == 0 else _t("effect.seats", {"n": int(e.seats[0]), "low": int(e.seats[1]), "high": int(e.seats[2])}), gain))
+	p.add(_told(_t("effect.room", {"sum": I18n.local(x.room)}), "gift_room/%d" % int(x.party.id)))
 	p.add(Poster.note(_t("effect.about")))
 	for w in x.ways:
 		p.add(_way(g, x, w))
@@ -116,21 +120,22 @@ static func _sums(g: Dictionary, x: Dictionary) -> Array:
 static func _way(g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
 	var c := Kit.col(4)
 	var id := str(w.id)
+	var item := "%s:%d:%s" % [id, int(x.party.id), str(float(x.sum))]
 	var foul: bool = not w.broken.is_empty()
-	c.add_child(Kit.row([Kit.wide(Kit.para(Kit.t("choice.fund_campaign.way." + id), 17, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(_t("illegal") if foul else _t("legal"), 14, Look.RED if foul else Look.GREEN, Look.ui_bold))], 12))
+	c.add_child(Kit.row([Kit.wide(Kit.para(Kit.t("choice.fund_campaign.way." + id), 17, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(_t("illegal") if foul else _t("legal"), 14, Look.RED if foul else Look.GREEN, Look.ui_bold), "gift_limit")], 12))
 	for b in w.broken:
-		c.add_child(Kit.para(_t("broken." + str(b)), 14, Look.RED))
+		c.add_child(_told(_t("broken." + str(b)), "gift_limit", 14, Look.RED))
 	if w.via != null:
-		c.add_child(Kit.para(_t("via", {"name": w.via.name}), 14))
+		c.add_child(_told(_t("via", {"name": w.via.name}), str(w.via.id), 14))
 	if w.firm != null:
-		c.add_child(Kit.para(_t("firm", {"name": w.firm.name}), 14))
-	c.add_child(Kit.para(_t("open.known") if int(w.know) == 0 else I18n.count("ui.sway.know", int(w.know), {"n": int(w.know)}), 14, Look.TEXT_DIM))
+		c.add_child(_told(_t("firm", {"name": w.firm.name}), str(w.firm.id), 14))
+	c.add_child(_told(_t("open.known") if id == "open" else I18n.count("ui.sway.know", int(w.know), {"n": int(w.know)}), "gift_circle/" + item, 14, Look.TEXT_DIM))
 	if float(w.gap) > 0.0:
-		c.add_child(Kit.para(_t("gap.found" if w.found else "gap.passes", {"gap": I18n.percent(w.gap), "seen": I18n.percent(w.seen), "n": int(x.audit_months)}), 14, Look.RED if w.found else Look.TEXT_DIM))
-	elif int(w.know) > 0:
-		c.add_child(Kit.para(_t("gap.none"), 14, Look.TEXT_DIM))
+		c.add_child(_told(_t("gap.found" if w.found else "gap.passes", {"gap": I18n.percent(w.gap), "seen": I18n.percent(w.seen), "n": int(x.audit_months)}), "gift_gap/" + item, 14, Look.RED if w.found else Look.TEXT_DIM))
+	elif id != "open":
+		c.add_child(_told(_t("gap.none"), "gift_gap/" + item, 14, Look.TEXT_DIM))
 	if w.stop != null:
-		c.add_child(Kit.para(I18n.error(str(w.stop)), 14, Look.RED))
+		c.add_child(_told(I18n.error(str(w.stop)), "action.people.fund_campaign", 14, Look.RED))
 	else:
 		var preset := {"party": x.party.ref, "amount": x.sum, "way": id}
 		if w.via != null:
@@ -143,7 +148,7 @@ static func _way(g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
 static func _date(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("date"))
 	if g.date.stop != null:
-		p.add(Kit.para(_t("date.closed", {"why": I18n.error(str(g.date.stop))}), 15))
+		p.add(_told(_t("date.closed", {"why": I18n.error(str(g.date.stop))}), "next_election"))
 		return
 	p.add(Kit.para(_t("date.open"), 15))
 	p.add(Poster.actions([Panels.act("politics.early_election")]))
@@ -151,23 +156,24 @@ static func _date(p: PanelBase, g: Dictionary) -> void:
 static func _rules(p: PanelBase, g: Dictionary) -> void:
 	var r: Dictionary = g.rules
 	p.section(_t("rules"))
-	p.add(Kit.para(_t("rules.now", {"threshold": I18n.percent(r.threshold), "districts": I18n.percent(r.districts)}), 15))
+	p.add(_told(_t("rules.now", {"threshold": I18n.percent(r.threshold), "districts": I18n.percent(r.districts)}), "voting_rules"))
 	p.add(Kit.para(_t("rules.about"), 15))
 	if r.court:
-		p.add(Kit.para(_t("rules.court") + (" " + _t("rules.late", {"n": int(r.settled)}) if r.late else ""), 15, Look.RED if r.late else Look.TEXT))
+		p.add(_told(_t("rules.court") + (" " + _t("rules.late", {"n": int(r.settled)}) if r.late else ""), "voting_court", 15, Look.RED if r.late else Look.TEXT))
 	for o in r.options:
 		var c := Kit.col(3)
 		var n := int(o.mine)
-		c.add_child(Kit.para(_t("rules.option", {"threshold": I18n.percent(o.threshold), "districts": I18n.percent(o.districts), "n": ("+" if n > 0 else "") + str(n)}), 15, Look.TEXT, Look.ui_bold))
+		var topic := "voting_change/%s:%s" % [str(float(o.districts)), str(float(o.threshold))]
+		c.add_child(_told(_t("rules.option", {"threshold": I18n.percent(o.threshold), "districts": I18n.percent(o.districts), "n": ("+" if n > 0 else "") + str(n)}), topic, 15, Look.TEXT, Look.ui_medium))
 		if o.parties.is_empty():
 			c.add_child(Kit.para(_t("rules.same"), 14, Look.TEXT_DIM))
 		else:
 			var line: Array = []
 			for x in o.parties:
 				line.append("%s %s%d" % [str(x.party.short), "+" if int(x.change) > 0 else "", int(x.change)])
-			c.add_child(Kit.para(", ".join(line), 14, Look.TEXT_DIM))
+			c.add_child(_told(", ".join(line), topic, 14, Look.TEXT_DIM))
 		p.add(c)
-	p.add(Kit.row([Kit.term(str(g.policies.election_threshold), "policy:election_threshold", 15), Kit.term(str(g.policies.district_seats), "policy:district_seats", 15)], 18))
+	p.add(Kit.row([Kit.term(str(g.policies.election_threshold), "policy.election_threshold", 15), Kit.term(str(g.policies.district_seats), "policy.district_seats", 15)], 18))
 	p.add(Poster.note(_t("rules.map")))
 
 static func _ahead(p: PanelBase, g: Dictionary) -> void:
@@ -178,18 +184,18 @@ static func _ahead(p: PanelBase, g: Dictionary) -> void:
 		var r: Dictionary = a.running
 		var kind := Kit.t("choice.pay_ahead.kind." + str(r.kind))
 		if int(r.left) > 0:
-			p.add(Kit.para(_t("ahead.on", {"kind": kind, "part": I18n.percent(r.part), "n": int(r.left), "sum": I18n.local(float(r.owed) + float(r.monthly) * int(r.left))}), 15, Look.TEXT, Look.ui_bold))
+			p.add(_told(_t("ahead.on", {"kind": kind, "part": I18n.percent(r.part), "n": int(r.left), "sum": I18n.local(float(r.owed) + float(r.monthly) * int(r.left))}), "ahead_owed", 15, Look.TEXT, Look.ui_bold))
 		else:
-			p.add(Kit.para(_t("ahead.back", {"kind": kind, "sum": I18n.local(r.owed)}), 15, Look.TEXT, Look.ui_bold))
+			p.add(_told(_t("ahead.back", {"kind": kind, "sum": I18n.local(r.owed)}), "ahead_owed", 15, Look.TEXT, Look.ui_bold))
 		return
 	for k in a.kinds:
-		p.add(Kit.para(_t("ahead.kind", {"kind": Kit.t("choice.pay_ahead.kind." + str(k.kind)), "sum": I18n.local(k.monthly), "group": k.name, "part": I18n.percent(k.of_income)}), 15))
+		p.add(_told(_t("ahead.kind", {"kind": Kit.t("choice.pay_ahead.kind." + str(k.kind)), "sum": I18n.local(k.monthly), "group": k.name, "part": I18n.percent(k.of_income)}), "paid_ahead." + str(k.kind)))
 		p.add(Poster.actions([Panels.act("economy.pay_ahead", {"kind": k.kind, "part": 0.2, "months": clampi(int(g.vote.months), 1, 12)})]))
 
 static func _press(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("press"))
-	p.add(Kit.para(_t("press.about", {"owned": int(g.press.owned), "all": int(g.press.all)}), 15))
-	p.add(Kit.term(str(g.policies.state_media), "policy:state_media", 15))
+	p.add(_told(_t("press.about", {"owned": int(g.press.owned), "all": int(g.press.all)}), "state_newsrooms"))
+	p.add(Kit.term(str(g.policies.state_media), "policy.state_media", 15))
 	p.add(Kit.para(_t("press.risk"), 15))
 	p.add(Poster.actions([Panels.act("people.surveil"), Panels.act("people.gather"), Panels.act("people.fabricate")]))
 
@@ -203,4 +209,4 @@ static func _past(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("past"))
 	for v in g.past:
 		for x in v.list:
-			p.add(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.para(_t("past.line", {"date": I18n.date(int(v.date)), "party": x.party.name, "sum": I18n.local(x.given), "votes": points(x.effect.votes[0]), "low": points(x.effect.votes[1]), "high": points(x.effect.votes[2]), "n": int(x.effect.seats[0])}), 15))], 10))
+			p.add(Kit.row([AssemblyPage.block(x.party), Kit.wide(_told(_t("past.line", {"date": I18n.date(int(v.date)), "party": x.party.name, "sum": I18n.local(x.given), "votes": points(x.effect.votes[0]), "low": points(x.effect.votes[1]), "high": points(x.effect.votes[2]), "n": int(x.effect.seats[0])}), "past_gift/%d:%d" % [int(v.date), int(x.party.id)]))], 10))

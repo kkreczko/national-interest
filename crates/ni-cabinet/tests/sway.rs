@@ -213,6 +213,36 @@ fn a_rich_giver_stops_where_money_stops_moving_votes_and_pays_from_his_own_purse
 }
 
 #[test]
+fn every_figure_of_the_page_is_the_figure_of_its_card() {
+    let (mut e, c) = game(5, "POL");
+    let who = rival(&e, c);
+    endow(&mut e, c, 20.0);
+    let v = Viewer { country: Some(c), omniscient: false };
+    let g = view(&e, c, who, 0.5);
+    let card = |topic: String, sees: bool| {
+        let (concept, item) = match topic.split_once('/') { Some((a, b)) => (a, b), None => match topic.strip_prefix("paid_ahead.") { Some(k) => ("paid_ahead.*", k), None => (topic.as_str(), "") } };
+        let ask = CardAsk { viewer: v, concept, item, subject: E::Country(c), country: c, sees, lang: "en" };
+        e.ctx().systems.iter().find_map(|s| s.card(&e.world, &e.ctx(), &ask))
+    };
+    let same = |topic: String, shown: &Value| { let x = card(topic.clone(), true).and_then(|k| k.value).unwrap_or_else(|| panic!("{topic} has no value")); let y = shown.as_f64().unwrap(); assert!((x - y).abs() < 1e-9 * y.abs().max(1.0), "{topic}: the card {x}, the page {y}"); };
+    same("campaign_pot".into(), &g["pot"]);
+    for x in g["parties"].as_array().unwrap() { same(format!("campaign_money/{}", x["party"]["id"]), &json!(x["own"].as_f64().unwrap() + x["given"].as_f64().unwrap())); }
+    let x = &g["gift"];
+    same(format!("gift_effect/{who}:0.5"), &json!(100.0 * x["effect"]["votes"][0].as_f64().unwrap()));
+    same(format!("gift_room/{who}"), &x["room"]);
+    for w in x["ways"].as_array().unwrap() {
+        let item = format!("{}:{who}:0.5", w["id"].as_str().unwrap());
+        same(format!("gift_circle/{item}"), &w["know"]);
+        same(format!("gift_gap/{item}"), &w["gap"]);
+        assert_eq!(w["know"] == 0, w["id"] == "open");
+        assert!(card(format!("gift_circle/{item}"), false).is_none(), "another state sees who knows");
+    }
+    for o in g["rules"]["options"].as_array().unwrap() { same(format!("voting_change/{}:{}", o["districts"], o["threshold"]), &o["mine"]); }
+    for k in g["ahead"]["kinds"].as_array().unwrap() { same(format!("paid_ahead.{}", k["kind"].as_str().unwrap()), &k["monthly"]); }
+    same("state_newsrooms".into(), &g["press"]["owned"]);
+}
+
+#[test]
 fn as_many_people_know_of_a_gift_as_the_page_said() {
     let (mut e, c) = game(5, "POL");
     let who = rival(&e, c);

@@ -174,6 +174,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
 }
 
 pub fn card(w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
+    if let Some(k) = crate::sway_card::card(w, ctx, ask) { return Some(k); }
     if !ask.sees { return None; }
     let c = w.country(ask.country);
     let b = &c.politics.cabinet;
