@@ -1,4 +1,7 @@
 {
+ "agenda": {
+  "handed": {"police": 0, "courts": 0, "army": 0, "border_guard": 0, "intelligence": 0}
+ },
  "votes": {
   "strain_debt_from": 0.4,
   "strain_deficit": [8.0, 0.6],
@@ -268,6 +271,9 @@
   "war": [0.0411, 0.0027]
  },
  "sources": {
+  "second_hand": {
+   "agenda.handed": "states that have handed the whole of this power to firms or charities, from general knowledge, no source read: firms guard, run prisons and fight under contract in many states, but beside a police, courts, an army, a border guard and a service of the state, never in their place. An institution without an entry has been handed over somewhere"
+  },
   "fitted": {
    "stability.war": "what a war takes from the World Bank's indicator of stability and absence of violence, moved to 0..1, for each unit of ln(1 + killed a year for a million people): killed at home in armed conflict (UCDP Organized Violence 26.1, all three kinds), and killed in wars between states the country fights in (UCDP Battle-Related Deaths 26.1). 4,734 years of 176 states, 1996-2025, with an effect for every state and every year; errors by state 0.0034 and 0.0044, so the second is not told apart from nothing"
   },
