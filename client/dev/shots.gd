@@ -245,13 +245,7 @@ func _run() -> void:
 	var turns := int(OS.get_environment("NI_TURNS"))
 	for i in turns:
 		await Watch.turn()
-	if OS.has_environment("NI_DO"):
-		for x in JSON.parse_string(OS.get_environment("NI_DO")):
-			if x.get("method", "") == "turn":
-				await Watch.turn()
-				continue
-			var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
-			print("MESSAGE ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
+	await Watch.deeds()
 	if OS.has_environment("NI_BORDERS"):
 		var q := {"action": "editor.border", "params": JSON.parse_string(OS.get_environment("NI_BORDERS")), "country": Game.me()}
 		print("MESSAGE border ", JSON.stringify(await Net.ask("action.execute", q)).left(300))

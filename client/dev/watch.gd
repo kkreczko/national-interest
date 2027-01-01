@@ -46,6 +46,16 @@ static func turn() -> void:
 		await halt("the turn did not start: " + "; ".join(said))
 	await within(Game.turn_finished, TURN, "the turn did not end in %d s" % int(TURN))
 
+static func deeds() -> void:
+	if not OS.has_environment("NI_DO"):
+		return
+	for x: Dictionary in JSON.parse_string(OS.get_environment("NI_DO")):
+		if x.get("method", "") == "turn":
+			await turn()
+			continue
+		var r: Dictionary = await Net.ask(x.get("method", "action.execute"), x.merged({"country": Game.me()}))
+		print("MESSAGE ", x.get("action", x.get("method", "")), " ", JSON.stringify(r).left(300))
+
 static func within(news: Signal, seconds: float, why: String) -> void:
 	var came := [false]
 	news.connect(func(_told: Variant = null) -> void: came[0] = true, CONNECT_ONE_SHOT)
