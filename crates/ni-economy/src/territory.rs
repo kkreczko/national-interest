@@ -61,6 +61,8 @@ fn stocks(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Work, false; one(&mut x.force1));
     for b in x.budget.revenue.iter_mut().chain(x.budget.spending.iter_mut()) { o.push((one(&mut b.month), By::Out, true)); o.push((one(&mut b.year), By::Out, true)); o.push((&mut b.parts, By::Out, true)); o.push((&mut b.past, By::Out, true)); o.push((&mut b.months, By::Out, true)); for m in &mut b.split { o.push((&mut m[..], By::Out, true)); } }
     for b in &mut x.month_budget { o.push((one(&mut b.1), By::Out, true)); }
+    for b in std::iter::once(&mut x.books.coupon).chain(&mut x.books.paid) { for v in b.cells() { o.push((one(v), By::Out, true)); } }
+    for b in &mut x.books.past { for v in b.cells() { o.push((one(v), By::Out, true)); } }
     o
 }
 fn rates(e: &mut Econ) -> Cells<'_> {
@@ -93,6 +95,7 @@ fn cut(e: &mut Econ, f: impl Fn(By, usize) -> f64) {
     for (v, by, _) in stocks(e) { for (i, x) in v.iter_mut().enumerate() { *x *= f(by, i); } }
     for (i, v) in e.x.ind_pnl.iter_mut().enumerate().chain(e.x.ind_avg.iter_mut().enumerate()) { grow(v, f(By::Ind, i)); }
 }
+fn late<T: Default>(a: &mut Vec<T>, b: &mut Vec<T>) { let n = a.len().max(b.len()); for v in [a, b] { while v.len() < n { v.insert(0, T::default()); } } }
 fn tail(v: &mut Vec<f64>, n: usize) { while v.len() > n { v.remove(0); } while v.len() < n { let x = v.first().copied().unwrap_or(0.0); v.insert(0, x); } }
 fn blend(to: &mut Econ, from: &mut Econ, mine: &Size, new: &Size, k: f64) {
     for key in [true, false] {
@@ -110,6 +113,8 @@ fn blend(to: &mut Econ, from: &mut Econ, mine: &Size, new: &Size, k: f64) {
     }
     from.x.month_budget.clear();
     to.x.month_budget.clear();
+    late(&mut to.x.books.paid, &mut from.x.books.paid);
+    late(&mut to.x.books.past, &mut from.x.books.past);
     from.x.month_parts.clear();
     to.x.month_parts.clear();
     for get in [|x: &mut EconX| &mut x.gdp_months, |x: &mut EconX| &mut x.gdp_real_months, |x: &mut EconX| &mut x.real_years] as [fn(&mut EconX) -> &mut Vec<f64>; 3] { let n = get(&mut to.x).len(); tail(get(&mut from.x), n); }

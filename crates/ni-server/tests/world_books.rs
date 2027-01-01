@@ -16,6 +16,10 @@ fn the_books_of_the_world_balance_every_month() {
         for c in w.countries.iter().filter(|c| c.alive()) {
             let (b, y) = (&c.econ.x.books, c.econ.m.gdp.max(1e-9));
             if (b.rest / y).abs().max((b.balance.sum() / y).abs()) > 1e-7 { faults.entry("sectors".into()).or_default().push(format!("{:?} {}: money without an owner, {:e} of yearly output, {:?}", w.date, c.iso3, b.rest / y, b.balance)); }
+            let p = b.balance;
+            if ((p.homes + p.firms + p.banks - p.private) / y).abs() > 1e-7 { faults.entry("private sector".into()).or_default().push(format!("{:?} {}: the parts do not sum to the whole, {p:?}", w.date, c.iso3)); }
+            let paid: f64 = c.econ.x.budget.spending.iter().filter(|i| ["bond_interest", "bond_interest_home", "bond_indexation"].contains(&i.key.as_str())).map(|i| i.month).sum();
+            if ((b.coupon.total() - paid) / y).abs() > 1e-7 { faults.entry("interest".into()).or_default().push(format!("{:?} {}: {paid} was paid, {:?} was received", w.date, c.iso3, b.coupon)); }
         }
         let sum = |f: &dyn Fn(&Country) -> f64| w.countries.iter().map(|c| f(c) / c.econ.m.fx).sum::<f64>();
         let (sold, bought) = (sum(&|c| c.econ.m.exports), sum(&|c| c.econ.m.imports));
