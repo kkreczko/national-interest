@@ -139,6 +139,7 @@ pub fn change(w: &mut World, ctx: &Ctx, ch: &Change) {
         for p in &mut w.warfare.puppets { if p.master == a { p.master = to; } }
         w.warfare.puppets.retain(|p| p.country != p.master);
         w.warfare.occupations.iter_mut().filter(|o| o.by == a).for_each(|o| o.by = to);
+        w.warfare.lines.values_mut().filter(|l| l.by == a).for_each(|l| l.by = to);
         for c in &mut w.countries { for r in &mut c.regions { if r.occupied_by == Some(a) { r.occupied_by = Some(to); } } }
         let own: Vec<RegionId> = w.country(to).regions.iter().filter(|r| r.occupied_by == Some(to)).map(|r| r.id).collect();
         for r in own { w.region_mut(r).occupied_by = None; w.warfare.occupations.retain(|o| o.region != r); }

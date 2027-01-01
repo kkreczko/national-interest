@@ -758,7 +758,7 @@ Actions: `conflict.strategy {approach: contain|force|hearts, hearts?, effort?}`,
 
 Card topics: `conflict.risk`, `conflict.toll`, `conflict.held`.
 
-Peace in a coalition: `nations.peace {country, terms}` may be sent by any member of a war to the leader of the other side (or by a leader to any member). Between two leaders it ends the war as before; otherwise it is a separate peace of that member and only `status_quo` and `white` are possible. Events: `war_left` (a member left the war), `war_goes_on` (the leaders made peace, others fight on; the war continues under a new id with the same start). A player whose leader made peace gets an offer of `peace` in `diplomacy.offers`.
+Peace in a coalition: `nations.peace {country, terms}` may be sent by any member of a war to the leader of the other side (or by a leader to any member). Between two leaders it ends the war as before; otherwise it is a separate peace of that member and only `status_quo` and `white` are possible. After `status_quo` and `cession` the parts of regions held at the front stay as `military.lines`. Events: `war_left` (a member left the war), `war_goes_on` (the leaders made peace, others fight on; the war continues under a new id with the same start). A player whose leader made peace gets an offer of `peace` in `diplomacy.offers`.
 
 ## Army and war (`military.*`)
 
@@ -770,6 +770,7 @@ Details are seen by the owner of the forces and by an omniscient observer. Other
 | `military.forces` | – | `corps[{id, name, commander, since, won, lost, units[]}]`, `officers[]` (free officers), `staff` |
 | `military.unit` | `unit` | full description of a formation: `gear`, `need`, `generation` by class of equipment, commander |
 | `military.fronts` | – | list of wars under way: `war`, `attackers`, `defenders`, `side` (our side or `null`), `score`, `sectors[]`, `gains[{region, side, share}]` |
+| `military.lines` | – | lines left inside regions by wars that ended: `region`, `name`, `holder` (who holds the rest), `by` (who holds the part), `share`, `since`, `beside[]` (neighbouring regions of `by`) |
 | `military.battles` | `war?`, `country?` | current and recent battles (short form) |
 | `military.battle` | `battle`, `since?` | the battlefield, described below |
 | `military.occupation` | `country?` | `region, by, owner, since, annexed, policy, population, damage`; to the parties to the dispute `resistance, collaboration, attacks`; to the occupier `garrison, wanted, why[]` |

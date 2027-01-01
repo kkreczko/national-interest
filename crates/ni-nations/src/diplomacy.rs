@@ -164,7 +164,7 @@ pub fn grantable(w: &World, t: &Threat) -> bool {
     match t.demand.as_str() {
         "lift_sanctions" => embargoed(w, to, from) > 0,
         "stop_support" => t.params["third"].as_str().is_some_and(|k| w.countries.iter().any(|c| c.iso3 == k && c.alive())),
-        "withdraw" => w.country(from).regions.iter().any(|r| r.occupied_by == Some(to)) || w.wars.iter().any(|x| x.until.is_none() && x.attackers.first() == Some(&to) && (x.defenders.contains(&from) || w.diplomacy.score(from, x.defenders[0]) > 20.0)),
+        "withdraw" => w.country(from).regions.iter().any(|r| w.under(r, |o| o == to) > 0.0) || w.wars.iter().any(|x| x.until.is_none() && x.attackers.first() == Some(&to) && (x.defenders.contains(&from) || w.diplomacy.score(from, x.defenders[0]) > 20.0)),
         "leave_alliance" => !crate::demands::entering(w, from, to).is_empty() || w.diplomacy.treaties.iter().any(|a| matches!(a.kind, TreatyKind::Alliance | TreatyKind::DefensePact) && a.members.contains(&to) && !a.members.contains(&from)),
         "yield_dispute" => crate::demands::dispute(w, from, to) > 0.0,
         "drop_recognition" => crate::territory::recogniser(w, from, to, true),
