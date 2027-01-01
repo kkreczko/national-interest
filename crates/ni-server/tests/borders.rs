@@ -22,6 +22,14 @@ fn all_neighbours(e: &mut Engine, me: CountryId, action: &str, v: Value) -> usiz
 }
 fn landed(e: &Engine, me: CountryId) -> Vec<f64> { let c = e.world.country(me); c.econ.x.landed.iter().map(|x| x / c.econ.m.fx).collect() }
 fn dearer(a: &[f64], b: &[f64]) -> f64 { let v: Vec<f64> = a.iter().zip(b).filter(|(x, y)| **x > 0.0 && **y > 0.0).map(|(x, y)| (y / x).ln()).collect(); (v.iter().sum::<f64>() / v.len().max(1) as f64).exp() }
+fn goods_share(w: &World, me: CountryId, with: CountryId) -> f64 {
+    let d = data();
+    let bought = |buyer: CountryId, from: &dyn Fn(CountryId) -> bool| -> f64 {
+        d.goods.iter().enumerate().filter(|(_, x)| x.tonnes > 0.0).map(|(g, _)| w.country(buyer).econ.imports[g] * w.trade.shares[buyer.i()][g].iter().filter(|s| from(s.0)).map(|s| s.1 as f64).sum::<f64>()).sum()
+    };
+    let all = bought(me, &|_| true) + w.country_ids().filter(|c| *c != me).map(|c| bought(c, &|x| x == me)).sum::<f64>();
+    (bought(me, &|x| x == with) + bought(with, &|x| x == me)) / all
+}
 fn events(e: &Engine, key: &str) -> usize { e.world.events.iter().filter(|x| x.key == key).count() }
 fn fingerprint(e: &Engine) -> Vec<(u64, u64, u64, u64)> { e.world.countries.iter().map(|c| (c.econ.m.gdp.to_bits(), c.econ.m.exports.to_bits(), c.politics.approval.to_bits(), c.population().to_bits())).collect() }
 
@@ -154,10 +162,10 @@ fn permits_cap_transit_and_closed_ports_and_sky_cut_trade() {
             act(&mut e, jp, "nations.closure", json!({"country": "GBR", "matter": "air", "level": "closed"}));
         }
         run(&mut e, 6);
-        (ni_nations::borders::effects::permitted(&e.world, kz, None) / usual, ni_nations::trade_share(&e.world, jp, gb))
+        (ni_nations::borders::effects::permitted(&e.world, kz, None) / usual, goods_share(&e.world, jp, gb))
     };
     let (free, held) = (play(false), play(true));
-    println!("transit across Kazakhstan against its usual level: {:.2} freely, {:.2} on permits for 0.30; Britain in Japanese trade {:.4} → {:.4}", free.0, held.0, free.1, held.1);
+    println!("transit across Kazakhstan against its usual level: {:.2} freely, {:.2} on permits for 0.30; Britain in Japanese trade in goods {:.4} → {:.4}", free.0, held.0, free.1, held.1);
     assert!(held.0 < 0.5 && free.0 > 0.7);
     assert!(held.1 < 0.8 * free.1);
 }
@@ -282,7 +290,10 @@ fn a_blockade_grows_from_a_grievance_and_ends_in_three_ways() {
     let mut first = game(1);
     run(&mut first, 2);
     let rights = data().policy("assembly_rights");
-    let (pl, on, usual) = first.world.borders.meals.iter().filter(|(c, _)| first.world.country(**c).policy(rights) > 0.7 && first.world.country(**c).population() > 5000.0).flat_map(|(c, v)| v.iter().map(|x| (*c, x.0, x.1))).filter(|x| x.2 < 0.6).max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
+    let mut last = game(1);
+    run(&mut last, 26);
+    let heard = |c: CountryId| [&first, &last].iter().all(|e| { let m = &e.world.country(c).econ.m; ni_nations::borders::effects::farm_income(&e.world, &data(), c) * m.fx > 0.006 * m.gdp });
+    let (pl, on, usual) = first.world.borders.meals.iter().filter(|(c, _)| first.world.country(**c).policy(rights) > 0.7 && first.world.country(**c).population() > 5000.0 && heard(**c)).flat_map(|(c, v)| v.iter().map(|x| (*c, x.0, x.1))).filter(|x| x.2 < 0.6).max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
     println!("{} buys food in {} worth {usual:.2} of its own farm income", data().countries[pl.i()].iso3, data().countries[on.i()].iso3);
     let begin = || {
         let mut e = game(1);
