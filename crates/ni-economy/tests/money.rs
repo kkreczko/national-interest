@@ -114,7 +114,9 @@ fn bought_abroad(pegged: bool) -> (Engine, FirmId, FirmId) {
     let worth = |f: &Firm| f.share_price * f.shares;
     let size = 0.1 * econ(&e, "HUN").m.gdp / econ(&e, "HUN").m.fx * econ(&e, "FRA").m.fx;
     let firm = e.world.country(host).firms.iter().filter(|f| !f.bankrupt && f.owners.is_empty()).min_by(|a, b| (worth(a) - size).abs().total_cmp(&(worth(b) - size).abs())).unwrap().id;
-    let owner = e.world.country(home).firms.iter().filter(|f| !f.bankrupt && f.ownership != Ownership::State).max_by(|a, b| worth(a).total_cmp(&worth(b))).unwrap().id;
+    let owner = e.world.country(home).firms.iter().filter(|f| !f.bankrupt && matches!(f.ownership, Ownership::Private | Ownership::Foreign)).max_by(|a, b| worth(a).total_cmp(&worth(b))).unwrap().id;
+    let f = e.world.firm_mut(owner);
+    (f.ownership, f.owners) = (Ownership::Private, vec![]);
     let f = e.world.firm_mut(firm);
     (f.ownership, f.owners) = (Ownership::Foreign, vec![(EntityRef::Firm(owner), 0.6)]);
     (e, firm, owner)
