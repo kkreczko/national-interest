@@ -17,7 +17,7 @@ static func fill(p: PanelBase) -> void:
 	var left := maxi(int(g.vote.months), 0)
 	p.add(Poster.lead(str(left), I18n.count("ui.trail.lead", left, {"what": g.vote.name, "date": I18n.date(int(g.vote.date))}), 0, 0, "next_election"))
 	if g.phase == "far":
-		p.add(Kit.para(_t("far", {"n": I18n.count("ui.trail.months", left, {"n": left}), "ahead": int(g.ahead), "months": int(g.months)}), 16))
+		p.add(Cards.attach(Kit.para(_t("far", {"n": I18n.count("ui.trail.months", left, {"n": left}), "ahead": int(g.ahead), "months": int(g.months)}), 16), "next_election"))
 		return
 	p.add(Poster.note(_t("about")))
 	var ours: Dictionary = {}
