@@ -404,7 +404,7 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 - The plans of a government show its goals by weight and its moves by what they are worth to those goals. The worth is the sum the simulation compares (`worth` in `crates/ni-nations/src/brain.rs`): what a move gives to each goal times the weight of the goal. The card of a move lists the parts.
 - The settings list their pages down the left side, so that none hides behind a count.
 - An event in the chronicle has the sign of its domain, taken from the first word of its key.
-- The chronicle and the events of a state are folded by month (`RecordPage.told`): the weightiest first, events of one kind (one key) under the first of them, and all events lighter than 35 under one line with their number; a click opens a fold. The newspaper prints the first article of a kind in full and the others of that kind as headlines under “In brief”. The weights are the server's.
+- The chronicle and the events of a state are folded by month (`RecordPage.told`): the weightiest first, events of one kind (one key) under the first of them, and all events lighter than 35 under one line with their number; a click opens a fold. The newspaper prints the first article of a kind in full and the others of that kind as headlines under “In brief”. The weights are the server's. In the view of the world a month has three parts, as the server ranks them (`near`): our state; neighbours, allies and opponents; the rest of the world. The page reads 12 months of our events or 3 of the world's at a time, and “Earlier months” goes on to the start of the game, so every event can be reached; the events under a fold are fetched when it is opened.
 
 ### Why it changed
 
@@ -453,7 +453,7 @@ There is no code for it on any page.
 | `series` | a figure of `Published`, the states or a group of them, the shape (lines, ranking, slope, small charts) | `world.histories`, one question for all tiles. More than three other states split the lines into small charts |
 | `page` | a section or a chart, see above | the page itself |
 | `map` | a layer, its good, the look (state, neighbours, world) | `map.layer` through an own `map/layers.gd`, with the textures the map has loaded already, drawn flat by `plate.gdshader` |
-| `news` | ours or the world's, the subject | `world.events`; a tile one row high becomes a moving line |
+| `news` | ours or the world's, the subject | `world.events` with `joined`: one line for a kind in a month, with the number of the others; a tile one row high becomes a moving line |
 | `event` | the id, with its words for the case that the game no longer has it | `world.events` with `ids` |
 | `entity` | person, firm, region, state, party, medium | `explain.card` |
 
