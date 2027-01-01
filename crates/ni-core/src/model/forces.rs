@@ -252,7 +252,7 @@ pub struct Warfare {
     pub gains: BTreeMap<RegionId, Hold>, pub works: BTreeMap<RegionId, f64>,
     pub fallen: Vec<(u32, CountryId)>,
     pub links: BTreeMap<RegionId, f64>,
-    pub waters: Vec<Water>, pub sieges: Vec<Siege>, pub gates: Vec<Gate>, pub cuts: BTreeMap<u32, f64>,
+    pub waters: Vec<Water>, pub sieges: Vec<Siege>, pub gates: Vec<Gate>, pub cuts: BTreeMap<u32, f64>, pub known: BTreeMap<u32, f64>,
     pub campaigns: Vec<Campaign>, pub wrecks: Vec<Wreck>, pub ladders: Vec<Ladder>,
     pub dust: BTreeMap<RegionId, Dust>, pub soot: f64, pub chill: f64, pub tries: Vec<(u32, u8, Date)>,
     pub blood: BTreeMap<RegionId, f64>,

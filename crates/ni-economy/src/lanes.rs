@@ -35,6 +35,7 @@ pub fn siege(w: &World, i: u32) -> f64 {
     let part = (cut / (1.0 - e.damage + cut).max(1e-9)).clamp(0.0, 1.0);
     if part < 0.95 { part } else { 0.0 }
 }
+pub fn fresh(w: &World, i: u32) -> f64 { (1.0 - (1.0 - siege(w, i)) / (1.0 - w.warfare.known.get(&i).copied().unwrap_or(0.0)).max(1e-9)).max(0.0) }
 pub fn wait(stop: f64) -> f64 { stop / (1.0 - stop + FREE) * TURN * DAY * 1e3 / SHIP }
 
 const RESOLVE: f64 = 1.2;
@@ -74,7 +75,7 @@ impl Risk {
     pub fn new(w: &World) -> Self {
         let mut r = Risk::default();
         for (i, q) in w.lanes.queue.iter().enumerate().filter(|q| *q.1 > 0.25) { r.all.entry(i as u32).or_default().add(&Share { days: *q, fee: demurrage(*q), ..Share::default() }); }
-        for i in w.warfare.cuts.keys() { let stop = siege(w, *i); if stop > 0.01 { r.all.entry(*i).or_default().add(&Share { stop, ..Share::default() }); } }
+        for i in w.warfare.cuts.keys() { let stop = fresh(w, *i); if stop > 0.01 { r.all.entry(*i).or_default().add(&Share { stop, ..Share::default() }); } }
         for (k, d) in w.lanes.dangers.iter().enumerate() {
             let edges: Vec<u32> = match d.spot { LaneSpot::Edge(i) => vec![i], LaneSpot::Node(_) => (0..w.network.edges.len() as u32).filter(|i| w.covers(d.spot, *i)).collect() };
             let flow = |i: &u32| { let t = w.traffic(*i); t.ships.max(t.usual) };
@@ -200,7 +201,7 @@ fn skies(w: &mut World, risk: &Risk) {
     let mut sum = vec![(0.0, 0.0); w.countries.len()];
     for (i, e) in w.network.edges.iter().enumerate().filter(|(_, e)| e.mode == Mode::Sea && (e.a < n) != (e.b < n)) {
         let c = w.region_loc[e.a.min(e.b) as usize].0;
-        let siege: f64 = w.dangers(i as u32).filter(|d| d.kind == Peril::Blockade && d.goods.is_empty() && d.on.is_none_or(|o| o == c)).map(|d| d.stop).fold(w.warfare.cuts.get(&(i as u32)).copied().unwrap_or(0.0), f64::max);
+        let siege: f64 = w.dangers(i as u32).filter(|d| d.kind == Peril::Blockade && d.goods.is_empty() && d.on.is_none_or(|o| o == c)).map(|d| d.stop).fold(w.warfare.cuts.get(&(i as u32)).map_or(0.0, |v| (v - w.warfare.known.get(&(i as u32)).copied().unwrap_or(0.0)).max(0.0)), f64::max);
         sum[c.i()].0 += siege * e.capacity;
         sum[c.i()].1 += e.capacity;
     }
