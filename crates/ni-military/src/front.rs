@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 pub const BIG: f64 = 45_000.0;
 
 pub fn rebuild(w: &mut World, b: &Book) {
+    lines(w, b);
     let live: Vec<usize> = (0..w.wars.len()).filter(|i| w.wars[*i].until.is_none()).collect();
     let mut keep = vec![];
     for i in &live {
@@ -37,6 +38,35 @@ pub fn rebuild(w: &mut World, b: &Book) {
     for c in &mut w.countries { for u in &mut c.forces.units { if u.battle.is_some_and(|k| dead.contains(&k)) { u.battle = None; } } }
     let gains: Vec<RegionId> = w.warfare.gains.iter().filter(|(r, h)| { let x = &w.wars[h.war as usize]; x.until.is_some() || side_of(x, holder(w, **r)) != Some(1 - h.side as usize) }).map(|x| *x.0).collect();
     for r in gains { w.warfare.gains.remove(&r); }
+}
+
+fn lead(w: &World, war: usize, r: RegionId, side: usize) -> CountryId {
+    let x = &w.wars[war];
+    w.warfare.sectors.iter().filter(|s| s.war == war as u32 && s.ends[1 - side] == r).map(|s| holder(w, s.ends[side])).next().filter(|c| side_of(x, *c) == Some(side)).unwrap_or(members(x, side)[0])
+}
+pub fn freeze(w: &mut World, war: usize) {
+    let since = w.date;
+    let held: Vec<(RegionId, Frozen)> = w.warfare.gains.iter().filter(|(_, h)| h.war == war as u32 && h.share > 0.0).map(|(r, h)| {
+        let (side, owner) = (h.side as usize, w.region_loc[r.i()].0);
+        (*r, Frozen { by: if side_of(&w.wars[war], owner) == Some(side) { owner } else { lead(w, war, *r, side) }, share: h.share.min(1.0), since })
+    }).collect();
+    w.warfare.lines.extend(held);
+}
+pub fn lines(w: &mut World, b: &Book) {
+    if w.warfare.lines.is_empty() { return; }
+    let (mut lines, mut gains) = (std::mem::take(&mut w.warfare.lines), std::mem::take(&mut w.warfare.gains));
+    lines.retain(|r, l| w.country(l.by).alive() && holder(w, *r) != l.by);
+    let mut shores = vec![];
+    for (i, x) in w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()) {
+        lines.retain(|r, l| {
+            let Some(side) = side_of(x, l.by).filter(|s| side_of(x, holder(w, *r)) == Some(1 - s)) else { return true };
+            gains.entry(*r).or_insert(Hold { war: i as u32, side: side as u8, share: l.share });
+            if !b.borders[r.i()].iter().any(|y| side_of(x, holder(w, y.to)) == Some(side)) { shores.push((i, side, *r)); }
+            false
+        });
+    }
+    (w.warfare.lines, w.warfare.gains) = (lines, gains);
+    for (i, side, r) in shores { landing(w, i, side, r); }
 }
 
 pub fn landing(w: &mut World, war: usize, side: usize, target: RegionId) -> Option<u32> {
@@ -79,10 +109,10 @@ pub fn flip(w: &mut World, war: usize, r: RegionId, side: usize, cause: CauseId)
     let x = &w.wars[war];
     let owner = w.region_loc[r.i()].0;
     let from = holder(w, r);
-    let near = |w: &World| w.warfare.sectors.iter().filter(|s| s.war == war as u32 && s.ends[1 - side] == r).map(|s| holder(w, s.ends[side])).next();
-    let winner = if side_of(x, owner) == Some(side) { owner } else { near(w).filter(|c| side_of(&w.wars[war], *c) == Some(side)).unwrap_or(members(&w.wars[war], side)[0]) };
+    let winner = if side_of(x, owner) == Some(side) { owner } else { lead(w, war, r, side) };
     let (a, d) = (w.wars[war].attackers[0], w.wars[war].defenders[0]);
     w.warfare.gains.remove(&r);
+    w.warfare.lines.remove(&r);
     w.region_mut(r).occupied_by = (winner != owner).then_some(winner);
     let exits: Vec<RegionId> = w.country(from).regions.iter().map(|x| x.id).filter(|q| *q != r && side_of(&w.wars[war], holder(w, *q)) == Some(1 - side)).collect();
     let (mut caught, date) = (0.0, w.date);

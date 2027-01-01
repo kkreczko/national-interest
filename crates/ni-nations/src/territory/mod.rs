@@ -106,7 +106,7 @@ pub fn retire(w: &mut World, ch: &Change) {
             x.until = Some(today);
             x.outcome = Some("dissolved".into());
             x.front.clear();
-            war::cease(w, i);
+            war::cease(w, i, false);
         }
     }
     let iso = w.country(a).iso3.clone();
@@ -304,7 +304,7 @@ fn annexations(w: &mut World, ctx: &Ctx) {
         let Some(since) = o.annexed else { continue };
         let owner = w.owner(o.region);
         if owner == o.by || since < start || today.months_since(since) < 3 || w.territory.moving(o.region) || w.region(o.region).occupied_by != Some(o.by) { continue; }
-        if w.warfare.gains.contains_key(&o.region) || w.warfare.sectors.iter().any(|s| s.ends.contains(&o.region)) || o.resistance > 0.6 { continue; }
+        if w.warfare.gains.contains_key(&o.region) || w.warfare.lines.contains_key(&o.region) || w.warfare.sectors.iter().any(|s| s.ends.contains(&o.region)) || o.resistance > 0.6 { continue; }
         lots.entry((owner, o.by)).or_default().push(o.region);
     }
     for ((from, by), regions) in lots {

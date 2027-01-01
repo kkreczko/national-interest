@@ -80,7 +80,7 @@ pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, de
         }
         "withdraw" => {
             let c = w.country(me);
-            let held = c.regions.iter().filter(|r| r.occupied_by == Some(x)).map(|r| r.pop.total()).sum::<f64>() / c.population().max(1e-9);
+            let held = c.regions.iter().map(|r| r.pop.total() * w.under(r, |o| o == x)).sum::<f64>() / c.population().max(1e-9);
             let friend = w.wars.iter().filter(|z| z.until.is_none() && z.attackers.first() == Some(&x)).map(|z| (w.diplomacy.score(me, z.defenders[0]) - k.friend) / (100.0 - k.friend)).fold(0.0, f64::max);
             vec![("why.demand.our_land", "security", k.land[0] * held.sqrt()), ("why.demand.friend", "security", k.land[1] * friend * f.nearness(w, crate::menace::book(d), x, me)), ("why.demand.friend", "ideology", k.land_creed * k.land[1] * friend)]
         }
@@ -162,7 +162,7 @@ fn subjects(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<(&'stat
         v.push(("tribute", json!({})));
         if embargoed(w, x, me) > 0 { v.push(("lift_sanctions", json!({}))); }
     }
-    if w.country(me).regions.iter().any(|r| r.occupied_by == Some(x)) || w.wars.iter().any(|z| z.until.is_none() && z.attackers.first() == Some(&x) && w.diplomacy.score(me, z.defenders[0]) > rules(d).friend) { v.push(("withdraw", json!({}))); }
+    if w.country(me).regions.iter().any(|r| w.under(r, |o| o == x) > 0.0) || w.wars.iter().any(|z| z.until.is_none() && z.attackers.first() == Some(&x) && w.diplomacy.score(me, z.defenders[0]) > rules(d).friend) { v.push(("withdraw", json!({}))); }
     if w.country(x).regions.len() > 1 { v.extend(wanted(w, d, me, x).map(|r| ("cede_region", json!({"region": EntityRef::Region(r)})))); }
     if dispute(w, me, x) > 0.0 { v.push(("yield_dispute", json!({}))); }
     if crate::territory::recogniser(w, me, x, false) { v.push(("drop_recognition", json!({}))); }

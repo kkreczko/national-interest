@@ -145,6 +145,8 @@ pub struct Sector {
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Hold { pub war: u32, pub side: u8, pub share: f64 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Frozen { pub by: CountryId, pub share: f64, pub since: Date }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -249,7 +251,7 @@ pub struct Dust { pub level: f64, pub since: Date, pub by: CountryId }
 pub struct Warfare {
     pub next: u32,
     pub sectors: Vec<Sector>, pub battles: Vec<Battle>, pub occupations: Vec<Occupation>, pub puppets: Vec<Puppet>,
-    pub gains: BTreeMap<RegionId, Hold>, pub works: BTreeMap<RegionId, f64>,
+    pub gains: BTreeMap<RegionId, Hold>, pub lines: BTreeMap<RegionId, Frozen>, pub works: BTreeMap<RegionId, f64>,
     pub fallen: Vec<(u32, CountryId)>,
     pub links: BTreeMap<RegionId, f64>,
     pub waters: Vec<Water>, pub sieges: Vec<Siege>, pub gates: Vec<Gate>, pub cuts: BTreeMap<u32, f64>, pub known: BTreeMap<u32, f64>,
@@ -265,6 +267,7 @@ impl Fire {
     pub fn broken(&self, e: &super::Edge) -> f64 { 0.6 * self.part(e) }
 }
 impl super::World {
+    pub fn under(&self, r: &super::Region, by: impl Fn(CountryId) -> bool) -> f64 { if r.occupied_by.is_some_and(&by) { 1.0 } else { self.warfare.lines.get(&r.id).filter(|l| by(l.by)).map_or(0.0, |l| l.share) } }
     pub fn fire(&self, of: impl Fn(&Sector) -> bool) -> Fire {
         let mut f = Fire { across: Default::default(), reach: BTreeMap::new() };
         for s in self.warfare.sectors.iter().filter(|s| s.power[0] > 0.0 && s.power[1] > 0.0 && of(s)) {

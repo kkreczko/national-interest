@@ -167,6 +167,10 @@ pub fn query(w: &World, ctx: &Ctx, b: &Book, v: Viewer, method: &str, p: &Value)
             if v.sees(c.id) { Ok(unit(w, ctx, b, c, x, true)) } else { Err("we do not know the details of this formation".into()) }
         }
         "fronts" => Ok(json!(w.wars.iter().enumerate().filter(|(_, x)| x.until.is_none()).map(|(i, x)| json!({"war": i, "attackers": x.attackers, "defenders": x.defenders, "side": v.country.and_then(|c| side_of(x, c)), "score": r(x.score, 1), "sectors": w.warfare.sectors.iter().filter(|s| s.war == i as u32).map(|s| sector(w, ctx, b, s, v)).collect::<Vec<_>>(), "gains": w.warfare.gains.iter().filter(|(_, h)| h.war == i as u32).map(|(q, h)| json!({"region": q, "side": h.side, "share": r(h.share, 3)})).collect::<Vec<_>>()})).collect::<Vec<_>>())),
+        "lines" => {
+            let near = |q: &RegionId, by: CountryId| b.borders[q.i()].iter().map(|y| y.to).filter(|y| holder(w, *y) == by).collect::<Vec<_>>();
+            Ok(json!(w.warfare.lines.iter().map(|(q, l)| json!({"region": q, "name": w.name(ctx.data, EntityRef::Region(*q), lang), "holder": holder(w, *q), "by": l.by, "share": r(l.share, 3), "since": l.since, "beside": near(q, l.by)})).collect::<Vec<_>>()))
+        }
         "battles" => {
             let war = id("war");
             let mut l: Vec<&Battle> = w.warfare.battles.iter().filter(|x| war.is_none_or(|k| k == x.war) && who("country").is_none_or(|c| side_of(&w.wars[x.war as usize], c).is_some()) && (x.men[0] > 0.0 && x.men[1] > 0.0)).collect();

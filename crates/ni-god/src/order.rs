@@ -179,6 +179,7 @@ fn held(w: &World, a: &Cast) -> Vec<RegionId> {
 fn hold(w: &mut World, r: RegionId, by: Option<CountryId>) {
     w.region_mut(r).occupied_by = by;
     w.warfare.gains.remove(&r);
+    w.warfare.lines.remove(&r);
     w.warfare.occupations.retain(|o| o.region != r);
 }
 fn owe(w: &mut World, a: &mut Cast) -> Result<(), String> {
