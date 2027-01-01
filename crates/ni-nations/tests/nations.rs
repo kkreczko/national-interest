@@ -401,6 +401,32 @@ fn aid_that_goes_on_keeps_its_treaty_and_aid_that_stops_lets_it_lapse() {
     assert_eq!(run(false), (0, 0));
 }
 
+fn supported(e: &Engine, from: &str) -> bool { supports(&e.world, id(from), id("UKR")) }
+
+#[test]
+fn a_government_renews_its_support_while_the_war_goes_on_and_lets_it_lapse_after_peace() {
+    let run = |peace: bool| {
+        let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Idle), 5, "en");
+        assert!(supported(&e, "DEU") && supported(&e, "CAN") && !supported(&e, "HUN") && !supports(&e.world, id("UKR"), id("DEU")));
+        if peace { let today = e.world.date; e.world.wars[0].until = Some(today); }
+        months(&mut e, 11);
+        assert!(supported(&e, "DEU"));
+        months(&mut e, 2);
+        supported(&e, "DEU")
+    };
+    assert!(run(false));
+    assert!(!run(true));
+}
+
+#[test]
+fn a_government_that_leans_to_the_other_side_stops_its_support_at_once() {
+    let mut e = Engine::new(data(), vec![Box::new(NationsSystem)], Box::new(Idle), 5, "en");
+    let (fra, ukr, rus) = (id("FRA"), id("UKR"), id("RUS"));
+    for (who, score) in [(ukr, -20.0), (rus, 20.0)] { let r = e.world.diplomacy.rel_mut(fra, who); r.score = score; r.base = score; }
+    months(&mut e, 1);
+    assert!(!supported(&e, "FRA") && supported(&e, "DEU"));
+}
+
 #[test]
 fn a_state_promises_support_and_ends_it_by_its_own_decision() {
     let mut e = engine(5);

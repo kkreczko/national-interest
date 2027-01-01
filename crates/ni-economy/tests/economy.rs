@@ -465,7 +465,8 @@ fn start_budget_matches_the_data() {
     for c in &e.world.countries {
         let def = &data().countries[c.id.i()];
         let m = &c.econ.m;
-        let (r, x) = (m.revenue / m.gdp - def.ind("gov_rev_gdp"), m.spending / m.gdp - def.ind("gov_exp_gdp"));
+        let lent = c.econ.x.budget.revenue.iter().find(|i| i.key == "support_received").map_or(0.0, |i| i.year);
+        let (r, x) = ((m.revenue - lent) / m.gdp - def.ind("gov_rev_gdp"), m.spending / m.gdp - def.ind("gov_exp_gdp"));
         off.push((r.abs().max(x.abs()), format!("{} {:+.3} {:+.3}", c.iso3, r, x)));
     }
     off.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -832,4 +833,26 @@ fn a_state_that_lives_on_other_revenue_does_not_take_it_from_those_without_wages
             assert!(old.income > 0.0, "{k}: a pensioner has {} a month where people have {mean}", old.income);
         }
     }
+}
+
+#[test]
+fn support_for_a_budget_is_paid_by_the_donors_and_stops_with_them() {
+    let mut e = engine();
+    let setup = data().extra("nations/setup.json").unwrap();
+    let want: f64 = setup["support"].as_array().unwrap().iter().map(|x| x["musd"].as_f64().unwrap()).sum::<f64>() / 12.0;
+    let (ukr, deu) = (id("UKR"), id("DEU"));
+    let month = |e: &Engine, c: CountryId, key: &str| { let x = &e.world.country(c).econ; x.x.month_budget.iter().filter(|v| v.0 == key).map(|v| v.1).sum::<f64>() / x.m.fx };
+    let given = |e: &Engine| e.world.countries.iter().map(|c| month(e, c.id, "support_given")).sum::<f64>();
+    let rest = e.world.country(ukr).econ.x.cur.transfers;
+    println!("recorded {want:.0} received {:.0} given {:.0} rest {rest:?}", month(&e, ukr, "support_received"), given(&e));
+    assert!((month(&e, ukr, "support_received") / want - 1.0).abs() < 0.01 && (given(&e) / want + 1.0).abs() < 0.01);
+    let line = data().policy("spend_foreign_aid").i();
+    e.world.country_mut(deu).policies[line] = 0.0;
+    months(&mut e, 1);
+    let (all, left) = (month(&e, ukr, "support_received"), setup["support"].as_array().unwrap().iter().find(|x| x["from"] == "DEU").unwrap()["musd"].as_f64().unwrap() / 12.0);
+    assert_eq!(month(&e, deu, "support_given"), 0.0);
+    assert!((all / (want - left) - 1.0).abs() < 0.03, "{all:.0} of {:.0}", want - left);
+    e.world.diplomacy.treaties.retain(|t| t.pays.is_none());
+    months(&mut e, 1);
+    assert!(month(&e, ukr, "support_received") == 0.0 && given(&e) == 0.0);
 }
