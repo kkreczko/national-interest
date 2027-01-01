@@ -81,7 +81,7 @@ fn full(c: &mut Country, data: &GameData, r: Raw, start: Date) {
     let all_regions: Vec<RegionId> = c.regions.iter().map(|x| x.id).collect();
     let p = &mut c.politics;
     p.regime = r.regime;
-    p.chamber = Chamber { name_pl: r.chamber.name_pl, name_en: r.chamber.name_en, voting: r.chamber.voting, threshold: r.chamber.threshold, constitutional: r.chamber.constitutional, districts: None };
+    p.chamber = Chamber { name_pl: r.chamber.name_pl, name_en: r.chamber.name_en, voting: r.chamber.voting, threshold: r.chamber.threshold, constitutional: r.chamber.constitutional, districts: None, door: None };
     p.seats_total = r.chamber.seats;
     p.term_months = r.term_months;
     p.next_election = r.next_election.as_deref().and_then(date);
@@ -114,7 +114,7 @@ fn basic(c: &mut Country, ctx: &Ctx, raw: Option<&RawSimple>, start: Date) {
     p.regime = regime;
     (p.pillars, p.pillar_power) = pillars(regime);
     p.fourth = if matches!(regime, Regime::Theocracy | Regime::AbsoluteMonarchy) || v[1] > 0.55 { "clergy" } else { "apparatus" }.into();
-    p.chamber = Chamber { name_pl: ctx.data.text("pl", "chamber.parliament").into(), name_en: ctx.data.text("en", "chamber.parliament").into(), voting: Voting::Mixed, threshold: 0.04, constitutional: 0.667, districts: None };
+    p.chamber = Chamber { name_pl: ctx.data.text("pl", "chamber.parliament").into(), name_en: ctx.data.text("en", "chamber.parliament").into(), voting: Voting::Mixed, threshold: 0.04, constitutional: 0.667, districts: None, door: None };
     p.term_months = raw.map_or(60, |r| r.term_months.max(36));
     p.next_election = raw.map_or(Some(start.plus(6 + rng.below(48) as i32)), |r| r.next_election.as_deref().and_then(date));
     let wing = |v: &Views| if v[0] < -0.15 { 0 } else if v[1] + v[2] > 0.3 { 1 } else { 2 };

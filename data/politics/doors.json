@@ -1,0 +1,12 @@
+{
+ "open": ["AUT", "BEL", "BIH", "CHE", "DEU", "DNK", "ESP", "EST", "FIN", "HRV", "ISL", "NOR", "ROU"],
+ "kept": ["BRA", "IRL", "ITA", "KOR", "LUX", "MLT", "PRT", "SWE"],
+ "share": 0.2,
+ "least": 0.1,
+ "sources": {
+  "estimate": {
+   "share": "part of the votes of one region that lets such a list in: 20 of 100, as the Romanian law has it for a constituency; the game has regions and not constituencies",
+   "least": "part of the threshold such a list needs in the whole state"
+  }
+ }
+}

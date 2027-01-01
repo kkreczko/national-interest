@@ -100,3 +100,21 @@ fn only_the_last_nights_are_kept() {
     let kept = e.world.country(c).politics.elections.iter().filter(|x| x.night.is_some()).count();
     assert_eq!(kept, night_rules(&data()).kept);
 }
+
+#[test]
+fn a_list_strong_in_one_region_sits_only_where_the_law_lets_it_in() {
+    use ni_politics::elections::{Entry, allocate, entry};
+    let mut e = engine(3);
+    e.step_month(&[]);
+    let votes = vec![vec![30.0, 16.0, 4.0], vec![470.0, 480.0, 0.0]];
+    for (iso, sits) in [("POL", false), ("CZE", false), ("ESP", false), ("BEL", false)] {
+        let ch = &e.world.country(id(iso)).politics.chamber;
+        assert_eq!(entry(ch, &votes, 2) != Entry::Below, sits, "{iso}: under a fifth of the region");
+    }
+    let votes = vec![vec![20.0, 10.0, 20.0], vec![480.0, 470.0, 0.0]];
+    for (iso, sits) in [("POL", false), ("CZE", false), ("ESP", true), ("BEL", true)] {
+        let ch = &e.world.country(id(iso)).politics.chamber;
+        assert_eq!(allocate(ch, &votes, 400)[2] > 0, sits, "{iso}");
+        assert_eq!(entry(ch, &votes, 2), if sits { Entry::Region(0) } else { Entry::Below }, "{iso}");
+    }
+}
