@@ -44,8 +44,9 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         if !slipped && (share - g.last).abs() > k.least && (share - g.want).abs() > (g.last - g.want).abs() { g.usual = share / push; g.falling = false; }
         let fights = wars_of(w, *c).next().is_some();
         if fights && g.peace.is_none() { g.peace = Some(before_war(w, ctx.data, &f, *c).unwrap_or(g.usual)); }
-        if !fights { if let Some(usual) = g.peace.take() { g.usual = usual; g.falling = true; } }
+        if !fights { if let Some(usual) = g.peace.take() { g.usual = usual; g.falling = true; g.army = Some([share, w.country(*c).military.personnel]); } }
         if g.falling && printed(share) <= printed(g.usual * push) { g.falling = false; }
+        if !g.falling { g.army = None; }
         g.last = share;
         if !g.falling { g.usual += (share / push - g.usual) / k.habit; }
         g.danger = danger;
