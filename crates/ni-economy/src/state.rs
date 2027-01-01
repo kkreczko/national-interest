@@ -35,6 +35,8 @@ pub fn benefits(st: &Stat, c: &Country, wage: f64) -> Vec<Benefit> {
     v
 }
 
+pub const DRAWN: f64 = 0.12;
+
 pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
     let law = crate::laws::read(st, d, c, date).labor * (1.0 - c.econ.x.unfit).clamp(0.5, 1.1);
     let ret = c.policies[st.p.retirement_age];
@@ -44,7 +46,7 @@ pub fn labor(st: &Stat, d: &GameData, c: &mut Country, date: Date) {
     let raw = (c.forces.raw[0] - c.forces.raw[1]) / 1000.0;
     let old = (c.military.personnel - c.econ.x.mil0) / 1000.0 - raw;
     let x = &c.econ.x;
-    let pull = 1.0 + 0.12 * (x.part_wage - 1.0).clamp(-0.5, 0.5);
+    let pull = 1.0 + DRAWN * (x.part_wage - 1.0).clamp(-0.5, 0.5);
     let older = (ret - x.retire0) / 5.0;
     let sum = |lo: usize, hi: usize| c.regions.iter().filter(|r| r.occupied_by.is_none()).map(|r| r.pop.aged(lo, hi)).sum::<f64>().max(1e-9);
     let (grown, fresh) = (sum(20, 60), sum(20, 25));
