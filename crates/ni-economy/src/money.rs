@@ -189,11 +189,12 @@ pub fn havens(st: &Stat, w: &mut World) {
         let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
         let spare = (c.econ.ledger.balance(bank) - 1.2 * need).min(-c.econ.ledger.balance(dealer));
-        if spare > 0.0 { c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); }
+        if spare > 0.0 { let usd = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale) / c.econ.m.fx; c.econ.x.foreign_assets += usd; c.econ.x.books.abroad += usd; }
     }
 }
 
-fn flows(st: &Stat, w: &mut World, env: &Env) {
+fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
+    let mut gifts = 0.0;
     for c in &mut w.countries {
         let p = |k: usize| c.policies[k];
         let locked = c.econ.x.cur.freeze > 0;
@@ -235,20 +236,18 @@ fn flows(st: &Stat, w: &mut World, env: &Env) {
         follow(c, env.world_infl);
         c.econ.x.cur.foreign_flow *= 2.0 / 3.0;
         c.econ.x.cur.flight = (shift * held + hedge + run) / y;
-        let (r, nfa, fx) = (c.econ.m.bond_yield.min(0.12) * 0.5, crate::books::claims(&c.econ), c.econ.m.fx);
         c.econ.x.cur.transfers[1] *= 1.0 + 0.02 / 12.0;
-        let sent = capital(c, gift, Flow::Remittance);
-        c.econ.x.foreign_assets += sent / fx;
+        gifts += crate::books::income(c, gift / c.econ.m.fx, Flow::Remittance);
         capital(c, flow, Flow::AssetSale);
-        let i = nfa * r / 12.0 * fx;
         let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
-        if i > 0.0 { capital(c, i, Flow::Interest); c.econ.x.foreign_assets += i / fx; } else { c.econ.ledger.pay(bank, dealer, -i, Flow::Interest); }
         c.econ.x.capital_flow *= 1.0 - 1.0 / 400.0;
         c.econ.x.capital_in = flow;
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
         let spare = ((c.econ.ledger.balance(bank) - 1.3 * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
         if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; c.econ.x.books.abroad += q / c.econ.m.fx; }
     }
+    let senders = crate::books::senders(d, w);
+    for (c, part) in w.countries.iter_mut().zip(senders) { crate::books::income(c, -gifts * part, Flow::Remittance); }
 }
 
 const ANCHOR: &str = "why.fx.anchor";
@@ -263,7 +262,7 @@ pub fn exchange(st: &Stat, w: &mut World, data: &GameData, env: &Env) {
     loans(w);
     program(st, w);
     for c in w.countries.iter_mut().filter(|c| c.alive()) { crate::books::lend(st, c); }
-    flows(st, w, env);
+    flows(st, w, env, data);
     let dollar = leader(w, "USD").map_or(1.0, |c| w.country(c).econ.x.ext_value);
     let mut map: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, c) in w.countries.iter().enumerate() { if c.econ.x.cur.regime != FxRegime::Adopted { map.entry(c.currency.code.clone()).or_default().push(i); } }

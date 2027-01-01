@@ -153,3 +153,19 @@ fn a_central_bank_that_buys_bonds_changes_who_is_owed_and_not_what_is_owed() {
     let after = e.world.country(id).econ.x.bonds;
     assert!(after.central - before.central > 0.025 * y && after.bank < before.bank && after.foreign < before.foreign && moved > 0.0, "{before:?} {after:?}");
 }
+
+#[test]
+fn remittances_and_interest_that_leave_one_state_reach_another() {
+    let (d, mut e) = game();
+    for books in [books::lenders(&d, &e.world), books::senders(&d, &e.world)] { assert!((books.iter().sum::<f64>() - 1.0).abs() < 1e-9); }
+    for month in 0..4 {
+        let fx: Vec<f64> = e.world.countries.iter().map(|c| c.econ.m.fx).collect();
+        e.step_month(&[]);
+        if month == 0 { continue; }
+        for flow in [Flow::Remittance, Flow::Interest] {
+            let v: Vec<f64> = e.world.countries.iter().zip(&fx).map(|(c, fx)| c.econ.ledger.side_last(flow, Purse::Abroad) / fx).collect();
+            let (left, moved) = (v.iter().sum::<f64>(), v.iter().map(|v| v.abs()).sum::<f64>());
+            assert!(moved > 0.0 && left.abs() < 0.1 * moved, "month {month}, {}: {left} of {moved} reaches no state", flow.name());
+        }
+    }
+}

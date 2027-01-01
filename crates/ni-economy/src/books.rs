@@ -203,3 +203,37 @@ impl Holders {
         (Bonds { bank, central, foreign, domestic: funds + homes }, funds / (funds + homes).max(1e-12))
     }
 }
+
+#[derive(serde::Deserialize)]
+pub struct Abroad { pub bonds: BTreeMap<String, BTreeMap<String, (f64, i32)>>, pub remittances: BTreeMap<String, BTreeMap<String, (f64, i32)>> }
+impl Abroad {
+    pub fn table(d: &GameData) -> &'static Self { d.table(|d| serde_json::from_value(d.extra("economy/abroad.json").expect("data/economy/abroad.json")).expect("data/economy/abroad.json")) }
+    fn parts(table: &BTreeMap<String, BTreeMap<String, (f64, i32)>>, year: i32, w: &World, usual: &dyn Fn(&Country) -> f64, moved: &dyn Fn(&Country) -> f64) -> Vec<f64> {
+        let at = table.iter().min_by_key(|(y, _)| y.parse::<i32>().map_or(i32::MAX, |y| (y - year).abs())).expect("a start in data/economy/abroad.json").1;
+        let v: Vec<f64> = w.countries.iter().map(|c| if c.alive() { (at.get(&c.iso3).map_or_else(|| usual(c), |v| v.0) + moved(c)).max(0.0) } else { 0.0 }).collect();
+        let all: f64 = v.iter().sum();
+        v.into_iter().map(|v| if all > 0.0 { v / all } else { 0.0 }).collect()
+    }
+}
+
+pub fn lenders(d: &GameData, w: &World) -> Vec<f64> { Abroad::parts(&Abroad::table(d).bonds, d.start, w, &|c| c.econ.m.reserves, &|c| claims(&c.econ)) }
+
+pub fn senders(d: &GameData, w: &World) -> Vec<f64> { Abroad::parts(&Abroad::table(d).remittances, d.start, w, &|_| 0.0, &|_| 0.0) }
+
+pub fn returns(d: &GameData, w: &mut World) {
+    let share = lenders(d, w);
+    let mut all = 0.0;
+    for c in &mut w.countries {
+        let (i, fx) = (-claims(&c.econ) * c.econ.m.bond_yield.min(0.12) * 0.5 / 12.0, c.econ.m.fx);
+        let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
+        let own = if i > 0.0 { c.econ.ledger.pay(bank, dealer, i * fx, Flow::Interest) } else { 0.0 };
+        all += (own + std::mem::take(&mut c.econ.x.books.sent)) / fx;
+    }
+    for (c, k) in w.countries.iter_mut().zip(share) { income(c, all * k, Flow::Interest); }
+}
+
+pub fn income(c: &mut Country, usd: f64, flow: Flow) -> f64 {
+    let got = crate::month::capital(c, usd * c.econ.m.fx, flow) / c.econ.m.fx;
+    c.econ.x.foreign_assets += got;
+    got
+}
