@@ -59,7 +59,7 @@ pub fn plan(l: &Lesson, d: &GameData, t: &Task, chosen: Option<&str>, mine: &[la
         if let Some(s) = c.step(&l.country, &name).filter(|_| branches.len() < LINKS) { branches.push(lab::Branch { name, steps: vec![s], ..Default::default() }); }
     }
     let years = t.months / 12;
-    lab::Plan { name, years, runs: t.runs, countries: vec![l.country.clone()], branches, start: Some(l.start), seed: Some(l.seed), watch: t.figures.iter().map(|f| f.key.clone()).filter(|k| k.contains('.')).collect(), awake: l.awake.clone() }
+    lab::Plan { name, years, runs: t.runs, countries: vec![l.country.clone()], branches, start: Some(l.start), seed: Some(l.seed), watch: t.figures.iter().map(|f| f.key.clone()).filter(|k| k.contains('.')).collect(), awake: l.awake.clone(), months: None }
 }
 pub fn beside(d: &GameData, own: &Lesson, b: &Beside) -> Result<Vec<Value>, String> {
     let case = case(d, &b.case)?;

@@ -1,5 +1,5 @@
 use crate::game::*;
-use crate::game::Mode;
+use crate::{game::Mode, guide::past::Past};
 use crate::scenario::{self, Scenario, run::Running, shelf};
 use ni_core::{engine::metrics, prelude::*};
 use serde::{Deserialize, Serialize};
@@ -23,8 +23,9 @@ pub struct Step { pub action: String, #[serde(default)] pub params: Value, #[ser
 pub struct Branch { pub name: String, pub steps: Vec<Step>, #[serde(skip_serializing_if = "Option::is_none")] pub scenario: Option<String>, #[serde(skip_serializing_if = "std::ops::Not::not")] pub placebo: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64>, #[serde(skip_serializing_if = "Vec::is_empty")] pub watch: Vec<String>, #[serde(skip_serializing_if = "Vec::is_empty")] pub awake: Vec<String> }
-impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![], start: None, seed: None, watch: vec![], awake: vec![] } } }
+pub struct Plan { pub name: String, pub years: u32, pub runs: u32, pub countries: Vec<String>, pub branches: Vec<Branch>, #[serde(skip_serializing_if = "Option::is_none")] pub start: Option<i32>, #[serde(skip_serializing_if = "Option::is_none")] pub seed: Option<u64>, #[serde(skip_serializing_if = "Vec::is_empty")] pub watch: Vec<String>, #[serde(skip_serializing_if = "Vec::is_empty")] pub awake: Vec<String>, #[serde(skip_serializing_if = "Option::is_none")] pub months: Option<u32> }
+impl Plan { pub fn span(&self) -> u32 { self.months.unwrap_or(self.years * 12) } }
+impl Default for Plan { fn default() -> Self { Plan { name: String::new(), years: 3, runs: 1, countries: vec![], branches: vec![], start: None, seed: None, watch: vec![], awake: vec![], months: None } } }
 
 type Series = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -45,9 +46,10 @@ pub fn check(e: &Engine, p: &mut Plan) -> Result<(), String> {
     for c in &p.countries { e.data.find_country(c).ok_or(format!("unknown country {c}"))?; }
     if p.branches.iter().any(|b| b.scenario.is_some()) { return Err("scenarios are compared from the library, not from a running world".into()); }
     if p.countries.len() > 12 { return Err("no more than 12 countries can be followed".into()); }
+    let span = p.span();
     for (i, b) in p.branches.iter_mut().enumerate() {
         if b.name.trim().is_empty() { b.name = format!("{}", (b'A' + i as u8) as char); }
-        for s in &b.steps { if s.after >= p.years * 12 { return Err("a step falls after the end of the experiment".into()); } if !e.actions().any(|a| a.id == s.action) { return Err(format!("unknown action {}", s.action)); } }
+        for s in &b.steps { if s.after >= span { return Err("a step falls after the end of the experiment".into()); } if !e.actions().any(|a| a.id == s.action) { return Err(format!("unknown action {}", s.action)); } }
         for s in b.steps.iter().filter(|s| s.after == 0) { e.preview(&command(e, s)?)?; }
     }
     if p.name.trim().is_empty() { p.name = format!("{:04}-{:02}", e.world.date.year(), e.world.date.month()); }
@@ -151,23 +153,30 @@ fn record(e: &Engine, follow: &[CountryId], watch: &[String], meter: &mut Meter,
         out.entry(CURRENCIES.into()).or_default().entry(id.clone()).or_default().push(v.1);
     }
 }
-fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: Option<(&dyn ni_llm::Answers, &crate::minds::Tape)>, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
+#[derive(Clone, Copy)]
+enum Hand<'a> { Rules, Minds(&'a dyn ni_llm::Answers, &'a crate::minds::Tape), Past(&'a Past, u32) }
+fn run(mut e: Engine, mut story: Option<Running>, mut refused: Vec<String>, by: Hand, p: &Plan, branch: usize, wait: &impl Fn() -> bool, tick: &impl Fn(u32)) -> Result<Option<Run>, String> {
     let t = Instant::now();
-    if by.is_none() { for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } } }
+    if matches!(by, Hand::Rules) { for c in &mut e.world.countries { if matches!(c.controller, Controller::Player { .. }) { c.controller = Controller::Algorithm; } } }
     let follow: Vec<CountryId> = p.countries.iter().filter_map(|k| e.data.find_country(k)).collect();
     let from = if story.is_some() { 0 } else { e.world.events.len() };
     let mut series = Series::new();
     let mut meter = Meter::new(&e.data);
-    for m in 0..p.years * 12 {
+    for m in 0..p.span() {
         for s in p.branches[branch].steps.iter().filter(|s| s.after == m) { if let Err(x) = perform(&mut e, s) { refused.push(format!("{}: {x}", s.action)); } }
         record(&e, &follow, &p.watch, &mut meter, &mut series);
-        if let Some((a, t)) = by { if branch == ANSWERS && m > 0 { t.turn(&mut e)?; } crate::minds::month(&mut e, a, &[]); }
+        match by {
+            Hand::Minds(a, t) => { if branch == ANSWERS && m > 0 { t.turn(&mut e)?; } crate::minds::month(&mut e, a, &[]); }
+            Hand::Past(x, copy) => x.month(&mut e, m, branch, copy),
+            Hand::Rules => {}
+        }
         while !e.step(&[]) { if !wait() { return Ok(None); } }
         if let Some(x) = &mut story { for told in scenario::tick(&mut e, x) { for s in told["steps"].as_array().into_iter().flatten() { if let Some(why) = s["error"].as_str() { refused.push(format!("{}: {why}", s["step"]["do"].as_str().unwrap_or("scenario"))); } } } }
         if !wait() { return Ok(None); }
         tick(m + 1);
     }
     record(&e, &follow, &p.watch, &mut meter, &mut series);
+    if let Hand::Past(x, copy) = by { x.ended(&e, branch, copy); }
     let w = &e.world;
     let events = w.events[from.min(w.events.len())..].iter().filter(|x| x.importance >= LOUD && x.key != "god.deed").map(|x| Happening { key: x.key.clone(), date: x.date.0, title: { let say = |l: &str| w.render_linked(&e.data, l, &format!("event.{}.title", x.key), &x.args); Title { pl: say("pl"), en: say("en") } }, importance: x.importance, countries: x.countries.iter().map(|c| e.data.countries[c.i()].iso3.clone()).collect() }).collect();
     let decisions = w.minds.record.iter().map(|d| crate::minds::view::plain(&e, d)).collect();
@@ -244,9 +253,9 @@ pub fn csv(r: &Report) -> String {
     s
 }
 pub fn again(n: u32) -> u64 { u64::from(n) * 0x9E37_79B9 + 17 }
-type Made<'a> = Result<(Engine, Option<Running>, Vec<String>, Option<(&'a dyn ni_llm::Answers, &'a crate::minds::Tape)>), String>;
+type Made<'a> = Result<(Engine, Option<Running>, Vec<String>, Hand<'a>), String>;
 fn sweep<'a>(p: &Plan, start: Date, make: impl Fn(usize, u32) -> Made<'a>, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
-    let months = p.years * 12;
+    let months = p.span();
     let total = months * p.runs * p.branches.len() as u32;
     let mut runs = vec![];
     let mut cancelled = false;
@@ -264,7 +273,7 @@ fn replay(data: Arc<GameData>, packed: &[u8], start: Date, p: &Plan, skipped: u3
         let (systems, brain) = crate::chosen(&p.awake)?;
         let mut e = Engine::load(data.clone(), systems, brain, packed)?;
         if n + skipped > 0 { e.world.seed = again(n + skipped); }
-        Ok((e, None, vec![], None))
+        Ok((e, None, vec![], Hand::Rules))
     };
     sweep(p, start, make, wait, tell)
 }
@@ -277,11 +286,11 @@ pub fn compare(data: Arc<GameData>, stories: &[Option<Scenario>], p: &Plan, lang
             let mut e = crate::new_engine(data.clone(), seed, lang);
             let mut refused = vec![];
             if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
-            return Ok((e, None, refused, None));
+            return Ok((e, None, refused, Hand::Rules));
         };
         let (e, r, story) = shelf::trial(data.clone(), s, seed, lang)?;
         let refused = r.steps.iter().filter_map(|v| v.error.as_ref().map(|x| format!("{}: {x}", s.steps[v.index].act.as_deref().unwrap_or("scenario")))).chain(r.problems.iter().map(|x| format!("scenario: {x}"))).collect();
-        Ok((e, Some(story), refused, None))
+        Ok((e, Some(story), refused, Hand::Rules))
     };
     sweep(p, start, make, wait, tell)
 }
@@ -298,7 +307,7 @@ pub fn answered(data: Arc<GameData>, tape: &crate::minds::Tape, p: &Plan, lang: 
         }
         if p.branches[b].placebo { for k in &p.countries { let Some(c) = data.find_country(k).filter(|c| e.world.country(*c).full()) else { continue }; if let Err(x) = crate::programme::enact(&mut e, c, HOLIDAY) { refused.push(format!("{k}: {x}")); } } }
         let by: &dyn ni_llm::Answers = if b == ANSWERS { tape.apply(&mut e)?; &script } else { &silent };
-        Ok((e, None, refused, Some((by, tape))))
+        Ok((e, None, refused, Hand::Minds(by, tape)))
     };
     sweep(p, Date::new(data.start, 1), make, wait, tell)
 }
@@ -310,9 +319,13 @@ pub fn alone(data: Arc<GameData>, seed: u64, p: &Plan, lang: &str, wait: impl Fn
         e.execute(control(&data, c, &Controller::Player { player: 0 }))?;
         e.execute(Command::new(c, Source::System, "cabinet.all", json!({"rein": "run"})))?;
         let refused = if p.branches[b].placebo { crate::programme::enact(&mut e, c, HOLIDAY).err().into_iter().collect() } else { vec![] };
-        Ok((e, None, refused, Some((&silent as &dyn ni_llm::Answers, &tape))))
+        Ok((e, None, refused, Hand::Minds(&silent, &tape)))
     };
     sweep(p, Date::new(data.start, 1), make, wait, tell)
+}
+pub fn relived(data: Arc<GameData>, past: &Past, p: &Plan, wait: impl Fn() -> bool, tell: impl Fn(u32, u32, usize)) -> Result<Report, String> {
+    let make = |_: usize, n: u32| Ok((Engine::load(data.clone(), crate::systems(), crate::brain(), &past.packed)?, None, vec![], Hand::Past(past, n)));
+    sweep(p, past.law.date, make, wait, tell)
 }
 pub const ANSWERS: usize = 2;
 pub fn minds_plan(tape: &crate::minds::Tape) -> Plan {
@@ -329,7 +342,7 @@ pub fn family(data: &GameData, id: &str, wanted: Option<&[String]>, lang: &str) 
     if list.iter().any(|s| s.start != f.start) { return Err("the compared scenarios must start in the same year".into()); }
     let mut branches = vec![Branch { name: f.plain.get(lang).into(), ..Default::default() }, Branch { name: f.placebo.get(lang).into(), placebo: true, ..Default::default() }];
     branches.extend(list.iter().map(|s| Branch { name: s.name.get(lang).into(), scenario: Some(s.id.clone()), ..Default::default() }));
-    let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed), watch: vec![], awake: vec![] };
+    let plan = Plan { name: f.name.get(lang).into(), years: f.years, runs: f.runs, countries: f.countries.clone(), branches, start: Some(f.start), seed: Some(f.seed), watch: vec![], awake: vec![], months: None };
     Ok((plan, [None, None].into_iter().chain(list.into_iter().map(Some)).collect()))
 }
 
@@ -390,7 +403,7 @@ fn tried(s: &Shared, r: &Report) -> bool {
 pub type Wait<'a> = &'a dyn Fn() -> bool;
 pub type Tell<'a> = &'a dyn Fn(u32, u32, usize);
 pub fn launch(s: &Arc<Shared>, plan: Plan, work: impl Fn(&Plan, Wait, Tell) -> Result<Report, String> + Send + 'static) -> Result<Value, String> {
-    { let mut x = s.lab.state.lock().unwrap_or_else(|e| e.into_inner()); if x["running"] == true { return Err("an experiment is already running".into()); } *x = json!({"running": true, "name": plan.name, "done": 0, "total": plan.years * 12 * plan.runs * plan.branches.len() as u32}); }
+    { let mut x = s.lab.state.lock().unwrap_or_else(|e| e.into_inner()); if x["running"] == true { return Err("an experiment is already running".into()); } *x = json!({"running": true, "name": plan.name, "done": 0, "total": plan.span() * plan.runs * plan.branches.len() as u32}); }
     s.lab.stop.store(false, Ordering::SeqCst);
     let s = s.clone();
     let name = plan.name.clone();
