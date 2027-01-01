@@ -108,7 +108,7 @@ pub fn assign(w: &mut World, instant: bool) {
             let tired = (u.org < 0.33 || u.men < 0.45 * u.full) && turn > 0 && u.cut == 0;
             if tired || p.have - u.men > p.goal * 1.2 { p.have -= u.men; u.sector = None; u.duty = Duty::Reserve; if tired { turn -= 1; } }
         }
-        let mut free: Vec<usize> = (0..f.units.len()).filter(|i| { let u = &f.units[*i]; u.duty == Duty::Reserve && !u.manual && u.battle.is_none() && (instant || u.org > 0.42 && u.men > 0.4 * u.full) }).collect();
+        let mut free: Vec<usize> = (0..f.units.len()).filter(|i| { let u = &f.units[*i]; u.duty == Duty::Reserve && !u.manual && u.battle.is_none() && (instant || able(u)) }).collect();
         while !free.is_empty() {
             let Some(k) = (0..posts.len()).filter(|k| posts[*k].goal > 0.0 && posts[*k].goal - posts[*k].have > 0.45 * f.units[free[0]].men).max_by(|a, z| { let r = |k: &usize| (posts[*k].goal - posts[*k].have) / posts[*k].goal; r(a).total_cmp(&r(z)).then(z.cmp(a)) }) else { break };
             let j = (0..free.len()).min_by(|a, z| km(home[free[*a]], spots[k]).total_cmp(&km(home[free[*z]], spots[k])).then(a.cmp(z))).unwrap_or(0);
@@ -120,6 +120,7 @@ pub fn assign(w: &mut World, instant: bool) {
         }
     }
 }
+pub fn able(u: &Unit) -> bool { u.org > 0.42 && u.men > 0.4 * u.full }
 pub fn travel(far: f64, sea: bool) -> f64 { far / 1400.0 + if sea { 1.0 } else { 0.0 } + if far > 4000.0 { 1.0 } else { 0.0 } }
 pub fn send(u: &mut Unit, sector: u32, to: RegionId, months: f64) {
     u.sector = Some(sector);
@@ -284,7 +285,7 @@ pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
         if busy { continue; }
         let hit = |s: usize| matches!(p[s], Posture::Attack | Posture::Limited);
         let side = match (hit(0), hit(1)) { (true, true) => usize::from(p[0] == Posture::Limited && p[1] == Posture::Attack), (true, _) => 0, (_, true) => 1, _ => {
-            for s in 0..2 { if p[s] == Posture::Withdraw { let from = w.told(); withdraw(w, id, s); credit(w, id, s, from); } }
+            for s in 0..2 { if p[s] == Posture::Withdraw { let from = w.told(); withdraw(w, b, id, s); credit(w, id, s, from); } }
             continue;
         } };
         let from = w.told();
@@ -294,10 +295,10 @@ pub fn act(w: &mut World, ctx: &Ctx, b: &Book) {
     w.minds.orders.clear();
 }
 fn credit(w: &mut World, id: u32, s: usize, from: (u32, u32)) { if let Some(by) = w.minds.orders.iter().find(|o| (o.sector, o.side as usize) == (id, s)).map(|o| o.decision) { w.mark(by, from); } }
-pub fn withdraw(w: &mut World, id: u32, s: usize) {
+pub fn withdraw(w: &mut World, b: &Book, id: u32, s: usize) {
     let Some(q) = w.warfare.sector(id).cloned() else { return };
     let cause = w.wars[q.war as usize].cause;
-    let area = front::size(w, q.ends[s]).min(front::BIG) * 0.35;
+    let area = front::size(w, q.ends[s]).min(front::BIG) * b.field.through.leave;
     for c in members(&w.wars[q.war as usize], s).clone() { for u in w.country_mut(c).forces.units.iter_mut().filter(|u| u.sector == Some(id) && u.battle.is_none()) { u.dug = 0.0; u.org = (u.org + 0.08).min(1.0); } }
     front::advance(w, id, 1 - s, area, cause);
 }

@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_military::{MilitarySystem, book, field, front};
+use ni_military::{MilitarySystem, battle, book, field, front};
 use ni_nations::{NationsSystem, Strategist};
 use std::sync::{Arc, OnceLock};
 
@@ -415,4 +415,68 @@ fn a_war_under_way_starts_as_worn_as_its_own_record_makes_it() {
     }
     months(&mut e, 1);
     for c in [ru, ua] { assert!(e.world.country(c).forces.joined > 1000.0, "nobody joined the ranks in the first month"); }
+}
+
+fn offensive(seed: u64, ratio: f64, reserves: bool) -> Battle {
+    let mut e = engine(seed);
+    let (a, d) = (id("RUS"), id("UKR"));
+    let ends = [region("RUS-SMO"), region("UKR-CHN")];
+    let n = e.world.warfare.sectors.iter().find(|s| s.ends == ends).unwrap().id;
+    let w = &mut e.world;
+    for c in [a, d] { w.country_mut(c).forces.staff_off = true; }
+    for s in &mut w.warfare.sectors { s.manual = [true; 2]; s.posture = [if s.id == n { Posture::Attack } else { Posture::Hold }, Posture::Hold]; }
+    for r in ends { w.warfare.works.remove(&r); }
+    let most = w.country(a).forces.units.iter().filter(|u| u.sector == Some(n)).map(|u| u.men).sum::<f64>() / ratio;
+    let mut left = 0.0;
+    for u in w.country_mut(d).forces.units.iter_mut().filter(|u| u.sector == Some(n)) { if left + u.men <= most { left += u.men; } else { u.sector = None; u.duty = Duty::Reserve; u.region = region("UKR-KYI"); } }
+    months(&mut e, 1);
+    let k = e.world.warfare.sector(n).unwrap().battle.expect("the offensive opens");
+    e.world.country_mut(d).forces.staff_off = !reserves;
+    months(&mut e, 1);
+    e.world.warfare.battles.iter().find(|b| b.id == k).unwrap().clone()
+}
+
+#[test]
+fn a_front_breaks_where_no_reserve_can_come_in_time() {
+    for seed in 1..=3 {
+        let [open, held] = [false, true].map(|r| offensive(seed, 3.5, r));
+        let [a, b] = [&open, &held].map(|x| x.verdict.as_ref().unwrap());
+        println!("seed {seed}: {:.0} men against {:.0}, no reserves: {} {:.0} km; against {:.0} with them: {} {:.0} km", open.men[0], open.men[1], a.reason, a.km, held.men[1], b.reason, b.km);
+        assert!(a.reason == "breakthrough" && (5.6 * 30.0..20.0 * 30.0).contains(&a.km), "{} {:.0} km", a.reason, a.km);
+        assert!(held.men[1] > open.men[1] && b.reason != "breakthrough" && b.km < a.km / 3.0, "{} {:.0} km", b.reason, b.km);
+    }
+}
+
+#[test]
+fn a_quiet_front_sends_only_what_it_can_spare() {
+    let mut e = engine(3);
+    let b = book::book(&data());
+    let (ends, far) = ([region("RUS-SMO"), region("UKR-CHN")], region("UKR-CRI"));
+    let w = &mut e.world;
+    let u = w.country_mut(id("UKR")).forces.units.iter_mut().find(|u| u.duty == Duty::Reserve && u.org > 0.5).unwrap();
+    u.region = far;
+    let cut = u.id;
+    let s = w.warfare.sectors.iter().find(|s| s.ends == ends).unwrap();
+    let x = Battle { sector: s.id, war: s.war, region: ends[1], width: 48.0, ..Default::default() };
+    let help = battle::help(w, &b, &x, 1);
+    assert!(!help.is_empty() && help.windows(2).all(|h| h[0].hour <= h[1].hour) && help[0].hour > 0.0);
+    assert!(help.iter().all(|h| w.country(h.owner).forces.units[h.unit].id != cut), "a formation on ground of the enemy cannot come");
+    let power = |k: usize, n: u32| [id("RUS"), id("UKR")].map(|c| { let c = w.country(c); book::edge(c) * c.forces.units.iter().filter(|u| u.sector == Some(n) && u.duty == Duty::Front).map(|u| book::power(&b, u)).sum::<f64>() })[k];
+    for q in w.warfare.sectors.iter().filter(|q| q.war == s.war) {
+        let gone: f64 = help.iter().filter(|h| w.country(h.owner).forces.units[h.unit].sector == Some(q.id)).map(|h| h.power).sum();
+        let (ours, theirs) = (power(1, q.id), power(0, q.id));
+        println!("{} km: {theirs:.1} against {ours:.1}, can spare {gone:.1}", q.km);
+        assert!(gone == 0.0 || (ours - gone) * b.field.through.hold >= theirs - 1e-6);
+    }
+}
+
+#[test]
+fn land_taken_is_the_ground_the_attackers_stand_on() {
+    let mut x = clash(1, plain(), |_| {});
+    for p in &mut x.pieces { if p.side == 0 { p.y = field::START - 1.0; } }
+    assert!(field::taken(&x) == 0.0);
+    let p = x.pieces.iter_mut().find(|p| p.side == 0 && !field::support(p.arm)).unwrap();
+    (p.y, p.task) = (field::START + 15.0, Task::Advance);
+    let lane = x.width / field::LANES as f64;
+    assert!((field::taken(&x) - 15.0 * lane).abs() < 1e-9 && field::breach(&x) == lane);
 }

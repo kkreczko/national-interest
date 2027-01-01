@@ -2,13 +2,22 @@
 "above": [false, false, true, true, false, true, false, false],
 "cover": {"direct": 0.5, "above": 0.9, "roof": 0.545, "advance": 1.6, "ground": 0.35, "reserve": 0.8},
 "dig": {"pace": 0.02, "field": 0.6, "works": 0.4, "ready": 0.7, "keep": 6.0},
+"through": {"hold": 1.46, "breach": 4.01, "pace": 12.6, "works": 0.47, "rugged": 0.8, "wet": 0.68, "march": {"wheels": 282, "foot": 32}, "leave": 0.35},
 "sources": {
 "read": {
+"through.march.wheels": "U.S. War Department, FM 101-10 Staff Officers' Field Manual, 1941, table on page 82: a day's march of motorized units, 175 miles; km a day of a formation with all its trucks",
+"through.march.foot": "U.S. Army, FM 21-18 Foot Marches, 1990, paragraph 4-20: a day's march on foot, km",
 "cover.direct": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: almost twice as many soldiers are killed or wounded by small calibre fire where the position has no frontal cover; part of direct fire that a full position takes off",
 "cover.above": "U.S. Army, FM 5-103 Survivability, 1985, page 4-2: soldiers in a hole with overhead cover are at least ten times more protected from indirect fire; part of fire from above that a full position takes off, the least that the manual gives",
 "cover.roof": "the same manual, table on page 4-3: 6 man-hours for the position of two soldiers without overhead cover, 11 with it; part of the work after which the roof begins. Up to there fire from above is stopped no better than direct fire. For one soldier 3 of 8"
 },
+"fitted": {
+"through.hold": "Database of Battles CDB90, attacks since 1914 on at least 8 km of fortified positions (72): number of attackers to one defender at which half of them succeeded; `tools/fit_front.py`. What a line must have against the force before it, and what an advance needs over the forces that close the gap",
+"through.breach": "the same attacks: the ratio at which half of them ended in a breakthrough",
+"through.pace, through.works, through.rugged, through.wet": "the same database, all 210 battles since 1914 on at least 8 km: km a day of a breakthrough on dry level ground without works, and how much of that is left where the position is fortified, the ground rugged, the weather wet"
+},
 "estimate": {
+"through.leave": "part of a region given up by a side that is ordered to withdraw",
 "cover.advance, cover.ground": "how much more fire a side on the move takes than men who lie still in the open, and the power at which the ground covers it",
 "cover.reserve": "fire on reserves behind the line over fire on men in the open",
 "dig.pace, dig.field": "part of a full position dug in four hours of standing still, and the most that a formation makes by itself during a battle",
