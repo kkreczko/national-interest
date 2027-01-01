@@ -1,6 +1,6 @@
 {
  "source": "UNHCR Refugee Data Finder 1993-2025 set against UCDP battle deaths 26.1; rates are a month; host_most and host_year are shares of the host's own people: World Population Prospects 2024, net arrivals of 1950-2023; host_year is the highest year on record outside the Gulf, whose arrivals are admitted to work by its own policy, so it is a ceiling and not a typical year",
- "fled": 52.0,
+ "fled": [18.8, 117.5],
  "back": 0.014,
  "stay": 0.0097,
  "amid": 0.0043,
@@ -12,6 +12,9 @@
  "memory": 60.0,
  "keep": {"first": 0.223, "later": 0.004, "camps": 0.02},
  "sources": {
+  "fitted": {
+   "fled": "people who leave their homes for a fighter and for a civilian killed: 257 state-years of 1993 to 2025 with a war, that is a thousand deaths in battle or more, UCDP georeferenced events 26.1 (state-based and one-sided, unknown dead are split like the known) against the growth of refugees and displaced of UNHCR with returns added, less the part who had fled before by the rule of the game. The ratio is the best fit of logarithms, 20 and 125; redrawn by state nine draws of ten lie within 7 to 52 and 70 to 200. The level gives the pooled total of the record"
+  },
   "second_hand": {
    "keep.first": "cost to the budget of a refugee in the first twelve months, as a share of the host's GDP per head: Poland 2022, 5225 EUR a head, of which lodging and direct aid 6.2 of 8.36 billion EUR (schools and health are paid by their own budgets here), against 17380 EUR of GDP per head; OECD, International Migration Outlook 2022, quoted by the Polish government on 20.12.2022"
   },

@@ -324,7 +324,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
             m.balance = [("why.conflict.men", (own * edge(rule, &m.clone())).ln()), ("why.conflict.support", faith), ("why.conflict.army", -(a.power.max(1.0)).ln()), ("why.conflict.guests", -(a.guests.max(1.0)).ln())].iter().map(|(k, v)| (k.to_string(), *v)).collect();
         }
         let place = m.bases[rng.weighted(&people).unwrap_or(0)].region;
-        for (b, k) in m.bases.iter().zip(&people) { w.warfare.spill(b.region, n.iter().sum::<f64>() * k / crowd); }
+        for (b, k) in m.bases.iter().zip(&people) { w.warfare.spill(b.region, (n[0] + n[1]) * k / crowd, n[2] * k / crowd); }
         fallen(rule, w.country_mut(foe), home_rules(ctx.data), n[1]);
         kill(rule, w.country_mut(m.home), place, n[0] + n[2]);
         for b in m.backing.iter().filter(|b| b.state && b.troops > 0.0) { let k = n[1] * rule.fight.guest_toll * (b.troops / (b.troops + a.men).max(1.0)); fallen(rule, w.country_mut(b.country), home_rules(ctx.data), k); if let Some(x) = w.conflict.movements[i].backing.iter_mut().find(|x| x.country == b.country) { x.dead += k; } }
