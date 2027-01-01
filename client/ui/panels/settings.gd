@@ -40,6 +40,7 @@ func _game() -> void:
 	if Updater.installed():
 		_choice(Kit.t("update.mode"), [Kit.t("update.mode.auto"), Kit.t("update.mode.ask"), Kit.t("update.mode.off")], maxi(Updater.MODES.find(Updater.mode), 0), func(i: int) -> void: Updater.set_mode(Updater.MODES[i]))
 	_choice(Kit.t("cards.settings.delay"), range(4).map(func(i: int) -> String: return Kit.t("cards.settings.delay.%d" % i)), maxi(Cards.DELAYS.find(Cards.delay), 0), func(i: int) -> void: Cards.save("delay", Cards.DELAYS[i]))
+	_choice(Kit.t("guide.after"), Guided.AFTER.map(func(k: String) -> String: return Kit.t("guide.after." + k)), Guided.AFTER.find(Guided.after()), func(i: int) -> void: Guided.save("after", Guided.AFTER[i]))
 	var keep := CheckButton.new()
 	keep.text = Kit.t("cards.settings.rest")
 	keep.button_pressed = Cards.rest

@@ -182,6 +182,10 @@ In a conversation the parts that are only the speaker's opinion are in dim itali
 - `Game.played()` gives and clears the seconds in which the window was in front during a game. It goes with the end of a turn, a save and leaving, and with the clock of an observer once a minute has gathered. `Game.attended` counts the time without focus, because a private screen gives none; only `dev/watch.gd` sets it, for the trials, and `NI_UNATTENDED=1` leaves it off.
 - Trial: the scene `dev/record.tscn` (works with `--headless`) plays two turns of `NI_SECONDS` (35) each and compares the time in the record with a clock of its own; a save must carry its time and the page of the game must show minutes.
 
+## The guide (`ui/panels/guide.gd`, `ui/guided.gd`)
+An area of “Record” for a person who plays for the first time.
+- **The last turn** (`turn_page.gd`) shows `guide.turn` and opens by itself after a turn, where the newspaper used to; the newspaper has its door on the page. What opens after a turn is a choice in the settings of the game (`guide/after` in `settings.cfg`: `turn`, `press`, `none`). Matters that stop the game still come first. The client writes no reasons of its own: every line has the card or the page it speaks of.
+
 ## Wide screens and the window
 
 - **The zone.** `core/screen.gd` is the autoload `Screen`. `Screen.zone()` is the rectangle, in logical pixels, in which the interface lives: the whole view up to 21:9, and on anything wider a strip of 21:9 (or 16:9, or everything, by the setting) in the middle. It is never narrower than 1600 logical pixels when the view has them. `Screen.frame(control)` keeps a control on the zone, also after the window, the interface size or the setting changes; `Screen.changed` is emitted after such a change. A new part of the interface goes inside something framed (`Shell._zone`, a `Stage`) and never hangs from the edge of the view.
