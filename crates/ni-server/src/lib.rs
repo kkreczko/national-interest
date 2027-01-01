@@ -6,6 +6,7 @@ pub mod cards;
 pub mod content;
 pub mod counsel;
 pub mod dialogue;
+pub mod digest;
 pub mod editorial;
 pub mod game;
 pub mod grounds;

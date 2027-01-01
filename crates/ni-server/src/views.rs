@@ -140,9 +140,26 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
             let since = p["since"].as_i64().map_or(w.date.plus(-12), |d| Date(d as i32));
             let only = match p.get("country") { Some(x) if !x.is_null() => Some(country(g, p, v)?), _ => None };
             let min = p["min"].as_f64().unwrap_or(0.0);
-            if let Some(ids) = p["ids"].as_array() { return Ok(json!(w.events.iter().filter(|e| ids.iter().any(|i| i.as_u64() == Some(e.id as u64)) && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c)))).map(|e| event_view(g, v, e)).collect::<Vec<_>>())); }
+            let open = |e: &&Event| v.omniscient || v.country.is_some_and(|c| e.visible_to(c));
+            if let Some(ids) = p["ids"].as_array() {
+                let ids: std::collections::BTreeSet<u64> = ids.iter().filter_map(Value::as_u64).collect();
+                return Ok(json!(ids.into_iter().filter_map(|i| w.events.get(i as usize)).filter(open).map(|e| event_view(g, v, e)).collect::<Vec<_>>()));
+            }
             let from = w.events.partition_point(|e| e.date < since);
-            let mut out: Vec<&Event> = w.events[from..].iter().filter(|e| e.importance >= min && (v.omniscient || v.country.is_some_and(|c| e.visible_to(c))) && only.is_none_or(|c| e.countries.contains(&c))).collect();
+            let to = p["until"].as_i64().map_or(w.events.len(), |d| w.events.partition_point(|e| i64::from(e.date.0) < d)).max(from);
+            let mut out: Vec<&Event> = w.events[from..to].iter().filter(|e| e.importance >= min && open(e) && only.is_none_or(|c| e.countries.contains(&c))).collect();
+            if p["joined"] == true {
+                let ties = crate::guide::compendium::Ties::of(g, v, &g.meta.lang);
+                let circle = v.country.or(only).map(|c| ni_people::near::Circle::of(w, c));
+                return Ok(json!(crate::digest::months(circle.as_ref(), out).iter().map(|x| {
+                    let mut e = event_view(g, v, x.head);
+                    e["explained"] = json!(ties.any(x.head, &format!("{} {}", e["title"].as_str().unwrap_or_default(), e["body"].as_str().unwrap_or_default())));
+                    e["near"] = json!(x.near.id());
+                    e["alike"] = json!(x.ids());
+                    e["same"] = json!(x.rest.iter().all(|y| y.about(&g.engine.data) == x.head.about(&g.engine.data)));
+                    e
+                }).collect::<Vec<_>>()));
+            }
             if out.len() > 400 { out.sort_by(|a, b| b.importance.total_cmp(&a.importance)); out.truncate(400); out.sort_by_key(|e| e.id); }
             let ties = crate::guide::compendium::Ties::of(g, v, &g.meta.lang);
             Ok(json!(out.iter().map(|e| { let mut x = event_view(g, v, e); x["explained"] = json!(ties.any(e, &format!("{} {}", x["title"].as_str().unwrap_or_default(), x["body"].as_str().unwrap_or_default()))); x }).collect::<Vec<_>>()))
