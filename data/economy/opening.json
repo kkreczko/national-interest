@@ -107,7 +107,8 @@
    1.5,
    0.02,
    0.98
-  ]
+  ],
+  "services_least": 0.05
  },
  "mine_back": [
   0.1,
@@ -127,6 +128,7 @@
    "steps.mining.high": "no mine starts above its recorded output",
    "bounds": "least and most of the parts of output the solver may reach",
    "bounds.exports_met": "recorded exports are aimed at from below, imports from above, so that the two-way trade added at the end has room",
+   "bounds.services_least": "least part of recorded exports and imports kept for services where customs record more goods than national accounts",
    "bounds.import_part": "most of a home market that imports take: slope on how far the good is traded, constant, most",
    "mine_back": "how fast mines come back to their recorded output when there is room, and the most in one round",
    "gas_margin": "part of the margin an industry's recipe leaves its owner that gas burnt above the recipe may take in a state recorded as burning much of it; the rest of the record is put on households. No source for how the use of such states divides was found. At the least margin the recipes allow, power stations in Iran stopped at the first small rise in the price of gas",
