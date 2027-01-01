@@ -18,6 +18,9 @@ fn the_books_of_the_world_balance_every_month() {
             if (b.rest / y).abs().max((b.balance.sum() / y).abs()) > 1e-7 { faults.entry("sectors".into()).or_default().push(format!("{:?} {}: money without an owner, {:e} of yearly output, {:?}", w.date, c.iso3, b.rest / y, b.balance)); }
             let p = b.balance;
             if ((p.homes + p.firms + p.banks - p.private) / y).abs() > 1e-7 { faults.entry("private sector".into()).or_default().push(format!("{:?} {}: the parts do not sum to the whole, {p:?}", w.date, c.iso3)); }
+            let held = c.econ.x.bonds;
+            let least = held.bank.min(held.central).min(held.foreign).min(held.domestic) / y;
+            if least < -1e-7 { faults.entry("holders".into()).or_default().push(format!("{:?} {}: somebody holds less than no bonds, {:?}", w.date, c.iso3, c.econ.x.bonds)); }
             let paid: f64 = c.econ.x.budget.spending.iter().filter(|i| ["bond_interest", "bond_interest_home", "bond_indexation"].contains(&i.key.as_str())).map(|i| i.month).sum();
             if ((b.coupon.total() - paid) / y).abs() > 1e-7 { faults.entry("interest".into()).or_default().push(format!("{:?} {}: {paid} was paid, {:?} was received", w.date, c.iso3, b.coupon)); }
         }

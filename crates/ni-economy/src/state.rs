@@ -427,9 +427,10 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
         let total = x.bonds.total();
         if extra > 0.0 && total > 0.0 {
             let v = (extra * 0.5).min(total * 0.05);
-            let (a, b) = (v * (x.bonds.bank + x.bonds.central) / total, v * x.bonds.foreign / total);
+            let (bank_has, vault_has) = (x.bonds.bank.max(0.0), x.bonds.central.max(0.0));
+            let (a, b) = (v * (bank_has + vault_has) / total, v * x.bonds.foreign / total);
             let r = ledger.retire(gov, a, Flow::BondRedemption);
-            let k = x.bonds.bank / (x.bonds.bank + x.bonds.central).max(1e-9);
+            let k = bank_has / (bank_has + vault_has).max(1e-9);
             x.bonds.bank -= r * k;
             x.bonds.central -= r * (1.0 - k);
             x.bonds.foreign -= ledger.pay(gov, dealer, b, Flow::BondRedemption);

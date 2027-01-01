@@ -171,7 +171,7 @@ pub fn settle(c: &mut Country) {
 
 pub fn stakes(regions: &[Region]) -> Vec<[f64; 10]> {
     let even = |of: &dyn Fn(&Region, usize) -> f64| -> Option<Vec<[f64; 10]>> {
-        let v: Vec<[f64; 10]> = regions.iter().map(|r| std::array::from_fn(|k| if r.occupied_by.is_none() && k < r.groups.len() { of(r, k) } else { 0.0 })).collect();
+        let v: Vec<[f64; 10]> = regions.iter().map(|r| std::array::from_fn(|k| if r.occupied_by.is_none() && k < r.groups.len() { of(r, k).max(0.0) } else { 0.0 })).collect();
         let all: f64 = v.iter().flatten().sum();
         (all > 0.0).then(|| v.into_iter().map(|r| r.map(|x| x / all)).collect())
     };
