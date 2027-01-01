@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_server::{game::Shared, guide::{trial, turn::Rules}, views::handle};
+use ni_server::{game::Shared, guide::{tasks, trial, turn::Rules}, views::handle};
 use std::{path::Path, sync::{Arc, atomic::Ordering}, time::{Duration, Instant}};
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap()) }
@@ -44,6 +44,41 @@ fn the_page_of_a_turn_tells_what_moved_who_decided_and_what_an_order_did() {
     println!("{}", serde_json::to_string_pretty(&x).unwrap());
     for _ in 0..4 { turn(&s); }
     println!("{}", serde_json::to_string_pretty(&ask(&s, "guide.turn", json!({"lang": "pl"}))).unwrap());
+}
+
+#[test]
+fn every_task_of_a_first_game_has_its_words_figures_and_orders() {
+    let d = data();
+    let mut bad = vec![];
+    let tabs: Value = serde_json::from_str(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../client/ui/shell/book.gd")).unwrap().split_once("const DOMAINS := ").and_then(|x| x.1.split_once("\n]\n")).map(|x| format!("{}]", x.0.trim_end().trim_end_matches(',')).replace(",\n\t]", "]")).unwrap()).unwrap();
+    let pages: Vec<String> = tabs.as_array().unwrap().iter().flat_map(|x| x["areas"].as_array().unwrap()).flat_map(|a| a["tabs"].as_array().unwrap().iter().map(|t| format!("{}/{}", a["of"].as_str().unwrap(), t.as_str().unwrap()))).collect();
+    for t in &tasks::Rules::of(&d).tasks {
+        bad.extend(["", ".about", ".how"].iter().map(|k| format!("guide.task.{}{k}", t.id)).filter(|k| !d.has_text(k)));
+        bad.extend(t.facts.iter().filter(|k| d.concepts.find(k).is_none()).cloned());
+        bad.extend(t.look.iter().filter(|k| !pages.contains(k)).cloned());
+        for x in t.when.iter().chain(&t.hold).chain(&t.done) {
+            let other = match &x.2 { tasks::Side::Fact(f) => Some(f.trim_start_matches("was:")), tasks::Side::Number(_) => None };
+            bad.extend([Some(x.0.as_str()), other].into_iter().flatten().filter(|k| !k.starts_with("given:") && !tasks::BUILT.contains(k) && d.concepts.find(k).is_none()).map(String::from));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn a_first_game_begins_with_tasks_of_its_state_and_a_law_ticks_one() {
+    let s = game("tasks");
+    let ids = |x: &Value, done: bool| x["tasks"].as_array().unwrap().iter().filter(|t| t["done"].is_null() != done).map(|t| t["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let first = ask(&s, "guide.tasks", json!({}));
+    println!("POL {}", serde_json::to_string_pretty(&first).unwrap());
+    for k in ["turn", "procedure", "law", "coalition", "war_near", "election"] { assert!(ids(&first, false).iter().any(|x| x == k), "{k} is not among {:?}", ids(&first, false)); }
+    assert!(ids(&first, true).is_empty(), "{:?}", ids(&first, true));
+    for t in first["tasks"].as_array().unwrap() { assert!(!t["look"].as_array().unwrap().is_empty() && t["title"] != json!(format!("guide.task.{}", t["id"].as_str().unwrap())), "{t}"); }
+
+    raise_vat(&s);
+    turn(&s);
+    let then = ask(&s, "guide.tasks", json!({"lang": "pl"}));
+    println!("{:?} done, {:?} open", ids(&then, true), ids(&then, false));
+    for k in ["turn", "law"] { assert!(ids(&then, true).iter().any(|x| x == k), "{k} is not done: {then}"); }
 }
 
 fn raise_vat(s: &Arc<Shared>) {

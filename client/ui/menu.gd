@@ -203,6 +203,8 @@ func _new(mode: String) -> void:
 		for x in _models:
 			p.llm[x[0]] = x[1]
 		var r: Dictionary = await Game.new_game(p)
+		if r.ok and mode == "play":
+			Guided.begin()
 		if not r.ok and is_instance_valid(go):
 			go.disabled = false
 			go.text = Kit.t("menu.start"))

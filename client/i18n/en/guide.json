@@ -75,5 +75,16 @@
  "guide.expect.after.many": "After {n} years, against a world without the order",
  "guide.expect.nothing": "Nothing that can be told from chance",
  "guide.expect.noise": "chance alone moves it by {n}",
- "guide.expect.unclear": "Not to be told from chance: {list}"
+ "guide.expect.unclear": "Not to be told from chance: {list}",
+ "tab.tasks": "First tasks",
+ "guide.tasks.play": "Tasks are set for the state you play. In this mode you play none.",
+ "guide.tasks.lead": "tasks done.",
+ "guide.tasks.about": "The tasks come from the state of the country, not from a script. Each ticks itself when the country shows it done, whoever did it. None of them has to be done.",
+ "guide.tasks.all": "Nothing is open. New tasks come when the state of the country calls for them.",
+ "guide.tasks.done": "Done",
+ "guide.tasks.desk": "Show the tasks on the desk and open them in a new game",
+ "guide.tasks.holds": "As things stand, this is on course.",
+ "guide.tasks.slips": "As things stand, this is slipping.",
+ "guide.tasks.look": "Where to look",
+ "guide.tasks.act": "What you can do"
 }

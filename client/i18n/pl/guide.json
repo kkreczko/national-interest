@@ -75,5 +75,16 @@
  "guide.expect.after.many": "Po {n} latach, w porównaniu ze światem bez tego polecenia",
  "guide.expect.nothing": "Nic, co dałoby się odróżnić od przypadku",
  "guide.expect.noise": "sam przypadek zmienia to o {n}",
- "guide.expect.unclear": "Nie do odróżnienia od przypadku: {list}"
+ "guide.expect.unclear": "Nie do odróżnienia od przypadku: {list}",
+ "tab.tasks": "Pierwsze zadania",
+ "guide.tasks.play": "Zadania dotyczą państwa, którym grasz. W tym trybie nie grasz żadnym.",
+ "guide.tasks.lead": "zadań wykonanych.",
+ "guide.tasks.about": "Zadania wynikają ze stanu kraju, a nie ze scenariusza. Każde odhacza się samo, gdy widać w kraju, że jest wykonane, bez względu na to, kto to zrobił. Żadnego nie trzeba wykonać.",
+ "guide.tasks.all": "Nie ma otwartych zadań. Nowe pojawią się, gdy będzie tego wymagał stan kraju.",
+ "guide.tasks.done": "Wykonane",
+ "guide.tasks.desk": "Pokazuj zadania na biurku i otwieraj je w nowej grze",
+ "guide.tasks.holds": "Na razie wszystko idzie zgodnie z planem.",
+ "guide.tasks.slips": "Na razie nie idzie to zgodnie z planem.",
+ "guide.tasks.look": "Gdzie zajrzeć",
+ "guide.tasks.act": "Co można zrobić"
 }
