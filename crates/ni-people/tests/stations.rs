@@ -81,3 +81,35 @@ fn expelled_envoys_take_the_station_with_them_and_it_comes_back() {
     for _ in 0..r.rebuild as usize { station::month(&mut e.world, &d); }
     assert!((station::at(&e.world, &d, a, c) - r.bare).abs() < 1e-6, "without an embassy it does not come back");
 }
+
+#[test]
+fn a_court_wants_evidence_and_an_order_without_it_is_a_case_when_it_comes_out() {
+    let mut e = engine(1);
+    let c = id("POL");
+    let d = data();
+    rich(&mut e, c);
+    let who = e.world.people.iter().find(|p| p.country == c && p.active() && p.party.is_some() && p.office.is_none() && oversight::grounds(&e.world, &d, c, p.id) == 0.0).unwrap().id;
+    let order = json!({"person": E::Person(who)});
+    assert!(oversight::asked(&e.world, &d, c) > 0.0);
+    let warned = e.preview(&cmd(c, "people.surveil", order.clone())).unwrap().warnings;
+    assert!(warned.iter().any(|x| x == "warn.people.outside_law"), "{warned:?}");
+    let i = e.execute(cmd(c, "people.surveil", order)).unwrap().data["op"].as_u64().unwrap() as usize;
+    assert!((oversight::breach(&e.world.ops[i]) - oversight::asked(&e.world, &d, c)).abs() < 1e-9);
+    let chief = e.world.country(c).politics.holder(Office::IntelligenceChief).unwrap();
+    let probes = e.world.interest.probes.len();
+    ops::expose(&mut e.world, &Ctx { data: &d, seed: 3, tick: 0, systems: &[] }, i, "leak");
+    assert!(e.world.events.iter().any(|x| x.key == "people.outside_law"));
+    let blamed: Vec<PersonId> = e.world.people.iter().filter(|p| p.secrets.iter().any(|s| s.key == "unlawful_order" && s.public)).map(|p| p.id).collect();
+    assert_eq!(blamed.len(), 1, "{blamed:?} {chief:?}");
+    assert!(e.world.interest.probes.len() > probes);
+}
+
+#[test]
+fn where_the_courts_are_the_rulers_own_nobody_asks_for_a_warrant() {
+    let mut e = engine(1);
+    let c = id("POL");
+    let p = e.data.policy("judicial_independence").i();
+    e.world.country_mut(c).policies[p] = 0.0;
+    let who = e.world.people.iter().find(|p| p.country == c && p.active() && p.party.is_some()).unwrap().id;
+    for k in ["surveil", "fabricate", "assassinate"] { assert_eq!(oversight::outside(&e.world, &e.data, c, k, false, E::Person(who)), 0.0); }
+}

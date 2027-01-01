@@ -5,11 +5,17 @@
  "choice.source.place.ministry": "a ministry",
  "choice.source.place.service": "their intelligence service",
  "choice.source.place.staff": "the general staff",
+ "event.people.outside_law.body": "{kind}, target: {target}. No court had allowed it. Prosecutors are looking into it, and parliament may ask its own questions.",
+ "event.people.outside_law.title": "The services acted against the law: {who} gave the order",
  "op.source": "a source in an institution",
  "opres.source.fail": "Nobody we could reach there wanted to work for us.",
  "opres.source.ok": "Somebody there has agreed to talk to us.",
  "place.ministry": "a ministry",
  "place.service": "their intelligence service",
  "place.staff": "the general staff",
+ "secret.unlawful_order": "an unlawful order to the services",
+ "story.unlawful_order": "The file was there. The warrant was not.",
+ "warn.people.committee": "The opposition's member of the services committee will be told",
+ "warn.people.outside_law": "No court would allow this. If it comes out, whoever gave the order answers for it",
  "why.ai.people.source": "A source close to their decisions: {country}, {place}"
 }

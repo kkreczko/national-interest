@@ -85,3 +85,8 @@ pub fn view(w: &World, d: &GameData, a: CountryId, lang: &str) -> Vec<Value> {
     v.sort_by(|x, y| x.1.total_cmp(&y.1).then(x.0.cmp(&y.0)));
     v.into_iter().map(|(c, x)| json!({"country": c, "name": w.name(d, E::Country(c), lang), "share": x, "embassy": !shut(c), "months": ((most(w, d, a, c) - x).max(0.0) * rules(d).rebuild / if w.country(a).services.focus.contains(&c) { book(d).intel.focus[0] } else { 1.0 }).ceil()})).collect()
 }
+pub fn brief(w: &World, d: &GameData, a: CountryId, lang: &str) -> Value {
+    let part = |x: f64| (x * 100.0).round() / 100.0;
+    let weak: Vec<Value> = view(w, d, a, lang).into_iter().filter(|x| x["share"].as_f64().is_some_and(|s| s < 0.995)).take(6).map(|x| json!({"country": x["name"], "our_people_there_as_a_part_of_a_full_station": part(x["share"].as_f64().unwrap_or(0.0)), "embassy_open": x["embassy"]})).collect();
+    json!({"states_where_our_station_is_not_full": weak, "evidence_0_to_1_a_court_wants_before_we_watch_a_citizen": part(crate::oversight::asked(w, d, a)), "how_gravely_0_to_1_an_unlawful_order_at_home_counts_if_it_comes_out": part(crate::oversight::courts(w, d, a))})
+}

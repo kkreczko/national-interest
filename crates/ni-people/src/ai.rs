@@ -66,7 +66,10 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = vec![];
     let mut put = |act: &str, params: Value, goals: &[(&str, f64)], args: Args| {
         let mut value: BTreeMap<String, f64> = goals.iter().map(|(k, x)| (k.to_string(), *x)).collect();
-        let wrong = kind(act, rs).map_or(rule.wrong_none, |k| k.wrong);
+        let on = params.get("person").and_then(Value::as_str).and_then(|s| s.parse::<E>().ok());
+        let outside = on.map_or(0.0, |e| crate::oversight::outside(w, d, a, act, false, e));
+        let wrong = kind(act, rs).map_or(rule.wrong_none, |k| crate::oversight::weight(k, outside));
+        if outside > 0.0 { *value.entry("survival".into()).or_default() -= outside * free * rs.ops.scandal_pressure; }
         *value.entry("ideology".into()).or_default() -= wrong * scruple * rule.scruple_cost;
         out.push(Candidate { action: format!("people.{act}"), params, value, key: format!("why.ai.people.{act}"), args });
     };

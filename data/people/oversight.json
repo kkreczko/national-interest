@@ -1,0 +1,10 @@
+{
+ "sources": {
+  "warrant": "estimate: what a service may do at home with the leave of a court, where there are courts to ask",
+  "never": "estimate: what no court can allow: crimes in the law of every state, which a court that depends on the ruler will not call by that name",
+  "shown": "estimate: weight of the news that an order was against the law, for the gravest breach"
+ },
+ "warrant": ["surveil", "gather", "vet"],
+ "never": ["bribe", "threaten", "blackmail", "fabricate", "intimidate", "kidnap", "assassinate"],
+ "shown": 60.0
+}
