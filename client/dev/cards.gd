@@ -357,7 +357,9 @@ func _same(tag: String, r: Dictionary, shown: Array) -> void:
 	if not r.has("value") or r.value.get("now") == null:
 		return
 	var card := _value(CardBody.show(float(r.value.now), r.unit, r.money))
-	for s in shown:
+	for s: String in shown:
+		if s.to_lower() == str(r.name).to_lower():
+			continue
 		var screen := _value(s)
 		if screen.is_empty() or card.is_empty():
 			continue
