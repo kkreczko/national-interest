@@ -43,6 +43,13 @@ impl Q<'_> {
         a
     }
     fn lines(&self, list: &[(String, Args)]) -> Vec<String> { list.iter().map(|(key, a)| { let s = capital(self.line(key, a).trim_start_matches([':', ' '])); if s.ends_with(['.', '!', '?']) { s } else { format!("{s}.") } }).collect() }
+    fn short(&self, x: Option<&(String, Args)>) -> Value {
+        x.map_or(Value::Null, |(key, a)| { let own = format!("{key}.brief"); let s = self.line(if self.ctx.data.has_text(&own) { &own } else { key }, a); json!(capital(s.trim_start_matches([':', ' ']).trim_end_matches('.'))) })
+    }
+    fn brief(&self, k: &Call, offer: bool) -> Value {
+        let hangs = if offer { k.why.iter().find(|x| x.0.starts_with("cabinet.says.for.")) } else { None }.or(k.stakes.first());
+        json!({"now": self.short(k.now.first().or(k.why.first())), "hangs": self.short(hangs)})
+    }
     fn from(&self, k: &Call) -> Value {
         let post = k.who.and_then(|p| self.co().politics.offices.iter().find(|o| o.1 == p)).map(|o| self.t(&format!("office.{}", o.0.id())));
         match k.asks { Some(e) if !matches!(e, E::Person(_)) && Some(e) != Some(E::Country(self.c)) => json!(self.w.name(self.ctx.data, e, self.lang)), _ => post.map_or(Value::Null, |s| json!(s)) }
@@ -158,7 +165,7 @@ impl Q<'_> {
             json!({
                 "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
                 "from": self.from(k), "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
-                "title": self.title(k, true), "proposal": referral.filter(|m| m.kind == "option").map(|m| self.proposal(m)),
+                "title": self.title(k, true), "brief": self.brief(k, referral.is_some_and(|m| m.kind == "option")), "proposal": referral.filter(|m| m.kind == "option").map(|m| self.proposal(m)),
                 "text": if k.title == "call.matter.law" { String::new() } else { self.line(&k.key, &self.told(k)) }, "details": if k.ops.len() > 1 { ni_politics::describe_ops(w, data, self.lang, &k.ops) } else { vec![] }, "effects": self.costs(&k.ops),
                 "now": self.lines(if k.now.is_empty() { &k.why[..k.why.len().min(1)] } else { &k.now }), "stakes": self.lines(&k.stakes), "see": k.see.iter().map(|x| json!({"panel": x.0, "args": x.1})).collect::<Vec<_>>(),
                 "why": self.lines(if k.now.is_empty() { k.why.get(1..).unwrap_or_default() } else { &k.why }), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,

@@ -27,6 +27,7 @@ fn every_card_says_who_what_why_now_what_hangs_on_it_and_by_when() {
             let id = k["id"].as_str().unwrap();
             assert!(!k["title"].as_str().unwrap().is_empty() && !k["now"].as_array().unwrap().is_empty() && !k["stakes"].as_array().unwrap().is_empty(), "{id} leaves something unsaid: {k}");
             for s in [&k["title"], &k["text"], &k["lapse"]].into_iter().chain(["now", "stakes", "why", "details"].iter().flat_map(|f| k[*f].as_array().unwrap())) { let s = s.as_str().unwrap(); assert!(!s.contains('{') && !s.contains('#') && !["call.", "why.", "law.op", "law.gist", "office."].iter().any(|x| s.contains(x)), "{lang} {id}: {s}"); }
+            for f in ["now", "hangs"] { let s = k["brief"][f].as_str().unwrap_or_default(); assert!(!s.is_empty() && !s.contains('{') && !s.contains('#') && !s.contains("call.") && !s.contains(".brief"), "{lang} {id} {f}: {}", k["brief"]); }
             let plain = data().text(lang, &format!("call.class.{}.title", k["class"].as_str().unwrap())).to_string();
             assert_ne!(k["title"].as_str().unwrap(), plain, "{id} names only its kind");
         }
