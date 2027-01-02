@@ -1,5 +1,5 @@
 {
- "call.why.evidence": "They hold this and would publish it: {who}",
+ "call.why.proof_held": "They hold this and would publish it: {who}",
  "call.why.scope": "What would be shared: {scope}",
  "choice.treaty.scope.all": "everything, also own citizens in foreign service",
  "choice.treaty.scope.rivals": "also files on third states",

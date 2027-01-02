@@ -111,7 +111,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
                 .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
                 .lapses("lapse.threat");
             if matches!(t.action.as_str(), "sanctions" | "end_aid" | "break_relations") { c = c.stake("call.stake.trade", args! {"from" => cref(t.from), "n" => (100.0 * trade_share(w, me, t.from)).round()}); }
-            if let Some(g) = ni_people::files::proof::grip(w, ctx.data, t.from, me).filter(|_| t.action == "evidence") { c = c.because("call.why.evidence", args! {"who" => g.file}); }
+            if let Some(g) = ni_people::files::proof::grip(w, ctx.data, t.from, me).filter(|_| t.action == "evidence") { c = c.because("call.why.proof_held", args! {"who" => g.file}); }
             if t.shown > 0.0 { c = c.because("call.why.shown", args! {"from" => cref(t.from)}); }
             if let Some(n) = next.filter(|n| n.odds >= 0.005) { c = c.because("call.why.next", args! {"from" => cref(t.from), "demand" => format!("#demand.{}", n.demand), "n" => (n.odds * 100.0).round()}); }
             c
