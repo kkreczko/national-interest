@@ -21,6 +21,7 @@ pub struct Shop {
     pub key_page: String,
     pub models_read: String,
     pub model: String,
+    #[serde(default)] pub tasks: BTreeMap<Task, String>,
     #[serde(default)] pub leave_out: Vec<String>,
     pub models: Vec<Model>,
 }
@@ -43,7 +44,7 @@ const LEVELS: [&str; 2] = ["none", "low"];
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Patience { pub player_seconds: u64, pub press_seconds: u64, pub thinking_tokens: u32, pub thinking_tokens_after_cut: u32 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Catalogue { pub read_on: String, pub test: Trial, pub patience: Patience, pub thinking: Thinking, pub providers: Vec<Shop> }
+pub struct Catalogue { pub read_on: String, pub test: Trial, pub patience: Patience, pub thinking: Thinking, pub typical: BTreeMap<Task, (u64, u64)>, pub providers: Vec<Shop> }
 
 impl Catalogue {
     pub fn of(&self, id: &str) -> Option<&Shop> { self.providers.iter().find(|s| s.id == id) }

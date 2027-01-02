@@ -49,5 +49,13 @@
  "models.failed.network": "brak połączenia",
  "models.failed.error": "błąd po stronie dostawcy",
  "models.failed.cut": "odpowiedź urwana, bo zabrakło na nią miejsca",
- "models.failed.answer": "odpowiedzi nie dało się odczytać"
+ "models.failed.answer": "odpowiedzi nie dało się odczytać",
+ "models.work.auto": "dobiera gra",
+ "models.work.model": "Model do tej pracy",
+ "models.work.now": "Teraz: {model}.",
+ "models.work.wait": "Średnia odpowiedź trwa {n} s (pomiarów: {times}).",
+ "models.work.unmeasured": "Czas odpowiedzi pojawi się po pierwszym pytaniu.",
+ "models.work.price": "Jedno pytanie kosztuje około {usd} USD.",
+ "models.work.no_price": "Gra nie zna ceny tego modelu.",
+ "models.work.advice": "Do tej pracy gra doradza {model}, ale jest droższy, więc wybór należy do ciebie."
 }

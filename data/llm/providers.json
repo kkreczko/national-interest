@@ -11,6 +11,7 @@
   "thinking_tokens": 6000,
   "thinking_tokens_after_cut": 25000
  },
+ "typical": {"talk": [5500, 2600], "press": [2200, 3000], "law": [23000, 3700]},
  "thinking": {
   "tasks": {
    "talk": "none",
@@ -35,6 +36,7 @@
    "key_page": "https://platform.deepseek.com/api_keys",
    "models_read": "https://api-docs.deepseek.com/quick_start/pricing/",
    "model": "deepseek-flash",
+   "tasks": {"talk": "deepseek-flash", "press": "deepseek-flash", "law": "deepseek-v4-pro"},
    "models": [
     {
      "id": "deepseek-flash",
@@ -60,6 +62,7 @@
    "key_page": "https://platform.claude.com/",
    "models_read": "https://platform.claude.com/docs/en/models/overview",
    "model": "claude-opus-5-6",
+   "tasks": {"talk": "claude-sonnet-5-6", "press": "claude-sonnet-5-6", "law": "claude-opus-5-6"},
    "models": [
     {
      "id": "claude-opus-5-6",
@@ -95,6 +98,7 @@
    "key_page": "https://platform.openai.com/api-keys",
    "models_read": "https://developers.openai.com/api/docs/models",
    "model": "gpt-6.2-sol",
+   "tasks": {"talk": "gpt-6.1-terra", "press": "gpt-6.1-terra", "law": "gpt-6.2-sol"},
    "leave_out": [
     "image",
     "live",
@@ -207,6 +211,7 @@
    "key_page": "https://console.mistral.ai/",
    "models_read": "https://docs.mistral.ai/models",
    "model": "mistral-large-4-0",
+   "tasks": {"talk": "mistral-5-flash", "press": "mistral-5-flash", "law": "mistral-large-4-0"},
    "models": [
     {
      "id": "mistral-large-4-0",
@@ -297,8 +302,14 @@
   "second_hand": {
    "providers.4.models": "the price of the same models at https://openrouter.ai/api/v1/models on 2.01.2027"
   },
+  "fitted": {
+   "typical.talk": "tokens sent and returned on average by one question, counted in one played game on 2.01.2027 with thinking left at the provider's own level; a talk now thinks less, so this is a price from above",
+   "typical.law": "as above"
+  },
   "estimate": {
+   "typical.press": "tokens of one part of a newspaper, counted in letters of the question and the room for its answer",
    "thinking.tasks": "a choice: a person answers without long thought, a newspaper and a law with little, decisions of states and offices as the provider has it; not yet judged with a real model",
+   "providers.tasks": "a choice: the quicker and cheaper model of a provider talks and writes the newspapers, the stronger one reads laws; applied only where it costs no more than the model the player has chosen, otherwise it is an advice in the settings; not yet judged with a real model",
    "test": "how long the check of a key waits for the list and for the first answer, and how long that answer may be",
    "patience.player_seconds": "how long a player waits for one answer in a talk, a law or a decision before it is asked again",
    "patience.thinking_tokens": "room for a model's own reasoning on top of the answer when a question is asked for the first time"
