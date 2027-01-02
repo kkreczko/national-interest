@@ -22,17 +22,19 @@ func _ready() -> void:
 	panel.offer([{"id": "", "title": Kit.t("speech.read"), "text": Kit.t("shell.speech.reads"), "main": true, "run": _read}, Panels.act("politics.address", {}, Kit.t("speech.short"))])
 	_out.add_theme_constant_override("separation", 8)
 	add_child(_out)
+	_follow()
 
 func _read() -> void:
 	var s := _input.text.strip_edges()
-	if s == "":
+	if s == "" or Asking.speech.running:
 		return
-	Kit.clear(_out)
-	_out.add_child(Kit.dim(Kit.t("speech.reading"), 15))
-	var r: Dictionary = await Net.ask("speech.read", {"text": s})
-	if not is_inside_tree():
+	Asking.speech.hold("speech.read", {"text": s}, s)
+	_follow()
+
+func _follow() -> void:
+	var r := await Asking.speech.show_in(_out)
+	if r.is_empty():
 		return
-	Kit.clear(_out)
 	if not r.ok:
 		_out.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return

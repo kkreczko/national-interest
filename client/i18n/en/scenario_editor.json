@@ -20,7 +20,6 @@
  "premise.taken": "Assumed: {what}",
  "premise.title": "A scenario from a question",
  "premise.unsound": "A game cannot start from this draft yet. Repair it in the editor or change the question.",
- "premise.working": "The model is drafting the scenario and the game is checking it. This can take a few minutes.",
  "scenario.above": "above",
  "scenario.add.action": "A decision of a state",
  "scenario.add.god": "An intervention",

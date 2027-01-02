@@ -192,6 +192,8 @@ func act(action: String, params: Dictionary, as_country := -1) -> Dictionary:
 	notice.emit(r.result.text if r.ok else r.error, not r.ok)
 	if r.ok:
 		Draft.record(r.result.get("step"))
+		if action == "politics.address" and not Asking.speech.running:
+			Asking.speech.kept = {}
 		await refresh()
 	return r
 

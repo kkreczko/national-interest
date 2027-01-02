@@ -20,19 +20,24 @@ func _ready() -> void:
 		_ask()))), 6))
 	_out.add_theme_constant_override("separation", 10)
 	add_child(_out)
-	if not _last.is_empty() and int(_last.get("date", -1)) == Game.date():
+	if Asking.why.running or Asking.why.kept.has("reply"):
+		_input.text = Asking.why.said
+		_follow()
+	elif not _last.is_empty() and int(_last.get("date", -1)) == Game.date():
 		_show(_last)
 
 func _ask() -> void:
 	var s := _input.text.strip_edges()
-	if s == "":
+	if s == "" or Asking.why.running:
 		return
-	Kit.clear(_out)
-	_out.add_child(Kit.dim(Kit.t("ask.thinking"), 15))
-	var r: Dictionary = await Net.ask("why.ask", {"question": s})
-	if not is_inside_tree():
+	Asking.why.hold("why.ask", {"question": s}, s)
+	_follow()
+
+func _follow() -> void:
+	var r := await Asking.why.show_in(_out)
+	if r.is_empty():
 		return
-	Kit.clear(_out)
+	Asking.why.kept = {"seen": true}
 	if not r.ok:
 		_out.add_child(Kit.para(str(r.error), 15, Look.AMBER))
 		return
