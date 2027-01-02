@@ -1,0 +1,16 @@
+{
+ "asking.stop": "Przerwij",
+ "asking.seconds": "{n} s",
+ "asking.talk.asked": "Słucha…",
+ "asking.talk.thinking": "Zastanawia się…",
+ "asking.talk.speaking": "Mówi…",
+ "asking.talk.other": "Ktoś inny właśnie ci odpowiada. Poczekaj, aż skończy, albo przerwij tamtą rozmowę.",
+ "asking.talk.ready": "Jest odpowiedź: {name}",
+ "asking.law.asked": "Prawnicy czytają projekt…",
+ "asking.law.thinking": "Prawnicy zastanawiają się, co projekt zmienia…",
+ "asking.law.writing": "Prawnicy spisują zmiany…",
+ "asking.law.weighing": "Prawnicy sprawdzają zmiany i liczą głosy…",
+ "asking.law.again": "Prawnicy poprawiają to, co się nie zgadzało…",
+ "asking.law.leave": "Nie musisz tu czekać. Można grać dalej, gra da znać, gdy projekt będzie gotowy.",
+ "asking.law.ready": "Projekt ustawy jest odczytany"
+}

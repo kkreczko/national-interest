@@ -16,6 +16,8 @@ var _most := 0
 var _laid: Array[String] = []
 var _open_kind := ""
 var _table := Kit.col(6)
+var _name := ""
+var _heard: VBoxContainer
 
 static func create(p: String, lay := "") -> Talk:
 	var t := Talk.new()
@@ -53,8 +55,11 @@ func _ready() -> void:
 	_send = Kit.button(Kit.t("talk.send"), _say, true)
 	talk.add_child(Kit.row([Kit.wide(_input), _send]))
 	await _load()
-	if is_inside_tree():
-		_input.grab_focus()
+	if not is_inside_tree():
+		return
+	_input.grab_focus()
+	if Asking.talk.running:
+		_follow()
 
 func _load() -> void:
 	var r: Dictionary = await Net.ask("people.conversation", {"person": person, "country": Game.me()})
@@ -67,6 +72,7 @@ func _load() -> void:
 		_side.add_child(Kit.para(r.error, 15, Look.AMBER))
 		return
 	var p: Dictionary = r.result.person
+	_name = str(p.name)
 	_side.add_child(Posts.face(p, 250, Office.skin if p.get("country") != null and int(p.country) == Game.me() else ""))
 	_side.add_child(Kit.para(p.name, 24, Look.TEXT, Look.serif_bold))
 	_side.add_child(Kit.para(p.position, 15, Look.TEXT_DIM))
@@ -176,6 +182,9 @@ func _bubble(s: String, mine: bool, parts := []) -> void:
 	var c := Kit.wide(Kit.card(l, Look.SAID if mine else Look.HEARD), 4.0)
 	_lines.add_child(Kit.row([Kit.fill(), c] if mine else [c, Kit.fill()]))
 
+func _answer(parts: Array) -> Control:
+	return Kit.row([Kit.wide(Kit.card(_said(parts), Look.HEARD), 4.0), Kit.fill()])
+
 func _spoken(s: String, mine: bool) -> Control:
 	var l := Kit.para(s, 18, Look.SAID_TEXT if mine else Look.TEXT)
 	var c := Kit.card(l, Look.SAID if mine else Look.HEARD)
@@ -208,25 +217,66 @@ func _decide(talk: Variant, i: int, reject: bool) -> void:
 
 func _say() -> void:
 	var s := _input.text.strip_edges()
-	if s == "" and _laid.is_empty() or _send.disabled:
+	if s == "" and _laid.is_empty() or _send.disabled or Asking.talk.running:
 		return
-	_send.disabled = true
 	_input.text = ""
-	if s != "":
-		_bubble(s, true)
 	if not _laid.is_empty():
 		_lines.add_child(_evidence(_things.filter(func(x: Dictionary) -> bool: return _laid.has(str(x.id)))))
-	var wait := Kit.dim(Kit.t("talk.thinking"), 15)
-	_lines.add_child(wait)
+	_send_off({"person": person, "text": s, "laid": _laid.duplicate()}, _name)
+	_follow()
+
+static func _send_off(what: Dictionary, name: String) -> void:
+	var r: Dictionary = await Asking.talk.ask("talk.send", what, what.person, what.text)
+	Game.refresh()
+	if Asking.talk.kept.get("seen", false) or Asking.stopped(r):
+		return
+	Game.notice.emit(Kit.t("asking.talk.ready", {"name": name}) if r.ok else str(r.error), not r.ok)
+
+func _follow() -> void:
+	var a := Asking.talk
+	_send.disabled = true
+	var mine := a.key == person
+	_heard = Kit.col(8)
+	if mine and a.said != "":
+		_heard.add_child(_spoken(a.said, true))
+	var words := Kit.col(8)
+	_heard.add_child(words)
+	if not mine:
+		_heard.add_child(Kit.dim(Kit.t("asking.talk.other"), 15))
+	_heard.add_child(AskingLine.of(a))
+	_lines.add_child(_heard)
 	_down()
-	var r: Dictionary = await Net.ask("talk.send", {"person": person, "text": s, "laid": _laid})
+	var hear := func() -> void:
+		if not is_inside_tree() or not mine:
+			return
+		Kit.clear(words)
+		if not a.parts.is_empty():
+			words.add_child(_answer(a.parts))
+		_down()
+	hear.call()
+	a.changed.connect(hear)
+	_heard.tree_exiting.connect(func() -> void:
+		if a.changed.is_connected(hear):
+			a.changed.disconnect(hear))
+	var r: Dictionary = await a.done
 	if not is_inside_tree():
 		return
 	_send.disabled = false
+	if mine:
+		a.kept = {"seen": true}
+		_finish(r, a.said)
+	elif is_instance_valid(_heard):
+		_heard.queue_free()
+
+func _finish(r: Dictionary, s: String) -> void:
 	if not r.ok:
-		wait.queue_free()
-		_input.text = s
-		Game.notice.emit(r.error, true)
+		await _load()
+		if not is_inside_tree():
+			return
+		if _input.text == "":
+			_input.text = s
+		if not Asking.stopped(r):
+			Game.notice.emit(r.error, true)
 		return
 	_laid.clear()
 	if r.result is Dictionary and r.result.get("note") != null:
@@ -238,4 +288,3 @@ func _say() -> void:
 		for x in r.result.get("refused", []):
 			_lines.add_child(Kit.para(Kit.t("talk.refused", {"what": str(x.summary), "why": I18n.error(str(x.why))}), 14, Look.AMBER))
 		_down()
-	Game.refresh()

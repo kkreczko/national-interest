@@ -1,0 +1,16 @@
+{
+ "asking.stop": "Stop",
+ "asking.seconds": "{n} s",
+ "asking.talk.asked": "Listening…",
+ "asking.talk.thinking": "Thinking it over…",
+ "asking.talk.speaking": "Speaking…",
+ "asking.talk.other": "Somebody else is answering you right now. Wait for them to finish or stop that conversation.",
+ "asking.talk.ready": "There is an answer: {name}",
+ "asking.law.asked": "The lawyers are reading the draft…",
+ "asking.law.thinking": "The lawyers are working out what the draft changes…",
+ "asking.law.writing": "The lawyers are writing down the changes…",
+ "asking.law.weighing": "The lawyers are checking the changes and counting votes…",
+ "asking.law.again": "The lawyers are mending what did not add up…",
+ "asking.law.leave": "You do not have to wait here. You can play on; the game will tell you when the draft is ready.",
+ "asking.law.ready": "The draft law has been read"
+}
