@@ -462,6 +462,7 @@ fn coinage(w: &mut World, ctx: &Ctx, ch: &Change) {
 pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     let d = ctx.data;
     let (a, b) = (ch.from, ch.to);
+    if ch.ended { crate::held::part_ways(w, a, b); }
     let count = ch.kept.len();
     let mut now: Vec<Option<u16>> = vec![None; count];
     for m in &ch.moved { now[m.was] = Some(m.now as u16); }
@@ -490,6 +491,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
         x.reserve_plan.clear();
         x.known.clear();
         x.embargo = None;
+        x.locked = None;
         x.quiet.clear();
         x.state_mining = 0.0;
         x.fiscal = Fiscal::default();
@@ -533,7 +535,7 @@ pub fn change(st: &Stat, w: &mut World, ctx: &Ctx, ch: &Change) {
     if let (Some(x), Some(y)) = (ea.x.crime, eb.x.crime) { let v = held(&ea, x) * share(By::Pop, 0); pay(&mut ea, &mut eb, x, y, v); }
     let cash = if ch.founded { out } else if ch.ended { 1.0 } else { 0.0 };
     for (x, y, s) in [(ea.gov, eb.gov, cash), (ea.central_bank, eb.central_bank, cash), (ea.bank, eb.bank, share(By::Loan, 0)), (ea.fx_dealer, eb.fx_dealer, if ch.ended { 1.0 } else { 0.0 })] { let v = held(&ea, x) * s; pay(&mut ea, &mut eb, x, y, v); }
-    if ch.founded { let keep = (eb.ledger.clone(), eb.gov, eb.central_bank, eb.bank, eb.fx_dealer, eb.x.merchant, eb.x.capex, eb.x.crime, eb.reserves.clone(), eb.x.fiscal.clone()); let own = eb.x.clone(); eb = piece; (eb.ledger, eb.gov, eb.central_bank, eb.bank, eb.fx_dealer) = (keep.0, keep.1, keep.2, keep.3, keep.4); eb.reserves = keep.8; let x = &mut eb.x; (x.merchant, x.capex, x.crime) = (keep.5, keep.6, keep.7); x.fiscal = keep.9; x.reserve_plan = own.reserve_plan; x.known.clear(); x.embargo = None; x.quiet.clear(); x.state_mining = 0.0; x.union = 0.0; x.default_months = 0; eb.m.debt = 0.0; eb.x.bonds = Bonds::default(); eb.m.reserves = 0.0; eb.x.cur.assets = [0.0; 5]; eb.x.cur.frozen = 0.0; eb.x.fund = 0.0; eb.x.fund_assets = 0.0; eb.plants = yard.plants; } else { blend(&mut eb, &mut piece, &mine, &moved, k); eb.plants.extend(yard.plants); }
+    if ch.founded { let keep = (eb.ledger.clone(), eb.gov, eb.central_bank, eb.bank, eb.fx_dealer, eb.x.merchant, eb.x.capex, eb.x.crime, eb.reserves.clone(), eb.x.fiscal.clone()); let own = eb.x.clone(); eb = piece; (eb.ledger, eb.gov, eb.central_bank, eb.bank, eb.fx_dealer) = (keep.0, keep.1, keep.2, keep.3, keep.4); eb.reserves = keep.8; let x = &mut eb.x; (x.merchant, x.capex, x.crime) = (keep.5, keep.6, keep.7); x.fiscal = keep.9; x.reserve_plan = own.reserve_plan; x.known.clear(); x.embargo = None; x.locked = None; x.quiet.clear(); x.state_mining = 0.0; x.union = 0.0; x.default_months = 0; eb.m.debt = 0.0; eb.x.bonds = Bonds::default(); eb.m.reserves = 0.0; eb.x.cur.assets = [0.0; 5]; eb.x.cur.frozen = 0.0; eb.x.fund = 0.0; eb.x.fund_assets = 0.0; eb.plants = yard.plants; } else { blend(&mut eb, &mut piece, &mine, &moved, k); eb.plants.extend(yard.plants); }
     if ch.ended { for (x, y) in eb.reserves.iter_mut().zip(ea.reserves.iter_mut()) { *x += *y; *y = 0.0; } eb.x.cur.gold += ea.x.cur.gold; }
     ea.m.debt -= debt;
     eb.m.debt += debt * k;

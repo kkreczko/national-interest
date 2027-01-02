@@ -205,6 +205,7 @@ impl World {
             for b in &mut c.politics.bills { for o in &mut b.ops { if let crate::laws::LawOp::Nationalize { firm, .. } | crate::laws::LawOp::Privatize { firm, .. } = o { id(firm); } } }
         }
         for c in &mut self.crypto { for h in &mut c.holdings { fix(&mut h.0); } }
+        for h in &mut self.trade.held { fix(&mut h.to); }
         for g in &mut self.gangs { g.fronts.iter_mut().for_each(id); }
         for p in &mut self.network.projects { if let Some(f) = &mut p.contractor { id(f); } }
         for o in &mut self.ops { fix(&mut o.target); }

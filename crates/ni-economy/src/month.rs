@@ -85,7 +85,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
         for c in &mut w.countries { c.econ.x.world_real0 = e.world_real; }
         let origins = w.market.origins.clone();
         let stakes = crate::holdings::stakes(w);
-        let outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
+        let mut outs: Vec<Out> = w.countries.par_iter_mut().map(|c| {
             let def = &d.countries[c.id.i()];
             let mut out = Out { origins: origins.clone(), stakes: stakes[c.id.i()].clone(), ..Default::default() };
             let mut rng = ctx.rng("economy.tune", c.id.0 as u64);
@@ -128,7 +128,7 @@ pub fn tune(st: &Stat, w: &mut World, ctx: &Ctx) {
             state::spending(st, d, c, true);
             out
         }).collect();
-        settle(st, w, ctx.data, &e, &outs, true);
+        settle(st, w, ctx.data, &e, &mut outs, true);
         if round == OWNERS { crate::holdings::assign(st, w, d); }
         if round + 1 < ROUNDS { for r in &mut w.trade.flow { r.fill(0.0); } } else { for r in &mut w.trade.flow { r.iter_mut().for_each(|v| *v *= 12.0); } }
         if round > 3 { stock_pools(st, w, &held); }
@@ -312,12 +312,19 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
         x.employed0 = regions.iter().map(|r| r.econ.employed).sum();
     }
     crate::upkeep::begin(st, d, w);
+    crate::held::earnings(w);
 }
 
-fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], frozen: bool) {
+fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &mut [Out], frozen: bool) {
+    let shut = crate::held::Shut::new(w, data);
+    let mut stuck = vec![0.0; w.countries.len()];
+    for (n, o) in outs.iter_mut().enumerate() {
+        let by = CountryId(n as u16);
+        if frozen { o.remit.retain(|(t, v)| { let stays = shut.between(by, crate::held::home(t)); if stays { stuck[n] += v; } !stays }); } else { crate::held::sift(w, by, &mut o.remit, &shut); }
+    }
     let mut pay: BTreeMap<(u16, u32), f64> = BTreeMap::new();
     let mut aid = 0.0;
-    for o in outs { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) | Remit::Sale(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
+    for o in outs.iter() { aid += o.aid; for (t, v) in &o.remit { let k = match t { Remit::Firm(f) | Remit::Sale(f) => (f.country().0, f.idx() as u32), Remit::Country(c) => (c.0, u32::MAX), Remit::People(c) => (c.0, u32::MAX - 1) }; *pay.entry(k).or_default() += v; } }
     for ((c, f), v) in pay {
         let c = &mut w.countries[c as usize];
         if f == u32::MAX - 1 { crate::shares::inherit(c, v * c.econ.m.fx, Flow::Dividend); continue; }
@@ -348,7 +355,7 @@ fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &[Out], fr
             c.econ.x.books.drawn = crate::books::drawn(data, c, year) / y;
             let sent = -crate::books::income(c, -gifts * part, Flow::Remittance) * c.econ.m.fx;
             c.econ.x.books.passed = sent / y;
-            let lack = (b + sent) / y - c.econ.x.books.drawn;
+            let lack = (b + sent - stuck[c.id.i()] * c.econ.m.fx) / y - c.econ.x.books.drawn;
             steady(&mut c.econ.x, lack);
             c.econ.x.cur.transfers[1] = y / c.econ.m.fx.max(1e-12);
             capital(c, b + sent, Flow::AssetSale);
@@ -527,7 +534,8 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         out
     }).collect();
     for (i, n) in late { outs[i].notes.push(n); }
-    settle(st, w, ctx.data, &e, &outs, false);
+    settle(st, w, ctx.data, &e, &mut outs, false);
+    crate::held::earnings(w);
     crate::effects::publish(w, outs);
     shadow::world(st, w, ctx);
     crate::act::projects(st, w, ctx);

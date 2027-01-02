@@ -40,6 +40,8 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
         out
     }).collect();
     corporate::month(st, w, ctx, &mut outs);
+    let shut = ni_economy::held::Shut::new(w, d);
+    for (n, o) in outs.iter_mut().enumerate() { ni_economy::held::sift(w, CountryId(n as u16), &mut o.remit, &shut); }
     settle(w, &mut outs);
     for c in &mut w.countries { explain(rule, c, date); }
     for (c, o) in w.countries.iter_mut().zip(&mut outs) { alarm(rule, c, o, date); close(rule, c, date); }

@@ -5,14 +5,14 @@ use serde::{Deserialize, Serialize};
 pub struct Acc(pub u32);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AccKind { Gov, CentralBank, Bank, FxDealer, Group, SmallFirms, Firm, Gang, Person, Fund, Other }
+pub enum AccKind { Gov, CentralBank, Bank, FxDealer, Group, SmallFirms, Firm, Gang, Person, Fund, Other, Locked }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purse { State, Central, Banks, Abroad, Homes, Firms }
 impl Purse { pub const COUNT: usize = 6; pub const ALL: [Purse; 6] = [Purse::State, Purse::Central, Purse::Banks, Purse::Abroad, Purse::Homes, Purse::Firms]; }
 impl AccKind {
     pub fn sector(self) -> Purse {
-        match self { AccKind::Gov => Purse::State, AccKind::CentralBank => Purse::Central, AccKind::Bank | AccKind::Fund => Purse::Banks, AccKind::FxDealer => Purse::Abroad, AccKind::Group | AccKind::Gang | AccKind::Person => Purse::Homes, AccKind::SmallFirms | AccKind::Firm | AccKind::Other => Purse::Firms }
+        match self { AccKind::Gov => Purse::State, AccKind::CentralBank => Purse::Central, AccKind::Bank | AccKind::Fund => Purse::Banks, AccKind::FxDealer | AccKind::Locked => Purse::Abroad, AccKind::Group | AccKind::Gang | AccKind::Person => Purse::Homes, AccKind::SmallFirms | AccKind::Firm | AccKind::Other => Purse::Firms }
     }
 }
 

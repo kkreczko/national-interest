@@ -82,7 +82,7 @@ struct Worth { main: [f64; 3], parts: [f64; 3], capital: f64 }
 fn held(c: &Country) -> Worth {
     let e = &c.econ;
     let (l, x, fx) = (&e.ledger, &e.x, e.m.fx);
-    let (dealer, vault, owe) = (l.balance(e.fx_dealer), l.balance(e.central_bank), homes_owe(c));
+    let (dealer, vault, owe) = (l.held(Purse::Abroad), l.balance(e.central_bank), homes_owe(c));
     let claims = x.foreign_assets * fx;
     let reserves = (e.m.reserves + outside(&x.books)) * fx;
     let private = l.issued() - l.balance(e.gov) - vault - dealer - e.loans + x.bonds.domestic + claims - x.books.shares;

@@ -420,6 +420,7 @@ pub struct EconX {
     #[serde(default)]
     pub cur: Monetary,
     pub merchant: Option<Acc>,
+    pub locked: Option<Acc>,
     pub pd: Vec<f64>, pub landed: Vec<f64>, pub landed0: Vec<f64>, pub price0: Vec<f64>,
     pub swing: f64, pub lift: Vec<f64>, pub rise: Vec<f64>, pub short: Vec<f64>, pub parity: Vec<f64>,
     pub dem: Vec<f64>, pub dem_ex: Vec<f64>, pub dem0: Vec<f64>,
@@ -676,7 +677,13 @@ pub struct Trade {
     pub wear: Vec<u8>,
     #[serde(default)]
     pub gwh_per_unit: f64,
+    #[serde(default)]
+    pub earn: Vec<Vec<f32>>,
+    #[serde(default)]
+    pub held: Vec<Held>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Held { pub by: CountryId, pub to: EntityRef, pub sum: f64, pub since: Date, #[serde(default)] pub told: bool }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Cargo { General, Liquid, PipeGas, Lng, Power }
 #[derive(Clone, Debug, Serialize, Deserialize)]
