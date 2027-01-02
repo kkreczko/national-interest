@@ -11,7 +11,10 @@ func tabs() -> Array:
 func fill(t: String) -> void:
 	match t:
 		"ask": add(AskBox.new())
-		"speech": add(SpeechBox.new())
+		"speech":
+			var x := SpeechBox.new()
+			x.panel = self
+			add(x)
 
 func _moved(why: Array) -> Label:
 	return Kit.para("\n".join(why) if not why.is_empty() else Kit.t("ui.offices.same"), 14, Look.TEXT_DIM)

@@ -44,15 +44,15 @@ static func services(p: PanelBase) -> void:
 		var id := "on.%d" % c
 		var about := Kit.t("shell.intel.known.about")
 		var name := Kit.t("shell.intel.known.name", {"name": Game.country_name(c)})
-		var act: Control = Panels.act("people.focus", {"country": c, "on": not x.focus}, Kit.t("ui.unfocus") if x.focus else Kit.t("ui.focus")) if Game.can_act() else Control.new()
-		rows.append({"cells": [ForeignPage._who(c), _told(_bar(float(x.value), Look.TEXT if x.focus else ink), id, name, about, float(x.value)), _told(MarketPage.figure(I18n.percent(x.value, 0), ""), id, name, about, float(x.value)), act], "by": [Game.country_name(c), float(x.value), float(x.value), 0.0, float(x.value) + (2.0 if x.focus else 0.0)]})
-	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("shell.intel.share"), "wide": 200.0}, {"name": "", "wide": 46.0, "figure": true, "sorts": false}, {"name": "", "wide": 104.0, "sorts": false}], rows, 4))
+		var acts: Array = [Panels.act("people.focus", {"country": c, "on": not x.focus}, Kit.t("ui.unfocus") if x.focus else Kit.t("ui.focus"))] if Game.can_act() else []
+		rows.append({"cells": [ForeignPage._who(c), _told(_bar(float(x.value), Look.TEXT if x.focus else ink), id, name, about, float(x.value)), _told(MarketPage.figure(I18n.percent(x.value, 0), ""), id, name, about, float(x.value))], "by": [Game.country_name(c), float(x.value), float(x.value) + (2.0 if x.focus else 0.0)], "wrap": func(line: Control) -> Control: return p.pick(line, "country:%d" % c, Game.country_name(c), acts)})
+	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("shell.intel.share"), "wide": 200.0}, {"name": "", "wide": 46.0, "figure": true, "sorts": false}], rows, 2))
 	for g: Array in GROUPS:
 		if s[g[1]].is_empty():
 			continue
 		p.section(Kit.t(g[0]))
 		for one in s[g[1]]:
-			p.add(Panels.person_row(one, Panels.act("people.release", {"person": one.id}) if g[1] == "prisoners" else null))
+			p.add(p.pick(Panels.person_row(one), "person:%s" % str(one.id), str(one.name), [Panels.act("people.release", {"person": one.id})] if g[1] == "prisoners" and Game.can_act() else []))
 	if s.secrets.is_empty():
 		return
 	p.section(Kit.t("ui.secrets"))
@@ -71,15 +71,15 @@ static func operations(p: PanelBase) -> void:
 	if list.is_empty():
 		p.add(Poster.note(Kit.t("ui.no_operations")))
 	if Game.can_act():
-		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("tab.new_operation"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation"})))]))
+		p.offer([Cards.skip(Kit.button(Kit.t("tab.new_operation"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation"})))])
 	await DefencePage.holds(p)
 	for o in list:
-		p.add(_operation(o))
+		p.add(_operation(p, o))
 
 static func live(o: Dictionary) -> bool:
 	return str(o.status).to_lower() in ["running", "preparing"]
 
-static func _operation(o: Dictionary) -> Control:
+static func _operation(p: PanelBase, o: Dictionary) -> Control:
 	var c := Kit.col(8)
 	var status := str(o.status).to_lower()
 	c.add_child(Kit.row([Kit.wide(Cards.skip(Kit.para(Poster.capital(str(o.text)) + (": " + str(o.title) if o.title != null else ""), 18, Look.TEXT, Look.ui_bold))), Cards.skip(Kit.text(Poster.capital(Kit.t("opstatus." + status)), 15, Look.GREEN if status == "succeeded" else Look.RED if status == "failed" else Look.TEXT_DIM))], 12))
@@ -110,12 +110,11 @@ static func _operation(o: Dictionary) -> Control:
 			var b := Kit.entity(q, "…")
 			Panels.name_later(b, q)
 			c.add_child(b)
-	if live(o) and Game.can_act():
-		c.add_child(Poster.actions([Panels.act("people.inform", {"op": int(o.op)}), Panels.act("people.abort", {"op": int(o.op)})]))
 	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "op:%d" % int(o.op), str(o.title if o.title != null else o.text), [Panels.act("people.inform", {"op": int(o.op)}), Panels.act("people.abort", {"op": int(o.op)})] if live(o) and Game.can_act() else [])
 
 static func start(p: PanelBase) -> void:
+	p.sole = true
 	p.add(Poster.note(Kit.t("ui.new_operation.about")))
 	var on: bool = p.args.has("person")
 	if on:
@@ -131,9 +130,7 @@ static func start(p: PanelBase) -> void:
 			var about := Kit.col(-1)
 			about.add_child(Cards.skip(Kit.para(Game.action_text(d.id), 16, Look.TEXT, Look.ui_medium)))
 			about.add_child(Cards.skip(Kit.para(Game.action_text(d.id, true), 14, Look.TEXT_DIM)))
-			var go := Panels.act(d.id, {"person": p.args.person} if on else {}, Kit.t("ui.prepare"))
-			go.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			rows.append(Kit.row([Kit.wide(about), go], 14))
+			rows.append(p.pick(about, str(d.id), Game.action_text(d.id), [Panels.act(d.id, {"person": p.args.person} if on else {}, Kit.t("ui.prepare"))]))
 		if rows.is_empty():
 			continue
 		p.section(Kit.t("shell.intel.kind." + kind))
@@ -183,7 +180,7 @@ static func information(p: PanelBase) -> void:
 		p.add(Poster.note(Kit.t("shell.intel.heads")))
 	for x in loud.slice(0, 14):
 		x["country"] = d.country
-		p.add(_story(x, false))
+		p.add(_story(p, x, false))
 	if d.has("tools"):
 		_tools(p, d.tools)
 	_campaigns(p, ours.campaigns)
@@ -216,7 +213,7 @@ static func _reach(x: Dictionary) -> Control:
 	row.append(Kit.fixed(Kit.number(I18n.percent(x.reach, 0), Look.TEXT, 20), 52))
 	return _told(Kit.row(row, 8), "story.%d" % int(x.id), Poster.capital(Kit.t("ui.info.reach")), Kit.t("shell.intel.reach.about"), float(x.reach), "percent0", [{"name": Kit.t("shell.intel.trend"), "text": Kit.t("ui.info.trend." + x.trend)}])
 
-static func _story(x: Dictionary, abroad: bool) -> Control:
+static func _story(p: PanelBase, x: Dictionary, abroad: bool) -> Control:
 	var c := Kit.col(7)
 	c.add_child(Cards.skip(Kit.para(str(x.name), 19, Look.TEXT, Look.ui_bold)))
 	c.add_child(_reach(x))
@@ -259,10 +256,8 @@ static func _story(x: Dictionary, abroad: bool) -> Control:
 			acts.append(Panels.act("people.info_expose", {"story": id}))
 		elif not x.origin.known:
 			acts.append(Panels.act("people.info_trace", {"story": id}))
-	if not acts.is_empty() and Game.can_act():
-		c.add_child(Poster.actions(acts))
 	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "story:%d" % id, str(x.name), acts if Game.can_act() else [])
 
 static func _tool(p: PanelBase, k: String, v: float, bad := false) -> void:
 	p.add(_share("tool." + k, Kit.t("ui.info." + k), Kit.t("shell.intel.%s.about" % k), v, Look.fill(Look.RED) if bad else Book.ink("world")))
@@ -272,12 +267,12 @@ static func _tools(p: PanelBase, t: Dictionary) -> void:
 	for k: Array in [["checkers", t.checkers], ["literacy", t.literacy], ["rules", t.platform_rules], ["transparency", t.media_transparency]]:
 		_tool(p, k[0], maxf(0.0, float(k[1])))
 	p.add(Poster.note(Kit.t("ui.info.laws")))
-	p.add(Poster.actions([Panels.act("people.info_checkers")]))
+	p.offer([Panels.act("people.info_checkers")])
 	p.section(Kit.t("ui.info.tools.voice"))
 	_tool(p, "trolls", float(t.trolls))
 	if t.trolls_known != null:
 		p.add(Cards.skip(Kit.para(Kit.t("ui.info.trolls_known"), 15, Look.RED)))
-	p.add(Poster.actions([Panels.act("people.info_campaign"), Panels.act("people.info_outlet"), Panels.act("people.info_trolls"), Panels.act("people.disinformation")]))
+	p.offer([Panels.act("people.info_campaign"), Panels.act("people.info_outlet"), Panels.act("people.info_trolls"), Panels.act("people.disinformation")])
 	p.section(Kit.t("ui.info.tools.grip"))
 	_tool(p, "block", float(t.block), true)
 	if float(t.block) > 0.0:
@@ -291,7 +286,7 @@ static func _tools(p: PanelBase, t: Dictionary) -> void:
 	var acts: Array = [Panels.act("people.info_censor")]
 	if float(t.block) + float(t.silenced) > 0.0 or not t.shutdowns.is_empty() or not t.revoked.is_empty():
 		acts.append(Panels.act("people.info_censor", {"tool": "lift"}, Kit.option_text("people.info_censor", "tool", "lift")))
-	p.add(Poster.actions(acts))
+	p.offer(acts)
 
 static func _campaigns(p: PanelBase, list: Array) -> void:
 	p.section(Kit.t("ui.info.campaigns" if Game.can_act() else "ui.info.campaigns.all"))
@@ -336,4 +331,4 @@ static func _there(p: PanelBase, box: Control, c: int) -> void:
 		box.add_child(Poster.note(Kit.t("ui.info.abroad.none")))
 	for x in d.stories.slice(0, 8):
 		x["country"] = d.country
-		box.add_child(_story(x, true))
+		box.add_child(_story(p, x, true))

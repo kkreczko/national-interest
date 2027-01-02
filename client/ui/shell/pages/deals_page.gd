@@ -17,10 +17,10 @@ static func fill(p: PanelBase) -> void:
 	else:
 		p.add(Poster.note(Kit.t("ui.deals.course")))
 		if Game.can_act():
-			p.add(Poster.actions([Panels.act("nations.treaty", {"kind": "free_trade"}, Kit.t("ui.deals.open"))]))
+			p.offer([Panels.act("nations.treaty", {"kind": "free_trade"}, Kit.t("ui.deals.open"))])
 	for t in g.talks:
 		var sides: Array = votes.filter(func(x: Dictionary) -> bool: return int(x.with) == int(t.with))
-		p.add(_talks(t, sides[0].sides if not sides.is_empty() else []))
+		p.add(_talks(p, t, sides[0].sides if not sides.is_empty() else []))
 	p.section(Kit.t("ui.deals.force"), "free_trade")
 	if g.force.is_empty():
 		p.add(Poster.note(Kit.t("ui.deals.force.none")))
@@ -43,7 +43,7 @@ static func stage(t: Dictionary) -> String:
 		return Kit.t("ui.deals.agreed", {"date": I18n.date(int(t.agreed))})
 	return Kit.t("ui.deals.month", {"n": int(t.done), "of": int(t.work)})
 
-static func _talks(t: Dictionary, sides: Array) -> Control:
+static func _talks(p: PanelBase, t: Dictionary, sides: Array) -> Control:
 	var c := Kit.col(10)
 	var id := int(t.with)
 	var head := Kit.row([ForeignPage.whole(id, 19), Kit.term(Poster.capital(str(t.kind.name)), "treaty." + str(t.kind.id), 15, Look.TEXT_DIM)], 12)
@@ -78,9 +78,7 @@ static func _talks(t: Dictionary, sides: Array) -> Control:
 		c.add_child(PageCards.give(two, "deal.will", str(id), t.will.value, "signed", will, whose))
 	for s in sides:
 		c.add_child(_house(s))
-	if t.refused == null and Game.can_act():
-		c.add_child(Poster.actions([Panels.act("nations.leave_talks", {"country": id})]))
-	return Kit.card(c)
+	return p.pick(Kit.card(c), "country:%d" % id, Game.country_name(id), [Panels.act("nations.leave_talks", {"country": id})] if t.refused == null and Game.can_act() else [])
 
 static func _side(who: String, v: Variant) -> Dictionary:
 	return {"name": who, "value": float(v), "unit": "percent0"}

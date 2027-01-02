@@ -11,6 +11,7 @@ var _columns: Array = []
 var _by := 0
 var _down := true
 var _all := false
+var _picked := false
 
 static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	var l := Ledger.new()
@@ -22,7 +23,8 @@ static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	l.add_theme_constant_override("separation", 4)
 	l._head.add_theme_constant_override("separation", GAP)
 	l._list.add_theme_constant_override("separation", 0)
-	l.add_child(l._head)
+	l._picked = rows.any(func(r: Dictionary) -> bool: return r.has("wrap"))
+	l.add_child(l._pad(l._head))
 	l.add_child(Kit.line())
 	l.add_child(l._list)
 	for r: Dictionary in rows:
@@ -30,6 +32,15 @@ static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	l._even()
 	l._lay()
 	return l
+
+func _pad(c: Control) -> Control:
+	if not _picked:
+		return c
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", Pick.LEFT)
+	m.add_theme_constant_override("margin_right", Pick.RIGHT)
+	m.add_child(c)
+	return m
 
 func _ready() -> void:
 	_even()
@@ -57,8 +68,11 @@ func _line(r: Dictionary) -> Control:
 	h.custom_minimum_size.y = ROW + 6.0
 	for i in r.cells.size():
 		h.add_child(_fit(r.cells[i], i))
+	if r.has("wrap"):
+		var x: Control = r.wrap.call(h)
+		return x.slim() if x is Pick else _pad(h)
 	if not r.get("mine", false):
-		return h
+		return _pad(h)
 	var p := PanelContainer.new()
 	var box := Look.box(Look.CARD, Book.ink("state"), 0, 0)
 	box.set_border_width_all(0)

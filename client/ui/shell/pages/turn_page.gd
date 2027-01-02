@@ -4,6 +4,7 @@ extends RefCounted
 const SIDE := 384.0
 const LISTED := 2
 const LINK := 156.0
+const ROOMY := 860.0
 
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("guide.turn", {"lang": I18n.lang})
@@ -18,12 +19,18 @@ static func fill(p: PanelBase) -> void:
 	_chains(p, d)
 	var left := Kit.col(12)
 	var right := Kit.col(12)
-	Poster.hold(right, SIDE)
+	var beside := p.size.x >= ROOMY
+	if beside:
+		Poster.hold(right, SIDE)
 	_figures(left, d)
 	_decided(left, d)
 	_waits(right, d)
 	_orders(right, d)
-	p.add(Kit.row([Kit.wide(left), right], 34))
+	if beside:
+		p.add(Kit.row([Kit.wide(left), right], 34))
+	else:
+		p.add(right)
+		p.add(left)
 
 static func _span(d: Dictionary) -> String:
 	return Kit.t("guide.turn.month", {"from": I18n.date(int(d.from))}) if int(d.months) == 1 else Kit.t("guide.turn.months", {"from": I18n.date(int(d.from)), "to": I18n.date(int(d.to))})

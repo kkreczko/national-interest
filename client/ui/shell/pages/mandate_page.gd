@@ -20,15 +20,15 @@ static func fill(p: PanelBase) -> void:
 	else:
 		p.add(Poster.note(Kit.t("ui.mandate.voters.about")))
 	for x in g.voters:
-		p.add(_demand(x, g))
+		p.add(_demand(p, x, g))
 	p.section(Kit.t("ui.mandate.parties"), "coalition")
 	for x in g.parties:
-		p.add(_party(x, g))
+		p.add(_party(p, x, g))
 	if g.before != null:
 		p.section(Kit.t("ui.mandate.undo"), "law")
 		p.add(Poster.note(Kit.t("ui.mandate.undo.about" if not g.undo.is_empty() else "ui.mandate.undo.none", {"party": lead.party.name})))
 		for x in g.undo:
-			p.add(_undo(x, g))
+			p.add(_undo(p, x, g))
 	if not g.out.is_empty():
 		p.section(Kit.t("ui.mandate.out"), "censure")
 		for x in g.out:
@@ -36,7 +36,7 @@ static func fill(p: PanelBase) -> void:
 	var ways: Array = [Cards.skip(Kit.button(Kit.t("ui.inbox.room.coalition"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "majority"})))]
 	if Game.can_act():
 		ways.append(Panels.act("politics.coalition"))
-	p.add(Poster.actions(ways))
+	p.offer(ways)
 
 static func _story(p: PanelBase, g: Dictionary) -> void:
 	var lead: Dictionary = g.parties.filter(func(x: Dictionary) -> bool: return x.lead)[0]
@@ -63,7 +63,7 @@ static func _of(ops: Variant, other: String) -> String:
 			return "policy." + str(o.policy)
 	return other
 
-static func _demand(x: Dictionary, g: Dictionary) -> Control:
+static func _demand(p: PanelBase, x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(4)
 	c.add_child(Cards.attach(Kit.para(Poster.capital(str(x.text)), 16, Look.TEXT if x.get("kept") == null else Look.TEXT_DIM, Look.ui_medium), _of(x.get("ops"), "pledge")))
 	if x.get("kept") != null:
@@ -74,11 +74,9 @@ static func _demand(x: Dictionary, g: Dictionary) -> Control:
 		c.add_child(_count(x.count, g))
 	var state: Variant = x.get("kept")
 	var r := Kit.row([Poster.top(Sign.of("hand" if x.has("due") else "speech", 24, Look.TEXT if state == null else Look.GREEN if state else Look.fill(Look.RED))), Kit.wide(c)], 14)
-	if x.has("ops") and Game.can_act():
-		r.add_child(Poster.top(Cards.skip(Kit.button(Kit.t("ui.mandate.draft"), func() -> void: Game.open_panel.emit("law", {"tab": "new_law", "ops": x.ops, "title": x.title})))))
-	return r
+	return p.pick(r, "demand:" + str(x.text), str(x.text), [{"id": "", "title": Kit.t("ui.mandate.draft"), "text": Kit.t("shell.mandate.drafts"), "run": func() -> void: Game.open_panel.emit("law", {"tab": "new_law", "ops": x.ops, "title": x.title})}] if x.has("ops") and Game.can_act() else [])
 
-static func _party(x: Dictionary, g: Dictionary) -> Control:
+static func _party(p: PanelBase, x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(10)
 	var role: String = "lead" if x.lead else "partner" if x.inside else "backer"
 	c.add_child(Kit.row([AssemblyPage.block(x.party), Kit.wide(Kit.term(str(x.party.name), str(x.party.ref), 18, Look.TEXT, Look.ui_bold)), Cards.attach(Kit.text(Kit.t("shell.majority.seats", {"n": int(x.seats)}) + " · " + Kit.t("ui.mandate.role." + role), 15, Look.TEXT_DIM), str(x.party.ref))], 10))
@@ -91,11 +89,11 @@ static func _party(x: Dictionary, g: Dictionary) -> Control:
 	if not x.owed.is_empty():
 		c.add_child(Cards.attach(Kit.text(Kit.t("ui.mandate.owed"), 14, Look.TEXT_DIM), "pledge"))
 		for y in x.owed:
-			c.add_child(_demand(y, g))
+			c.add_child(_demand(p, y, g))
 	if not x.wishes.is_empty():
 		c.add_child(Cards.attach(Kit.text(Kit.t("ui.mandate.wishes"), 14, Look.TEXT_DIM), str(x.party.ref)))
 		for y in x.wishes:
-			c.add_child(_demand(y, g))
+			c.add_child(_demand(p, y, g))
 	return Kit.card(c)
 
 static func _pull(x: Dictionary, g: Dictionary) -> Control:
@@ -111,7 +109,7 @@ static func _pull(x: Dictionary, g: Dictionary) -> Control:
 		c.add_child(Kit.dim(Kit.t("ui.majority.word", {"kept": int(x.kept), "broken": int(x.broken)}), 13))
 	return Cards.attach(c, "partner_case/" + str(int(x.party.id)))
 
-static func _undo(x: Dictionary, g: Dictionary) -> Control:
+static func _undo(p: PanelBase, x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(4)
 	c.add_child(Cards.attach(Kit.para(str(x.title), 16, Look.TEXT, Look.ui_bold), "law/%d" % int(x.id)))
 	for s in x.changes:
@@ -119,9 +117,7 @@ static func _undo(x: Dictionary, g: Dictionary) -> Control:
 	c.add_child(Cards.attach(Kit.dim(Kit.t("ui.mandate.undo.by", {"date": I18n.date(int(x.date)), "list": ", ".join(x["for"].map(func(y: Dictionary) -> String: return str(y.name)))}), 13), "law/%d" % int(x.id)))
 	c.add_child(_count(x.count, g))
 	var r := Kit.row([Poster.top(Sign.of("paper", 26, Look.TEXT)), Kit.wide(c)], 14)
-	if Game.can_act():
-		r.add_child(Poster.top(Panels.act("politics.repeal", {"law": int(x.id)}, Kit.t("ui.repeal"))))
-	return r
+	return p.pick(r, "law:%d" % int(x.id), str(x.title), [Panels.act("politics.repeal", {"law": int(x.id)}, Kit.t("ui.repeal"))] if Game.can_act() else [])
 
 static func _out(x: Dictionary, g: Dictionary) -> Control:
 	var c := Kit.col(8)

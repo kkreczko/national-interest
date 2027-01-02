@@ -22,6 +22,7 @@ static func country(c: int, size := 16) -> Control:
 static func act(id: String, preset := {}, label := "") -> Button:
 	var b := Kit.button(label if label != "" else Game.action_text(id), func() -> void: Game.open_panel.emit("action", {"action": id, "params": preset}))
 	Cards.attach(b, "action." + id, "", preset)
+	b.set_meta("deed", {"id": id, "params": preset, "label": label})
 	b.disabled = not Game.can_act()
 	return b
 

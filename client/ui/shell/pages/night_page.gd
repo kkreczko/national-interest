@@ -49,7 +49,7 @@ static func fill(p: PanelBase) -> void:
 	var best := b.side(b.last())
 	var won := I18n.percent(float(b.parties[best].votes), 1)
 	p.add(PageCards.give(Poster.lead(won, _t("lead", {"party": b.parties[best].party.name, "what": b.g.kind_name, "date": I18n.date(int(b.g.date)), "turnout": I18n.percent(float(b.g.turnout), 1)})), "night.won", _key(b, "lead"), b.parties[best].votes, "percent", {"facts": [PageCards.fact("turnout", float(b.g.turnout), "percent"), PageCards.fact("seats_won", float(b.parties[best].seats), "number")]}, {"who": str(b.parties[best].party.name)}))
-	p.add(Poster.actions([button(country, b.g, _t("open.again"))]))
+	p.offer([button(country, b.g, _t("open.again"))])
 	var said: Array = b.order.filter(func(i: int) -> bool: return b.parties[i].get("entry") != null and (int(b.parties[i].seats) > 0 or float(b.parties[i].votes) >= float(b.g.threshold) * 0.5)).map(func(i: int) -> Dictionary: return {"party": b.parties[i].party, "seats": b.parties[i].seats, "text": b.parties[i].entry.text})
 	if not said.is_empty():
 		p.section(_t("entries"))

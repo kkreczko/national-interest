@@ -141,7 +141,7 @@ static func hundred(p: PanelBase, side: String) -> void:
 	p.add(Poster.lead(I18n.percent(total / maxf(float(x.gdp), 1e-9), 0), Kit.t("shell.budget.taken" if income else "shell.budget.given", {"n": p._cash(total)}), 0, 0, side))
 	if Game.can_act():
 		var domain := "tax" if income else "spending"
-		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("eco.change_taxes" if income else "eco.change_spending"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": domain}), true))]))
+		p.offer([Cards.skip(Kit.button(Kit.t("eco.change_taxes" if income else "eco.change_spending"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": domain}), true))])
 	p.section(Kit.t("shell.budget.hundred" if income else "shell.budget.hundred_out"), side)
 	p.add(Poster.note(Kit.t("shell.budget.coin")))
 	var rows: Array = x[side].filter(func(r: Dictionary) -> bool: return float(r.year) > 1e-6)
@@ -188,7 +188,7 @@ static func build(p: PanelBase) -> void:
 	var left: float = x.active.reduce(func(n: float, i: Dictionary) -> float: return n + maxf(float(i.cost) - float(i.spent), 0.0), 0.0)
 	p.add(Cards.skip(Poster.lead(p._cash(left), Kit.t("shell.build.lead", {"n": x.active.size()}))) if not x.active.is_empty() else Cards.skip(Kit.para(Kit.t("shell.build.none"), 18, Look.TEXT, Look.ui_medium)))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.project", {}, Kit.t("eco.new_project"))]))
+		p.offer([Panels.act("economy.project", {}, Kit.t("eco.new_project"))])
 	for part: String in ["active", "finished"]:
 		if x[part].is_empty():
 			continue
@@ -211,6 +211,4 @@ static func _site(p: PanelBase, i: Dictionary, live: bool) -> Control:
 	elif i.get("cancelled", false):
 		foot.add_child(Kit.text(Poster.capital(Kit.t("eco.cancelled")), 14, Look.RED))
 	c.add_child(foot)
-	if live and Game.can_act():
-		c.add_child(Poster.actions([Panels.act("economy.cancel_project", {"project": i.index})]))
-	return Kit.card(c)
+	return p.pick(Kit.card(c), "project:%s" % id, "%s, %s" % [i.name, Game.region_name(place)], [Panels.act("economy.cancel_project", {"project": i.index})] if live and Game.can_act() else [])

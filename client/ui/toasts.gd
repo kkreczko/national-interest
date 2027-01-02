@@ -1,7 +1,7 @@
 class_name Toasts
 extends VBoxContainer
 
-const WIDTHS := [464.0, 372.0, 300.0]
+const WIDTHS := [464.0, 372.0, 300.0, 212.0]
 const MARGIN := 10.0
 const TOP := 84.0
 const MOST := 4

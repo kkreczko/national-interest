@@ -41,6 +41,9 @@ static func wars(p: PanelBase) -> void:
 		p.add(Poster.note(Kit.t("ui.no_wars")))
 	for w in list:
 		p.section(str(w.name))
+		if str(p.args.get("item", "")) == "war:%d" % list.find(w):
+			p.args.erase("item")
+			p.show_at(p.body.get_child(-1))
 		p.add(Cards.skip(Kit.text(I18n.date(int(w.since)) + (" – " + I18n.date(int(w.until)) if w.until != null else ""), 14, Look.TEXT_DIM)))
 		p.add(Poster.line(Poster.capital(Kit.t("ui.advantage")), _lead(w), "", "war_score"))
 		p.add(Poster.note(Kit.t("shell.war.score", {"a": Game.country_name(int(w.attackers[0])), "b": Game.country_name(int(w.defenders[0]))})))
@@ -58,7 +61,7 @@ static func wars(p: PanelBase) -> void:
 		if w.outcome != null:
 			p.add(Cards.skip(Kit.para(Poster.capital(str(w.outcome)), 16, Look.TEXT, Look.ui_bold)))
 		elif (w.attackers + w.defenders).any(func(x: float) -> bool: return int(x) == Game.me()):
-			p.add(Poster.actions([Panels.act("nations.peace")]))
+			p.offer([Panels.act("nations.peace")], str(w.name))
 		if not w.front.is_empty():
 			p.add(Cards.skip(Kit.text(Kit.t("shell.war.ground"), 15, Look.TEXT, Look.ui_bold)))
 		for f in _most(w.front.map(func(f: Array) -> Array: return [int(f[0]), float(f[1])])):
@@ -85,7 +88,7 @@ static func fronts(p: PanelBase) -> void:
 	if d.is_empty():
 		p.add(Poster.note(Kit.t("ui.no_wars")))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("military.fortify"), Panels.act("military.landing")]))
+		p.offer([Panels.act("military.fortify"), Panels.act("military.landing")])
 	for w in d:
 		p.section("%s – %s" % [Game.country_name(int(w.attackers[0])), Game.country_name(int(w.defenders[0]))])
 		p.add(Poster.line(Poster.capital(Kit.t("ui.advantage")), _lead(w), "", "war_score"))
@@ -139,8 +142,7 @@ static func _sector(p: PanelBase, s: Dictionary) -> Control:
 					tools.append(Panels.act("military.sector", {"sector": int(s.id), "posture": x}, Poster.capital(Kit.t("choice.posture." + x))))
 		if s.battle != null:
 			tools.append(Cards.attach(Kit.button(Kit.t("ui.military.see_battle"), func() -> void: Game.open_panel.emit("battle", {"battle": int(s.battle)}), true), "battle"))
-		if not tools.is_empty():
-			c.add_child(Poster.actions(tools))
+		return p.pick(c, "sector:%d" % int(s.id), "%s – %s" % s.names, tools)
 	c.add_child(Kit.line())
 	return c
 
@@ -183,18 +185,17 @@ static func _brief(p: PanelBase, x: Dictionary) -> Control:
 	c.add_child(_against(p, "ui.soldiers", x.men[a], x.men[1 - a], "battle", x.side != null))
 	c.add_child(_against(p, "ui.losses", x.losses[a], x.losses[1 - a], "war_losses", x.side != null))
 	c.add_child(Poster.facts([ForcePage.fact(str(int(x.hour) / 24 + 1), "ui.military.day", "battle"), ForcePage.fact(I18n.num(x.front_km, 1) + " km", "ui.military.pushed", "battle")], 4))
+	var tools: Array = []
 	if x.verdict != null:
 		var tone: Color = Look.TEXT if x.side == null else Look.GREEN if int(x.side) == int(x.verdict.winner) else Look.RED
 		c.add_child(Cards.attach(Kit.para(Kit.t("ui.military.verdict", {"who": Game.country_name(int(x.verdict.country)), "why": x.verdict.text}), 15, tone), "battle"))
 		if not x.verdict.factors.is_empty():
 			c.add_child(_why(x.verdict.factors))
 	elif x.active:
-		var tools: Array = [Cards.attach(Kit.button(Kit.t("ui.battle.command" if x.side != null and Game.mode() == "play" else "ui.battle.watch"), func() -> void: Game.open_panel.emit("battle", {"battle": int(x.id)}), true), "battle")]
+		tools = [Cards.attach(Kit.button(Kit.t("ui.battle.command" if x.side != null and Game.mode() == "play" else "ui.battle.watch"), func() -> void: Game.open_panel.emit("battle", {"battle": int(x.id)}), true), "battle")]
 		if x.side != null:
 			tools.append(Cards.attach(Kit.button(Kit.t("ui.battle.report"), p._battle.bind(int(x.id))), "battle"))
-		c.add_child(Poster.actions(tools))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "battle:%d" % int(x.id), str(x.get("name", Kit.t("ui.battle"))), tools)
 
 static func occupation(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("military.occupation", {"country": Game.me()})
@@ -217,20 +218,18 @@ static func occupation(p: PanelBase) -> void:
 		if o.has("resistance"):
 			c.add_child(ForcePage.share(Kit.t("ui.military.resistance"), o.resistance, "occupation_resistance", int(o.owner) != Game.me()))
 			c.add_child(ForcePage.share(Kit.t("ui.military.collaboration"), o.collaboration, "occupation_help", int(o.owner) == Game.me()))
+		var tools: Array = []
 		if o.has("garrison"):
 			c.add_child(Poster.facts([ForcePage.fact(p._men(o.garrison), "ui.military.garrison", "occupation_garrison"), ForcePage.fact(p._men(o.wanted), "ui.military.wanted", "occupation_garrison")], 4))
 			c.add_child(_why(o.why.map(func(w: Dictionary) -> Dictionary: return {"text": w.text, "value": -float(w.value)}), "occupation_reason"))
 			if Game.can_act() and int(o.by) == Game.me():
-				var tools: Array = []
 				for x: String in ["mild", "firm", "harsh"]:
 					if x != o.policy:
 						tools.append(Panels.act("military.occupation", {"region": int(o.region), "policy": x}, Poster.capital(Kit.t("choice.policy." + x))))
 				if o.annexed == null:
 					tools.append(Panels.act("military.annex", {"region": int(o.region)}))
 				tools.append(Panels.act("military.release", {"region": int(o.region)}))
-				c.add_child(Poster.actions(tools))
-		c.add_child(Kit.line())
-		p.add(c)
+		p.add(p.pick(c, "region:%d" % int(o.region), Game.region_name(int(o.region)), tools))
 
 static func strikes(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("military.strikes")
@@ -242,7 +241,7 @@ static func strikes(p: PanelBase) -> void:
 	if d.defense.arms_damage > 0.01:
 		p.add(ForcePage.share(Kit.t("ui.military.arms_damage"), d.defense.arms_damage, "arms_damage", true))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("military.shelters"), Panels.act("military.air_defense"), Panels.act("military.dispersal", {"on": not d.defense.dispersed}, Kit.t("ui.military.concentrate" if d.defense.dispersed else "ui.military.disperse"))]))
+		p.offer([Panels.act("military.shelters"), Panels.act("military.air_defense"), Panels.act("military.dispersal", {"on": not d.defense.dispersed}, Kit.t("ui.military.concentrate" if d.defense.dispersed else "ui.military.disperse"))])
 	ForcePage.stores(p, d, ["cruise", "ballistic", "drones", "guided", "interceptors"])
 	for side: String in ["ours", "theirs"]:
 		if d[side].is_empty():
@@ -250,7 +249,7 @@ static func strikes(p: PanelBase) -> void:
 		p.section(Kit.t("ui.military.strikes_" + side))
 		p.add(Poster.note(Kit.t("shell.war.fired")))
 		for x in d[side]:
-			p.add(_strike(x, side == "ours"))
+			p.add(_strike(p, x, side == "ours"))
 	if d.foes == null or d.foes.is_empty():
 		p.add(Poster.note(Kit.t("ui.military.no_foes")))
 	else:
@@ -266,17 +265,14 @@ static func strikes(p: PanelBase) -> void:
 		var trades := Kit.flow(places[r].map(func(x: Dictionary) -> Control: return Kit.term(str(x.industry_name), "wrecked_plant", 14, Look.TEXT_DIM)), 14)
 		p.add(Kit.row([Poster.hold(Kit.entity("region:%d" % r, places[r][0].region_name, 15), 220), Kit.wide(trades)], 10))
 
-static func _strike(x: Dictionary, ours: bool) -> Control:
+static func _strike(p: PanelBase, x: Dictionary, ours: bool) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(x.foe if ours else x.by), 16)), Kit.term(Poster.capital(Kit.t("target." + x.target)), "strike_target." + str(x.target), 16, Look.TEXT, Look.ui_bold)], 10))
 	if x.firm != null:
 		c.add_child(Poster.note(str(x.firm)))
 	c.add_child(Cards.attach(ScaleBar.of([[clampf(float(x.stopped), 0.0, 1.0), Look.TEXT_DIM], [clampf(1.0 - float(x.stopped), 0.0, 1.0), Look.fill(Look.RED)]], 1.0, [], 14.0), "shot_down"))
 	c.add_child(Poster.facts([ForcePage.fact(I18n.num(x.fired, 0), "ui.military.fired", "strike_damage"), ForcePage.fact(I18n.percent(x.stopped, 0), "ui.military.shot_down", "shot_down"), ForcePage.fact(I18n.percent(x.damage, 1), "ui.military.damage_month", "strike_damage"), ForcePage.fact(I18n.num(x.civilian, 0), "ui.military.civilian_dead", "war_civilians")], 4))
-	if ours and Game.can_act():
-		c.add_child(Poster.actions([Panels.act("military.campaign", {"country": int(x.foe), "target": x.target, "effort": x.effort}, Kit.t("ui.military.change")), Panels.act("military.campaign_stop", {"campaign": int(x.id)})]))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "strikes:%d" % int(x.id), "%s: %s" % [Game.country_name(int(x.foe if ours else x.by)), Kit.t("target." + x.target)], [Panels.act("military.campaign", {"country": int(x.foe), "target": x.target, "effort": x.effort}, Kit.t("ui.military.change")), Panels.act("military.campaign_stop", {"campaign": int(x.id)})] if ours and Game.can_act() else [])
 
 static func _targets(p: PanelBase, f: Dictionary) -> void:
 	p.section(Kit.t("ui.military.options"))
@@ -287,11 +283,9 @@ static func _targets(p: PanelBase, f: Dictionary) -> void:
 	var most: float = list.reduce(func(n: float, t: Dictionary) -> float: return maxf(n, float(t.damage)), 1e-6)
 	for t in list:
 		var line := Kit.row([Kit.wide(Kit.term(Poster.capital(Kit.t("target." + t.id)), "strike_target." + str(t.id))), Cards.attach(Poster.hold(ScaleBar.of([[float(t.damage), Look.fill(Look.RED)]], most, [], 12.0), 150), "strike_damage"), Kit.fixed(MarketPage.figure(I18n.percent(t.damage, 1), "strike_damage"), 56)], 10)
-		if Game.can_act():
-			line.add_child(Panels.act("military.campaign", {"country": int(f.country), "target": t.id, "effort": 0.6}, Kit.t("ui.military.strike")))
-		p.add(line)
+		p.add(p.pick(line, "target:%d/%s" % [int(f.country), t.id], "%s: %s" % [Game.country_name(int(f.country)), Kit.t("target." + t.id)], [Panels.act("military.campaign", {"country": int(f.country), "target": t.id, "effort": 0.6}, Kit.t("ui.military.strike"))] if Game.can_act() else []))
 	if Game.can_act() and not f.firms.is_empty():
-		p.add(Poster.actions([p._picker(Kit.t("ui.military.pick_firm"), f.firms.map(func(x: Dictionary) -> Array: return [x.id, x.name]), func(x: String) -> void: Game.open_panel.emit("action", {"action": "military.campaign", "params": {"country": int(f.country), "target": "firms", "effort": 0.6, "firm": x}}))]))
+		p.offer([p._picker(Kit.t("ui.military.pick_firm"), f.firms.map(func(x: Dictionary) -> Array: return [x.id, x.name]), func(x: String) -> void: Game.open_panel.emit("action", {"action": "military.campaign", "params": {"country": int(f.country), "target": "firms", "effort": 0.6, "firm": x}}))])
 
 static func conflicts(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("conflict.country")
@@ -314,21 +308,22 @@ static func conflicts(p: PanelBase) -> void:
 	p.add(Cards.attach(Kit.para(Kit.t("rebels.men", {"n": I18n.num(s.men, 0)}), 14, Look.TEXT_DIM), "rebel_stance"))
 	if s.amnesty != null:
 		p.add(Cards.attach(Kit.para(Kit.t("rebels.amnesty", {"date": I18n.date(int(s.amnesty))}), 14, Look.TEXT_DIM), "rebel_stance"))
-	p.add(Poster.actions((["strategy", "militia", "amnesty", "hire"].map(func(a: String) -> Control: return Panels.act("conflict." + a)) if own else []) + [Kit.on_map(Kit.t("ui.on_map"), "war")]))
+	p.add(Poster.actions([Kit.on_map(Kit.t("ui.on_map"), "war")]))
+	p.offer(["strategy", "militia", "amnesty", "hire"].map(func(a: String) -> Control: return Panels.act("conflict." + a)) if own else [])
 	p.section(Kit.t("rebels.movements"))
 	if d.movements.is_empty():
 		p.add(Poster.note(Kit.t("rebels.none")))
 	for m in d.movements:
-		p.add(_movement(m, int(d.country), own))
+		p.add(_movement(p, m, int(d.country), own))
 	p.section(Kit.t("rebels.disputes"))
 	if d.disputes.is_empty():
 		p.add(Poster.note(Kit.t("rebels.no_disputes")))
 	for q in d.disputes:
-		p.add(_quarrel(q, int(d.country), own))
+		p.add(_quarrel(p, q, int(d.country), own))
 	if not d.abroad.is_empty():
 		p.section(Kit.t("rebels.abroad"))
 	for m in d.abroad:
-		p.add(_foreign(m, own))
+		p.add(_foreign(p, m, own))
 	if not d.past.is_empty():
 		p.section(Kit.t("rebels.past"))
 	for m in d.past:
@@ -338,7 +333,7 @@ static func conflicts(p: PanelBase) -> void:
 static func _head(m: Dictionary) -> Control:
 	return Kit.told([Kit.wide(Kit.para(str(m.name), 18, Look.TEXT, Look.ui_bold)), Kit.text(Poster.capital(str(m.phase_text)), 15, Look.RED if m.phase == "war" else Look.TEXT_DIM)], "rebel_group")
 
-static func _movement(m: Dictionary, me: int, own: bool) -> Control:
+static func _movement(p: PanelBase, m: Dictionary, me: int, own: bool) -> Control:
 	var c := Kit.col(6)
 	c.add_child(_head(m))
 	c.add_child(Cards.attach(Kit.para(Poster.capital(str(m.band_text)) + (", " + Kit.t("rebels.since", {"date": I18n.date(int(m.opened))}) if m.opened != null else ""), 14, Look.TEXT_DIM), "rebel_group"))
@@ -364,7 +359,7 @@ static func _movement(m: Dictionary, me: int, own: bool) -> Control:
 		var most: float = m.income_usd.reduce(func(n: float, x: Dictionary) -> float: return maxf(n, float(x.value)), 1e-9)
 		for x in m.income_usd:
 			c.add_child(Poster.line(Poster.capital(str(x.text)), ScaleBar.of([[float(x.value), ForcePage.ink()]], most, [], 14.0), Kit.t("rebels.musd", {"n": I18n.num(x.value, 1)}), "rebel_money", Look.TEXT, 134.0))
-	Rebels._backing(c, m, me, own)
+	Rebels._backing(p, c, m, me, own)
 	if m.accord != null:
 		c.add_child(ForcePage.share(Kit.t("rebels.accord", {"terms": m.accord.terms}), m.accord.kept, "rebel_talks"))
 	if not m.why.is_empty():
@@ -372,32 +367,27 @@ static func _movement(m: Dictionary, me: int, own: bool) -> Control:
 	if own and m.has("terms") and m.accord == null:
 		c.add_child(Kit.term(Poster.capital(Kit.t("rebels.talks")), "rebel_talks", 15, Look.TEXT, Look.ui_bold))
 		for o in m.terms:
-			var row := Kit.row([Kit.wide(Kit.term(Poster.capital(str(o.text)), "rebel_talks")), ForcePage.bar(o.chance, ForcePage.ink(), "rebel_talks", 120), Kit.fixed(MarketPage.figure(I18n.percent(o.chance, 0), "rebel_talks"), 46), Panels.act("conflict.offer", {"movement": int(m.id), "terms": o.id}, Kit.t("rebels.propose"))], 10)
+			var row := Kit.row([Kit.wide(Kit.term(Poster.capital(str(o.text)), "rebel_talks")), ForcePage.bar(o.chance, ForcePage.ink(), "rebel_talks", 120), Kit.fixed(MarketPage.figure(I18n.percent(o.chance, 0), "rebel_talks"), 46)], 10)
 			row.tooltip_text = "\n".join(o.why.map(func(x: Dictionary) -> String: return "%s: %s" % [x.text, Kit.signed(float(x.value) * 10.0, false)]))
-			c.add_child(row)
-	if own and m.foe == null and m.band in ["militia", "mercenary"]:
-		c.add_child(Poster.actions([Panels.act("conflict.dismiss", {"movement": int(m.id)})]))
-	c.add_child(Kit.line())
-	return c
+			c.add_child(p.pick(row, "terms:%d/%s" % [int(m.id), o.id], "%s: %s" % [m.name, o.text], [Panels.act("conflict.offer", {"movement": int(m.id), "terms": o.id}, Kit.t("rebels.propose"))]))
+	return p.pick(c, "movement:%d" % int(m.id), str(m.name), [Panels.act("conflict.dismiss", {"movement": int(m.id)})] if own and m.foe == null and m.band in ["militia", "mercenary"] else [])
 
-static func _foreign(m: Dictionary, own: bool) -> Control:
+static func _foreign(p: PanelBase, m: Dictionary, own: bool) -> Control:
 	var c := Kit.col(5)
 	c.add_child(_head(m))
 	c.add_child(Kit.row([Poster.hold(ForeignPage.whole(int(m.home)), 190), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(m.band_text)), 14, Look.TEXT_DIM), "rebel_group")), Kit.term(Kit.t("rebels.dead_year", {"n": I18n.num(m.toll, 0)}), "rebel_toll", 14)], 10))
 	c.add_child(Rebels._where(m))
-	Rebels._backing(c, m, -1, false)
+	Rebels._backing(p, c, m, -1, false)
+	var tools: Array = []
 	if own and int(m.home) != Game.me():
-		var tools: Array = []
 		if m.backing.any(func(b: Dictionary) -> bool: return int(b.country) == Game.me()):
 			tools.append(Panels.act("conflict.cut", {"movement": int(m.id)}))
 		if m.band != "cartel":
 			tools.append(Panels.act("conflict.back", {"movement": int(m.id)}))
 		tools.append(Panels.act("conflict.troops", {"movement": int(m.id)}))
-		c.add_child(Poster.actions(tools))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "movement:%d" % int(m.id), str(m.name), tools)
 
-static func _quarrel(q: Dictionary, me: int, own: bool) -> Control:
+static func _quarrel(p: PanelBase, q: Dictionary, me: int, own: bool) -> Control:
 	var c := Kit.col(5)
 	var foe := int(q.holder if int(q.by) == me else q.by)
 	c.add_child(Kit.row([Kit.wide(ForeignPage._who(foe, 16)), Kit.term(Poster.capital(str(q.kind_text)), "state_quarrel", 14, Look.TEXT_DIM)], 10))
@@ -412,9 +402,7 @@ static func _quarrel(q: Dictionary, me: int, own: bool) -> Control:
 	elif own:
 		if q.war != null:
 			c.add_child(Cards.attach(Kit.para(Kit.t("rebels.war_chance", {"n": I18n.percent(q.war.win, 0)}), 14, Look.TEXT_DIM), "state_quarrel"))
-		c.add_child(Poster.actions([Panels.act("conflict.calm", {"country": foe}), Panels.act("conflict.clash", {"country": foe}), Panels.act("nations.demand", {"country": foe})]))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "country:%d" % foe, Game.country_name(foe), [Panels.act("conflict.calm", {"country": foe}), Panels.act("conflict.clash", {"country": foe}), Panels.act("nations.demand", {"country": foe})] if own and not q.fighting else [])
 
 static func _rest(p: PanelBase, me: int, own: bool) -> void:
 	var r: Variant = await p.get_data("conflict.world")
@@ -425,4 +413,4 @@ static func _rest(p: PanelBase, me: int, own: bool) -> void:
 	p.section(Kit.t("rebels.world"))
 	p.add(Cards.attach(Kit.para(Kit.t("rebels.world_count", {"n": list.size()}), 14, Look.TEXT_DIM), "conflict.toll"))
 	for m in list.slice(0, 15):
-		p.add(_foreign(m, own))
+		p.add(_foreign(p, m, own))

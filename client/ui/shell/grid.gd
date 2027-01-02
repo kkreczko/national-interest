@@ -25,9 +25,7 @@ static func of(heads: Array, rows: Array, names := 150.0) -> Grid:
 		var line := g._row(names, r.name)
 		for f: Dictionary in r.fields:
 			line.add_child(g._space() if f.is_empty() else field(f))
-		for c: Control in r.get("after", []):
-			line.add_child(c)
-		g.add_child(line)
+		g.add_child(r.wrap.call(line) if r.has("wrap") else line)
 	return g
 
 static func field(f: Dictionary) -> Control:

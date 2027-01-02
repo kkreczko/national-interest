@@ -124,7 +124,7 @@ static func firm(p: PanelBase) -> void:
 		p.add(Kit.para(Kit.t("minds.firm.pace", {"pace": I18n.num(f.board.pace * 100, 0), "until": I18n.date(int(f.board.until))}), 15))
 		p.add(Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.inspect_firm", {"firm": own}), Panels.act("economy.rescue_firm", {"firm": own}), Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": own})), "share.price", own)]))
+		p.offer([Panels.act("economy.inspect_firm", {"firm": own}), Panels.act("economy.rescue_firm", {"firm": own}), Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": own})), "share.price", own)])
 	p.add(Poster.actions([GoodsPage.chain_button(p, {"firm": id})]))
 	p.section(Kit.t("eco.account"))
 	var steps: Array = []

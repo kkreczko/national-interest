@@ -9,16 +9,16 @@ static func fill(p: PanelBase) -> void:
 	p.add(Poster.lead("%d / %d" % [mine, g.fields.size()], Kit.t("shell.reins.lead"), 0, 0, "delegation"))
 	p.add(Kit.para(Kit.t("ui.reins.about"), 15, Look.TEXT_DIM))
 	p.section(Kit.t("ui.reins.fields"), "delegation")
-	p.add(Kit.row([Kit.term(Kit.t("ui.reins.all"), "delegation", 15, Look.TEXT_DIM), Kit.wide(Kit.flow(["mine", "ask", "run", "usual"].map(func(k: String) -> Button: return Reins._press(p, Kit.t("ui.reins.all." + k), "all", {"rein": k})), 6))], 14))
 	for f in g.fields:
 		p.add(_field(p, g, f))
+	p.offer(["mine", "ask", "run", "usual"].map(func(k: String) -> Button: return Reins._press(p, Kit.t("ui.reins.all." + k), "all", {"rein": k})), Kit.t("ui.reins.all"))
 	p.section(Kit.t("ui.reins.priorities"), "government_priorities")
 	Reins._priorities(p, g)
 	p.section(Kit.t("ui.reins.orders"), "cabinet_orders")
 	Reins._orders(p, g)
 	p.section(Kit.t("ui.reins.reserve"), "cabinet_reserve")
 	p.add(Poster.apart(Kit.t("ui.reins.reserve"), ScaleBar.of([[float(g.reserve), Book.ink("state")]], maxf(float(g.capital), 1.0), [], 14.0), "%s / %s" % [I18n.num(g.reserve, 0), I18n.num(g.capital, 0)], "cabinet_reserve"))
-	p.add(Poster.actions([0, 10, 20, 40].map(func(n: int) -> Button: return Reins._press(p, str(n), "reserve", {"value": n}, int(g.reserve) == n))))
+	p.offer([0, 10, 20, 40].map(func(n: int) -> Button: return Reins._press(p, str(n), "reserve", {"value": n}, int(g.reserve) == n)), Kit.t("ui.reins.reserve"))
 
 static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 	var id := str(f.id)
@@ -28,25 +28,24 @@ static func _field(p: PanelBase, g: Dictionary, f: Dictionary) -> Control:
 		who.add_child(Kit.term(Kit.t("ui.vacant"), "office." + str(f.office), 15, Look.RED))
 	else:
 		who.add_child(Kit.entity(str(f.who.ref), str(f.who.name), 15))
-	var reins: Array = g.reins.map(func(r: Dictionary) -> Dictionary: return {"id": r.id, "name": r.name, "topic": "action.cabinet.field", "params": {"field": f.id, "rein": r.id}})
-	var pick := Switch.of(reins, str(f.rein), func(r: String) -> void: Reins.do(p, "field", {"field": f.id, "rein": r}), 86.0)
+	var now: Array = g.reins.filter(func(r: Dictionary) -> bool: return str(r.id) == str(f.rein))
+	var acts: Array = g.reins.filter(func(r: Dictionary) -> bool: return str(r.id) != str(f.rein)).map(func(r: Dictionary) -> Button: return Reins._press(p, Kit.t("shell.reins.turn", {"to": r.name}), "field", {"field": f.id, "rein": r.id}))
 	var c := Kit.col(5)
-	c.add_child(Kit.row([Kit.wide(who), pick], 12))
+	c.add_child(Kit.row([Kit.wide(who), Cards.attach(Kit.text(Poster.capital(str(now[0].name)) if not now.is_empty() else "", 15, Look.TEXT, Look.ui_bold), "delegation")], 12))
 	c.add_child(Cards.attach(ScaleBar.of([[float(f.skill), Look.TEXT_DIM]], 1.0, [], 5.0), "office_competence/" + str(f.office)))
 	if f.mood != "calm":
 		c.add_child(Cards.attach(Kit.row([Sign.of("minus", 13, Look.fill(Look.RED)), Kit.para(Kit.t("shell.reins.mood", {"mood": f.mood_name}), 15)], 8), "cabinet_strain"))
 	if f.open > 0:
 		c.add_child(Cards.attach(Kit.text(Kit.t("ui.reins.waiting", {"n": int(f.open)}), 15, Look.TEXT, Look.ui_medium), "cabinet_matters"))
 	for x in f.pins:
-		c.add_child(Kit.row([Cards.attach(Kit.para("%s %s: %s" % [Kit.t("ui.reins.pinned"), x.name, x.value], 14), "cabinet_pin/" + str(x.lever)), Reins._press(p, Kit.t("ui.reins.release"), "release", {"lever": x.lever})], 8))
+		c.add_child(Cards.attach(Kit.para("%s %s: %s" % [Kit.t("ui.reins.pinned"), x.name, x.value], 14), "cabinet_pin/" + str(x.lever)))
+		acts.append(Reins._press(p, "%s: %s" % [Kit.t("ui.reins.release"), x.name], "release", {"lever": x.lever}))
 	for x in f.orders:
 		c.add_child(Cards.attach(Kit.para("%s %s" % [Kit.t("ui.reins.ordered"), x.text], 14, Look.TEXT_DIM), "cabinet_orders"))
 	for d in f.last.slice(0, 2):
 		c.add_child(Cards.attach(Kit.para("%s: %s" % [Poster.capital(I18n.date(int(d.date))), RichCard.plain(Reins.deed_text(d))], 13, Look.TEXT_DIM), "cabinet_deed/%d" % int(d.id)))
-	c.add_child(Kit.gap(2))
-	c.add_child(Kit.line())
 	var face: Control = Posts.face(f.who, 52) if f.who != null else Sign.of("seat", 52, Look.RULE)
-	return Kit.row([Poster.top(face), Kit.wide(c)], 14)
+	return p.pick(Kit.row([Poster.top(face), Kit.wide(c)], 14), "field:%s" % id, str(f.name), acts if Game.can_act() else [])
 
 static func report(p: PanelBase) -> void:
 	var back := int(p.args.get("back", 0))

@@ -28,7 +28,7 @@ static func choice(list: Array, now: String, f: Callable, width := 150) -> Optio
 	return o
 
 static func _priorities(p: PanelBase, g: Dictionary) -> void:
-	var line := Kit.flow([], 10)
+	var line: Array = []
 	var ranks: Array = [{"id": "", "name": Kit.t("ui.reins.none")}] + g.ranks
 	var now: Array = g.priorities.duplicate()
 	for k in 3:
@@ -43,27 +43,30 @@ static func _priorities(p: PanelBase, g: Dictionary) -> void:
 				if x != "" and not q.values().has(x):
 					q[names[q.size()]] = x
 			do(p, "priorities", q)
-		line.add_child(Kit.row([Kit.number("%d." % (k + 1), Look.TEXT_DIM, 18, "government_priorities"), choice(ranks, now[k] if k < now.size() else "", set_rank, 170)], 5))
-	p.add(line)
+		line.append(Kit.row([Kit.number("%d." % (k + 1), Look.TEXT_DIM, 18, "government_priorities"), choice(ranks, now[k] if k < now.size() else "", set_rank, 200)], 5))
+	p.add(Cards.attach(Kit.para(", ".join(now.map(func(id: String) -> String: return g.ranks.filter(func(r: Dictionary) -> bool: return r.id == id).map(func(r: Dictionary) -> String: return str(r.name)).front())) if not now.is_empty() else Kit.t("ui.reins.none"), 16, Look.TEXT, Look.ui_medium), "government_priorities"))
+	if Game.can_act():
+		p.offer(line, Kit.t("ui.reins.priorities"))
 
 static func deed_text(d: Dictionary) -> String:
 	return str(d.text) if str(d.text) != "" else str(d.title)
 
 static func _orders(p: PanelBase, g: Dictionary) -> void:
 	for x in g.orders:
-		p.add(Kit.row([Cards.attach(Kit.para(first(x.text), 16), "cabinet_orders"), _press(p, Kit.t("ui.reins.lift"), "lift", {"id": x.id})], 8))
-	p.add(Kit.dim(Kit.t("ui.reins.add"), 14))
-	var more := Kit.flow([], 6)
+		p.add(p.pick(Cards.attach(Kit.para(first(x.text), 16), "cabinet_orders"), "order:%s" % x.id, str(x.text), [_press(p, Kit.t("ui.reins.lift"), "lift", {"id": x.id})] if Game.can_act() else []))
+	if g.orders.is_empty():
+		p.add(Cards.skip(Kit.dim(Kit.t("ui.none"), 14)))
+	var more: Array = []
 	for x in g.presets:
 		if x.on:
 			continue
 		if x.scaled:
 			var b := Kit.button(x.text, func() -> void: Game.open_panel.emit("action", {"action": "cabinet.instruct", "params": {"order": x.id, "value": x.value}}))
 			b.disabled = not Game.can_act()
-			more.add_child(Cards.attach(b, "action.cabinet.instruct", "", {"order": x.id, "value": x.value}))
+			more.append(Cards.attach(b, "action.cabinet.instruct", "", {"order": x.id, "value": x.value}))
 		else:
-			more.add_child(_press(p, x.text, "instruct", {"order": x.id}))
-	p.add(more)
+			more.append(_press(p, x.text, "instruct", {"order": x.id}))
+	p.offer(more, Kit.t("ui.reins.add"))
 
 static func _cost(x: Dictionary) -> Control:
 	var out := Kit.flow([], 14)

@@ -47,11 +47,10 @@ static func fill(p: PanelBase) -> void:
 	regions.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.load) > float(y.load))
 	var lines: Array = []
 	for x in regions.slice(0, 40):
-		lines.append([Kit.entity("region:%d" % int(x.id), str(x.name)), _bar(float(x.load), ink), _cell(I18n.percent(x.load, 0)), _cell(one.call(x.wait)), _cell(I18n.num(float(x.minutes))), Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build")) if Game.can_act() else Kit.text("")])
-	p.add(Kit.table([Kit.t("ui.hospitals.head.region"), "", Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes"), ""], lines, [1.4, 0.8, 0.8, 0.8, 0.8, 0.8], ["", "", "hospital_load", "hospital_wait", "rescue_minutes", ""]))
+		lines.append([Kit.entity("region:%d" % int(x.id), str(x.name)), _bar(float(x.load), ink), _cell(I18n.percent(x.load, 0)), _cell(one.call(x.wait)), _cell(I18n.num(float(x.minutes)))])
+	p.add(p.pick_rows(Kit.table([Kit.t("ui.hospitals.head.region"), "", Kit.t("ui.hospitals.head.load"), Kit.t("ui.hospitals.head.wait"), Kit.t("ui.hospitals.head.minutes")], lines, [1.4, 0.8, 0.8, 0.8, 0.8], ["", "", "hospital_load", "hospital_wait", "rescue_minutes"]), regions.slice(0, 40).map(func(x: Dictionary) -> Dictionary: return {"key": "region:%d" % int(x.id), "name": str(x.name), "items": [Panels.act("economy.project", {"region": int(x.id), "kind": "hospital", "size": 800}, Kit.t("ui.hospitals.build"))] if Game.can_act() else []})))
 	if Game.can_act():
-		p.section(Kit.t("ui.hospitals.act"))
-		p.add(Poster.actions([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")]))
+		p.offer([Panels.act("society.health_care", {"pay": minf(float(s.tools.pay) + 0.2, 1.0)}, Kit.t("param.society.health_care.pay") + " +"), Panels.act("society.health_care", {"training": minf(float(s.tools.training) + 0.2, 1.0)}, Kit.t("param.society.health_care.training") + " +")])
 
 static func _cell(s: String) -> Control:
 	return Cards.skip(Kit.number(s, Look.TEXT, 15))

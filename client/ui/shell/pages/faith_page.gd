@@ -36,7 +36,7 @@ static func fill(p: PanelBase) -> void:
 			p.add(Kit.told([Kit.wide(Kit.para(l.text, 15)), Kit.number(I18n.date(int(l.since)), Look.TEXT_DIM, 15)], "faith_law"))
 	p.section(Poster.capital(Kit.t("ui.society.churches")))
 	for h in f.churches:
-		p.add(_church(h, ink))
+		p.add(_church(p, h, ink))
 	if not f.sponsors.is_empty():
 		p.section(Poster.capital(Kit.t("ui.society.sponsors")))
 		for sp in f.sponsors:
@@ -50,7 +50,7 @@ static func fill(p: PanelBase) -> void:
 		rows.append([Kit.entity(here, r.name, 15), Cards.attach(said, "faith." + str(r.faiths[0][0]) if not r.faiths.is_empty() else "religious_practice", here), Cards.attach(Poster.level(r.practice, ink), "religious_practice", here), Cards.attach(Poster.level(r.tension, Look.fill(Look.RED)), "faith_tension", here)])
 	p.add(Kit.table([Kit.t("ui.region"), Kit.t("ui.society.faiths"), Kit.t("shell.faith.practising"), Kit.t("ui.society.tension")], rows, [1.3, 1.9, 0.8, 0.8], ["", "faith_mix", "religious_practice", "faith_tension"]))
 
-static func _church(h: Dictionary, ink: Color) -> Control:
+static func _church(p: PanelBase, h: Dictionary, ink: Color) -> Control:
 	var c := Kit.col(8)
 	var key := str(h.faith)
 	c.add_child(Kit.row([Sign.of(Emblems.of(Emblems.FAITHS, key, "candle"), 32, ink), Kit.wide(Kit.term(Poster.capital(str(h.name)), "faith." + key, 18, Look.TEXT, Look.hero))], 10))
@@ -63,6 +63,4 @@ static func _church(h: Dictionary, ink: Color) -> Control:
 		c.add_child(Poster.share(Poster.capital(Kit.t("ui.society.captured")), h.captured, Look.TEXT_DIM, "clergy_captured/" + key))
 	if float(h.funding) > 0.0:
 		c.add_child(Cards.attach(Kit.dim(Kit.t("ui.society.funding") + ": " + I18n.local(float(h.budget)), 13), "budget.churches"))
-	if Game.can_act():
-		c.add_child(Poster.actions(["dialogue", "fund", "control", "repress"].map(func(m: String) -> Control: return Panels.act("society.clergy", {"faith": h.faith, "method": m}, Kit.t("choice.clergy.method." + m)))))
-	return Kit.card(c)
+	return p.pick(Kit.card(c), "faith:%s" % key, str(h.name), ["dialogue", "fund", "control", "repress"].map(func(m: String) -> Control: return Panels.act("society.clergy", {"faith": h.faith, "method": m}, Kit.t("choice.clergy.method." + m))) if Game.can_act() else [])

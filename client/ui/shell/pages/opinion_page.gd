@@ -25,11 +25,6 @@ static func fill(p: PanelBase) -> void:
 		for u in s.unrest:
 			var here := "region:%d" % int(u.region)
 			var line := Kit.row([Sign.of("banner", 24, Look.fill(Look.RED)), Kit.fixed(Kit.entity(here, u.name), Poster.LABEL), Cards.attach(Kit.wide(Poster.level(u.value, Look.fill(Look.RED))), "unrest", here)], 12)
-			if not Game.action_def("society.calm").is_empty():
-				line.add_child(Panels.act("society.calm", {"region": int(u.region)}))
-			p.add(line)
-	if Game.can_act():
-		p.section(Kit.t("shell.act"))
-		p.add(Poster.actions(p._actions("society.")))
+			p.add(p.pick(line, here, str(u.name), [Panels.act("society.calm", {"region": int(u.region)})] if Game.can_act() else []))
 	p.section(Kit.t("ui.on_map"))
 	p.add(Poster.actions(["approval", "mood", "unrest", "radicalism"].map(func(l: String) -> Button: return Kit.on_map(Kit.t("layer." + l), l))))

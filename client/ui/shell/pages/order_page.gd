@@ -36,7 +36,7 @@ static func succession(p: PanelBase) -> void:
 	if g.get("testament") != null:
 		p.add(_one(g.testament, Kit.t("ui.succession.testament"), "testament", null))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("politics.anoint"), Panels.act("politics.build_base"), Panels.act("politics.testament")]))
+		p.offer([Panels.act("politics.anoint"), Panels.act("politics.build_base"), Panels.act("politics.testament")])
 	if g.get("health") != null:
 		_health(p, g.health)
 	var live: bool = g.contest != null
@@ -51,9 +51,7 @@ static func succession(p: PanelBase) -> void:
 		if r.who == null:
 			continue
 		var side := Kit.row([Cards.attach(ScaleBar.of([[clampf(r.force, 0, 1), Book.ink("state")]], 1.0, [], 14.0), "rival_force/" + str(r.who.ref).get_slice(":", 1))], 10)
-		if live and Game.can_act():
-			side.add_child(Panels.act("politics.back_rival", {"person": r.who.ref}, Kit.t("ui.succession.back")))
-		p.add(_one(r.who, str(r.base_name), "rival." + str(r.base), side))
+		p.add(p.pick(_one(r.who, str(r.base_name), "rival." + str(r.base), side), str(r.who.ref), str(r.who.name), [Panels.act("politics.back_rival", {"person": r.who.ref}, Kit.t("ui.succession.back"))] if live and Game.can_act() else []))
 
 static func _pad(c: Control, above: int) -> Control:
 	var m := MarginContainer.new()
@@ -101,7 +99,7 @@ static func _health(p: PanelBase, h: Dictionary) -> void:
 		if h.gossip != null:
 			p.add(Poster.share(Kit.t("ui.succession.gossip"), clampf(h.gossip, 0, 1), Look.fill(Look.RED), "gossip"))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("people.health_statement"), Panels.act("people.leader_leave")]))
+		p.offer([Panels.act("people.health_statement"), Panels.act("people.leader_leave")])
 
 static func pillars(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("politics.pillars")
@@ -140,9 +138,7 @@ static func pillars(p: PanelBase) -> void:
 		if why.get_child_count() == 0:
 			why.add_child(Kit.dim(Kit.t("shell.pillars.still"), 15))
 		Cards.attach(why, "pillar_loyalty/" + str(x.id))
-		p.add(why)
-		if Game.can_act():
-			p.add(Poster.actions([Panels.act("politics.favor", {"pillar": x.id}, Kit.t("ui.favor")), Panels.act("politics.purge", {"pillar": x.id}, Kit.t("ui.purge"))]))
+		p.add(p.pick(why, "pillar:%s" % x.id, str(x.name), [Panels.act("politics.favor", {"pillar": x.id}, Kit.t("ui.favor")), Panels.act("politics.purge", {"pillar": x.id}, Kit.t("ui.purge"))] if Game.can_act() else []))
 	p.section(Kit.t("shell.pillars.coup"), "coup_risk")
 	var reach := Pull.most(g.coup_parts.map(func(x: Dictionary) -> float: return float(x.value)))
 	for x in g.coup_parts:
@@ -169,7 +165,13 @@ static func pledges(p: PanelBase) -> void:
 	p.add(Cards.attach(Count.of([["hand", Look.GREEN, kept], ["hand", Look.fill(Look.RED), broken], ["hand", Look.TEXT, open]], 34.0, 40.0), "pledge"))
 	p.add(Poster.note(Kit.t("shell.pledges.count", {"kept": kept, "broken": broken})))
 	var order: Array = g.pledges.duplicate()
+	var place := {}
+	for i in order.size():
+		place[order[i]] = i
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (0 if a.kept == null else 1) < (0 if b.kept == null else 1))
+	var item := str(p.args.get("item", ""))
+	var asked := int(item.get_slice(":", 1)) if item.begins_with("pledge:") else -1
+	var mark: Control = null
 	for x in order:
 		var tone: Color = Look.TEXT if x.kept == null else Look.GREEN if x.kept else Look.RED
 		var words := Kit.col(1)
@@ -179,6 +181,11 @@ static func pledges(p: PanelBase) -> void:
 		var state := Kit.text(Kit.t("ui.pledge.open") if x.kept == null else Kit.t("ui.pledge.kept" if x.kept else "ui.pledge.broken"), 15, tone, Look.ui_bold)
 		state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		p.add(Cards.attach(Kit.card(Kit.row([Sign.of("hand", 30, Look.TEXT if x.kept == null else Look.GREEN if x.kept else Look.fill(Look.RED)), Kit.wide(words), state], 14)), "pledge"))
+		if place[x] == asked:
+			mark = p.body.get_child(-1)
+	if mark != null:
+		p.args.erase("item")
+		p.show_at(mark)
 
 static func assessment(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("politics.assessment")

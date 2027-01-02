@@ -17,20 +17,19 @@ static func crossings(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("nations.borders")
 	if d == null:
 		return
-	var moves: Array = [Kit.on_map(Kit.t("ui.on_map"), "borders")]
+	p.add(Poster.actions([Kit.on_map(Kit.t("ui.on_map"), "borders")]))
 	if Game.can_act():
-		moves = [Panels.act("nations.border"), Panels.act("nations.transit", {}, Kit.t("cross.all_transit")), Panels.act("nations.pipeline", {}, Kit.t("cross.pipes")), Panels.act("nations.closure", {}, Kit.t("cross.sky"))] + moves
-	p.add(Poster.actions(moves))
+		p.offer([Panels.act("nations.border"), Panels.act("nations.transit", {}, Kit.t("cross.all_transit")), Panels.act("nations.pipeline", {}, Kit.t("cross.pipes")), Panels.act("nations.closure", {}, Kit.t("cross.sky"))])
 	var running: Array = d.blockades.filter(func(b: Dictionary) -> bool: return b.ended == null)
 	if not running.is_empty():
 		p.section(Kit.t("cross.blockades"))
 		for b in running:
-			p.add(_blockade(b))
+			p.add(_blockade(p, b))
 	p.section(Kit.t("cross.neighbours"))
 	if d.neighbours.is_empty():
 		p.add(Poster.note(Kit.t("cross.none")))
 	else:
-		p.add(_rules(d.neighbours))
+		p.add(_rules(p, d.neighbours))
 		p.add(_legend())
 	_orders(p, "cross.against", "cross.clear", d.against, false)
 	_orders(p, "cross.orders", "cross.free", d.orders, true)
@@ -56,7 +55,7 @@ static func crossings(p: PanelBase) -> void:
 			var o: Dictionary = x.order
 			p.add(Cards.attach(Kit.para("%s: %s (%s) – %s, %s" % [Game.country_name(int(o.by)), o.text, _target(o), x.how, I18n.date(int(x.ended))], 14, Look.TEXT_DIM), "border_order"))
 
-static func _rules(list: Array) -> Control:
+static func _rules(p: PanelBase, list: Array) -> Control:
 	var heads: Array = []
 	for side in 2:
 		for lane: String in LANES:
@@ -70,18 +69,15 @@ static func _rules(list: Array) -> Control:
 				fields.append(_field(str(n[side][lane].level), lane) if lane != "pipes" or n.piped else {"topic": "border_rule.pipes", "tone": Look.SHEET})
 			fields.append({})
 		var t := int(n.country)
-		var after: Array = []
-		if Game.can_act():
-			var b := Panels.act("nations.border", {"country": t}, Kit.t("cross.change"))
-			b.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-			after.append(b)
-		rows.append({"name": ForeignPage._who(t), "fields": fields, "after": after})
+		rows.append({"name": ForeignPage._who(t), "fields": fields, "wrap": func(line: Control) -> Control:
+			var row: Control = p.pick(line, "country:%d" % t, Game.country_name(t), [Deed.toward("nations.border", "country", t, Kit.t("cross.change")), Deed.toward("nations.transit", "country", t), Deed.toward("nations.pipeline", "country", t), Deed.toward("nations.closure", "country", t)] if Game.can_act() else [])
+			return row.slim() if row is Pick else row})
 	var c := Kit.col(6)
 	var wide := (Grid.FIELD + Grid.GAP) * LANES.size()
 	var titles := HBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	var pad := Control.new()
-	pad.custom_minimum_size.x = 150.0 + Grid.GAP
+	pad.custom_minimum_size.x = 150.0 + Grid.GAP + (Pick.LEFT if Game.can_act() else 0)
 	titles.add_child(pad)
 	for k: String in ["cross.ours", "cross.theirs"]:
 		var l := Cards.skip(Kit.text(Poster.capital(Kit.t(k)), 14, Look.TEXT, Look.ui_bold))
@@ -125,11 +121,7 @@ static func _orders(p: PanelBase, key: String, empty: String, list: Array, ours:
 		mark.custom_minimum_size.x = 30
 		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var row := Kit.row([mark, Kit.wide(words)], 10)
-		if ours and Game.can_act():
-			var lift := _lift(o)
-			lift.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			row.add_child(lift)
-		p.add(row)
+		p.add(p.pick(row, "order:%d" % list.find(o), "%s, %s" % [Poster.capital(str(o.text)), _target(o)], [_lift(o)] if ours and Game.can_act() else []))
 
 static func _traffic(p: PanelBase, list: Array) -> void:
 	var rows: Array = []
@@ -146,16 +138,17 @@ static func _traffic(p: PanelBase, list: Array) -> void:
 			for r in x.reasons:
 				under += ". " + (Kit.t("cross.reason", {"text": r.text, "who": Game.country_name(int(r.who)), "date": I18n.date(int(r.since))}) if r.who != null else str(r.text))
 			words.add_child(Kit.para(under, 12, Look.TEXT_DIM))
-			var act: Control = Control.new()
+			var acts: Array = []
 			if Game.can_act() and x.capacity > 0.0 and (x.ours or not x.closed):
-				act = Panels.act("nations.crossing", {"crossing": int(x.id), "step": "open" if x.ours else "shut"}, Kit.t("cross.open_it" if x.ours else "cross.shut_it"))
+				acts = [Panels.act("nations.crossing", {"crossing": int(x.id), "step": "open" if x.ours else "shut"}, Kit.t("cross.open_it" if x.ours else "cross.shut_it"))]
+			var at: String = name.text
 			var bar := ScaleBar.of([[clampf(float(x.load), 0.0, 1.0), Look.fill(Look.RED) if x.load > 0.95 else Book.ink("world")]], 1.0, [], 12.0)
-			rows.append({"cells": [Cards.attach(words, "border_crossing"), Cards.attach(Kit.text(I18n.local(x.value), 15), "border_crossing"), Cards.attach(bar, "border_crossing"), act], "by": [name.text, float(x.value), float(x.load), 0.0]})
+			rows.append({"cells": [Cards.attach(words, "border_crossing"), Cards.attach(Kit.text(I18n.local(x.value), 15), "border_crossing"), Cards.attach(bar, "border_crossing")], "by": [name.text, float(x.value), float(x.load)], "wrap": func(line: Control) -> Control: return p.pick(line, "crossing:%d" % int(x.id), at, acts)})
 			rows.back().cells[1].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if rows.is_empty():
 		return
 	p.section(Kit.t("cross.crossings"), "border_crossing")
-	p.add(Ledger.of([{"name": Kit.t("shell.border.place")}, {"name": Kit.t("shell.border.year"), "wide": 112.0, "figure": true, "topic": "border_crossing"}, {"name": Kit.t("shell.border.load"), "wide": 90.0, "topic": "border_crossing"}, {"name": "", "wide": 80.0, "sorts": false}], rows, 1))
+	p.add(Ledger.of([{"name": Kit.t("shell.border.place")}, {"name": Kit.t("shell.border.year"), "wide": 112.0, "figure": true, "topic": "border_crossing"}, {"name": Kit.t("shell.border.load"), "wide": 90.0, "topic": "border_crossing"}], rows, 1))
 
 static func _transit(p: PanelBase, x: Dictionary) -> void:
 	p.section(Kit.t("cross.transit"))
@@ -174,15 +167,14 @@ static func _transit(p: PanelBase, x: Dictionary) -> void:
 	for f in x.flows.slice(0, 8):
 		p.add(Kit.row([ForeignPage._who(int(f.from)), Sign.of("onward", 12, Look.TEXT_DIM), ForeignPage._who(int(f.to)), Cards.attach(Poster.hold(ScaleBar.of([[float(f.value), Book.ink("world")]], most, [], 12.0), 110), "transit_flow"), Kit.fixed(Cards.attach(Kit.number(I18n.local(f.value), Look.TEXT, 15), "transit_flow"), 108)], 10))
 
-static func _blockade(b: Dictionary) -> Control:
+static func _blockade(p: PanelBase, b: Dictionary) -> Control:
 	var c := Kit.col(8)
 	c.add_child(Kit.row([ForeignPage._who(int(b.country), 16), Sign.of("gate", 18, Look.RED), ForeignPage._who(int(b.on), 16), Cards.skip(Kit.text(I18n.date(int(b.since)), 14, Look.TEXT_DIM))], 10))
 	c.add_child(Cards.attach(Kit.para(Kit.t("cross.blockade", {"group": b.group, "why": b.why}), 16, Look.TEXT, Look.ui_bold), "border_blockade"))
 	c.add_child(Cards.skip(Kit.para(", ".join(b.regions.map(func(x: Array) -> String: return "%s – %s" % [Game.region_name(int(x[0])), Game.region_name(int(x[1]))])), 14, Look.TEXT_DIM)))
 	c.add_child(Poster.apart(Kit.t("cross.stamina"), ScaleBar.of([[clampf(b.stamina / 3.0, 0.0, 1.0), Look.TEXT]], 1.0, [], 14.0), "", "border_blockade"))
-	if int(b.country) == Game.me() and Game.can_act():
-		c.add_child(Poster.actions(["talk", "police", "wait"].map(func(a: String) -> Control: return Panels.act("nations.blockade", {"blockade": int(b.id), "answer": a}, Kit.t("choice.blockade.answer." + a)))))
-	return Kit.card(c)
+	var ours: bool = int(b.country) == Game.me() and Game.can_act()
+	return p.pick(Kit.card(c), "blockade:%d" % int(b.id), str(b.group), ["talk", "police", "wait"].map(func(a: String) -> Control: return Panels.act("nations.blockade", {"blockade": int(b.id), "answer": a}, Kit.t("choice.blockade.answer." + a))) if ours else [])
 
 static func _swap(from: Control, to: Control) -> Array:
 	return [from, Sign.of("onward", 13, Look.TEXT_DIM), to]
@@ -195,18 +187,18 @@ static func world(p: PanelBase) -> void:
 	if t == null:
 		return
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("nations.request_land"), Panels.act("nations.cede"), Panels.act("nations.swap_land"), Panels.act("nations.unify"), Panels.act("nations.referendum"), Panels.act("nations.land_claim")]))
+		p.offer([Panels.act("nations.request_land"), Panels.act("nations.cede"), Panels.act("nations.swap_land"), Panels.act("nations.unify"), Panels.act("nations.referendum"), Panels.act("nations.land_claim")])
 	if t.crises.is_empty() and t.contests.is_empty() and t.claims.is_empty() and t.past.is_empty():
 		p.add(Poster.note(Kit.t("land.quiet")))
 	if not t.crises.is_empty():
 		p.section(Kit.t("land.crises"))
 	for x in t.crises:
-		p.add(_crisis(x))
+		p.add(_crisis(p, x))
 	if not t.contests.is_empty():
 		p.section(Kit.t("land.contests"))
 		p.add(Poster.note(Kit.t("shell.land.contest")))
 	for x in t.contests:
-		p.add(_contest(x))
+		p.add(_contest(p, x))
 	if not t.claims.is_empty():
 		p.section(Kit.t("land.claims"))
 	for x in t.claims:
@@ -233,7 +225,7 @@ static func _state(c: int, count: int, words: String, alive: bool) -> Control:
 		box.add_child(_seen(count, "land_state"))
 	return box
 
-static func _contest(x: Dictionary) -> Control:
+static func _contest(p: PanelBase, x: Dictionary) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.row(_swap(ForeignPage._who(int(x.loser), 16), ForeignPage._who(int(x.holder), 16)), 10))
 	var land := Kit.flow([], 12)
@@ -244,12 +236,10 @@ static func _contest(x: Dictionary) -> Control:
 	c.add_child(_seen(x.accepted.size(), "land_contest"))
 	if not x.accepted.is_empty():
 		c.add_child(ForeignPage.members(x.accepted))
-	if x.we_accept != null and Game.can_act() and int(x.holder) != Game.me():
-		c.add_child(Poster.actions([Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))]))
-	c.add_child(Kit.line())
-	return c
+	var ours: bool = x.we_accept != null and Game.can_act() and int(x.holder) != Game.me()
+	return p.pick(c, "contest:%d/%d" % [int(x.holder), int(x.regions[0])], "%s, %s" % [Game.region_name(int(x.regions[0])), Game.country_name(int(x.holder))], [Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))] if ours else [])
 
-static func _crisis(x: Dictionary) -> Control:
+static func _crisis(p: PanelBase, x: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var where := int(x.regions[0])
 	c.add_child(Kit.row([_place(where), Kit.wide(ForeignPage._who(int(x.country)))], 12))
@@ -257,10 +247,8 @@ static func _crisis(x: Dictionary) -> Control:
 	c.add_child(Cards.attach(ScaleBar.of([[float(x.support), Look.fill(Look.RED)]], 1.0, [0.5], 14.0), "land_crisis"))
 	if x.answer != null:
 		c.add_child(Poster.note(Kit.t("land.answered", {"answer": x.answer})))
-	if int(x.country) == Game.me() and Game.can_act():
-		c.add_child(Poster.actions(["autonomy", "referendum", "release", "refuse"].map(func(s: String) -> Control: return Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s)))))
-	c.add_child(Kit.line())
-	return c
+	var ours: bool = int(x.country) == Game.me() and Game.can_act()
+	return p.pick(c, "crisis:%d" % int(x.id), Game.region_name(where), ["autonomy", "referendum", "release", "refuse"].map(func(s: String) -> Control: return Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s))) if ours else [])
 
 static func _target(o: Dictionary) -> String:
 	return Game.country_name(int(o.on)) if o.on != null else Kit.t("cross.everyone")

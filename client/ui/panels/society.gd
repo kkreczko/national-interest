@@ -53,15 +53,12 @@ func _shelter(r: Dictionary, lists := true) -> void:
 	for x in r.danger.slice(0, 5):
 		add(Kit.row([Kit.wide(Kit.entity(str(x.region), str(x.name), 15)), Cards.attach(Kit.bar(x.danger, Look.RED), "region.danger", str(x.region))]))
 	if Game.can_act():
-		var acts := Kit.flow([], 6)
-		for m in [["open", 0.0], ["camps", 0.003], ["close", 0.0]]:
-			acts.add_child(Panels.act("society.refugees", {"method": m[0], "budget": m[1]}, Kit.t("choice.refugees.method." + str(m[0]))))
-		add(acts)
+		offer([["open", 0.0], ["camps", 0.003], ["close", 0.0]].map(func(m: Array) -> Control: return Panels.act("society.refugees", {"method": m[0], "budget": m[1]}, Kit.t("choice.refugees.method." + str(m[0])))), Kit.t("ui.society.refuge"))
 
-func _bill(x: Dictionary, name: String, out: Control) -> Button:
+func _bill(x: Dictionary, name: String) -> Control:
 	return Cards.attach(Kit.button(Kit.t("ui.justice.bill"), func() -> void:
-		Kit.clear(out)
-		out.add_child(LawVote.create({"title": Kit.t("ui.justice.amnesty") + ": " + name, "text": "", "ops": [{"op": "amnesty", "who": x.who, "share": 1.0, "months": int(x.months)}], "changes": []}))), "amnesty")
+		var title := Kit.t("ui.justice.amnesty") + ": " + name
+		Game.open_panel.emit("sheet", {"title": title, "inner": LawVote.create({"title": title, "text": "", "ops": [{"op": "amnesty", "who": x.who, "share": 1.0, "months": int(x.months)}], "changes": []})})), "amnesty")
 
 func _people(x: Variant) -> String:
 	var n := float(x)

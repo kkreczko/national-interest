@@ -38,8 +38,8 @@ static func floor(p: PanelBase) -> void:
 		p.add(Cards.attach(Lines.of([{"values": x.history, "tone": ink, "main": true}], Game.date() - x.history.size() + 1, func(v: float) -> String: return I18n.num(v, 0), false, Lines.TALL, _signs(x.marks)), "stock_index", home))
 	p.add(Poster.facts([
 		_fact(p._cash(x.value), "eco.value", "stock_value", home), _fact(I18n.percent(x.value_gdp, 0), "ui.exchange.size", "stock.size", home), _fact(_rise(x.from_peak), "ui.exchange.fall", "stock.fall", home),
-		_fact(I18n.num(x.pe, 1), "ui.exchange.pe", "stock.pe", home), _fact(I18n.percent(x["yield"]), "ui.exchange.yield", "stock.yield", home), _fact(Kit.known(x.year, _rise), "ui.exchange.year" if _whole_year() else "shell.exchange.start", "stock.year", home),
-		_fact(Kit.known(x.swing, _part, true), "ui.exchange.swing", "stock.swing", home), _fact(Kit.known(x.turnover, _part), "ui.exchange.turnover", "stock.turnover", home), _fact(p._cash(x.margin), "ui.exchange.margin", "stock.margin", home),
+		_fact(I18n.num(x.pe, 1), "ui.exchange.pe", "stock.pe", home), _fact(I18n.percent(x["yield"]), "ui.exchange.yield", "stock.yield", home), _fact(Kit.known(x.year, _rise, true), "ui.exchange.year" if _whole_year() else "shell.exchange.start", "stock.year", home),
+		_fact(Kit.known(x.swing, _part, true), "ui.exchange.swing", "stock.swing", home), _fact(Kit.known(x.turnover, _part, true), "ui.exchange.turnover", "stock.turnover", home), _fact(p._cash(x.margin), "ui.exchange.margin", "stock.margin", home),
 	], 3))
 	p.section(Kit.t("ui.exchange.why"), "stock.reason")
 	if x.why.is_empty():
@@ -98,7 +98,7 @@ static func table(p: PanelBase, list: Array, abroad := false, by := 1, down := t
 		var words := MarketPage.named(p._firm_link(f), str(f.sector_name) + (", " + str(f.country_name) if abroad else ""), "stock.sector")
 		rows.append({"cells": [words, MarketPage.figure(I18n.money(f.value_usd, "USD") if abroad else p._cash(f.value), worth, id), _move(f.month, "share.change", id), _move(f.year, "share.year", id), MarketPage.figure(I18n.num(f.pe, 1), "share.pe", id) if f.pe != null else MarketPage.none(), MarketPage.figure(I18n.percent(f["yield"]), "share.yield", id), MarketPage.figure(str(f.rating), "share.rating", id)],
 			"by": [str(f.name), float(f.value_usd if abroad else f.value), _or(f.month), _or(f.year), _or(f.pe), float(f["yield"]), str(f.rating)]})
-	return Ledger.of([{"name": Kit.t("eco.firm")}, {"name": Kit.t("eco.value"), "wide": 100.0, "figure": true, "topic": worth}, {"name": Kit.t("ui.exchange.month"), "wide": 60.0, "figure": true, "topic": "share.change"}, {"name": _year(), "wide": 60.0, "figure": true, "topic": "share.year"}, {"name": Kit.t("ui.exchange.pe"), "wide": 54.0, "figure": true, "topic": "share.pe"}, {"name": Kit.t("ui.exchange.yield"), "wide": 72.0, "figure": true, "topic": "share.yield"}, {"name": Kit.t("ui.exchange.rating"), "wide": 48.0, "figure": true, "topic": "share.rating"}], rows, by, down)
+	return Ledger.of([{"name": Kit.t("eco.firm")}, {"name": Kit.t("eco.value"), "wide": 90.0, "figure": true, "topic": worth}, {"name": Kit.t("ui.exchange.month"), "wide": 55.0, "figure": true, "topic": "share.change"}, {"name": _year(), "wide": 55.0, "figure": true, "topic": "share.year"}, {"name": Kit.t("ui.exchange.pe"), "wide": 50.0, "figure": true, "topic": "share.pe"}, {"name": Kit.t("ui.exchange.yield"), "wide": 72.0, "figure": true, "topic": "share.yield"}, {"name": Kit.t("ui.exchange.rating"), "wide": 48.0, "figure": true, "topic": "share.rating"}], rows, by, down)
 
 static func _or(v: Variant) -> float:
 	return -INF if v == null else float(v)
@@ -155,7 +155,7 @@ static func company(p: PanelBase) -> void:
 	MarketPage.back(p, str(x.name))
 	if not x.listed:
 		p.add(Kit.para(Kit.t("ui.exchange.unlisted"), 17))
-		p.add(Poster.actions([Panels.act("market.float", {"firm": id}), _accounts(id)]))
+		p.offer([Panels.act("market.float", {"firm": id}), _accounts(id)])
 		return
 	var ink := Book.ink("economy")
 	var code := str(p._money.code)
@@ -168,7 +168,7 @@ static func company(p: PanelBase) -> void:
 		_fact(I18n.num(x.pe, 1) if x.pe != null else "–", "ui.exchange.pe", "share.pe", id), _fact(I18n.percent(x["yield"]), "ui.exchange.yield", "share.yield", id), _fact(p._cash(x.dividend_year), "ui.exchange.dividend", "share.dividend", id),
 		_fact(p._cash(x.profit), "eco.profit", "firm.profit", id), _fact(p._cash(x.debt), "ui.exchange.debt", "firm.debt", id), _fact(Kit.known(x.volume, p._cash), "ui.exchange.volume", "share.volume", id),
 	], 3))
-	p.add(Poster.actions([Panels.act("people.trade_shares", {"firm": id}, Kit.t("ui.exchange.buy_own")), Panels.act("market.order", {"firm": id}, Kit.t("ui.exchange.buy_state")), Panels.act("market.golden_share", {"firm": id, "on": not x.golden}), _accounts(id)]))
+	p.offer([Panels.act("people.trade_shares", {"firm": id}, Kit.t("ui.exchange.buy_own")), Panels.act("market.order", {"firm": id}, Kit.t("ui.exchange.buy_state")), Panels.act("market.golden_share", {"firm": id, "on": not x.golden}), _accounts(id)])
 	p.section(Kit.t("ui.exchange.register"), "share.holder")
 	for r in x.register:
 		var who: Control = Kit.entity(str(r.id), r.name) if r.id != null else Kit.term(Poster.capital(str(r.name)), "share.holder")
@@ -225,7 +225,7 @@ static func state(p: PanelBase) -> void:
 	p.section(Kit.t("ui.exchange.rules"), "stock.rules")
 	for k: Array in [["shorts", Kit.t("ui.exchange.allowed" if r.shorts else "ui.exchange.banned")], ["insiders", I18n.percent(r.insiders, 0) if r.insiders > 0 else Kit.t("ui.exchange.allowed")], ["levy", I18n.percent(r.levy, 2)], ["gains", I18n.percent(r.gains, 0)], ["foreign_limit", I18n.percent(r.foreign, 0)]]:
 		p.add(Kit.row([Kit.wide(Kit.term(Kit.t("ui.exchange.rule." + str(k[0])), "stock.rules", 16)), Kit.fixed(MarketPage.figure(str(k[1]), "stock.rules"), 130)]))
-	p.add(Poster.actions([Panels.act("market.short_ban"), Panels.act("market.close", {} if x.open else {"months": 0}), Panels.act("market.support")]))
+	p.offer([Panels.act("market.short_ban"), Panels.act("market.close", {} if x.open else {"months": 0}), Panels.act("market.support")])
 	p.section(Kit.t("ui.exchange.orders"), "stock.order")
 	var o: Variant = await p.get_data("market.orders")
 	if o == null:
@@ -235,9 +235,7 @@ static func state(p: PanelBase) -> void:
 	for k in o.orders:
 		p._money = k.money
 		var line := Kit.row([MarketPage.cut(p._firm_link({"id": k.firm, "name": k.name})), Kit.term(Kit.t("ui.exchange.buys" if k.buy else "ui.exchange.sells"), "stock.order", 14, Look.GREEN if k.buy else Look.RED), Kit.fixed(MarketPage.figure("%s / %s" % [I18n.percent(k.done, 2), I18n.percent(k.share, 2)], "stock.order"), 120), Kit.fixed(MarketPage.figure(p._price(k.limit), "stock.order"), 80)], 10)
-		if str(k.who).begins_with("country:"):
-			line.add_child(Panels.act("market.cancel", {"order": int(k.id)}, Kit.t("ui.exchange.cancel")))
-		p.add(line)
+		p.add(p.pick(line, "order:%d" % int(k.id), str(k.name), [Panels.act("market.cancel", {"order": int(k.id)}, Kit.t("ui.exchange.cancel"))] if str(k.who).begins_with("country:") and Game.can_act() else []))
 	p._money = x.money
 	var f: Variant = await p.get_data("economy.firms", {"ownership": "state", "sort": "profit", "limit": 40})
 	if f == null:
@@ -248,4 +246,4 @@ static func state(p: PanelBase) -> void:
 	p.section(Kit.t("ui.exchange.privatise"), "action.market.float")
 	for y in own:
 		var id := IndustryPage._firm_id(y)
-		p.add(Kit.row([MarketPage.cut(p._firm_link({"id": id, "name": y.name})), Kit.fixed(MarketPage.figure(p._cash(y.profit), "firm.profit", id, Look.RED if y.profit < 0.0 else Look.TEXT), 110), Panels.act("market.float", {"firm": id}, Kit.t("ui.exchange.sell_shares"))], 10))
+		p.add(p.pick(Kit.row([MarketPage.cut(p._firm_link({"id": id, "name": y.name})), Kit.fixed(MarketPage.figure(p._cash(y.profit), "firm.profit", id, Look.RED if y.profit < 0.0 else Look.TEXT), 110)], 10), id, str(y.name), [Panels.act("market.float", {"firm": id}, Kit.t("ui.exchange.sell_shares"))] if Game.can_act() else []))

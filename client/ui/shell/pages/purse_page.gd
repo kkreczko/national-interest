@@ -45,7 +45,7 @@ static func fortune(p: PanelBase) -> void:
 	if not x.shares.is_empty():
 		p.section(Kit.t("ui.interest.shares"), "holding.shares")
 	for s in x.shares:
-		p.add(Kit.row([Kit.wide(Kit.entity(s.firm.id, s.firm.name)), Kit.number(I18n.percent(s.share, 2), Look.TEXT_DIM, 15, "holding.shares"), Kit.number(I18n.local(s.value), Look.TEXT, 16, "holding.shares"), Panels.act("people.trade_shares", {"firm": s.firm.id, "sell": true}, Kit.t("ui.interest.sell"))], 12))
+		p.add(p.pick(Kit.row([Kit.wide(Kit.entity(s.firm.id, s.firm.name)), Kit.number(I18n.percent(s.share, 2), Look.TEXT_DIM, 15, "holding.shares"), Kit.number(I18n.local(s.value), Look.TEXT, 16, "holding.shares")], 12), str(s.firm.id), str(s.firm.name), [Panels.act("people.trade_shares", {"firm": s.firm.id, "sell": true}, Kit.t("ui.interest.sell"))] if Game.can_act() else []))
 	p.section(Kit.t("ui.interest.flow"))
 	if x.flow.is_empty():
 		p.add(Poster.note(Kit.t("ui.first_month.note")))
@@ -63,13 +63,13 @@ static func fortune(p: PanelBase) -> void:
 		p.section(Kit.t("ui.exchange.private_orders"), "stock.order")
 	for o in mine:
 		var firm := str(o.firm)
-		p.add(Kit.row([Kit.wide(Cards.attach(Kit.link(str(o.name), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": firm})), firm)), Kit.term(Kit.t("ui.exchange.buys" if o.buy else "ui.exchange.sells"), "stock.order", 14, Look.GREEN if o.buy else Look.RED), Kit.number("%s / %s" % [I18n.percent(o.done, 2), I18n.percent(o.share, 2)], Look.TEXT_DIM, 15, "stock.order"), Panels.act("market.cancel", {"order": int(o.id)}, Kit.t("ui.exchange.cancel"))], 12))
-	p.section(Kit.t("ui.interest.move"))
-	p.add(Poster.actions([Panels.act("people.stash"), Panels.act("people.trade_shares"), Panels.act("people.donate"), Cards.skip(Kit.button(Kit.t("ui.sway.gift"), func() -> void: Game.open_panel.emit("law", {"tab": "sway"})))]))
+		p.add(p.pick(Kit.row([Kit.wide(Cards.attach(Kit.link(str(o.name), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": firm})), firm)), Kit.term(Kit.t("ui.exchange.buys" if o.buy else "ui.exchange.sells"), "stock.order", 14, Look.GREEN if o.buy else Look.RED), Kit.number("%s / %s" % [I18n.percent(o.done, 2), I18n.percent(o.share, 2)], Look.TEXT_DIM, 15, "stock.order")], 12), "order:%d" % int(o.id), str(o.name), [Panels.act("market.cancel", {"order": int(o.id)}, Kit.t("ui.exchange.cancel"))] if Game.can_act() else []))
+	p.offer([Panels.act("people.stash"), Panels.act("people.trade_shares"), Panels.act("people.donate"), Cards.skip(Kit.button(Kit.t("ui.sway.gift"), func() -> void: Game.open_panel.emit("law", {"tab": "sway"})))])
 	p.section(Kit.t("ui.interest.take"))
-	p.add(Kit.row([Kit.wide(Kit.term(Poster.capital(Kit.t("ui.interest.kickback")), "action.people.kickbacks", 15)), Kit.number(I18n.percent(x.kickback, 0), Look.RED if x.kickback > 0 else Look.TEXT, 16, "action.people.kickbacks"), Panels.act("people.kickbacks", {}, Kit.t("ui.interest.set"))], 12))
+	p.add(Kit.row([Kit.wide(Kit.term(Poster.capital(Kit.t("ui.interest.kickback")), "action.people.kickbacks", 15)), Kit.number(I18n.percent(x.kickback, 0), Look.RED if x.kickback > 0 else Look.TEXT, 16, "action.people.kickbacks")], 12))
+	p.offer([Panels.act("people.kickbacks")])
 	for f in x.state_firms.slice(0, 5):
-		p.add(Kit.row([Kit.wide(Kit.entity(f.id, f.name)), Kit.number(Kit.t("ui.interest.limit", {"sum": I18n.local(f.limit)}), Look.TEXT_DIM, 14, "action.people.skim"), Panels.act("people.skim", {"firm": f.id}, Kit.t("ui.interest.skim"))], 12))
+		p.add(p.pick(Kit.row([Kit.wide(Kit.entity(f.id, f.name)), Kit.number(Kit.t("ui.interest.limit", {"sum": I18n.local(f.limit)}), Look.TEXT_DIM, 14, "action.people.skim")], 12), "skim/" + str(f.id), str(f.name), [Panels.act("people.skim", {"firm": f.id}, Kit.t("ui.interest.skim"))] if Game.can_act() else []))
 
 static func offers(p: PanelBase) -> void:
 	var x: Variant = await _open(p)
@@ -79,7 +79,7 @@ static func offers(p: PanelBase) -> void:
 	if x.offers.is_empty():
 		p.add(Poster.note(Kit.t("ui.interest.offers.none")))
 	for o in x.offers:
-		p.add(_offer(o))
+		p.add(_offer(p, o))
 	p.section(Kit.t("ui.interest.pay"), "action.people.pay")
 	p.add(Poster.note(Kit.t("ui.interest.pay.about")))
 	var pick := OptionButton.new()
@@ -97,15 +97,13 @@ static func offers(p: PanelBase) -> void:
 		p.add(Poster.note(Kit.t("ui.interest.pay.none")))
 	for q in list.slice(0, 25):
 		if not p._purpose in ["vote", "verdict"]:
-			var b := Panels.act("people.pay", {"person": q.id, "purpose": p._purpose}, Kit.t("ui.interest.pay.do"))
-			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			p.add(Panels.person_row(q, b))
+			p.add(p.pick(Panels.person_row(q), str(q.id), str(q.name), [Panels.act("people.pay", {"person": q.id, "purpose": p._purpose}, Kit.t("ui.interest.pay.do"))] if Game.can_act() else []))
 			continue
 		p.add(Panels.person_row(q))
 		for m in q.matters:
-			p.add(Kit.row([Kit.wide(Cards.skip(Kit.para(str(m.title), 14, Look.TEXT_DIM))), Panels.act("people.pay", {"person": q.id, "purpose": p._purpose, "matter": m.id, "against": false}, Kit.t("ui.interest.for")), Panels.act("people.pay", {"person": q.id, "purpose": p._purpose, "matter": m.id, "against": true}, Kit.t("ui.interest.against"))], 8))
+			p.add(p.pick(Cards.skip(Kit.para(str(m.title), 14, Look.TEXT_DIM)), "%s/%s" % [q.id, m.id], "%s: %s" % [q.name, m.title], [Panels.act("people.pay", {"person": q.id, "purpose": p._purpose, "matter": m.id, "against": false}, Kit.t("ui.interest.for")), Panels.act("people.pay", {"person": q.id, "purpose": p._purpose, "matter": m.id, "against": true}, Kit.t("ui.interest.against"))] if Game.can_act() else []))
 
-static func _offer(o: Dictionary) -> Control:
+static func _offer(p: PanelBase, o: Dictionary) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Panels.person_row(o.by, Kit.number(I18n.local(o.amount), Look.GREEN, 18, "private_offer") if o.amount > 0 else null))
 	c.add_child(Cards.skip(Kit.para("„" + I18n.amounts(str(o.text)) + "”", 17)))
@@ -116,9 +114,7 @@ static func _offer(o: Dictionary) -> Control:
 	if o.what != "obey":
 		tools.append(Panels.act("people.refuse_offer", {"offer": int(o.id), "report": true}, Kit.t("ui.interest.report")))
 	tools.append(Cards.attach(Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": o.by.id})), "private_offer"))
-	c.add_child(Poster.actions(tools))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "private:%d" % int(o.id), "%s: %s" % [o.by.name, o.name], tools if Game.can_act() else [])
 
 static func deals(p: PanelBase) -> void:
 	var x: Variant = await _open(p)
@@ -128,9 +124,9 @@ static func deals(p: PanelBase) -> void:
 	if x.deals.is_empty():
 		p.add(Kit.para(Kit.t("ui.interest.deals.none"), 16))
 	for d in x.deals:
-		p.add(_deal(d))
+		p.add(_deal(p, d))
 
-static func _deal(d: Dictionary) -> Control:
+static func _deal(p: PanelBase, d: Dictionary) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.row([Kit.wide(Cards.attach(Kit.para(Poster.capital(str(d.name)) + (": " + str(d.matter) if str(d.matter) != "" else ""), 17, Look.TEXT, Look.ui_bold), "private_deal")), Kit.number(("−" if d.given else "+") + I18n.local(d.amount), Look.RED if d.given else Look.GREEN, 18, "private_deal")], 12))
 	c.add_child(_told("private_deal", Poster.capital(str(d.state_name)) + ", " + Kit.t("ui.interest.since") + " " + I18n.date(int(d.since)) + (", " + Kit.t("ui.interest.due") + " " + I18n.date(int(d.due)) if d.state == "pending" else ""), Look.RED if d.state in ["broken", "out"] else Look.TEXT_DIM))
@@ -147,10 +143,7 @@ static func _deal(d: Dictionary) -> Control:
 		who.add_child(Kit.entity(k.id, k.name, 15))
 		who.add_child(Cards.skip(Kit.text(Kit.t("ui.interest.dead") if k.dead else str(k.position), 13, Look.TEXT_DIM)))
 		c.add_child(Kit.row([Kit.wide(who), Cards.attach(Poster.hold(Pull.of(float(k.feel), 1.0), 180), "opinion", k.id)], 12))
-	if d.state == "pending" and not d.given:
-		c.add_child(Poster.actions([Panels.act("people.renege", {"deal": int(d.id)})]))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "deal:%d" % int(d.id), str(d["with"].name), [Panels.act("people.renege", {"deal": int(d.id)})] if d.state == "pending" and not d.given and Game.can_act() else [])
 
 static func exposure(p: PanelBase) -> void:
 	var x: Variant = await _open(p)
@@ -172,7 +165,7 @@ static func exposure(p: PanelBase) -> void:
 	p.add(Poster.share(Poster.capital(Kit.t("ui.interest.prosecution")), x.law, ink(), "prosecution"))
 	p.section(Kit.t("ui.interest.declaration"), "asset_declaration")
 	p.add(_told("asset_declaration", Kit.t("ui.interest.filed", {"date": I18n.date(int(x.filed))}) if x.filed != null else Kit.t("ui.interest.unfiled"), Look.TEXT, 15))
-	p.add(Poster.actions([Panels.act("people.declaration", {"honest": true}, Kit.t("ui.interest.honest")), Panels.act("people.declaration", {"honest": false}, Kit.t("ui.interest.dishonest"))]))
+	p.offer([Panels.act("people.declaration", {"honest": true}, Kit.t("ui.interest.honest")), Panels.act("people.declaration", {"honest": false}, Kit.t("ui.interest.dishonest"))])
 	p.section(Kit.t("ui.interest.probes"))
 	if x.probes.is_empty():
 		p.add(Poster.note(Kit.t("ui.interest.probes.none")))
@@ -182,11 +175,8 @@ static func exposure(p: PanelBase) -> void:
 		c.add_child(_told("prosecution", "%s, %s %s" % [q.by, Kit.t("ui.interest.since"), I18n.date(int(q.since))]))
 		if q.taken > 0:
 			c.add_child(Kit.row([Kit.wide(Kit.term(Poster.capital(Kit.t("ui.interest.taken")), "prosecution", 14, Look.TEXT_DIM)), Kit.number(I18n.local(q.taken), Look.TEXT, 16, "prosecution")], 12))
-		if q.stage in ["inquiry", "charged"]:
-			c.add_child(Poster.actions([Panels.act("people.drop_probe", {"probe": int(q.id)})]))
-		c.add_child(Kit.line())
-		p.add(c)
-	p.add(Poster.actions([Panels.act("people.probe")]))
+		p.add(p.pick(c, "probe:%d" % int(q.id), str(q.who.name), [Panels.act("people.drop_probe", {"probe": int(q.id)})] if q.stage in ["inquiry", "charged"] and Game.can_act() else []))
+	p.offer([Panels.act("people.probe")])
 
 static func purchases(p: PanelBase) -> void:
 	var x: Variant = await _open(p)
@@ -202,9 +192,9 @@ static func purchases(p: PanelBase) -> void:
 			p.add(Poster.note(Kit.t("ui.interest.style.about")))
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.price < b.price)
 		for q in list:
-			p.add(_good(q, x))
+			p.add(_good(p, q, x))
 
-static func _good(q: Dictionary, x: Dictionary) -> Control:
+static func _good(p: PanelBase, q: Dictionary, x: Dictionary) -> Control:
 	var topic := "private_good." + str(q.id)
 	var said := Kit.col(1)
 	said.add_child(Kit.term(str(q.name), topic, 16, Look.TEXT, Look.ui_bold))
@@ -224,21 +214,11 @@ static func _good(q: Dictionary, x: Dictionary) -> Control:
 	var c := Kit.col(5)
 	var r := Kit.row([Kit.wide(said), Poster.top(Kit.fixed(cost, 142))], 14)
 	c.add_child(r)
-	if q.barred == null and (q.owned.is_empty() or q.many):
+	var acts: Array = []
+	if q.barred == null and (q.owned.is_empty() or q.many) and Game.can_act():
 		if q.target == "media":
-			var pick := OptionButton.new()
 			for m in x.outlets:
-				pick.add_item(m.name)
-			var buy := Kit.button(Kit.t("ui.interest.buy"), func() -> void:
-				if pick.selected >= 0:
-					Game.open_panel.emit("action", {"action": "people.buy_private", "params": {"good": q.id, "target": x.outlets[pick.selected].id}}))
-			buy.disabled = not Game.can_act() or not q.afford or x.outlets.is_empty()
-			c.add_child(Poster.actions([Cards.attach(pick, topic), Cards.attach(buy, topic)]))
-			r.add_child(Poster.hold(Control.new(), 76))
+				acts.append({"id": "people.buy_private", "title": "%s: %s" % [Kit.t("ui.interest.buy"), m.name], "text": "", "order": {"action": "people.buy_private", "params": {"good": q.id, "target": m.id}}, "own": true})
 		else:
-			var b := Panels.act("people.buy_private", {"good": q.id}, Kit.t("ui.interest.buy"))
-			b.disabled = b.disabled or not q.afford
-			r.add_child(Poster.top(Poster.hold(b, 76)))
-	else:
-		r.add_child(Poster.hold(Control.new(), 76))
-	return c
+			acts = [Panels.act("people.buy_private", {"good": q.id}, Kit.t("ui.interest.buy"))]
+	return p.pick(c, "good:%s" % q.id, str(q.name), acts)

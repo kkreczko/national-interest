@@ -32,9 +32,9 @@ static func parliament(p: PanelBase) -> void:
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.seats) > int(b.seats))
 	var most := maxf(float(order.reduce(func(n: int, x: Dictionary) -> int: return maxi(n, int(x.seats)), 1)), 1.0)
 	for x in order:
-		p.add(_seated(x, most))
+		p.add(_seated(p, x, most))
 
-static func _seated(x: Dictionary, most: float) -> Control:
+static func _seated(p: PanelBase, x: Dictionary, most: float) -> Control:
 	var c := Kit.col(6)
 	c.add_child(Kit.row([block(x), Kit.wide(Kit.term(str(x.name), str(x.ref), 18, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.text(Kit.t("ui.governing"), 14, Look.TEXT_DIM) if x.governing else Kit.gap(0))], 10))
 	c.add_child(Cards.skip(Poster.line(Kit.t("shell.parliament.seats"), ScaleBar.of([[float(x.seats), tone(x)]], most, [], 14.0), str(int(x.seats)))))
@@ -47,12 +47,8 @@ static func _seated(x: Dictionary, most: float) -> Control:
 	folk.tooltip_text = ", ".join(x.voters.map(func(v: Dictionary) -> String: return "%s %s" % [v.name, I18n.percent(v.share, 0)]))
 	foot.add_child(Cards.skip(folk))
 	foot.add_child(Kit.wide(Kit.para(Kit.t("shell.parliament.voters", {"list": ", ".join(x.voters.slice(0, 2).map(func(v: Dictionary) -> String: return str(v.name)))}), 13, Look.TEXT_DIM)))
-	if not x.governing and x.has("join_will") and Game.can_act():
-		var b := Panels.act("politics.coalition", {"party": x.ref, "join": true}, Kit.t("ui.invite"))
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		foot.add_child(b)
 	c.add_child(foot)
-	return Kit.card(c)
+	return p.pick(Kit.card(c), str(x.ref), str(x.name), [Panels.act("politics.coalition", {"party": x.ref, "join": true}, Kit.t("ui.invite"))] if not x.governing and x.has("join_will") and Game.can_act() else [])
 
 static func parties(p: PanelBase) -> void:
 	var list: Variant = await p.get_data("politics.parties")
@@ -73,15 +69,15 @@ static func parties(p: PanelBase) -> void:
 				lines.append({"name": x.short, "values": x.trend, "tone": Look.TEXT_DIM})
 		p.add(Cards.skip(Lines.of(lines, Game.date() - first.trend.size() + 1, func(v: float) -> String: return I18n.percent(v, 0))))
 	if Game.can_act():
-		p.add(Poster.actions(["found_party", "campaign", "programme", "party_leader", "rename_party", "poach"].map(func(a: String) -> Control: return Panels.act("politics." + a))))
+		p.offer(["found_party", "campaign", "programme", "party_leader", "rename_party", "poach"].map(func(a: String) -> Control: return Panels.act("politics." + a)))
 	p.section(Kit.t("party.scene"))
 	for x in list:
-		p.add(_party(x))
+		p.add(_party(p, x))
 	var g: Variant = await p.get_data("politics.pressure")
 	if g != null:
 		_room(p, g)
 
-static func _party(x: Dictionary) -> Control:
+static func _party(p: PanelBase, x: Dictionary) -> Control:
 	var c := Kit.col(8)
 	var delta: float = x.polls - x.trend[0] if x.trend.size() > 1 else 0.0
 	c.add_child(Kit.row([block(x), Kit.wide(Kit.term(str(x.name), str(x.ref), 18, Look.TEXT, Look.ui_bold)), Trend.arrow(0 if absf(delta) < 0.005 else 1 if delta > 0.0 else -1, 0, 13.0), Cards.skip(Kit.text(I18n.percent(x.polls, 1), 20, Look.TEXT, Look.ui_bold))], 10))
@@ -112,12 +108,10 @@ static func _party(x: Dictionary) -> Control:
 		c.add_child(Cards.skip(Poster.share(Kit.t("party.scandal"), clampf(x.scandal, 0, 1), Look.fill(Look.RED))))
 	if x.get("split_risk") != null and x.split_risk > 0.1:
 		c.add_child(Cards.skip(Poster.share(Kit.t("party.split_risk"), x.split_risk, Look.fill(Look.RED))))
+	var moves: Array = []
 	if Game.can_act() and not x.leads:
-		var moves: Array = ["merge", "provoke_split"]
-		if x.pending != null:
-			moves.append("register")
-		c.add_child(Poster.actions(moves.map(func(a: String) -> Control: return Panels.act("politics." + a, {"party": x.ref}))))
-	return Kit.card(c)
+		moves = ["merge", "provoke_split"] + (["register"] if x.pending != null else [])
+	return p.pick(Kit.card(c), str(x.ref), str(x.name), moves.map(func(a: String) -> Control: return Panels.act("politics." + a, {"party": x.ref})))
 
 static func _room(p: PanelBase, g: Dictionary) -> void:
 	p.section(Kit.t("party.room"))
@@ -149,7 +143,7 @@ static func _room(p: PanelBase, g: Dictionary) -> void:
 		if not g[part[0]].is_empty():
 			p.section(Kit.t("party." + part[0]))
 			for x in g[part[0]]:
-				p.add(Kit.row([block(x), Kit.wide(Kit.term(str(x.name), str(x.ref), 16)), Panels.act(part[1], {"party": x.ref})], 10))
+				p.add(p.pick(Kit.row([block(x), Kit.wide(Kit.term(str(x.name), str(x.ref), 16))], 10), str(x.ref), str(x.name), [Panels.act(part[1], {"party": x.ref})] if Game.can_act() else []))
 
 static func elections(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("politics.elections")

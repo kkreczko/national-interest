@@ -8,6 +8,7 @@ static var _status := {}
 static var _owner := -1
 static var _seeded := ""
 
+var panel: PanelBase
 var _out := Kit.col(10)
 var _text := TextEdit.new()
 
@@ -33,7 +34,7 @@ func _ready() -> void:
 				_seeded = mark
 				_text.text = str(p.text)
 	add_child(_text)
-	add_child(Kit.row([Cards.skip(Kit.button(Kit.t("programme.read"), read, true))]))
+	panel.offer([{"id": "", "title": Kit.t("programme.read"), "text": "", "main": true, "run": read}])
 	add_child(_out)
 	if not _plan.is_empty():
 		_show()

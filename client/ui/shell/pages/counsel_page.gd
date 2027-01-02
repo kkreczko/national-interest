@@ -127,7 +127,7 @@ static func ties(p: PanelBase) -> void:
 	p.add(Cards.skip(Poster.lead(str(own.size()), I18n.count("shell.ties.lead", own.size(), {"name": str(by[root].name)}))))
 	p.add(Poster.note(Kit.t("shell.ties.bar")))
 	if root.begins_with("person:"):
-		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("tab.card"), func() -> void: Game.open_panel.emit("people", {"tab": "card", "person": root})))]))
+		p.offer([Cards.skip(Kit.button(Kit.t("tab.card"), func() -> void: Game.open_panel.emit("people", {"tab": "card", "person": root})))])
 	for hostile: bool in [false, true]:
 		var list: Array = own.filter(func(e: Dictionary) -> bool: return (float(e.strength) < 0.0) == hostile)
 		if list.is_empty():

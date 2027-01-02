@@ -6,6 +6,9 @@ const WIDE := 300.0
 var on := false
 var _at := ""
 var _serial := 0
+var _panel: PanelBase
+var _known: Array = []
+var _found := false
 var _list := Kit.col(6)
 
 func _ready() -> void:
@@ -29,22 +32,81 @@ static func _in(c: Control) -> Control:
 	pad.add_child(c)
 	return pad
 
-func show_page(key: String, args := {}) -> void:
+func show_page(key: String, p: PanelBase) -> void:
 	_serial += 1
 	var now := _serial
-	if key != _at:
-		Kit.clear(_list)
+	if key != _at or p != _panel:
+		_known = []
+		_found = false
 	_at = key
-	var got := [false, []] if Game.mode() != "play" or key.begins_with("decisions") else await Way.actions(key, args)
+	_panel = p
+	if not p.turned.is_connected(_draw_list):
+		p.turned.connect(_draw_list)
+	_draw_list()
+	if Game.mode() != "play" or key.begins_with("decisions"):
+		return
+	var got: Array = await Way.actions(key, p.args)
 	if now != _serial or not is_inside_tree():
 		return
-	Kit.clear(_list)
-	for x: Dictionary in Deed.sorted(got[1]):
+	_found = got[0]
+	_known = got[1]
+	_draw_list()
+
+func _drop() -> void:
+	for c in _list.get_children():
+		_list.remove_child(c)
+		if not c.has_meta("kept"):
+			c.queue_free()
+
+func _put(x: Dictionary, shut: Dictionary) -> void:
+	if x.has("control"):
+		if x.control.get_parent():
+			x.control.get_parent().remove_child(x.control)
+		x.control.set_meta("kept", true)
+		_list.add_child(x.control)
+		return
+	var aimed: bool = x.get("order") is Dictionary and not x.order.get("params", {}).is_empty()
+	_list.add_child(Deed.of(x.merged({"blocked": shut[x.id]}) if not aimed and shut.get(x.get("id", "")) != null else x))
+
+func _draw_list() -> void:
+	if not is_instance_valid(_panel):
+		return
+	_drop()
+	var aim := _panel.aimed()
+	var shut := {}
+	for x: Dictionary in _known:
+		shut[str(x.id)] = x.get("blocked")
+	var given := {}
+	if not aim.is_empty():
+		_list.add_child(Kit.para(Poster.capital(aim.name), 15, Look.TEXT, Look.ui_bold))
+		for x: Dictionary in aim.items:
+			_put(x, shut)
+			given[x.get("id", "")] = true
+		if _panel.picks.size() > 1:
+			_list.add_child(Kit.para(Kit.t("deeds.pick"), 13, Look.TEXT_DIM))
+		_list.add_child(Kit.gap(6))
+	for o: Dictionary in _panel.offers:
+		if o.head != "":
+			_list.add_child(Kit.para(o.head, 15, Look.TEXT, Look.ui_bold))
+		for x: Dictionary in o.items:
+			_put(x, shut)
+			given[x.get("id", "")] = true
+	for x: Dictionary in Deed.sorted(_known.filter(func(k: Dictionary) -> bool: return not _panel.sole and not given.has(str(k.id)))):
 		_list.add_child(Deed.of(x))
-	if got[0] and got[1].is_empty():
-		_list.add_child(Cards.skip(Kit.para(Kit.t("deeds.read"), 15, Look.TEXT_DIM)))
-		for to: String in Book.decided(key):
-			_list.add_child(Cards.skip(Kit.link(Kit.t("tab." + to.get_slice("/", 1)), func() -> void: Way.to({"page": to}), 15)))
-	if on != got[0]:
-		on = got[0]
+	if _found and _list.get_child_count() == 0:
+		_list.add_child(Kit.para(Kit.t("deeds.read"), 15, Look.TEXT_DIM))
+		for to: String in Book.decided(_at):
+			_list.add_child(Kit.link(Kit.t("tab." + to.get_slice("/", 1)), func() -> void: Way.to({"page": to}), 15))
+	for c in _list.get_children():
+		if not c is Deed and not c.has_meta("card"):
+			Cards.skip(c)
+	var wanted := not _at.begins_with("decisions") and (Game.mode() == "play" or _list.get_child_count() > 0)
+	if on != wanted:
+		on = wanted
 		turned.emit()
+	_price()
+
+func _price() -> void:
+	for d in _list.get_children():
+		if d is Deed and d.complete():
+			d.price()
