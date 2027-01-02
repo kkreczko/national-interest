@@ -1,0 +1,14 @@
+{
+"crime": -0.103,
+"stability": 0.784,
+"sources": {
+  "read": {},
+  "second_hand": {},
+  "fitted": {
+    "crime": "elasticity of the money visitors leave to the murder rate, 2217 years of 170 states, 1996 to 2019, states and years held fixed, error 0.045; World Development Indicators ST.INT.RCPT.CD and VC.IHR.PSRC.P5; Altindag 2014 found -0.12 for violent crime in Europe; the game's crime stands for the murder rate; tools/fit_order.py",
+    "stability": "logarithm of the same money for the whole way of political stability from 0 to 1, the same fit, error 0.261; Worldwide Governance Indicators PV.EST on the scale of the game; tools/fit_order.py"
+  },
+  "physical": {},
+  "estimate": {}
+}
+}
