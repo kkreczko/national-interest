@@ -103,7 +103,7 @@ fn a_rejected_answer_is_asked_again_with_the_reason() {
     let s = seen.lock().unwrap();
     let last = s[1]["messages"].as_array().unwrap();
     assert_eq!((last.len(), last[2]["role"].as_str(), last[2]["content"].as_str()), (4, Some("assistant"), Some("{\"parts\": 5}")));
-    assert!(last[3]["content"].as_str().unwrap().contains("could not be used: /leader_demands: missing field"));
+    assert!(last[3]["content"].as_str().unwrap().contains("could not be used: /attitude: missing field"));
 }
 #[test]
 fn an_answer_that_cannot_be_used_is_paid_for() {
@@ -332,4 +332,15 @@ fn an_answer_is_told_while_it_is_written_and_can_be_stopped() {
     assert_eq!(h.mean(Task::Talk), Some((1000.0, 500.0, 1)));
     let r = h.ask_live(Task::Talk, &question(), &Live { stop: &stop, heard: &|x| if let Heard::Text(_) = x { stop.store(true, Ordering::SeqCst); } });
     assert_eq!(r.unwrap_err(), LlmError::Stopped);
+}
+
+#[test]
+fn a_loose_answer_is_read_for_what_it_says() {
+    let s = question().schema.unwrap();
+    let said = "Here {JSON}:\n```json\n{\"answer\": {\"parts\": [{\"text\": \"Go on.\", \"kind\": \"Speech\", \"rests_on\": null}, {\"text\": \"Prices fall.\", \"kind\": \"fact\", \"rests_on\": [\"inflation\"]}], \"attitude\": \"0,05\"}}\n```";
+    let v = decode(said, Some(&s)).unwrap();
+    assert_eq!((v["parts"][0]["kind"].as_str(), v["attitude"].as_f64(), v["threat"].as_str()), (Some("speech"), Some(0.05), Some("none")));
+    assert_eq!((&v["parts"][1]["rests_on"], &v["commitments"]), (&json!([{"fact": "inflation", "says": "none"}]), &json!([])));
+    assert!(decode("{\"parts\": []}", Some(&s)).unwrap_err().contains("attitude"));
+    assert!(decode("{\"parts\": [{\"kind\": \"speech\"}], \"attitude\": 0}", Some(&s)).unwrap_err().contains("text"));
 }
