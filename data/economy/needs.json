@@ -1,0 +1,20 @@
+{
+ "sources": {
+  "fitted": {
+   "felt": "what a cut did to output over a year in play, beside what it would do if nothing gave way: start of 2027, seed 202, 18 buyers outside the European Union cut from a supplier they cannot replace, least squares through the origin 0.20 (Benin 14% of output against 61%, Togo 6% against 41%, Mexico 2% against 10%); `what_a_cut_costs_in_play` in `ni-server/tests/needs.rs`"
+  },
+  "physical": {
+   "weeks": "weeks in a year, the time the loss is counted over"
+  },
+  "estimate": {
+   "anger": "points of bad relations at which a government takes it for certain that a supplier will use its supplies; the figure the states already used when they filled reserves",
+   "least": "share of what a state uses below which a supplier of one good is not looked at; it spares work and decides nothing",
+   "shown": "part of a year's output below which the loss is not told to the player"
+  }
+ },
+ "felt": 0.2,
+ "weeks": 52.0,
+ "anger": 60.0,
+ "least": 0.01,
+ "shown": 0.0005
+}

@@ -60,7 +60,7 @@ pub fn reasons(w: &World, ctx: &Ctx, me: CountryId, d: &Draft) -> Why {
             v.push(("threat", 0.45 * dip.threat(me, t)));
             v.push(("bloc_line", -0.35 * line(w, me, t)));
             v.push(("isolated", 0.12 * w.orgs.isolated(t)));
-            if matches!(d.kind.as_str(), "sanctions" | "arms") { v.push(("trade", -(1.8 * k * trade_share(w, me, t)).min(0.4))); if crate::embargo::holds(&d.scope) { v.push(("holdings", -(1.8 * k * crate::bond::share(w, ctx.data, me, t)).min(0.4))); } }
+            if matches!(d.kind.as_str(), "sanctions" | "arms") { v.push(("trade", -(1.8 * k * trade_share(w, me, t)).min(0.4))); if crate::embargo::holds(&d.scope) { v.push(("holdings", -(1.8 * k * crate::bond::share(w, ctx.data, me, t)).min(0.4))); } let list = crate::embargo::basket(w, ctx.data, &d.scope); v.push(("supplies", -(1.8 * k * crate::bond::lacks(w, ctx.data, me, t, |g| list.contains(&g))).min(0.4))); }
         }
         let again = w.orgs.drafts.iter().filter(|x| x.target == t && x.id != d.id && x.assembly == d.assembly && x.kind == d.kind && x.closed.is_some_and(|c| w.date.months_since(c) < 36)).count();
         v.push(("fatigue", -(0.09 * again as f64).min(0.3)));

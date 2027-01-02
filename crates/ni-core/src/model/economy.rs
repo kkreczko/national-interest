@@ -681,7 +681,11 @@ pub struct Trade {
     pub earn: Vec<Vec<f32>>,
     #[serde(default)]
     pub held: Vec<Held>,
+    #[serde(default)]
+    pub needs: Vec<Vec<Need>>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Need { pub from: CountryId, pub good: GoodId, pub share: f32, pub gap: f32, pub weeks: f32, pub loss: f32, pub bare: f32, pub next: Option<(CountryId, f32)> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Held { pub by: CountryId, pub to: EntityRef, pub sum: f64, pub since: Date, #[serde(default)] pub told: bool }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

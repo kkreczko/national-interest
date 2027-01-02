@@ -123,7 +123,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
                 .lapses("lapse.ours")
         };
         for (i, (k, _)) in t.why.iter().take(2).enumerate() { let a = args! {"from" => cref(t.from), "what" => format!("#{k}")}; c = if i == 0 { c.now("call.why.stake", a) } else { c.because("call.why.stake", a) }; }
-        if matches!(t.action.as_str(), "sanctions" | "war") { let x = if t.to == me { t.from } else { t.to }; for (k, v) in crate::bond::stakes(w, me, x) { c = c.because(k, args! {"from" => cref(x), "n" => v.round()}); } }
+        if matches!(t.action.as_str(), "sanctions" | "war") { let x = if t.to == me { t.from } else { t.to }; for (k, v) in crate::bond::stakes(w, ctx.data, me, x) { c = c.stake(k, args! {"from" => cref(x), "n" => v}); } }
         c = c.see("foreign", json!({"tab": "relations"}));
         c.grave = true;
         c.sole = true;

@@ -216,6 +216,14 @@ Hong Kong and Macao are counted in China, so what they and China hold of each ot
 
 Still drawn: whether a firm belongs to its state or is listed (`init.rs`), and a foreign firm that enters during play (`firms.rs`), which has no parent.
 
+## `data/economy/needs.json`
+
+What a state would lose without the energy of one supplier; read by `ni-economy/src/needs.rs`, every month.
+
+- `felt`: the part of the straight loss that is felt. The straight loss takes the industries that use the good at the rate the week uses (`crit`), and the light that goes out when power stations that burn it stand still and no others are free. In play prices, other suppliers and other fuels take most of it back. Fitted to what a cut did over a year: run `what_a_cut_costs_in_play` again when production or trade changes.
+- A yardstick from outside: for Germany without 30% of its gas the rule gives 0.24% of output (seed 202); a study of 2022 (ECONtribute Policy Brief 028) has 0.2 to 0.3% in its full model for the end of Russian energy, and 2.2% in a simple one for 30% of the gas. The game stands at the low end.
+- `weeks`: the year over which stocks and reserves are spread. `anger`: relations at which a supplier is distrusted in full. `least`, `shown`: bounds of the calculation and of what is told.
+
 ## `data/market/`
 - `rules.json`: every number of the mechanisms of `crates/ni-market` that is a choice, one group for each file of the crate; a rule used in several files stands once, in the group it belongs to. `sources` says in plain words what each stands for and names the places of a list in order; lists by kind of holder follow the order households, active funds, index funds, pension funds, insurers, hedge funds, the state. Read by `crates/ni-market/src/rules.rs`, which fails when a key is missing or unknown. The bounds of the action forms are named constants in `act.rs`.
 

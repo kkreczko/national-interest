@@ -772,7 +772,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
             let k = if c.policies[st.p.nuclear_power] > 0.5 && y > 4e5 { 2 } else if c.policies[st.p.environment_regulation] > 0.4 { 3 } else { 1 };
             if let Some(r) = best { offer("power_plant", r, None, Some(IndustryId(st.id.power[k] as u16)), "build_power", &[("growth", 0.25 + power.min(0.6)), ("security", 0.2)]); }
         }
-        let gas_short = 1.0 - x.fill[st.id.gas] + (x.lng_need[0] / x.lng_in.max(1e-9) - 1.0).clamp(0.0, 1.0);
+        let gas_short = (1.0 - x.fill[st.id.gas] + (x.lng_need[0] / x.lng_in.max(1e-9) - 1.0).clamp(0.0, 1.0)).max(crate::needs::risk(w, d, me, st.id.gas));
         if gas_short > 0.05 && let Some(r) = free.iter().filter(|r| r.coastal && !net::landlocked(&w.network, r.id.0)).max_by(|a, b| a.econ.gdp_y.total_cmp(&b.econ.gdp_y)) { offer("lng", r.id, None, None, "build_lng", &[("security", 0.35 + gas_short.min(0.5)), ("growth", 0.2)]); }
         let tight = w.network.edges.iter().filter(|e| matches!(e.mode, Mode::Road | Mode::Rail) && e.load > 1.05 && e.a < w.network.regions && e.b < w.network.regions && w.region_loc[e.a as usize].0 == me).max_by(|a, b| a.load.total_cmp(&b.load));
         if let Some(e) = tight { offer(if e.mode == Mode::Road { "road" } else { "rail" }, RegionId(e.a), Some(RegionId(e.b)), None, "build_link", &[("growth", 0.3 + 0.2 * (e.load - 1.0).min(1.0))]); }
@@ -795,7 +795,7 @@ pub fn candidates(st: &Stat, w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candida
     if c.policies[st.p.anticorruption] > 0.35 && deficit > 0.02 && let Some(f) = c.firms.iter().filter(|f| !f.bankrupt && f.hidden * 0.4 > 0.00005 * y).max_by(|a, b| a.hidden.total_cmp(&b.hidden)) { add("inspect_firm", json!({"firm": EntityRef::Firm(f.id)}), "inspect_firm", args! {"firm" => EntityRef::Firm(f.id)}, &[("wealth", 0.12 + (deficit - 0.02).min(0.1)), ("stability", 0.02)]); }
     for g in [st.id.gas, st.id.crude, d.good("cereals").i()] {
         if x.mu[g] < 0.3 || x.dem[g] <= 0.0 { continue; }
-        let risk: f64 = w.trade.shares[me.i()][g].iter().map(|(e, s)| *s as f64 * (-w.diplomacy.score(me, *e) / 60.0).clamp(0.0, 1.0)).sum::<f64>() * x.mu[g] + if x.embargo.is_some() { 0.1 } else { 0.0 };
+        let risk: f64 = if st.energy[g] { crate::needs::risk(w, d, me, g) } else { w.trade.shares[me.i()][g].iter().map(|(e, s)| *s as f64 * crate::needs::doubt(w, d, me, *e)).sum::<f64>() * x.mu[g] } + if x.embargo.is_some() { 0.1 } else { 0.0 };
         let have = c.econ.reserves[g] / x.dem[g];
         let good = args! {"good" => format!("#good.{}", d.goods[g].id)};
         if risk > 0.12 && have < 8.0 && x.fill[g] > 0.95 { let weeks = (0.0035 * y / (x.dem[g] * c.econ.price[g]).max(1e-9)).min(4.0); add("reserve", json!({"good": d.goods[g].id, "weeks": weeks}), "reserve", good, &[("security", 0.15 + risk.min(0.6))]); }

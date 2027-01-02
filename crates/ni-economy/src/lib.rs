@@ -29,6 +29,7 @@ pub mod ruin;
 pub mod laws;
 pub mod money;
 pub mod month;
+pub mod needs;
 pub mod net;
 pub mod own;
 pub mod procedure;

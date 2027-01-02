@@ -5508,6 +5508,22 @@
    "action:nations.peace"
   ]
  },
+ "need_of": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": -1,
+  "panel": "foreign",
+  "tab": "relations",
+  "item": "entity:country",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:economy.reserve",
+   "action:economy.project",
+   "action:nations.contract"
+  ]
+ },
  "trade_share": {
   "kind": "metric",
   "unit": "percent",

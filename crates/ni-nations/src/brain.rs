@@ -272,13 +272,21 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if warm > 15.0 && crate::blocs::would_ask(w, ctx, near, me, b) { out.push(Candidate { action: "nations.bloc".into(), params: json!({"bloc": b, "step": "apply"}), key: "option.bloc_apply".into(), args: args! {"bloc" => b}, value: [("growth", if b == "EU" { 0.4 } else { 0.1 }), ("security", if b == "NATO" { 0.2 + fear } else { 0.1 }), ("ideology", warm / 200.0)].map(|(k, v)| (k.to_string(), v)).into() }); }
     }
     if c.full() {
+        let asked = |g: usize| w.trade.world_price.get(g).copied().unwrap_or(1.0) * 1.08;
+        let held = |x: CountryId, g: GoodId| w.trade.contracts.iter().any(|k| k.good == g && k.to == me && k.from == x);
+        let spare = w.trade.needs.get(me.i()).into_iter().flatten().filter_map(|n| { let (x, part) = n.next?; (d.score(me, x) > -10.0 && embargoed(w, me, x) == 0 && !held(x, n.good)).then(|| (ni_economy::needs::doubt(w, ctx.data, me, n.from) * crate::bond::saved(w, ctx.data, me, n), x, n.good, part as f64 * c.econ.x.dem[n.good.i()])) }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+        if let Some((worth, x, g, weekly)) = spare.filter(|s| s.0 > 0.0) {
+            let good = &ctx.data.goods[g.i()].id;
+            let price = asked(g.i());
+            out.push(Candidate { action: "nations.contract".into(), params: json!({"country": iso(x), "good": good, "side": "buy", "weekly": weekly, "price": price, "months": 24}), key: "option.second_supplier".into(), args: args! {"country" => cref(x), "good" => format!("#good.{good}")}, value: [("security".to_string(), worth)].into() });
+        }
         let mut short: Vec<(f64, usize)> = c.econ.x.fill.iter().enumerate().filter(|(g, f)| **f < 0.93 && c.econ.demand.get(*g).is_some_and(|x| *x > 0.0) && !["drugs", "illegal", "illicit"].contains(&ctx.data.goods[*g].category.as_str())).map(|(g, f)| ((1.0 - f) * c.econ.demand[g].sqrt(), g)).collect();
         short.sort_by(|a, b| b.0.total_cmp(&a.0));
         for (_, g) in short.into_iter().take(2) {
             let seller = w.countries.iter().filter(|x| x.id != me && d.score(me, x.id) > -10.0 && embargoed(w, me, x.id) == 0 && x.econ.exports.get(g).copied().unwrap_or(0.0) > 0.0).max_by(|a, b| a.econ.exports[g].total_cmp(&b.econ.exports[g]));
             let Some(x) = seller else { continue };
             let weekly = ((1.0 - c.econ.x.fill[g]) * c.econ.demand[g]).min(x.econ.exports[g] * 0.3);
-            let price = w.trade.world_price.get(g).copied().unwrap_or(1.0) * 1.08;
+            let price = asked(g);
             out.push(Candidate { action: "nations.contract".into(), params: json!({"country": x.iso3, "good": ctx.data.goods[g].id, "side": "buy", "weekly": weekly, "price": price, "months": 24}), key: "option.contract".into(), args: args! {"country" => cref(x.id), "good" => format!("#good.{}", ctx.data.goods[g].id)}, value: [("growth", 0.3 * (1.0 - c.econ.x.fill[g]) + 0.1), ("stability", 0.2 * (1.0 - c.econ.x.fill[g]))].map(|(k, v)| (k.to_string(), v)).into() });
         }
     }

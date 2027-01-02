@@ -10,10 +10,10 @@ fn goods(scope: &str) -> Vec<Option<String>> {
         _ => scope_goods(scope),
     }
 }
-pub fn temptation(w: &World, c: CountryId, t: CountryId) -> f64 {
+pub fn temptation(w: &World, d: &GameData, c: CountryId, t: CountryId) -> f64 {
     let co = w.country(c);
     let master = w.warfare.puppets.iter().any(|p| p.country == c && p.master == t);
-    w.diplomacy.score(c, t) / 100.0 + 1.3 * trade_share(w, c, t).min(0.4) + if allied(w, c, t) { 0.25 } else { 0.0 } + if master { 0.6 } else { 0.0 } + if co.politics.regime.democratic() { -0.12 } else { 0.08 } - 0.3 * w.diplomacy.threat(c, t) - 0.38
+    w.diplomacy.score(c, t) / 100.0 + 1.3 * crate::bond::tie(w, d, c, t).min(0.4) + if allied(w, c, t) { 0.25 } else { 0.0 } + if master { 0.6 } else { 0.0 } + if co.politics.regime.democratic() { -0.12 } else { 0.08 } - 0.3 * w.diplomacy.threat(c, t) - 0.38
 }
 fn enforce(w: &mut World, ctx: &Ctx, c: CountryId, t: CountryId, scope: &str, cause: CauseId) {
     let k = w.country(t).iso3.clone();
@@ -31,7 +31,7 @@ pub fn open(w: &mut World, ctx: &Ctx, t: CountryId, scope: &str, since: Date, ye
     let now = w.date;
     for c in members(w, "un") {
         if c == t { continue; }
-        let hidden = temptation(w, c, t) - if yes.contains(&c) { 0.25 } else { 0.0 } > 0.0 && !answers_himself(w, c);
+        let hidden = temptation(w, ctx.data, c, t) - if yes.contains(&c) { 0.25 } else { 0.0 } > 0.0 && !answers_himself(w, c);
         if hidden { evaders.push(Evader { country: c, since: now, trace: 0.0, known: None }); } else { enforce(w, ctx, c, t, scope, cause); }
     }
     let first = Date(since.0.max(now.0)).plus(12);
@@ -94,7 +94,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         if now.0 % 6 == (r.id % 6) as i32 {
             for c in members(w, "un") {
                 if c == t || answers_himself(w, c) { continue; }
-                let wants = temptation(w, c, t) - 0.7 * w.orgs.isolated(c);
+                let wants = temptation(w, ctx.data, c, t) - 0.7 * w.orgs.isolated(c);
                 match r.evaders.iter().find(|e| e.country == c) {
                     Some(e) if wants < if e.known.is_some() { 0.12 } else { -0.12 } => { w.orgs.regimes[i].evaders.retain(|e| e.country != c); enforce(w, ctx, c, t, &r.scope, r.cause); }
                     None if wants > 0.1 => { drop_measures(w, c, r.cause); w.orgs.regimes[i].evaders.push(Evader { country: c, since: now, trace: 0.0, known: None }); }

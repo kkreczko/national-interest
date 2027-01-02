@@ -1,22 +1,39 @@
 use crate::{barter, demands, peace, power::*, reprisal};
 use ni_core::prelude::*;
-use ni_economy::held;
+use ni_economy::{held, needs};
 
 fn cref(c: CountryId) -> EntityRef { EntityRef::Country(c) }
 pub fn income(w: &World, me: CountryId, x: CountryId) -> f64 { let v = held::earned(w, me, x); if v <= 0.0 || held::closed(w, me, x) { 0.0 } else { v } }
 pub fn worth(w: &World, d: &GameData, me: CountryId, musd: f64) -> f64 { let k = demands::rules(d); (k.money * musd / barter::gdp(w, me)).min(k.money_most) / k.trade }
 pub fn share(w: &World, d: &GameData, me: CountryId, x: CountryId) -> f64 { worth(w, d, me, income(w, me, x)) }
-pub fn tie(w: &World, d: &GameData, me: CountryId, x: CountryId) -> f64 { trade_share(w, me, x) + share(w, d, me, x) }
-pub fn cut(w: &World, d: &GameData, me: CountryId, x: CountryId, p: &mut Preview) {
+pub fn tie(w: &World, d: &GameData, me: CountryId, x: CountryId) -> f64 { trade_share(w, me, x) + share(w, d, me, x) + need(w, d, me, x) }
+pub fn need(w: &World, d: &GameData, me: CountryId, x: CountryId) -> f64 { lacks(w, d, me, x, |_| true) }
+pub fn saved(w: &World, d: &GameData, me: CountryId, n: &Need) -> f64 { let k = demands::rules(d); worth(w, d, me, (n.bare - n.loss).max(0.0) as f64 * barter::gdp(w, me)) * k.trade }
+pub fn lacks(w: &World, d: &GameData, me: CountryId, x: CountryId, counts: impl Fn(usize) -> bool) -> f64 {
+    let loss: f64 = needs::of(w, me, x).filter(|n| counts(n.good.i())).map(|n| n.loss as f64).sum();
+    if loss > 0.0 { worth(w, d, me, loss * barter::gdp(w, me)) } else { 0.0 }
+}
+pub fn cut(w: &World, d: &GameData, me: CountryId, x: CountryId, scope: &str, p: &mut Preview) {
     let k = demands::rules(d);
-    for (a, b, weight, key) in [(x, me, k.harm.trade[0], "income_theirs"), (me, x, k.trade, "income_ours")] {
-        let v = income(w, a, b);
-        if v < 1.0 { continue; }
-        p.effects.insert(key.into(), v.round());
-        p.losers.push((cref(a), -(weight * share(w, d, a, b)).min(1.0), "why.lost_holdings".into()));
+    let list = crate::embargo::basket(w, d, scope);
+    for (a, b, weight, end) in [(x, me, k.harm.trade[0], "theirs"), (me, x, k.trade, "ours")] {
+        let v = if crate::embargo::holds(scope) { income(w, a, b) } else { 0.0 };
+        if v >= 1.0 {
+            p.effects.insert(format!("income_{end}"), v.round());
+            p.losers.push((cref(a), -(weight * share(w, d, a, b)).min(1.0), "why.lost_holdings".into()));
+        }
+        let v: f64 = needs::of(w, a, b).filter(|n| list.contains(&n.good.i())).map(|n| n.loss as f64).sum();
+        if v >= needs::rules(d).shown {
+            p.effects.insert(format!("need_{end}"), (1000.0 * v).round() / 10.0);
+            p.losers.push((cref(a), -(weight * lacks(w, d, a, b, |g| list.contains(&g))).min(1.0), "why.lost_supplies".into()));
+        }
     }
 }
-pub fn stakes(w: &World, me: CountryId, x: CountryId) -> Vec<(&'static str, f64)> { [("call.why.income_ours", income(w, me, x)), ("call.why.income_theirs", income(w, x, me))].into_iter().filter(|v| v.1 >= 1.0).collect() }
+pub fn stakes(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<(&'static str, f64)> {
+    let lack = |a: CountryId, b: CountryId| { let v = needs::loss(w, a, b); if v >= needs::rules(d).shown { (1000.0 * v).round() / 10.0 } else { 0.0 } };
+    let money = |a: CountryId, b: CountryId| { let v = income(w, a, b); if v >= 1.0 { v.round() } else { 0.0 } };
+    [("call.why.need_ours", lack(me, x)), ("call.why.need_theirs", lack(x, me)), ("call.why.income_ours", money(me, x)), ("call.why.income_theirs", money(x, me))].into_iter().filter(|v| v.1 > 0.0).collect()
+}
 
 pub fn stuck(w: &World, me: CountryId, by: &[CountryId]) -> f64 { by.iter().map(|b| held::total(w, *b, me)).sum() }
 pub fn returned(w: &World, d: &GameData, me: CountryId, foes: &[CountryId], kept: Kept, owed: f64) -> f64 {
