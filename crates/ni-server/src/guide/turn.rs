@@ -157,7 +157,7 @@ impl Reader<'_> {
         out.sort_by_key(|x| x.0);
         let calls: BTreeMap<String, Value> = self.desk.ask("cabinet.inbox", json!({"country": self.c}))["calls"].as_array().into_iter().flatten().filter_map(|x| Some((x["id"].as_str()?.to_string(), x.clone()))).collect();
         json!(out.into_iter().filter_map(|(_, mut x)| {
-            if x["kind"] == "call" { let k = calls.get(x["id"].as_str()?)?; x["title"] = k["title"].clone(); x["text"] = k["text"].clone(); x["class"] = k["class_name"].clone(); }
+            if x["kind"] == "call" { let k = calls.get(x["id"].as_str()?)?; x["title"] = k["title"].clone(); x["text"] = if k["text"] == "" { k["now"][0].clone() } else { k["text"].clone() }; x["class"] = k["class_name"].clone(); }
             x["left"] = json!(x["due"].as_i64().unwrap_or(0) - w.date.0 as i64);
             Some(x)
         }).collect::<Vec<_>>())

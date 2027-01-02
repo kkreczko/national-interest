@@ -4,7 +4,6 @@
  "action.politics.return_task": "Give the task back",
  "action.politics.return_task.desc": "The next party will try to form a government, and this one will stay out of it in these talks. You go on leading the talks.",
  "call.task": "{party} has been asked to form a government. It has {seats} seats, and a majority is {need}. You lead the talks on its behalf: decide whom to invite and what to promise.",
- "call.task.title": "Form a government",
  "call.why.task_months": "Month of the talks: {n} of {limit}. If the last one ends without a government, there will be a new election.",
  "call.why.task_seats": "Seats of the party with the task: {n}. A majority needs {need}.",
  "event.politics.task_given.body": "The largest party in parliament tries first: {party}. It has {seats} seats, and a majority needs {need}. The talks with the other parties are yours to lead.",

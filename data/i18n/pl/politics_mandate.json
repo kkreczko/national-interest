@@ -1,6 +1,5 @@
 {
  "call.mandate": "Państwem kieruje nowy rząd. Na jego czele stoi {leader}, partia: {party}. Ma {seats} z {total} mandatów, większość to {need}. Ty kierujesz państwem dalej, teraz z tą większością: z jej programem i z tym, co obiecała partnerom.",
- "call.mandate.title": "Zmiana rządu",
  "call.why.mandate_fall": "Koniec poprzedniego rządu: {reason}.",
  "call.why.mandate_owed": "Ustawy obiecane partnerom: {n}.",
  "call.why.mandate_undo": "Ustawy poprzedników, które program tej partii każe cofnąć: {n}.",

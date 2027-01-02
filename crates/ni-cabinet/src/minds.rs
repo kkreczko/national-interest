@@ -56,11 +56,12 @@ pub fn object(w: &mut World, ctx: &Ctx, c: CountryId, cmd: &Command) -> Result<(
     Ok(())
 }
 
+pub fn refusal(rule: &Rules, w: &World, who: PersonId) -> f64 { (rule.minds.hurt_refused * sore(rule, w, who)).max(0.0) }
 pub fn refused(w: &mut World, ctx: &Ctx, c: CountryId, m: &Referral) {
     let rule = rules(ctx.data);
     if m.kind != "option" { return; }
     let Some(who) = m.who.filter(|p| w.person(*p).active()) else { return };
-    let by = rule.minds.hurt_refused * sore(rule, w, who);
+    let by = refusal(rule, w, who);
     hurt(w, c, who, by);
     let date = w.date;
     w.person_mut(who).memories.push(Memory::new(date, E::Country(c), rule.minds.memory_refused, "memory.overruled"));

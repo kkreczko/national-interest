@@ -139,6 +139,9 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
             .reply(Answer::new("report", "reply.report", "people.refuse_offer", json!({"offer": o.id, "report": true})))
             .reply(Answer::new("yes", if press { "reply.obey" } else { "reply.take" }, "people.take_offer", json!({"offer": o.id})))
             .lapses(if press { "lapse.obey" } else { "lapse.bribe" });
+        let risk: f64 = risk::exposure(w, ctx, p).iter().map(|x| x.1).sum();
+        k = k.titled(&format!("call.{}.title", key.trim_end_matches("_debt"))).stake(if press { "call.stake.obey" } else { "call.stake.bribe" }, args! {"n" => (100.0 * risk.clamp(0.0, 1.0)).round()}).see("interest", json!({"tab": "exposure"}));
+        k = if press { k.now("call.why.pressed", args! {"from" => o.from}) } else if o.amount <= 0.0 { k.now("call.why.debt", args! {}) } else { k.now("call.why.gain", args! {"from" => o.from, "gain" => o.gain}) };
         k.grave = press;
         k.sole = true;
         k

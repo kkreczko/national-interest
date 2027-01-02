@@ -198,6 +198,8 @@ pub fn calls(w: &World, me: CountryId) -> Vec<Call> {
         let a = args! {"country" => EntityRef::Country(me), "foe" => EntityRef::Country(foe), "region" => EntityRef::Region(x.region), "men" => round(x.men[1 - k]), "ours" => round(x.men[k])};
         let staff = if x.plans[k].manual { Answer::new("staff", "reply.leave_staff", "military.battle_order", json!({"battle": x.id, "order": "auto"})) } else { Answer::quiet("staff", "reply.leave_staff") };
         let mut c = Call::new(format!("battle:{}", x.id), "battle", if attack { "call.battle_attack" } else { "call.battle_defend" }, a, w.date, w.date).from(x.commanders[k].map_or(EntityRef::Country(me), EntityRef::Person), x.commanders[k]).room("battle", json!({"battle": x.id})).reply(staff).lapses("lapse.battle");
+        let hurt = args! {"ours" => round(x.losses[k]), "theirs" => round(x.losses[1 - k]), "region" => EntityRef::Region(x.region), "people" => w.region(x.region).pop.total().round()};
+        c = c.now("call.why.battle", args! {"n" => w.date.months_since(x.started).max(0), "war" => w.wars[x.war as usize].attackers.first().map_or(json!(""), |a| json!(EntityRef::Country(*a)))}).stake(if attack { "call.stake.battle_attack" } else { "call.stake.battle_defend" }, hurt).see("military", json!({"tab": "military_battles"}));
         c.grave = true;
         Some(c)
     }).collect()

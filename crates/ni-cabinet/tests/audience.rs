@@ -25,10 +25,11 @@ fn words(e: &Engine, c: CountryId, n: u32) {
         let v = e.query(Viewer { country: Some(c), omniscient: false }, "cabinet.inbox", &json!({"lang": lang})).unwrap();
         let x = v["calls"].as_array().unwrap().iter().find(|x| x["id"] == format!("ask:{n}")).expect("in the inbox");
         let mut all: Vec<&str> = ["title", "text", "lapse"].iter().map(|k| x[*k].as_str().unwrap()).collect();
-        all.extend(x["why"].as_array().unwrap().iter().map(|s| s.as_str().unwrap()));
+        for k in ["why", "now", "stakes"] { all.extend(x[k].as_array().unwrap().iter().map(|s| s.as_str().unwrap())); }
+        println!("{} | {} | {} | {}", x["title"], x["text"], x["now"], x["stakes"]);
         all.extend(x["replies"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()));
         for s in all { assert!(!s.is_empty() && !s.contains('{') && !s.contains('#') && !["call.", "reply.", "lapse.", "secret.", "office.", "why."].iter().any(|k| s.contains(k)), "{lang}: {s}"); }
-        assert!((2..=4).contains(&x["replies"].as_array().unwrap().len()) && !x["why"].as_array().unwrap().is_empty(), "{x}");
+        assert!((2..=4).contains(&x["replies"].as_array().unwrap().len()) && !x["now"].as_array().unwrap().is_empty() && !x["stakes"].as_array().unwrap().is_empty(), "{x}");
     }
 }
 

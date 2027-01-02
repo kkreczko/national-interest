@@ -511,7 +511,7 @@ pub fn lay(w: &mut World, ctx: &Ctx, c: CountryId, kind: MotionKind, by: Option<
         let mut x = Petition::new("motion", asks, who, a.clone()).because(if t.falls { "call.why.motion_lost" } else { "call.why.motion_safe" }, args! {"votes" => t.against, "needed" => t.needed});
         if let Some(v) = t.voters.iter().filter(|v| v.side < 0 && w.country(c).politics.governing(v.party)).max_by_key(|v| v.seats) { x = x.because("call.why.motion_partner", args! {"party" => E::Party(c, v.party)}); }
         if next.is_some() { x = x.because("call.why.motion_heir", args! {"party" => a["heir"].clone()}); }
-        crate::audience::call_in(w, c, x);
+        crate::audience::call_in(w, ctx, c, x);
     }
     let key = match kind { MotionKind::Censure => "politics.motion_tabled", MotionKind::Trust => "politics.trust_asked", MotionKind::Budget => "politics.budget_at_risk" };
     let mut e = Event::new(key, if t.falls { 58.0 } else { 40.0 } * f).country(c).args(a);

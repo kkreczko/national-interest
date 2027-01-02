@@ -4,7 +4,6 @@
  "action.politics.return_task": "Oddaj misję tworzenia rządu",
  "action.politics.return_task.desc": "Rząd spróbuje utworzyć następna partia, a ta zostanie w tych rozmowach poza nim. Rozmowy prowadzisz dalej ty.",
  "call.task": "Misję utworzenia rządu dostała partia {party}. Ma {seats} mandatów, a większość to {need}. Rozmowy w jej imieniu prowadzisz ty: zdecyduj, kogo zaprosić i co obiecać.",
- "call.task.title": "Utwórz rząd",
  "call.why.task_months": "Miesiąc rozmów: {n} z {limit}. Jeśli do końca ostatniego nie będzie rządu, odbędą się nowe wybory.",
  "call.why.task_seats": "Mandaty partii z misją: {n}. Potrzebna większość: {need}.",
  "event.politics.task_given.body": "Największa partia w parlamencie próbuje jako pierwsza: {party}. Ma {seats} mandatów, a do większości potrzeba {need}. Rozmowy z innymi partiami prowadzisz ty.",

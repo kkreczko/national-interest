@@ -1,6 +1,5 @@
 {
  "call.mandate": "A new government runs the state. {leader} leads it, party: {party}. It has {seats} of {total} seats, and a majority is {need}. You still run the state, now with this majority: with its programme and with what it promised its partners.",
- "call.mandate.title": "A change of government",
  "call.why.mandate_fall": "The end of the government before: {reason}.",
  "call.why.mandate_owed": "Laws promised to partners: {n}.",
  "call.why.mandate_undo": "Laws of the government before that this party's programme would undo: {n}.",

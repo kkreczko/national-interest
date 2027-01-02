@@ -99,9 +99,19 @@ pub fn describe_ops(w: &World, data: &GameData, lang: &str, ops: &[LawOp]) -> Ve
     let me = w.countries.iter().find(|c| matches!(c.controller, Controller::Player { .. })).map(|c| c.id);
     describe_ops_for(w, data, me, lang, ops)
 }
+fn capital(s: &str) -> String { let mut c = s.chars(); c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect()) }
+pub fn gist(w: &World, data: &GameData, c: CountryId, lang: &str, name: &str, ops: &[LawOp]) -> String {
+    if ops.is_empty() { return name.into(); }
+    let co = w.country(c);
+    let weight = |o: &LawOp| fiscal(co, data, std::slice::from_ref(o)).abs();
+    let main = (1..ops.len()).fold(0, |a, b| if weight(&ops[b]) > weight(&ops[a]) { b } else { a });
+    let said = describe_ops_for(w, data, Some(c), lang, &ops[main..=main]).remove(0);
+    let said = capital(said.trim_end_matches('.'));
+    if ops.len() == 1 { return said; }
+    data.text(lang, if name.is_empty() { "law.gist.unnamed" } else { "law.gist" }).replace("{name}", name).replace("{n}", &ops.len().to_string()).replace("{main}", &said)
+}
 pub fn sentences(list: Vec<String>) -> String {
-    let next = |s: String| { let mut c = s.chars(); c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect()) };
-    list.into_iter().enumerate().map(|(i, s)| if i == 0 { s } else { next(s) }).collect::<Vec<String>>().join(" ")
+    list.into_iter().enumerate().map(|(i, s)| if i == 0 { s } else { capital(&s) }).collect::<Vec<String>>().join(" ")
 }
 pub fn describe_ops_for(w: &World, data: &GameData, c: Option<CountryId>, lang: &str, ops: &[LawOp]) -> Vec<String> {
     let pl = lang == "pl";

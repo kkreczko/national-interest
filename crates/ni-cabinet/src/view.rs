@@ -32,16 +32,20 @@ impl Q<'_> {
     fn co(&self) -> &Country { self.w.country(self.c) }
     fn line(&self, key: &str, args: &Args) -> String { if key.is_empty() { String::new() } else { self.w.render_linked(self.ctx.data, self.lang, key, args) } }
     fn title(&self, k: &Call, linked: bool) -> String {
-        if let Some(m) = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| self.b().open().find(|m| m.id == n)) { return self.asked(m, linked); }
         let own = format!("{}.title", k.key);
-        let key = if self.ctx.data.has_text(&own) { own } else { format!("call.class.{}.title", k.class) };
-        if linked { self.line(&key, &k.args) } else { self.w.render(self.ctx.data, self.lang, &key, &k.args) }
+        let key = if !k.title.is_empty() { k.title.clone() } else if self.ctx.data.has_text(&own) { own } else if k.class == "minister" && self.ctx.data.has_text(&k.key) { k.key.clone() } else { format!("call.class.{}.title", k.class) };
+        let args = self.told(k);
+        if linked { self.line(&key, &args) } else { self.w.render(self.ctx.data, self.lang, &key, &args) }
     }
-    fn asked(&self, m: &Referral, linked: bool) -> String {
-        if m.kind != "option" { return self.t(&format!("action.{}", m.action)); }
-        let mut said = self.details(&m.action, &m.params);
-        if said.len() == 1 { return said.swap_remove(0); }
-        if linked { self.line(&m.key, &m.args) } else { self.w.render(self.ctx.data, self.lang, &m.key, &m.args) }
+    fn told(&self, k: &Call) -> Args {
+        let mut a = k.args.clone();
+        if !k.ops.is_empty() || !k.name.is_empty() { a.insert("law".into(), json!(ni_politics::laws::gist(self.w, self.ctx.data, self.c, self.lang, &k.name, &k.ops))); }
+        a
+    }
+    fn lines(&self, list: &[(String, Args)]) -> Vec<String> { list.iter().map(|(key, a)| { let s = capital(self.line(key, a).trim_start_matches([':', ' '])); if s.ends_with(['.', '!', '?']) { s } else { format!("{s}.") } }).collect() }
+    fn from(&self, k: &Call) -> Value {
+        let post = k.who.and_then(|p| self.co().politics.offices.iter().find(|o| o.1 == p)).map(|o| self.t(&format!("office.{}", o.0.id())));
+        match k.asks { Some(e) if !matches!(e, E::Person(_)) && Some(e) != Some(E::Country(self.c)) => json!(self.w.name(self.ctx.data, e, self.lang)), _ => post.map_or(Value::Null, |s| json!(s)) }
     }
     fn proposal(&self, m: &Referral) -> Value {
         let figure = crate::figure::of(self.ctx, &m.action, &m.params).map(|f| {
@@ -72,16 +76,15 @@ impl Q<'_> {
         let _ = action;
         vec![]
     }
-    pub fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
+    fn costs(&self, ops: &[LawOp]) -> Vec<Value> {
         let co = self.co();
+        let budget = if ops.is_empty() { 0.0 } else { -ni_politics::laws::fiscal(co, self.ctx.data, ops) };
+        if budget.abs() <= rules(self.ctx.data).view.budget { return vec![]; }
+        vec![json!({"key": "budget", "name": self.t("cabinet.effect.budget"), "value": budget * co.econ.m.gdp, "unit": "money"}), json!({"key": "budget_share", "name": self.t("cabinet.effect.budget_share"), "value": budget, "unit": "gdp"})]
+    }
+    pub fn effects(&self, params: &Value, live: Option<&Preview>) -> Vec<Value> {
         let rule = rules(self.ctx.data);
-        let mut out = vec![];
-        let ops = crate::fields::ops_in(params);
-        let budget = if ops.is_empty() { 0.0 } else { -ni_politics::laws::fiscal(co, self.ctx.data, &ops) };
-        if budget.abs() > rule.view.budget {
-            out.push(json!({"key": "budget", "name": self.t("cabinet.effect.budget"), "value": budget * co.econ.m.gdp, "unit": "money"}));
-            out.push(json!({"key": "budget_share", "name": self.t("cabinet.effect.budget_share"), "value": budget, "unit": "gdp"}));
-        }
+        let mut out = self.costs(&crate::fields::ops_in(params));
         for (k, v) in live.iter().flat_map(|p| &p.effects).filter(|(k, v)| FIGURES.contains(&k.as_str()) && v.abs() > rule.view.figure) { out.push(json!({"key": k, "name": self.t(&format!("cabinet.effect.{k}")), "value": v, "unit": "points"})); }
         out
     }
@@ -150,14 +153,15 @@ impl Q<'_> {
         };
         let calls: Vec<Value> = inbox::open(w, self.ctx, self.c).into_iter().map(|x| {
             let k = &x.call;
-            let replies: Vec<Value> = k.replies.iter().map(|r| { let (p, bar) = preview(r); json!({"id": r.id, "name": self.line(&r.key, &k.args), "action": r.action, "params": r.params, "reasons": self.reasons(&r.value), "preview": p, "blocked": bar}) }).collect();
+            let replies: Vec<Value> = k.replies.iter().map(|r| { let (p, bar) = preview(r); json!({"id": r.id, "name": self.line(&r.key, &self.told(k)), "action": r.action, "params": r.params, "reasons": self.reasons(&r.value), "preview": p, "blocked": bar}) }).collect();
             let referral = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| b.open().find(|m| m.id == n));
             json!({
                 "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
-                "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
+                "from": self.from(k), "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
                 "title": self.title(k, true), "proposal": referral.filter(|m| m.kind == "option").map(|m| self.proposal(m)),
-                "text": self.line(&k.key, &k.args), "details": referral.map(|m| self.details(&m.action, &m.params)).unwrap_or_default(),
-                "why": k.why.iter().map(|(key, a)| self.line(key, a)).collect::<Vec<_>>(), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
+                "text": if k.title == "call.matter.law" { String::new() } else { self.line(&k.key, &self.told(k)) }, "details": if k.ops.len() > 1 { ni_politics::describe_ops(w, data, self.lang, &k.ops) } else { vec![] }, "effects": self.costs(&k.ops),
+                "now": self.lines(if k.now.is_empty() { &k.why[..k.why.len().min(1)] } else { &k.now }), "stakes": self.lines(&k.stakes), "see": k.see.iter().map(|x| json!({"panel": x.0, "args": x.1})).collect::<Vec<_>>(),
+                "why": self.lines(if k.now.is_empty() { k.why.get(1..).unwrap_or_default() } else { &k.why }), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
                 "lapse": self.t(if x.handled { "lapse.handled" } else { &k.lapse }),
                 "advice": x.advice.as_ref().map(|m| { let yes = m.params["accept"].as_bool().or(m.params["act"].as_bool()).unwrap_or(true); json!({"who": self.person(m.who), "reply": if k.id.starts_with("ours:") { if yes { "act" } else { "back" } } else if yes { "yes" } else { "no" }, "reasons": self.reasons(&m.value)}) }),
             })
@@ -180,6 +184,7 @@ impl Q<'_> {
     }
 }
 
+fn capital(s: &str) -> String { let mut c = s.chars(); c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect()) }
 fn pct(v: f64, lang: &str) -> String { let s = format!("{:.1}", v * 100.0); let s = s.trim_end_matches('0').trim_end_matches('.').to_string(); if lang == "pl" { s.replace('.', ",") } else { s } }
 
 pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option<Result<Value, String>> {
