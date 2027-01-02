@@ -356,9 +356,19 @@ Three shapes that a poster does not solve by counting signs. Every panel that ne
 
 ### The pages of the economy
 
-- `MarketPage` (overview, goods, a good, trade), `IndustryPage` (industries, an industry, companies, a company), `SupplyPage` (energy, finance, housing, regions, shadow economy, currencies), `ExchangePage` and `TechPage`. A page takes its answer from the same call as the old panel and reuses its links.
-- A share of the whole economy, of electricity, of the state's debt or of the value of shares is counted in signs, one for each hundredth. Spending of GDP and the account of a company are a `Fall`; a good is a `Flow` from output and imports to its uses.
+- `MarketPage` (overview, market, trade), `IndustryPage` (industries, an industry, companies, a company), `SupplyPage` (energy, finance, housing, regions, shadow economy, currencies), `ExchangePage` and `TechPage`. A page takes its answer from the same call as the old panel and reuses its links.
+- A share of the whole economy, of electricity, of the state's debt or of the value of shares is counted in signs, one for each hundredth. Spending of GDP and the account of a company are a `Fall`; a good is a `Loom`, see “Goods, chains and what moves what”.
 - Technology is shown as years behind the leader and not as a year of development, because a short bar from zero can be read without knowing where the scale begins.
+
+### Goods, chains and what moves what
+
+- `GoodsPage` (`economy/goods`) lists the goods by groups and opens one as a drawing: what it is made of and from which states it comes, who makes it and by which port, pipeline or crossing it enters, the good, who uses it and by which way it leaves, what is made of it and where it goes. Every box leads on: a good to its page, an industry and a firm to theirs, a state to its page. `economy/market` with a good opens the same page.
+- `LinksPage` (`economy/goods_chain`) draws `economy.chain` from a good, an industry or a firm. Red is a good that is short or rises faster than prices at large (`usual`), green one that got cheaper, grey nothing out of the ordinary.
+- `Loom` (`ui/shell/loom.gd`) is the drawing under both: `Loom.of(nodes, ties, heads, width)` takes boxes `{key, col, body, name, tone}` and ties `{from, to, a, b, value, tone, words, full, faint?}`, where `a` and `b` are the widths of a band at its two ends. Pointing at a box lights everything it hangs on and everything that hangs on it. It knows nothing of goods.
+- Map layers: `flow_good` (a chosen good: where it is made, and the trade of all states along the routed ways, drawn by `map/ways.gd`; ours lies on top, red out and light in) and `made` (all goods by region). Services have no road and are drawn as bows, like the other flows.
+- `Moved` (`ui/cards/moved.gd`) writes `touches` on a card and under the chart of "Why it changed": what moved because of the figure, by how much, what part of its change that is, and a door to its page. The card's "What it affects" below it is the general list without amounts.
+- The page of a turn begins with the chains of the turn (`figures.chains`).
+- Screenshots: `NI_MAP=1 NI_ONLY='-//layer=flow_good/of=natural_gas/focus=POL/over=560x620'`: `of` chooses the good, `over` rests the pointer on a point of the picture, `bare=1` closes the open page. `economy/goods_chain/industry=steelmaking` opens a chain.
 
 ### The pages of the world
 
