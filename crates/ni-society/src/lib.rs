@@ -27,6 +27,7 @@ mod stat;
 mod territory;
 mod towns;
 mod unrest;
+pub use opinion::Heard;
 
 use ni_core::{prelude::*, rayon::prelude::*};
 

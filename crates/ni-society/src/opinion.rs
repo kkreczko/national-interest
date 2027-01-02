@@ -242,26 +242,37 @@ fn door(c: &mut Country, r: &FolkRules, rest: f64) -> f64 {
     x.worry = worry;
     worry
 }
+#[derive(Clone, serde::Deserialize)]
+pub struct Heard { pub prices: [f64; 2], pub jobs: [f64; 2], pub health: [f64; 2], pub schools: [f64; 2], pub crime: [f64; 2], pub housing: [f64; 2], pub corruption: [f64; 2], pub freedom: [f64; 2], pub inequality: [f64; 2], pub energy: [f64; 2], incomes: f64, always: [f64; 3], bodies: f64, war: [f64; 2], named: usize }
+impl Heard {
+    pub fn of(d: &GameData) -> &'static Heard { d.table(|d| d.extra("society/issues.json").and_then(|v| serde_json::from_value(v).ok()).expect("data/society/issues.json does not hold what people begin to complain of")) }
+    pub fn line(&self, k: &str) -> Option<f64> {
+        Some(match k { "prices" => self.prices, "jobs" => self.jobs, "health" => self.health, "schools" => self.schools, "crime" => self.crime, "housing" => self.housing, "corruption" => self.corruption, "freedom" => self.freedom, "inequality" => self.inequality, "energy" => self.energy, _ => return None }[0])
+    }
+}
 fn issues(c: &mut Country, d: &GameData, p: &P, war: bool) {
     let waiting = crate::hospital::issue(c, d);
     let r = upkeep_rules(d);
+    let h = Heard::of(d);
+    let over = |k: [f64; 2], x: f64| k[1] * (x - k[0]).max(0.0);
+    let under = |k: [f64; 2], x: f64| k[1] * (k[0] - x).max(0.0);
     let [fall, broken] = c.neglected();
     let dark = (c.darkness(r) - c.econ.x.upkeep.dark0).max(0.0);
     let m = &c.econ.m;
     let n = c.regions.len().max(1) as f64;
     let mean = |f: fn(&Region) -> f64| c.regions.iter().map(f).sum::<f64>() / n;
     let mut v: Vec<(String, f64)> = [
-        ("prices", 6.0 * (m.inflation - 0.025).max(0.0)), ("jobs", 4.0 * (m.unemployment - 0.045).max(0.0)), ("incomes", 3.0 * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + 0.08),
-        ("health", 1.2 * (0.82 - c.society.health).max(0.0) + 0.06 + waiting), ("schools", 0.8 * (0.8 - c.society.education).max(0.0)), ("crime", 1.1 * (c.society.crime - 0.18).max(0.0)),
-        ("housing", 0.9 * (1.0 - mean(|r| r.econ.housing)).max(0.0) + 0.04), ("corruption", (0.45 * (0.8 - c.honesty()).max(0.0) + 1.2 * c.institutions.effect("corruption")).max(0.0)),
-        ("freedom", 0.7 * (0.55 - p.get(c, "press_freedom")).max(0.0) * (1.0 - average(c, |g| g.fear))), ("war", if war { 0.8 } else { 0.0 } + 1.5 * mean(|r| r.damage)), ("inequality", 1.4 * (m.gini - 0.3).max(0.0)), ("energy", 0.8 * (0.9 - mean(|r| r.econ.power)).max(0.0) + r.issue[2] * dark), ("works", (r.issue[0] * fall + r.issue[1] * broken).max(0.0)),
+        ("prices", over(h.prices, m.inflation)), ("jobs", over(h.jobs, m.unemployment)), ("incomes", h.incomes * (-c.society.drivers.get("why.income").copied().unwrap_or(0.0)).max(0.0) + h.always[0]),
+        ("health", under(h.health, c.society.health) + h.always[1] + waiting), ("schools", under(h.schools, c.society.education)), ("crime", over(h.crime, c.society.crime)),
+        ("housing", under(h.housing, mean(|r| r.econ.housing)) + h.always[2]), ("corruption", (under(h.corruption, c.honesty()) + h.bodies * c.institutions.effect("corruption")).max(0.0)),
+        ("freedom", under(h.freedom, p.get(c, "press_freedom")) * (1.0 - average(c, |g| g.fear))), ("war", if war { h.war[0] } else { 0.0 } + h.war[1] * mean(|r| r.damage)), ("inequality", over(h.inequality, m.gini)), ("energy", under(h.energy, mean(|r| r.econ.power)) + r.issue[2] * dark), ("works", (r.issue[0] * fall + r.issue[1] * broken).max(0.0)),
     ].into_iter().map(|(k, x)| (format!("issue.{k}"), x)).collect();
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-    let rest: f64 = v.iter().take(5).map(|x| x.1).sum();
+    let rest: f64 = v.iter().take(h.named - 1).map(|x| x.1).sum();
     let worry = door(c, folk_rules(d), rest);
     v.push(("issue.migration".into(), rest * worry / (1.0 - worry)));
     v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-    v.truncate(6);
+    v.truncate(h.named);
     let s: f64 = v.iter().map(|x| x.1).sum();
     v.iter_mut().for_each(|x| x.1 /= s.max(1e-9));
     c.society.issues = v;

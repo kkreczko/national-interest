@@ -1,0 +1,36 @@
+{
+ "prices": [0.025, 6.0],
+ "jobs": [0.045, 4.0],
+ "health": [0.82, 1.2],
+ "schools": [0.8, 0.8],
+ "crime": [0.18, 1.1],
+ "housing": [1.0, 0.9],
+ "corruption": [0.8, 0.45],
+ "freedom": [0.55, 0.7],
+ "inequality": [0.3, 1.4],
+ "energy": [0.9, 0.8],
+ "incomes": 3.0,
+ "always": [0.08, 0.06, 0.04],
+ "bodies": 1.2,
+ "war": [0.8, 1.5],
+ "named": 6,
+ "sources": {
+  "estimate": {
+   "prices": "yearly inflation from which people name prices as a problem, and how loud a point above it is; like every number here it stood in the code before 2.01.2027 and was moved without a change",
+   "jobs": "the same for unemployment",
+   "health": "the same for the index of health care, counted below the line",
+   "schools": "the same for the index of schools, below the line",
+   "crime": "the same for the index of crime",
+   "housing": "the same for the supply of homes against the need, below the line",
+   "corruption": "the same for the honesty of offices, below the line",
+   "freedom": "the same for the freedom of the press, below the line; fear keeps people from naming it",
+   "inequality": "the same for the Gini coefficient of incomes",
+   "energy": "the same for the share of the need for power that is met, below the line",
+   "incomes": "how loud a fall of living standards is, on the scale of its weight in the mood",
+   "always": "how loud incomes, health and homes are even where nothing is wrong: somebody always names them",
+   "bodies": "how loud corruption is for each point that new institutions add to it",
+   "war": "how loud a war of our own is, and each point of damage in the regions",
+   "named": "issues that are kept, migration among them"
+  }
+ }
+}
