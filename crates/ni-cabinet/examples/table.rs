@@ -15,7 +15,7 @@ fn main() {
     let g = g.as_mut().expect("game");
     let c = data.find_country("POL").expect("country");
     g.engine.step_month(&[]);
-    staged::full(&mut g.engine, c);
+    if args.get(2).is_some_and(|x| x == "situations") { staged::all(&mut g.engine, c); } else { staged::full(&mut g.engine, c); }
     shared.save(g, "table").expect("saved");
     println!("{}", dir.join("table.nis").display());
 }
