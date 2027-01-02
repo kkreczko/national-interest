@@ -31,7 +31,16 @@ fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
     };
     let action = p["action"].as_str().ok_or("no action given")?;
     if matches!(action, "editor.control" | "editor.minds") && g.meta.mode == Mode::Play { return Err("only in editor mode".into()); }
-    Ok(Command::new(actor, source, action, p.get("params").cloned().unwrap_or(json!({}))))
+    let mut params = p.get("params").cloned().unwrap_or(json!({}));
+    for def in g.engine.actions().filter(|a| a.id == action).flat_map(|a| &a.params) {
+        let Some(i) = params.get(&def.id).and_then(Value::as_u64).map(|i| i as usize) else { continue };
+        match def.kind {
+            ParamKind::Country if i < g.engine.data.countries.len() => params[&def.id] = json!(g.engine.data.countries[i].iso3),
+            ParamKind::Region if i < g.engine.world.region_loc.len() => params[&def.id] = json!(EntityRef::Region(RegionId(i as u16))),
+            _ => {}
+        }
+    }
+    Ok(Command::new(actor, source, action, params))
 }
 
 pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Value, String> {
