@@ -41,6 +41,8 @@ static func floor(p: PanelBase) -> void:
 		_fact(I18n.num(x.pe, 1), "ui.exchange.pe", "stock.pe", home), _fact(I18n.percent(x["yield"]), "ui.exchange.yield", "stock.yield", home), _fact(Kit.known(x.year, _rise, true), "ui.exchange.year" if _whole_year() else "shell.exchange.start", "stock.year", home),
 		_fact(Kit.known(x.swing, _part, true), "ui.exchange.swing", "stock.swing", home), _fact(Kit.known(x.turnover, _part, true), "ui.exchange.turnover", "stock.turnover", home), _fact(p._cash(x.margin), "ui.exchange.margin", "stock.margin", home),
 	], 3))
+	if not await p.breathe():
+		return
 	p.section(Kit.t("ui.exchange.why"), "stock.reason")
 	if x.why.is_empty():
 		p.add(Poster.note(Kit.t("ui.exchange.why.none" if x.month != null else "ui.first_month.note")))
@@ -49,10 +51,14 @@ static func floor(p: PanelBase) -> void:
 	p.add(Poster.note(Kit.t("shell.bourse.sign")))
 	for h in x.holders:
 		p.add(Poster.line(Poster.capital(str(h.name)), Count.exact([["coin", ink, float(h.share) * 100.0]], 15.0, 17.0), I18n.percent(h.share, 1), "stock.holder/" + str(h.id)))
+	if not await p.breathe():
+		return
 	p.section(Kit.t("ui.exchange.sectors"), "stock.sector")
 	for s in x.sectors:
 		var bar := ScaleBar.of([[float(s.share), ink]], 1.0, [], 12.0)
 		p.add(Cards.attach(Kit.row([Kit.fixed(Kit.text(Poster.capital(str(s.name)), 15), 170), Kit.wide(bar), Kit.fixed(MarketPage.figure(I18n.percent(s.share, 0), "stock.sector"), 50), Kit.fixed(_move(s.month, "stock.sector"), 66)], 12), "stock.sector"))
+	if not await p.breathe():
+		return
 	p.section(Kit.t("ui.exchange.mood"))
 	var mood: Dictionary = x.mood
 	p.add(Poster.facts([
@@ -65,6 +71,8 @@ static func floor(p: PanelBase) -> void:
 			p.add(Poster.note(Kit.t("ui.first_month.note")))
 		else:
 			p.add(table(p, x[side], false, 2, side == "up"))
+	if not await p.breathe():
+		return
 	p.section(Kit.t("ui.exchange.top"), "firm.value")
 	p.add(table(p, x.top.slice(0, 12)))
 	if not x.marks.is_empty():

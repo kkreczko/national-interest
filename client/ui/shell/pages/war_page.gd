@@ -175,6 +175,8 @@ static func battles(p: PanelBase) -> void:
 	elif all:
 		p.add(Poster.note(Kit.t("ui.military.foreign_battles")))
 	for x in d:
+		if not await p.breathe():
+			return
 		p.add(_brief(p, x))
 
 static func _brief(p: PanelBase, x: Dictionary) -> Control:

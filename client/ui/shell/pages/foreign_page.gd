@@ -48,13 +48,9 @@ static func relations(p: PanelBase) -> void:
 	var rows: Array = []
 	for x in list:
 		var c := int(x.country)
-		var name := Kit.row([_who(c)], 6)
-		for k: Array in [["war", x.war, Look.RED], ["allied", x.allied, Look.GREEN], ["broken", x.broken, Look.RED], ["sanctions", x.sanctions[0] or x.sanctions[1], Look.RED]]:
-			if k[1]:
-				name.add_child(Kit.term(Kit.t("ui." + k[0]), "special_ties", 12, k[2]))
 		var score := float(x.score)
-		rows.append({"cells": [name, Cards.attach(Pull.of(score, 100.0), "relation_with/%d" % c), MarketPage.figure(Kit.signed(score, false), "relation_with/%d" % c), MarketPage.figure(I18n.percent(x.trade), "trade_share/%d" % c), MarketPage.figure(I18n.percent(x.threat, 0), "threat_from/%d" % c, "", Look.RED if x.threat > 0.3 else Look.TEXT) if x.threat != null else MarketPage.none()],
-			"by": [Game.country_name(c), score, score, float(x.trade), float(x.threat) if x.threat != null else -1.0, weight.call(x)], "wrap": func(line: Control) -> Control: return p.pick(line, "country:%d" % c, Game.country_name(c), _toward(c))})
+		rows.append({"cells": func() -> Array: return [_tied(x), Cards.attach(Pull.of(score, 100.0), "relation_with/%d" % c), MarketPage.figure(Kit.signed(score, false), "relation_with/%d" % c), MarketPage.figure(I18n.percent(x.trade), "trade_share/%d" % c), MarketPage.figure(I18n.percent(x.threat, 0), "threat_from/%d" % c, "", Look.RED if x.threat > 0.3 else Look.TEXT) if x.threat != null else MarketPage.none()],
+			"by": [Game.country_name(c), score, score, float(x.trade), float(x.threat) if x.threat != null else -1.0, weight.call(x)], "mine": str(p.args.get("item", "")) == "country:%d" % c, "wrap": func(line: Control) -> Control: return p.pick(line, "country:%d" % c, Game.country_name(c), _toward(c))})
 	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.relation"), "wide": 130.0, "topic": "relation"}, {"name": "", "wide": 44.0, "figure": true, "sorts": false}, {"name": Kit.t("ui.trade_share"), "wide": 62.0, "figure": true, "topic": "trade_share"}, {"name": Kit.t("ui.threat"), "wide": 78.0, "figure": true, "topic": "threat_from"}], rows, 5))
 	p.add(Poster.note(Kit.t("shell.world.relations")))
 	await marks(p)
@@ -63,6 +59,13 @@ static func _toward(c: int) -> Array:
 	if not Game.can_act():
 		return []
 	return [Cards.skip(Kit.button(Kit.t("shell.world.open"), func() -> void: Game.open_panel.emit("country", {"country": c})))] + ["treaty", "contract", "aid", "talks", "diplomatic_ties", "demand", "sanction"].map(func(a: String) -> Variant: return Deed.toward("nations." + a, "country", c))
+
+static func _tied(x: Dictionary) -> Control:
+	var name := Kit.row([_who(int(x.country))], 6)
+	for k: Array in [["war", x.war, Look.RED], ["allied", x.allied, Look.GREEN], ["broken", x.broken, Look.RED], ["sanctions", x.sanctions[0] or x.sanctions[1], Look.RED]]:
+		if k[1]:
+			name.add_child(Kit.term(Kit.t("ui." + k[0]), "special_ties", 12, k[2]))
+	return name
 
 static func marks(p: PanelBase) -> void:
 	var got: Variant = await p.get_data("nations.answers")

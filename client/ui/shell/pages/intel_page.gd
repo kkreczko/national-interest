@@ -34,8 +34,12 @@ static func services(p: PanelBase) -> void:
 	p.section(Kit.t("ui.agencies"))
 	for a in s.agencies:
 		p.add(Kit.row([Kit.fixed(Cards.skip(Kit.text(Poster.capital(str(a.name)), 15)), 240), Kit.wide(Kit.entity(a.head.id, a.head.name)) if a.head != null else Kit.wide(Cards.skip(Kit.text(Kit.t("ui.vacant"), 15, Look.RED)))], 12))
+	if not await p.breathe():
+		return
 	WarningsPage.reins(p, s.reins)
 	WarningsPage.stations(p, s.stations)
+	if not await p.breathe():
+		return
 	p.section(Kit.t("ui.intel_on"))
 	p.add(Poster.note(Kit.t("shell.intel.known")))
 	var rows: Array = []
@@ -44,9 +48,10 @@ static func services(p: PanelBase) -> void:
 		var id := "on.%d" % c
 		var about := Kit.t("shell.intel.known.about")
 		var name := Kit.t("shell.intel.known.name", {"name": Game.country_name(c)})
-		var acts: Array = [Panels.act("people.focus", {"country": c, "on": not x.focus}, Kit.t("ui.unfocus") if x.focus else Kit.t("ui.focus"))] if Game.can_act() else []
-		rows.append({"cells": [ForeignPage._who(c), _told(_bar(float(x.value), Look.TEXT if x.focus else ink), id, name, about, float(x.value)), _told(MarketPage.figure(I18n.percent(x.value, 0), ""), id, name, about, float(x.value))], "by": [Game.country_name(c), float(x.value), float(x.value) + (2.0 if x.focus else 0.0)], "wrap": func(line: Control) -> Control: return p.pick(line, "country:%d" % c, Game.country_name(c), acts)})
+		rows.append({"cells": func() -> Array: return [ForeignPage._who(c), _told(_bar(float(x.value), Look.TEXT if x.focus else ink), id, name, about, float(x.value)), _told(MarketPage.figure(I18n.percent(x.value, 0), ""), id, name, about, float(x.value))], "mine": str(p.args.get("item", "")) == "country:%d" % c, "by": [Game.country_name(c), float(x.value), float(x.value) + (2.0 if x.focus else 0.0)], "wrap": func(line: Control) -> Control: return p.pick(line, "country:%d" % c, Game.country_name(c), [Panels.act("people.focus", {"country": c, "on": not x.focus}, Kit.t("ui.unfocus") if x.focus else Kit.t("ui.focus"))] if Game.can_act() else [])})
 	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("shell.intel.share"), "wide": 200.0}, {"name": "", "wide": 46.0, "figure": true, "sorts": false}], rows, 2))
+	if not await p.breathe():
+		return
 	for g: Array in GROUPS:
 		if s[g[1]].is_empty():
 			continue

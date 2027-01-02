@@ -19,19 +19,20 @@ static func metrics(list: Array) -> Array:
 			out[m] = true
 	return out.keys()
 
-static func values(series: Dictionary, k: String) -> Array:
+static func months(series: Dictionary, k: String) -> int:
 	var need: Array = NEEDS.get(k, [k])
-	var out: Array = []
-	if need.any(func(m: String) -> bool: return not series.has(m)):
-		return out
-	for i in series[need[0]].size():
-		var v := float(series[need[0]][i])
-		match k:
-			"gdp_real": v = v / maxf(float(series.gdp_real[0]), 1e-9) - 1.0
-			"debt": v = v / maxf(float(series.gdp[i]), 1e-9)
-			"gdp_head": v = v / maxf(float(series.fx[i]), 1e-9) / maxf(float(series.population[i]), 1e-9) * 1000.0
-		out.append(v)
-	return out
+	return series[need[0]].size() if need.all(func(m: String) -> bool: return series.has(m)) else 0
+
+static func at(series: Dictionary, k: String, i: int) -> float:
+	var v := float(series[NEEDS.get(k, [k])[0]][i])
+	match k:
+		"gdp_real": return v / maxf(float(series.gdp_real[0]), 1e-9) - 1.0
+		"debt": return v / maxf(float(series.gdp[i]), 1e-9)
+		"gdp_head": return v / maxf(float(series.fx[i]), 1e-9) / maxf(float(series.population[i]), 1e-9) * 1000.0
+	return v
+
+static func values(series: Dictionary, k: String) -> Array:
+	return range(months(series, k)).map(func(i: int) -> float: return at(series, k, i))
 
 static func say(k: String, v: float) -> String:
 	if k == "gdp_head":

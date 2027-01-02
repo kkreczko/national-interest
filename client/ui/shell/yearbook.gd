@@ -24,11 +24,12 @@ static func read(p: Node, year: int) -> Dictionary:
 		return {}
 	var out := {"year": year, "start": int(got.start), "moves": [], "places": [], "records": []}
 	for k: String in Published.FIGURES:
+		if p is PanelBase and not await p.breathe():
+			return {}
 		var ends := {}
 		for id: int in got.series:
-			var v := Published.values(got.series[id], k)
-			if v.size() > from + 12:
-				ends[id] = [v[from], v[from + 12]]
+			if Published.months(got.series[id], k) > from + 12:
+				ends[id] = [Published.at(got.series[id], k, from), Published.at(got.series[id], k, from + 12)]
 		if not ends.has(Game.me()):
 			continue
 		var us: Array = ends[Game.me()]

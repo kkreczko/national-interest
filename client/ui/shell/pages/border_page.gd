@@ -25,16 +25,24 @@ static func crossings(p: PanelBase) -> void:
 		p.section(Kit.t("cross.blockades"))
 		for b in running:
 			p.add(_blockade(p, b))
+	if not await p.breathe():
+		return
 	p.section(Kit.t("cross.neighbours"))
 	if d.neighbours.is_empty():
 		p.add(Poster.note(Kit.t("cross.none")))
 	else:
 		p.add(_rules(p, d.neighbours))
 		p.add(_legend())
+	if not await p.breathe():
+		return
 	_orders(p, "cross.against", "cross.clear", d.against, false)
 	_orders(p, "cross.orders", "cross.free", d.orders, true)
+	if not await p.breathe():
+		return
 	_traffic(p, d.neighbours)
 	_transit(p, d.transit)
+	if not await p.breathe():
+		return
 	p.section(Kit.t("cross.relies"))
 	if d.relies_on.is_empty():
 		p.add(Poster.note(Kit.t("cross.relies_none")))
