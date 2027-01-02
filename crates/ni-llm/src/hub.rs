@@ -69,6 +69,14 @@ fn verdict(e: &LlmError) -> &'static str {
         LlmError::Timeout | LlmError::Network(_) => "silence", LlmError::Refused | LlmError::BadOutput(_) => "accepted", _ => "other",
     }
 }
+impl LlmError {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::None => "no_model", Self::NoKey => "no_key", Self::BadKey => "key", Self::NoModel => "model", Self::NoCredit => "credit", Self::RateLimited => "busy", Self::Timeout => "time", Self::Refused => "refused",
+            Self::Budget => "budget", Self::Network(_) => "network", Self::Http(..) => "error", Self::BadOutput(e) if e == CUT => "cut", Self::BadOutput(_) => "answer", Self::Recorded(..) => "recorded",
+        }
+    }
+}
 fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
 pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, desk: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, tested: Mutex<BTreeMap<String, Test>>, lists: Mutex<BTreeMap<String, List>>, pub local: LocalServer }
 
@@ -235,7 +243,7 @@ impl Hub {
             let mut room = patience.thinking_tokens;
             let mut attempt = 0;
             while attempt < 3 {
-                if self.spent_out(&p) { last = LlmError::Budget; break; }
+                if self.spent_out(&p) { last = LlmError::Budget; self.missed(task, &last); break; }
                 let mut q = q.clone();
                 if let Some((text, why)) = &said { q.turns.extend([Turn { user: false, text: text.clone() }, Turn { user: true, text: prompts::again(why) }]); }
                 let gate = if task == Task::Press { Some(&self.desk) } else { queued.then_some(&self.gate) };
@@ -257,6 +265,7 @@ impl Hub {
                     Err(e) => e,
                 };
                 said = said.filter(|s| !s.0.trim().is_empty());
+                self.missed(task, &error);
                 if task == Task::Press && error == LlmError::RateLimited && self.desk.give_way(&p) { last = error; continue; }
                 if error == LlmError::BadOutput(CUT.into()) { room = patience.thinking_tokens_after_cut; }
                 let pause = match &error {
@@ -272,6 +281,12 @@ impl Hub {
             }
         }
         Err(last)
+    }
+    fn missed(&self, task: Task, e: &LlmError) {
+        self.current_usage();
+        let mut u = self.usage.lock().unwrap();
+        *u.failed.entry(task).or_default().entry(e.kind().into()).or_default() += 1;
+        let _ = self.store.save_usage(&u);
     }
     fn account(&self, task: Task, p: &Provider, t: &Tokens, seconds: f64) {
         let (tin, tout, usd) = (t.input, t.output, p.cost(t));

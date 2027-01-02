@@ -35,5 +35,19 @@
  "models.price.about": "Beside the name stands the price of a million tokens: of questions / of answers.",
  "models.say.pick": "The key is saved, but no model is chosen. Choose one in step 3.",
  "models.say.unsendable": "This text holds characters that cannot be sent as a key, such as an accented letter or a line break. Nothing was sent or saved. Copy the key alone.",
- "models.address.about": "The service has to understand the common “chat completions” interface; its address usually ends with /v1. If it needs no key, leave the field of the key empty and press Check."
+ "models.address.about": "The service has to understand the common “chat completions” interface; its address usually ends with /v1. If it needs no key, leave the field of the key empty and press Check.",
+ "models.failed": "attempts that failed – {why}",
+ "models.failed.no_model": "no model is chosen",
+ "models.failed.no_key": "no key",
+ "models.failed.key": "the key was refused",
+ "models.failed.model": "no such model",
+ "models.failed.credit": "no money on the account",
+ "models.failed.busy": "too many questions at once",
+ "models.failed.time": "the answer did not come in time",
+ "models.failed.refused": "the model refused",
+ "models.failed.budget": "the monthly spending limit was reached",
+ "models.failed.network": "no connection",
+ "models.failed.error": "an error at the provider",
+ "models.failed.cut": "the answer broke off for lack of room",
+ "models.failed.answer": "the answer could not be read"
 }

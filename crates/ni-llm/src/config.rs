@@ -99,7 +99,8 @@ pub struct Usage { pub month: String, pub usd: f64,
     #[serde(default)] pub by_task: BTreeMap<Task, (u64, u64, u64)>,
     #[serde(default)] pub took: BTreeMap<Task, (f64, u64)>,
     #[serde(default)] pub cached: BTreeMap<Task, (u64, u64)>,
-    #[serde(default)] pub usd_by_task: BTreeMap<Task, f64> }
+    #[serde(default)] pub usd_by_task: BTreeMap<Task, f64>,
+    #[serde(default)] pub failed: BTreeMap<Task, BTreeMap<String, u64>> }
 
 pub struct Store { dir: PathBuf }
 impl Store {
