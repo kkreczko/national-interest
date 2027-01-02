@@ -134,6 +134,10 @@ pub fn ideology(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], v: &Vie
     s.clamp(-set.most, set.most)
 }
 
+pub fn chance(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> (bool, u32, u32) {
+    let f = forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops));
+    (f.passes(), f.yes as u32, f.needed as u32)
+}
 pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sponsor, deals: &[(u8, f64)], exposures: &[Exposure]) -> Forecast {
     let set = &rules(data).votes;
     let co = w.country(c);

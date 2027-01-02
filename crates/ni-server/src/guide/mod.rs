@@ -1,3 +1,5 @@
+pub mod actions;
+pub mod alerts;
 pub mod compendium;
 pub mod did;
 pub mod past;
@@ -27,6 +29,8 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             if o.country != Some(c) { return Err("the office keeps the figures of its own state only".into()); }
             Ok(tasks::read(g, v, c, &mut o, lang(g, p)))
         }),
+        "guide.alerts" => s.with(|g| { let v = v(g)?; Ok(alerts::read(g, v, v.country.ok_or("choose a country")?, lang(g, p))) }),
+        "guide.actions" => s.with(|g| { let v = v(g)?; Ok(actions::read(g, v, v.country.ok_or("choose a country")?, lang(g, p), p)) }),
         "guide.index" => s.with(|g| compendium::index(g, v(g)?, lang(g, p), p)),
         "guide.entry" => s.with(|g| {
             let o = s.office.lock().unwrap_or_else(|e| e.into_inner());

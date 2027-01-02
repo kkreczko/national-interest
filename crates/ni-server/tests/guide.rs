@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_server::{game::Shared, guide::{compendium, tasks, trial, turn::Rules}, views::handle};
+use ni_server::{game::Shared, guide::{actions, alerts, compendium, tasks, trial, turn::Rules}, views::handle};
 use std::{path::Path, sync::{Arc, atomic::Ordering}, time::{Duration, Instant}};
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap()) }
@@ -178,4 +178,33 @@ fn the_budget_forecast_is_our_own_where_measured_and_wide_where_not() {
         println!("{own} states measured, {wide} by the others");
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn every_order_of_the_table_is_offered_with_its_page_and_alerts_lead_somewhere() {
+    let s = game("offered");
+    let table: Vec<String> = s.with(|g| Ok(actions::given(g).map(|a| a.id.clone()).collect())).unwrap();
+    let rule = actions::Rules::of(&data()).clone();
+    let lost: Vec<&String> = table.iter().filter(|a| rule.page(a).is_none()).collect();
+    assert!(lost.is_empty(), "no page gives {lost:?}");
+    let unknown: Vec<&String> = rule.pages.values().flatten().filter(|a| !table.contains(a)).collect();
+    assert!(unknown.is_empty(), "the table has no {unknown:?}");
+    let began = Instant::now();
+    let all = ask(&s, "guide.actions", json!({}));
+    let list = all["actions"].as_array().unwrap();
+    println!("{} orders in {} ms", list.len(), began.elapsed().as_millis());
+    for x in list.iter().filter(|x| !x["blocked"].is_null()) { println!("{} blocked: {}", x["id"], x["blocked"]); }
+    assert_eq!(list.len(), table.len());
+    assert!(list.iter().all(|x| x["order"]["action"] == x["id"] && x["needs"].is_array() && !x["title"].as_str().unwrap().starts_with("action.") && !x["text"].as_str().unwrap().starts_with("action.")), "{all}");
+    assert!(!ask(&s, "guide.actions", json!({"page": "cabinet/government"}))["actions"].as_array().unwrap().is_empty());
+    let there = ask(&s, "guide.actions", json!({"page": "country/diplomacy", "item": "country:0"}));
+    for x in there["actions"].as_array().unwrap().iter().filter(|x| x["order"]["params"].as_object().is_some_and(|p| !p.is_empty())) { println!("{} at {}: {}", x["id"], x["order"]["params"], x["blocked"]); assert!(x["needs"].as_array().unwrap().iter().all(|k| x["order"]["params"].get(k.as_str().unwrap()).is_none()), "{x}"); }
+    for lang in ["pl", "en"] {
+        let a = ask(&s, "guide.alerts", json!({"lang": lang}));
+        let list = a["alerts"].as_array().unwrap();
+        for x in list { println!("{:.2} {} | {} -> {}", x["weight"].as_f64().unwrap(), x["title"].as_str().unwrap(), x["text"].as_str().unwrap(), x["open"]); }
+        assert!(!list.is_empty() && list.iter().all(|x| !x["title"].as_str().unwrap().contains(['{', '#']) && !x["text"].as_str().unwrap().contains(['{', '#'])));
+    }
+    let d = data();
+    assert!(alerts::KINDS.iter().all(|k| d.has_text(&format!("guide.alert.{k}")) && d.has_text(&format!("guide.alert.{k}.about"))));
 }
