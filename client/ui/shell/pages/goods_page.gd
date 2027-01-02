@@ -11,6 +11,7 @@ const WAYS := 5
 const SHORT := 0.005
 const MOVED := 0.05
 const HALF := 0.5
+const FULL := 1300.0
 static var _group := ""
 static var _find := ""
 static var usual := 0.0
@@ -92,6 +93,11 @@ static func list(p: PanelBase) -> void:
 	usual = float(x.usual)
 	var goods: Array = x.goods
 	var count := func(f: Callable) -> String: return str(goods.filter(f).size())
+	var full := p.size.x >= FULL
+	var now := p.serial()
+	p.resized.connect(func() -> void:
+		if now == p.serial() and (p.size.x >= FULL) != full:
+			p.reload())
 	p.add(Cards.skip(Poster.facts([
 		Poster.fact(str(goods.size()), Kit.t("goods.count")),
 		Poster.fact(count.call(func(g: Dictionary) -> bool: return float(g.import_share) > HALF), Kit.t("goods.count.abroad")),
@@ -108,7 +114,7 @@ static func list(p: PanelBase) -> void:
 				continue
 			var rows: Array = goods.filter(func(y: Dictionary) -> bool: return y.category == g.id and (_find == "" or str(y.name).to_lower().contains(_find.to_lower())))
 			if not rows.is_empty():
-				box.add_child(_group_of(p, g, rows))
+				box.add_child(_group_of(p, g, rows, full))
 	var find := LineEdit.new()
 	find.placeholder_text = Kit.t("goods.find")
 	find.text = _find
@@ -125,7 +131,10 @@ static func list(p: PanelBase) -> void:
 	pick.item_selected.connect(func(i: int) -> void:
 		_group = "" if i == 0 else str(x.groups[i - 1].id)
 		draw.call())
-	p.add(Kit.row([Cards.skip(pick), Cards.skip(find), Kit.fill(), _key(ink(), "goods.key.made"), _key(Look.TEXT, "goods.key.bought"), _key(Look.TEXT_DIM, "goods.key.used"), _key(sold(), "goods.key.sold")], 16))
+	var keys: Array = [_key(ink(), "goods.key.made"), _key(Look.TEXT, "goods.key.bought"), _key(Look.TEXT_DIM, "goods.key.used"), _key(sold(), "goods.key.sold")]
+	p.add(Kit.row([Cards.skip(pick), Cards.skip(find)] + ([Kit.fill()] + keys if full else []), 16))
+	if not full:
+		p.add(Kit.row(keys, 16))
 	p.add(box)
 	draw.call()
 	p.add(Poster.note(Kit.t("goods.amounts", {"code": p._money.code}) + " " + Kit.t("eco.price.about")))
@@ -159,7 +168,7 @@ static func _moving(p: PanelBase, goods: Array) -> void:
 		row.add_child(Cards.skip(Kit.link(Kit.t("goods.follow"), open_chain.bind(p, {"good": id}), 15)))
 		p.add(row)
 
-static func _group_of(p: PanelBase, g: Dictionary, goods: Array) -> Control:
+static func _group_of(p: PanelBase, g: Dictionary, goods: Array, full: bool) -> Control:
 	var most: float = goods.reduce(func(n: float, y: Dictionary) -> float: return maxf(n, maxf(float(y.output) + float(y.imports), float(y.demand) + float(y.exports))), 1e-9)
 	var rows: Array = []
 	for y: Dictionary in goods:
@@ -181,12 +190,21 @@ static func _group_of(p: PanelBase, g: Dictionary, goods: Array) -> Control:
 			MarketPage.figure(I18n.num(y.stock_weeks, 1), "good.stock/" + id) if y.stock_weeks != null else MarketPage.none(),
 			MarketPage.figure(I18n.percent(y.shortage, 0), "good.shortage/" + id, "", Look.fill(Look.RED)) if float(y.shortage) > SHORT else MarketPage.none(), next],
 			"by": [str(y.name), float(y.output) + float(y.imports), float(y.output), float(y.demand), float(y.imports), float(y.exports), float(y.price), float(y.price_change), float(y.stock_weeks) if y.stock_weeks != null else -1.0, float(y.shortage), float(y.next[0].share) if not y.next.is_empty() else 0.0]})
-	var c := Kit.col(6)
-	c.add_child(Cards.skip(Kit.row([Kit.text(Poster.capital(str(g.name)), 21, Look.TEXT, Look.ui_bold), Kit.text(Kit.t("goods.group.sum", {"made": p._cash(g.output), "used": p._cash(g.demand), "in": p._cash(g.imports), "out": p._cash(g.exports)}), 14, Look.TEXT_DIM)], 16)))
-	c.add_child(Ledger.of([{"name": Kit.t("eco.good")}, {"name": Kit.t("goods.balance"), "wide": 150.0, "topic": "good.output"},
+	var heads: Array = [{"name": Kit.t("eco.good")}, {"name": Kit.t("goods.balance"), "wide": 150.0, "topic": "good.output"},
 		{"name": Kit.t("goods.made"), "wide": 74.0, "figure": true, "topic": "good.output"}, {"name": Kit.t("goods.used"), "wide": 74.0, "figure": true, "topic": "good.demand"}, {"name": Kit.t("eco.imports"), "wide": 74.0, "figure": true, "topic": "good.imports"}, {"name": Kit.t("eco.exports"), "wide": 74.0, "figure": true, "topic": "good.exports"},
 		{"name": Kit.t("eco.price"), "wide": 50.0, "figure": true, "topic": "good.price"}, {"name": Kit.t("eco.year"), "wide": 58.0, "figure": true, "topic": "good.price_year"}, {"name": Kit.t("goods.weeks"), "wide": 54.0, "figure": true, "topic": "good.stock"}, {"name": Kit.t("eco.shortage"), "wide": 58.0, "figure": true, "topic": "good.shortage"},
-		{"name": Kit.t("goods.into"), "wide": 236.0}], rows, 3))
+		{"name": Kit.t("goods.into"), "wide": 236.0}]
+	if not full:
+		heads[1].wide = 90.0
+		for at: int in [10, 8]:
+			heads.remove_at(at)
+			for r: Dictionary in rows:
+				r.cells[at].free()
+				r.cells.remove_at(at)
+				r.by.remove_at(at)
+	var c := Kit.col(6)
+	c.add_child(Cards.skip(Kit.row([Kit.text(Poster.capital(str(g.name)), 21, Look.TEXT, Look.ui_bold), Kit.text(Kit.t("goods.group.sum", {"made": p._cash(g.output), "used": p._cash(g.demand), "in": p._cash(g.imports), "out": p._cash(g.exports)}), 14, Look.TEXT_DIM)], 16)))
+	c.add_child(Ledger.of(heads, rows, 3))
 	return c
 
 static func good(p: PanelBase) -> void:
@@ -220,11 +238,9 @@ static func good(p: PanelBase) -> void:
 	var moves: Array = [chain_button(p, {"good": id}), Cards.skip(Kit.button(Kit.t("ui.on_map"), func() -> void: Game.show_layer("flow_good", {"good": id})))]
 	if g.course != null:
 		moves.append(Cards.skip(Kit.button(Kit.t("goods.why"), func() -> void: Game.open_panel.emit("chronicle", {"tab": "why", "figure": "good.price/" + id}))))
-	if Game.can_act():
-		moves.append(Panels.act("economy.reserve", {"good": g.id}))
-		if not Game.action_def("nations.contract").is_empty():
-			moves.append(Panels.act("nations.contract", {"good": g.id}))
 	p.add(Poster.actions(moves))
+	if Game.can_act():
+		p.offer([Panels.act("economy.reserve", {"good": g.id})] + ([] if Game.action_def("nations.contract").is_empty() else [Panels.act("nations.contract", {"good": g.id})]))
 	p.section(Kit.t("goods.flow"))
 	if [g.output, g.demand, g.imports, g.exports].all(func(x: Variant) -> bool: return float(x) <= 0.0):
 		p.add(Poster.note(Kit.t("goods.absent")))
@@ -366,7 +382,7 @@ static func nation(p: PanelBase, x: Dictionary) -> Control:
 	var c: int = p._number(x)
 	var b := Kit.link(Game.country_name(c), func() -> void: Game.open_panel.emit("country", {"country": c}), 15)
 	Cards.attach(b, "country:%d" % c)
-	return Kit.row([Panels.swatch(c, 19), MarketPage.cut(b)], 7)
+	return Kit.row([Panels.swatch(c, 19), MarketPage.whole(b)], 5)
 
 static func way_name(w: Dictionary) -> String:
 	return Kit.t("goods.way." + str(w.kind))
