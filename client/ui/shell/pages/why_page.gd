@@ -106,6 +106,7 @@ static func _show(p: PanelBase, d: Dictionary) -> void:
 	p.add(_drawn(Export.coin(chart, d.get("money", {}) if str(d.unit) == "money" else {}), d))
 	p.add(Poster.note(" ".join([Kit.t("why.note.points") if Reason.shares(str(d.unit)) and str(d.unit) != "index100" else Kit.t("why.note.index") if str(d.unit) == "index100" else "", Kit.t("why.note.open") if steps.any(func(x: Dictionary) -> bool: return x.has("opens")) else "", left]).strip_edges()))
 	_causes(p, d, step)
+	_touches(p, d)
 	_course(p, d, whole)
 
 static func _causes(p: PanelBase, d: Dictionary, step: Callable) -> void:
@@ -132,6 +133,16 @@ static func _causes(p: PanelBase, d: Dictionary, step: Callable) -> void:
 		p.add(Kit.line())
 	if not any:
 		p.add(Poster.note(Kit.t("why.behind.none")))
+
+static func _touches(p: PanelBase, d: Dictionary) -> void:
+	var t: Dictionary = d.get("touches", {})
+	p.section(Kit.t("moved.title", {"n": int(d.months)}))
+	if not Moved.any(t):
+		p.add(Poster.note(Kit.t("moved.none")))
+		return
+	p.add(Poster.note(Kit.t("moved.about")))
+	for r: Control in Moved.rows(t, str(d.subject)):
+		p.add(r)
 
 static func cause(r: Dictionary, step: Callable, d := {}, x := {}) -> Control:
 	var words := str(r.text)
