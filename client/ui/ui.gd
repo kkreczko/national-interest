@@ -276,6 +276,9 @@ func _entity(id: String) -> void:
 		"firm": _open("economy", {"tab": "firms", "firm": id})
 		_: _open("people", {"tab": "list", "near": id})
 
+func _reading() -> bool:
+	return is_instance_valid(_modal) and not _modal.find_children("*", "Newspaper", true, false).is_empty()
+
 func _after_turn(stopped: int) -> void:
 	if not hud or _battle or Game.status.get("auto", false):
 		return
@@ -289,6 +292,10 @@ func _after_turn(stopped: int) -> void:
 			if not hud:
 				return
 		await hud.inbox.check()
+		while _reading():
+			await _modal.tree_exited
+			if not hud:
+				return
 		var ids: Array = hud.inbox.urgent().map(func(x: Dictionary) -> String: return x.id)
 		if ids.is_empty():
 			Guided.show()
