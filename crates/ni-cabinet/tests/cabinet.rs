@@ -237,7 +237,7 @@ fn a_refused_proposal_stays_refused_when_it_comes_back() {
     let from = id("KOR");
     let send = |e: &mut Engine, id: u32| {
         let until = e.world.date.plus(6);
-        e.world.diplomacy.offers.push(Offer { id, from, to: c, what: OfferKind::Treaty { treaty: TreatyKind::NonAggression, secret: false }, until });
+        e.world.diplomacy.offers.push(Offer { id, from, to: c, what: OfferKind::Treaty { treaty: TreatyKind::NonAggression, secret: false, scope: None }, until });
     };
     send(&mut e, 90_001);
     months(&mut e, 1);

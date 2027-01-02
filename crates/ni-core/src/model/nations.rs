@@ -32,7 +32,19 @@ pub struct Relation {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum TreatyKind { Alliance, DefensePact, NonAggression, FreeTrade, CustomsUnion, IntelSharing, Aid, Transit, BasingRights, ArmsControl }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool, #[serde(default)] pub pays: Option<Pays> }
+pub struct Treaty { pub kind: TreatyKind, pub members: Vec<CountryId>, pub since: Date, pub until: Option<Date>, pub name: Option<String>, pub secret: bool, #[serde(default)] pub pays: Option<Pays>, #[serde(default, skip_serializing_if = "Option::is_none")] pub scope: Option<Sharing> }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sharing { Threats, Rivals, All }
+impl Sharing {
+    pub const ALL: [Sharing; 3] = [Sharing::Threats, Sharing::Rivals, Sharing::All];
+    pub fn id(self) -> &'static str { match self { Sharing::Threats => "threats", Sharing::Rivals => "rivals", Sharing::All => "all" } }
+    pub fn parse(s: &str) -> Option<Sharing> { Sharing::ALL.into_iter().find(|x| x.id() == s) }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Tabled { pub by: CountryId, pub to: CountryId, pub file: EntityRef, pub own: bool, pub weight: f64, pub pride: f64, pub date: Date, #[serde(default)] pub op: Option<OpId> }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PassedOn { pub date: Date, pub by: CountryId, pub to: CountryId, pub file: EntityRef, pub worth: f64, #[serde(default)] pub op: Option<OpId> }
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Pays { pub share: f64, pub line: f64 }
 impl Treaty {
@@ -60,7 +72,7 @@ impl Treaties {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum OfferKind {
-    Treaty { treaty: TreatyKind, secret: bool },
+    Treaty { treaty: TreatyKind, secret: bool, #[serde(default, skip_serializing_if = "Option::is_none")] scope: Option<Sharing> },
     Contract { good: GoodId, weekly: f64, price: f64, months: i32, sell: bool },
     Peace { war: u32, terms: String, reparations: f64, #[serde(default)] held: Kept },
     CallToArms { war: u32 },
@@ -95,6 +107,8 @@ pub struct Diplomacy {
     pub treaties: Treaties,
     pub threats: Vec<Threat>,
     #[serde(default)] pub offers: Vec<Offer>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub tabled: Vec<Tabled>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub shared: Vec<PassedOn>,
     #[serde(default)] pub accessions: Vec<Accession>,
     #[serde(default)] pub refusals: Vec<Refusal>,
     #[serde(default)] pub trade_alone: Vec<String>,

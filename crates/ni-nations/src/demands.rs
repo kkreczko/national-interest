@@ -120,7 +120,7 @@ pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId
 }
 pub fn shame(w: &World, d: &GameData, me: CountryId, means: &str) -> f64 { let c = w.country(me); -rules(d).shame.of(means) * (wish(d, c, "power") + wish(d, c, "prestige")) }
 pub fn act_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 {
-    if means == "war" { war_worth(w, d, f, me, x, gain, paid) } else if means == "sanctions" { crate::embargo::cheapest(w, d, me, x, shame(w, d, me, means)) } else { -wish(d, w.country(me), "growth") * rules(d).trade * crate::bond::tie(w, d, me, x) }
+    if means == "war" { war_worth(w, d, f, me, x, gain, paid) } else if means == "sanctions" { crate::embargo::cheapest(w, d, me, x, shame(w, d, me, means)) } else if means == "evidence" { -wish(d, w.country(me), "security") * w.diplomacy.design(me, x)[1] * ni_people::files::proof::grip(w, d, me, x).map_or(0.0, |g| g.stain.severity) } else { -wish(d, w.country(me), "growth") * rules(d).trade * crate::bond::tie(w, d, me, x) }
 }
 pub fn refusal(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 { act_worth(w, d, f, me, x, means, gain, paid).max(shame(w, d, me, means)) }
 pub fn between(q: &Quarrel, me: CountryId, x: CountryId) -> bool { q.kind != "backing" && (q.by == x && q.holder == me || q.by == me && q.holder == x && (q.kind != "land" || q.region.is_none())) }
@@ -245,6 +245,7 @@ fn judge(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, face: 
     let mut ways = vec![("sanctions", None)];
     if !crate::pacts::broken(w, me, x) { ways.push(("break_relations", None)); }
     if supplies(w, me, x) { ways.push(("end_aid", None)); }
+    if ni_people::files::proof::grip(w, d, me, x).is_some() { ways.push(("evidence", None)); }
     let win = odds_of_force(w, d, f, me, x);
     if wars_of(w, me).next().is_none() {
         ways.push(("war", Some(0.0)));

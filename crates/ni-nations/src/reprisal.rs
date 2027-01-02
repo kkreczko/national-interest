@@ -237,6 +237,7 @@ pub fn truce(w: &World, d: &GameData, me: CountryId, with: CountryId) -> Vec<(&'
     let pain = us.iter().flat_map(|c| open(w, with, *c)).map(|g| g.harm).sum::<f64>() / barter::gdp(w, me);
     let own = us.iter().flat_map(|c| them.iter().map(move |x| (*c, *x))).flat_map(|(c, x)| open(w, c, x)).filter(|g| !g.reply).map(|g| heat(k, g.harm / barter::gdp(w, g.on)) * (-f64::from(w.date.months_since(g.since)) / k.patience).exp()).fold(0.0, f64::max);
     let mut v = vec![("why.truce.exporters", k.truce * heat(k, pain)), ("why.truce.protection", -k.truce * own), ("why.relations", w.diplomacy.score(me, with) / 400.0)];
+    v.extend(crate::diplomacy::shown(w, me, with, false));
     v.retain(|x| x.1.abs() > 0.005);
     v
 }
@@ -251,7 +252,7 @@ pub fn settle(w: &mut World, ctx: &Ctx, a: CountryId, b: CountryId) {
             LawOp::Embargo { country, good, .. } => Some(LawOp::Embargo { country: country.clone(), good: good.clone(), on: false }),
             _ => None,
         }).collect();
-        if off.is_empty() { if crate::blocs::trades_alone(w, g.by, g.on) { sign(w, g.by, g.on, TreatyKind::FreeTrade, false, Some(60)); } else if !free(w, g.by, g.on) { let (since, members) = (w.date, sides.concat()); w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members, since, until: Some(since.plus(60)), name: None, secret: false, pays: None }); } } else { ni_core::laws::enact(w, ctx.data, g.by, &off, cause); }
+        if off.is_empty() { if crate::blocs::trades_alone(w, g.by, g.on) { sign(w, g.by, g.on, TreatyKind::FreeTrade, false, Some(60)); } else if !free(w, g.by, g.on) { let (since, members) = (w.date, sides.concat()); w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members, since, until: Some(since.plus(60)), name: None, secret: false, pays: None, scope: None }); } } else { ni_core::laws::enact(w, ctx.data, g.by, &off, cause); }
         w.diplomacy.grudges[i].until = Some(w.date);
     }
     let k = rules(ctx.data);

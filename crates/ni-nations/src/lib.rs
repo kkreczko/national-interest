@@ -19,6 +19,7 @@ pub mod pacts;
 pub mod god;
 pub mod guard;
 pub mod power;
+pub mod proof;
 pub mod territory;
 pub mod reprisal;
 mod view;

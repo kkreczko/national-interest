@@ -88,6 +88,8 @@ fn hunt_thieves(w: &mut World, ctx: &Ctx, rule: &IntelRules) {
 pub fn month(w: &mut World, ctx: &Ctx) {
     let rs = rules(ctx.data);
     let rule = &rs.intel;
+    crate::files::share::month(w, ctx);
+    crate::files::proof::month(w, ctx.data);
     hunt_thieves(w, ctx, rule);
     let people = by_country(w);
     let upd: Vec<([f64; 3], f64, Vec<f32>, f64)> = (0..w.countries.len()).into_par_iter().map(|i| {

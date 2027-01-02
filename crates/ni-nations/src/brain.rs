@@ -32,9 +32,9 @@ pub fn month(w: &mut World, ctx: &Ctx) {
 }
 pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     match &o.what {
-        OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
-        OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-        OfferKind::Peace { war, terms, reparations, held } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, war::Bill { share: *reparations, held: *held })) } else { -1.0 },
+        OfferKind::Treaty { treaty, scope, .. } => sum(&terms(w, ctx.data, me, o.from, *treaty, *scope)),
+        OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell) + sum(&shown(w, me, o.from, false)),
+        OfferKind::Peace { war, terms, reparations, held } => if w.wars[*war as usize].until.is_none() { sum(&shown(w, me, o.from, false)) + sum(&war::verdict(w, ctx.data, *war as usize, me, terms, war::Bill { share: *reparations, held: *held })) } else { -1.0 },
         OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
         OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
@@ -264,6 +264,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             if t > 0.55 && c.military.nukes == 0 && ni_military::nuclear::obstacle(c).is_none() && !umbrella(w, me) && (hawk > 0.45 || c.military.nuke_program > 0.0) { add("nuclear_program", json!({"share": 0.003}), "nuclear_program", None, &[("security", 0.5 * t), ("power", 0.3), ("growth", -0.25)]); }
         }
     }
+    out.extend(crate::proof::candidates(w, ctx, me));
     for b in BLOCS {
         if c.in_bloc(b) || d.accessions.iter().any(|a| a.country == me && a.bloc == b) { continue; }
         let members: Vec<CountryId> = w.countries.iter().filter(|m| m.in_bloc(b)).map(|m| m.id).collect();

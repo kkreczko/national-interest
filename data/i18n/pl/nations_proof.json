@@ -1,0 +1,12 @@
+{
+ "call.why.evidence": "Mają to i mogą to ogłosić: {who}",
+ "call.why.scope": "Co byłoby przekazywane: {scope}",
+ "choice.treaty.scope.all": "wszystko, także własnych obywateli na obcej służbie",
+ "choice.treaty.scope.rivals": "także akta o innych państwach",
+ "choice.treaty.scope.threats": "działania przeciw partnerowi",
+ "means.evidence": "ujawnienie tego, co mają na nich nasze służby",
+ "option.end_sharing": "Zakończyć wymianę informacji wywiadowczych: {country}",
+ "option.intel_sharing": "Zaproponować wymianę informacji wywiadowczych: {country}",
+ "option.lay_evidence": "Położyć dowody przed ich rządem: {country}",
+ "param.nations.treaty.scope": "Co jest przekazywane (tylko przy wymianie informacji wywiadowczych)"
+}

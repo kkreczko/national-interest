@@ -453,7 +453,7 @@ fn a_treaty_agreed_in_a_talk_is_still_weighed_by_the_other_state() {
     let best = |up: bool| chances.iter().max_by(|a, b| if up { a.0.total_cmp(&b.0) } else { b.0.total_cmp(&a.0) }).unwrap().clone();
     for (name, (chance, to, kind)) in [("treaty-yes", best(true)), ("treaty-no", best(false))] {
         let k = kind.clone();
-        let agreed = json!([{"action": "nations.treaty", "kind": k, "secret": false, "summary": "Podpiszemy ten traktat."}]);
+        let agreed = json!([{"action": "nations.treaty", "kind": k, "secret": false, "scope": "threats", "summary": "Podpiszemy ten traktat."}]);
         let s = game(name, "POL", "pl", Some(stub(move |_| (200, say("Zgoda.", "none", agreed.clone(), json!([]))))));
         let p = s.with(|g| Ok(g.engine.world.country(to).politics.leader())).unwrap();
         let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Podpiszmy ten traktat."})).unwrap();

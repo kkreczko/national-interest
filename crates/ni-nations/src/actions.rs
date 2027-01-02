@@ -7,7 +7,7 @@ pub fn list() -> Vec<ActionDef> {
     let kinds: Vec<&str> = KINDS.iter().map(|k| kind_id(*k)).collect();
     let num = |min, max, unit: &str| ParamKind::Number { min, max, unit: unit.into() };
     vec![
-        action("nations.treaty", "foreign", false, vec![who(), param("kind", choice(&kinds)), optional("secret", ParamKind::Bool)]),
+        action("nations.treaty", "foreign", false, vec![who(), param("kind", choice(&kinds)), optional("scope", choice(&Sharing::ALL.map(Sharing::id))), optional("secret", ParamKind::Bool)]),
         action("nations.end_treaty", "foreign", false, vec![who(), param("kind", choice(&[&kinds[..], &["aid"]].concat()))]),
         action("nations.leave_talks", "foreign", false, vec![who()]),
         action("nations.contract", "foreign", false, vec![who(), param("good", ParamKind::Good), param("side", choice(&["buy", "sell"])), param("weekly", num(0.1, 100_000.0, "musd")), param("price", num(0.1, 10.0, "index")), param("months", num(6.0, 120.0, "months"))]),
@@ -59,13 +59,15 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if at_war(w, me, t) { return Err("peace first".into()); }
             if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
             if crate::pacts::broken(w, me, t) { return Err("diplomatic ties must be restored first".into()); }
-            if w.diplomacy.treaty(me, t, k) { return Err("such a treaty is already in force".into()); }
+            let scope = crate::proof::asked(cmd, k)?;
+            if w.diplomacy.treaty(me, t, k) && (scope.is_none() || crate::proof::bilateral(w, me, t).is_none_or(|x| Some(x) == scope)) { return Err("such a treaty is already in force".into()); }
             if matches!(k, TreatyKind::FreeTrade | TreatyKind::CustomsUnion) && !crate::blocs::trades_alone(w, me, t) { return Err("a member of a customs union has no trade treaties of its own".into()); }
             if crate::deals::covers(k) {
                 if let Some(x) = crate::deals::between(w, me, t) { return Err(if x.refused.is_some() { "a legislature has refused this treaty; only a new government may ask again" } else { "talks on a trade treaty are already under way" }.into()); }
                 p.warnings.push("warn.ratified".into());
             }
-            let v = willing(w, t, me, k);
+            let v = terms(w, ctx.data, t, me, k, scope);
+            if k == TreatyKind::IntelSharing { for (key, x) in ni_people::files::share::terms(w, ctx.data, me, t, scope.unwrap_or(Sharing::Threats)) { let e = (cref(me), x, format!("{key}_ours")); if x > 0.0 { p.winners.push(e) } else if x < 0.0 { p.losers.push(e) } } }
             if foreseen(w, cmd, t) { p.success = Some(chance(sum(&v))); }
             reasons(&mut p, t, &v);
             p.cost = cost(match k { TreatyKind::Alliance => 18.0, TreatyKind::DefensePact | TreatyKind::CustomsUnion => 14.0, TreatyKind::BasingRights => 12.0, _ => 6.0 });
@@ -83,7 +85,9 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if w.diplomacy.silent(me, t) { return Err("talks with this country are broken off".into()); }
             let g = ctx.data.find_good(cmd.str("good")?).ok_or("unknown good")?;
             let sell = cmd.str("side")? == "sell";
-            let v = contract_value(w, t, me, g, cmd.num("price")?, !sell);
+            let shown = shown(w, t, me, false);
+            let v = contract_value(w, t, me, g, cmd.num("price")?, !sell) + sum(&shown);
+            reasons(&mut p, t, &shown);
             if embargoed(w, me, t) + embargoed(w, t, me) > 0 { p.warnings.push("warn.embargo".into()); }
             if foreseen(w, cmd, t) { p.success = Some(chance(v)); }
             if cmd.num("weekly")? <= 0.0 { return Err("the amount must be positive".into()); }
@@ -118,6 +122,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             if m == "nuclear" && c.military.nukes == 0 && c.military.nuke_program < 0.2 { p.warnings.push("warn.no_nukes".into()); }
             if w.diplomacy.threats.iter().any(|x| !x.resolved && x.from == me && x.to == t) { return Err("we are still waiting for an answer to the previous ultimatum".into()); }
             let show = cmd.flag("show");
+            if m == "evidence" && ni_people::files::proof::grip(w, ctx.data, me, t).is_none() { return Err("we hold nothing this state would fear to see published".into()); }
             if show && m != "war" { return Err("a show of force goes with a threat of war".into()); }
             if show && c.military.mobilization > 0 { return Err("the forces are already mobilised".into()); }
             let field = crate::menace::Field::new(w, ctx.data);
@@ -213,6 +218,11 @@ fn bill(cmd: &Command, terms: &str) -> Result<war::Bill, String> {
     Ok(war::Bill { share: cmd.opt_num("reparations", 0.0).clamp(0.0, 0.2), held })
 }
 fn peace_reasons(w: &World, d: &GameData, i: usize, me: CountryId, t: CountryId, terms: &str, bill: war::Bill) -> Vec<(&'static str, f64)> {
+    let mut v = peace_terms(w, d, i, me, t, terms, bill);
+    v.extend(shown(w, t, me, false));
+    v
+}
+fn peace_terms(w: &World, d: &GameData, i: usize, me: CountryId, t: CountryId, terms: &str, bill: war::Bill) -> Vec<(&'static str, f64)> {
     if !led(&w.wars[i], me) { return war::released(w, d, i, t, me, terms); }
     if !led(&w.wars[i], t) { return war::verdict(w, d, i, t, terms, war::Bill::default()); }
     if terms == "capitulation" { let mut v = war::asked(w, d, i, t, "status_quo", war::Bill { share: 0.0, held: bill.held }); v.push(("why.surrender", -crate::peace::rules(d).surrender)); return v; }
@@ -241,8 +251,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     match cmd.action.as_str() {
         "nations.treaty" => {
             let (t, k) = (other(w, ctx, cmd)?, parse_kind(cmd.str("kind")?).ok_or("unknown type of treaty")?);
-            let o = OfferKind::Treaty { treaty: k, secret: cmd.flag("secret") };
-            let mut out = propose(w, ctx, me, t, o, |w| sum(&willing(w, t, me, k)))?;
+            let scope = crate::proof::asked(cmd, k)?;
+            let o = OfferKind::Treaty { treaty: k, secret: cmd.flag("secret"), scope };
+            let mut out = propose(w, ctx, me, t, o, |w| sum(&terms(w, ctx.data, t, me, k, scope)))?;
             if let Some(x) = crate::deals::between(w, me, t).filter(|_| crate::deals::covers(k)) { out.key = "result.talks_open".into(); out.args.insert("months".into(), json!(x.work.ceil())); }
             Ok(out)
         }
@@ -251,7 +262,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let good = ctx.data.find_good(cmd.str("good")?).ok_or("unknown good")?;
             let (sell, price) = (cmd.str("side")? == "sell", cmd.num("price")?.clamp(0.1, 10.0));
             let o = OfferKind::Contract { good, weekly: cmd.num("weekly")?.min(100_000.0), price, months: cmd.num("months")?.clamp(6.0, 120.0) as i32, sell };
-            propose(w, ctx, me, t, o, |w| contract_value(w, t, me, good, price, !sell))
+            propose(w, ctx, me, t, o, |w| contract_value(w, t, me, good, price, !sell) + sum(&shown(w, t, me, false)))
         }
         "nations.peace" => {
             let t = other(w, ctx, cmd)?;
@@ -301,7 +312,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 let line = w.country(me).policies[ctx.data.policy("spend_foreign_aid").i()];
                 let first = !supports(w, me, t);
                 w.diplomacy.treaties.retain(|a| !(a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t)));
-                w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: Some(Pays { share, line }) });
+                w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: Some(Pays { share, line }), scope: None });
                 if first { shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5); }
                 let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
                 w.emit(Event::new("aid_yearly", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => (share * usd(w.country(me), w.country(me).econ.m.gdp)).round()}));
@@ -312,7 +323,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let weight = usd(w.country(me), sent) / (usd(w.country(t), w.country(t).econ.m.gdp)).max(1.0);
             shift(w, me, t, (3.0 + 300.0 * weight).min(15.0), 0.5);
             let held = w.diplomacy.treaties.iter_mut().find(|a| a.kind == TreatyKind::Aid && a.members.len() == 2 && a.members.contains(&me) && a.members.contains(&t));
-            if let Some(a) = held { if a.pays.is_none() { a.until = a.until.map(|u| u.max(today.plus(12))); } } else { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: None }); }
+            if let Some(a) = held { if a.pays.is_none() { a.until = a.until.map(|u| u.max(today.plus(12))); } } else { w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![me, t], since: today, until: Some(today.plus(12)), name: None, secret: false, pays: None, scope: None }); }
             let cause = w.cause(Some(me), "cause.aid", args! {"from" => cref(me), "to" => cref(t)}, false);
             w.emit(Event::new("aid", 30.0).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "musd" => usd(w.country(me), sent).round()}));
             done("result.aid", cause, named(t))
@@ -353,6 +364,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             if nuclear { for x in w.country_ids().collect::<Vec<_>>() { if x != me && x != t { shift(w, me, x, k.feeling.watching[0], k.feeling.watching[1]); } } }
             let cause = w.cause(Some(me), "cause.threat", args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}")}, false);
             w.emit(Event::new("ultimatum", if nuclear { k.news.nuclear } else if means == "war" { k.news.war } else { k.news.other }).country(me).country(t).cause(cause).args(args! {"from" => cref(me), "to" => cref(t), "demand" => format!("#demand.{demand}"), "means" => format!("#means.{means}"), "why" => format!("#{first}"), "threat" => id}));
+            if let Some(g) = ni_people::files::proof::grip(w, ctx.data, me, t).filter(|_| means == "evidence") { let (key, a) = ni_people::files::proof::said(w, me, g.file, &g.stain); ni_people::ops::secret_event(w, t, key, k.news.other, a, &[cref(me), g.file]); }
             done("result.ultimatum", cause, named(t))
         }
         "nations.answer" => {

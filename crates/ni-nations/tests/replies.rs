@@ -62,7 +62,7 @@ fn broken_off_talks_close_the_table_for_both_until_they_are_resumed() {
     let mut e = engine();
     let deal = |e: &Engine, a: &str, b: &str| e.preview(&Command::new(id(a), Source::Player, "nations.treaty", json!({"country": b, "kind": "non_aggression"})));
     assert!(deal(&e, "BRA", "IND").is_ok());
-    ni_nations::diplomacy::offer(&mut e.world, id("IND"), id("BRA"), OfferKind::Treaty { treaty: TreatyKind::FreeTrade, secret: false });
+    ni_nations::diplomacy::offer(&mut e.world, id("IND"), id("BRA"), OfferKind::Treaty { treaty: TreatyKind::FreeTrade, secret: false, scope: None });
     act(&mut e, "BRA", "talks", json!({"country": "IND", "step": "halt"})).unwrap();
     assert!(e.world.diplomacy.offers.is_empty());
     for (a, b) in [("BRA", "IND"), ("IND", "BRA")] { assert_eq!(deal(&e, a, b).unwrap_err(), "talks with this country are broken off"); }
