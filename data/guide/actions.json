@@ -38,6 +38,7 @@
    "cabinet.interrupt"
   ],
   "cabinet/reins": [
+   "cabinet.council",
    "cabinet.field",
    "cabinet.all",
    "cabinet.release",
