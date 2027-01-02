@@ -88,6 +88,8 @@ While a month is reckoned, every place that computes a figure of the state also 
 
 **What a figure moved in turn.** `explain.why` and `explain.card` carry `touches: {months, money, moved[], builds[]}` (`crates/ni-server/src/why/touch.rs`). `moved[{figure, topic, name, value, share, unit, good, open}]` is the record read backwards: every figure whose own trail names this one as a cause in those months, with what came from it (`value`) and what part of all its pushes that is (`share`); parts below a hundredth are left out. `builds[]` are goods made of this good, `value` the change of their cost, `share` its part of it, from the recipes. `open {panel, tab, good?, industry?}` is the page of the figure. A figure which no trail names has an empty list: the simulation may well use it, but keeps no record of it. `affects` of a card is the older list written by hand in `data/concepts.json` and says what a figure acts on in general, without an amount.
 
+Besides the figures of the economy and politics these are kept with their parts: `crime`, `education`, `trust`, `prisoners`, `prison_cost`, `births_per_woman`, `net_migration`, `crime_toll` (share of sales firms lose to theft and pay for guards), `investment` (part of plants firms want to buy anew in a year), `business`, `productivity`, `home.price`, `visitors` (money of foreign visitors in a year), `capital_inflow`. `crime_toll`, `investment` and `visitors` are also cards.
+
 What leads where is data, `data/economy/why.json`. The access is that of cards: another state's figures that everybody publishes, the rest only for one's own state, an observer and the editor. A card of a figure with a record has `why: true`, and its `changes` come from the trail.
 
 ## Economy (`economy.*`)
