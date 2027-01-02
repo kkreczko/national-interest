@@ -1,6 +1,5 @@
-use crate::{levers, rules::{Rules, rules}, steer};
+use crate::{levers, rules::{Rules, rules}, stakes, steer};
 use ni_core::{calls::{CLASSES, class_field}, prelude::*};
-use ni_nations::worth;
 
 pub struct Item { pub call: Call, pub press: Press, pub handled: bool, pub advice: Option<Referral> }
 
@@ -81,13 +80,84 @@ fn entrusted(b: &Cabinet, k: &Call) -> bool {
     b.left.contains(&k.class) || !f.is_empty() && !k.grave && match k.class.as_str() { "foreign" | "threat" => b.rein(f) != Rein::Mine, _ => b.rein(f) == Rein::Run }
 }
 
-pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Item> {
+pub fn weigh(w: &World, ctx: &Ctx, c: CountryId, source: Source, r: &Answer) -> Result<Preview, String> {
+    let mut out: Option<Preview> = None;
+    for (action, params) in r.orders() {
+        let s = ctx.systems.iter().find(|s| action.split('.').next() == Some(s.id())).ok_or(format!("unknown action {action}"))?;
+        let p = s.preview(w, ctx, &Command::new(c, source, action, params.clone()))?;
+        out = Some(match out {
+            None => p,
+            Some(mut all) => {
+                all.cost = Cost { capital: all.cost.capital + p.cost.capital, money: all.cost.money + p.cost.money, covert: all.cost.covert + p.cost.covert };
+                for x in p.winners { if all.winners.iter().all(|y| y.0 != x.0) { all.winners.push(x); } }
+                for x in p.losers { if all.losers.iter().all(|y| y.0 != x.0) { all.losers.push(x); } }
+                for x in p.warnings { if !all.warnings.contains(&x) { all.warnings.push(x); } }
+                all.required.extend(p.required);
+                all.success = all.success.or(p.success);
+                for (k, v) in p.effects { all.effects.entry(k).or_insert(v); }
+                all
+            }
+        });
+    }
+    Ok(out.unwrap_or_default())
+}
+
+pub fn lean(w: &World, ctx: &Ctx, c: CountryId, k: &Call, own: bool) -> Option<Answer> {
+    let rule = rules(ctx.data);
+    let co = w.country(c);
+    let b = &co.politics.cabinet;
+    let who = steer::holder(w, c, k.field());
+    if own && b.rein(k.field()) == Rein::Mine { return None; }
+    let mut best: Option<(f64, &Answer)> = None;
+    for r in &k.replies {
+        let Ok(p) = weigh(w, ctx, c, Source::Algorithm, r) else { continue };
+        let heavy = r.orders().any(|(a, x)| { let s = stakes::judge(w, ctx.data, c, who, a, x, &p); s.never || own && s.grave });
+        let barred = r.orders().any(|(a, x)| { let keys = levers::of(w, ctx.data, c, a, x); b.pins.iter().any(|q| levers::touches(&keys, &q.lever)) });
+        if heavy || barred || p.cost.capital > (co.politics.capital - if own { b.reserve } else { 0.0 }).max(0.0) { continue; }
+        let v = ni_core::calls::worth(co, &r.value) - rule.desk.cost * p.cost.capital;
+        if best.is_none_or(|y| v > y.0) { best = Some((v, r)); }
+    }
+    best.map(|x| x.1.clone())
+}
+
+pub fn asked(w: &World, ctx: &Ctx, c: CountryId) -> Vec<(String, Value)> {
     let b = &w.country(c).politics.cabinet;
-    let all = ctx.calls(w, c);
+    ctx.calls(w, c).iter().filter(|k| k.situation && !entrusted(b, k)).flat_map(|k| k.replies.iter()).flat_map(|r| r.orders().map(|(a, p)| (a.to_string(), p.clone())).collect::<Vec<_>>()).collect()
+}
+
+fn standing(w: &World, ctx: &Ctx, c: CountryId, mut k: Call) -> Option<Call> {
+    if !k.situation { return Some(k); }
+    let b = &w.country(c).politics.cabinet;
+    if entrusted(b, &k) { return None; }
+    k.replies.retain(|r| weigh(w, ctx, c, Source::Player, r).is_ok());
+    if k.replies.iter().all(|r| r.action.is_empty()) { return None; }
+    k.made = b.arisen.get(&k.id).copied().unwrap_or(w.date);
+    Some(k)
+}
+fn until(rule: &Rules, b: &Cabinet, k: &Call) -> Date { k.due.min(k.made.plus(b.pace.clamp(rule.desk.answer[0], rule.desk.answer[1]))).max(k.made) }
+
+pub fn lapsed(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
+    let (rule, b) = (rules(ctx.data), &w.country(c).politics.cabinet);
+    ctx.calls(w, c).into_iter().filter(|k| k.situation && b.arisen.contains_key(&k.id) && !b.settled.iter().any(|s| s.call == k.id)).filter_map(|k| standing(w, ctx, c, k)).filter(|k| until(rule, b, k) <= w.date).collect()
+}
+
+pub fn open(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Item> {
+    let (rule, b) = (rules(ctx.data), &w.country(c).politics.cabinet);
+    let all: Vec<Call> = ctx.calls(w, c).into_iter().filter(|k| !b.settled.iter().any(|s| s.call == k.id)).filter_map(|k| standing(w, ctx, c, k)).collect();
     let known: Vec<String> = all.iter().map(|k| k.id.clone()).collect();
     let folded: Vec<(String, Referral)> = b.open().filter_map(|m| source(m).filter(|s| known.contains(s)).map(|s| (s, m.clone()))).collect();
     let soon = w.date.plus(rules(ctx.data).forms.held("pace", "months", b.pace as f64) as i32);
     let mut out: Vec<Item> = all.into_iter().filter(|k| !b.settled.iter().any(|s| s.call == k.id) && !folded.iter().any(|f| k.id == format!("matter:{}", f.1.id))).map(|mut call| {
+        if call.situation {
+            let lasting = call.lasting();
+            let due = until(rule, b, &call).max(w.date);
+            if call.who.is_none() && call.asks.is_none() { call.who = steer::holder(w, c, call.field()); }
+            if call.see.is_empty() { call.see.extend(call.replies.iter().flat_map(|r| r.orders()).find_map(|(a, _)| place(ctx.data, a))); }
+            if call.lapse.is_empty() && !lasting { call.lapse = "lapse.situation.none".into(); }
+            let usual = CLASSES.iter().find(|x| x.0 == call.class).map_or(Press::Notice, |x| x.2);
+            let press = b.press.get(&call.class).copied().unwrap_or(usual);
+            return Item { call: Call { due, ..call }, press, handled: false, advice: None };
+        }
         let advice = folded.iter().find(|f| f.0 == call.id).map(|f| f.1.clone());
         if let Some(m) = &advice { call.due = call.due.min(m.due); if m.go { call.lapse = "cabinet.default.go".into(); } }
         let handled = advice.is_none() && entrusted(b, &call);
@@ -123,7 +193,7 @@ pub fn clerk(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Command> {
         let who = steer::holder(w, me, field);
         let mut best: Option<(f64, Command, f64)> = None;
         for r in &x.call.replies {
-            let v = worth(co, &Candidate { action: r.action.clone(), params: r.params.clone(), value: r.value.clone(), key: r.key.clone(), args: r.args.clone() });
+            let v = ni_core::calls::worth(co, &r.value);
             let (cmd, cost) = if r.action.is_empty() { (Command::new(me, Source::Algorithm, "", Value::Null), 0.0) } else {
                 let keys = levers::of(w, ctx.data, me, &r.action, &r.params);
                 if b.pins.iter().any(|p| levers::touches(&keys, &p.lever)) { continue; }

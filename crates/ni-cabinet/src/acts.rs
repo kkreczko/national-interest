@@ -92,8 +92,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         }
         "cabinet.decide" => {
             let (_, r) = inbox::find(w, ctx, cmd)?;
-            if r.action.is_empty() { return Ok(Preview::default()); }
-            return system(ctx, &r.action)?.preview(w, ctx, &Command::new(cmd.actor, cmd.source, &r.action, r.params));
+            return inbox::weigh(w, ctx, cmd.actor, cmd.source, &r);
         }
         "cabinet.leave" => { let k = cmd.str("class")?; if !classes().any(|c| c == k) { return Err("this kind of matter cannot be left to anyone".into()); } }
         "cabinet.interrupt" => { let (k, l) = (cmd.str("class")?, cmd.str("level")?); if !CLASSES.iter().any(|c| c.0 == k) { return Err("unknown kind of matter".into()); } if l != "usual" && Press::parse(l).is_none() { return Err("unknown setting".into()); } }
@@ -199,7 +198,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let b = &mut w.country_mut(c).politics.cabinet;
             for x in post { if !b.mail.iter().any(|y| y.0 == x.0) { b.mail.push(x); } }
             let out = if r.action.is_empty() { told("decided", args! {"answer" => format!("#{}", r.key)}) } else { carry(w, ctx, &Command::new(c, cmd.source, &r.action, r.params.clone()), false)? };
-            if r.action.is_empty() || ctx.calls(w, c).iter().any(|x| x.id == k.id) { inbox::settle(rules(ctx.data), &mut w.country_mut(c).politics.cabinet, &k.id, &r.id, date); }
+            for (action, params) in &r.also { carry(w, ctx, &Command::new(c, cmd.source, action, params.clone()), false)?; }
+            if k.situation || r.action.is_empty() || ctx.calls(w, c).iter().any(|x| x.id == k.id) { inbox::settle(rules(ctx.data), &mut w.country_mut(c).politics.cabinet, &k.id, &r.id, date); }
             out
         }
         "cabinet.leave" => { let k = cmd.str("class")?; if cmd.flag("on") { b.left.insert(k.into()); } else { b.left.remove(k); } told("leave", args! {}) }
@@ -367,5 +367,30 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
         let state = if pinned || own && (left == 0 || m.cost.capital > free) { ReferralState::Void } else if !m.go { ReferralState::Lapsed } else if act_on(w, ctx, c, &m, "silence", true).is_ok() { ReferralState::Defaulted } else { ReferralState::Void };
         if own && state == ReferralState::Defaulted { left -= 1; }
         close(rules(ctx.data), w, c, m.id, state);
+    }
+    situations(w, ctx, c);
+}
+
+fn situations(w: &mut World, ctx: &Ctx, c: CountryId) {
+    let (date, rule) = (w.date, rules(ctx.data));
+    let live: Vec<String> = ctx.calls(w, c).into_iter().filter(|k| k.situation).map(|k| k.id).collect();
+    let b = &mut w.country_mut(c).politics.cabinet;
+    let gone: Vec<String> = b.arisen.keys().filter(|k| !live.contains(k)).cloned().collect();
+    b.arisen.retain(|k, _| !gone.contains(k));
+    b.settled.retain(|s| !gone.contains(&s.call));
+    for id in live { b.arisen.entry(id).or_insert(date.plus(1)); }
+    for k in inbox::lapsed(w, ctx, c) {
+        let pick = if k.lasting() { inbox::lean(w, ctx, c, &k, true) } else { None };
+        let id = pick.as_ref().map_or("none", |r| r.id.as_str()).to_string();
+        for (action, params) in pick.iter().flat_map(|r| r.orders()) {
+            let Ok(p) = system(ctx, action).and_then(|s| s.preview(w, ctx, &Command::new(c, Source::Algorithm, action, params.clone()))) else { continue };
+            let mut params = params.clone();
+            let mut args = k.args.clone();
+            args.insert("answer".into(), json!(format!("#{}", pick.as_ref().map_or("", |r| r.key.as_str()))));
+            let keys = levers::of(w, ctx.data, c, action, &params);
+            if let Some(o) = params.as_object_mut() { o.insert("_case".into(), json!({"key": format!("deed.{}", k.class), "args": args, "value": pick.as_ref().map(|r| &r.value), "field": k.field(), "who": holder(w, c, k.field()), "cost": p.cost, "levers": keys, "by": "silence"})); }
+            let _ = carry(w, ctx, &Command::new(c, Source::Algorithm, action, params), true);
+        }
+        inbox::settle(rule, &mut w.country_mut(c).politics.cabinet, &k.id, &id, date);
     }
 }

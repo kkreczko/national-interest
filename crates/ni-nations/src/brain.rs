@@ -83,7 +83,7 @@ impl Brain for Strategist {
 }
 pub fn pressed(w: &World, me: CountryId) -> bool { wars_of(w, me).next().is_some() || w.diplomacy.threats.iter().any(|t| !t.resolved && (t.to == me || t.from == me)) || w.diplomacy.grudges.iter().any(|g| g.grave && g.on == me && g.until.is_none() && g.answer.is_empty()) }
 pub fn effort(c: &Country, capital: f64) -> f64 { 0.35 * capital / (c.politics.capital + 15.0) }
-pub fn worth(c: &Country, o: &Candidate) -> f64 { o.value.iter().map(|(g, v)| c.ai.goals.get(g).copied().unwrap_or(0.4) * v).sum() }
+pub fn worth(c: &Country, o: &Candidate) -> f64 { ni_core::calls::worth(c, &o.value) }
 pub fn pick(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>, purse: Purse) -> Vec<(Command, Candidate)> {
     let c = w.country(me);
     let (rule, urgent) = (rules(ctx.data), pressed(w, me));
