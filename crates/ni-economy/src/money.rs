@@ -64,6 +64,7 @@ pub fn abroad(d: &GameData, id: CountryId, code: &str) -> f64 {
 
 const STRONG: [&str; 13] = ["USD", "EUR", "GBP", "JPY", "CHF", "CNY", "CAD", "AUD", "SEK", "NOK", "DKK", "SGD", "KRW"];
 
+pub fn strong(c: &Country) -> bool { STRONG.contains(&c.currency.code.as_str()) }
 pub fn debt_share(d: &GameData, c: &Country) -> f64 {
     let code = c.currency.code.as_str();
     if STRONG.contains(&code) { return 0.05; }

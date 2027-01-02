@@ -1,5 +1,5 @@
 use ni_core::prelude::*;
-use ni_server::{game::Shared, guide::{actions, alerts, compendium, tasks, trial, turn::Rules}, views::handle};
+use ni_server::{game::Shared, guide::{actions, alerts, briefing, compendium, tasks, trial, turn::Rules}, views::handle};
 use std::{path::Path, sync::{Arc, atomic::Ordering}, time::{Duration, Instant}};
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap()) }
@@ -207,4 +207,31 @@ fn every_order_of_the_table_is_offered_with_its_page_and_alerts_lead_somewhere()
     }
     let d = data();
     assert!(alerts::KINDS.iter().all(|k| d.has_text(&format!("guide.alert.{k}")) && d.has_text(&format!("guide.alert.{k}.about"))));
+}
+
+#[test]
+fn the_briefing_names_what_is_worst_in_any_state_and_what_answers_it() {
+    let d = data();
+    let r = briefing::Rules::of(&d);
+    let mut bad: Vec<String> = r.problems.iter().flat_map(|x| ["", ".figure", ".about", ".left"].map(|k| format!("guide.problem.{}{k}", x.id))).filter(|k| !d.has_text(k)).collect();
+    bad.extend(r.problems.iter().filter(|x| x.facts.iter().chain([&x.topic]).any(|k| d.concepts.find(k).is_none()) || !x.figure.is_empty() && !briefing::BUILT.contains(&x.figure.as_str()) || !r.families.contains_key(&x.family)).map(|x| x.id.clone()));
+    bad.extend(r.families.values().flatten().filter(|k| !ni_cabinet::steer::PRIORITIES.contains(&k.as_str())).cloned());
+    assert!(bad.is_empty(), "{bad:?}");
+    let s = game("briefing");
+    let began = Instant::now();
+    let b = ask(&s, "guide.briefing", json!({"lang": "pl"}));
+    println!("{} ms, {} bytes", began.elapsed().as_millis(), b.to_string().len());
+    let list = b["problems"].as_array().unwrap();
+    for (n, x) in list.iter().enumerate() {
+        assert!(x["far"].as_f64().unwrap() > 0.0 && !x["title"].as_str().unwrap().contains('{') && (!x["laws"].as_array().unwrap().is_empty() || !x["do"].as_array().unwrap().is_empty()), "{x}");
+        assert!(list[..n].iter().all(|y| y["family"] != x["family"] && y["far"].as_f64() >= x["far"].as_f64()), "{}", x["id"]);
+    }
+    assert!(b["first"] == true && b["ready"] == false && !list.is_empty());
+    ask(&s, "action.execute", json!({"action": "cabinet.priorities", "params": {"first": "growth"}}));
+    assert_eq!(ask(&s, "guide.briefing", json!({}))["ready"], false);
+    let law = list.iter().flat_map(|x| x["laws"].as_array().unwrap()).next().unwrap();
+    ask(&s, "action.execute", json!({"action": "politics.bill", "params": {"title": law["title"], "ops": law["ops"]}}));
+    assert_eq!(ask(&s, "guide.briefing", json!({}))["ready"], true);
+    turn(&s);
+    assert_eq!(ask(&s, "guide.briefing", json!({}))["first"], false);
 }

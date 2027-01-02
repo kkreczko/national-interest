@@ -113,7 +113,7 @@ impl Desk<'_> {
     }
     pub(crate) fn money(&self, c: CountryId) -> Value { let c = self.w().country(c); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
 
-    fn concept(&self, topic: &str, subject: EntityRef) -> Result<Value, String> {
+    pub(crate) fn concept(&self, topic: &str, subject: EntityRef) -> Result<Value, String> {
         let (id, c, item) = self.d().concepts.find(topic).ok_or(format!("unknown topic {topic}"))?;
         let (id, item) = (id.to_string(), item);
         let country = subject_of(self.w(), subject).ok_or("unknown subject")?;

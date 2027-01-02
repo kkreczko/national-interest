@@ -46,10 +46,10 @@ mod territory;
 pub mod yields;
 
 pub use powers::{pens, president::{holder as president, own_camp, signs_from}};
-pub use agenda::{defence, desk, ideas, office_for};
+pub use agenda::{answers, defence, desk, ideas, office_for, title};
 pub use audience::tabled;
 pub use government::{competence, lead, lead_views, leader_name, pledge_text, step_down, valid, weight};
-pub use parliament::{chance, ideology, in_force, lifts};
+pub use parliament::{chance, count, ideology, in_force, lifts};
 pub use laws::{average_pay, describe_ops, parse_op, parts};
 pub use plan::{called, heard, plan};
 pub use actions::filled;
