@@ -27,10 +27,12 @@ static func _asker(x: Dictionary) -> Control:
 static func build(x: Dictionary, done: Callable) -> Control:
 	var words := Kit.col(10)
 	words.add_child(Kit.para(RichCard.plain(str(x.title)), Look.scale("title", 32), Look.TEXT, Look.hero))
-	if str(x.text) != "":
+	if str(x.text) != "" and str(x.text) != str(x.title):
 		words.add_child(Cards.rich(x.text, 18))
 	var known := Kit.col(8)
 	for s in x.details + x.why:
+		if str(s) == str(x.title):
+			continue
 		known.add_child(_known(str(s)))
 	if x.room != null:
 		known.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + (str(x.room.args.tab) if str(x.room.args.get("tab", "")) in ["talks", "mandate"] else str(x["class"]))), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
@@ -47,6 +49,8 @@ static func build(x: Dictionary, done: Callable) -> Control:
 	for r in x.replies:
 		g.add_child(_choice(x, r, done, many > 3))
 	c.add_child(g)
+	if x.proposal != null:
+		c.add_child(Amend.of(x.proposal, done))
 	return c
 
 static func _term(x: Dictionary) -> Control:
@@ -125,8 +129,8 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -
 	c.add_child(list)
 	if r.preview != null:
 		_effects(c, r.preview)
-		if Game.mode() == "play" and str(r.action) != "":
-			c.add_child(Expect.of({"action": r.action, "params": r.params}, true))
+		if Game.mode() == "play" and str(r.action) != "" and (x.proposal == null or str(r.id) == "yes"):
+			c.add_child(Expect.of({"action": x.proposal.action, "params": x.proposal.params} if x.proposal != null else {"action": r.action, "params": r.params}, true))
 	if r.blocked != null:
 		c.add_child(Kit.para(I18n.error(str(r.blocked)), 15, Look.RED))
 	var under := MarginContainer.new()
