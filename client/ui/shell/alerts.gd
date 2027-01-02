@@ -45,6 +45,17 @@ func check() -> void:
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.weight) > float(b.weight))
 	_fill()
 
+static func _mark(x: Dictionary) -> String:
+	return str(x.kind) if Sign.shapes().has(str(x.kind)) else str(SIGNS.get(str(x.open.page).get_slice("/", 0) if x.get("open") is Dictionary else "", "siren"))
+
+static func _ink(x: Dictionary) -> Color:
+	var page := str(x.open.page) if x.get("open") is Dictionary else ""
+	var at := Book.find(page.get_slice("/", 0), page.get_slice("/", 1) if page.contains("/") else "") if page != "" else []
+	return Look.TEXT if at.is_empty() else Book.ink(at[0].id)
+
+static func sign_of(x: Dictionary, tall: float) -> Control:
+	return Sign.of(_mark(x), tall, _ink(x))
+
 func fit(wide: float) -> void:
 	if not is_equal_approx(room, wide):
 		room = wide
@@ -55,11 +66,9 @@ func _fill() -> void:
 	var fits := maxi(1, floori((room + 4.0) / CELL))
 	var shown := list.size() if list.size() <= fits else fits - 1
 	for x: Dictionary in list.slice(0, shown):
-		var page := str(x.open.page).get_slice("/", 0) if x.get("open") is Dictionary else ""
 		var c := Cell.new()
-		var at := Book.find(page, str(x.open.page).get_slice("/", 1) if page != "" else "")
-		c.mark = str(x.kind) if Sign.shapes().has(str(x.kind)) else str(SIGNS.get(page, "siren"))
-		c.ink = Look.TEXT if at.is_empty() else Book.ink(at[0].id)
+		c.mark = _mark(x)
+		c.ink = _ink(x)
 		c.weight = float(x.weight)
 		c.pressed.connect(func() -> void: Way.go(x))
 		add_child(Cards.tell(c, "own.alert." + str(x.id), {"kind": "term", "name": str(x.title), "about": str(x.text)}))

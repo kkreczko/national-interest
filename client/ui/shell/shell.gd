@@ -1,7 +1,7 @@
 class_name Shell
 extends Control
 
-const RAIL := ["decide", "state", "economy", "society", "world", "force", "record", "wall"]
+const RAIL := ["decide", "state", "law", "money", "economy", "society", "world", "force", "record", "wall"]
 const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "made", "flow_good", "flow_trade", "flow_people", "flow_refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const WIDE := {"economy": 800.0, "economy/goods": 1560.0, "economy/goods_chain": 1560.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0, "guide": 1080.0, "chronicle/why": 940.0, "chronicle/chain": 1560.0}
 const HEAD := 74.0
@@ -453,8 +453,10 @@ func _settle() -> void:
 	_window(end, z.x - desk)
 
 func _slide() -> void:
-	if Screen.trial():
-		return
+	if not Screen.trial():
+		glide()
+
+func glide() -> void:
 	if _glide:
 		_glide.kill()
 	_glide = create_tween()

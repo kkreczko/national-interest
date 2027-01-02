@@ -77,12 +77,18 @@ func lay(why: String, still := false) -> void:
 	var text := RichCard.plain(str(x.get("text", "")))
 	if text != "" and text != str(x.title):
 		var about := Kit.para(text, 13, soft)
-		about.max_lines_visible = 3
-		about.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		if not x.get("full", false):
+			about.max_lines_visible = 3
+			about.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		_words.add_child(about)
+	if x.get("foot", "") != "":
+		_words.add_child(Kit.para(str(x.foot), 13, soft))
 	if blocked:
 		_words.add_child(Kit.row([Poster.top(Sign.of("minus", 13, Look.TEXT)), Kit.para(I18n.error(why), 13, Look.TEXT)], 7))
-	_pad.add_child(Kit.row([Kit.wide(_words)] if blocked else [Kit.wide(_words), Sign.of("onward", 12, soft)], 8))
+	var parts: Array = [Kit.wide(_words)] if blocked else [Kit.wide(_words), Sign.of("onward", 12, soft)]
+	if x.has("mark"):
+		parts.push_front(Poster.hold(Poster.top(x.mark), 50))
+	_pad.add_child(Kit.row(parts, 8))
 	_hush()
 	_fit()
 

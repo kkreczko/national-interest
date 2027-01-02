@@ -3,41 +3,59 @@ extends RefCounted
 
 const DOMAINS := [
 	{"id": "decide", "sign": "stamp", "areas": [
-		{"id": "decide", "of": "decisions", "tabs": ["decide_state", "decide_economy", "decide_society", "decide_world", "decide_people", "decide_force"]},
+		{"id": "decide", "of": "decisions", "tabs": ["decide_now", "decide_state", "decide_law", "decide_money", "decide_economy", "decide_society", "decide_world", "decide_force", "decide_private"]},
+		{"id": "command", "of": "cabinet", "tabs": ["matters", "reins"]},
 	]},
 	{"id": "state", "sign": "state", "areas": [
-		{"id": "government", "of": "cabinet", "tabs": ["government", "mandate", "majority", "talks", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
-		{"id": "law", "of": "law", "tabs": ["parliament", "parties", "elections", "trail", "night", "sway", "programme", "new_law", "bills", "laws", "policies"]},
+		{"id": "government", "of": "cabinet", "tabs": ["government", "majority", "talks", "mandate", "pledges", "speech"]},
+		{"id": "aims", "of": "guide", "tabs": ["goals"]},
+		{"id": "machine", "of": "cabinet", "tabs": ["delivery", "offices", "pillars", "succession", "assessment", "report"]},
 		{"id": "powers", "of": "powers", "tabs": ["president", "upper", "committees", "court", "regions"]},
-		{"id": "people", "of": "people", "tabs": ["list", "conversations", "media"]},
+	]},
+	{"id": "law", "sign": "ballot", "areas": [
+		{"id": "chamber", "of": "law", "tabs": ["parliament", "parties"]},
+		{"id": "law", "of": "law", "tabs": ["new_law", "bills", "laws", "policies"]},
+		{"id": "vote", "of": "law", "tabs": ["elections", "programme", "trail", "sway", "night"]},
+	]},
+	{"id": "money", "sign": "coins", "areas": [
+		{"id": "budget", "of": "budget", "tabs": ["revenue", "taxes", "spending", "build"]},
+		{"id": "coin", "of": "budget", "tabs": ["bank", "currency"]},
+		{"id": "debt", "of": "economy", "tabs": ["finance", "crypto"]},
+		{"id": "exchange", "of": "exchange", "tabs": ["floor", "companies", "exchanges", "state_shares"]},
 	]},
 	{"id": "economy", "sign": "factory", "areas": [
-		{"id": "budget", "of": "budget", "tabs": ["revenue", "taxes", "spending", "bank", "currency", "build"]},
+		{"id": "economy", "of": "economy", "tabs": ["overview", "market", "industry", "firms", "trade", "shadow"]},
 		{"id": "goods", "of": "economy", "tabs": ["goods", "goods_chain"]},
-		{"id": "economy", "of": "economy", "tabs": ["overview", "market", "industry", "firms", "trade", "energy", "finance", "housing", "logistics", "shadow", "crypto"]},
-		{"id": "exchange", "of": "exchange", "tabs": ["floor", "companies", "exchanges", "state_shares"]},
+		{"id": "supply", "of": "economy", "tabs": ["energy", "logistics", "housing"]},
 		{"id": "tech", "of": "tech", "tabs": ["tech_fields", "tech_breaks", "tech_projects", "tech_races", "tech_ranking"]},
 	]},
 	{"id": "society", "sign": "people", "areas": [
 		{"id": "folk", "of": "society", "tabs": ["population", "opinion", "groups", "generations", "faith"]},
+		{"id": "people", "of": "people", "tabs": ["list", "conversations", "media"]},
 		{"id": "care", "of": "society", "tabs": ["hospitals", "health", "services", "justice"]},
 		{"id": "hazards", "of": "climate", "tabs": ["disasters", "forecast", "preparedness", "world_disasters"]},
 	]},
 	{"id": "world", "sign": "globe", "areas": [
-		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "deals", "treaties", "blocs", "borders", "crossings", "orgs"]},
-		{"id": "intel", "of": "intel", "tabs": ["agencies", "information", "operations", "web", "new_operation", "defence", "warnings", "findings", "files"]},
+		{"id": "foreign", "of": "foreign", "tabs": ["relations", "offers", "treaties", "deals", "blocs", "orgs"]},
+		{"id": "land", "of": "foreign", "tabs": ["borders", "crossings"]},
+		{"id": "intel", "of": "intel", "tabs": ["agencies", "new_operation", "operations", "findings", "files", "defence", "warnings", "web", "information"]},
 	]},
 	{"id": "force", "sign": "shield", "areas": [
 		{"id": "forces", "of": "military", "tabs": ["forces", "military_units", "military_air", "military_navy", "military_nuclear"]},
 		{"id": "wars", "of": "military", "tabs": ["wars", "conflicts", "military_fronts", "military_battles", "military_strikes", "military_occupation"]},
 	]},
 	{"id": "record", "sign": "paper", "areas": [
+		{"id": "guide", "of": "guide", "tabs": ["briefing", "turn", "tasks", "compendium"]},
+		{"id": "ask", "of": "cabinet", "tabs": ["ask"]},
 		{"id": "press", "of": "press", "tabs": []},
-		{"id": "guide", "of": "guide", "tabs": ["briefing", "goals", "tasks", "turn", "compendium"]},
-		{"id": "chronicle", "of": "chronicle", "tabs": ["events", "history", "why", "chain", "yearbook", "after", "beside", "ties", "years", "places", "record"]},
-		{"id": "interest", "of": "interest", "tabs": ["fortune", "private_offers", "private_deals", "exposure", "purchases"]},
+		{"id": "chronicle", "of": "chronicle", "tabs": ["events", "yearbook", "years", "places", "record"]},
+		{"id": "charts", "of": "chronicle", "tabs": ["history", "why", "chain", "after", "beside", "ties"]},
+	]},
+	{"id": "private", "sign": "case", "areas": [
+		{"id": "interest", "of": "interest", "tabs": ["fortune", "private_offers", "private_deals", "purchases", "exposure"]},
 	]},
 ]
+const INKS := {"decide": "state", "law": "state", "money": "economy", "private": "record"}
 
 const SOURCES := {
 	"overview": "society.overview", "population": "society.population", "hospitals": "society.hospitals", "health": "society.health", "prisons": "society.prisons", "faith": "society.faith",
@@ -58,7 +76,7 @@ static func asked(key: String) -> Dictionary:
 const HEADLINES := {
 	"society/population": "population", "society/opinion": "overview", "society/groups": "overview", "society/faith": "faith", "society/health": "health", "society/hospitals": "hospitals", "society/justice": "prisons",
 	"climate/disasters": "disasters", "climate/preparedness": "prepared",
-	"cabinet/government": "government", "cabinet/mandate": "tenure", "cabinet/majority": "tenure", "cabinet/matters": "inbox", "cabinet/delivery": "delivery", "cabinet/offices": "bodies", "cabinet/pillars": "pillars", "cabinet/pledges": "government", "cabinet/assessment": "assessment",
+	"cabinet/government": "government", "cabinet/mandate": "tenure", "cabinet/majority": "tenure", "cabinet/matters": "inbox", "decisions/decide_now": "inbox", "cabinet/delivery": "delivery", "cabinet/offices": "bodies", "cabinet/pillars": "pillars", "cabinet/pledges": "government", "cabinet/assessment": "assessment",
 	"law/parliament": "parliament", "law/parties": "parliament", "law/bills": "bills", "law/laws": "laws", "law/elections": "elections",
 	"powers/president": "powers", "powers/upper": "powers", "powers/court": "powers",
 	"people/list": "persons", "people/conversations": "talks", "people/media": "media",
@@ -77,8 +95,17 @@ static func domain(id: String) -> Dictionary:
 			return d
 	return {}
 
+static func place(page: String, whole := true) -> String:
+	var at := find(page.get_slice("/", 0), page.get_slice("/", 1) if page.contains("/") else "")
+	if at.is_empty():
+		return Kit.t("panel." + page.get_slice("/", 0)) if I18n.has("panel." + page.get_slice("/", 0)) else ""
+	return " → ".join([Kit.t("shell.domain." + at[0].id), Kit.t("shell.area." + at[1].id)] + ([Kit.t("tab." + at[2])] if whole and at[2] != "" else []))
+
 static func find(panel: String, tab := "") -> Array:
 	var spare := []
+	if tab == "":
+		var open := open_tabs(panel)
+		tab = open[0] if not open.is_empty() else ""
 	for d: Dictionary in DOMAINS:
 		for a: Dictionary in d.areas:
 			if a.of != panel:
@@ -90,11 +117,13 @@ static func find(panel: String, tab := "") -> Array:
 	return spare
 
 const DECIDED := {
-	"government": ["cabinet/delivery", "law/new_law"], "law": ["law/new_law", "cabinet/majority"], "powers": ["cabinet/majority", "law/new_law"], "people": ["cabinet/government", "intel/new_operation"],
-	"budget": ["budget/taxes", "budget/spending"], "economy": ["budget/taxes", "law/new_law"], "exchange": ["exchange/state_shares", "budget/bank"], "tech": ["tech/tech_projects", "budget/spending"],
-	"folk": ["law/new_law", "budget/spending"], "care": ["budget/spending", "law/new_law"], "hazards": ["climate/preparedness", "climate/disasters"],
-	"foreign": ["foreign/relations", "foreign/offers"], "intel": ["intel/new_operation", "intel/agencies"], "forces": ["military/forces", "budget/spending"], "wars": ["military/wars", "foreign/relations"],
-	"guide": ["cabinet/matters", "law/new_law"], "chronicle": ["cabinet/matters", "law/new_law"], "interest": ["interest/private_offers", "interest/purchases"],
+	"command": ["decisions/decide_now"], "government": ["cabinet/delivery", "law/new_law"], "machine": ["cabinet/government", "law/new_law"], "powers": ["cabinet/majority", "law/new_law"],
+	"chamber": ["law/new_law", "cabinet/majority"], "law": ["law/new_law", "cabinet/majority"], "vote": ["law/trail", "law/programme"],
+	"budget": ["budget/taxes", "budget/spending"], "coin": ["budget/bank", "budget/taxes"], "debt": ["budget/bank", "budget/taxes"], "exchange": ["exchange/state_shares", "budget/bank"],
+	"economy": ["budget/taxes", "law/new_law"], "supply": ["budget/build", "law/new_law"], "tech": ["tech/tech_projects", "budget/spending"],
+	"folk": ["law/new_law", "budget/spending"], "people": ["cabinet/government", "intel/new_operation"], "care": ["budget/spending", "law/new_law"], "hazards": ["climate/preparedness", "climate/disasters"],
+	"foreign": ["foreign/relations", "foreign/offers"], "land": ["foreign/relations", "foreign/offers"], "intel": ["intel/new_operation", "intel/agencies"], "forces": ["military/forces", "budget/spending"], "wars": ["military/wars", "foreign/relations"],
+	"guide": ["decisions/decide_now", "law/new_law"], "ask": ["decisions/decide_now", "law/new_law"], "chronicle": ["decisions/decide_now", "law/new_law"], "charts": ["decisions/decide_now", "law/new_law"], "interest": ["interest/private_offers", "interest/purchases"],
 }
 
 static func decided(key: String) -> Array:
@@ -102,7 +131,7 @@ static func decided(key: String) -> Array:
 	return DECIDED.get(at[1].id if not at.is_empty() else "foreign", []).filter(func(to: String) -> bool: return to != key)
 
 static func ink(id: String) -> Color:
-	return Color(Looks.INKS.get("state" if id == "decide" else id, Looks.INKS.record))
+	return Color(Looks.INKS.get(INKS.get(id, id), Looks.INKS.record))
 
 static func open_tabs(panel: String) -> Array:
 	var path := "res://ui/panels/%s.gd" % panel
@@ -158,7 +187,7 @@ static func _headline(key: String, d: Variant) -> Array:
 			return [I18n.percent(level, 0), level, 1, "", 0.005]
 		"cabinet/government": return [I18n.percent(d.stability, 0), float(d.stability), 1, "stability", 0.005]
 		"cabinet/majority", "cabinet/mandate": return ["%d / %d" % [int(d.seats), int(d.seats_total)], float(d.seats), 1, "coalition"]
-		"cabinet/matters": return [str(d.calls.size()), float(d.calls.size()), 0, ""]
+		"cabinet/matters", "decisions/decide_now": return [str(d.calls.size()), float(d.calls.size()), 0, ""]
 		"cabinet/delivery": return [I18n.percent(d.capacity, 0), float(d.capacity), 1, "", 0.005]
 		"cabinet/offices": return [I18n.percent(1.0 - float(d.clean), 0), 1.0 - float(d.clean), -1, "", 0.005]
 		"cabinet/pillars": return [I18n.percent(d.coup_risk, 1), float(d.coup_risk), -1, ""]

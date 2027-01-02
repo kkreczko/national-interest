@@ -23,9 +23,6 @@ static func actions(page := "", args := {}) -> Array:
 static func alerts() -> Array:
 	return await ask("guide.alerts")
 
-static func known() -> Array:
-	return Game.defs.get("actions", []).filter(func(a: Dictionary) -> bool: return not a.editor).map(func(a: Dictionary) -> Dictionary: return {"id": str(a.id), "title": Game.action_text(a.id), "text": Game.action_text(a.id, true) if I18n.has("action.%s.desc" % a.id) else "", "order": {"action": str(a.id), "params": {}}, "blocked": null})
-
 static func go(x: Dictionary) -> void:
 	if x.has("run"):
 		x.run.call()
