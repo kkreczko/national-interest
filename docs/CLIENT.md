@@ -61,6 +61,7 @@ The tab "population" of the society panel (`ui/shell/pages/population_page.gd`, 
 ## The wheel, hover cards and hangs
 
 - **The wheel belongs to what is under the pointer.** Controls pass the wheel up to their parents, and a list at its end does not take it, so what nobody took reaches `_unhandled_input`. `map.gd` takes a wheel or a touchpad gesture only when no control is under the pointer. Sliders on pages have `scrollable = false`, so that scrolling a page does not move a figure on it.
+- **A hover card lives as long as its source is under the pointer** (or the pointer is on the card). `Cards` asks the viewport again what is under the pointer after every wheel step and when the control under it has slipped away (`Screen.nudge`), since a scrolled list moves without the pointer moving. A pointer that left the window, a window without focus and an open drop-down list count as no pointer at all. Kept in spite of that: a card pinned with T, and the first card of the column of explanation on wide screens, which shows the last thing asked about.
 
 ## Battle view and military map
 
