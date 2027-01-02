@@ -31,7 +31,12 @@ pub fn handle(s: &Arc<Shared>, v: impl Fn(&Game) -> Result<Viewer, String>, meth
             if o.country != Some(c) { return Err("the office keeps the figures of its own state only".into()); }
             Ok(tasks::read(g, v, c, &mut o, lang(g, p)))
         }),
-        "guide.alerts" => s.with(|g| { let v = v(g)?; Ok(alerts::read(g, v, v.country.ok_or("choose a country")?, lang(g, p))) }),
+        "guide.alerts" => s.with(|g| {
+            let v = v(g)?;
+            let c = v.country.ok_or("choose a country")?;
+            let o = s.office.lock().unwrap_or_else(|e| e.into_inner());
+            Ok(alerts::read(g, v, c, (o.country == Some(c)).then_some(o.since), lang(g, p)))
+        }),
         "guide.actions" => s.with(|g| { let v = v(g)?; Ok(actions::read(g, v, v.country.ok_or("choose a country")?, lang(g, p), p)) }),
         "guide.briefing" => s.with(|g| {
             let v = v(g)?;
