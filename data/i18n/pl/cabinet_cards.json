@@ -50,7 +50,7 @@
  "call.offer.secrets.title": "Pieniądze za tajne dokumenty ({from}): {amount}",
  "call.offer.wish.title": "Łapówka za obniżkę o {goal}% ({title}): {amount}",
  "call.stake.partner_leaves": "Odmowa kończy koalicję. Partia zabiera {n} mandatów, rządowi zostaje {left}, a większość to {need}.",
- "call.stake.partner_sours": "Odmowa zmieni stosunek partii do rządu z {old} na {new} w skali od −100 do 100. Partia ma {n} mandatów. Bez niej rządowi zostaje {left}, a większość to {need}.",
+ "call.stake.partner_sours": "Odmowa zmieni stosunek tej partii do rządu z {old} na {new} w skali od −100 do 100. Partia ma {n} mandatów. Bez niej rządowi zostaje {left}, a większość to {need}.",
  "call.stake.enter": "Z tą partią rząd ma {with} mandatów, bez niej {have}. Większość to {need}.",
  "call.stake.motion_falls": "Jeśli nic nie zrobisz, rząd upada: przeciw jest {n} głosów, a wystarczy {needed}.",
  "call.stake.motion_holds": "Rząd przetrwa, jeśli nic się nie zmieni. Przeciwnikom brakuje głosów: {spare}.",

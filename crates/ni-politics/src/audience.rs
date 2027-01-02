@@ -43,8 +43,8 @@ fn partners(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Petition> {
         let q = &p.parties[i as usize];
         let me = E::Party(c, i);
         let pivotal = p.coalition_seats() >= need && p.coalition_seats() - q.seats < need;
-        let slump = ((q.vote - q.polls) / q.vote.max(0.02)).clamp(0.0, 1.0);
-        let pull = 0.3 - q.relation + if pivotal { 0.1 } else { 0.0 } + 0.3 * slump;
+        let lost = slump(q);
+        let pull = 0.3 - q.relation + if pivotal { 0.1 } else { 0.0 } + 0.3 * lost;
         let case = crate::tenure::case(w, ctx.data, c, i, None);
         let going = p.regime.needs_majority() && case.value > 0.0;
         if pull < 0.15 && !going || p.audience.heard("coalition", Some(me), year) || p.pledges.iter().any(|x| x.to == Some(i) && x.kept.is_none()) { continue; }
@@ -53,7 +53,7 @@ fn partners(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Petition> {
         x.ops = idea.ops;
         x.amount = if going { case.value } else { 0.0 };
         if going { x = x.because("call.why.leaves", args! {"reason" => format!("#why.tenure.{}", case.top())}); }
-        let mut causes = vec![(0.3 * slump, slump > 0.1, "call.why.slump", slump * 100.0), (0.3 - q.relation, q.relation < 0.2, "call.why.sour", q.relation * 100.0), (0.1, pivotal, "call.why.pivotal", q.seats as f64)];
+        let mut causes = vec![(0.3 * lost, lost > 0.1, "call.why.slump", lost * 100.0), (0.3 - q.relation, q.relation < 0.2, "call.why.sour", q.relation * 100.0), (0.1, pivotal, "call.why.pivotal", q.seats as f64)];
         causes.sort_by(|a, b| b.0.total_cmp(&a.0));
         for (_, _, key, n) in causes.into_iter().filter(|x| x.1) { x = x.because(key, args! {"n" => n.round()}); }
         out.push(x);
@@ -132,7 +132,7 @@ fn motion(w: &World, ctx: &Ctx, c: CountryId, crowd: &[PersonId]) -> Option<Peti
     let up = h.views[axis] > q.views[axis];
     let mut x = Petition::new("congress", E::Party(c, l), Some(f.head), args! {"party" => E::Party(c, l), "who" => E::Person(f.head), "course" => format!("#call.course.{axis}.{}", if up { "up" } else { "down" })})
         .because("call.why.faction", args! {"n" => (100.0 * f.share).round()});
-    if q.polls < 0.9 * q.vote { x = x.because("call.why.slump", args! {"n" => (100.0 * (1.0 - q.polls / q.vote.max(1e-9))).round()}); }
+    if q.polls < 0.9 * q.vote { x = x.because("call.why.slump", args! {"n" => (100.0 * slump(q)).round()}); }
     if q.taint > 0.1 { x = x.because("call.why.scandal", args! {}); }
     x.amount = f.share;
     Some(x)
@@ -535,11 +535,37 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId, crowd: &[PersonId], heads: 
     for x in list { call_in(w, ctx, c, x); }
 }
 
+fn slump(q: &Party) -> f64 { ((q.vote - q.polls) / q.vote.max(0.02)).clamp(0.0, 1.0) }
+fn today(w: &World, c: CountryId, x: &Petition) -> Vec<(String, Args)> {
+    let co = w.country(c);
+    let p = &co.politics;
+    let party = if let E::Party(_, i) = x.by { p.parties.get(i as usize) } else { None };
+    let law = || p.delivery.list.iter().find(|r| r.law.0 == x.number);
+    let figure = |key: &str| match key {
+        "call.why.sour" => party.map(|q| q.relation * 100.0),
+        "call.why.pivotal" => party.map(|q| q.seats as f64),
+        "call.why.slump" => party.map(|q| 100.0 * slump(q)),
+        "call.why.strikes" => Some(100.0 * co.society.strikes),
+        "call.why.prices" => Some(100.0 * co.econ.m.inflation),
+        "call.why.ready" => Some(100.0 * co.military.readiness),
+        "call.why.relations" => if let Some(E::Country(r)) = x.about { Some(w.diplomacy.score(c, r)) } else { None },
+        "call.why.evidence" => story_in(co, x).map(|(_, q)| 100.0 * q.evidence),
+        "call.why.stuck" => law().map(|r| 100.0 * r.done),
+        _ => None,
+    };
+    x.why.iter().map(|(key, a)| {
+        let mut a = a.clone();
+        if let Some(n) = figure(key) { a.insert("n".into(), json!(n.round())); }
+        if let Some(r) = law().filter(|_| key == "call.why.stuck") { a.insert("months".into(), json!(w.date.months_since(r.since))); }
+        (key.clone(), a)
+    }).collect()
+}
+
 pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
     let p = &w.country(c).politics;
     p.audience.open().filter(|x| stands(w, ctx, c, x)).map(|x| {
         let mut k = Call::new(format!("ask:{}", x.id), x.class(), &format!("call.ask.{}", x.kind), x.args.clone(), x.made, x.due).from(x.by, x.who).lapses(&format!("lapse.ask.{}", x.kind));
-        k.why = x.why.clone();
+        k.why = today(w, c, x);
         if !x.ops.is_empty() { k = k.law("", &x.ops); }
         k = hangs::on(w, ctx, c, x, k);
         k.replies = replies(w, ctx, c, x);

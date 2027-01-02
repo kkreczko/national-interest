@@ -50,7 +50,7 @@
  "call.offer.secrets.title": "Money for secret documents ({from}): {amount}",
  "call.offer.wish.title": "A bribe for a cut of {goal}% ({title}): {amount}",
  "call.stake.partner_leaves": "A refusal ends the coalition. The party takes {n} seats, the government keeps {left}, and a majority is {need}.",
- "call.stake.partner_sours": "A refusal moves the party's view of the government from {old} to {new} on a scale of −100 to 100. The party has {n} seats. Without it the government keeps {left}, and a majority is {need}.",
+ "call.stake.partner_sours": "A refusal moves this party's view of the government from {old} to {new} on a scale of −100 to 100. The party has {n} seats. Without it the government keeps {left}, and a majority is {need}.",
  "call.stake.enter": "With this party the government has {with} seats, without it {have}. A majority is {need}.",
  "call.stake.motion_falls": "If you do nothing the government falls: {n} votes are against it and {needed} are enough.",
  "call.stake.motion_holds": "The government survives if nothing changes. Its opponents are short of {spare} votes.",

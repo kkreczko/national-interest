@@ -31,7 +31,7 @@
  "call.why.scandal": "Scandals weigh on the party.",
  "call.why.slump": "Support lost since the election: {n}%.",
  "call.why.sooner": "With the money it will be finished sooner. Months gained: {n}.",
- "call.why.sour": "The partner's attitude to the government, from −100 to 100: {n}.",
+ "call.why.sour": "This party's view of the government is {n} today, on a scale of −100 to 100.",
  "call.why.strikes": "The reach of the strikes: {n}%.",
  "call.why.stuck": "Done so far: {n}%. Months since the decision: {months}.",
  "event.politics.asks_coalition.body": "{country}: the party makes its work in the government depend on this change. {title}.",
