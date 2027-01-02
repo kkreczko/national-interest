@@ -40,6 +40,8 @@ pub fn drawn(w: &World, near: &[BTreeSet<CountryId>], me: CountryId, by: Country
 pub const FEAR: f64 = 0.25;
 pub fn neutral(w: &World, near: &[BTreeSet<CountryId>], c: CountryId) -> bool { w.diplomacy.neutral.contains(&c) && wars_of(w, c).next().is_none() && !near[c.i()].iter().any(|x| w.diplomacy.threat(c, *x) > FEAR) }
 pub fn supplies(w: &World, from: CountryId, to: CountryId) -> bool { w.diplomacy.treaties.iter().any(|t| t.kind == TreatyKind::Aid && t.members.len() == 2 && t.members.contains(&from) && t.members.contains(&to) && (t.pays.is_none() || t.members[0] == from)) }
+pub fn arms(w: &World, from: CountryId, to: CountryId) -> bool { w.diplomacy.treaties.iter().any(|t| t.kind == TreatyKind::Aid && t.pays.is_none() && t.members.len() == 2 && t.members.contains(&from) && t.members.contains(&to)) }
+pub fn given(w: &World, from: CountryId, to: CountryId) -> f64 { w.diplomacy.treaties.iter().filter_map(Treaty::support).filter(|s| s.0 == from && s.1 == to).map(|s| s.2.share).sum::<f64>() * crate::barter::gdp(w, from) }
 pub fn supports(w: &World, from: CountryId, to: CountryId) -> bool { w.diplomacy.treaties.iter().filter_map(Treaty::support).any(|(a, b, _)| a == from && b == to) }
 pub fn umbrella(w: &World, c: CountryId) -> bool { w.countries.iter().any(|x| x.military.nukes > 0 && (x.id == c || allied(w, c, x.id))) }
 

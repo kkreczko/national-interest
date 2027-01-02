@@ -71,7 +71,10 @@ pub fn harm(w: &World, data: &GameData, near: &[std::collections::BTreeSet<Count
     match means {
         "sanctions" => (k.trade[0] * crate::bond::tie(w, data, to, from)).min(k.trade[1]),
         "break_relations" => (k.ties[0] + k.ties[1] * crate::bond::tie(w, data, to, from)).min(k.ties[2]),
-        "end_aid" => if wars_of(w, to).next().is_some() && supplies(w, from, to) { k.aid[0] } else if allied(w, from, to) { k.aid[1] } else { k.aid[2] },
+        "end_aid" => {
+            let flat = if wars_of(w, to).next().is_some() && arms(w, from, to) { k.aid[0] } else if allied(w, from, to) { k.aid[1] } else { k.aid[2] };
+            (flat + k.trade[0] * crate::bond::worth(w, data, to, given(w, from, to))).min(k.trade[1].max(flat))
+        }
         "nuclear" => k.nuclear,
         _ => { let r = known_strength(w, data, to, from) * reach(w, near, from, to) / (strength(w.country(to)) * k.war[0]).max(1e-6); k.war[2] * r / (k.war[1] + r) }
     }
