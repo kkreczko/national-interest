@@ -51,7 +51,7 @@ fn shown(x: f64, unit: &str, money: &Value) -> String {
         _ => format!("{}", (x * 100.0).round() / 100.0),
     }
 }
-fn brief(card: &Value, steady: f64) -> Value {
+pub(crate) fn brief(card: &Value, steady: f64) -> Value {
     let (unit, money) = (card["unit"].as_str().unwrap_or_default(), &card["money"]);
     let rows = |k: &str| card[k].as_array().into_iter().flatten().take(8).map(|p| json!([p["name"], p["text"].as_str().map(plain).unwrap_or_else(|| shown(p["value"].as_f64().unwrap_or(0.0), p["unit"].as_str().unwrap_or(unit), money))])).collect::<Vec<_>>();
     let mut v = json!({"name": card["name"], "what_it_is": plain(card["about"].as_str().unwrap_or_default()), "made_of": rows("parts"), "facts": rows("facts"),

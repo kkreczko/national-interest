@@ -1,4 +1,4 @@
-use crate::{affairs, content::Content};
+use crate::{affairs, content::Content, laid::{self, Table}};
 use ni_core::{laws::LawOp, prelude::*};
 use ni_llm::{Request, Turn, prompts};
 
@@ -115,10 +115,13 @@ pub fn knowledge(e: &Engine, actor: CountryId, who: PersonId) -> Value {
 }
 fn pick(lang: &str, pl: &str, en: &str) -> String { if lang == "pl" { pl } else { en }.to_string() }
 
-pub fn question(e: &Engine, actor: CountryId, who: PersonId, lang: &str, history: &[Turn], said: &str) -> (Request, Value, Value) {
-    let actions = ni_people::talk_actions(&e.world, &e.ctx(), actor, who);
+pub fn question(e: &Engine, actor: CountryId, who: PersonId, lang: &str, history: &[Turn], said: &str) -> (Request, Value, Value) { asked(e, actor, who, lang, history, said, &Table::default()) }
+pub fn asked(e: &Engine, actor: CountryId, who: PersonId, lang: &str, history: &[Turn], said: &str, table: &Table) -> (Request, Value, Value) {
+    let actions = ni_people::talk_actions(&e.world, &e.ctx(), actor, who, &table.files);
     let r = &Content::of(&e.data).talk;
-    let report = knowledge(e, actor, who);
+    let mut report = knowledge(e, actor, who);
+    report["can_be_asked_of_the_leader"] = json!(laid::requests(e, actor, who, &actions));
+    if !table.report.is_empty() { report["on_the_table"] = json!(table.report); }
     (prompts::talk(lang, &report, &history[history.len().saturating_sub(r.turns)..], said, &actions, &offers(e, actor, who), r.answer), actions, report)
 }
 

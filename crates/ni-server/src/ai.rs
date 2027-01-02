@@ -1,4 +1,4 @@
-use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, reader};
+use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, laid, reader};
 use ni_core::prelude::*;
 use ni_llm::{LlmError, Task, Turn};
 use std::{collections::BTreeMap, sync::{Arc, MutexGuard, atomic::{AtomicU64, Ordering}}};
@@ -15,14 +15,19 @@ fn plainly(e: &LlmError) -> String {
 impl Shared {
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
         let text: String = p["text"].as_str().ok_or("nothing was said")?.chars().take(2000).collect();
-        let base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text}));
-        let (who, lang, stem, heard_before, q) = self.with(|g| {
+        let mut base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text, "laid": p["laid"].as_array().cloned().unwrap_or_default()}));
+        let (who, lang, stem, heard_before, text, base, q) = self.with(|g| {
+            if text.trim().is_empty() && !ni_people::files::table::of(&base).is_empty() { base.params["text"] = json!(g.engine.data.text(&g.meta.lang, "talk.lay")); }
+            let text = base.params["text"].as_str().unwrap_or_default().to_string();
             let w = &g.engine.world;
             g.engine.preview(&base)?;
             let who = base.person(w, "person")?;
             let history: Vec<Turn> = w.talks.iter().rev().find(|t| t.country == actor && t.with == who && !t.closed).map(|t| t.lines.iter().map(|l| Turn { user: l.player, text: l.text.clone() }).collect()).unwrap_or_default();
             let before: String = history.iter().map(|t| format!("{} ", t.text)).collect();
-            Ok((who, g.meta.lang.clone(), Content::of(&g.engine.data).law.stem, before, self.hub.ready(Task::Talk).then(|| dialogue::question(&g.engine, actor, who, &g.meta.lang, &history, &text))))
+            let table = laid::table(g, actor, who, &text, &base);
+            base.params["figures"] = table.figures.clone();
+            let q = self.hub.ready(Task::Talk).then(|| dialogue::asked(&g.engine, actor, who, &g.meta.lang, &history, &text, &table));
+            Ok((who, g.meta.lang.clone(), Content::of(&g.engine.data).law.stem, before, text, base, q))
         })?;
         let mut cmd = base;
         let (mut note, mut refused, mut unfounded, mut by) = (Value::Null, vec![], vec![], "rules".to_string());
@@ -57,7 +62,7 @@ impl Shared {
         if cmd.params["reply"].is_null() {
             let (item, terms) = self.with(|g| Ok((dialogue::ultimatum(&g.engine, actor, who, &lang, &text).or_else(|| dialogue::vow(&g.engine, actor, who, &lang, &text)), dialogue::terms(&g.engine, actor, who, &lang, &text))))?;
             if let Some(x) = item { cmd.params["pending"] = json!([x]); }
-            if let Some(x) = terms { cmd.params["reply"] = json!(x); }
+            if let Some(x) = terms.filter(|_| ni_people::files::table::of(&cmd).is_empty()) { cmd.params["reply"] = json!(x); }
         }
         let out = self.with_idle(|g| g.engine.execute(cmd))?;
         Ok(json!({"outcome": out, "note": note, "refused": refused, "unfounded": unfounded, "by": by}))
