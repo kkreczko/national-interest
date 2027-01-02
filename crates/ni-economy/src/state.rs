@@ -200,6 +200,7 @@ pub fn bank_share(st: &Stat, c: &mut Country, before: f64) {
     let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
     let Country { regions, econ, .. } = c;
     let gain = (econ.ledger.balance(econ.bank) - before).max(0.0);
+    econ.x.bank_float = gain / 0.15 / need.max(1e-9);
     firms::level(&mut econ.ledger, econ.bank, 1.15 * need + gain / 0.15);
     firms::spread_owners(&mut econ.ledger, regions, &heads, all, econ.bank, gain, Flow::Dividend);
     econ.bank_equity = econ.ledger.balance(econ.bank);

@@ -485,7 +485,7 @@ pub struct EconX {
     pub lng_need: [f64; 2],
     pub gwh: f64,
     pub crime: Option<Acc>,
-    pub logistics: f64, pub logistics0: f64, pub haul: f64, pub fund: f64, pub reserve_pay: f64, pub weak_bank: i32, pub mix0: Vec<Vec<f64>>, pub energy_sub0: f64, pub freight_abroad: f64,
+    pub logistics: f64, pub logistics0: f64, pub haul: f64, pub fund: f64, pub reserve_pay: f64, pub weak_bank: i32, pub bank_float: f64, pub mix0: Vec<Vec<f64>>, pub energy_sub0: f64, pub freight_abroad: f64,
     pub va_month: [f64; 6], pub va_year: Vec<[f64; 6]>, pub gdp_months: Vec<f64>, pub gdp_real_months: Vec<f64>, #[serde(default)] pub real_years: Vec<f64>, pub cpi_months: Vec<f64>, #[serde(default)] pub core_months: Vec<f64>, #[serde(default)] pub core_now: f64,
     pub final_use: [f64; 5], pub final_year: Vec<[f64; 5]>,
     pub shadow: Shadow,

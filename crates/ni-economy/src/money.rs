@@ -188,7 +188,7 @@ pub fn havens(st: &Stat, w: &mut World) {
     for c in &mut w.countries {
         let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
-        let spare = (c.econ.ledger.balance(bank) - 1.2 * need).min(-c.econ.ledger.balance(dealer));
+        let spare = (c.econ.ledger.balance(bank) - (1.2 + c.econ.x.bank_float) * need).min(-c.econ.ledger.balance(dealer));
         if spare > 0.0 { let usd = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale) / c.econ.m.fx; c.econ.x.foreign_assets += usd; c.econ.x.books.abroad += usd; }
     }
 }
@@ -243,7 +243,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
         c.econ.x.capital_flow *= 1.0 - 1.0 / 400.0;
         c.econ.x.capital_in = flow;
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
-        let spare = ((c.econ.ledger.balance(bank) - 1.3 * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
+        let spare = ((c.econ.ledger.balance(bank) - (1.3 + c.econ.x.bank_float) * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
         if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; c.econ.x.books.abroad += q / c.econ.m.fx; }
     }
     let senders = crate::books::senders(d, w);
