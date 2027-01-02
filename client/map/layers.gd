@@ -17,6 +17,8 @@ const SPEC := {
 	"epidemic": ["hot", "zero", "percent", 0.0],
 	"flight": ["hot", "zero", "percent", 0.0],
 	"refugees": ["hot", "zero", "percent", 0.0],
+	"made": ["cool", "root", "usd", 0.0],
+	"flow_good": ["cool", "root", "usd", 0.0],
 	"flow_trade": ["cool", "zero", "percent", 0.0],
 	"flow_people": ["cool", "zero", "percent", 0.0],
 	"flow_refugees": ["cool", "zero", "percent", 0.0],
@@ -105,9 +107,12 @@ func refresh() -> void:
 	var weather := layer.begins_with("climate_")
 	var fight := layer == "war"
 	var tied := layer.begins_with("flow_")
-	var r: Dictionary = await Net.ask("world.map", {"layer": "damage"} if weather or fight or tied else params)
+	var goods := layer in ["made", "flow_good"]
+	var r: Dictionary = await Net.ask("economy.good_map", {"country": _whose()}.merged({"good": good} if layer == "flow_good" and good != null else {})) if goods else await Net.ask("world.map", {"layer": "damage"} if weather or fight or tied else params)
 	var streams := {}
-	if tied and r.ok:
+	if goods and r.ok:
+		streams = r.result if r.result.has("list") else {}
+	elif tied and r.ok:
 		var f: Dictionary = await Net.ask("world.flows", {"kind": layer.trim_prefix("flow_"), "country": _whose()})
 		streams = f.result if f.ok else {}
 		r.result.values = _shares(streams, r.result.owner)
@@ -245,9 +250,10 @@ func _colours() -> PackedColorArray:
 	var ramp := ramp_of(spec[0])
 	var log_scale: bool = spec[1] in ["log", "ratio"]
 	var sorted := PackedFloat32Array()
+	var root: bool = spec[1] == "root"
 	for v in values:
 		if is_finite(v):
-			sorted.append(log(maxf(v, 1e-6)) if log_scale else v)
+			sorted.append(log(maxf(v, 1e-6)) if log_scale else sqrt(maxf(v, 0.0)) if root else v)
 	sorted.sort()
 	var lo := sorted[int(sorted.size() * 0.03)]
 	var hi := sorted[int(sorted.size() * 0.97)]
@@ -255,6 +261,9 @@ func _colours() -> PackedColorArray:
 		"zero":
 			lo = 0.0
 			hi = maxf(sorted[sorted.size() - 1], 0.12)
+		"root":
+			lo = 0.0
+			hi = maxf(sorted[int(sorted.size() * 0.995)], 1e-4)
 		"centre", "ratio":
 			hi = maxf(maxf(absf(lo), absf(hi)), 0.02)
 			if layer.begins_with("climate_") and log_scale:
@@ -263,18 +272,22 @@ func _colours() -> PackedColorArray:
 	if hi - lo < 1e-4:
 		hi = lo + 1e-4
 	for v in values:
-		var t := ((log(maxf(v, 1e-6)) if log_scale else v) - lo) / (hi - lo)
+		var t := ((log(maxf(v, 1e-6)) if log_scale else sqrt(maxf(v, 0.0)) if root else v) - lo) / (hi - lo)
 		out.append(blend(ramp, t).srgb_to_linear())
-	_legend = {"colors": Array(ramp), "low": _format(spec[2], exp(lo) if log_scale else lo), "high": _format(spec[2], exp(hi) if log_scale else hi)}
+	_legend = {"colors": Array(ramp), "low": _format(spec[2], exp(lo) if log_scale else lo), "high": _format(spec[2], exp(hi) if log_scale else hi * hi if root else hi)}
 	if layer.begins_with("flow_") and not flows.is_empty():
 		var names := {"name": Game.country_name(int(flows.country))}
-		_legend.marks = [[Look.fill(Look.RED), I18n.t(layer.replace("flow_", "map.flow.") + ".out", names)], [Look.BLUE, I18n.t(layer.replace("flow_", "map.flow.") + ".in", names)]]
+		_legend.marks = [[Look.fill(Look.RED), I18n.t(layer.replace("flow_", "map.flow.") + ".out", names)], [Look.GREEN if layer == "flow_good" else Look.BLUE, I18n.t(layer.replace("flow_", "map.flow.") + ".in", names)]]
+	if layer == "flow_good" and not flows.get("edges", []).is_empty():
+		_legend.marks.append([Book.ink("economy"), I18n.t("map.flow.good.others")])
 	return out
 
 func _format(kind: String, v: float) -> String:
 	match kind:
 		"percent":
 			return I18n.percent(v, 0 if absf(v) >= 0.1 else 1)
+		"usd":
+			return I18n.money(v, "USD")
 		"dollar":
 			return I18n.t("map.dollars", {"n": I18n.num(v)})
 		"index":

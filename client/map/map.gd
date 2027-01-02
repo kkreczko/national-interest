@@ -445,7 +445,7 @@ func _on_selected(entity: String) -> void:
 		layers.refresh()
 
 func _on_layer(name: String, args: Dictionary) -> void:
-	ribbons.highlight(name, args)
+	ribbons.highlight(name, args if name != "flow_good" else {})
 	layers.refresh()
 	fronts.visible = name != "war"
 	markers.visible = name != "war" and not name.begins_with("flow_")

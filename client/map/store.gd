@@ -22,6 +22,7 @@ const TABLES := ["atlas", "names", "glyphs", "props", "ribbons", "net"]
 var atlas := {}
 var tables := {}
 var blobs := {}
+var tracks := PackedFloat32Array()
 var images := {}
 var textures := {}
 var rect := Rect2()

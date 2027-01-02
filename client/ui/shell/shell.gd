@@ -2,7 +2,7 @@ class_name Shell
 extends Control
 
 const RAIL := ["state", "economy", "society", "world", "force", "record", "wall"]
-const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "flow_trade", "flow_people", "flow_refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
+const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "made", "flow_good", "flow_trade", "flow_people", "flow_refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const WIDE := {"economy": 800.0, "economy/goods": 1560.0, "economy/goods_chain": 1560.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0, "guide": 1080.0, "chronicle/why": 940.0, "chronicle/chain": 1560.0}
 const HEAD := 74.0
 const PAGE := 664.0
@@ -220,13 +220,15 @@ func _build_layers() -> void:
 	_good.visible = false
 	var send := func() -> void:
 		var l: String = LAYERS[o.selected]
-		_good.visible = l in ["price", "stock"]
+		_good.visible = l in ["price", "stock", "flow_good"]
 		Game.show_layer(l, {"good": goods[_good.selected][0]} if _good.visible else {})
 	o.item_selected.connect(func(_i: int) -> void: send.call())
 	_good.item_selected.connect(func(_i: int) -> void: send.call())
 	Game.layer_changed.connect(func(l: String, a: Dictionary) -> void:
 		o.select(LAYERS.find(l))
 		_good.visible = a.has("good")
+		if a.has("good"):
+			_good.select(goods.find_custom(func(g: Array) -> bool: return g[0] == str(a.good)))
 		_draw_legend())
 	for x: OptionButton in [o, _good]:
 		for st: Array in [["normal", Look.SHEET], ["hover", Look.CARD], ["pressed", Look.CARD]]:

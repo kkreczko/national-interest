@@ -11,6 +11,7 @@ var _reach := {"truck": 46.0, "engine": 80.0, "wagon": 80.0, "freighter": 430.0,
 func setup(store: RefCounted, shade: RefCounted) -> void:
 	var raw: PackedByteArray = store.blobs.tracks
 	store.blobs.erase("tracks")
+	store.tracks = raw.to_float32_array()
 	_tracks = ImageTexture.create_from_image(Image.create_from_data(512, raw.size() / 4096, false, Image.FORMAT_RGF, raw))
 	_edges = store.tables.net.edges
 	var maker: RefCounted = load("res://map/models.gd").new()
