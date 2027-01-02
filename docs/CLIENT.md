@@ -58,6 +58,10 @@ The tab "population" of the society panel (`ui/shell/pages/population_page.gd`, 
 - `ui/sound/mixer.gd` and `ui/sound/audition.gd` are the tabs Sound and Sound test of the settings.
 - Trial: the scene `dev/sound.tscn` (works with `--headless`, `NI_MAP=1` adds the ambience) checks files, texts, tables, a cue for every kind of matter, volumes, the player's own music (with a sound of the game as the file), the wiring and what comes out of the mixer, and prints `wrong: 0`. Set `XDG_DATA_HOME` to a folder of your own first, because it writes the settings. `dev/shots.tscn` is always silent.
 
+## The wheel, hover cards and hangs
+
+- **The wheel belongs to what is under the pointer.** Controls pass the wheel up to their parents, and a list at its end does not take it, so what nobody took reaches `_unhandled_input`. `map.gd` takes a wheel or a touchpad gesture only when no control is under the pointer. Sliders on pages have `scrollable = false`, so that scrolling a page does not move a figure on it.
+
 ## Battle view and military map
 
 - `ui/battle/view.gd`: full-screen view of one battle. Opened by `Game.open_panel.emit("battle", {"battle": id})`, from the Battles tab, from a marker on the map and from the inbox. The 3D map is switched off while the view is open.

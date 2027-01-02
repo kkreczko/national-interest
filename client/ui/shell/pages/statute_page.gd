@@ -226,6 +226,7 @@ static func _lever(p: PanelBase, x: Dictionary) -> Control:
 	if not Game.can_act() or not Game.sees(Game.me()):
 		return row
 	var s := HSlider.new()
+	s.scrollable = false
 	s.min_value = x.min * k
 	s.max_value = x.max * k
 	s.step = 1.0 if x.unit == "bool" else maxf((x.max - x.min) * k / 400.0, 0.0001)

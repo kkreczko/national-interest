@@ -185,9 +185,8 @@ func _process(dt: float) -> void:
 	_look_through()
 	if moved:
 		_track()
-	var over := get_viewport().gui_get_hovered_control()
-	if over != null and over.mouse_filter != Control.MOUSE_FILTER_IGNORE and hover >= 0:
-		_hover(-1)
+	if _beneath():
+		_leave()
 	captions.step(dt, moved)
 	if captions.round != _heard:
 		_heard = captions.round
@@ -251,6 +250,22 @@ func screen_region(at: Vector2) -> int:
 		g = rig.ground_at(at, h)
 	return store.pick(g)
 
+func _beneath() -> bool:
+	var over := get_viewport().gui_get_hovered_control()
+	return over != null and over.mouse_filter != Control.MOUSE_FILTER_IGNORE
+
+func _leave() -> void:
+	_hover(-1)
+	war.leave()
+	streams.leave()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT and ready_now:
+		_leave()
+
+func _rolls(event: InputEvent) -> bool:
+	return event is InputEventGesture or event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+
 func _hover(region: int) -> void:
 	if region == hover:
 		return
@@ -261,6 +276,10 @@ func _hover(region: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not ready_now or rig.idle:
 		return
+	if _rolls(event):
+		Screen.nudge(event.position)
+		if _beneath():
+			return
 	if event is InputEventMouseMotion:
 		if _button != 0:
 			if Game.brush != null and _button == MOUSE_BUTTON_LEFT:

@@ -94,6 +94,7 @@ static func _slider(p: PanelBase, f: Dictionary, d: Dictionary) -> Control:
 	if not Game.can_act():
 		return row
 	var s := HSlider.new()
+	s.scrollable = false
 	s.max_value = 50.0
 	s.step = 0.1
 	s.value = now * 100.0

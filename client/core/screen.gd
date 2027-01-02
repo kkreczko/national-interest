@@ -105,6 +105,13 @@ func pace() -> void:
 func stir() -> void:
 	_stirred = Time.get_ticks_msec()
 
+func nudge(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	e.button_mask = Input.get_mouse_button_mask()
+	get_tree().root.push_input(e, true)
+
 func sizes() -> Array:
 	var room := DisplayServer.screen_get_size(get_tree().root.current_screen)
 	var out: Array = SIZES.filter(func(s: Vector2i) -> bool: return room.x <= 0 or s.x <= room.x and s.y <= room.y)

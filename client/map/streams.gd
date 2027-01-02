@@ -60,6 +60,11 @@ func hover(country: int, at: Vector2) -> void:
 		_at = at
 		queue_redraw()
 
+func leave() -> void:
+	if _hover >= 0:
+		_hover = -1
+		queue_redraw()
+
 func worth(v: float) -> String:
 	return I18n.money(v, "USD") if _f.unit == "usd" else Poster.people(v)
 

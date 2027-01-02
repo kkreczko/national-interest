@@ -176,6 +176,7 @@ func _number(p: Dictionary) -> Control:
 	if span > 1e8 and unit != "private":
 		return s
 	var bar := HSlider.new()
+	bar.scrollable = false
 	var top := log(1.0 + s.max_value)
 	var to_bar := func(v: float) -> float: return log(1.0 + v) / top if free else v
 	bar.min_value = 0.0 if free else s.min_value
