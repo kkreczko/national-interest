@@ -95,6 +95,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = cost(10.0);
             p.losers.push((cref(t), -(1.5 * trade_share(w, t, me)).min(1.0), "why.lost_trade".into()));
             p.losers.push((cref(me), -(0.8 * trade_share(w, me, t)).min(1.0), "why.lost_trade".into()));
+            if crate::embargo::holds(cmd.str("scope")?) { crate::bond::cut(w, ctx.data, me, t, &mut p); }
             if trade_share(w, me, t) > 0.05 { p.warnings.push("warn.own_trade".into()); }
         }
         "nations.lift_sanctions" => { let t = other(w, ctx, cmd)?; if crate::orgs::own_sanctions(w, me, t) == 0 { return Err("we have no sanctions on this country".into()); } p.cost = cost(7.0); }
@@ -166,6 +167,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             p.cost = cost(war::bill(w, me, t));
             if crate::orgs::war_price(w, t) >= 1.0 { p.warnings.push("warn.no_mandate".into()); }
             p.losers.push((cref(me), -0.4, "why.war_cost".into()));
+            crate::bond::cut(w, ctx.data, me, t, &mut p);
         }
         "nations.join_war" => { let t = other(w, ctx, cmd)?; if wars_of(w, t).next().is_none() { return Err("this country is not at war".into()); } if wars_of(w, t).any(|x| x.attackers.contains(&me) || x.defenders.contains(&me)) { return Err("we are already in this war".into()); } p.cost = cost(if c.politics.regime.democratic() { 35.0 } else { 20.0 }); }
         "nations.peace" => {

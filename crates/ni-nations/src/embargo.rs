@@ -1,4 +1,4 @@
-use crate::{barter, demands::{self, Face, wish}, diplomacy::{SCOPES, answers_himself, scope_goods, shift}, menace::Field, power::*, reprisal};
+use crate::{barter, bond, demands::{self, Face, wish}, diplomacy::{SCOPES, answers_himself, scope_goods, shift}, menace::Field, power::*, reprisal};
 use ni_core::prelude::*;
 use serde::Deserialize;
 
@@ -15,20 +15,23 @@ fn basket(w: &World, d: &GameData, scope: &str) -> Vec<usize> {
     scope_goods(scope).iter().filter_map(|g| d.find_good(g.as_deref()?)).map(|g| g.i()).collect()
 }
 
+pub fn holds(scope: &str) -> bool { SCOPES.contains(&scope) && scope_goods(scope).iter().any(ni_economy::held::covers) }
 pub struct Bite { pub scope: &'static str, pub ours: f64, pub harm: f64, pub part: f64 }
 pub fn bites(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<Bite> {
     let k = demands::rules(d).harm.trade;
     let whole = [trade_share(w, me, x), trade_share(w, x, me)];
+    let held = [bond::share(w, d, me, x), bond::share(w, d, x, me)];
     let turnover = [barter::turnover(w, me), barter::turnover(w, x)];
     let harm = |share: f64| (k[0] * share).min(k[1]);
-    let most = harm(whole[1]);
+    let most = harm(whole[1] + held[1]);
     SCOPES.iter().map(|scope| {
         let [ours, theirs] = if *scope == "everything" { whole } else {
             let sum: f64 = basket(w, d, scope).into_iter().map(|g| barter::sale(w, me, x, g) + barter::sale(w, x, me, g)).sum();
             [(sum / turnover[0]).min(whole[0]), (sum / turnover[1]).min(whole[1])]
         };
-        let harm = harm(theirs);
-        Bite { scope, ours, harm, part: if *scope == "everything" { 1.0 } else if most > 0.0 { harm / most } else { 0.0 } }
+        let more = if holds(scope) { held } else { [0.0; 2] };
+        let harm = harm(theirs + more[1]);
+        Bite { scope, ours: ours + more[0], harm, part: if *scope == "everything" { 1.0 } else if most > 0.0 { harm / most } else { 0.0 } }
     }).collect()
 }
 pub fn cheapest(w: &World, d: &GameData, me: CountryId, x: CountryId, shame: f64) -> f64 {
@@ -73,17 +76,18 @@ pub fn standing(w: &World, d: &GameData, f: &Field, s: &Sanction) -> Option<Stan
     let list = basket(w, d, &s.scope);
     let lost: f64 = list.into_iter().map(|g| [(me, x), (x, me)].into_iter().map(|(a, b)| (barter::would(w, a, b, g) - barter::sale(w, a, b, g)).max(0.0)).sum::<f64>()).sum();
     let k = demands::rules(d);
+    let held = |a: CountryId, b: CountryId| if holds(&s.scope) && !ni_economy::held::bans(w, x, me) && !at_war(w, me, x) { bond::worth(w, d, a, ni_economy::held::earned(w, a, b)) } else { 0.0 };
     let worth = match &s.grounds {
         Grounds::Own => return None,
         Grounds::Exposed => exposed(w, d, me, x),
         Grounds::War { war } => w.wars.get(*war as usize).map_or(0.0, |z| sided(w, d, me, x, z)),
         Grounds::Demand { demand, params } => {
-            let harm = (k.harm.trade[0] * lost / barter::turnover(w, x)).min(k.harm.trade[1]);
+            let harm = (k.harm.trade[0] * (lost / barter::turnover(w, x) + held(x, me))).min(k.harm.trade[1]);
             let won = pressure(w, d, f, me, x, demand, params)(harm);
             if demands::gain(w, d, f, me, x, demand, params) > 0.0 { won - demands::shame(w, d, me, "sanctions") * (1.0 - k.word[1]).powi(w.date.months_since(s.since)) } else { 0.0 }
         }
     };
-    Some(Standing { worth, cost: wish(d, w.country(me), "growth") * k.trade * lost / barter::turnover(w, me) })
+    Some(Standing { worth, cost: wish(d, w.country(me), "growth") * k.trade * (lost / barter::turnover(w, me) + held(me, x)) })
 }
 pub fn month(w: &mut World, ctx: &Ctx, f: &Field) {
     let mut list = std::mem::take(&mut w.diplomacy.sanctions);

@@ -10,11 +10,16 @@ pub fn card(w: &World, _ctx: &Ctx, ask: &CardAsk) -> Option<Card> {
     Some(match ask.concept {
         "relation_with" => {
             let o = other()?;
-            let mut card = Card::of(w.diplomacy.score(me, o)).fact("#card.lasting_relation", w.diplomacy.rel(me, o).base, "points", "").fact("#concept.trade_share", trade_share(w, me, o), "percent", &format!("trade_share/{}", o.0));
+            let mut card = Card::of(w.diplomacy.score(me, o)).fact("#card.lasting_relation", w.diplomacy.rel(me, o).base, "points", "").fact("#concept.trade_share", trade_share(w, me, o), "percent", &format!("trade_share/{}", o.0)).fact("#concept.income_from", ni_economy::held::earned(w, me, o) * c.econ.m.fx, "money", &format!("income_from/{}", o.0));
             if ask.sees { card = card.fact("#card.trust_in", w.diplomacy.trust(me, o), "percent0", "").fact("#concept.threat_from", w.diplomacy.threat(me, o), "percent0", &format!("threat_from/{}", o.0)); }
             card
         }
         "trade_share" => { let o = other()?; Card::of(trade_share(w, me, o)).fact("#concept.relation_with", w.diplomacy.score(me, o), "points", &format!("relation_with/{}", o.0)) }
+        "income_from" => {
+            let o = other()?;
+            let usd = |v: f64| v * c.econ.m.fx;
+            Card::of(usd(ni_economy::held::earned(w, me, o))).fact("#card.income_to_them", usd(ni_economy::held::earned(w, o, me)), "money", "").fact("#card.held_there", usd(ni_economy::held::total(w, o, me)), "money", "").fact("#card.held_here", usd(ni_economy::held::total(w, me, o)), "money", "").fact("#concept.trade_share", trade_share(w, me, o), "percent", &format!("trade_share/{}", o.0))
+        }
         "transit_value" => { let h = haul(); Card::of(h.value * year).fact("#concept.transit_usual", h.norm * year, "money", "transit_usual").fact("#concept.transit_weight", h.kt, "number", "transit_weight") }
         "transit_usual" => Card::of(haul().norm * year),
         "transit_weight" => Card::of(haul().kt),

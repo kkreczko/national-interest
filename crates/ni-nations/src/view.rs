@@ -12,6 +12,7 @@ pub fn known(w: &World, ctx: &Ctx, near: &std::collections::BTreeSet<CountryId>,
     let foes: Vec<String> = wars_of(w, x).flat_map(|q| if q.attackers.contains(&x) { &q.defenders } else { &q.attackers }).map(|f| w.name(ctx.data, cref(*f), lang)).collect();
     let bonds = once(w.diplomacy.treaties.iter().filter(|t| t.members.contains(&me) && t.members.contains(&x)).map(|t| crate::diplomacy::title(ctx.data, lang, t)));
     for (k, list) in [("fights_against", foes), ("treaties_with_us", bonds)] { if !list.is_empty() { v[k] = json!(list); } }
+    for (k, n) in [("our_income_from_firms_there_musd_a_year", ni_economy::held::earned(w, me, x)), ("their_income_from_firms_here_musd_a_year", ni_economy::held::earned(w, x, me)), ("our_income_they_hold_back_musd", ni_economy::held::total(w, x, me)), ("their_income_we_hold_back_musd", ni_economy::held::total(w, me, x))] { if n >= 1.0 { v[k] = json!(n.round()); } }
     for (k, n) in [("trade_bans_we_keep_on_them", embargoed(w, me, x)), ("trade_bans_they_keep_on_us", embargoed(w, x, me))] { if n > 0 { v[k] = json!(n); } }
     v
 }
@@ -68,7 +69,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
     let me = who("country").or(v.country);
     let text = |k: &str| ctx.data.text(lang, k).to_string();
     Some(match method {
-        "relations" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(json!(w.country_ids().filter(|x| *x != me).map(|x| json!({"country": x, "score": round(w.diplomacy.score(me, x), 1), "trust": if v.sees(me) { json!(round(w.diplomacy.trust(me, x), 2)) } else { Value::Null }, "threat": if v.sees(me) { json!(round(w.diplomacy.threat(me, x), 2)) } else { Value::Null }, "trade": round(trade_share(w, me, x), 4), "allied": allied(w, me, x), "war": at_war(w, me, x), "broken": crate::pacts::broken(w, me, x), "sanctions": [embargoed(w, me, x), embargoed(w, x, me)], "credibility": round(w.diplomacy.resolve[x.i()], 2)})).collect::<Vec<_>>())) }
+        "relations" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(json!(w.country_ids().filter(|x| *x != me).map(|x| json!({"country": x, "score": round(w.diplomacy.score(me, x), 1), "trust": if v.sees(me) { json!(round(w.diplomacy.trust(me, x), 2)) } else { Value::Null }, "threat": if v.sees(me) { json!(round(w.diplomacy.threat(me, x), 2)) } else { Value::Null }, "trade": round(trade_share(w, me, x), 4), "income": [ni_economy::held::earned(w, me, x).round(), ni_economy::held::earned(w, x, me).round()], "held": [ni_economy::held::total(w, x, me).round(), ni_economy::held::total(w, me, x).round()], "allied": allied(w, me, x), "war": at_war(w, me, x), "broken": crate::pacts::broken(w, me, x), "sanctions": [embargoed(w, me, x), embargoed(w, x, me)], "credibility": round(w.diplomacy.resolve[x.i()], 2)})).collect::<Vec<_>>())) }
         "warnings" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; if !v.sees(me) { return Some(Err("these are another country's services".into())); } Ok(crate::warn::view(w, ctx.data, me, p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)).unwrap_or(lang))) }
         "orgs" => Ok(crate::orgs::query(w, ctx, v, me)),
         "deals" => { let Some(me) = me else { return Some(Err("choose a country".into())) }; Ok(crate::deals::view(w, ctx, v, me)) }

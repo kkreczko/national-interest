@@ -183,7 +183,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
         if g <= 0.0 { continue; }
         let hands = if mine.is_empty() { g } else { mine.iter().map(|u| u.hands).fold(0.0, f64::max).min(g) };
         if hands > 0.0 { add("diplomatic_ties", json!({"country": iso(by), "step": "expel"}), "expel_meddler", Some(by), &crate::answers::values(w, ctx.data, me, by, RetortKind::Expelled, g, hands)); }
-        if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", crate::embargo::rules(ctx.data).answer * g), ("growth", -crate::embargo::rules(ctx.data).price * trade_share(w, me, by))]); }
+        if g > crate::designs::rules(ctx.data).grave && embargoed(w, me, by) == 0 && d.score(me, by) < 10.0 { add("sanction", json!({"country": iso(by), "scope": "technology"}), "sanction_meddler", Some(by), &[("security", crate::embargo::rules(ctx.data).answer * g), ("growth", -crate::embargo::rules(ctx.data).price * crate::bond::tie(w, ctx.data, me, by))]); }
     }
     for o in d.offers.iter().filter(|o| o.to == me && answers_himself(w, me)) {
         let v = appeal(w, ctx, me, o);
@@ -224,7 +224,7 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
                         add("arms", json!({"country": iso(friend), "share": 0.02}), "arms", Some(friend), &[("security", 0.25 * stake + 0.5 * t + 0.2 * need), ("ideology", 0.35 * stake), ("wealth", -0.05)]);
                         if !supports(w, me, friend) { add("aid", json!({"country": iso(friend), "share": 0.0004}), "aid", Some(friend), &[("security", 0.3 * stake + 0.4 * t), ("ideology", 0.35 * stake)]); }
                     }
-                    if x.attackers[0] == foe && embargoed(w, me, foe) == 0 { add("sanction", json!({"country": iso(foe), "scope": "technology"}), "sanction", Some(foe), &{ let k = crate::embargo::rules(ctx.data); [("ideology", k.side[0] * stake), ("security", k.side[1] * stake), ("growth", -k.price * trade_share(w, me, foe))] }); }
+                    if x.attackers[0] == foe && embargoed(w, me, foe) == 0 { add("sanction", json!({"country": iso(foe), "scope": "technology"}), "sanction", Some(foe), &{ let k = crate::embargo::rules(ctx.data); [("ideology", k.side[0] * stake), ("security", k.side[1] * stake), ("growth", -k.price * crate::bond::tie(w, ctx.data, me, foe))] }); }
                 }
             }
         }
