@@ -165,7 +165,7 @@ pub fn month(c: &mut Country, ctx: &Ctx, p: &P, hits: &[Hit], sway: &Sway, war: 
     let cohesion = 0.75 - 0.9 * spread - 0.4 * s.2 - 0.3 * (c.econ.m.gini - 0.3) + c.institutions.effect("cohesion");
     let k = *c.society.anchor_trust.get_or_insert([c.society.trust - trust, c.society.cohesion - cohesion]);
     c.society.trust += ((trust + k[0]).clamp(0.0, 1.0) - c.society.trust) / 18.0;
-    c.why.follow("trust", TRUST.into_iter().zip(by), 1.0 / 18.0, 1.0);
+    if !fresh { c.why.follow("trust", TRUST.into_iter().zip(by), 1.0 / 18.0, 1.0); }
     trace(c, by);
     c.society.cohesion += ((cohesion + k[1]).clamp(0.0, 1.0) - c.society.cohesion) / 24.0;
     issues(c, ctx.data, p, war);
