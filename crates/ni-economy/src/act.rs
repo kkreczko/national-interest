@@ -533,9 +533,11 @@ fn nationalize(w: &mut World, id: CountryId, firm: FirmId, compensation: f64, ca
     let mut e = Event::new("nationalized", 32.0 + (f.revenue_y / w.country(id).econ.m.gdp * 800.0).min(26.0)).country(id).entity(EntityRef::Firm(firm)).cause(cause).args(args! {"firm" => EntityRef::Firm(firm), "country" => me, "amount" => pay.round()});
     for (x, usd, worth, yearly) in out {
         if yearly > 0.0 { w.diplomacy.takings.push(Taking { by: id, on: x.country(), yearly, cause }); }
+        let shut = crate::held::closed(w, id, x.country());
+        if shut { crate::held::lock(w, id, EntityRef::Firm(x), usd); }
         let p = &mut w.countries[x.country().i()];
         let (dealer, fx) = (p.econ.fx_dealer, p.econ.m.fx);
-        if let Some(a) = p.firms.get(x.idx()).map(|f| f.acc) { p.econ.ledger.pay(dealer, a, usd * fx, Flow::Shares); }
+        if !shut && let Some(a) = p.firms.get(x.idx()).map(|f| f.acc) { p.econ.ledger.pay(dealer, a, usd * fx, Flow::Shares); }
         e = e.country(x.country()).entity(EntityRef::Firm(x));
         w.impact(EntityRef::Firm(x), -0.5 * (1.0 - 0.8 * compensation), (usd - worth) * w.countries[x.country().i()].econ.m.fx, cause);
     }

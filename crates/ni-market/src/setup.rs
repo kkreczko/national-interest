@@ -68,11 +68,11 @@ fn fit(rule: &Rules, d: &GameData, c: &mut Country, home: &[f64; BOOKS], names: 
     c.market.mind.news = (goal / sum.max(1e-9)).ln().clamp(-rule.setup.mood, rule.setup.mood);
 }
 
-struct Streams { worth: Kin, own: Kin, got: Kin, net: Vec<f64> }
+struct Streams { worth: Kin, own: Kin, got: Kin, net: Vec<f64>, shut: ni_economy::held::Shut }
 
 impl Streams {
-    fn new(rule: &Rules, w: &World, worth: Kin) -> Self {
-        let mut s = Streams { worth, own: Kin::new(), got: Kin::new(), net: vec![] };
+    fn new(rule: &Rules, w: &World, d: &GameData, worth: Kin) -> Self {
+        let mut s = Streams { worth, own: Kin::new(), got: Kin::new(), net: vec![], shut: ni_economy::held::Shut::new(w, d) };
         for c in w.countries.iter().filter(|c| c.alive()) {
             for f in c.firms.iter().filter(|f| !f.bankrupt) { s.own.insert(f.id, rule.setup.flow * f.profit_y.max(0.0) / c.econ.m.fx.max(1e-12)); }
         }
@@ -96,7 +96,7 @@ impl Streams {
             if same { break; }
         }
         self.net = vec![0.0; w.countries.len()];
-        for (child, parent, s) in links.iter().filter(|x| x.0.country() != x.1.country()) {
+        for (child, parent, s) in links.iter().filter(|x| x.0.country() != x.1.country() && !self.shut.between(x.0.country(), x.1.country())) {
             let v = s * near(&paid, *child);
             self.net[child.country().i()] -= v;
             self.net[parent.country().i()] += v;
@@ -106,7 +106,7 @@ impl Streams {
 
 fn owners(rule: &Rules, st: &Stat, w: &mut World, ctx: &Ctx, worth: Kin) {
     let limits = &holdings::book(ctx.data).rules;
-    let mut streams = Streams::new(rule, w, worth);
+    let mut streams = Streams::new(rule, w, ctx.data, worth);
     let before = streams.net.clone();
     for _ in 0..limits.rounds {
         holdings::assign(st, w, ctx.data);
@@ -130,6 +130,7 @@ fn owners(rule: &Rules, st: &Stat, w: &mut World, ctx: &Ctx, worth: Kin) {
         crate::corporate::settle(rule, c, ctx.data, date);
     }
     ni_economy::books::resend(w, gifts);
+    ni_economy::held::earnings(w);
 }
 
 fn prices(rule: &Rules, w: &mut World, ctx: &Ctx, streams: &mut Streams, refit: bool) {
