@@ -105,6 +105,21 @@ def loosely(said):
     return "Oto odpowiedź {JSON}:\n```json\n" + json.dumps({"answer": said}, ensure_ascii=False, indent=1) + "\n```"
 
 
+def form(shape, whole, name=""):
+    if "$ref" in shape:
+        return form(whole["$defs"][shape["$ref"].split("/")[-1]], whole, name)
+    if "anyOf" in shape:
+        return form(shape["anyOf"][0], whole, name)
+    if "enum" in shape:
+        return "none" if "none" in shape["enum"] else shape["enum"][0]
+    kind = shape.get("type")
+    if kind == "object":
+        return {k: form(v, whole, k) for k, v in shape.get("properties", {}).items()}
+    if kind == "array":
+        return [form(shape["items"], whole)] if name == "parts" else []
+    return {"number": 0, "integer": 0, "boolean": False}.get(kind, "So it goes." if name == "text" else "")
+
+
 class Answer(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -118,6 +133,11 @@ class Answer(BaseHTTPRequestHandler):
                 return
             if "<leader>" in words and "<report>" in words or "<law>\n" in words:
                 self.speak(asked, words, spoken(words) if "<report>" in words else drafted(words))
+                return
+            shape = asked.get("response_format", {}).get("json_schema", {}).get("schema")
+            if shape and "<moves>" not in words:
+                sleep(max(SET.delay, SET.first))
+                self.reply(words, json.dumps(form(shape, shape)), None, "stop")
                 return
             line, why = SAY["pl" if "in Polish" in words else "en"]
             moves = json.loads(words.split("<moves>\n")[1].split("\n</moves>")[0])

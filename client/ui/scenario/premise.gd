@@ -9,7 +9,6 @@ var _years: Array = []
 var _write := TextEdit.new()
 var _result := Kit.col(10)
 var _go: Button
-var _busy := false
 
 static func create() -> PremiseForm:
 	return PremiseForm.new()
@@ -40,30 +39,35 @@ func _ready() -> void:
 		_go.disabled = true
 		_result.add_child(Kit.para(Kit.t("premise.no_model"), 15, Look.AMBER))
 		_result.add_child(Kit.row([Kit.button(Kit.t("premise.choose_model"), func() -> void: Game.open_panel.emit("settings", {"tab": "models"})), Kit.fill()]))
+	elif Asking.premise.running or Asking.premise.kept.has("reply"):
+		_follow()
 	elif not _draft.is_empty():
 		_show()
 
 func _ask(answers: Array) -> void:
-	if _busy:
+	if Asking.premise.running:
 		return
 	if _text.strip_edges() == "":
 		Game.notice.emit(Kit.t("premise.empty"), true)
 		return
-	_busy = true
-	_go.disabled = true
-	Kit.clear(_result)
-	_result.add_child(Kit.para(Kit.t("premise.working"), 15, Look.AMBER))
 	var q := {"premise": _text, "lang": I18n.lang, "start": int(_years[_start.selected])}
 	if not answers.is_empty():
 		q.answers = answers
 		q.past = _draft.past
-	var r: Dictionary = await Net.ask("scenario.draft", q)
-	_busy = false
-	if r.ok:
-		_draft = r.result
+	Asking.premise.hold("scenario.draft", q, _text)
+	_follow()
+
+func _follow() -> void:
+	_go.disabled = true
+	var r := await Asking.premise.show_in(_result)
 	if not is_inside_tree():
 		return
 	_go.disabled = false
+	if r.is_empty():
+		return
+	Asking.premise.kept = {"seen": true}
+	if r.ok:
+		_draft = r.result
 	if r.ok:
 		_show()
 	else:
