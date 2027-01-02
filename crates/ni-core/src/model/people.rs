@@ -206,7 +206,7 @@ pub struct Inquiry { pub journalist: PersonId, pub about: EntityRef,
     #[serde(default)] pub killed: bool }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Line { pub player: bool, pub text: String, pub date: Date, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub parts: Vec<Said> }
+pub struct Line { pub player: bool, pub text: String, pub date: Date, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub parts: Vec<Said>, #[serde(default, skip_serializing_if = "Vec::is_empty")] pub laid: Vec<String> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Said { pub text: String, pub kind: String, pub topics: Vec<String> }

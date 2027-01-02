@@ -53,7 +53,12 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
         "conversation" => person().and_then(|x| need().map(|c| conversation(&q, ctx, c, x))),
         "conversations" => need().map(|c| json!(w.talks.iter().rev().filter(|t| t.country == c && v.sees(c)).take(50).map(|t| json!({"talk": t.id, "person": q.brief(t.with), "closed": t.closed, "last": t.lines.last(), "pending": t.pending.len()})).collect::<Vec<_>>())),
         "services" => need().and_then(|c| if v.sees(c) { Ok(services(&q, c)) } else { Err("these are another country's services".into()) }),
-        "files" => need().and_then(|c| if v.sees(c) { Ok(crate::files::view::view(w, ctx.data, c, lang, p["about"].as_str().and_then(|s| s.parse().ok()))) } else { Err("these are another country's services".into()) }),
+        "files" => need().and_then(|c| if v.sees(c) { {
+            let about: Option<E> = p["about"].as_str().and_then(|s| s.parse().ok());
+            let mut out = crate::files::view::view(w, ctx.data, c, lang, about);
+            if let (Some(e), true) = (about, out[0].is_object()) { out[0]["ways"] = json!(crate::files::ways(w, ctx, c, e)); }
+            Ok(out)
+        } } else { Err("these are another country's services".into()) }),
         "defence" => need().and_then(|c| if v.sees(c) { Ok(crate::hold::view(w, ctx.data, c, lang)) } else { Err("these are another country's services".into()) }),
         "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
         "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m, rs).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),
@@ -120,6 +125,7 @@ fn card(q: &View, ctx: &Ctx, p: PersonId) -> Value {
         out["findings"] = json!(w.country(c).services.findings.iter().filter(|f| f.about == me).map(|f| q.finding(f)).collect::<Vec<_>>());
         out["watched_until"] = json!(w.country(c).services.watched.iter().find(|y| y.0 == p).map(|y| y.1));
         out["suggestions"] = json!(talk::suggestions(w, ctx, c, p));
+        out["file"] = json!(q.v.sees(c) && !crate::files::folder(w, ctx.data, c, E::Person(p)).leaves.is_empty());
         out["evidence"] = if x.country == c { json!(round(evidence(w, c, p, rs))) } else { Value::Null };
     }
     out
@@ -209,7 +215,7 @@ fn conversation(q: &View, ctx: &Ctx, c: CountryId, p: PersonId) -> Value {
     let w = q.w;
     let t = w.talks.iter().rev().find(|t| t.country == c && t.with == p && !t.closed);
     let pending = |x: &Command| json!({"action": x.action, "params": x.params, "name": q.text(&format!("action.{}", x.action)), "summary": x.params.get("summary"), "preview": if x.action.starts_with("people.") { crate::preview(w, ctx, x) } else { ctx.systems.iter().find(|s| x.action.split('.').next() == Some(s.id())).map_or(Err("unknown action".into()), |s| s.preview(w, ctx, x)) }.map_or_else(|e| json!({"error": e}), |p| json!(p))});
-    json!({"person": q.brief(p), "talk": t.map(|t| t.id), "lines": t.map(|t| t.lines.clone()).unwrap_or_default(), "pending": t.map(|t| t.pending.iter().map(pending).collect::<Vec<_>>()).unwrap_or_default(), "suggestions": talk::suggestions(w, ctx, c, p)})
+    json!({"person": q.brief(p), "talk": t.map(|t| t.id), "lines": t.map(|t| t.lines.iter().map(|l| { let mut v = json!(l); v["laid"] = json!(l.laid.iter().filter_map(|s| crate::files::table::Thing::parse(s)).filter_map(|x| Some(json!({"id": x.id(), "title": crate::files::table::title(w, ctx.data, q.lang, c, &x)?}))).collect::<Vec<_>>()); v }).collect::<Vec<_>>()).unwrap_or_default(), "pending": t.map(|t| t.pending.iter().map(pending).collect::<Vec<_>>()).unwrap_or_default(), "suggestions": talk::suggestions(w, ctx, c, p), "table": crate::files::table::offered(w, ctx.data, q.lang, c, p), "table_most": crate::files::rules(ctx.data).table})
 }
 
 fn services(q: &View, c: CountryId) -> Value {

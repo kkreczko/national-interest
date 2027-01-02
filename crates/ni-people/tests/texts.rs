@@ -51,6 +51,10 @@ fn every_text_exists_in_both_languages() {
     for s in ["opinion", "support", "silence", "information", "treaty", "agent", "resign", "threat"] { need(format!("suggest.people.{s}")); }
     for s in ["leak", "intercept", "caught", "victim", "fake", "court", "committee", "open"] { need(format!("route.{s}")); }
     for x in files::WAYS { need(format!("files.way.{x}")); need(format!("choice.give_file.way.{x}")); need(format!("cause.people.files_{x}")); }
+    for x in ["court", "leak", "party", "committee", "person", "state", "tribunal", "none"] { need(format!("table.effect.file.{x}")); if x != "none" { need(format!("pending.people.give_file.{x}")); } }
+    for x in ["bill.votes", "bill.none", "warning.ours", "warning.caught", "warning.target", "warning.given", "figure"] { need(format!("table.effect.{x}")); }
+    for x in ["file.which", "file.court.good", "file.court.part", "file.court.none", "file.leak.yes", "file.party.used", "file.party.held", "file.state.yes", "file.committee.yes", "file.tribunal.yes", "file.person.yields", "file.person.defies", "file.no", "file.weak", "file.clean", "file.dirty", "file.empty", "file.abroad", "bill.for", "bill.against", "bill.unsure", "warning.home.grave", "warning.home.calm", "warning.ours.grave", "warning.ours.calm", "warning.caught", "warning.known", "warning.target", "warning.given", "figure.moved", "figure.flat"] { for n in 0..rules::rules(&d).talk.answers { need(format!("talk.{x}.{n}")); } }
+    for x in &files::rules(&d).figures { need(format!("concept.{x}")); }
     for l in &files::rules(&d).links { need(format!("secret.{}", l.deed)); need(format!("story.{}", l.deed)); }
     for i in 0..8 { need(format!("trap.detail.{i}")); if i < 7 { need(format!("agency.{i}")); } }
     for p in &engine(1).world.people {

@@ -1,5 +1,5 @@
 use crate::rules::{Rules, rules};
-use crate::{attitude::*, intel, leak, make::*, ops::*};
+use crate::{attitude::*, files::table::{self, Thing}, intel, leak, make::*, ops::*};
 use ni_core::prelude::*;
 use EntityRef as E;
 
@@ -16,9 +16,9 @@ pub fn actions() -> Vec<ActionDef> {
 pub const DEALS: [&str; 5] = ["support", "silence", "information", "resign", "vote"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Intent { Vote, Threat, Insult, Resign, Silence, Information, Agent, Treaty, Support, Praise, Opinion, Greet, Other }
+pub enum Intent { Vote, Threat, Insult, Resign, Silence, Information, Agent, File, Treaty, Support, Praise, Opinion, Greet, Other }
 impl Intent {
-    fn id(self) -> &'static str { match self { Intent::Vote => "vote", Intent::Threat => "threat", Intent::Insult => "insult", Intent::Resign => "resign", Intent::Silence => "silence", Intent::Information => "information", Intent::Agent => "agent", Intent::Treaty => "treaty", Intent::Support => "support", Intent::Praise => "praise", Intent::Opinion => "opinion", Intent::Greet => "greet", Intent::Other => "other" } }
+    fn id(self) -> &'static str { match self { Intent::Vote => "vote", Intent::Threat => "threat", Intent::Insult => "insult", Intent::Resign => "resign", Intent::Silence => "silence", Intent::Information => "information", Intent::Agent => "agent", Intent::File => "file", Intent::Treaty => "treaty", Intent::Support => "support", Intent::Praise => "praise", Intent::Opinion => "opinion", Intent::Greet => "greet", Intent::Other => "other" } }
 }
 pub fn intent(text: &str) -> Intent {
     let t = format!(" {} ", text.to_lowercase());
@@ -28,6 +28,7 @@ pub fn intent(text: &str) -> Intent {
     if has(&["podaj się do dymisji", "poda się pan", "poda się pani", "dymisj", "ustąp", "odejdź ze stanowiska", "zrezygnuj", "resign", "step down"]) { return Intent::Resign; }
     if has(&["nie publikuj", "wstrzyma", "zachowa pan milczenie", "milcz", "dyskrec", "nie mów o tym", "między nami", "don't publish", "do not publish", "hold the story", "keep quiet", "stay silent", "between us", "discreet"]) { return Intent::Silence; }
     if has(&["pracuj dla nas", "pracować dla nas", "współpracować z naszym wywiad", "work for us", "spy for us", "our agent", "naszym agentem"]) { return Intent::Agent; }
+    if has(&[" akta", " aktami", " aktach", "teczk", "kompromat", "haka na", "haki na", "dowody", "dowodów", "dowodami", " dowód ", "dossier", "evidence", "file on", "files on", "the file"]) { return Intent::File; }
     if has(&["sojusz", "pakt", "traktat", "umow", "handl", "alliance", "treaty", "pact", "trade deal", "agreement"]) { return Intent::Treaty; }
     if has(&["co wiesz", "co pan wie", "co pani wie", "powiedz mi, kto", "informacj", "kto stoi za", "kto spiskuje", "what do you know", "tell me who", "information", "who is behind", "who is plotting"]) { return Intent::Information; }
     if has(&["zagłosuj", "głosuj", "głos za", "głos przeciw", "głosowan", "podpisz", "podpisa", "ustaw", "projekt", "wyrok", "orzecz", "vote", "sign the", "bill", "ruling", "verdict"]) { return Intent::Vote; }
@@ -59,7 +60,7 @@ pub fn matters(w: &World, a: CountryId, p: PersonId) -> Vec<(String, String)> {
     if let Some(k) = &po.powers.court { if k.judges.iter().any(|j| j.person == Some(p)) { v.extend(k.cases.iter().filter(|c| c.state == CaseState::Pending).map(|c| (format!("case:{}", c.id), c.title.clone()))); } }
     v
 }
-fn stand(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str) -> Result<f64, String> {
+pub(crate) fn stand(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, matter: &str) -> Result<f64, String> {
     let s = system(ctx, "politics.stand").ok_or("no politics module")?;
     let v = s.query(w, ctx, Viewer { country: Some(a), omniscient: true }, "stand", &json!({"country": E::Country(a), "person": E::Person(p), "matter": matter})).ok_or("unknown matter")??;
     Ok(v["score"].as_f64().unwrap_or(0.0))
@@ -132,6 +133,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
             let text = cmd.str("text")?.trim();
             if text.is_empty() { return Err("nothing was said".into()); }
             if text.chars().count() > rule.letters_most { return Err("the message is too long".into()); }
+            table::check(w, ctx.data, cmd)?;
             if intent(text) == Intent::Threat { allowed_text(w, Some(p), text)?; }
             Ok(Preview::default())
         }
@@ -176,11 +178,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let p = cmd.person(w, "person")?;
             let text = cmd.str("text")?.trim().to_string();
             let i = current(w, a, p).unwrap_or_else(|| { w.talks.push(Conversation { id: w.talks.len() as u32, country: a, with: p, lines: vec![], pending: vec![], closed: false }); w.talks.len() - 1 });
+            let laid = table::of(cmd);
             let given = cmd.str("reply").ok().filter(|s| !s.trim().is_empty()).map(String::from);
             let (reply, mut attitude, items, offered) = match given {
                 Some(r) => (r, cmd.opt_num("attitude", 0.0), cmd.params.get("pending").and_then(Value::as_array).cloned().unwrap_or_default(), cmd.opt_num("offered", 0.0)),
                 None => {
-                    let (r, k, items) = answer(w, ctx, a, p, i, &text);
+                    let (r, k, items) = answer(w, ctx, a, p, i, &text, &laid, &cmd.params["figures"]);
                     let asked = matches!(intent(&text), Intent::Resign | Intent::Silence | Intent::Information | Intent::Support | Intent::Vote);
                     let pay = if asked && items.is_empty() { amount(&text) / w.country(a).currency.per_usd.max(1e-9) } else { 0.0 };
                     let spoken = cmd.params.get("pending").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -201,8 +204,8 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             let added = fresh.len();
             let t = &mut w.talks[i];
-            t.lines.push(Line { player: true, text, date, parts: vec![] });
-            t.lines.push(Line { player: false, text: reply.clone(), date, parts });
+            t.lines.push(Line { player: true, text, date, parts: vec![], laid: laid.iter().map(Thing::id).collect() });
+            t.lines.push(Line { player: false, text: reply.clone(), date, parts, laid: vec![] });
             if t.lines.len() > rule.lines_most { t.lines.drain(..t.lines.len() - rule.lines_most); }
             t.pending.extend(fresh);
             let id = t.id;
@@ -213,6 +216,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 remember(x, Memory::new(date, E::Country(a), gain, "memory.talk"), rs);
                 refresh(w, p, rs);
             }
+            table::settle(w, ctx.data, a, p, &laid);
             let offer = if offered > 0.0 { offer_heard(w, a, p, offered, rs) } else { Value::Null };
             Ok(Outcome { cause: None, key: "result.people.talk".into(), args: args! {"who" => E::Person(p)}, data: json!({"talk": id, "reply": reply, "pending": added, "offer": offer}) })
         }
@@ -309,9 +313,9 @@ fn treaty_option(ctx: &Ctx, text: &str) -> Option<String> {
     let want: &[&str] = if t.contains("sojusz") || t.contains("alliance") { &["alliance"] } else if t.contains("obron") || t.contains("defen") { &["defense", "defence"] } else if t.contains("nieagres") || t.contains("aggress") { &["aggression"] } else { &["trade"] };
     options.iter().find(|o| want.iter().any(|k| o.contains(k))).cloned()
 }
-fn speaks_for_state(w: &World, p: PersonId) -> bool { let x = w.person(p); w.country(x.country).politics.leader() == p || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment | Office::Foreign)) }
+pub(crate) fn speaks_for_state(w: &World, p: PersonId) -> bool { let x = w.person(p); w.country(x.country).politics.leader() == p || matches!(x.office, Some(Office::HeadOfState | Office::HeadOfGovernment | Office::Foreign)) }
 
-fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &str) -> (String, f64, Vec<Value>) {
+fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &str, laid: &[Thing], figures: &Value) -> (String, f64, Vec<Value>) {
     let rs = rules(ctx.data);
     let rule = &rs.talk;
     let lang = w.settings.lang.as_str();
@@ -320,7 +324,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let t = &x.traits;
     let mut rng = ctx.rng("people.talk", (p.0 as u64) << 16 | w.talks[talk].lines.len() as u64);
     let feel = x.opinion_of(E::Country(a));
-    let kind = intent(text);
+    let mut kind = intent(text);
     let rate = w.country(a).currency.per_usd.max(1e-9);
     let n = rng.below(rule.answers);
     let mood = if feel > rule.tone[0] { "warm" } else if feel > rule.tone[1] { "cool" } else { "hostile" };
@@ -329,6 +333,23 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
     let me = E::Person(p);
     let mut pending = vec![];
     let mut change = 0.0;
+    let votes = matters(w, a, p);
+    let matter = laid.iter().filter(|x| matches!(x, Thing::Bill(_))).map(Thing::id).find(|x| votes.iter().any(|m| m.0 == *x));
+    let mut seen: Vec<Thing> = laid.iter().filter(|x| matter.as_ref() != Some(&x.id())).cloned().collect();
+    if kind == Intent::File && seen.is_empty() {
+        let before: Vec<Thing> = w.talks[talk].lines.iter().flat_map(|l| &l.laid).filter_map(|s| Thing::parse(s)).collect();
+        seen.extend(table::named(w, d, a, text, &before));
+        if seen.is_empty() { if crate::files::all(w, d, a).is_empty() { kind = Intent::Other; } else { return (w.render(d, lang, &format!("talk.file.which.{n}"), &args), 0.0, vec![]); } }
+    }
+    let hot = matches!(kind, Intent::Threat | Intent::Insult);
+    let mut said = vec![];
+    for y in seen.iter().filter(|y| !hot || **y == Thing::File(me)) {
+        let Some(z) = table::answer(w, ctx, a, p, y, text, figures.get(y.id())) else { continue };
+        change += z.change;
+        if let Some((key, prm)) = z.give { let file = prm["file"].as_str().and_then(|s| s.parse::<E>().ok()).unwrap_or(me); pending.push(json!({"action": "people.give_file", "params": prm, "summary": w.render(d, lang, &key, &args! {"who" => file, "to" => E::Country(x.country)})})); }
+        said.push(w.render(d, lang, &format!("{}.{n}", z.key), &z.args));
+    }
+    if matter.is_some() { kind = Intent::Vote; } else if !said.is_empty() { return (said.join(" "), change, pending); }
     let key = match kind {
         Intent::Threat => {
             let sev = menace(if text.to_lowercase().contains("rodzin") || text.to_lowercase().contains("family") { "relative" } else { "person" }, text, rs);
@@ -356,7 +377,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
             format!("talk.{}.{how}.{n}", kind.id())
         }
         Intent::Vote if !matters(w, a, p).is_empty() => {
-            let list = matters(w, a, p);
+            let list: Vec<_> = votes.iter().filter(|m| matter.as_ref().is_none_or(|x| *x == m.0)).cloned().collect();
             let t2 = text.to_lowercase();
             let hit = |title: &str| title.to_lowercase().split_whitespace().filter(|z| z.chars().count() > 3 && t2.contains(&z.chars().take(5).collect::<String>())).count();
             let (m, title) = list.iter().enumerate().max_by_key(|(i, x)| (hit(&x.1), std::cmp::Reverse(*i))).map(|x| x.1.clone()).unwrap_or_default();
@@ -390,7 +411,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
         }
         Intent::Praise => { change = rule.said_praise[0] * (rule.said_praise[1] - t.cunning); format!("talk.praise.{mood}.{n}") }
         Intent::Insult => { change = rule.said_insult[0] - rule.said_insult[1] * t.aggression; format!("talk.insult.{mood}.{n}") }
-        k => format!("talk.{}.{mood}.{n}", if matches!(k, Intent::Treaty | Intent::Vote) { "other" } else { k.id() }),
+        k => format!("talk.{}.{mood}.{n}", if matches!(k, Intent::Treaty | Intent::Vote | Intent::File) { "other" } else { k.id() }),
     };
     let mut out = w.render(d, lang, &key, &args);
     if matches!(kind, Intent::Opinion | Intent::Support | Intent::Other) {
@@ -400,6 +421,7 @@ fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, talk: usize, text: &s
             out = format!("{out} {}", w.render(d, lang, &format!("talk.tail.{}.{n}", if feel >= 0.0 { "good" } else { "bad" }), &b));
         }
     }
+    if !said.is_empty() { out = format!("{} {out}", said.join(" ")); }
     (out, change, pending)
 }
 fn grudge(w: &World, x: &Person, a: CountryId, feel: f64, rs: &'static Rules) -> Option<CauseId> {
@@ -409,7 +431,7 @@ fn grudge(w: &World, x: &Person, a: CountryId, feel: f64, rs: &'static Rules) ->
 fn round_money(x: f64) -> f64 { let k = 10f64.powf(x.max(1e-6).log10().floor() - 1.0); (x / k).ceil() * k }
 pub fn money(millions: f64) -> String { format!("¤{millions}¤") }
 
-pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Value {
+pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId, files: &[E]) -> Value {
     let lang = w.settings.lang.as_str();
     let x = w.person(p);
     let me = E::Person(p);
@@ -422,6 +444,12 @@ pub fn talk_actions(w: &World, ctx: &Ctx, actor: CountryId, p: PersonId) -> Valu
     if x.country != actor {
         v.push(("people.recruit".into(), json!({"person": me, "budget": "number, millions of the player's currency"})));
         if x.roles.contains(&Role::Officer) { v.push(("people.turn_officer".into(), json!({"person": me, "budget": "number, millions of the player's currency"}))); }
+    }
+    for f in files {
+        let Some(mut prm) = table::handing(w, actor, p, *f, "support") else { continue };
+        if inner_preview(w, ctx, &Command::new(actor, Source::Player, "people.give_file", prm.clone())).is_err() { continue; }
+        if prm["demand"].is_string() { prm["demand"] = json!(crate::ops::DEMANDS); }
+        v.push(("people.give_file".into(), prm));
     }
     let nations = system(ctx, "nations.treaty").map(|s| s.actions(ctx.data)).unwrap_or_default();
     if x.country != actor && speaks_for_state(w, p) {

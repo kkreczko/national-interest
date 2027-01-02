@@ -176,7 +176,7 @@ pub fn approach(w: &mut World, ctx: &Ctx, c: CountryId, to: PersonId, x: Want) -
         let summary = press::say(w, ctx.data, &lang, &format!("pending.people.{}", if o.amount <= 0.0 { "obey_offer" } else { "take_offer" }), &a);
         let pending = vec![Command::new(c, Source::Player, "people.take_offer", json!({"offer": id, "summary": summary}))];
         let t = w.talks.len() as u32;
-        w.talks.push(Conversation { id: t, country: c, with: x.by, lines: vec![Line { player: false, text, date: now, parts: vec![] }], pending, closed: false });
+        w.talks.push(Conversation { id: t, country: c, with: x.by, lines: vec![Line { player: false, text, date: now, parts: vec![], laid: vec![] }], pending, closed: false });
         o.talk = Some(t);
         w.interest.offers.push(o.clone());
         secret_event(w, c, if o.what == "obey" { "people.interest_pressed" } else { "people.interest_offer" }, rule.loud_offer, args! {"who" => E::Person(x.by), "from" => x.from, "what" => format!("#interest.what.{}", o.what)}, &[E::Person(x.by)]);
