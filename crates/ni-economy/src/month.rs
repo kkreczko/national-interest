@@ -588,7 +588,10 @@ fn confidence(st: &Stat, c: &mut Country, date: Date) {
     if c.market.awake(date) {
         let k = (c.market.cap / m.gdp.max(1e-9)).min(1.5).sqrt() * (c.market.mind.year / 0.25).tanh();
         m.consumer_confidence = (m.consumer_confidence + 0.2 * 0.04 * k).clamp(0.05, 0.95);
+        let before = m.business_confidence;
         m.business_confidence = (m.business_confidence + 0.2 * 0.05 * k).clamp(0.05, 0.95);
+        let gain = m.business_confidence - before;
+        c.why.add("business", "why.mood.shares", None, gain);
         return;
     }
     let cap: f64 = c.firms.iter().filter(|f| !f.bankrupt).map(|f| f.share_price * f.shares).sum();
