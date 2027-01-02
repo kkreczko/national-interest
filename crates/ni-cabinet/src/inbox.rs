@@ -37,6 +37,14 @@ fn says(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Vec<(String, 
     all.iter().filter(|x| x.1 > 0.0).take(rule.view.said).map(|x| told("for", x.0)).chain(all.iter().find(|x| x.1 < 0.0).map(|x| told("against", x.0))).filter(|x| data.has_text(&x.0)).collect()
 }
 
+#[derive(serde::Deserialize)]
+struct Places { pages: std::collections::BTreeMap<String, Vec<String>> }
+pub fn place(data: &GameData, action: &str) -> Option<(String, Value)> {
+    let all = data.table(|d| d.extra("guide/actions.json").and_then(|v| serde_json::from_value::<Places>(v).ok()).expect("data/guide/actions.json does not say where each order is given"));
+    let (panel, tab) = all.pages.iter().find(|x| x.1.iter().any(|a| a == action))?.0.split_once('/')?;
+    Some((panel.into(), json!({"tab": tab})))
+}
+
 pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
     let (co, rule) = (w.country(c), rules(data));
     co.politics.cabinet.open().map(|m| {
@@ -46,9 +54,10 @@ pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
         let mut k = Call::new(format!("matter:{}", m.id), "minister", &m.key, m.args.clone(), m.made, m.due).reply(yes).reply(answer(false)).lapses(if m.go { "cabinet.default.go" } else { "cabinet.default.drop" });
         let ops = crate::fields::ops_in(&m.params);
         if !ops.is_empty() {
-            k = k.law("", &ops).titled("call.matter.law");
+            k = k.law("", &ops).titled("call.matter.law").see("law", json!({"tab": "policies"}));
             if m.args.contains_key("title") && data.has_text(&m.key) { let mut a = m.args.clone(); a.insert("title".into(), json!("")); k = k.now(&m.key, a); }
         } else if !data.has_text(&m.key) { k = k.titled(&format!("action.{}", m.action)); }
+        if ops.is_empty() { k.see.extend(place(data, &m.action)); }
         if let Some(who) = m.who {
             let old = co.politics.cabinet.strain.get(&who).copied().unwrap_or(0.0);
             let new = (old + crate::minds::refusal(rule, w, who)).min(rule.minds.strain_most);
