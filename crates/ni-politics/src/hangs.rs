@@ -25,6 +25,9 @@ pub fn on(w: &World, ctx: &Ctx, c: CountryId, x: &Petition, k: Call) -> Call {
         ("motion", _) => {
             let Some(m) = &p.tenure.motion else { return k };
             let t = tenure::tally(w, ctx.data, c, m.kind, (!m.next.is_empty()).then_some(m.next.as_slice()));
+            let mut k = k;
+            k.args.extend(args! {"votes" => t.against, "needed" => t.needed, "support" => t.support});
+            for x in k.why.iter_mut().filter(|x| matches!(x.0.as_str(), "call.why.motion_lost" | "call.why.motion_safe")) { x.0 = if t.falls { "call.why.motion_lost" } else { "call.why.motion_safe" }.into(); }
             k.stake(if t.falls { "call.stake.motion_falls" } else { "call.stake.motion_holds" }, args! {"n" => t.against, "needed" => t.needed, "spare" => t.needed.abs_diff(t.against)})
         }
         ("money", _) => {

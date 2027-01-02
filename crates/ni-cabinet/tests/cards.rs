@@ -33,3 +33,14 @@ fn every_card_says_who_what_why_now_what_hangs_on_it_and_by_when() {
         for kind in ["coalition", "strike", "congress", "minister", "general", "foreign", "threat", "offer"] { assert!(all.iter().any(|k| k["class"] == kind), "no {kind}"); }
     }
 }
+
+#[test]
+fn a_card_gives_one_figure_for_one_thing() {
+    let (mut e, c) = game();
+    full(&mut e, c);
+    let ctx = e.ctx();
+    let all = ctx.calls(&e.world, c);
+    let k = all.iter().find(|k| k.class == "coalition").expect("the partner's demand");
+    let of = |list: &[(String, Args)], key: &str, a: &str| list.iter().find(|x| x.0 == key).unwrap_or_else(|| panic!("no {key}")).1[a].as_f64().unwrap();
+    assert_eq!(of(&k.why, "call.why.sour", "n"), of(&k.stakes, "call.stake.partner_sours", "old"));
+}

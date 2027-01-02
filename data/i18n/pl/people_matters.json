@@ -31,7 +31,7 @@
  "call.why.scandal": "Partii ciążą afery.",
  "call.why.slump": "Spadek poparcia od wyborów: {n}%.",
  "call.why.sooner": "Z pieniędzmi wdrożenie skończy się szybciej. Zysk w miesiącach: {n}.",
- "call.why.sour": "Stosunek partnera do rządu, od −100 do 100: {n}.",
+ "call.why.sour": "Stosunek tej partii do rządu to dziś {n} w skali od −100 do 100.",
  "call.why.strikes": "Zasięg strajków: {n}%.",
  "call.why.stuck": "Wykonano {n}%. Miesiące od decyzji: {months}.",
  "event.politics.asks_coalition.body": "{country}: partia uzależnia od tej zmiany współpracę w rządzie. {title}.",
