@@ -63,7 +63,7 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         "game.status" => s.with(|g| Ok(s.status(g))),
         "game.end_turn" => { s.played(p); s.end_turn(player) }
         "game.settings" => {
-            if p["lang"].is_string() { s.press.lock().unwrap().clear(); }
+            if p["lang"].is_string() { s.papers().clear(); }
             s.with_idle(|g| {
             if let Some(l) = p["lang"].as_str().filter(|l| ["pl", "en"].contains(l)) { g.meta.lang = l.into(); g.engine.world.settings.lang = l.into(); }
             let q = g.meta.players.iter_mut().find(|q| q.id == player).ok_or("unknown player")?;
@@ -96,8 +96,8 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         }
 
         "llm.info" => Ok(hub.describe()),
-        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: the address must start with https://", q.label)); } } hub.set_config(c)?; Ok(hub.describe()) }
-        "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; Ok(json!({})) }
+        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: the address must start with https://", q.label)); } } hub.set_config(c)?; s.reprint(); Ok(hub.describe()) }
+        "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; s.reprint(); Ok(json!({})) }
         "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; hub.test(&q).map(|m| json!({"models": m})).map_err(|e| e.to_string()) }
         "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; if let Err(e) = hub.local.wait(&c.local, 150) { hub.local.stop(); return Err(e); } } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
         "llm.download" => hub.local.download(text("url")?).map(|f| json!({"file": f})),

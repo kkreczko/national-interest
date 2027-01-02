@@ -133,7 +133,7 @@ impl Shared {
         g.engine.open();
         self.auto.store(false, Ordering::SeqCst);
         self.plans.answered_by(None);
-        self.press.lock().unwrap().clear();
+        self.papers().clear();
         self.waiting.lock().unwrap_or_else(|e| e.into_inner()).clear();
         *self.office.lock().unwrap_or_else(|e| e.into_inner()) = Default::default();
         *self.write() = Some(g);
