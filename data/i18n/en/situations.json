@@ -169,7 +169,7 @@
  "call.stake.toll.brief": "trust in what the state says: {n}%",
  "call.testify": "The committee of inquiry calls you as a witness. The case concerns: {who}.",
  "call.testify.title": "Called before the inquiry: {who}",
- "call.toll": "Journalists ask how many have died. {disaster}, place: {region}.",
+ "call.toll": "Journalists ask how many have died. Disaster: {disaster}, place: {region}.",
  "call.toll.title": "How many died? {region}: {disaster}",
  "call.wave.protest": "protests",
  "call.wave.riots": "riots",
