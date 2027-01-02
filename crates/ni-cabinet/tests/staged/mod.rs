@@ -113,3 +113,28 @@ pub fn all(e: &mut Engine, c: CountryId) {
     let quarrel = Quarrel { by: c, holder: ru, region: Some(r), kind: "land".into(), heat: 0.5, strain: 0.5, clashes: 3, dead: 40.0, year: 40.0, last: Some(now), opened: Some(now), ..Default::default() };
     e.world.conflict.disputes.push(quarrel);
 }
+
+pub fn inquiries(e: &mut Engine, c: CountryId) {
+    let now = e.world.date;
+    let p = &e.world.country(c).politics;
+    let (chief, suspect, other) = (e.world.chief(c).expect("a leader"), p.holder(Office::Finance).expect("a minister"), p.holder(Office::Economy).expect("a minister"));
+    let sitting = |id: u32, subject: PersonId, phase: &str, heard: Value, demand: Option<Date>| -> Commission {
+        serde_json::from_value(json!({"id": id, "kind": "corruption", "forum": "parliament", "phase": phase, "subject": subject, "cause": null, "event": null, "by": null, "minority": false, "votes": [240, 200], "chair": null, "members": [], "seats": [],
+            "opened": now.plus(-4), "due": now.plus(4), "ended": null, "gravity": 0.6, "truth": 0.8, "proof": 0.4, "smear": 0.0, "hearings": heard, "demand": demand})).expect("a commission")
+    };
+    let called = sitting(900, suspect, "hearings", json!([{"person": chief, "date": now, "reply": "called"}]), None);
+    let judged = sitting(901, other, "reported", json!([]), Some(now.plus(2)));
+    e.world.country_mut(c).politics.powers.commissions.extend([called, judged]);
+}
+
+pub fn plague(e: &mut Engine, c: CountryId) {
+    let data = e.data.clone();
+    let r = e.world.country(c).regions[0].id;
+    let i = ni_society::plague::unleash(&mut e.world, &data, "influenza", r).expect("a plague");
+    let now = e.world.date;
+    let g = &mut e.world.plagues.list[i];
+    g.known = Some(now);
+    g.lethal = g.lethal.iter().map(|x| x.max(0.02)).collect();
+    let q = &mut e.world.country_mut(c).society.response;
+    (q.before, q.cases, q.dead, q.load) = (20.0, 60.0, 0.9, 0.7);
+}
