@@ -3,19 +3,22 @@ extends Node
 signal pushed(kind: String, data: Variant)
 signal connected
 signal lost(reason: String)
-signal answered(method: String, size: int, read: int, used: int)
+signal answered(method: String, size: int, waited: int, read: int, used: int)
 
 const DEFAULT_PORT := 7777
+const HEAVY := 1 << 18
 var _sock := StreamPeerTCP.new()
 var _buf := PackedByteArray()
 var _next := 1
 var _waiting := {}
+var _line: Array[Dictionary] = []
 var _server_pid := -1
 var _online := false
 
 class Reply extends RefCounted:
 	signal done(r: Dictionary)
 	var method := ""
+	var since := Time.get_ticks_usec()
 
 func _ready() -> void:
 	_sock.big_endian = true
@@ -96,12 +99,30 @@ func _process(_dt: float) -> void:
 		var size := (_buf[at] << 24) | (_buf[at + 1] << 16) | (_buf[at + 2] << 8) | _buf[at + 3]
 		if _buf.size() - at - 4 < size:
 			break
-		var from := Time.get_ticks_usec()
-		var m: Variant = JSON.parse_string(I18n.amounts(_buf.slice(at + 4, at + 4 + size).get_string_from_utf8()))
-		_receive(m, size, Time.get_ticks_usec() - from)
+		_take(_buf.slice(at + 4, at + 4 + size))
 		at += 4 + size
 	if at > 0:
 		_buf = _buf.slice(at)
+	while not _line.is_empty() and WorkerThreadPool.is_task_completed(_line[0].task):
+		var x: Dictionary = _line.pop_front()
+		WorkerThreadPool.wait_for_task_completion(x.task)
+		_receive(x.out[0], x.size, x.read)
+
+func _take(raw: PackedByteArray) -> void:
+	var from := Time.get_ticks_usec()
+	var text := I18n.amounts(raw.get_string_from_utf8())
+	if raw.size() < HEAVY and _line.is_empty():
+		var m: Variant = JSON.parse_string(text)
+		_receive(m, raw.size(), Time.get_ticks_usec() - from)
+		return
+	var out: Array = []
+	var task := WorkerThreadPool.add_task(func() -> void: out.append(JSON.parse_string(text)), true)
+	_line.append({"task": task, "out": out, "size": raw.size(), "read": Time.get_ticks_usec() - from})
+
+func _forget() -> void:
+	for x in _line:
+		WorkerThreadPool.wait_for_task_completion(x.task)
+	_line.clear()
 
 func _receive(m: Variant, size: int, read: int) -> void:
 	if not m is Dictionary:
@@ -109,7 +130,7 @@ func _receive(m: Variant, size: int, read: int) -> void:
 	if m.has("push"):
 		var from := Time.get_ticks_usec()
 		pushed.emit(m.push, m.get("data"))
-		answered.emit("push " + str(m.push), size, read, Time.get_ticks_usec() - from)
+		answered.emit("push " + str(m.push), size, 0, read, Time.get_ticks_usec() - from)
 	elif m.get("id") != null and _waiting.has(int(m.id)):
 		var r: Reply = _waiting[int(m.id)]
 		_waiting.erase(int(m.id))
@@ -117,11 +138,12 @@ func _receive(m: Variant, size: int, read: int) -> void:
 			m.error = I18n.error(str(m.error))
 		var from := Time.get_ticks_usec()
 		r.done.emit(m)
-		answered.emit(r.method, size, read, Time.get_ticks_usec() - from)
+		answered.emit(r.method, size, from - r.since, read, Time.get_ticks_usec() - from)
 
 func _drop(reason: String) -> void:
 	_online = false
 	set_process(false)
+	_forget()
 	for r in _waiting.values():
 		r.done.emit({"ok": false, "error": I18n.error("connection lost")})
 	_waiting.clear()
@@ -144,6 +166,8 @@ func _server_path() -> String:
 	return ""
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE:
+		_forget()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		if _server_pid > 0:
 			if _online:
