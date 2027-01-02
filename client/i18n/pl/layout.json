@@ -1,0 +1,19 @@
+{
+  "shell.domain.decide": "Decyzje",
+  "shell.area.decide": "Wszystkie decyzje",
+  "panel.decisions": "Wszystkie decyzje",
+  "deeds.title": "Co możesz zrobić",
+  "deeds.all": "Wszystkie decyzje",
+  "deeds.read": "Ta strona jest tylko do czytania. O tym, co pokazuje, decyduje się tutaj:",
+  "decisions.about": "Wszystko, co rząd może teraz zrobić. Wybór decyzji otwiera jej formularz z kosztem i skutkami; nic się nie dzieje, dopóki jej nie potwierdzisz. Klawisz: Q.",
+  "decisions.now": "Możesz zrobić teraz: {n}",
+  "decisions.blocked": "Zablokowane: {n}",
+  "decisions.none": "Teraz nie ma tu nic do zdecydowania.",
+  "tab.decide_state": "Rząd i prawo",
+  "tab.decide_economy": "Gospodarka i nauka",
+  "tab.decide_society": "Ludzie i klęski",
+  "tab.decide_world": "Inne państwa",
+  "tab.decide_people": "Osoby i służby",
+  "tab.decide_force": "Wojsko",
+  "alerts.more": "Inne sprawy wymagające uwagi"
+}
