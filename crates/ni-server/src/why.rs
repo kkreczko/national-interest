@@ -4,6 +4,9 @@ use ni_economy::stat::Stat;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod touch;
+pub use touch::touches;
+
 #[derive(Clone, Deserialize)]
 struct Side { id: String, trail: String }
 #[derive(Clone, Deserialize)]
@@ -155,7 +158,7 @@ impl<'a> Reader<'a> {
         let first = t.months.front().map(|m| m.value - m.steps.iter().map(|s| s.1 as f64).sum::<f64>()).unwrap_or(x.from);
         let course: Vec<Value> = t.months.iter().map(|m| json!([m.at.0, m.value * k])).collect();
         Ok(json!({"figure": topic, "trail": trail, "topic": self.topic(trail.split(':').next().unwrap_or(trail)), "name": self.title(trail), "unit": unit, "good": good, "money": self.desk.money(self.c), "subject": EntityRef::Country(self.c), "from": x.from * k, "to": x.to * k, "months": x.months, "kept": t.months.len(), "since": since.0, "first": first * k, "course": course, "parts": parts, "path": path.iter().map(|t| json!({"figure": t, "name": self.title(t)})).collect::<Vec<_>>(),
-            "sides": self.sides(sides)}))
+            "sides": self.sides(sides), "touches": self.touched(topic, Some(trail), months)}))
     }
 
     fn course(&self, trail: &Trail, key: Option<&str>, months: usize, k: f64) -> Vec<Value> {
