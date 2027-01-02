@@ -485,6 +485,9 @@
    "people.vet",
    "people.play_back"
   ],
+  "intel/files": [
+   "people.give_file"
+  ],
   "intel/findings": [
    "people.disclose",
    "people.blackmail",
