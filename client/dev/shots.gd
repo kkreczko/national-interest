@@ -305,6 +305,8 @@ func _run() -> void:
 		a.erase("point")
 		var pull: PackedStringArray = str(a.get("pull", "")).split("x", false)
 		a.erase("pull")
+		var over: PackedStringArray = str(a.get("over", "")).split("x", false)
+		a.erase("over")
 		if a.has("params"):
 			a.params = JSON.parse_string(a.params)
 		if a.has("office"):
@@ -320,9 +322,14 @@ func _run() -> void:
 			get_child(0).close_modal()
 			a.erase("clear")
 			await get_tree().process_frame
+		if a.has("bare"):
+			a.erase("bare")
+			for s: Shell in get_tree().root.find_children("*", "Shell", true, false):
+				s.close()
 		if a.has("layer"):
-			Game.show_layer(str(a.layer))
+			Game.show_layer(str(a.layer), {"good": str(a.of)} if a.has("of") else {})
 			a.erase("layer")
+			a.erase("of")
 		if a.has("focus"):
 			get_tree().call_group("map", "focus", str(a.focus))
 			if a.has("near"):
@@ -376,6 +383,9 @@ func _run() -> void:
 		if spot != "":
 			await get_tree().create_timer(0.8).timeout
 			await _reach(spot, pull)
+		if over.size() == 2:
+			await _aim(Vector2(int(over[0]), int(over[1])))
+			await get_tree().create_timer(0.6).timeout
 		for i in strip:
 			await _frame("%s_%d" % [name, i + 1])
 			await get_tree().create_timer(STRIP).timeout
