@@ -1,6 +1,7 @@
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub mod abroad;
 mod act;
+mod calls;
 pub mod book;
 pub mod border;
 pub mod ends;
@@ -39,6 +40,7 @@ impl System for ConflictSystem {
     fn actions(&self, d: &GameData) -> Vec<ActionDef> { rules::rules(d).forms.fill(act::defs()) }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::calls(w, ctx, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { mind::candidates(w, ctx, actor) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(w, ctx, v, method, params) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { view::card(w, ctx, ask) }
