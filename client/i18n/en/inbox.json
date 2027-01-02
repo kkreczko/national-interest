@@ -23,5 +23,6 @@
  "ui.inbox.level.usual": "as usual: {level}",
  "ui.inbox.level.tray": "only on the desk",
  "ui.inbox.level.notice": "in the corner",
- "ui.inbox.level.stop": "a window stops the turn"
+ "ui.inbox.level.stop": "a window stops the turn",
+ "ui.inbox.signals": "Besides the matters on the desk the country also shows signs that something needs attention. Their number: {n}. They have no deadline and stand lower on this page."
 }

@@ -23,5 +23,6 @@
  "ui.inbox.level.usual": "jak zwykle: {level}",
  "ui.inbox.level.tray": "tylko na biurku",
  "ui.inbox.level.notice": "w rogu ekranu",
- "ui.inbox.level.stop": "okno zatrzymuje turę"
+ "ui.inbox.level.stop": "okno zatrzymuje turę",
+ "ui.inbox.signals": "Oprócz spraw na biurku kraj daje też sygnały, że coś wymaga uwagi. Ich liczba: {n}. Nie mają terminu i są niżej na tej stronie."
 }

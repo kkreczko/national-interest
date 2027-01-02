@@ -92,8 +92,10 @@ static func _now(p: PanelBase) -> void:
 	if g == null:
 		return
 	var calls: Array = g.calls
-	var n: int = calls.size() + told[1].size()
+	var n: int = calls.size()
 	p.add(Cards.skip(Poster.lead(str(n), I18n.count("decisions.waits", n) if n > 0 else Kit.t("decisions.quiet"))))
+	if not told[1].is_empty():
+		p.add(Poster.note(Kit.t("ui.inbox.signals", {"n": told[1].size()})))
 	if not calls.is_empty():
 		p.section(Kit.t("decisions.desk"))
 		for x: Dictionary in calls:
