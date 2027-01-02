@@ -110,17 +110,20 @@ func _touch(i: int) -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if id >= 0 else Control.CURSOR_ARROW
 	queue_redraw()
 
+func look(at: Vector2) -> void:
+	for i in words.size():
+		var w: Dictionary = words[i]
+		var r: Rect2 = w.rect
+		if w.id >= 0 and i + 1 < words.size() and words[i + 1].id == w.id and words[i + 1].rect.position.y == r.position.y:
+			r.end.x = words[i + 1].rect.position.x
+		if w.id >= 0 and r.has_point(at):
+			_touch(i)
+			return
+	_touch(-1)
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
-		for i in words.size():
-			var w: Dictionary = words[i]
-			var r: Rect2 = w.rect
-			if w.id >= 0 and i + 1 < words.size() and words[i + 1].id == w.id and words[i + 1].rect.position.y == r.position.y:
-				r.end.x = words[i + 1].rect.position.x
-			if w.id >= 0 and r.has_point(e.position):
-				_touch(i)
-				return
-		_touch(-1)
+		look(e.position)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and hot != "":
 		if _in_card():
 			Cards.jump(hot, self)

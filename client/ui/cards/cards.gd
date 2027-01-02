@@ -5,13 +5,15 @@ const GRACE_PINNED := 0.4
 const REST := 0.5
 const DELAYS := [0.15, 0.35, 0.7, 1.2]
 const EDGE := 8.0
+const OUT := Vector2(-1000, -1000)
 
 var delay := 0.35
 var rest := true
 var stack: Array[CardView] = []
 var dock := Rect2()
 var asked := 0
-var _at := Vector2(-1000, -1000)
+var _at := OUT
+var _rolled := false
 var _want := {}
 var _since := 0.0
 const STIR := 12.0
@@ -87,10 +89,10 @@ func fetch(topic: String, subject: String, params := {}) -> Dictionary:
 	if told.has(topic):
 		return told[topic]
 	var key := _key(topic, subject, params)
-	if _cache.has(key):
-		while _cache.has(key) and _cache[key] == null:
-			await get_tree().process_frame
-		return _cache.get(key, {})
+	while _cache.has(key):
+		if _cache[key] != null:
+			return _cache[key]
+		await get_tree().process_frame
 	_cache[key] = null
 	var q := {"topic": topic, "subject": subject}
 	if not params.is_empty():
@@ -104,7 +106,7 @@ func fetch(topic: String, subject: String, params := {}) -> Dictionary:
 
 func open(topic: String, subject := "", params := {}, level := 0, key := "") -> CardView:
 	var data := await fetch(topic, subject, params)
-	if data.has("error") or level > stack.size():
+	if data.has("error") or level > stack.size() or key != "" and not _stands(key):
 		return null
 	_cut(level)
 	var v := CardView.new()
@@ -161,11 +163,28 @@ func _renew() -> void:
 func _key(topic: String, subject: String, params: Dictionary) -> String:
 	return "%s|%s|%s" % [topic, subject, JSON.stringify(params) if not params.is_empty() else ""]
 
+func _stands(key: String) -> bool:
+	var n: Object = instance_from_id(int(key.get_slice("|", 0)))
+	return n is Control and n.is_visible_in_tree()
+
+func _slipped() -> bool:
+	var c := get_viewport().gui_get_hovered_control()
+	return c != null and not Rect2(Vector2.ZERO, c.size).has_point(c.get_global_transform_with_canvas().affine_inverse() * _at)
+
+func _elsewhere() -> bool:
+	return get_viewport().get_embedded_subwindows().any(func(w: Window) -> bool: return w.visible and not w.get_flag(Window.FLAG_MOUSE_PASSTHROUGH))
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_MOUSE_EXIT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_at = OUT
+
 func _spot() -> Dictionary:
-	var n: Node = get_viewport().gui_get_hovered_control()
+	var n: Node = get_viewport().gui_get_hovered_control() if _at != OUT else null
 	var hit := {"topic": "", "subject": "", "params": {}, "key": "", "level": 0, "source": null}
 	while n:
 		if hit.topic == "" and n is Control:
+			if n is RichCard:
+				n.look(n.get_global_transform().affine_inverse() * _at)
 			var topic: String = n.hot if n is RichCard else str(n.get_meta("card", ""))
 			if topic != "":
 				hit.topic = topic
@@ -188,14 +207,18 @@ func _process(dt: float) -> void:
 			close_all()
 		return
 	_warm = maxf(0.0, _warm - dt)
-	if _still != Vector2.INF:
-		if _at.distance_to(_still) < STIR:
-			return
-		_still = Vector2.INF
+	if _elsewhere():
+		_at = OUT
+	if _at != OUT and (_rolled or not stack.is_empty() and _slipped()):
+		_rolled = false
+		Screen.nudge(_at)
 	var hit := _spot()
 	if hit.key != _quiet:
 		_quiet = ""
 	_keep(hit, dt)
+	if _still != Vector2.INF and _at.distance_to(_still) < STIR:
+		return
+	_still = Vector2.INF
 	_seek(hit)
 
 func _keep(hit: Dictionary, dt: float) -> void:
@@ -282,6 +305,8 @@ func _anchor(key: String) -> Rect2:
 func _place(v: CardView, level: int, a: Rect2, at: Vector2) -> Vector2:
 	if v.moored:
 		return dock.position
+	if not v in stack:
+		return v.position
 	var room := _root.size - Vector2(EDGE, EDGE)
 	var s := v.size
 	var p := Vector2()
@@ -308,6 +333,7 @@ func _place(v: CardView, level: int, a: Rect2, at: Vector2) -> Vector2:
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse:
 		_at = e.position
+		_rolled = _rolled or e is InputEventMouseButton
 	if stack.is_empty():
 		if e is InputEventMouseButton and e.pressed:
 			_quiet = _spot().key
