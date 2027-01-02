@@ -59,5 +59,7 @@
  "briefing.beside.gdp": "that is {n} of GDP",
  "briefing.beside.people": "that is {n} of the population",
  "briefing.path": "The limit of {limit} holds, but we are past it, so the Union runs a procedure against us. It has set the way down: today it allows a deficit of {now}, each year {pace} points less, down to {end} ({date}).",
- "briefing.path.end": "We are past the limit, so the Union runs a procedure against us. The way down is at its end: the deficit may no longer be above {end}."
+ "briefing.path.end": "We are past the limit, so the Union runs a procedure against us. The way down is at its end: the deficit may no longer be above {end}.",
+ "briefing.vote.veto": "The president's veto will stop it: {yes} votes, and overriding it takes {over}",
+ "briefing.vote.upper": "The upper house will stop it: {yes} votes in the lower one, {needed} needed"
 }

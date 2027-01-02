@@ -59,5 +59,7 @@
  "briefing.beside.gdp": "to {n} PKB",
  "briefing.beside.people": "to {n} ludności",
  "briefing.path": "Limit {limit} obowiązuje, ale przekroczyliśmy go, więc Unia prowadzi wobec nas procedurę. Wyznaczyła drogę zejścia: dziś dopuszcza deficyt {now}, z każdym rokiem o {pace} pkt proc. mniej, aż do {end} ({date}).",
- "briefing.path.end": "Przekroczyliśmy limit, więc Unia prowadzi wobec nas procedurę. Droga zejścia się skończyła: deficyt nie może już być wyższy niż {end}."
+ "briefing.path.end": "Przekroczyliśmy limit, więc Unia prowadzi wobec nas procedurę. Droga zejścia się skończyła: deficyt nie może już być wyższy niż {end}.",
+ "briefing.vote.veto": "Zatrzyma ją weto prezydenta: {yes} głosów, a do jego odrzucenia potrzeba {over}",
+ "briefing.vote.upper": "Zatrzyma ją izba wyższa: w niższej {yes} głosów, potrzeba {needed}"
 }

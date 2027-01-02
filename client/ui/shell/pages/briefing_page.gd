@@ -51,6 +51,11 @@ static func fill(p: PanelBase) -> void:
 	_both(p, both, d)
 	p.section(Kit.t("briefing.priorities"), "government_priorities")
 	_priorities(p, d)
+	var g: Variant = await p.get_data("guide.goals", {"lang": I18n.lang, "brief": true})
+	if g == null:
+		return
+	p.section(Kit.t("tab.goals"), "pledge")
+	GoalsPage.short(p, g)
 	if d.first:
 		p.section(Kit.t("briefing.decisions"))
 		_decisions(p, d)
@@ -176,7 +181,9 @@ static func _scale(c: Container, x: Dictionary, money: Dictionary) -> void:
 		rows.append([Kit.t("briefing.median"), x.median, Look.RULE])
 	var top: float = rows.reduce(func(n: float, r: Array) -> float: return maxf(n, absf(float(r[1]))), 0.000001)
 	for r: Array in rows:
-		c.add_child(Poster.line(str(r[0]), ScaleBar.of([[absf(float(r[1])) / top, r[2]]], 1.0, [], 14.0), _say(x, r[1], money), str(x.topic)))
+		var ours: bool = r[0] == rows[0][0]
+		var line := Poster.line(str(r[0]), ScaleBar.of([[absf(float(r[1])) / top, r[2]]], 1.0, [], 14.0), _say(x, r[1], money), str(x.topic) if ours else "")
+		c.add_child(line if ours else Cards.skip(line))
 	c.add_child(Poster.note(Kit.t("briefing.place", {"place": int(x.place), "of": int(x.of)})))
 
 static func _parts(c: Container, x: Dictionary, money: Dictionary) -> void:
@@ -208,12 +215,13 @@ static func _fact(f: Dictionary, money: Dictionary) -> Control:
 		c.add_child(Kit.para(Kit.t("briefing.beside." + str(b.kind), {"n": CardBody.show(float(b.value), str(f.unit), money) if b.kind == "median" else I18n.percent(float(b.value), 1)}), 13, Look.TEXT_DIM))
 	return c
 
-static func _law(l: Dictionary, money: Dictionary) -> Control:
+static func _law(l: Dictionary, money: Dictionary, more: Array = []) -> Control:
 	var words := Kit.col(2)
-	words.add_child(Cards.attach(Kit.para(Poster.capital(RichCard.plain(str(l.text))), 15, Look.TEXT, Look.ui_medium), str(l.topic)))
+	var what := Kit.para(Poster.capital(RichCard.plain(str(l.text))), 15, Look.TEXT, Look.ui_medium)
+	words.add_child(Cards.skip(what) if str(l.topic) == "" else Cards.attach(what, str(l.topic)))
 	if l.vote != null:
-		var key := "briefing.vote.yes" if l.vote.passes else "briefing.vote.no"
-		words.add_child(Cards.skip(Kit.para(Kit.t(key, {"yes": int(l.vote.yes), "needed": int(l.vote.needed)}), 14, Look.GREEN if l.vote.passes else Look.fill(Look.RED))))
+		var key := "briefing.vote.yes" if l.vote.passes else "briefing.vote.no" if l.vote.stop == null else "briefing.vote." + str(l.vote.stop)
+		words.add_child(Cards.skip(Kit.para(Kit.t(key, {"yes": int(l.vote.yes), "needed": int(l.vote.needed), "over": int(l.vote.over)}), 14, Look.GREEN if l.vote.passes else Look.fill(Look.RED))))
 	if l.budget != null:
 		var b: Dictionary = l.budget
 		words.add_child(Cards.skip(Kit.para(Kit.t("briefing.budget" if b.clear else "briefing.budget.unclear", {"low": CardBody.show(float(b.low), "money", money, true), "high": CardBody.show(float(b.high), "money", money, true), "months": int(b.months)}), 14, Look.TEXT_DIM)))
@@ -227,7 +235,10 @@ static func _law(l: Dictionary, money: Dictionary) -> Control:
 	var door := Kit.button(Kit.t("briefing.draft"), func() -> void: Game.open_panel.emit("law", {"tab": "new_law", "ops": l.ops, "title": l.title}))
 	door.add_theme_font_size_override("font_size", 14)
 	door.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return Kit.row([Kit.wide(words), Cards.skip(door)], 12)
+	var doors := Kit.col(6)
+	for b: Control in [Cards.skip(door)] + more:
+		doors.add_child(b)
+	return Kit.row([Kit.wide(words), Poster.top(Poster.hold(doors, 128) if not more.is_empty() else doors)], 12)
 
 static func _priorities(p: PanelBase, d: Dictionary) -> void:
 	p.add(Cards.skip(Kit.para(Kit.t("briefing.priorities.about"), 15)))
