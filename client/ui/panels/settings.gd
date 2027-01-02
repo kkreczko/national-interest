@@ -2,6 +2,7 @@ extends PanelBase
 
 const TASKS := ["talk", "press", "law", "nation", "cabinet", "bank", "firm", "club", "person", "scenario"]
 var _info := {}
+var _chosen := ""
 
 func title() -> String:
 	return Kit.t("panel.settings")
@@ -52,20 +53,11 @@ func _models() -> void:
 	if r == null:
 		return
 	_info = r
-	add(Kit.dim(Kit.t("ui.models.about"), 15))
-	var mine := {}
-	for p in _info.config.providers:
-		mine[p.id] = p
-	var all: Array = _info.presets.map(func(p: Dictionary) -> Dictionary: return mine.get(p.id, p))
-	for p in _info.config.providers:
-		if not _info.presets.any(func(x: Dictionary) -> bool: return x.id == p.id):
-			all.append(p)
-	for p in all:
-		add(_provider(p.duplicate(), mine.has(p.id)))
-	add(Kit.button(Kit.t("ui.models.other"), func() -> void:
-		var id := "own%d" % (_info.config.providers.size() + 1)
-		_info.config.providers.append({"id": id, "label": Kit.t("ui.models.own"), "kind": "open_ai", "base_url": "https://", "model": "", "needs_key": true})
-		_save()))
+	add(ModelDesk.create(_info, _chosen, func(id: String) -> void:
+		_chosen = id
+		reload()))
+	if _info.config.providers.is_empty() and not _info.config.local.enabled:
+		return
 	section(Kit.t("ui.models.tasks"))
 	for t in TASKS:
 		var names := [Kit.t("ui.models.auto")]
@@ -136,67 +128,6 @@ func _models() -> void:
 	add(Kit.line())
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.used"), 16, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(I18n.num(_info.usage.usd, 2) + " USD"))]))
 	add(Kit.flow([Kit.button(Kit.t("ui.models.to_minds"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"}))]))
-
-func _provider(p: Dictionary, on: bool) -> Control:
-	var c := Kit.col(6)
-	var has_key: bool = _info["keys"].has(p.id)
-	c.add_child(Kit.row([Kit.wide(Kit.text(p.label, 17, Look.TEXT, Look.ui_bold)), Kit.text(Kit.t("ui.models.on") if on and (has_key or not p.needs_key) else "", 14, Look.GREEN)]))
-	var key := LineEdit.new()
-	key.secret = true
-	key.placeholder_text = Kit.t("ui.models.key_saved") if has_key else Kit.t("ui.models.key")
-	var model := LineEdit.new()
-	model.text = p.model
-	model.placeholder_text = Kit.t("ui.models.model")
-	var url := LineEdit.new()
-	url.text = p.get("base_url", "")
-	var out := Kit.col(4)
-	if str(p.id).begins_with("own"):
-		c.add_child(url)
-	c.add_child(Kit.row([Kit.wide(key), Kit.wide(model)]))
-	var apply := func() -> void:
-		p.model = model.text.strip_edges()
-		p.base_url = url.text.strip_edges()
-		if key.text != "":
-			var k: Dictionary = await Net.ask("llm.key", {"provider": p.id, "key": key.text})
-			key.text = ""
-			if not k.ok:
-				Game.notice.emit(k.error, true)
-				return
-		Kit.clear(out)
-		out.add_child(Kit.dim(Kit.t("ui.models.testing")))
-		var r: Dictionary = await Net.ask("llm.test", {"provider": p})
-		if not is_instance_valid(out) or not out.is_inside_tree():
-			return
-		Kit.clear(out)
-		if not r.ok:
-			out.add_child(Kit.para(r.error, 15, Look.AMBER))
-			return
-		var pick := OptionButton.new()
-		for m in r.result.models:
-			pick.add_item(m)
-			if m == p.model:
-				pick.select(pick.item_count - 1)
-		if p.model == "" and not r.result.models.is_empty():
-			p.model = r.result.models[0]
-		pick.item_selected.connect(func(i: int) -> void:
-			p.model = r.result.models[i]
-			_put(p))
-		out.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.works"), 15, Look.GREEN)), pick]))
-		_put(p, false)
-	var buttons := Kit.row([Kit.button(Kit.t("ui.models.connect"), apply, true)])
-	if on or has_key:
-		buttons.add_child(Kit.button(Kit.t("ui.models.remove"), func() -> void:
-			await Net.ask("llm.key", {"provider": p.id, "key": ""})
-			_info.config.providers = _info.config.providers.filter(func(x: Dictionary) -> bool: return x.id != p.id)
-			_save()))
-	c.add_child(buttons)
-	c.add_child(out)
-	return Kit.card(c)
-
-func _put(p: Dictionary, redraw := true) -> void:
-	_info.config.providers = _info.config.providers.filter(func(x: Dictionary) -> bool: return x.id != p.id)
-	_info.config.providers.append(p)
-	_save(redraw)
 
 func _save(redraw := true) -> void:
 	var r: Dictionary = await Net.ask("llm.config", {"config": _info.config})
