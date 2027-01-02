@@ -1,4 +1,4 @@
-use crate::{agenda, government, laws, moves, parliament::{self, Offer, Sponsor}, power, powers::president, speech, tenure};
+use crate::{agenda, goals, government, laws, moves, parliament::{self, Offer, Sponsor}, power, powers::president, speech, tenure};
 use ni_core::prelude::*;
 
 pub const OFFERS: [&str; 4] = ["law", "office", "region", "bill"];
@@ -28,6 +28,9 @@ pub fn defs() -> Vec<ActionDef> {
         action("politics.dismiss", "power", false, vec![param("office", choice(&offices))]),
         action("politics.coalition", "power", false, vec![param("party", party()), param("join", ParamKind::Bool)]),
         action("politics.address", "power", false, vec![param("topic", choice(&TOPICS)), optional("ops", ParamKind::Law), optional("econ", num(-1.0, 1.0, "direction")), optional("social", num(-1.0, 1.0, "direction")), optional("auth", num(-1.0, 1.0, "direction")), optional("foreign", num(-1.0, 1.0, "direction"))]),
+        action("politics.goal", "power", false, vec![param("figure", choice(&goals::FIGURES)), param("value", num(-0.5, 2.0, "share")), optional("months", num(1.0, 60.0, "months"))]),
+        action("politics.adopt", "power", false, vec![param("party", party()), param("ops", ParamKind::Law)]),
+        action("politics.drop_goal", "power", false, vec![param("goal", id())]),
         action("politics.emergency", "power", false, vec![param("months", num(0.0, 12.0, "months"))]),
         action("politics.delegate", "power", false, vec![param("domain", choice(&DOMAINS)), param("on", ParamKind::Bool)]),
         action("politics.favor", "power", false, vec![param("pillar", choice(&PILLARS)), param("budget", num(0.0002, 0.02, "gdp"))]),
@@ -264,6 +267,15 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
                 if government::lead(pol).is_none() { return Err("there is no governing party whose line could move".into()); }
                 if !moves::programme_free(pol, date) { warn(&mut p, "line_set"); }
             }
+        }
+        "goal" => { goals::set(w, ctx, cmd)?; p.effects.insert("promises".into(), 1.0); }
+        "adopt" => {
+            goals::adopt(w, data, c, party_of(w, cmd)?, law_ops(w, ctx, cmd)?)?;
+            p.effects.insert("promises".into(), 1.0);
+        }
+        "drop_goal" => {
+            let (_, x) = goals::open(pol, cmd)?;
+            if x.to.is_some() { warn(&mut p, "partner_sore"); } else { p.effects.insert("legitimacy".into(), government::stake(false) * match &x.what { PledgeKind::Figure { weight, .. } => *weight, _ => 1.0 }); warn(&mut p, "word_broken"); }
         }
         "emergency" => {
             let m = cmd.num("months")?;
@@ -525,6 +537,20 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let leader = government::leader_name(w, c);
             w.emit(Event::new("politics.address", 34.0 * k).country(c).args(args! {"country" => home, "leader" => leader, "topic" => topic.clone()}));
             done(w, c, "address", args! {"topic" => topic})
+        }
+        "goal" | "adopt" => {
+            let x = if cmd.action == "politics.goal" { goals::set(w, ctx, cmd)? } else { goals::adopt(w, data, c, party_of(w, cmd)?, law_ops(w, ctx, cmd)?)? };
+            let (what, to) = (government::pledge_text(w, data, &lang, c, &x.what), x.to);
+            w.country_mut(c).politics.pledges.push(x);
+            match to { Some(i) => done(w, c, "adopt_partner", args! {"party" => EntityRef::Party(c, i), "what" => what}), None => done(w, c, "goal", args! {"what" => what}) }
+        }
+        "drop_goal" => {
+            let (k, x) = goals::open(&w.country(c).politics, cmd)?;
+            let (to, what) = (x.to, x.what.clone());
+            let text = government::pledge_text(w, data, &lang, c, &what);
+            w.country_mut(c).politics.pledges[k].kept = Some(false);
+            government::settle(w, ctx, c, vec![(to, None, false, what)]);
+            done(w, c, "drop_goal", args! {"what" => text})
         }
         "emergency" => {
             let m = cmd.num("months")?.round() as i32;

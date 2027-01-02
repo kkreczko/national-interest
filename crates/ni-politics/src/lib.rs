@@ -13,6 +13,7 @@ mod drive;
 pub mod elections;
 pub fn court_merit(co: &Country, data: &GameData, date: Date, ops: &[LawOp]) -> (f64, Vec<String>) { powers::court::merit(co, data, date, ops, false) }
 pub mod formateur;
+pub mod goals;
 pub mod god;
 pub mod government;
 pub mod issue;
