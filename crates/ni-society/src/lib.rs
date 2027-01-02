@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 pub mod body;
+mod calls;
 pub mod care;
 mod card;
 pub mod cohorts;
@@ -166,6 +167,7 @@ impl System for SocietySystem {
     }
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::preview(w, ctx, cmd), amnesty::ACTION => amnesty::preview(w, ctx.data, cmd), "society.clergy" | "society.sponsor" => faith::preview(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::preview(w, ctx, cmd), "society.refugees" => refuge::preview(w, ctx, cmd), _ => unrest::preview(w, ctx, cmd) } }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { match cmd.action.as_str() { x if care::ACTIONS.contains(&x) => care::apply(w, ctx, cmd), amnesty::ACTION => amnesty::apply(w, ctx.data, cmd), "society.clergy" | "society.sponsor" => faith::apply(w, ctx, cmd), "society.health_policy" | "society.vaccines" => plague::apply(w, ctx, cmd), "society.refugees" => refuge::apply(w, ctx, cmd), _ => unrest::apply(w, ctx, cmd) } }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::calls(w, ctx, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> {
         let mut all = unrest::candidates(w, actor);
         all.extend(faith::candidates(w, ctx, actor));
