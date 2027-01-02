@@ -12,6 +12,7 @@ pub mod game;
 pub mod grounds;
 pub mod guide;
 pub mod lab;
+pub mod laid;
 pub mod lesson;
 pub mod minds;
 pub mod net;
