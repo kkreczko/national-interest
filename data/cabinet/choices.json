@@ -1,0 +1,12 @@
+{
+ "most": 3,
+ "less": 0.5,
+ "apart": 1.2,
+ "sources": {
+  "estimate": {
+   "most": "answers on one card besides doing nothing: the owner asked for two to four in all",
+   "less": "the smaller of two sizes of one order offered side by side, as a share of the larger",
+   "apart": "ratio of two sums from which they are shown as separate answers"
+  }
+ }
+}

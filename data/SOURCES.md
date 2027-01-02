@@ -374,6 +374,7 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/economy/upkeep_rules.json` | mixed | the numbers of wear, repair and breakdowns, each marked under `sources` | made for the game; facts from the sources below |
 | `data/state/rules.json` | estimate | the numbers of the mechanism of corruption and the civil service, each marked under `sources` | made for the game |
 | `data/god/rules.json` | mixed | the numbers by which a power of an observer reaches prices, feelings, the weather and rulers, each marked under `sources`; the end of the scale of eruptions is physical | made for the game |
+| `data/cabinet/choices.json` | estimate | how many answers a situation shows and how far apart two sizes of one order stand; each marked under `sources` | made for the game |
 | `data/cabinet/rules.json` | estimate | the numbers by which ministers serve a player: what they ask about, what they prefer, how they take a refusal; each marked under `sources`, none was read at a source | made for the game |
 | `data/society/culture.json` | estimate | `tools/gen_culture.py` (reproduces): views of 59 societies on four axes, by judgement; no survey was used | made for the game |
 | `data/society/faith.json`, `data/society/generations.json` | estimate | religious make-up, practice and tension; what generations lived through: from general knowledge, not compared with censuses or surveys | made for the game |
