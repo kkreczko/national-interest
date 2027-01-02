@@ -120,3 +120,28 @@ fn a_minister_does_not_propose_what_a_situation_already_asks() {
     let again: Vec<String> = e.world.country(c).politics.cabinet.open().filter(|m| m.kind == "option" && ["climate.relief", "climate.answer", "society.calm", "economy.rescue_bank"].contains(&m.action.as_str())).map(|m| m.action.clone()).collect();
     assert!(orders.contains("climate.answer") && again.is_empty(), "{again:?}");
 }
+
+#[test]
+fn arms_research_is_brought_by_the_minister_of_defence_with_the_reason_that_chose_it() {
+    let d = data();
+    let of = |a: &str, p: Value| ni_cabinet::fields::of(&d, a, &p);
+    assert_eq!(of("tech.strategy", json!({"strategy": "military"})), Some("defence"));
+    assert_eq!(of("tech.strategy", json!({"strategy": "digital"})), Some("education"));
+    let mut e = ni_server::new_engine(data(), 1, "pl");
+    let c = id("POL");
+    for x in [ni_server::game::control(&data(), c, &Controller::Player { player: 0 }), ni_server::game::council(c), ni_server::game::usual(c)] { e.execute(x).expect("start"); }
+    for _ in 0..3 { e.step_month(&[]); }
+    let holder = |f: &str| e.world.country(c).politics.holder(ni_core::model::holder_of(f).unwrap());
+    for m in e.world.country(c).politics.cabinet.open() { println!("open {} {:?} {:?}", m.action, m.field, m.who); }
+    let ctx = e.ctx();
+    let mut w = e.world.clone();
+    let tech = ctx.systems.iter().find(|s| s.id() == "tech").unwrap();
+    let research: Vec<Candidate> = (0..12).flat_map(|k| { w.date = e.world.date.plus(k); tech.candidates(&w, &ctx, c) }).filter(|o| ["tech.strategy", "tech.program"].contains(&o.action.as_str())).collect();
+    for o in &research {
+        let why = o.args["because"].as_str().expect("a reason");
+        println!("{} {} {why} {:?}", o.action, o.params, of(&o.action, o.params.clone()));
+        for lang in ["pl", "en"] { assert!(d.has_text(&format!("cabinet.says.for.{why}")) && !d.text(lang, &format!("cabinet.says.for.{why}.brief")).contains("cabinet."), "{why}"); }
+    }
+    assert!(!research.is_empty(), "no proposal on research");
+    for m in e.world.country(c).politics.cabinet.open().filter(|m| m.action.starts_with("tech.")) { assert_eq!(m.who, holder(of(&m.action, m.params.clone()).unwrap()), "{}", m.action); }
+}

@@ -33,7 +33,8 @@ fn says(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Vec<(String, 
     all.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
     if all.first().is_some_and(|x| x.1.abs() > rule.view.least) { all.retain(|x| x.1.abs() > rule.view.least); } else { all.truncate(1); }
     let told = |side: &str, k: &str| (format!("cabinet.says.{side}.{k}"), args! {"n" => figure(k)});
-    all.iter().filter(|x| x.1 > 0.0).take(rule.view.said).map(|x| told("for", x.0)).chain(all.iter().find(|x| x.1 < 0.0).map(|x| told("against", x.0))).filter(|x| data.has_text(&x.0)).collect()
+    let because = m.args.get("because").and_then(Value::as_str);
+    because.into_iter().chain(all.iter().filter(|x| x.1 > 0.0).map(|x| x.0.as_str()).filter(|k| because != Some(*k))).take(rule.view.said).map(|k| told("for", k)).chain(all.iter().find(|x| x.1 < 0.0).map(|x| told("against", x.0))).filter(|x| data.has_text(&x.0)).collect()
 }
 
 #[derive(serde::Deserialize)]

@@ -4,6 +4,12 @@ pub fn of_ops(data: &GameData, ops: &[LawOp]) -> &'static str { field_of(ni_poli
 
 pub fn ops_in(params: &Value) -> Vec<LawOp> { params["ops"].as_array().into_iter().flatten().filter_map(|v| ni_politics::laws::parse_op(v).ok()).collect() }
 
+fn military(data: &GameData, act: &str, params: &Value) -> bool {
+    let what = |k: &str| params[k].as_str().unwrap_or_default();
+    let arms = |k: &str, mega: bool| ni_tech::venture::arms(ni_tech::stat(data), what(k), mega);
+    match act { "strategy" => what("strategy") == "military", "program" => arms("breakthrough", false), "project" => arms("megaproject", true), "stop" => arms("venture", false) || arms("venture", true), _ => false }
+}
+
 pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str> {
     let (sys, act) = action.split_once('.')?;
     let text = |k: &str| params[k].as_str().unwrap_or_default();
@@ -31,7 +37,7 @@ pub fn of(data: &GameData, action: &str, params: &Value) -> Option<&'static str>
         },
         "people" => match act { "arrest" | "release" | "probe" => "justice", "punish" => "interior", "talk" | "health_statement" | "leader_leave" | "take_offer" | "refuse_offer" => return None, _ => "services" },
         "climate" => match act { "army" => "defence", "aid" | "appeal" | "answer" => "foreign", "quarantine" => "health", _ => "interior" },
-        "tech" => "education",
+        "tech" => if military(data, act, params) { "defence" } else { "education" },
         "society" => match act { "health_policy" | "vaccines" | "campaign" | "health_care" | "disease_campaign" | "health_pact" => "health", "sponsor" | "steal_research" => "services", _ => "interior" },
         "military" => match act { "order_planes" | "order_ships" | "stockpile" | "shelters" | "air_defense" | "warheads" | "annex" | "release" | "free_puppet" | "doctrine" => "defence", _ => "staff" },
         "conflict" => match act { "back" | "cut" => "services", "expose" | "calm" => "foreign", "troops" | "clash" | "hire" | "dismiss" => "defence", _ => "interior" },
