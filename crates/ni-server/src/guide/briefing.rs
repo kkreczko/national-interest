@@ -15,7 +15,7 @@ pub enum Line { At(f64), Named(Named), Median(String) }
 #[serde(default, deny_unknown_fields)]
 pub struct Problem { pub id: String, pub family: String, pub topic: String, pub figure: String, pub unit: String, pub less: bool, pub line: Option<Line>, pub who: String, pub issue: String, #[serde(rename = "do")] pub levers: Vec<String>, pub look: Vec<String>, pub facts: Vec<String> }
 #[derive(Clone, Deserialize)]
-pub struct Rules { shown: usize, laws: usize, parts: usize, ties: usize, aside: Vec<String>, pub families: BTreeMap<String, Vec<String>>, pub problems: Vec<Problem> }
+pub struct Rules { shown: usize, laws: usize, parts: usize, ties: usize, told: Vec<String>, aside: Vec<String>, pub families: BTreeMap<String, Vec<String>>, pub problems: Vec<Problem> }
 impl Rules { pub fn of(d: &GameData) -> &Rules { d.table(|d| serde_json::from_value(d.extra("guide/briefing.json").expect("data/guide/briefing.json is missing")).expect("data/guide/briefing.json does not hold the problems of a state")) } }
 
 pub const BUILT: [&str; 13] = ["health", "schools", "crime", "deficit", "housing", "honesty", "freedom", "power", "damage", "at_war", "wars_near", "partner", "seats"];
@@ -123,6 +123,21 @@ impl Reader<'_> {
         let v = if x.kind == "metric" { office::figure(e, self.c, topic) } else { None };
         Some(json!({"topic": topic, "name": self.desk.title(topic)?, "value": v, "unit": x.unit, "good": x.good}))
     }
+    fn fact(&self, topic: &str) -> Option<Value> {
+        let (e, w) = (self.e(), &self.e().world);
+        let mut v = self.tie(topic).filter(|v| !v["value"].is_null())?;
+        let (now, co) = (v["value"].as_f64()?, w.country(self.c));
+        v["beside"] = match v["unit"].as_str().unwrap_or_default() {
+            "money" => json!({"kind": "gdp", "value": now / co.econ.m.gdp.max(1e-9)}),
+            "people" => json!({"kind": "people", "value": now / co.population().max(1e-9)}),
+            _ => { let mut all: Vec<f64> = full(e).into_iter().filter_map(|c| office::figure(e, c, topic)).collect(); json!({"kind": "median", "value": middle(&mut all)}) }
+        };
+        Some(v)
+    }
+    fn path(&self) -> Value {
+        let (r, now) = (ni_economy::procedure::rules(&self.e().data), self.e().world.date);
+        self.e().world.country(self.c).econ.x.fiscal.procedure.as_ref().map_or(Value::Null, |p| json!({"now": ni_economy::procedure::asked(r, p, now), "pace": p.pace, "end": ni_economy::procedure::asked(r, p, p.due), "due": p.due}))
+    }
     fn movers(&self, topic: &str) -> Vec<Value> {
         let d = &self.e().data;
         let sign = |list: &[String]| list.iter().find(|a| a.trim_start_matches(['+', '-', '~']) == topic).map(|a| match a.chars().next() { Some('+') => 1, Some('-') => -1, _ => 0 });
@@ -166,11 +181,12 @@ impl Reader<'_> {
         v["parts"] = json!(parts);
         v["parts_unit"] = card["unit"].clone();
         v["changes"] = json!(card["changes"].as_array().cloned().unwrap_or_default());
-        v["facts"] = json!(x.facts.iter().filter_map(|k| self.tie(k)).filter(|k| !k["value"].is_null()).collect::<Vec<_>>());
+        v["facts"] = json!(x.facts.iter().filter_map(|k| self.fact(k)).collect::<Vec<_>>());
         v["carrier"] = json!(self.desk.title(&x.topic));
         v["through"] = json!(!x.own());
         v["also"] = json!(rest.iter().map(|y| self.face(y)).collect::<Vec<_>>());
-        v["movers"] = json!(self.movers(&x.topic));
+        v["path"] = if x.figure == "deficit" { self.path() } else { Value::Null };
+        v["movers"] = json!(self.movers(&x.topic).into_iter().filter(|k| !self.rule.told.iter().any(|t| k["topic"] == t.as_str())).collect::<Vec<_>>());
         v["moves"] = json!(self.moves(&x.topic));
         v["laws"] = json!(self.laws(x));
         v["do"] = json!(self.orders(x));
