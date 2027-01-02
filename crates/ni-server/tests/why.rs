@@ -3,6 +3,7 @@ use ni_server::{game::Shared, views::handle};
 use std::{path::Path, sync::{Arc, OnceLock}};
 
 const FIGURES: [&str; 14] = ["growth", "inflation", "unemployment", "balance", "balance_gdp", "debt", "debt_gdp", "bond_yield", "approval", "stability", "fx", "wage", "polls", "trade.balance"];
+const ONWARD: [&str; 14] = ["crime", "education", "trust", "prisoners", "prison_cost", "births_per_woman", "net_migration", "crime_toll", "investment", "business", "productivity", "home.price", "visitors", "capital_inflow"];
 const MONTHS: usize = 15;
 
 fn data() -> Arc<GameData> { static D: OnceLock<Arc<GameData>> = OnceLock::new(); D.get_or_init(|| Arc::new(GameData::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path()).unwrap())).clone() }
@@ -110,7 +111,7 @@ fn a_figure_can_be_followed_down_to_its_roots() {
     let us = EntityRef::Country(data().find_country("POL").unwrap());
     let lead = s.with(|g| Ok(g.engine.world.country(data().find_country("POL").unwrap()).politics.government.coalition[0])).unwrap();
     for lang in ["pl", "en"] {
-        for f in FIGURES.iter().map(|f| if *f == "polls" { EntityRef::Party(data().find_country("POL").unwrap(), lead).to_string() } else { f.to_string() }) {
+        for f in FIGURES.iter().chain(&ONWARD).map(|f| if *f == "polls" { EntityRef::Party(data().find_country("POL").unwrap(), lead).to_string() } else { f.to_string() }) {
             for months in [1, 12] {
                 let v = ask("explain.why", json!({"figure": f, "months": months, "lang": lang})).unwrap_or_else(|e| panic!("{f}: {e}"));
                 let sum: f64 = v["parts"].as_array().unwrap().iter().map(|p| p["value"].as_f64().unwrap()).sum();
@@ -139,6 +140,10 @@ fn a_figure_can_be_followed_down_to_its_roots() {
         let back = ask("explain.why", json!({"figure": x["figure"], "months": 12})).unwrap();
         let from: f64 = list(&back["parts"]).iter().filter(|p| p["next"] == "inflation").map(|p| p["value"].as_f64().unwrap()).sum();
         assert!(!raw(&x["name"]) && (from - x["value"].as_f64().unwrap()).abs() < 1e-9 * from.abs().max(1.0), "{x}: its own record gives {from}");
+    }
+    for f in ["crime", "education", "stability"] {
+        let moved = list(&touched(f)["moved"]);
+        assert!(moved.len() > 1 && moved.iter().all(|x| x["open"]["panel"].is_string() && x["value"] != 0.0), "{f}: {moved:?}");
     }
     let gas = touched("good.price/natural_gas");
     let chain = ask("economy.chain", json!({"good": "natural_gas", "up": 0, "down": 1, "wide": 12})).unwrap();
