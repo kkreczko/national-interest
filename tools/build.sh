@@ -9,6 +9,7 @@ limits="$main/tools/bin/limits"
 [ -f "$limits" ] && . "$limits"
 builds=${NI_BUILDS:-1}
 runs=${NI_RUNS:-1}
+export NI_CONFIG="${NI_CONFIG:-$here/target/out/config-home}"
 export CARGO_TARGET_DIR="$here/target/shared" CARGO_BUILD_JOBS="${JOBS:-${NI_JOBS:-4}}" RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-${NI_THREADS:-4}}"
 build=(systemd-run --user --scope --quiet -p MemoryMax="${NI_BUILD_MEMORY:-6G}" -p MemorySwapMax=1G nice -n "${NI_PRIORITY:-${NI_NICE:-10}}")
 run=(systemd-run --user --scope --quiet -p MemoryMax="${NI_RUN_MEMORY:-4G}" -p MemorySwapMax=1G nice -n "${NI_PRIORITY:-${NI_NICE:-10}}")
