@@ -15,4 +15,5 @@ serde_json.workspace = true
 [dev-dependencies]
 ni-climate.workspace = true
 ni-conflict.workspace = true
+ni-society.workspace = true
 ni-server = { path = "../ni-server" }

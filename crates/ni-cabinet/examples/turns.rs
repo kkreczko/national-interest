@@ -16,8 +16,11 @@ fn main() {
     let mut known: BTreeSet<String> = BTreeSet::new();
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     let (mut turns, mut all, mut situations, mut bare, mut dry) = (0, 0, 0, 0, 0);
+    let mut slow = 0;
     for _ in 0..months.div_ceil(turn) {
+        let at = std::time::Instant::now();
         let list = e.query(Viewer { country: Some(c), omniscient: false }, "cabinet.inbox", &json!({"lang": "en"})).expect("inbox")["calls"].as_array().unwrap().clone();
+        slow = slow.max(at.elapsed().as_millis());
         let fresh: Vec<&Value> = list.iter().filter(|k| k["handled"] == json!(false) && !known.contains(k["id"].as_str().unwrap())).collect();
         let own = fresh.iter().filter(|k| k["situation"] == json!(true)).count();
         println!("\n{}-{:02}: {} waiting, {} new, {} of them situations, capital {:.0}", e.world.date.year(), e.world.date.month(), list.len(), fresh.len(), own, e.world.country(c).politics.capital);
@@ -38,5 +41,5 @@ fn main() {
         }
         for _ in 0..turn { e.step_month(&[]); }
     }
-    println!("\n{iso}: {turns} turns of {turn} months, {:.1} new matters a turn, {situations} situations, {bare} turns without a situation, {dry} turns without any matter\n{kinds:?}", all as f64 / turns as f64);
+    println!("\n{iso}: {turns} turns of {turn} months, {:.1} new matters a turn, {situations} situations, {bare} turns without a situation, {dry} turns without any matter, the slowest inbox {slow} ms\n{kinds:?}", all as f64 / turns as f64);
 }

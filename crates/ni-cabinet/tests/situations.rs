@@ -23,6 +23,8 @@ fn decide(e: &mut Engine, c: CountryId, k: &Value, id: &str) { e.execute(Command
 fn every_situation_shows_two_to_four_answers_with_their_figures_and_a_quiet_one() {
     let (mut e, c) = game("mine");
     all(&mut e, c);
+    staged::inquiries(&mut e, c);
+    staged::plague(&mut e, c);
     for lang in ["pl", "en"] {
         let list = cards(&e, c, lang);
         for k in &list {
@@ -39,7 +41,7 @@ fn every_situation_shows_two_to_four_answers_with_their_figures_and_a_quiet_one(
             for s in words { assert!(!s.is_empty() && !s.contains('{') && !s.contains('#') && !["call.", "reply.", "lapse.", "option.", "secret.", "why."].iter().any(|x| s.contains(x)), "{lang} {}: {s}", k["id"]); }
         }
         let kinds: BTreeSet<&str> = list.iter().map(|k| k["id"].as_str().unwrap().split(':').next().unwrap()).collect();
-        for k in ["disaster", "aid", "toll", "evacuate", "rebuild", "protest", "refugees", "bank", "firm", "shortage", "currency", "scandal", "rebels", "border"] { assert!(kinds.contains(k), "no {k} among {kinds:?}"); }
+        for k in ["disaster", "aid", "toll", "evacuate", "rebuild", "protest", "refugees", "bank", "firm", "shortage", "currency", "scandal", "rebels", "border", "testify", "verdict", "epidemic"] { assert!(kinds.contains(k), "no {k} among {kinds:?}"); }
     }
 }
 
