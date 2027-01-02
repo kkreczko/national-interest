@@ -28,12 +28,10 @@ static func fill(p: PanelBase) -> void:
 static func _line(x: Dictionary) -> Control:
 	var topic := "cabinet_call/" + str(x.id)
 	var words := Kit.col(3)
-	var whose := Desk.whose(x)
-	var kind := Reins.first(str(x.class_name))
-	words.add_child(Kit.dim(whose if whose == kind else "%s · %s" % [whose, x.class_name], 13))
+	words.add_child(Kit.dim(Desk.asker(x), 13))
 	words.add_child(Kit.para(RichCard.plain(str(x.title)), 18, Look.TEXT, Look.ui_bold))
-	if Desk.gist(x) != "":
-		words.add_child(Kit.para(Desk.gist(x), 14, Look.TEXT_DIM))
+	for s: Array in Desk.said(x):
+		words.add_child(Kit.para(s[0], 14, s[1]))
 	words.add_child(Kit.row([Months.of(int(x.left)), Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
 	if x.handled:
 		words.add_child(Kit.dim(Kit.t("ui.inbox.handled"), 14))

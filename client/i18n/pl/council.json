@@ -3,5 +3,14 @@
  "council.change": "Inna liczba",
  "council.now": "teraz {n}",
  "council.approve": "Zatwierdź z tą liczbą",
- "council.leave": "Od teraz decyduj w tym resorcie bez pytania"
+ "council.leave": "Od teraz decyduj w tym resorcie bez pytania",
+ "council.budget.gain": "Budżet zyska: {n} rocznie ({share} PKB).",
+ "council.budget.loss": "Budżet straci: {n} rocznie ({share} PKB).",
+ "council.cost": "Koszt: {list}.",
+ "council.capital": "kapitał polityczny {n}",
+ "council.see": "Zobacz stronę: {page}",
+ "council.part.law": "Co się zmieni",
+ "council.part.now": "Dlaczego teraz",
+ "council.part.stakes": "Co od tego zależy",
+ "council.part.known": "Co jeszcze wiemy"
 }

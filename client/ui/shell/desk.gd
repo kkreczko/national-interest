@@ -57,12 +57,41 @@ static func face(x: Dictionary, wide: float) -> Control:
 	return Sign.of("state", wide)
 
 static func whose(x: Dictionary) -> String:
-	return Reins.first(str(x.asks.name if x.asks != null and (x.who == null or str(x.who.ref) != str(x.asks.ref)) else x.class_name))
+	return Reins.first(str(x.from if x.from != null else x.class_name))
 
-static func gist(x: Dictionary) -> String:
-	if x.proposal != null and not x.why.is_empty():
-		return RichCard.plain(str(x.why[0]))
-	return Poster.capital(RichCard.plain(str(x.details[0] if not x.details.is_empty() else x.text)))
+static func asker(x: Dictionary) -> String:
+	return "%s, %s" % [x.who.name, x.from if x.from != null else x.class_name] if x.who != null else whose(x)
+
+static func budget(effects: Array) -> String:
+	var sums := {}
+	for e: Dictionary in effects:
+		sums[e.key] = float(e.value)
+	if not sums.has("budget"):
+		return ""
+	var v: float = sums.budget
+	return Kit.t("council.budget.gain" if v > 0.0 else "council.budget.loss", {"n": I18n.local(absf(v)), "share": I18n.percent(absf(float(sums.get("budget_share", 0.0))), 2)})
+
+static func price(x: Dictionary) -> String:
+	if x.proposal == null or x.replies.is_empty() or x.replies[0].preview == null:
+		return ""
+	var cost: Dictionary = x.replies[0].preview.cost
+	var parts: Array = []
+	if float(cost.money) > 0.0:
+		parts.append(I18n.local(float(cost.money)))
+	if float(cost.capital) > 0.0:
+		parts.append(Kit.t("council.capital", {"n": I18n.num(float(cost.capital), 0)}))
+	return Kit.t("council.cost", {"list": ", ".join(parts)}) if not parts.is_empty() else ""
+
+static func said(x: Dictionary) -> Array:
+	var out: Array = []
+	for s: String in [budget(x.effects), price(x)]:
+		if s != "":
+			out.append([s, Look.TEXT])
+	if not x.now.is_empty():
+		out.append([RichCard.plain(str(x.now[0])), Look.TEXT_DIM])
+	if not x.stakes.is_empty() and x.proposal == null:
+		out.append([RichCard.plain(str(x.stakes[0])), Look.TEXT])
+	return out
 
 func _entry(x: Dictionary) -> Control:
 	var b := Button.new()
@@ -72,7 +101,7 @@ func _entry(x: Dictionary) -> Control:
 	for st: Array in [["normal", Look.SHEET if slim else Look.CARD], ["hover", Look.NIGHT_RULE], ["pressed", Look.NIGHT_RULE]]:
 		b.add_theme_stylebox_override(st[0], Look.box(st[1], Color.TRANSPARENT, 0, 0))
 	b.pressed.connect(func() -> void: Game.open_panel.emit("inbox", {"call": x.id}))
-	b.tooltip_text = "%s\n%s\n%s" % [whose(x), RichCard.plain(str(x.title)), Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))})]
+	b.tooltip_text = "%s\n%s\n%s" % [asker(x), RichCard.plain(str(x.title)), Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))})]
 	var inner: Control
 	var months := Months.of(int(x.left), 3 if slim else 6)
 	if slim:
@@ -91,14 +120,10 @@ func _entry(x: Dictionary) -> Control:
 		inner = c
 	else:
 		var words := Kit.col(3)
-		words.add_child(Kit.text(whose(x), 13, Look.TEXT_DIM))
+		words.add_child(Kit.para(asker(x), 13, Look.TEXT_DIM))
 		words.add_child(Kit.para(RichCard.plain(str(x.title)), 15, Look.TEXT, Look.ui_bold))
-		var known := gist(x)
-		if known != "":
-			var what := Kit.para(known, 13, Look.TEXT_DIM)
-			what.max_lines_visible = 3
-			what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			words.add_child(what)
+		for s: Array in said(x):
+			words.add_child(Kit.para(s[0], 13, s[1]))
 		words.add_child(Kit.gap(1))
 		words.add_child(Kit.row([months, Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
 		var f := face(x, FACE)
