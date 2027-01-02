@@ -3,6 +3,7 @@ extends RefCounted
 
 const SIDE := 384.0
 const LISTED := 2
+const LINK := 156.0
 
 static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("guide.turn", {"lang": I18n.lang})
@@ -14,6 +15,7 @@ static func fill(p: PanelBase) -> void:
 		var n := int(d.figures.over)
 		p.add(Cards.skip(Poster.lead(str(n), I18n.count("guide.turn.over", n))))
 		p.add(Poster.note(_span(d)))
+	_chains(p, d)
 	var left := Kit.col(12)
 	var right := Kit.col(12)
 	Poster.hold(right, SIDE)
@@ -25,6 +27,41 @@ static func fill(p: PanelBase) -> void:
 
 static func _span(d: Dictionary) -> String:
 	return Kit.t("guide.turn.month", {"from": I18n.date(int(d.from))}) if int(d.months) == 1 else Kit.t("guide.turn.months", {"from": I18n.date(int(d.from)), "to": I18n.date(int(d.to))})
+
+static func _chains(p: PanelBase, d: Dictionary) -> void:
+	if d.figures.chains.is_empty():
+		return
+	p.section(Kit.t("turn.chains"))
+	p.add(Poster.note(Kit.t("turn.chains.about")))
+	for x: Dictionary in d.figures.chains:
+		var line := Kit.flow([], 8)
+		if x.root != null:
+			var why := str(x.root.cause) if x.root.cause != null else ""
+			line.add_child(_link([Kit.para(Poster.capital(str(x.root.name)), 15, Look.TEXT, Look.ui_medium)] + ([Kit.para(why, 13, Look.TEXT_DIM)] if why != "" and why != str(x.root.name) else []), Look.TEXT_DIM))
+			line.add_child(_onward(x.root.share))
+		for s: Dictionary in x.steps:
+			line.add_child(_step(s, d.money))
+			if s.share != null:
+				line.add_child(_onward(s.share))
+		p.add(line)
+
+static func _link(items: Array, tone: Color) -> Control:
+	var b := Loom.block(items, tone, true)
+	b.custom_minimum_size.x = LINK
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return Cards.skip(b)
+
+static func _onward(share: float) -> Control:
+	var l := Kit.text(Kit.t("turn.chains.part", {"n": I18n.percent(share, 0)}), 14, Look.TEXT_DIM)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return Cards.skip(l)
+
+static func _step(s: Dictionary, money: Dictionary) -> Control:
+	var words := Poster.capital(str(s.name))
+	var name := Cards.skip(Kit.link(words, func() -> void: Game.open_panel.emit("chronicle", {"tab": "why", "figure": str(s.figure), "months": 12}), 15))
+	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var tone := Reason.tone(float(s.to) - float(s.from), int(s.good))
+	return _link([name, Kit.text(Kit.t("guide.turn.change", {"from": _say(s, s.from, money), "to": _say(s, s.to, money)}), 14, tone)], tone)
 
 static func _section(c: Container, words: String) -> void:
 	if c.get_child_count() > 0:
