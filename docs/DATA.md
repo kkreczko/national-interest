@@ -288,6 +288,9 @@ Built by `python3 -I tools/build_state.py [directory with the raw files]`; missi
 ### `rules.json`
 Every number that is a choice in the bodies of the state, read by `bureau_rules` in `ni-core/src/model/bureaus.rs`, marked under `sources`. From `politics_swap` on stand the numbers of the actions, of affairs, of the limits put on staff and of what a government without a player wishes for; they came out of the code of `ni-state` and are estimates, except the scale of severity and the months of prison that weigh an affair (`law_*`, without `law_usual`) and the time in which a deed can be charged (`buried`), which are read from American law. The outcome depends most on `press`, `courts`, `caught`, `open`, `pace`, `custom` and `keep` for corruption, and on `craft`, `gap`, `quit_pay`, `fill` and `raw` for effectiveness.
 
+## `data/cabinet/choices.json`
+The shape of a situation on the desk, read by `ni_core::calls::choices` and marked under `sources`: `most` (answers besides doing nothing), `less` (the smaller of two sizes of one order, as a share of the larger), `apart` (ratio of two sums from which both are shown).
+
 ## `data/cabinet/rules.json`
 The numbers of the cabinet of a player, read by `rules` in `ni-cabinet/src/rules.rs` and marked under `sources`: `desk` (what waits for the leader and for how long), `orders` (figures of the ready instructions), `minds` (how ministers take a refusal and when they go), `purse` (the ministry of finance), `stakes` (what is too large to decide alone), `steer` (what ministers prefer) and `view`. `steer.own` names for each field the purposes its minister answers for: a classification made for the game, not read at a source; every other purpose he counts only at a share equal to his skill in the post. `steer.scale` has to equal the weight that `ni-nations` gives to a value without a goal.
 
