@@ -10,6 +10,7 @@ const DOMAINS := [
 	]},
 	{"id": "economy", "sign": "factory", "areas": [
 		{"id": "budget", "of": "budget", "tabs": ["revenue", "taxes", "spending", "bank", "currency", "build"]},
+		{"id": "goods", "of": "economy", "tabs": ["goods", "goods_chain"]},
 		{"id": "economy", "of": "economy", "tabs": ["overview", "market", "industry", "firms", "trade", "energy", "finance", "housing", "logistics", "shadow", "crypto"]},
 		{"id": "exchange", "of": "exchange", "tabs": ["floor", "companies", "exchanges", "state_shares"]},
 		{"id": "tech", "of": "tech", "tabs": ["tech_fields", "tech_breaks", "tech_projects", "tech_races", "tech_ranking"]},

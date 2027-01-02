@@ -7,7 +7,7 @@ func title() -> String:
 	return Kit.t("panel.economy")
 
 func tabs() -> Array:
-	return ["overview", "market", "industry", "firms", "trade", "energy", "finance", "housing", "logistics", "shadow", "crypto"]
+	return ["overview", "goods", "goods_chain", "market", "industry", "firms", "trade", "energy", "finance", "housing", "logistics", "shadow", "crypto"]
 
 func _cash(x: float) -> String:
 	return I18n.money(x * float(_money.per_unit), _money.code)
@@ -34,7 +34,7 @@ func _go(where: String, key: String, id: String, label: String, topic: String) -
 	return b
 
 func _good_link(g: Dictionary) -> Button:
-	return _go("market", "good", g.id, g.name, "good.price/" + str(g.id))
+	return _go("goods", "good", g.id, g.name, "good.price/" + str(g.id))
 
 func _picker(options: Array, now: String, prefix: String, key: String) -> OptionButton:
 	var o := OptionButton.new()
