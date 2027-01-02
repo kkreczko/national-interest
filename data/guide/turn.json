@@ -1,6 +1,7 @@
 {
  "past": 12,
  "shown": 6,
+ "chains": 3,
  "each": 4,
  "back": 12,
  "ahead": 12,
@@ -24,6 +25,6 @@
  "sources": {
   "read": {"steps": "the last digit the client shows of a figure in that unit (client/ui/cards/card_body.gd); for an amount, where the digits depend on its size, a thousandth"},
   "physical": {"spread": "the middle deviation of a normal distribution in its standard deviations"},
-  "estimate": {"past": "months of its own past a figure needs before its usual movement is its own", "shown": "figures on the page of the turn", "each": "decisions shown for one body", "back": "months an order is followed after it was given", "ahead": "months before an election from which it stands among what waits"}
+  "estimate": {"past": "months of its own past a figure needs before its usual movement is its own", "shown": "figures on the page of the turn", "chains": "chains of causes told on the page of the turn", "each": "decisions shown for one body", "back": "months an order is followed after it was given", "ahead": "months before an election from which it stands among what waits"}
  }
 }

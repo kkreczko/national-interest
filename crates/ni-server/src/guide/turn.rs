@@ -14,7 +14,7 @@ pub struct Mark { pub date: Date, pub events: u32 }
 #[derive(Clone, Deserialize)]
 pub struct Body { pub id: String, pub page: String, pub events: Vec<String> }
 #[derive(Clone, Deserialize)]
-pub struct Rules { past: usize, shown: usize, each: usize, back: i32, ahead: i32, steps: BTreeMap<String, f64>, ratio: Vec<String>, pub bodies: Vec<Body>, pub states: Vec<String>, pub completed: Vec<String>, spread: f64 }
+pub struct Rules { past: usize, shown: usize, chains: usize, each: usize, back: i32, ahead: i32, steps: BTreeMap<String, f64>, ratio: Vec<String>, pub bodies: Vec<Body>, pub states: Vec<String>, pub completed: Vec<String>, spread: f64 }
 impl Rules { pub fn of(d: &GameData) -> &Rules { d.table(|d| d.extra("guide/turn.json").and_then(|v| serde_json::from_value(v).ok()).expect("data/guide/turn.json does not hold the rules of the page of a turn")) } }
 
 impl Rules { pub fn step(&self, unit: &str) -> f64 { if unit == "number" { 0.0 } else { self.steps.get(unit).copied().unwrap_or(0.0) } } }
@@ -101,6 +101,7 @@ impl Reader<'_> {
             match u.judge(x, &l) { Some(m) if m.times >= 1.0 => list.push((k, x, m)), Some(_) => {}, None => unknown += 1 }
         }
         list.sort_by(|a, b| b.2.times.total_cmp(&a.2.times).then(a.0.cmp(b.0)));
+        let topics: Vec<String> = list.iter().map(|x| x.0.to_string()).collect();
         let mut pages = BTreeSet::new();
         let over = list.len();
         let rows: Vec<Value> = list.into_iter().filter(|(_, x, _)| pages.insert((x.panel.clone(), x.tab.clone()))).take(self.rule.shown).filter_map(|(k, x, m)| {
@@ -108,7 +109,7 @@ impl Reader<'_> {
             let reasons: Vec<Value> = why::moved(g, self.desk.v, self.desk.lang, self.c, k, self.months).unwrap_or_default().into_iter().filter(|r| r["value"].as_f64().is_some_and(|v| v * (m.to - m.from) > 0.0)).take(2).collect();
             Some(json!({"topic": k, "name": self.desk.title(k)?, "unit": x.unit, "good": x.good, "from": m.from, "to": m.to, "times": m.times, "against": if m.own { "own" } else { "others" }, "why": known, "reasons": reasons, "affects": self.desk.affects(&x.affects).into_iter().take(3).collect::<Vec<_>>()}))
         }).collect();
-        json!({"list": rows, "over": over, "unranked": unknown})
+        json!({"list": rows, "over": over, "unranked": unknown, "chains": why::runs(g, self.desk.v, self.desk.lang, self.c, self.months, &topics, self.rule.chains)})
     }
 
     fn event(&self, e: &Event) -> Value {
@@ -217,6 +218,6 @@ pub fn read(g: &Game, v: Viewer, c: CountryId, o: &Office, lang: &str) -> Result
     let start = o.turns.iter().rev().find(|t| t.date < w.date).copied();
     let months = start.map_or(0, |t| (w.date.0 - t.date.0) as usize);
     let r = Reader { circle: Circle::of(w, c), desk: Desk { g, v, lang, months: months.max(1) }, c, o, rule, start: start.unwrap_or(Mark { date: w.date, events: w.events.len() as u32 }), months };
-    let (figures, decided, completed) = if months > 0 { (r.figures(), r.decided(), r.completed()) } else { (json!({"list": [], "over": 0, "unranked": 0}), json!([]), json!([])) };
+    let (figures, decided, completed) = if months > 0 { (r.figures(), r.decided(), r.completed()) } else { (json!({"list": [], "over": 0, "unranked": 0, "chains": []}), json!([]), json!([])) };
     Ok(json!({"from": r.start.date, "to": w.date, "months": months, "money": r.desk.money(c), "figures": figures, "decided": decided, "completed": completed, "waits": r.waits(), "orders": r.orders()}))
 }

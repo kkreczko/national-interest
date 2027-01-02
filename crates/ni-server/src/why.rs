@@ -4,7 +4,9 @@ use ni_economy::stat::Stat;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod run;
 mod touch;
+pub use run::runs;
 pub use touch::touches;
 
 #[derive(Clone, Deserialize)]
