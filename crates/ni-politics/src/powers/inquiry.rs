@@ -467,7 +467,10 @@ fn raised(w: &World, cmd: &Command) -> Result<Affair, String> {
     let p = w.person(x);
     if p.country != c || !p.active() { return Err("this person is not in public life here".into()); }
     if succession::chief(w, c) == Some(x) { return Err("you cannot set up an inquiry into yourself".into()); }
-    Ok(charged(w, c, x))
+    let mut a = charged(w, c, x);
+    let shown: f64 = if cmd.source == Source::System { cmd.opt_num("shown", 0.0) } else { 0.0 };
+    if shown > 0.0 { a.gravity = a.gravity.max((0.2 + 0.7 * shown).min(0.9)); if a.kind == "suspicion" { a.kind = "scandal"; } }
+    Ok(a)
 }
 const GROUNDS: usize = 8;
 fn charged(w: &World, c: CountryId, x: PersonId) -> Affair {
