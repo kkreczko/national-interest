@@ -58,7 +58,7 @@ pub fn program(w: &World, me: CountryId, x: CountryId) -> f64 {
 pub fn stake(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, demand: &str, p: &Value) -> Stake {
     let k = rules(d);
     let mut v: Stake = match demand {
-        "lift_sanctions" => vec![("why.demand.lost_trade", "growth", k.trade * barter::barred(w, d, x, me) / barter::turnover(w, me))],
+        "lift_sanctions" => vec![("why.demand.lost_trade", "growth", k.trade * barter::barred(w, d, x, me) / barter::turnover(w, me)), ("why.demand.lost_holdings", "growth", if ni_economy::held::bans(w, x, me) && !at_war(w, me, x) { k.trade * crate::bond::worth(w, d, me, ni_economy::held::earned(w, me, x)) } else { 0.0 })],
         "open_market" => vec![("why.demand.duties", "growth", k.trade * barter::duties(w, d, x, me) / barter::turnover(w, me))],
         "tribute" => vec![("why.demand.money", "growth", (k.money * k.levy * barter::gdp(w, x) / barter::gdp(w, me)).min(k.money_most))],
         "leave_alliance" => vec![("why.demand.bloc", "security", bloc(w, f, k.bloc, me, x, d))],
@@ -116,11 +116,11 @@ pub fn war_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId
     let effort = k.effort.iter().map(|e| wish(d, c, e.0) * e.1).sum::<f64>();
     let share = trade_shares(w, me);
     let friends: f64 = w.country_ids().filter(|y| *y != me && *y != x).map(|y| share(y) * (w.diplomacy.score(y, x) / 100.0).max(0.0)).sum();
-    win * gain - crate::brain::effort(c, (crate::war::bill(w, me, x) - paid).max(0.0)) - (1.0 - win) * effort - wish(d, c, "growth") * k.trade * (share(x) + k.scorn * friends) + wish(d, c, "security") * risk(w, d, f, me, x)
+    win * gain - crate::brain::effort(c, (crate::war::bill(w, me, x) - paid).max(0.0)) - (1.0 - win) * effort - wish(d, c, "growth") * k.trade * (share(x) + crate::bond::share(w, d, me, x) + k.scorn * friends) + wish(d, c, "security") * risk(w, d, f, me, x)
 }
 pub fn shame(w: &World, d: &GameData, me: CountryId, means: &str) -> f64 { let c = w.country(me); -rules(d).shame.of(means) * (wish(d, c, "power") + wish(d, c, "prestige")) }
 pub fn act_worth(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 {
-    if means == "war" { war_worth(w, d, f, me, x, gain, paid) } else if means == "sanctions" { crate::embargo::cheapest(w, d, me, x, shame(w, d, me, means)) } else { -wish(d, w.country(me), "growth") * rules(d).trade * trade_share(w, me, x) }
+    if means == "war" { war_worth(w, d, f, me, x, gain, paid) } else if means == "sanctions" { crate::embargo::cheapest(w, d, me, x, shame(w, d, me, means)) } else { -wish(d, w.country(me), "growth") * rules(d).trade * crate::bond::tie(w, d, me, x) }
 }
 pub fn refusal(w: &World, d: &GameData, f: &Field, me: CountryId, x: CountryId, means: &str, gain: f64, paid: f64) -> f64 { act_worth(w, d, f, me, x, means, gain, paid).max(shame(w, d, me, means)) }
 pub fn between(q: &Quarrel, me: CountryId, x: CountryId) -> bool { q.kind != "backing" && (q.by == x && q.holder == me || q.by == me && q.holder == x && (q.kind != "land" || q.region.is_none())) }

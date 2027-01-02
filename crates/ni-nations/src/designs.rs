@@ -29,6 +29,7 @@ pub fn settle(w: &mut World, d: &GameData) {
     let friends: BTreeMap<CountryId, Vec<CountryId>> = ids.iter().map(|a| (*a, ids.iter().copied().filter(|b| b != a && allied(w, *a, *b)).collect())).collect();
     let force: BTreeMap<CountryId, f64> = ids.iter().map(|a| (*a, ni_people::crew::size(w, d, *a))).collect();
     let foes: BTreeMap<CountryId, Vec<CountryId>> = ids.iter().map(|a| (*a, wars_of(w, *a).flat_map(|x| if x.attackers.contains(a) { x.defenders.clone() } else { x.attackers.clone() }).collect())).collect();
+    let shut = ni_economy::held::Shut::new(w, d);
     let mut out = vec![[0.0f32; 3]; n * n];
     for a in &ids {
         let temper = aggression(w, *a);
@@ -40,7 +41,7 @@ pub fn settle(w: &mut World, d: &GameData) {
             let want = w.diplomacy.threat(*a, *x) + guard + f.claim(*a, *x) + war + aid + dislike * temper + grievance(w, d, *a, *x);
             let calm = 1.0 - dislike;
             let weighs = menace::reached(w, d, &f, *a, *x);
-            let lose = calm * weighs + k.trade * trade_share(w, *a, *x) + (w.diplomacy.score(*a, *x) / 100.0).max(0.0) + f64::from(u8::from(friends[a].contains(x)));
+            let lose = calm * weighs + k.trade * (trade_share(w, *a, *x) + if shut.between(*a, *x) { 0.0 } else { crate::bond::worth(w, d, *a, ni_economy::held::earned(w, *a, *x)) }) + (w.diplomacy.score(*a, *x) / 100.0).max(0.0) + f64::from(u8::from(friends[a].contains(x)));
             out[a.i() * n + x.i()] = [want as f32, lose as f32, weighs as f32];
         }
     }
