@@ -18,6 +18,24 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
 
+## State of 2.01.2027, 02:30: 1.3 is out as Build 61; the owner played for the first time and 1.3.1 is in work
+
+**Published.** `main` is at the batch of 1.3 (`powers8`, 107 commits on `powers7`) and was pushed on the quick set (477 passed, 0 failed, 3 ignored; build, a played month of Poland, import of the client). The release workflow built it on the push and is disabled again; tag `build-61`, title "Beta v1.3.0 (Build 61)". The full set on it is to be run and its result written into the release notes; `tested` has not moved.
+
+**The owner's first playtest** (on Build 60) and his four decisions on the design are in `docs/PLAN.md`, section 1.3.1: read them before touching the client or the desk. In short: the player must be shown what to do (ministers' proposals, the programme as goals, alerts, situations with a choice), the first turn opens on a briefing with decisions, pages separate reading from acting, the map is the main screen.
+
+**The batch of 1.3.1 is `powers9`** in `target/wt2`, on `powers8`. In it: `pairs3` (7), `cycle` (3), `afterwar` (5), `union` (4, one conflict in `ni-politics/src/agenda.rs` resolved keeping both sides). Type check green before `union`; the server tests were running when this was written.
+
+**Builders at work, each with a note under `target/briefs/state/`** and the standing order `target/briefs/v131.md`: `keys` (model keys and the list of models), `input` (frozen cards, the wheel, hangs, sounds), `briefing` (first-turn briefing, goals, the server methods `guide.alerts` and `guide.actions`), `matters` (ministers' proposals, situations), `layout` (the frame of the client, handed over in parts), `reds15` (people in a war, the oil lesson, India's opening). The contract between the first five is in the order.
+
+**Known red on the batch, bounds untouched:** listed in `docs/PLAN.md`, 1.3-58 and 1.3.1-8.
+
+**What the three audits of 1.3 found** is in the plan: 1.3-57 (the reading of three worlds, `state/watch13.md`), 1.3-59 (links between systems, `state/wired.md`).
+
+**Slips of the day, so they are not repeated:** a `cd` into a tree that did not exist was followed by a cherry-pick that landed on `main` and, once, in an old tree on `powers4`; both were aborted at once and nothing was lost. Chain such commands with `&&` and test the branch name before any pick.
+
+**Seeds spent since the last section:** 101 to 106, 110 to 112, 124 to 139, 141 to 149, 151 to 159, 161 to 164, 191 to 196. Assigned and in use: 171 to 173 (`matters`).
+
 ## State of 1.01.2027, 03:30: stopped on the owner's word; 1.1 and 1.2 are out, four stages of 1.3 wait half done
 
 The owner closed the day at 02:30 (15% of the weekly limit used in it) and then ordered version 1.2 pushed and built as it stood, its faults to be mended in 1.3. Nothing runs: every builder has stopped its own programs and written its note.
