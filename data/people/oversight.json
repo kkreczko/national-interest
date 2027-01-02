@@ -5,6 +5,6 @@
   "shown": "estimate: weight of the news that an order was against the law, for the gravest breach"
  },
  "warrant": ["surveil", "gather", "vet"],
- "never": ["bribe", "threaten", "blackmail", "fabricate", "intimidate", "kidnap", "assassinate"],
+ "never": ["bribe", "threaten", "blackmail", "fabricate", "intimidate", "kidnap", "assassinate", "hand_over"],
  "shown": 60.0
 }

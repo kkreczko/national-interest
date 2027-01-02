@@ -15,7 +15,7 @@ pub struct Kind {
     pub money: f64, pub offices: Vec<Office>,
     pub agency: Option<u8>,
 }
-pub const KINDS: [&str; 27] = ["plan", "trap", "surveil", "bribe", "threaten", "blackmail", "gather", "vet", "fabricate", "disclose", "intimidate", "kidnap", "assassinate", "recruit", "turn_officer", "sabotage", "cyberattack", "steal_crypto", "steal_tech", "disinformation", "fund_party", "support_coup", "kill_story", "interrogate", "implant", "rouse", "source"];
+pub const KINDS: [&str; 28] = ["plan", "trap", "surveil", "bribe", "threaten", "blackmail", "gather", "vet", "fabricate", "disclose", "intimidate", "kidnap", "assassinate", "recruit", "turn_officer", "sabotage", "cyberattack", "steal_crypto", "steal_tech", "disinformation", "fund_party", "support_coup", "kill_story", "interrogate", "implant", "rouse", "source", "hand_over"];
 type Name = &'static str;
 fn id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<&'static str, D::Error> {
     let s: String = serde::Deserialize::deserialize(d)?;
@@ -845,7 +845,7 @@ pub fn uncover(w: &mut World, ctx: &Ctx, i: usize, by: CountryId) {
     let loud = k.wrong > rule.caught_publish && t_wants(w, by, w.ops[i].actor, rs);
     hold::met(w, ctx, i, by, loud, "caught");
 }
-fn notice(w: &mut World, d: &GameData, i: usize, by: CountryId) {
+pub(crate) fn notice(w: &mut World, d: &GameData, i: usize, by: CountryId) {
     let ours = target_country(w, w.ops[i].target) == Some(by);
     let date = w.date;
     let o = &mut w.ops[i];

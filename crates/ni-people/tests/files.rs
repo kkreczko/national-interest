@@ -55,3 +55,185 @@ fn a_save_without_files_shows_what_its_services_know() {
     assert!(e.query(me(c), "people.files", &json!({})).unwrap().as_array().unwrap().iter().any(|x| x["id"] == json!(E::Person(p))));
     assert!(e.query(me(id("FRA")), "people.files", &json!({"country": E::Country(c)})).unwrap().as_array().unwrap().iter().all(|x| x["leaves"].as_array().unwrap().iter().all(|l| l["op"].as_u64() != Some(op as u64))), "another state sees only its own");
 }
+
+fn known(e: &mut Engine, c: CountryId, p: PersonId, key: &str, severity: f64) -> usize {
+    e.world.person_mut(p).secrets.clear();
+    let n = hidden(e, p, key, severity);
+    e.world.person_mut(p).secrets[n].known_by.push(E::Country(c));
+    n
+}
+fn gathered(e: &mut Engine, c: CountryId, p: PersonId, breach: f64) -> usize {
+    let op = e.execute(cmd(c, "people.gather", json!({"person": E::Person(p)}))).unwrap().data["op"].as_u64().unwrap() as usize;
+    e.world.ops[op].status = OpStatus::Succeeded;
+    e.world.ops[op].progress = 1.0;
+    e.world.ops[op].params["outside"] = json!(breach);
+    op
+}
+fn courts(e: &mut Engine, c: CountryId, free: f64) { let i = e.data.policy("judicial_independence"); e.world.country_mut(c).policies[i.i()] = free; }
+fn give(c: CountryId, p: PersonId, more: Value) -> Command { let mut v = more; v["file"] = json!(E::Person(p)); cmd(c, "people.give_file", v) }
+fn tried(free: f64, severity: f64, breach: f64) -> (Engine, usize, usize, PersonId) {
+    let mut e = engine(5);
+    let c = id("POL");
+    led(&mut e, c);
+    courts(&mut e, c, free);
+    let p = politician(&e, c);
+    known(&mut e, c, p, "covered_crime", severity);
+    let op = gathered(&mut e, c, p, breach);
+    let out = e.execute(give(c, p, json!({"way": "court"}))).unwrap();
+    assert_eq!(out.key, "result.people.files_court");
+    let i = e.world.interest.probes.iter().position(|q| json!(q.id) == out.data["probe"]).unwrap();
+    e.world.interest.probes[i].stage = ProbeStage::Charged;
+    e.world.interest.probes[i].evidence = 1.0;
+    let months = interest::risk::trial_months(&e.world, c, rules::rules(&data())).round() as i32;
+    e.world.interest.probes[i].moved = e.world.date.plus(-months);
+    (e, i, op, p)
+}
+
+#[test]
+fn a_court_throws_out_what_was_got_by_a_graver_wrong_than_the_deed() {
+    for (free, severity, breach, stands) in [(0.95, 0.5, 0.8, false), (0.95, 0.8, 0.5, true), (0.95, 0.5, 0.0, true)] {
+        let (mut e, i, op, p) = tried(free, severity, breach);
+        let before = e.world.interest.probes.len();
+        let d = data();
+        let ctx = Ctx { data: &d, seed: 3, tick: 0, systems: &[] };
+        let shown = files::hear(&mut e.world, &ctx, i);
+        let q = &e.world.interest.probes[i];
+        assert_eq!(q.papers[0].out, !stands, "{free} {severity} {breach}");
+        assert_eq!(shown > 0.0, stands);
+        assert_eq!(e.world.ops[op].published.is_some(), !stands, "what is thrown out comes out with the operation behind it");
+        if stands { assert_eq!(q.evidence, 1.0); continue; }
+        assert!(q.evidence < 1.0);
+        assert!(e.world.events.iter().any(|x| x.key == "people.files_thrown" && x.visibility == Visibility::Public));
+        assert!(e.world.interest.probes.len() > before, "the one who gave the order faces a case of his own");
+        assert!(e.world.interest.probes.iter().all(|q| q.papers.is_empty() || q.who == p));
+    }
+}
+
+#[test]
+fn a_court_that_serves_the_ruler_takes_what_it_is_given() {
+    let mut e = engine(6);
+    let c = id("RUS");
+    led(&mut e, c);
+    courts(&mut e, c, 0.05);
+    let p = politician(&e, c);
+    known(&mut e, c, p, "covered_crime", 0.3);
+    let outside = oversight::outside(&e.world, &e.data, c, "gather", false, E::Person(p));
+    assert!(files::stands(0.3, outside), "where no court has to be asked no law is broken: {outside}");
+    let v = e.preview(&give(c, p, json!({"way": "court"}))).unwrap();
+    assert!((v.effects["files_proof"] - v.effects["files_kept"]).abs() < 1e-9 && !v.warnings.iter().any(|w| w.contains("thrown")));
+}
+
+#[test]
+fn a_leak_ends_in_a_scandal_and_hides_its_hand_until_somebody_talks() {
+    let mut e = engine(7);
+    let c = id("POL");
+    led(&mut e, c);
+    let p = politician(&e, c);
+    let n = known(&mut e, c, p, "bribe_taken", 0.7);
+    let (m, _) = e.world.country(c).media.iter().enumerate().max_by(|a, b| a.1.independence.total_cmp(&b.1.independence)).unwrap();
+    let v = e.preview(&give(c, p, json!({"way": "leak", "to": E::Media(c, m as u8)}))).unwrap();
+    assert!(v.effects["files_scandal"] > 0.0 && v.warnings.contains(&"warn.people.files_traced".to_string()));
+    let op = e.execute(give(c, p, json!({"way": "leak", "to": E::Media(c, m as u8)}))).unwrap().data["op"].as_u64().unwrap() as usize;
+    assert!(oversight::breach(&e.world.ops[op]) > 0.0, "to leak a file is against the law where there are courts");
+    assert!(!e.world.ops[op].insiders.is_empty());
+    for x in e.world.ops[op].insiders.clone() { let y = e.world.person_mut(x.person); y.traits.loyalty = 1.0; y.traits.integrity = 0.2; y.traits.greed = 0.2; y.traits.courage = 0.4; y.memories.clear(); }
+    for _ in 0..4 { if e.world.person(p).secrets[n].public { break; } e.step_month(&[]); }
+    assert!(e.world.person(p).secrets[n].public, "the newsroom prints it");
+    assert!(e.world.events.iter().any(|x| x.key == "people.scandal" && x.entities.contains(&E::Person(p))));
+    assert!(e.world.ops[op].published.is_none(), "nobody has talked yet");
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 3, tick: 0, systems: &[] };
+    ops::expose(&mut e.world, &ctx, op, "leak");
+    assert!(e.world.interest.probes.iter().any(|q| q.country == c && q.who != p), "and when somebody does, the services answer for it");
+}
+
+#[test]
+fn a_forgery_leads_back_to_the_one_who_leaked_it() {
+    let mut e = engine(8);
+    let c = id("POL");
+    led(&mut e, c);
+    let p = politician(&e, c);
+    let n = known(&mut e, c, p, "bribe_taken", 0.7);
+    let s = &mut e.world.person_mut(p).secrets[n];
+    s.fake = true;
+    s.args.insert("quality".into(), json!(0.1));
+    let op = e.execute(give(c, p, json!({"way": "leak"}))).unwrap().data["op"].as_u64().unwrap() as usize;
+    assert_eq!(files::behind(&e.world, p, n), Some(op));
+    let d = data();
+    let ctx = Ctx { data: &d, seed: 3, tick: 0, systems: &[] };
+    press::forged(&mut e.world, &ctx, p, n, Some(op));
+    assert!(e.world.ops[op].published.is_some());
+}
+
+#[test]
+fn a_party_leader_remembers_the_gift_and_uses_it_by_his_own_lights() {
+    for bold in [true, false] {
+        let mut e = engine(9);
+        let c = id("POL");
+        led(&mut e, c);
+        let p = politician(&e, c);
+        let n = known(&mut e, c, p, "bribe_taken", 0.7);
+        let boss = e.world.country(c).politics.leader();
+        let (i, l) = (0..e.world.country(c).politics.parties.len()).find_map(|i| e.world.country(c).politics.parties[i].leader.filter(|l| *l != boss && *l != p && e.world.person(*l).active() && e.world.person(p).party != Some(i as u8)).map(|l| (i, l))).unwrap();
+        let before = e.world.country(c).politics.parties[i].relation;
+        let t = &mut e.world.person_mut(l).traits;
+        (t.ambition, t.integrity) = if bold { (1.0, 0.0) } else { (0.0, 1.0) };
+        let op = gathered(&mut e, c, p, if bold { 0.0 } else { 0.9 });
+        let out = e.execute(give(c, p, json!({"way": "party", "to": E::Party(c, i as u8)}))).unwrap();
+        assert!(e.world.person(p).secrets[n].known_by.contains(&E::Person(l)));
+        assert!(e.world.person(l).memories.iter().any(|m| m.key == "memory.files_given"));
+        assert!(e.world.country(c).politics.parties[i].relation > before);
+        let inquiry = e.world.countries.iter().flat_map(|x| &x.media).flat_map(|m| &m.inquiries).any(|q| q.about == E::Person(p) && q.secret == Some(n as u16) && q.source == Some(l));
+        assert_eq!((inquiry, out.key == "result.people.files_party_used"), (bold, bold), "{op}");
+    }
+}
+
+#[test]
+fn a_state_pays_for_a_file_by_what_it_is_worth_to_it() {
+    let mut e = engine(10);
+    let (c, t) = (id("POL"), id("DEU"));
+    led(&mut e, c);
+    let theirs = politician(&e, t);
+    let n = known(&mut e, c, theirs, "sold_secrets", 0.8);
+    let before = e.world.diplomacy.score(c, t);
+    let v = e.preview(&give(c, theirs, json!({"way": "state", "to": E::Country(t)}))).unwrap();
+    e.execute(give(c, theirs, json!({"way": "state", "to": E::Country(t)}))).unwrap();
+    assert!(e.world.person(theirs).secrets[n].known_by.contains(&E::Country(t)));
+    let gain = e.world.diplomacy.score(c, t) - before;
+    assert!(gain > 0.0 && (gain - v.effects["files_relations"]).abs() < 1e-6, "{gain}");
+    assert!(e.world.ops.iter().rev().find(|o| o.kind == "hand_over").unwrap().insiders.iter().all(|x| x.person != theirs));
+    let third = e.world.people.iter().filter(|p| p.country == c && p.active() && e.world.country(c).politics.leader() != p.id).min_by(|a, b| a.influence.total_cmp(&b.influence)).unwrap().id;
+    for x in e.world.people.iter_mut().filter(|p| p.country != t) { x.secrets.iter_mut().for_each(|s| s.known_by.retain(|k| *k != E::Country(t))); }
+    for o in &mut e.world.ops { o.detected_by.retain(|x| *x != t); }
+    for y in e.world.ties.list.iter_mut() { y.known_to.retain(|x| *x != t); }
+    e.world.person_mut(third).influence = 0.05;
+    let m = known(&mut e, t, third, "foreign_contacts", 0.5);
+    for (score, comes) in [(-100.0, false), (80.0, true)] {
+        let n = hidden(&mut e, theirs, "embezzlement", 0.9);
+        e.world.person_mut(theirs).secrets[n].known_by.push(E::Country(c));
+        let now = e.world.diplomacy.score(c, t);
+        e.world.diplomacy.add_score(c, t, score - now);
+        let out = e.execute(give(c, theirs, json!({"way": "state", "to": E::Country(t), "ask": "file"}))).unwrap();
+        assert_eq!(out.data["back"].is_string(), comes, "{score} {out:?}");
+        assert_eq!(e.world.person(third).secrets[m].known_by.contains(&E::Country(c)), comes);
+    }
+    let f = file(&e, c, third);
+    assert!(f["leaves"].as_array().unwrap().iter().any(|l| l["how"].as_str().unwrap().contains(&e.data.countries[t.i()].name_pl)), "{f}");
+}
+
+#[test]
+fn a_person_shown_his_file_yields_or_speaks() {
+    let mut e = engine(11);
+    let c = id("POL");
+    led(&mut e, c);
+    let p = politician(&e, c);
+    known(&mut e, c, p, "bribe_taken", 0.9);
+    for (courage, yields) in [(0.0, true), (1.0, false)] {
+        let t = &mut e.world.person_mut(p).traits;
+        (t.courage, t.integrity, t.aggression) = (courage, courage, courage);
+        let out = e.execute(give(c, p, json!({"way": "person", "demand": "support"}))).unwrap();
+        assert_eq!(out.data["succeeded"], json!(yields));
+    }
+    assert!(e.world.person(p).secrets[0].public, "a brave man tells it himself");
+    assert_eq!(e.world.country(c).services.files[&E::Person(p)].given.len(), 2);
+}

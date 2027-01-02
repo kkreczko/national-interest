@@ -39,6 +39,7 @@ pub fn all_actions(d: &GameData) -> &'static [ActionDef] {
     d.table(|d| {
         let mut v = ops::actions();
         v.extend(hold::actions());
+        v.extend(files::actions());
         v.extend(talk::actions());
         v.extend(vitals::actions());
         v.extend(info::actions());
@@ -64,6 +65,7 @@ pub(crate) fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, St
         a if vitals::owns(a) => vitals::preview(w, ctx, cmd),
         a if info::owns(a) => info::preview(w, ctx, cmd),
         a if hold::owns(a) => hold::preview(w, ctx, cmd),
+        a if files::owns(a) => files::preview(w, ctx, cmd),
         a if interest::owns(a) => interest::preview(w, ctx, cmd),
         _ => ops::preview(w, ctx, cmd),
     }
@@ -92,6 +94,7 @@ pub(crate) fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, 
         a if vitals::owns(a) => vitals::apply(w, ctx, cmd),
         a if info::owns(a) => info::apply(w, ctx, cmd),
         a if hold::owns(a) => hold::apply(w, ctx, cmd),
+        a if files::owns(a) => files::apply(w, ctx, cmd),
         a if interest::owns(a) => interest::apply(w, ctx, cmd),
         _ => ops::apply(w, ctx, cmd),
     }

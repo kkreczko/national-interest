@@ -159,8 +159,10 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
     }
     if top { return; }
     if (now.months_since(p.moved) as f64) < trial_months(w, c, rs).round() { return; }
-    let g = guilt(w, who, rs);
-    let score = rule.score[0] * p.evidence.clamp(0.0, rule.score[1]) + rule.score[2] * g + rule.score[3] * hunted - rule.score[4] * shield - rule.score[5] * lawyers(w, who);
+    let shown = crate::files::hear(w, ctx, i);
+    let held = w.interest.probes[i].evidence;
+    let g = guilt(w, who, rs).max(shown);
+    let score = rule.score[0] * held.clamp(0.0, rule.score[1]) + rule.score[2] * g + rule.score[3] * hunted - rule.score[4] * shield - rule.score[5] * lawyers(w, who);
     let bad = score > rule.score[6];
     let q = &mut w.interest.probes[i];
     q.moved = now;
