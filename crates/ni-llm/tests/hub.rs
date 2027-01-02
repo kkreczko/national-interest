@@ -127,7 +127,7 @@ fn keys_stay_private() {
     let mut p = provider("hidden", "http://127.0.0.1:9");
     p.needs_key = true;
     let h = hub("keys", vec![p.clone()], 1.0);
-    assert_eq!(h.test(&p).unwrap_err(), LlmError::NoKey);
+    assert_eq!(h.test(&p, None).unwrap().verdict, "no_key");
     assert!(!h.ready(Task::Talk));
     h.set_key("hidden", "sk-secret").unwrap();
     assert!(h.ready(Task::Talk) && !h.describe().to_string().contains("sk-secret"));
@@ -191,4 +191,39 @@ fn small_seats_have_a_provider_of_their_own_and_no_provider_is_asked_too_much_at
     assert_eq!(h.hands(), 5);
     std::thread::scope(|s| for _ in 0..12 { s.spawn(|| h.ask_for(Task::Nation, false, None, &question()).unwrap()); });
     assert_eq!(most.load(Ordering::SeqCst), 3);
+}
+
+#[test]
+fn a_tested_key_is_told_in_one_word_and_only_a_good_one_is_kept() {
+    let (u, _) = fake(|v, n| match n { 0 => (401, json!({"error": {"message": "wrong key"}})), 1 | 3 | 5 => (200, json!({"data": [{"id": "m"}, {"id": "other"}]})), 2 => (400, json!({"error": {"message": "Model Not Exist"}})), 4 => (402, json!({})), _ => { assert_eq!(v["model"], "m"); (200, chat("yes")) } });
+    let h = hub("tested", vec![], 1.0);
+    let mut p = provider("deepseek", &u);
+    p.needs_key = true;
+    assert_eq!(h.test(&p, Some("klucz ą")).unwrap().verdict, "unsendable");
+    let kept = || h.describe()["desks"]["deepseek"]["key"] == true;
+    assert_eq!((h.test(&p, Some("sk-a")).unwrap().verdict, kept()), ("key", false));
+    assert_eq!((h.test(&p, Some("7d444840-9dc0")).unwrap().verdict, kept()), ("model", true));
+    assert_eq!((h.test(&p, None).unwrap().verdict, h.ready(Task::Talk)), ("credit", false));
+    let t = h.test(&p, None).unwrap();
+    assert_eq!((t.verdict, t.models.len(), h.ready(Task::Talk)), ("accepted", 2, true));
+    p.base_url = "http://127.0.0.1:9".into();
+    assert_eq!(h.test(&p, None).unwrap().verdict, "silence");
+    assert!(presets().iter().all(|p| !p.model.is_empty() && p.price_in > 0.0) && !h.describe().to_string().contains("7d444840-9dc0"));
+}
+
+#[test]
+fn a_service_of_ones_own_is_kept_and_a_refusal_that_is_not_of_the_key_is_told() {
+    let (u, _) = fake(|_, n| match n { 0 | 2 => (404, json!({})), 1 => (403, json!({"error": {"message": "Country not supported"}})), 3 => (200, chat("yes")), _ => (200, json!({"data": [{"id": "mine"}]})) });
+    let h = hub("own", vec![], 1.0);
+    let mut p = provider("own1", &u);
+    p.model = "mine".into();
+    p.needs_key = false;
+    let t = h.test(&p, None).unwrap();
+    assert_eq!((t.verdict, t.detail.as_str()), ("other", "Country not supported"));
+    assert_eq!(h.config().providers.iter().map(|x| (x.base_url.as_str(), x.model.as_str())).collect::<Vec<_>>(), [(u.as_str(), "")]);
+    assert!(!h.ready(Task::Talk));
+    assert_eq!(h.test(&p, None).unwrap().verdict, "accepted");
+    assert!(h.ready(Task::Talk));
+    assert_eq!(h.list("own1").unwrap().unwrap().models[0].id, "mine");
+    assert_eq!(h.describe()["desks"]["own1"]["list"]["models"][0]["id"], "mine");
 }

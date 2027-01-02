@@ -1,4 +1,4 @@
-use crate::{config::*, hub::*};
+use crate::{catalogue::{Model, catalogue}, config::*, hub::*};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Mutex, time::Duration};
 
@@ -8,6 +8,7 @@ pub struct Http {
     rt: tokio::runtime::Runtime,
     agent: ureq::Agent,
     patient: ureq::Agent,
+    timeout: Duration,
     json_level: Mutex<BTreeMap<String, u8>>,
 }
 
@@ -18,21 +19,21 @@ impl Http {
     pub fn new(timeout: Duration) -> Self {
         let cfg = ureq::Agent::config_builder().timeout_global(Some(timeout)).http_status_as_error(false).user_agent("national-interest").build();
         let slow = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(900))).http_status_as_error(false).user_agent("national-interest").build();
-        Http { patient: slow.into(), rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("network threads"), agent: cfg.into(), json_level: Mutex::default() }
+        Http { timeout, patient: slow.into(), rt: tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("network threads"), agent: cfg.into(), json_level: Mutex::default() }
     }
 
-    pub fn models(&self, p: &Provider, key: Option<&str>) -> Result<Vec<String>, LlmError> {
+    pub fn models(&self, p: &Provider, key: Option<&str>) -> Result<Vec<Model>, LlmError> {
         match p.kind {
             Kind::Claude => {
-                let client = claude(p, key)?;
+                let client = claude(p, key, self.timeout)?;
                 let page = self.rt.block_on(async { client.models().list(anthropic::types::models::ModelListParams::new()).await }).map_err(claude_error)?;
-                Ok(page.data.iter().map(|m| m.id.clone()).collect())
+                Ok(page.data.iter().map(|m| Model { id: m.id.clone(), ..Model::default() }).collect())
             }
             Kind::OpenAi => {
                 let mut r = self.agent.get(format!("{}/models", p.base_url.trim_end_matches('/')));
                 if let Some(k) = key { r = r.header("Authorization", format!("Bearer {k}")); }
                 let v = read(r.call())?;
-                Ok(v["data"].as_array().into_iter().flatten().filter_map(|m| m["id"].as_str()).map(|s| s.trim_start_matches("models/").to_string()).collect())
+                Ok(v["data"].as_array().into_iter().flatten().filter_map(|m| talks(p, m)).collect())
             }
         }
     }
@@ -51,7 +52,7 @@ impl Http {
 
     fn send_claude(&self, p: &Provider, key: Option<&str>, q: &Request, strict: bool, keep: bool) -> Result<Raw, LlmError> {
         use anthropic::types::beta::messages::*;
-        let client = claude(p, key)?;
+        let client = claude(p, key, self.timeout)?;
         let msgs: Vec<BetaMessageParam> = q.turns.iter().map(|t| if t.user { BetaMessageParam::user(t.text.clone()) } else { BetaMessageParam::assistant(t.text.clone()) }).collect();
         let mut out = BetaOutputConfig::new();
         if !["haiku-4", "sonnet-4-5"].iter().any(|m| p.model.contains(m)) { out = out.effort(if q.hard { BetaEffortLevel::Medium } else { BetaEffortLevel::Low }); }
@@ -108,9 +109,9 @@ impl Http {
 
 fn in_words(schema: &Value) -> String { format!("\n\nAnswer only with a JSON object that fits this schema, without comments:\n{schema}") }
 fn too_long(why: &str) -> bool { let w = why.to_lowercase(); ["context", "too long", "too many tokens", "maximum"].iter().any(|k| w.contains(k)) }
-fn claude(p: &Provider, key: Option<&str>) -> Result<anthropic::Client, LlmError> {
+fn claude(p: &Provider, key: Option<&str>, timeout: Duration) -> Result<anthropic::Client, LlmError> {
     let key = key.ok_or(LlmError::NoKey)?;
-    let mut b = anthropic::ClientBuilder::new().api_key(key.to_string()).timeout(Duration::from_secs(180));
+    let mut b = anthropic::ClientBuilder::new().api_key(key.to_string()).timeout(timeout);
     if !p.base_url.is_empty() { b = b.base_url(p.base_url.clone()); }
     b.build().map_err(|e| LlmError::Network(e.to_string()))
 }
@@ -118,9 +119,10 @@ fn claude_error(e: anthropic::CallError) -> LlmError {
     use anthropic::{ApiErrorKind as K, CallError as C};
     match &e {
         C::Api(a) => match a.kind() {
-            K::Authentication | K::PermissionDenied => LlmError::BadKey,
+            K::Authentication => LlmError::BadKey,
             K::PaymentRequired => LlmError::NoCredit,
             K::RateLimit => LlmError::RateLimited,
+            _ if no_model(a.status().as_u16(), &a.to_string()) => LlmError::NoModel,
             _ => LlmError::Http(a.status().as_u16(), a.to_string()),
         },
         C::Timeout(_) => LlmError::Timeout,
@@ -131,15 +133,29 @@ fn read(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<Valu
     let mut r = r.map_err(|e| match e { ureq::Error::Timeout(_) => LlmError::Timeout, e => LlmError::Network(e.to_string()) })?;
     let code = r.status().as_u16();
     let text = r.body_mut().read_to_string().map_err(|e| LlmError::Network(e.to_string()))?;
-    match code {
-        200..=299 => serde_json::from_str(&text).map_err(|e| LlmError::BadOutput(e.to_string())),
-        401 | 403 => Err(LlmError::BadKey),
-        402 => Err(LlmError::NoCredit),
-        429 => Err(LlmError::RateLimited),
-        _ => {
-            let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-            let msg = v["error"]["message"].as_str().map(str::to_string).unwrap_or(text);
-            Err(LlmError::Http(code, msg.chars().take(300).collect()))
-        }
-    }
+    if (200..=299).contains(&code) { return serde_json::from_str(&text).map_err(|e| LlmError::BadOutput(e.to_string())); }
+    let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let error = if v.is_array() { &v[0]["error"] } else { &v["error"] };
+    let msg = error["message"].as_str().or(v["message"].as_str()).or(error.as_str()).map(str::to_string).unwrap_or(text);
+    Err(match code {
+        402 => LlmError::NoCredit,
+        429 if ["code", "type"].iter().any(|k| error[*k] == "insufficient_quota") => LlmError::NoCredit,
+        429 => LlmError::RateLimited,
+        401 => LlmError::BadKey,
+        400 if msg.to_lowercase().contains("api key not valid") => LlmError::BadKey,
+        _ if no_model(code, &msg) => LlmError::NoModel,
+        _ => LlmError::Http(code, msg.chars().take(300).collect()),
+    })
+}
+fn no_model(code: u16, why: &str) -> bool {
+    let w = why.to_lowercase();
+    [400, 404, 422].contains(&code) && w.contains("model") && ["not exist", "not found", "not_found", "invalid model", "not a valid model", "no endpoints found"].iter().any(|k| w.contains(k))
+}
+fn talks(p: &Provider, m: &Value) -> Option<Model> {
+    let id = m["id"].as_str()?.trim_start_matches("models/").to_string();
+    let named = catalogue().of(&p.id).is_some_and(|s| s.leave_out.iter().any(|x| id.contains(x.as_str())));
+    let text = m["output_modalities"].as_array().or(m["architecture"]["output_modalities"].as_array()).is_none_or(|a| a.len() == 1 && a[0] == "text");
+    if named || !text || m["capabilities"]["completion_chat"] == false { return None; }
+    let price = |k: &str| m["pricing"][k].as_str().and_then(|x| x.parse::<f64>().ok()).filter(|x| *x >= 0.0).map(|x| x * 1e6);
+    Some(Model { id, name: m["name"].as_str().unwrap_or_default().into(), price_in: price("prompt"), price_out: price("completion"), price_cached: price("input_cache_read") })
 }

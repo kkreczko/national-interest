@@ -1,15 +1,15 @@
-use crate::{config::*, local::LocalServer, prompts, providers::Http};
+use crate::{catalogue::*, config::*, local::LocalServer, prompts, providers::Http};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fmt, path::PathBuf, sync::{Condvar, Mutex}, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum LlmError {
-    None, NoKey, BadKey, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String), Recorded(String, String) }
+    None, NoKey, BadKey, NoModel, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String), Recorded(String, String) }
 impl fmt::Display for LlmError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Self::None => write!(f, "no model configured"), Self::NoKey => write!(f, "no API key"), Self::BadKey => write!(f, "key rejected"),
+            Self::None => write!(f, "no model configured"), Self::NoKey => write!(f, "no API key"), Self::BadKey => write!(f, "key rejected"), Self::NoModel => write!(f, "the provider has no such model"),
             Self::NoCredit => write!(f, "no credit left on the provider account"), Self::RateLimited => write!(f, "too many requests"), Self::Timeout => write!(f, "timed out"),
             Self::Refused => write!(f, "the model refused"), Self::Budget => write!(f, "the monthly spending limit is used up"), Self::Network(e) => write!(f, "network: {e}"),
             Self::Http(c, e) => write!(f, "error {c}: {e}"), Self::BadOutput(e) => write!(f, "invalid reply: {e}"), Self::Recorded(_, e) => write!(f, "{e}"),
@@ -52,14 +52,25 @@ impl Drop for Pass<'_> { fn drop(&mut self) { self.gate.leave(self.p, self.crowd
 #[derive(Clone, Debug, PartialEq)]
 pub struct Speed { pub provider: String, pub at_once: usize, pub mean: f64, pub slow: f64, pub answers: usize }
 const LAST: usize = 40;
-pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, pub local: LocalServer }
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Test { pub verdict: &'static str, pub detail: String, pub model: String, pub models: Vec<Model>, pub at: u64 }
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct List { pub at: u64, pub models: Vec<Model> }
+fn verdict(e: &LlmError) -> &'static str {
+    match e {
+        LlmError::NoKey | LlmError::None => "no_key", LlmError::BadKey => "key", LlmError::NoModel => "model", LlmError::NoCredit => "credit", LlmError::RateLimited => "busy",
+        LlmError::Timeout | LlmError::Network(_) => "silence", LlmError::Refused | LlmError::BadOutput(_) => "accepted", _ => "other",
+    }
+}
+fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
+pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, tested: Mutex<BTreeMap<String, Test>>, lists: Mutex<BTreeMap<String, List>>, pub local: LocalServer }
 
 fn plain(s: &str) -> String {
     s.split('¤').enumerate().map(|(i, x)| if i % 2 == 1 { format!("{x} million USD") } else { x.to_string() }).collect()
 }
 
 fn this_month() -> String {
-    let days = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86400) as i64;
+    let days = (now() / 86400) as i64;
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -72,9 +83,10 @@ fn this_month() -> String {
 impl Hub {
     pub fn open(dir: PathBuf) -> Self {
         let store = Store::new(dir);
-        let config = store.config();
+        let mut config = store.config();
+        for p in &mut config.providers { if p.model.is_empty() { if let Some(x) = presets().into_iter().find(|x| x.id == p.id) { (p.model, p.price_in, p.price_out, p.price_cached) = (x.model, x.price_in, x.price_out, x.price_cached); } } }
         let local = LocalServer::new(store.dir().join("local"));
-        Hub { recent: Default::default(), gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
+        Hub { recent: Default::default(), tested: Default::default(), lists: Default::default(), gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
     }
     pub fn config(&self) -> Config { self.config.lock().unwrap().clone() }
     pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
@@ -84,7 +96,7 @@ impl Hub {
         let c = self.config();
         let u = self.current_usage();
         json!({"presets": presets(), "config": c, "keys": presets().iter().chain(&c.providers).filter(|p| self.store.key(&p.id).is_some()).map(|p| p.id.clone()).collect::<std::collections::BTreeSet<_>>(),
-            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), self.ready(t))), "at_once": AT_ONCE})
+            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), self.ready(t))), "at_once": AT_ONCE, "desks": self.desks(), "catalogue": catalogue()})
     }
     fn current_usage(&self) -> Usage {
         let mut u = self.usage.lock().unwrap();
@@ -92,10 +104,65 @@ impl Hub {
         if u.month != m { *u = Usage { month: m, ..Default::default() }; }
         u.clone()
     }
-    pub fn test(&self, p: &Provider) -> Result<Vec<String>, LlmError> {
-        let key = self.store.key(&p.id);
-        if p.needs_key && key.is_none() { return Err(LlmError::NoKey); }
-        self.http.models(p, key.as_deref())
+    pub fn desks(&self) -> Value {
+        let (c, tested, lists, accepted) = (self.config(), self.tested.lock().unwrap(), self.lists.lock().unwrap(), self.store.accepted());
+        presets().iter().chain(&c.providers).map(|p| {
+            (p.id.clone(), json!({"key": self.store.key(&p.id).is_some(), "accepted": accepted.get(&p.id), "tested": tested.get(&p.id), "list": lists.get(&p.id)}))
+        }).collect::<serde_json::Map<_, _>>().into()
+    }
+    pub fn test(&self, p: &Provider, key: Option<&str>) -> Result<Test, String> {
+        let given = key.map(str::trim).filter(|k| !k.is_empty());
+        let mut t = Test { model: p.model.clone(), at: now(), ..Test::default() };
+        if given.is_some_and(|k| !k.chars().all(|c| c == ' ' || c.is_ascii_graphic())) { t.verdict = "unsendable"; return Ok(t); }
+        let used = given.map(str::to_string).or_else(|| self.store.key(&p.id));
+        let said = if p.needs_key && used.is_none() { Err(LlmError::NoKey) } else { self.try_out(p, used.as_deref(), &mut t.models) };
+        t.verdict = said.as_ref().err().map_or("accepted", verdict);
+        if let Err(LlmError::Http(_, why)) = &said { t.detail = match &used { Some(k) => why.replace(k.as_str(), "…"), None => why.clone() }; }
+        if let (Some(k), true) = (given, t.verdict != "key") { self.store.set_key(&p.id, k)?; }
+        if t.verdict == "accepted" {
+            self.store.accept(&p.id, t.at)?;
+            self.take(p, &t.models)?;
+        } else if catalogue().of(&p.id).is_none() { self.note_down(p)?; }
+        self.keep_list(&p.id, t.at, &t.models);
+        self.tested.lock().unwrap().insert(p.id.clone(), t.clone());
+        Ok(t)
+    }
+    fn keep_list(&self, id: &str, at: u64, models: &[Model]) { if !models.is_empty() { self.lists.lock().unwrap().insert(id.into(), List { at, models: models.to_vec() }); } }
+    pub fn list(&self, id: &str) -> Result<Option<List>, String> {
+        let p = self.config().providers.into_iter().chain(presets()).find(|p| p.id == id).ok_or("unknown provider")?;
+        let key = self.store.key(id);
+        if key.is_some() || !p.needs_key { if let Ok(v) = Http::new(Duration::from_secs(catalogue().test.list_seconds)).models(&p, key.as_deref()) { self.keep_list(id, now(), &v); } }
+        Ok(self.lists.lock().unwrap().get(id).cloned())
+    }
+    fn try_out(&self, p: &Provider, key: Option<&str>, models: &mut Vec<Model>) -> Result<(), LlmError> {
+        let rule = &catalogue().test;
+        match Http::new(Duration::from_secs(rule.list_seconds)).models(p, key) {
+            Ok(v) => *models = v,
+            Err(LlmError::Http(..) | LlmError::BadOutput(_) | LlmError::NoModel) => {}
+            Err(e) => return Err(e),
+        }
+        if p.model.is_empty() { return Err(LlmError::NoModel); }
+        let q = Request { system: "You are being checked for a connection.".into(), turns: vec![Turn { user: true, text: "Answer with the one word: yes".into() }], schema: None, max_tokens: rule.answer_tokens, hard: false };
+        let r = Http::new(Duration::from_secs(rule.answer_seconds)).ask(p, key, &q, false)?;
+        self.current_usage();
+        let mut u = self.usage.lock().unwrap();
+        u.usd += p.cost(&r.tokens);
+        let _ = self.store.save_usage(&u);
+        Ok(())
+    }
+    fn take(&self, p: &Provider, listed: &[Model]) -> Result<(), String> {
+        let mut p = p.clone();
+        let known = catalogue().of(&p.id).into_iter().flat_map(|s| &s.models).chain(listed).find(|m| m.id == p.model);
+        (p.price_in, p.price_out, p.price_cached) = known.map_or((0.0, 0.0, None), |m| (m.price_in.unwrap_or(0.0), m.price_out.unwrap_or(0.0), m.price_cached));
+        let mut c = self.config();
+        match c.providers.iter_mut().find(|x| x.id == p.id) { Some(x) => *x = p, None => c.providers.push(p) }
+        self.set_config(c)
+    }
+    fn note_down(&self, p: &Provider) -> Result<(), String> {
+        let bare = Provider { model: String::new(), ..p.clone() };
+        let mut c = self.config();
+        match c.providers.iter_mut().find(|x| x.id == p.id) { Some(x) if x.model.is_empty() => *x = bare, Some(_) => return Ok(()), None => c.providers.push(bare) }
+        self.set_config(c)
     }
     fn order(&self, task: Task, small: bool) -> Vec<Provider> {
         let c = self.config.lock().unwrap();
