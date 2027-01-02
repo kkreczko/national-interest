@@ -194,6 +194,7 @@ pub fn havens(st: &Stat, w: &mut World) {
     }
 }
 
+const CAPITAL: [&str; 10] = ["why.capital.usual", "why.capital.rates", "why.capital.stability", "why.capital.spread", "why.capital.panic", "why.capital.dollars", "why.capital.attack", "why.capital.street", "why.capital.exporters", "why.capital.market"];
 fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
     let mut gifts = 0.0;
     for c in &mut w.countries {
@@ -207,6 +208,7 @@ fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
         let shy = x.cur.shy + ((1.0 - open / x.cur.open0.max(0.05)).clamp(0.0, 1.0) - x.cur.shy) * st.cash.shy;
         let lure = lure(c, open.max(x.cur.open0) * (1.0 - shy), env.world_real);
         let fear = safe * (0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0) + 0.05 * x.panic + 0.04 * c.services.pressure.capital_flight + 0.05 * (0.35 - c.politics.stability).max(0.0));
+        let scared = [safe * 0.05 * (0.35 - c.politics.stability).max(0.0), safe * 0.6 * (x.spread - (x.spread_base + x.risk0).max(0.05)).max(0.0), safe * (0.05 * x.panic + 0.04 * c.services.pressure.capital_flight)];
         let goal = dollar_goal(st, c);
         let held = deposits(c);
         let shift = (goal - x.cur.dollar) * if goal > x.cur.dollar { 0.08 } else { 0.03 };
@@ -229,7 +231,8 @@ fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
         let price = street((want - passed).max(0.0), sales, st.cash.patience);
         let price = x.cur.street + (price - x.cur.street) * 0.5;
         let smuggled = sales * price;
-        let flow = x.capital_flow * ease * y * if x.capital_flow > 0.0 { 1.0 - shy } else { (open / x.cur.open0.max(0.05)).min(1.0) } - smuggled + 12.0 * pull * y - fear * open * y - shift * held - hedge - run + sold + extra;
+        let base = x.capital_flow * ease * y * if x.capital_flow > 0.0 { 1.0 - shy } else { (open / x.cur.open0.max(0.05)).min(1.0) };
+        let flow = base - smuggled + 12.0 * pull * y - fear * open * y - shift * held - hedge - run + sold + extra;
         (c.econ.x.cur.hoard, c.econ.x.cur.nest) = marks;
         (c.econ.x.cur.street, c.econ.x.cur.shy) = (price, shy);
         c.econ.x.cur.dollar += shift;
@@ -243,6 +246,8 @@ fn flows(st: &Stat, w: &mut World, env: &Env, d: &GameData) {
         let (bank, dealer) = (c.econ.bank, c.econ.fx_dealer);
         c.econ.x.capital_flow *= 1.0 - 1.0 / 400.0;
         c.econ.x.capital_in = flow;
+        let year = 12.0 / c.econ.m.fx.max(1e-12);
+        c.why.levels("capital_inflow", CAPITAL.into_iter().zip([base, 12.0 * pull * y, -scared[0] * open * y, -scared[1] * open * y, -scared[2] * open * y, -shift * held - hedge, -run, -smuggled, sold, extra]).map(|(k, v)| (k, v * year)));
         let need = c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank);
         let spare = ((c.econ.ledger.balance(bank) - (1.3 + c.econ.x.bank_float) * need) * 0.6).min(-c.econ.ledger.balance(dealer)) * open;
         if spare > 0.0 { let q = c.econ.ledger.pay(bank, dealer, spare, Flow::AssetSale); c.econ.x.foreign_assets += q / c.econ.m.fx; c.econ.x.books.abroad += q / c.econ.m.fx; }
@@ -763,7 +768,7 @@ fn consequences(st: &Stat, w: &mut World) {
     }
 }
 
-fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other] { *v /= k; } }
+fn shrink(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other, &mut p.crime] { *v /= k; } }
 
 pub fn rescale(w: &mut World, id: CountryId, k: f64) {
     if !(k.is_finite() && k > 0.0) || k == 1.0 { return; }

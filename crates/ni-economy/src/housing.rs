@@ -83,6 +83,7 @@ fn burden(c: &Country, rate: f64, price: f64, income: f64) -> f64 {
     0.3 * price / income.max(1e-9) * pay(rate) / pay(c.econ.x.homes.first.max(0.01))
 }
 
+pub const AIMS: [&str; 7] = ["why.home.income", "why.home.supply", "why.home.credit", "why.home.hopes", "why.home.jobs", "why.home.rules", "why.home.crime"];
 pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let rules = Rules { subsidy: p(st.p.mortgage_subsidy), down: p(st.p.down_payment), guarantee: p(st.p.down_payment_guarantee), limit: p(st.p.debt_service_limit), vacancy: p(st.p.vacancy_tax), public: p(st.p.spend_housing) - c.econ.x.named.taken[3] + crate::programmes::budget(c, "housing") - c.econ.x.infra0[1] };
@@ -107,7 +108,9 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
     let fill = c.econ.x.fill[st.id.construction];
     let yield_gap = (c.econ.price[st.id.housing] / c.econ.x.price0[st.id.housing].max(1e-9) / c.econ.x.cost[st.id.i_real_estate].max(1e-9)).max(0.05).ln().clamp(-0.6, 0.15);
     let public = rules.public * c.econ.m.gdp * crate::fiscal::paid(&c.econ.x) / 12.0;
-    let Country { regions, econ, .. } = c;
+    let fear = crime_rules(d).flight.homes;
+    let (mut aims, mut heft, mut speed) = ([0.0; AIMS.len()], 0.0, 0.0);
+    let Country { regions, econ, why, .. } = c;
     let Econ { ledger, bank, gov, loans, bad_loans, x, .. } = econ;
     let (bank, gov) = (*bank, *gov);
     let (mut made, mut lost, mut helped, mut taxed, mut covered) = (0.0, 0.0, 0.0, 0.0, 0.0);
@@ -115,6 +118,7 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         if r.occupied_by.is_some() { continue; }
         let people = r.pop.total().max(1e-6);
         let damage = r.damage;
+        let danger = r.pop.crime;
         let accs: Vec<Acc> = r.groups.iter().map(|g| g.acc).collect();
         let sizes: Vec<f64> = r.groups.iter().map(|g| g.size).collect();
         let e = &mut r.econ;
@@ -132,11 +136,17 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
         let level = income_now[n].max(0.02);
         let gate = squeeze[n];
         h.strain = (h.price / level).max(1e-3).ln();
-        let wish = level.ln() - 1.4 * (space.ln() - h.drift) - 3.5 * real + 0.6 * (ease * gate).max(0.05).ln() + 0.9 * (h.hope - usual).clamp(-0.12, 0.15) - 2.5 * worse - 5.0 * h.distress - 1.5 * rules.vacancy - x.homes.over;
+        let wish = level.ln() - 1.4 * (space.ln() - h.drift) - 3.5 * real + 0.6 * (ease * gate).max(0.05).ln() + 0.9 * (h.hope - usual).clamp(-0.12, 0.15) - 2.5 * worse - 5.0 * h.distress - 1.5 * rules.vacancy - x.homes.over - fear * danger.risen().ln();
+        let parts = [level.ln(), -1.4 * (space.ln() - h.drift), -3.5 * real + 0.6 * (ease * gate).max(0.05).ln(), 0.9 * (h.hope - usual).clamp(-0.12, 0.15), -2.5 * worse - 5.0 * h.distress, -1.5 * rules.vacancy - x.homes.over, -fear * danger.risen().ln()];
+        let size = h.count * h.base;
+        for (a, v) in aims.iter_mut().zip(parts) { *a += size * v; }
+        heft += size;
         h.drift += (BUILD - WEAR) / 12.0;
         let gap = wish - h.price.max(1e-9).ln();
         let push = 0.045 * gap.clamp(-0.6, 0.6);
-        let step = 0.55 * (h.step - trend) + trend + push * if push < 0.0 { (0.25 + 8.0 * h.distress + 4.0 * worse).min(1.0) } else { 1.0 };
+        let loose = if push < 0.0 { (0.25 + 8.0 * h.distress + 4.0 * worse).min(1.0) } else { 1.0 };
+        if gap.abs() > 1e-9 { speed += size * push * loose / gap; }
+        let step = 0.55 * (h.step - trend) + trend + push * loose;
         h.step = step.clamp(-0.035, 0.05 + trend.max(0.0));
         h.price *= h.step.exp();
         h.hope += ((12.0 * h.step).exp_m1().clamp(-0.3, 0.6) - h.hope) * 0.08;
@@ -194,6 +204,10 @@ pub fn month(st: &Stat, d: &GameData, c: &mut Country, date: Date, out: &mut Out
             let empty = value * 0.08 * (1.0 - 6.0 * rules.vacancy).max(0.2);
             for (k, s) in [(6usize, 0.5), (4, 0.25), (3, 0.15), (8, 0.1)] { taxed += ledger.pay(accs[k], gov, empty * rules.vacancy / 12.0 * s, Flow::PropertyTax); }
         }
+    }
+    if heft > 0.0 {
+        let (all, flats) = regions.iter().filter(|r| r.econ.home.count > 0.0).fold((0.0, 1e-12), |a, r| (a.0 + worth(r), a.1 + r.econ.home.count));
+        why.follow("home.price", AIMS.into_iter().zip(aims.map(|v| v / heft)), (speed / heft / 0.45).clamp(0.0, 1.0), all / flats);
     }
     x.new_loans += made;
     x.homes.lent = made;

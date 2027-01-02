@@ -84,7 +84,7 @@ fn rates(e: &mut Econ) -> Cells<'_> {
     cells!(o, By::Work, false; one(&mut x.u_natural), one(&mut x.friction), one(&mut x.participation));
     o
 }
-fn grow(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other] { *v *= k; } }
+fn grow(p: &mut Pnl, k: f64) { for v in [&mut p.revenue, &mut p.inputs, &mut p.energy, &mut p.wages, &mut p.tax, &mut p.audit, &mut p.subsidy, &mut p.interest, &mut p.carbon, &mut p.other, &mut p.crime] { *v *= k; } }
 fn scale(v: &mut [f64], k: f64) { v.iter_mut().for_each(|x| *x *= k); }
 
 fn pledge(e: &mut Econ, k: f64) { if let Some(p) = &mut e.x.fiscal.procedure { for v in [&mut p.base, &mut p.path, &mut p.raised] { *v *= k; } } }

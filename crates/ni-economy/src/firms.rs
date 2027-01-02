@@ -2,6 +2,8 @@ use crate::{init::uref, stat::*};
 use ni_core::{ledger::Ledger, prelude::*};
 
 const EQUITY: f64 = 0.03;
+const MARGIN: f64 = 0.06;
+pub const WISH: [&str; 12] = ["why.invest.usual", "why.invest.demand", "why.invest.margins", "why.invest.crime", "why.invest.rates", "why.invest.confidence", "why.invest.rules", "why.invest.hands", "why.invest.inflation", "why.invest.shares", "why.invest.stability", "why.invest.laws"];
 pub const HOLD_WEEKS: f64 = 7.0;
 pub const STAGED: f64 = 12.0;
 
@@ -63,10 +65,11 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let subs = [("agri", p(st.p.subsidy_farming)), ("heavy", p(st.p.subsidy_industry)), ("high", p(st.p.subsidy_hightech)), ("green", p(st.p.subsidy_renewables))];
     let calm = 0.82 + 0.18 * c.politics.stability;
     let law = crate::laws::read(st, d, c, out.date);
+    let toll = crate::theft::Toll::new(d, c, frozen);
     let id = c.id;
     let regions_free: Vec<bool> = c.regions.iter().map(|r| r.occupied_by.is_none()).collect();
     let honest_tax = c.bureaus.honest(TAX);
-    let Country { regions, firms, econ, market, .. } = c;
+    let Country { regions, firms, econ, market, why, .. } = c;
     let Econ { ledger, gov, bank, fx_dealer, plants, price, x, m, loans, bad_loans, .. } = econ;
     let (gov, bank, dealer) = (*gov, *bank, *fx_dealer);
     let Some(capex) = x.capex else { return };
@@ -106,8 +109,10 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     if !frozen { let (p, q) = x.ind_pnl.iter().enumerate().fold((0.0, 0.0), |a, (i, v)| (a.0 + v.revenue.max(0.0) * (x.busy[i] - 1.0), a.1 + v.revenue.max(0.0))); if q > 0.0 { x.idle += (p / q - x.idle) / 36.0; } }
     let idle = x.idle;
     let hands = if frozen || x.u_base <= 0.0 { 0.0 } else { (0.25 * (m.unemployment - x.u_base + x.own.idle[0] - 0.02).clamp(0.0, 0.2) + 0.08 * (0.97 - x.part_wage).clamp(0.0, 0.4)) * (1.0 + idle / 0.04).clamp(0.0, 1.0) };
+    let robbed: Vec<f64> = { let mut sum = vec![[0.0, 1e-12]; st.ni]; for p in plants.iter().filter(|p| regions_free[p.region as usize]) { let s = &mut sum[p.industry.i()]; s[0] += p.capacity * toll.at(p.region as usize); s[1] += p.capacity; } sum.iter().map(|s| s[0] / s[1]).collect() };
     let usual = d.countries[id.i()].ind("inflation").clamp(0.07, 0.6) + 0.05;
     let fog = if frozen { 0.0 } else { 0.15 * (m.inflation - usual).clamp(0.0, 0.6) };
+    let mut reasons = vec![[0.0; WISH.len()]; st.ni];
     let rate: Vec<f64> = (0..st.ni).map(|i| {
         let trend = x.rate_gap;
         if frozen { return st.dep[i] + trend; }
@@ -116,15 +121,32 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let usual = st.dep[i] + trend;
         let dear = (rr - x.real_rate0).clamp(-0.05, 0.1);
         let dear = if dear < 0.0 { dear * (1.0 + idle / 0.04).clamp(0.0, 1.0) } else { dear };
-        let push = 0.125 * util + 0.06 * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands - fog + EQUITY * x.equity.get(i).copied().unwrap_or(0.0).clamp(-1.0, 0.7);
+        let lost = -MARGIN * robbed[i] / x.margin0[i].max(0.06);
+        let shares = EQUITY * x.equity.get(i).copied().unwrap_or(0.0).clamp(-1.0, 0.7);
+        let push = 0.125 * util + MARGIN * margin - 0.2 * dear + 0.2 * x.outlook[i].clamp(-0.2, 0.2) + drive - x.drive0 + hands - fog + shares + lost;
         let mut r = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp();
         if i == st.id.power[2] && !nuclear_ok { r = 0.0; }
         if i == st.id.power[0] { r -= 0.05 * green; }
         if i == st.id.power[3] { r += 0.02 * green + 1.5 * subs[3].1; }
         r *= 1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary;
+        let staff = 1.0 - 0.5 * law.staff - 0.25 * law.heirs - 0.25 * law.wary;
+        let plain = usual * (push / usual.max(0.01)).clamp(-3.0, 1.2).exp() * staff * calm / x.calm0;
+        let logs = [0.125 * util + 0.2 * x.outlook[i].clamp(-0.2, 0.2), MARGIN * margin, lost, -0.2 * dear, 0.08 * (m.business_confidence - 0.5) - x.drive0, -0.03 * (regulation - 0.45), hands, -fog, shares].map(|v| v / usual.max(0.01));
+        let steady = (calm / x.calm0).ln();
+        let whole = logs.iter().sum::<f64>() + steady + staff.max(1e-6).ln();
+        let scale = if whole.abs() > 1e-9 { (plain - usual) / whole } else { usual };
+        let why = &mut reasons[i];
+        why[0] = usual;
+        for (w, v) in why[1..].iter_mut().zip(logs) { *w = v * scale; }
+        why[10] = steady * scale;
+        why[11] = staff.max(1e-6).ln() * scale;
         r *= calm / x.calm0 * crate::growth::boost(st, x, i).powi(if st.id.power.contains(&i) { 3 } else { 0 });
-        r.clamp(0.0, 0.3)
+        let r = r.clamp(0.0, 0.3);
+        reasons[i][11] += r - plain;
+        r
     }).collect();
+    let harm: Vec<f64> = (0..st.ni).map(|i| if frozen { 0.0 } else { MARGIN / x.margin0[i].max(0.06) / (st.dep[i] + x.rate_gap).max(0.01) }).collect();
+    let near = |r: u16, i: usize| (-harm[i] * (toll.at(r as usize) - robbed[i])).clamp(-1.0, 1.0).exp();
 
     let lure = |regions: &[Region], r: u16, i: usize| if frozen || i != st.id.i_real_estate { 1.0 } else { let h = &regions[r as usize].econ.home; (if h.count > 0.0 { h.pull } else { 1.0 }) * (1.0 - law.shell) };
     let mut firm_value = vec![0.0; nf];
@@ -133,12 +155,21 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let mut work = vec![0.0; nf];
     let sales: Vec<f64> = (0..st.ni).map(|i| d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| x.mix[i][o] * price[g.i()]).sum::<f64>() * x.run0[i]).collect();
     let mut want_small = vec![0.0; nr];
+    let mut sites: Vec<Vec<(usize, f64)>> = vec![vec![]; nf];
+    let (mut wished, mut worth) = ([0.0; WISH.len()], 0.0);
     for p in plants.iter() {
         let i = p.industry.i();
         if st.sec[i] == Sec::Illegal || !regions_free[p.region as usize] { continue; }
         let k = p.capacity * cost[i];
-        let v = (k * rate[i] * lure(regions, p.region, i) + p.broken * cost[i]) / 12.0 * ahead;
+        let v = (k * rate[i] * lure(regions, p.region, i) * near(p.region, i) + p.broken * cost[i]) / 12.0 * ahead;
+        for (w, v) in wished.iter_mut().zip(reasons[i]) { *w += k * v; }
+        worth += k;
+        if let Some(f) = p.owner { sites[f.idx()].push((p.region as usize, p.capacity * regions[p.region as usize].econ.eff * sales[i])); }
         match p.owner { Some(f) => { firm_value[f.idx()] += k; want_firm[f.idx()] += v; work[f.idx()] += p.capacity * regions[p.region as usize].econ.eff * sales[i]; } None => { small_value[p.region as usize] += k; want_small[p.region as usize] += v; } }
+    }
+    if !frozen && worth > 0.0 {
+        x.wish = wished.iter().sum::<f64>() / worth;
+        why.levels("investment", WISH.iter().zip(wished).map(|(k, v)| (*k, v / worth)));
     }
     x.lever.resize(nf, 0.25);
     let credit = x.credit;
@@ -155,6 +186,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     let mut owners_pay: Vec<(usize, f64, f64)> = vec![];
     let dep = |v: f64| v * 0.055 / 12.0;
     let (mut profits, mut found) = (0.0, 0.0);
+    let (mut tolls, mut sold_all) = ([0.0; 2], 0.0);
 
     for f in 0..nf {
         let fi = &mut firms[f];
@@ -164,6 +196,15 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         let paid = ledger.pay(fi.acc, bank, fi.debt * m.loan_rate / 12.0, Flow::Interest);
         fi.pnl.interest = paid;
         fi.pnl.tax += ledger.pay(fi.acc, gov, fee * fi.pnl_avg.revenue, Flow::Fee) + law.push[i] * fi.pnl_avg.revenue;
+        if !special && !frozen {
+            let all = work[f].max(1e-12);
+            let sold: Vec<(usize, f64)> = sites[f].iter().map(|(r, w)| (*r, fi.pnl.revenue * w / all)).collect();
+            let got = toll.charge(ledger, regions, x.crime, fi.acc, &sold);
+            fi.pnl.crime = got[0] + got[1];
+            x.ind_pnl[i].crime += fi.pnl.crime;
+            for (t, v) in tolls.iter_mut().zip(got) { *t += v; }
+            sold_all += fi.pnl.revenue;
+        }
         let gross = fi.pnl.profit();
         let running = (fi.pnl.inputs + fi.pnl.energy + fi.pnl.wages) / 4.0 * HOLD_WEEKS;
         if !special {
@@ -258,6 +299,13 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
     }
 
     for r in 0..nr {
+        if let Some(acc) = regions[r].econ.small_acc.filter(|_| regions_free[r] && !frozen) {
+            let sold = regions[r].econ.small_pnl.revenue;
+            let got = toll.charge(ledger, regions, x.crime, acc, &[(r, sold)]);
+            regions[r].econ.small_pnl.crime = got[0] + got[1];
+            for (t, v) in tolls.iter_mut().zip(got) { *t += v; }
+            sold_all += sold;
+        }
         let home: Vec<Acc> = regions[r].groups.iter().map(|g| g.acc).collect();
         let e = &mut regions[r].econ;
         let Some(acc) = e.small_acc else { continue };
@@ -309,6 +357,10 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         e.small_by = [0.0; 7];
     }
 
+    if !frozen {
+        x.toll = std::array::from_fn(|k| toll.usual[k] + tolls[k] / sold_all.max(1e-9));
+        why.levels("crime_toll", [("why.toll.theft", x.toll[0]), ("why.toll.guards", x.toll[1])]);
+    }
     let heads: Vec<f64> = (0..nr).map(|r| if regions_free[r] { regions[r].groups.iter().map(|g| g.size).sum() } else { 0.0 }).collect();
     let all: f64 = heads.iter().sum::<f64>().max(1e-9);
     let accs: Vec<Acc> = firms.iter().map(|f| f.acc).collect();
@@ -335,7 +387,7 @@ pub fn run(st: &Stat, d: &GameData, c: &mut Country, out: &mut Out, frozen: bool
         if st.sec[i] == Sec::Illegal { p.capacity *= 1.0 + if frozen { 0.0 } else { ((x.outlook[i] * 0.5).clamp(-0.05, 0.05) + 0.2 * (p.utilization / x.run0[i] - 1.0)) / 12.0 }; continue; }
         if !regions_free[r] { if !frozen { p.capacity *= 1.0 - 0.02 / 12.0; } continue; }
         let k = match p.owner { Some(f) => share_firm[f.idx()], None => share_small[r] };
-        let wish = rate[i] * lure(regions, p.region, i);
+        let wish = rate[i] * lure(regions, p.region, i) * near(p.region, i);
         if i == st.id.i_real_estate { started[r].0 += p.capacity * wish * k; started[r].1 += p.capacity * (st.dep[i] + x.rate_gap); }
         let redo = p.broken / 12.0 * k;
         p.broken = (p.broken * (1.0 - st.dep[i] / 12.0) - redo).max(0.0);
@@ -424,7 +476,7 @@ pub fn blame(st: &Stat, x: &EconX, now: &Pnl, avg: &Pnl) -> (String, Option<Caus
     let list = [
         ("cause.audit", now.audit - avg.audit, k(st.p.audit_large)), ("cause.taxes", now.tax - avg.tax, k(st.p.corporate_tax)), ("cause.energy_cost", now.energy - avg.energy, k(st.p.carbon_tax)),
         ("cause.carbon_tax", now.carbon - avg.carbon, k(st.p.carbon_tax)), ("cause.input_cost", now.inputs - avg.inputs, embargo), ("cause.wage_cost", now.wages - avg.wages, k(st.p.minimum_wage)),
-        ("cause.interest_cost", now.interest - avg.interest, None), ("cause.lost_subsidy", avg.subsidy - now.subsidy, k(st.p.subsidy_industry)), ("cause.weak_sales", sales - kept, embargo),
+        ("cause.theft", now.crime - avg.crime, None), ("cause.interest_cost", now.interest - avg.interest, None), ("cause.lost_subsidy", avg.subsidy - now.subsidy, k(st.p.subsidy_industry)), ("cause.weak_sales", sales - kept, embargo),
     ];
     let best = list.into_iter().max_by(|a, b| a.1.total_cmp(&b.1));
     best.map_or(("cause.weak_sales".into(), None), |b| (b.0.to_string(), b.2))

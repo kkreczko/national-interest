@@ -364,6 +364,7 @@ pub fn evasion(w: &World, e: CountryId) -> f64 { 0.02 + 0.08 * w.country(e).econ
 
 #[derive(serde::Deserialize)]
 struct Habit { pace: f64, pace_raw: f64, leave: f64, leave_below: f64, doubt: f64 }
+pub fn pace(d: &GameData) -> f64 { habit(d).pace }
 fn habit(d: &GameData) -> &'static Habit { d.table(|d| crate::tables::read(d, "suppliers")) }
 
 #[allow(clippy::too_many_arguments)]
@@ -375,6 +376,7 @@ pub fn score(st: &Stat, d: &GameData, w: &World, bans: &Bans, tariff: f64, c: us
     let x = &them.econ.x;
     let rel = w.diplomacy.rel(me.id, them.id);
     let mut s = pref * ((a * (1.0 + way.toll + way.risk) * (-x.chase.worth).exp() + b + f) / (1.0 - bans.friction(c, e)) / me.econ.m.fx).max(1e-3).powf(-st.sigma[g]) * x.knowhow[st.makers[g][0].0].powf(1.5) * x.range.max(0.01) * (0.006 * (rel.score - rel.base)).exp() * (0.02 + 0.98 * way.open) * (1.0 - habit(d).doubt * (1.0 - x.ex_fill[g]));
+    if g == st.id.hospitality { s *= x.visit.pull(); }
     if g == st.id.gas && way.open <= 0.0 && !untried(w, them, me) { return 0.0; }
     if let Some(k) = &bans.gates { s *= k.factor(st, c, e, g); }
     if evade { s *= evasion(w, them.id); }
@@ -404,6 +406,7 @@ pub fn split(wish: &[f64], most: &[f64]) -> Vec<f64> {
 }
 
 fn choose_suppliers(st: &Stat, d: &GameData, w: &mut World, bans: &Bans) {
+    crate::visits::month(st, d, w);
     let n = w.countries.len();
     let top: Vec<Vec<(usize, f64)>> = (0..st.ng).into_par_iter().map(|g| {
         let mut v: Vec<(usize, f64)> = w.countries.iter().enumerate().map(|(i, c)| (i, c.econ.x.ex_out[g] * (1.0 + (c.econ.x.ex_fill[g] - 0.9).max(-0.5)))).filter(|x| x.1 > 0.0).collect();
