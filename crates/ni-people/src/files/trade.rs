@@ -2,7 +2,7 @@ use super::{give::Plan, *};
 use crate::intel;
 use ni_core::prelude::*;
 
-fn stake(w: &World, t: CountryId, c: CountryId) -> f64 { if t == c { 1.0 } else { ((100.0 - w.diplomacy.score(t, c)) / 200.0).clamp(0.0, 1.0) } }
+pub fn stake(w: &World, t: CountryId, c: CountryId) -> f64 { if t == c { 1.0 } else { ((100.0 - w.diplomacy.score(t, c)) / 200.0).clamp(0.0, 1.0) } }
 pub fn trust(w: &World, a: CountryId, t: CountryId) -> f64 { (1.0 + w.diplomacy.score(a, t) / 100.0).clamp(0.0, 1.0) }
 fn value(w: &World, t: CountryId, e: E, severity: f64) -> f64 { match e { E::Person(p) => severity * w.person(p).influence * stake(w, t, w.person(p).country), E::Country(c) => severity * stake(w, t, c), _ => 0.0 } }
 fn target(w: &World, t: CountryId, i: usize) -> f64 { if ops::target_country(w, w.ops[i].target) == Some(t) { 1.0 } else { stake(w, t, w.ops[i].actor) } }

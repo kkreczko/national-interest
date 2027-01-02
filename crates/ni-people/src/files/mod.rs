@@ -1,8 +1,9 @@
 mod give;
+pub mod table;
 mod trade;
 pub mod view;
-pub use give::{WAYS, actions, apply, behind, hear, owns, preview};
-use crate::{attitude::tie_id, make::clamp01, ops, oversight, rules::{Rules as Book, rules as book}};
+pub use give::{WAYS, actions, apply, behind, hear, owns, preview, ways};
+use crate::{attitude::tie_id, make::clamp01, ops::{self, crime}, oversight, rules::{Rules as Book, rules as book}};
 use ni_core::prelude::*;
 use serde::Deserialize;
 use EntityRef as E;
@@ -10,7 +11,7 @@ use EntityRef as E;
 #[derive(Deserialize)]
 pub struct Link { pub tie: String, pub to: String, pub deed: String, pub weight: f64 }
 #[derive(Deserialize)]
-pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String>, pub uses: [f64; 4], pub grateful: f64, pub wronged: f64, pub goodwill: f64, pub thanks: f64, pub price: f64, pub news: [f64; 2] }
+pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String>, pub uses: [f64; 4], pub grateful: f64, pub wronged: f64, pub goodwill: f64, pub thanks: f64, pub price: f64, pub news: [f64; 2], pub table: usize, pub figures: Vec<String> }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("people/files.json").expect("people/files.json")).expect("people/files.json")) }
 
 fn word(a: &Args, k: &str) -> Option<String> { a.get(k).and_then(Value::as_str).map(String::from) }

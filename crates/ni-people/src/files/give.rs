@@ -28,6 +28,8 @@ fn at_desk(w: &World, c: CountryId, m: u8) -> Option<(CountryId, u8, PersonId)> 
 pub fn desk(w: &World, to: E) -> Option<(CountryId, u8, PersonId)> { match to { E::Person(p) => leak::outlet_of(w, p), E::Media(c, m) => at_desk(w, c, m), _ => None } }
 pub fn head(w: &World, c: CountryId, i: u8) -> Option<PersonId> { w.country(c).politics.parties.get(i as usize).filter(|q| q.dissolved.is_none())?.leader.filter(|p| w.person(*p).active()) }
 
+fn bound(w: &World, a: CountryId, t: CountryId) -> bool { crew::BOUND.iter().any(|k| w.diplomacy.treaty(a, t, *k)) }
+
 pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     let (d, a) = (ctx.data, cmd.actor);
     let rs = book(d);
@@ -71,7 +73,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
             if t == a || t.i() >= w.countries.len() || !w.country(t).alive() || file == E::Country(t) { return Err("choose a foreign country".into()); }
             E::Country(t)
         }
-        _ => { let c = person.map_or(file, |p| E::Country(w.person(p).country)); if c == E::Country(a) { return Err("choose another country".into()); } c }
+        _ => { let c = person.map_or(file, |p| E::Country(w.person(p).country)); if c == E::Country(a) { return Err("this file does not concern a foreign state".into()); } c }
     };
     let k = ops::kind(KIND, rs).ok_or("unknown way")?;
     let required = if quiet(way) { ops::required(w, a, k).into_iter().filter(|p| Some(*p) != person).collect() } else { vec![] };
@@ -80,7 +82,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     if quiet(way) { insiders.extend(match to { E::Media(..) | E::Person(_) => desk(w, to).map(|x| x.2), E::Party(c, i) => head(w, c, i), _ => None }); }
     insiders.sort_unstable();
     insiders.dedup();
-    let bound = matches!(to, E::Country(t) if t != a && crew::BOUND.iter().any(|k| w.diplomacy.treaty(a, t, *k)));
+    let bound = matches!(to, E::Country(t) if t != a && bound(w, a, t));
     let outside = if quiet(way) && !bound { oversight::outside(w, d, a, KIND, false, file) } else { 0.0 };
     Ok(Plan { file, way, to, person, deeds, insiders, required, outside })
 }
@@ -100,6 +102,31 @@ fn press_on(p: &Plan, x: PersonId, secret: Option<usize>, a: CountryId, cmd: &Co
     for k in ["demand", "insiders"] { if let Some(y) = cmd.params.get(k).filter(|y| !y.is_null()) { v[k] = y.clone(); } }
     if p.way == "family" { v["audience"] = json!("family"); }
     Command::new(a, cmd.source, if p.way == "family" { "people.disclose" } else { "people.blackmail" }, v)
+}
+
+fn best(w: &World, ctx: &Ctx, a: CountryId, file: E, way: &str) -> Option<E> {
+    let ours = matches!(file, E::Person(p) if w.person(p).country == a);
+    let all: Vec<E> = match way {
+        "party" => (0..w.country(a).politics.parties.len() as u8).map(|i| E::Party(a, i)).collect(),
+        "state" => w.country_ids().filter(|t| *t != a && w.country(*t).alive() && (!ours || bound(w, a, *t))).map(E::Country).collect(),
+        _ => return None,
+    };
+    let gain = |to: E| -> Option<f64> {
+        let p = plan(w, ctx, &Command::new(a, Source::Player, ACTION, json!({"file": file, "way": way, "to": to}))).ok()?;
+        Some(match to { E::Country(t) => trade::worth(w, t, file, &p.deeds) * trade::trust(w, a, t) * w.country(t).econ.m.gdp / w.country(t).econ.m.fx.max(1e-9), E::Party(c, i) => { let q = &w.country(c).politics.parties[i as usize]; f64::from(q.seats) + q.polls }, _ => 0.0 })
+    };
+    all.into_iter().filter_map(|t| Some((gain(t)?, t))).max_by(|x, y| x.0.total_cmp(&y.0).then(y.1.cmp(&x.1))).map(|x| x.1)
+}
+pub fn ways(w: &World, ctx: &Ctx, a: CountryId, file: E) -> Vec<Value> {
+    WAYS.iter().map(|way| {
+        let mut v = json!({"file": file, "way": way});
+        if let Some(t) = best(w, ctx, a, file, way) { v["to"] = json!(t); }
+        let cmd = Command::new(a, Source::Player, ACTION, v.clone());
+        let taker = plan(w, ctx, &cmd).ok().map(|p| p.to).filter(|to| *to != E::Country(a) && *to != file);
+        let mut out = json!({"way": way, "params": v, "to": taker, "to_name": taker.map(|e| w.name(ctx.data, e, &w.settings.lang)), "talk": taker.or(Some(file).filter(|_| *way == "person")).and_then(|e| match e { E::Person(p) => Some(p), E::Party(c, i) => head(w, c, i), E::Country(t) => Some(w.country(t).politics.leader()).filter(|p| w.people.get(p.i()).is_some_and(|x| x.active())), E::Media(..) => desk(w, e).map(|x| x.2), _ => None }).map(E::Person)});
+        match preview(w, ctx, &cmd) { Ok(p) => out["preview"] = json!(p), Err(e) => out["error"] = json!(e) }
+        out
+    }).collect()
 }
 
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {

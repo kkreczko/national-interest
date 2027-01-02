@@ -237,3 +237,87 @@ fn a_person_shown_his_file_yields_or_speaks() {
     assert!(e.world.person(p).secrets[0].public, "a brave man tells it himself");
     assert_eq!(e.world.country(c).services.files[&E::Person(p)].given.len(), 2);
 }
+
+fn minister(e: &mut Engine, c: CountryId, not: PersonId) -> PersonId {
+    let boss = e.world.country(c).politics.leader();
+    if let Some(x) = e.world.country(c).politics.holder(Office::Justice).filter(|x| *x != not && e.world.person(*x).active()) { return x; }
+    let x = e.world.people.iter().find(|p| p.country == c && p.active() && p.office.is_none() && p.id != not && p.id != boss).unwrap().id;
+    e.world.person_mut(x).office = Some(Office::Justice);
+    e.world.country_mut(c).politics.offices.push((Office::Justice, x));
+    x
+}
+fn said(e: &mut Engine, c: CountryId, to: PersonId, text: &str, laid: Value) -> (String, Value) {
+    let out = e.execute(cmd(c, "people.talk", json!({"person": E::Person(to), "text": text, "laid": laid}))).unwrap();
+    let v = e.query(me(c), "people.conversation", &json!({"person": E::Person(to)})).unwrap();
+    (out.data["reply"].as_str().unwrap().to_string(), v)
+}
+
+#[test]
+fn the_minister_of_justice_takes_a_file_in_a_talk_and_opens_the_case() {
+    let mut e = engine(12);
+    let c = id("POL");
+    led(&mut e, c);
+    courts(&mut e, c, 0.9);
+    let p = politician(&e, c);
+    known(&mut e, c, p, "bribe_taken", 0.8);
+    gathered(&mut e, c, p, 0.0);
+    let j = minister(&mut e, c, p);
+    let (r, v) = said(&mut e, c, j, "Mamy coś na posła. Co można zrobić z aktami?", json!([]));
+    assert!(v["pending"].as_array().unwrap().is_empty() && !r.is_empty(), "he asks for the file: {r}");
+    let file = format!("file:{}", E::Person(p));
+    assert!(v["table"].as_array().unwrap().iter().any(|x| x["id"] == json!(file)), "and what he asks for can be laid on the table");
+    let (r, v) = said(&mut e, c, j, "Proszę, oto one.", json!([file]));
+    assert!(r.contains(&e.world.person(p).called("pl")), "{r}");
+    assert_eq!(v["lines"][2]["laid"][0]["id"], json!(file));
+    assert_eq!(v["pending"][0]["action"], "people.give_file");
+    assert!(e.world.person(p).secrets[0].known_by.contains(&E::Person(j)));
+    assert!(!e.world.interest.probes.iter().any(|q| q.who == p), "nothing is opened before the player agrees");
+    e.execute(cmd(c, "people.confirm", json!({"talk": v["talk"], "index": 0}))).unwrap();
+    assert!(e.world.interest.probes.iter().any(|q| q.who == p && q.papers.len() == 1));
+    let (_, v) = said(&mut e, c, j, "Proszę użyć tych akt, te akta są ważne.", json!([]));
+    assert!(v["pending"].as_array().unwrap().iter().any(|x| x["params"]["file"] == json!(E::Person(p))), "the file laid before is the one meant");
+}
+
+#[test]
+fn each_listener_does_with_a_file_what_he_can() {
+    let mut e = engine(13);
+    let (c, t) = (id("POL"), id("DEU"));
+    led(&mut e, c);
+    let p = politician(&e, c);
+    known(&mut e, c, p, "bribe_taken", 0.8);
+    gathered(&mut e, c, p, 0.0);
+    let file = json!([format!("file:{}", E::Person(p))]);
+    let press = e.world.people.iter().find(|x| x.country == c && x.active() && matches!(x.roles[0], Role::Journalist) && matches!(x.employer, Some(E::Media(..)))).unwrap().id;
+    let abroad = e.world.country(t).politics.leader();
+    for (who, way) in [(press, "leak"), (abroad, "state"), (p, "person")] {
+        let (r, v) = said(&mut e, c, who, "Proszę to przeczytać.", file.clone());
+        assert_eq!(v["pending"][0]["params"]["way"], way, "{r}");
+        assert!(!r.contains('{') && !r.contains("talk."), "{r}");
+    }
+    assert!(e.world.person(p).opinion_of(E::Country(c)) < 0.5);
+    let plain = e.world.people.iter().find(|x| x.country == c && x.active() && x.party.is_none() && x.office.is_none() && matches!(x.roles[0], Role::UnionLeader | Role::Judge | Role::Officer)).unwrap().id;
+    let (_, v) = said(&mut e, c, plain, "Proszę to przeczytać.", file);
+    assert!(v["pending"].as_array().unwrap().is_empty(), "who can do nothing with it gives advice");
+    assert!(e.execute(cmd(c, "people.talk", json!({"person": E::Person(plain), "text": "A to?", "laid": ["file:person:999999"]}))).is_err());
+}
+
+#[test]
+fn a_warning_laid_before_an_ally_makes_his_services_surer() {
+    let mut e = engine(14);
+    let (c, t, foe) = (id("POL"), id("LTU"), id("BLR"));
+    led(&mut e, c);
+    e.world.diplomacy.add_score(c, t, 80.0);
+    let now = e.world.date;
+    e.world.diplomacy.warnings.retain(|x| !(x.about == foe && (x.by == c || x.by == t)));
+    e.world.diplomacy.warnings.push(Omen { by: c, about: foe, on: t, kind: Peal::Attack, level: 0.8, sure: 0.9, fresh: now, band: 3, since: now });
+    let boss = e.world.country(t).politics.leader();
+    let before = e.world.diplomacy.score(c, t);
+    let laid = json!([format!("warning:{}:attack", E::Country(foe))]);
+    said(&mut e, c, boss, "Proszę to przeczytać.", laid.clone());
+    let o = e.world.diplomacy.warnings.iter().find(|x| x.by == t && x.about == foe).unwrap().clone();
+    assert!(o.sure > 0.5 && o.level > 0.7, "{o:?}");
+    assert!(e.world.diplomacy.score(c, t) > before || before >= 100.0);
+    let (r, _) = said(&mut e, c, boss, "Jeszcze raz to samo.", laid);
+    let again = e.world.diplomacy.warnings.iter().filter(|x| x.by == t && x.about == foe).count();
+    assert_eq!(again, 1, "{r}");
+}

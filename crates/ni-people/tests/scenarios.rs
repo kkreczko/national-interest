@@ -314,7 +314,7 @@ fn conversation_without_a_model_and_with_one() {
     let ctx = e.ctx();
     let pe = persona(&e.world, &ctx, me(c), p);
     assert!(pe["name"].is_string() && pe["views"].is_object() && pe["why"].is_array());
-    assert!(talk_actions(&e.world, &ctx, c, p).as_array().unwrap().iter().all(|a| a["action"].is_string() && a["description"].is_string() && a["params"].is_object()));
+    assert!(talk_actions(&e.world, &ctx, c, p, &[]).as_array().unwrap().iter().all(|a| a["action"].is_string() && a["description"].is_string() && a["params"].is_object()));
 }
 
 #[test]
