@@ -52,6 +52,7 @@ var hung := false
 var walls := Walls.new()
 var wall: Wall
 var _tack: Tack
+var _finder: Finder
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -399,6 +400,8 @@ func _settle() -> void:
 	_strip.position = Vector2.ZERO
 	_strip.size = Vector2(z.x, Strip.TALL)
 	_strip.fit(Rail.WIDE + Contents.WIDE)
+	if is_instance_valid(_finder):
+		_finder.right = _strip.find_right()
 	_rail.position = Vector2(0, Strip.TALL)
 	_rail.size = Vector2(Rail.WIDE, z.y - Strip.TALL)
 	_desk.position = Vector2(z.x - desk, Strip.TALL)
@@ -529,6 +532,14 @@ func _drop() -> void:
 	_zone.remove_child(_page)
 	_page.queue_free()
 	_page = null
+
+func find() -> void:
+	if is_instance_valid(_finder):
+		_finder.close()
+		return
+	_finder = Finder.new()
+	_finder.right = _strip.find_right()
+	_zone.add_child(_finder)
 
 func toggle(name: String) -> void:
 	if name == "wall":

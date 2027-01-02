@@ -3,6 +3,9 @@ extends Control
 
 const TALL := 62.0
 const SIGNED := 1500.0
+const FIELD := 196.0
+const SMALL := 46.0
+const ROOM := 190.0
 const FIGURES := [["treasury", "coins", "budget"], ["balance", "scales", "budget"], ["growth", "growth", "economy"], ["inflation", "price", "economy"], ["unemployment", "jobless", "economy"], ["approval", "hand", "society"], ["stability", "pillar", "cabinet"], ["capital", "stamp", "law"]]
 var home := 340.0
 var _seal := PanelContainer.new()
@@ -10,6 +13,27 @@ var _name := HBoxContainer.new()
 var _row := HBoxContainer.new()
 var _side := HBoxContainer.new()
 var alerts := Alerts.new()
+var _seek := Seek.new()
+
+class Seek extends Button:
+	func _init() -> void:
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_IBEAM
+		custom_minimum_size = Vector2(FIELD, 38)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for st in ["normal", "hover", "pressed"]:
+			var s := Look.box(Look.SHEET if st == "normal" else Look.CARD, Look.NIGHT_RULE, 0, 0)
+			s.set_border_width_all(2)
+			add_theme_stylebox_override(st, s)
+
+	func _draw() -> void:
+		var base := size.y * 0.5 + 5.5
+		if size.x < FIELD:
+			Sign.put(self, "find", Vector2((size.x - 22.0) * 0.5, (size.y - 22.0) * 0.5), 22.0, Look.TEXT)
+			return
+		Sign.put(self, "find", Vector2(10, (size.y - 20.0) * 0.5), 20.0, Look.TEXT)
+		draw_string(Look.ui, Vector2(38, base), Kit.t("find.field"), HORIZONTAL_ALIGNMENT_LEFT, size.x - 100.0, 15, Look.TEXT)
+		draw_string(Look.ui, Vector2(0, base), "Ctrl K", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10.0, 13, Look.TEXT_DIM)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,6 +49,8 @@ func _ready() -> void:
 	_side.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_side.add_theme_constant_override("separation", 8)
 	_side.add_child(alerts)
+	_seek.pressed.connect(func() -> void: Game.open_panel.emit("find", {}))
+	_side.add_child(Cards.tell(_seek, "own.find", {"kind": "term", "name": Kit.t("find.field"), "about": Kit.t("find.about")}))
 	_side.add_child(_menu())
 	add_child(_side)
 	alerts.minimum_size_changed.connect(func() -> void: fit.call_deferred(home))
@@ -57,8 +83,13 @@ func fit(wide: float) -> void:
 	for s: Sign in _row.find_children("*", "Sign", true, false):
 		if s.has_meta("figure"):
 			s.visible = free >= SIGNED
-	alerts.fit(free - _row.get_combined_minimum_size().x - 20.0)
+	var left := free - _row.get_combined_minimum_size().x - 20.0
+	_seek.custom_minimum_size.x = FIELD if left >= FIELD + ROOM else SMALL
+	alerts.fit(left - _seek.custom_minimum_size.x - 8.0)
 	_row.offset_right = -_side.get_combined_minimum_size().x - 8.0
+
+func find_right() -> float:
+	return _side.position.x + _seek.position.x + _seek.size.x
 
 func show_country(c: int) -> void:
 	Kit.clear(_name)

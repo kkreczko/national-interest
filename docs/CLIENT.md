@@ -306,6 +306,8 @@ What stays in the middle on purpose is what changes the view and not the state: 
 
 **Decisions** (`ui/shell/pages/decisions_page.gd`) is the first entry of the rail: what waits now, and then every order of the server by domain and page, with the number of those possible at the moment, a field that filters all of them and a switch that leaves only the possible ones.
 
+**The search** (`ui/shell/finder.gd`) opens with Ctrl+K or from the field in the strip. It knows pages, orders, entries of the compendium, states, persons and parties, and looks in both languages whichever one the game is played in (`I18n.in_lang`). Every line says where its thing stands in the menu. Arrows and Enter choose, Esc or the same key closes.
+
 **The menu** is `Book.DOMAINS`: domain, area, page, and nothing deeper. One area is one line of the table. A page stands in it once, in the domain where a player looks for it and not where the panel that draws it belongs; `INKS` keeps the colour of the domain. `Book.place(page)` gives the path in words.
 
 `Way` (`ui/shell/way.gd`) is the one place that asks for `guide.alerts` and `guide.actions` and follows what they return, an `order` or an `open`.
