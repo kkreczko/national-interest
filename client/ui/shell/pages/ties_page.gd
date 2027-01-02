@@ -54,9 +54,8 @@ static func _now(series: Dictionary) -> Dictionary:
 	for id: int in series:
 		var row := {}
 		for k: String in Published.FIGURES:
-			var v := Published.values(series[id], k)
-			if v.size() == long:
-				row[k] = v.back()
+			if Published.months(series[id], k) == long:
+				row[k] = Published.at(series[id], k, long - 1)
 		if row.size() == Published.FIGURES.size():
 			out.ids.append(id)
 			for k: String in row:

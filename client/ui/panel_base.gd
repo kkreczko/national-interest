@@ -5,6 +5,8 @@ signal done
 signal turned
 signal marked
 
+const SPELL := 1000000 / 120
+
 var tab := ""
 var args := {}
 var bare := false
@@ -19,6 +21,8 @@ var _offers: Array = []
 var _picks: Array = []
 var _kept: Array = []
 var _serial := 0
+var _frame := -1
+var _from := 0
 
 func title() -> String:
 	return ""
@@ -222,6 +226,17 @@ func get_data(method: String, params := {}) -> Variant:
 		add(Kit.para(r.error, 15, Look.AMBER))
 		return null
 	return r.result
+
+func breathe() -> bool:
+	var now := _serial
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_from = Time.get_ticks_usec()
+	elif Time.get_ticks_usec() - _from > SPELL:
+		await get_tree().process_frame
+		_frame = Engine.get_process_frames()
+		_from = Time.get_ticks_usec()
+	return is_inside_tree() and now == _serial
 
 func add(c: Control) -> Control:
 	body.add_child(c)

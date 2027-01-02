@@ -21,6 +21,8 @@ static func fill(p: PanelBase) -> void:
 	var d := await Yearbook.read(p, _year)
 	if d.is_empty():
 		return
+	if not await p.breathe():
+		return
 	p.section(Kit.t("shell.yearbook.title", {"year": _year}))
 	p.add(Poster.note(Kit.t("shell.yearbook.about", {"n": Published.states().size() - 1})))
 	for m: Dictionary in d.moves.slice(0, Yearbook.MOST * 2):

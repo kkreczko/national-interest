@@ -28,8 +28,8 @@ static func of(columns: Array, rows: Array, by := 0, down := true) -> Ledger:
 	l.add_child(Kit.line())
 	l.add_child(l._list)
 	for r: Dictionary in rows:
-		r.line = l._line(r)
-	l._even()
+		if r.has("wrap") and r.cells is Array:
+			r.line = l._line(r)
 	l._lay()
 	return l
 
@@ -54,12 +54,13 @@ func _fit(c: Control, i: int) -> Control:
 	return c
 
 func _even() -> void:
+	var shown := _rows.filter(func(r: Dictionary) -> bool: return r.has("line") and r.line.get_parent() != null)
 	for i in _columns.size():
 		if float(_columns[i].get("wide", 0.0)) <= 0.0:
 			continue
-		for r: Dictionary in _rows:
+		for r: Dictionary in shown:
 			_columns[i].wide = maxf(_columns[i].wide, r.cells[i].get_combined_minimum_size().x)
-		for r: Dictionary in _rows:
+		for r: Dictionary in shown:
 			_fit(r.cells[i], i)
 
 func _line(r: Dictionary) -> Control:
@@ -104,7 +105,6 @@ func _heads() -> void:
 		_head.add_child(l)
 
 func _lay() -> void:
-	_heads()
 	for x in _list.get_children():
 		_list.remove_child(x)
 		if not x.has_meta("row"):
@@ -114,6 +114,10 @@ func _lay() -> void:
 	for i in order.size():
 		if i >= SHOWN and not _all and not order[i].get("mine", false):
 			continue
+		if not order[i].has("line"):
+			if order[i].cells is Callable:
+				order[i].cells = order[i].cells.call()
+			order[i].line = _line(order[i])
 		var line: Control = order[i].line
 		line.set_meta("row", true)
 		_list.add_child(line)
@@ -122,15 +126,16 @@ func _lay() -> void:
 	if order.size() > SHOWN and not _all:
 		_list.add_child(Cards.skip(Kit.button(Kit.t("shell.table.all", {"n": order.size()}), func() -> void:
 			_all = true
-			_whole.call_deferred())))
-
-func _whole() -> void:
-	_lay()
+			_lay.call_deferred())))
 	_even()
 	_heads()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for r: Dictionary in _rows:
-			if is_instance_valid(r.get("line")) and r.line.get_parent() == null:
+			if not r.has("line"):
+				if r.cells is Array:
+					for c: Node in r.cells:
+						c.free()
+			elif is_instance_valid(r.line) and r.line.get_parent() == null:
 				r.line.free()

@@ -135,7 +135,7 @@ static func events(p: PanelBase) -> void:
 		return
 	if list.is_empty():
 		p.add(Poster.note(Kit.t("shell.record.quiet")))
-	RecordPage.told(p, list, 60)
+	await RecordPage.told(p, list, 60)
 
 static func plans(p: PanelBase) -> void:
 	var a: Variant = await p.get_data("nations.ai", {"country": p._id()})

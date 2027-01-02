@@ -41,7 +41,8 @@ static func _window(p: PanelBase, into: Container, until: int, span: int, own: b
 		return
 	if list.is_empty():
 		into.add_child(Poster.note(Kit.t("news.quiet", {"from": I18n.date(from), "to": I18n.date(until - 1)})))
-	_told(p, into, list, list.size(), not own)
+	if not await _told(p, into, list, list.size(), not own):
+		return
 	if from <= int(Game.status.meta.get("start", 0)) * 12:
 		return
 	var older := Kit.link(Kit.t("news.older"), func() -> void: pass, 15)
@@ -51,9 +52,9 @@ static func _window(p: PanelBase, into: Container, until: int, span: int, own: b
 	into.add_child(Cards.skip(older))
 
 static func told(p: PanelBase, list: Array, most: int) -> void:
-	_told(p, p.add(Kit.col(10)), list, most, false)
+	await _told(p, p.add(Kit.col(10)), list, most, false)
 
-static func _told(p: PanelBase, into: Container, list: Array, most: int, rings: bool) -> void:
+static func _told(p: PanelBase, into: Container, list: Array, most: int, rings: bool) -> bool:
 	var months := {}
 	for e: Dictionary in list:
 		months.get_or_add(int(e.date), []).append(e)
@@ -63,7 +64,7 @@ static func _told(p: PanelBase, into: Container, list: Array, most: int, rings: 
 	var shown := 0
 	for month: int in dates:
 		if shown >= most:
-			return
+			return true
 		if into.get_child_count() > 0:
 			into.add_child(Kit.gap(2))
 			into.add_child(Kit.rule())
@@ -77,11 +78,14 @@ static func _told(p: PanelBase, into: Container, list: Array, most: int, rings: 
 			var small: Array = here.filter(func(e: Dictionary) -> bool: return float(e.importance) < NOTED)
 			for e: Dictionary in here:
 				if float(e.importance) >= NOTED or small.size() < 3:
+					if not await p.breathe():
+						return false
 					into.add_child(_folded(p, e))
 					shown += 1
 			if small.size() >= 3:
 				into.add_child(_minor(p, small))
 				shown += 1
+	return true
 
 static func times(e: Dictionary) -> int:
 	return 1 + e.get("alike", []).size()
