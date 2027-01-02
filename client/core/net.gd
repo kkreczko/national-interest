@@ -3,6 +3,7 @@ extends Node
 signal pushed(kind: String, data: Variant)
 signal connected
 signal lost(reason: String)
+signal answered(method: String, size: int, read: int, used: int)
 
 const DEFAULT_PORT := 7777
 var _sock := StreamPeerTCP.new()
@@ -14,6 +15,7 @@ var _online := false
 
 class Reply extends RefCounted:
 	signal done(r: Dictionary)
+	var method := ""
 
 func _ready() -> void:
 	_sock.big_endian = true
@@ -59,6 +61,7 @@ func ask(method: String, params: Dictionary = {}) -> Dictionary:
 	var id := _next
 	_next += 1
 	var reply := Reply.new()
+	reply.method = method
 	_waiting[id] = reply
 	_send(id, method, params)
 	return await reply.done
@@ -93,22 +96,28 @@ func _process(_dt: float) -> void:
 		var size := (_buf[at] << 24) | (_buf[at + 1] << 16) | (_buf[at + 2] << 8) | _buf[at + 3]
 		if _buf.size() - at - 4 < size:
 			break
-		_receive(JSON.parse_string(I18n.amounts(_buf.slice(at + 4, at + 4 + size).get_string_from_utf8())))
+		var from := Time.get_ticks_usec()
+		var m: Variant = JSON.parse_string(I18n.amounts(_buf.slice(at + 4, at + 4 + size).get_string_from_utf8()))
+		_receive(m, size, Time.get_ticks_usec() - from)
 		at += 4 + size
 	if at > 0:
 		_buf = _buf.slice(at)
 
-func _receive(m: Variant) -> void:
+func _receive(m: Variant, size: int, read: int) -> void:
 	if not m is Dictionary:
 		return
 	if m.has("push"):
+		var from := Time.get_ticks_usec()
 		pushed.emit(m.push, m.get("data"))
+		answered.emit("push " + str(m.push), size, read, Time.get_ticks_usec() - from)
 	elif m.get("id") != null and _waiting.has(int(m.id)):
 		var r: Reply = _waiting[int(m.id)]
 		_waiting.erase(int(m.id))
 		if m.has("error"):
 			m.error = I18n.error(str(m.error))
+		var from := Time.get_ticks_usec()
 		r.done.emit(m)
+		answered.emit(r.method, size, read, Time.get_ticks_usec() - from)
 
 func _drop(reason: String) -> void:
 	_online = false
