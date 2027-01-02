@@ -204,6 +204,7 @@ fn every_order_of_the_table_is_offered_with_its_page_and_alerts_lead_somewhere()
         let list = a["alerts"].as_array().unwrap();
         for x in list { println!("{:.2} {} | {} -> {}", x["weight"].as_f64().unwrap(), x["title"].as_str().unwrap(), x["text"].as_str().unwrap(), x["open"]); }
         assert!(!list.is_empty() && list.iter().all(|x| !x["title"].as_str().unwrap().contains(['{', '#']) && !x["text"].as_str().unwrap().contains(['{', '#'])));
+        assert_eq!(list.iter().filter(|x| x["kind"] == "war_near").count(), 1, "one war next door is one alert: {a}");
     }
     let d = data();
     assert!(alerts::KINDS.iter().all(|k| d.has_text(&format!("guide.alert.{k}")) && d.has_text(&format!("guide.alert.{k}.about"))));

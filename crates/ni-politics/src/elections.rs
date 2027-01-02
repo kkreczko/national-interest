@@ -353,6 +353,12 @@ pub fn congress(w: &mut World, ctx: &Ctx, c: CountryId) {
     else { crate::power::inner_ouster(w, ctx, c); }
 }
 
+pub fn held_back(w: &World, data: &GameData, c: CountryId) -> bool {
+    let p = &w.country(c).politics;
+    let under = |e: Date| crate::power::invaded(w, c, false) || p.waiting[0] && e >= w.date || p.next_election.is_some_and(|n| e >= n);
+    crate::tenure::rules(data, w.country(c)).wartime == "waits" && p.emergency.is_some_and(under)
+}
+
 pub fn monthly(w: &mut World, ctx: &Ctx, c: CountryId) {
     crate::power::demobilise(w, ctx, c);
     let date = w.date;

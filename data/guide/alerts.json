@@ -2,12 +2,14 @@
  "standing": 0.5,
  "election": 12,
  "pledge": 6,
+ "known": 6,
  "shown": 3,
  "sources": {
   "estimate": {
    "standing": "weight of a state of things that has no date, halfway between what falls due today and what is at the far end of its horizon",
    "election": "months before a vote from which it is named, a year of campaign",
    "pledge": "months before a promise falls due from which it is named, about the time a bill takes to pass and come into force",
+   "known": "months in which a war next door stops being news and leaves the row; it stays on the pages of relations and of the briefing",
    "shown": "alerts of one kind shown at once, the gravest first"
   }
  }
