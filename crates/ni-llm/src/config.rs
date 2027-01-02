@@ -72,17 +72,6 @@ pub struct LocalConfig { pub enabled: bool, pub model_file: String, pub port: u1
 impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: false, model_file: String::new(), port: 8091, context: 24576, gpu_layers: 99 } } }
 
 pub const LOCAL_ID: &str = "local";
-pub fn presets() -> Vec<Provider> {
-    let p = |id: &str, label: &str, url: &str| Provider { id: id.into(), label: label.into(), kind: Kind::OpenAi, base_url: url.into(), model: String::new(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: true, at_once: None };
-    vec![
-        Provider { kind: Kind::Claude, model: "claude-opus-5-6".into(), price_in: 4.0, price_out: 20.0, ..p("claude", "Claude (Anthropic)", "") },
-        p("deepseek", "DeepSeek", "https://api.deepseek.com"),
-        p("openai", "OpenAI", "https://api.openai.com/v1"),
-        p("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"),
-        p("mistral", "Mistral", "https://api.mistral.ai/v1"),
-        p("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
-    ]
-}
 impl Default for Config {
     fn default() -> Self { Config { providers: vec![], assign: BTreeMap::new(), small: BTreeMap::new(), monthly_limit_usd: 10.0, local: LocalConfig::default() } }
 }
@@ -125,7 +114,16 @@ impl Store {
     pub fn set_key(&self, id: &str, key: &str) -> Result<(), String> {
         let mut m: BTreeMap<String, String> = load(&self.dir.join("keys.json"));
         if key.trim().is_empty() { m.remove(id); } else { m.insert(id.into(), key.trim().into()); }
-        self.put("keys.json", &m)
+        self.put("keys.json", &m)?;
+        let mut seen = self.accepted();
+        if seen.remove(id).is_some() { self.put("accepted.json", &seen)?; }
+        Ok(())
+    }
+    pub fn accepted(&self) -> BTreeMap<String, u64> { load(&self.dir.join("accepted.json")) }
+    pub fn accept(&self, id: &str, at: u64) -> Result<(), String> {
+        let mut seen = self.accepted();
+        seen.insert(id.into(), at);
+        self.put("accepted.json", &seen)
     }
     pub fn usage(&self) -> Usage { load(&self.dir.join("usage.json")) }
     pub fn save_usage(&self, u: &Usage) -> Result<(), String> { self.put("usage.json", u) }

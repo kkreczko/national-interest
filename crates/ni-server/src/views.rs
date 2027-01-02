@@ -4,7 +4,11 @@ use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
 pub fn envelope(id: Value, r: Result<Value, String>) -> Value { match r { Ok(v) => json!({"id": id, "ok": true, "result": v}), Err(e) => json!({"id": id, "ok": false, "error": e}) } }
-pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "why.ask" | "why.study" | "speech.read" | "minds.estimate" | "llm.test" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
+fn address(q: &ni_llm::Provider) -> Result<(), String> {
+    let fits = q.base_url.is_empty() || ["https://", "http://127.0.0.1", "http://localhost"].iter().any(|x| q.base_url.starts_with(x));
+    if fits { Ok(()) } else { Err(format!("{}: the address must start with https://", q.label)) }
+}
+pub fn slow(m: &str) -> bool { matches!(m, "talk.send" | "law.translate" | "why.ask" | "why.study" | "speech.read" | "minds.estimate" | "llm.test" | "llm.models" | "llm.download" | "llm.local" | "game.new" | "game.load" | "game.rewind" | "lesson.open" | "lesson.next" | "lesson.free" | "lesson.result" | "lab.report" | "scenario.check" | "scenario.draft" | "save.read" | "save.write") }
 
 fn who(g: &Game, player: u8) -> Result<(&Player, Viewer), String> {
     let p = g.meta.players.iter().find(|p| p.id == player).ok_or("unknown player")?;
@@ -96,9 +100,10 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
         }
 
         "llm.info" => Ok(hub.describe()),
-        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { if !(q.base_url.is_empty() || q.base_url.starts_with("https://") || q.base_url.starts_with("http://127.0.0.1") || q.base_url.starts_with("http://localhost")) { return Err(format!("{}: the address must start with https://", q.label)); } } hub.set_config(c)?; s.reprint(); Ok(hub.describe()) }
+        "llm.config" => { let c: ni_llm::Config = serde_json::from_value(p["config"].clone()).map_err(|e| e.to_string())?; for q in &c.providers { address(q)?; } hub.set_config(c)?; s.reprint(); Ok(hub.describe()) }
         "llm.key" => { hub.set_key(text("provider")?, p["key"].as_str().unwrap_or(""))?; s.reprint(); Ok(json!({})) }
-        "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; hub.test(&q).map(|m| json!({"models": m})).map_err(|e| e.to_string()) }
+        "llm.test" => { let q: ni_llm::Provider = serde_json::from_value(p["provider"].clone()).map_err(|e| e.to_string())?; address(&q)?; hub.test(&q, p["key"].as_str()).map(|t| { s.reprint(); json!(t) }) }
+        "llm.models" => hub.list(text("provider")?).map(|l| json!(l)),
         "llm.local" => { let mut c = hub.config(); c.local = serde_json::from_value(p["local"].clone()).map_err(|e| e.to_string())?; if c.local.enabled { hub.local.start(&c.local)?; if let Err(e) = hub.local.wait(&c.local, 150) { hub.local.stop(); return Err(e); } } else { hub.local.stop(); } hub.set_config(c)?; Ok(hub.describe()) }
         "llm.download" => hub.local.download(text("url")?).map(|f| json!({"file": f})),
 
