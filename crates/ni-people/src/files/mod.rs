@@ -1,3 +1,4 @@
+pub mod choose;
 mod give;
 pub mod table;
 mod trade;

@@ -1,0 +1,8 @@
+{
+ "event.people.file_handed.body": "Służby innego państwa ({by}) przekazały nam to, co mają na tę osobę. Zarzut: {secret}. Akta leżą na stronie akt i mają zapisane, od kogo przyszły.",
+ "event.people.file_handed.title": "Akta z zagranicy: {who}",
+ "event.people.files_warned.body": "Obce państwo ({country}) podsunęło papiery na jedną z naszych osób ({about}). Dostał je ktoś, kto nie chciał z nich skorzystać: {who}. Wiemy teraz, kto za tym stoi.",
+ "event.people.files_warned.title": "{who} ostrzega nas przed aktami z zagranicy",
+ "warn.people.files_warns": "Szef tej partii dobrze życzy tej osobie i najpewniej ostrzeże, kto przyniósł akta",
+ "why.people.files_partner": "partner dowiaduje się o aktach"
+}

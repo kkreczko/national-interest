@@ -112,6 +112,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         put("kill_story", json!({"media": E::Media(c, m as u8), "story": n, "method": method}), &[("survival", rule.story[0]), ("stability", rule.story[1])], args! {"who" => E::Person(q.journalist)});
     }
     let able = means(w, d, a);
+    let expected = crate::files::choose::usual(w, a);
     let mut rivals: Vec<(CountryId, f64)> = w.country_ids().filter(|x| *x != a && w.country(*x).full()).map(|x| (x, w.diplomacy.design(a, x)[0] * able)).filter(|x| x.1 > 0.0).collect();
     rivals.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
     for (n, (r, h)) in rivals.iter().enumerate() {
@@ -120,6 +121,7 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         let args = args! {"country" => E::Country(*r)};
         let ground = crate::station::at(w, d, a, *r);
         let risk = |id: &str| kind(id, rs).map_or(0.0, |k| -(w.diplomacy.design(a, *r)[1] * k.wrong + w.diplomacy.dread(a, *r)) * traced(w, a, *r, k, true, rs));
+        if n < rule.rivals && let Some(p) = crate::files::choose::unread(w, a, *r) { put("gather", json!({"person": me(p)}), &{ let g = h * w.person(p).influence * policy(w, d, *r, "press_freedom") * expected; [("security", rule.gather[1] * h * w.person(p).influence + rule.lie[0] * g + risk("gather")), ("power", rule.lie[1] * g)] }, args! {"who" => E::Person(p)}); }
         if n < rule.rivals && !co.services.focus.contains(r) { put("focus", json!({"country": there, "on": true}), &[("security", rule.focus * h)], args.clone()); }
         for (sector, part) in &crew::rules(d).sectors {
             let new = if matches!(sector.as_str(), "government" | "military") { 1.0 - f64::from(co.services.intel.get(r.i()).copied().unwrap_or(0.0)) } else { 1.0 };
@@ -185,6 +187,9 @@ pub fn candidates(w: &World, ctx: &Ctx, a: CountryId) -> Vec<Candidate> {
         if let Some(v) = g.via { order["via"] = me(v); }
         put("fund_campaign", order, &[("survival", rs.campaign.worth * x)], args! {"party" => p});
     }
+    let near: Vec<(CountryId, f64)> = rivals.iter().take(rule.rivals).copied().collect();
+    let weak: Vec<(PersonId, f64)> = foes.iter().take(rule.foes).copied().collect();
+    out.extend(crate::files::choose::candidates(w, ctx, a, scruple, &weak, pressure, &near));
     out.extend(sacked);
     out.extend(caught);
     out.extend(crate::info::minds::candidates(w, ctx, a, scruple));

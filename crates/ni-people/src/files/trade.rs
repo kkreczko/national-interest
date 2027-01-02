@@ -30,6 +30,8 @@ fn hand(w: &mut World, d: &GameData, from: CountryId, to: CountryId, x: PersonId
     if keeps(w, to) {
         let who = Some(E::Country(from));
         for l in about(w, d, to, x, false, who) { add(w, to, E::Person(x), Leaf { how: "handed".into(), sure: l.sure.min(sure), ..l }); }
+        let args = args! {"who" => E::Person(x), "by" => E::Country(from), "secret" => format!("#secret.{key}")};
+        ops::secret_event(w, to, "people.file_handed", rs.ops.loud_uncovered, args, &[E::Person(x), E::Country(from)]);
     }
 }
 fn tip(w: &mut World, d: &GameData, from: CountryId, to: CountryId, i: usize, sure: f64, rs: &'static Book) {
