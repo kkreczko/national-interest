@@ -199,6 +199,12 @@ fn every_order_of_the_table_is_offered_with_its_page_and_alerts_lead_somewhere()
     assert!(!ask(&s, "guide.actions", json!({"page": "cabinet/government"}))["actions"].as_array().unwrap().is_empty());
     let there = ask(&s, "guide.actions", json!({"page": "country/diplomacy", "item": "country:0"}));
     for x in there["actions"].as_array().unwrap().iter().filter(|x| x["order"]["params"].as_object().is_some_and(|p| !p.is_empty())) { println!("{} at {}: {}", x["id"], x["order"]["params"], x["blocked"]); assert!(x["needs"].as_array().unwrap().iter().all(|k| x["order"]["params"].get(k.as_str().unwrap()).is_none()), "{x}"); }
+    let placed: Vec<(String, Value)> = s.with(|g| Ok(actions::given(g).map(|a| (a.id.clone(), Value::Object(a.params.iter().filter(|p| matches!(p.kind, ParamKind::Country | ParamKind::Region)).map(|p| (p.id.clone(), json!(0))).collect()))).collect())).unwrap();
+    for (id, params) in placed.iter().filter(|x| x.1.as_object().is_some_and(|p| !p.is_empty())) {
+        if let Err(e) = handle(&s, 0, "action.preview", &json!({"action": id, "params": params})) {
+            assert!(!params.as_object().unwrap().keys().any(|k| e.contains(&format!("“{k}” must be text"))), "{id} does not take a place by its number: {e}");
+        }
+    }
     for lang in ["pl", "en"] {
         let a = ask(&s, "guide.alerts", json!({"lang": lang}));
         let list = a["alerts"].as_array().unwrap();
