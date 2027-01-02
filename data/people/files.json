@@ -1,0 +1,19 @@
+{
+ "sources": {
+  "links": "estimate: which hidden link of a person is a deed in itself, under which name it is known when it is laid open, and how much of its strength counts as gravity; an agent of a foreign state counts whole, money of a firm the least, as it may still be explained",
+  "learns": "estimate: operations that teach the service something about their target"
+ },
+ "links": [
+  {"tie": "agent", "to": "country", "deed": "foreign_contacts", "weight": 1.0},
+  {"tie": "funds", "to": "country", "deed": "foreign_contacts", "weight": 0.8},
+  {"tie": "owes", "to": "country", "deed": "foreign_contacts", "weight": 0.6},
+  {"tie": "funds", "to": "gang", "deed": "gang_links", "weight": 0.9},
+  {"tie": "owes", "to": "gang", "deed": "gang_links", "weight": 0.7},
+  {"tie": "friend", "to": "gang", "deed": "gang_links", "weight": 0.5},
+  {"tie": "member", "to": "gang", "deed": "gang_links", "weight": 1.0},
+  {"tie": "owns", "to": "firm", "deed": "hidden_company", "weight": 0.5},
+  {"tie": "funds", "to": "firm", "deed": "hidden_pay", "weight": 0.5},
+  {"tie": "owes", "to": "firm", "deed": "hidden_pay", "weight": 0.4}
+ ],
+ "learns": ["surveil", "gather", "vet", "recruit", "turn_officer", "interrogate", "bribe", "threaten", "blackmail", "intimidate", "cyberattack", "implant"]
+}

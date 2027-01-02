@@ -316,7 +316,7 @@ fn report(w: &mut World, ctx: &Ctx, c: CountryId, n: usize) {
 fn charge(w: &mut World, c: CountryId, who: PersonId, evidence: f64) {
     if let Some(p) = w.interest.probes.iter_mut().find(|p| p.who == who && p.stage.open()) { p.evidence = p.evidence.max(evidence); return; }
     let (id, now) = (w.interest.id(), w.date);
-    w.interest.probes.push(Probe { id, country: c, who, by: "inquiry".into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0, judge: None });
+    w.interest.probes.push(Probe { id, country: c, who, by: "inquiry".into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0, judge: None, papers: vec![] });
 }
 fn arrest(w: &mut World, c: CountryId, x: PersonId, cause: CauseId) {
     dismiss(w, c, x, cause);

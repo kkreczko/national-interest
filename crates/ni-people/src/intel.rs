@@ -123,6 +123,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             learn(w, c, p, rule.watch_learn, rs);
             let mut rng = ctx.rng("people.watch", (c.0 as u64) << 32 | p.0 as u64);
             if rng.chance(rule.watch_dig[0] + rule.watch_dig[1] * w.country(c).services.counter) { dig(w, c, p, &mut rng, rs); }
+            crate::files::note(w, ctx.data, c, p, None);
         }
     }
     for c in w.country_ids() {
@@ -140,6 +141,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
             let (k, q) = (secret_keys().nth(rng.below(rule.false_kinds)).unwrap_or("affair"), rng.range(rule.false_sure[0], rule.false_sure[1]));
             finding(w, c, E::Person(p), "finding.people.rumor", args! {"who" => E::Person(p), "secret" => format!("#secret.{k}")}, q, false, rs);
         } else if !dig(w, c, p, &mut rng, rs) { learn(w, c, p, rule.spy_learn, rs); }
+        crate::files::note(w, ctx.data, c, p, None);
     }
     risen(w, rule);
     let agents: Vec<usize> = (0..w.ties.list.len()).filter(|i| { let t = &w.ties.list[*i]; t.kind == TieKind::Agent && t.hidden && matches!((t.from, t.to), (E::Person(p), E::Country(x)) if w.person(p).country != x && w.person(p).active() && !t.known_to.contains(&w.person(p).country)) }).collect();
@@ -151,6 +153,7 @@ pub fn month(w: &mut World, ctx: &Ctx) {
         let trail = trail(rule, s.counter, w.person(p).traits.cunning) + if watched { rule.trail[2] * s.counter } else { 0.0 };
         if ctx.rng("people.spyhunt", p.0 as u64).chance(trail) {
             reveal(w, c, i, rule.sure[0], rs);
+            crate::files::note(w, ctx.data, c, p, None);
             secret_event(w, c, "people.spy_found", rule.loud_spy[0] + rule.loud_spy[1] * w.person(p).influence, args! {"who" => E::Person(p), "country" => E::Country(x)}, &[E::Person(p), E::Country(x)]);
         }
     }

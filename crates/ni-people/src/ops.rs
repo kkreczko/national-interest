@@ -1,5 +1,5 @@
 use crate::rules::{Rules, rules};
-use crate::{attitude::*, crew, hold, intel, leak, make::*, oversight, press, station};
+use crate::{attitude::*, crew, files, hold, intel, leak, make::*, oversight, press, station};
 use ni_core::prelude::*;
 use ni_tech::theft;
 use EntityRef as E;
@@ -365,12 +365,13 @@ fn affected(w: &World, v: Viewer, p: PersonId, m: f64, out: &mut Preview, rs: &'
 }
 fn power(w: &World, a: CountryId, there: CountryId, rs: &'static Rules) -> f64 { let rule = &rs.ops; let s = &w.country(a).services; if a == there { rule.power_home[0] + rule.power_home[1] * s.counter } else { s.foreign * rule.power_abroad[0] + rule.power_abroad[1] * s.intel.get(there.i()).copied().unwrap_or(0.0) as f64 } }
 
+pub fn crime(secret: &str) -> bool { !matches!(secret, "affair" | "illness" | "addiction" | "plagiarism") }
 pub fn evidence(w: &World, c: CountryId, p: PersonId, rs: &'static Rules) -> f64 {
     let rule = &rs.ops;
     let x = w.person(p);
     let plot = w.country(c).services.findings.iter().any(|f| f.about == E::Person(p) && f.key == "finding.people.conspirator");
     let spy = intel::spies(w, c).filter(|x| x.0 == p).map(|x| x.1.confidence).fold(0.0, f64::max);
-    x.secrets.iter().filter(|s| (s.public || s.known_by.contains(&E::Country(c))) && !matches!(s.key.as_str(), "affair" | "illness" | "addiction" | "plagiarism")).map(|s| s.severity).fold(if plot { rule.plot_proof.max(spy) } else { spy }, f64::max)
+    x.secrets.iter().filter(|s| (s.public || s.known_by.contains(&E::Country(c))) && crime(&s.key)).map(|s| s.severity).fold(if plot { rule.plot_proof.max(spy) } else { spy }, f64::max)
 }
 fn court_release(w: &World, d: &GameData, c: CountryId, p: PersonId) -> f64 { let rs = rules(d); let rule = &rs.ops; clamp01(policy(w, d, c, "judicial_independence") * rule.court - evidence(w, c, p, rs)) }
 
@@ -815,6 +816,7 @@ fn resolve(w: &mut World, ctx: &Ctx, i: usize) {
         ("kill_story", _) => { let E::Media(c, n) = p.target else { return }; (ok, backfire) = press::kill(w, ctx, a, c, n as usize, prm.get("story").and_then(Value::as_u64).unwrap_or(0) as usize, &st("method", "pressure"), p.budget, i); }
         _ => {}
     }
+    if let Some(x) = p.person { files::note(w, ctx.data, a, x, None); }
     let stands = w.ops[i].case.hold.is_some();
     if !stands {
         w.ops[i].status = if ok { OpStatus::Succeeded } else { OpStatus::Failed };
@@ -854,6 +856,7 @@ fn notice(w: &mut World, d: &GameData, i: usize, by: CountryId) {
         let (a, wrong) = (o.actor, gravity(o, rules(d)));
         w.diplomacy.add_score(a, by, -ni_tech::stat(d).r.theft.anger * wrong);
     }
+    files::spotted(w, by, i);
 }
 fn caught(w: &mut World, d: &GameData, i: usize, by: CountryId, conf: f64) {
     let rs = rules(d);
@@ -874,10 +877,9 @@ fn victim_speaks(w: &mut World, i: usize, x: PersonId, rs: &'static Rules) {
 #[allow(clippy::too_many_arguments)]
 pub fn comply(w: &mut World, ctx: &Ctx, a: CountryId, x: PersonId, demand: &str, kind: TieKind, s: f64, op: usize) {
     let rs = rules(ctx.data);
-    let _ = ctx;
     match demand {
         "resign" => resign(w, x, Some(w.ops[op].cause), true, rs),
-        "information" => { let n = intel::tell(w, a, x, rs); w.ops[op].params["note"] = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
+        "information" => { let n = intel::tell(w, a, x, rs); files::told(w, ctx.data, a, x); w.ops[op].params["note"] = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
         "agent" if w.person(x).country != a => tie_between(w, E::Person(x), E::Country(a), TieKind::Agent, s, true, vec![a]),
         _ => {}
     }

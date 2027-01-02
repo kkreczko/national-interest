@@ -171,6 +171,7 @@ pub struct Services {
     #[serde(default)] pub pressure: Pressure,
     #[serde(default)] pub guarded: Vec<(EntityRef, Date)>,
     #[serde(default)] pub posts: Vec<f32>,
+    #[serde(default)] pub files: BTreeMap<EntityRef, Folder>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Pressure {
@@ -180,6 +181,15 @@ pub struct Pressure {
     #[serde(default)] pub fund: f64,
     pub conspiracy: f64, pub conspirators: Vec<PersonId>, pub backer: Option<CountryId>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Leaf {
+    pub date: Date, pub key: String, #[serde(default)] pub at: Option<u32>, pub args: Args, pub sure: f64,
+    pub how: String, #[serde(default)] pub op: Option<OpId>, #[serde(default)] pub breach: f64, #[serde(default)] pub from: Option<EntityRef>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Given { pub date: Date, pub way: String, pub to: EntityRef, pub weight: f64, pub leaves: u32, #[serde(default)] pub op: Option<OpId> }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Folder { pub since: Date, pub moved: Date, pub leaves: Vec<Leaf>, #[serde(default)] pub given: Vec<Given> }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Finding { pub date: Date, pub about: EntityRef, pub key: String, pub args: Args, pub confidence: f64,
     pub truth: bool }

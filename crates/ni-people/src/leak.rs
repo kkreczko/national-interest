@@ -111,7 +111,6 @@ pub fn seems_risky(w: &World, v: Viewer, p: PersonId, rs: &'static Rules) -> boo
 pub fn interrogate(w: &mut World, ctx: &Ctx, me: usize, x: PersonId, harsh: bool) {
     let rs = rules(ctx.data);
     let rule = &rs.leak;
-    let _ = ctx;
     let a = w.ops[me].actor;
     let asked = w.ops[me].params.get("op").and_then(Value::as_u64).map(|i| i as usize).filter(|i| w.ops.get(*i).is_some_and(|o| o.actor == a))
         .or_else(|| (0..w.ops.len()).rev().find(|i| w.ops[*i].actor == a && w.ops[*i].published.is_some() && w.ops[*i].insiders.iter().any(|y| y.person == x)));
@@ -124,7 +123,7 @@ pub fn interrogate(w: &mut World, ctx: &Ctx, me: usize, x: PersonId, harsh: bool
         else if asked.is_some() && !guilty && harsh && push > hold + rule.confess_false { ("finding.people.confessed", rule.confess_sure[0], false) }
         else { ("finding.people.denied", rule.deny_sure, !guilty) };
     intel::finding(w, a, E::Person(x), key, args! {"who" => E::Person(x), "op" => asked.unwrap_or(me)}, conf, truth, rs);
-    let told = if harsh || held { if push > hold { intel::tell(w, a, x, rs) } else { 0 } } else { 0 };
+    let told = if harsh || held { if push > hold { let n = intel::tell(w, a, x, rs); crate::files::told(w, ctx.data, a, x); n } else { 0 } } else { 0 };
     w.ops[me].params["note"] = json!(if key.ends_with("confessed") { "opres.confessed" } else if told > 0 { "opres.told" } else { "opres.denied" });
     let date = w.date;
     let p = w.person_mut(x);
