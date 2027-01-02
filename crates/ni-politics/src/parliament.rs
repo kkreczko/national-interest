@@ -138,9 +138,11 @@ pub fn chance(w: &World, ctx: &Ctx, c: CountryId, b: &Bill) -> (bool, u32, u32) 
     let f = forecast(w, ctx.data, c, &b.ops, Sponsor::of(b), &b.support, &ctx.exposure(w, c, &b.ops));
     (f.passes(), f.yes as u32, f.needed as u32)
 }
-pub fn count(w: &World, ctx: &Ctx, c: CountryId, ops: &[LawOp]) -> (bool, u32, u32) {
+pub struct Count { pub yes: u32, pub needed: u32, pub passes: bool, pub stop: Option<&'static str>, pub over: u32 }
+pub fn count(w: &World, ctx: &Ctx, c: CountryId, ops: &[LawOp]) -> Count {
     let f = forecast(w, ctx.data, c, ops, Sponsor::GOVERNMENT, &[], &ctx.exposure(w, c, ops));
-    (f.passes(), f.yes as u32, f.needed as u32)
+    let stop = if f.passes() || f.yes < f.needed { None } else if f.veto && f.yes < f.override_needed { Some("veto") } else { Some("upper") };
+    Count { yes: f.yes, needed: f.needed, passes: f.passes(), stop, over: f.override_needed }
 }
 pub fn forecast(w: &World, data: &GameData, c: CountryId, ops: &[LawOp], who: Sponsor, deals: &[(u8, f64)], exposures: &[Exposure]) -> Forecast {
     let set = &rules(data).votes;

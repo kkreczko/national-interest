@@ -235,3 +235,33 @@ fn the_briefing_names_what_is_worst_in_any_state_and_what_answers_it() {
     turn(&s);
     assert_eq!(ask(&s, "guide.briefing", json!({}))["first"], false);
 }
+
+#[test]
+fn goals_come_from_the_programme_and_have_a_measure_a_date_and_a_price() {
+    let d = data();
+    let s = game("goals");
+    let g = ask(&s, "guide.goals", json!({"lang": "en"}));
+    let list = g["goals"].as_array().unwrap().clone();
+    assert!(!list.is_empty() && list.iter().all(|x| x["kept"].is_null() && x["left"].as_i64().unwrap() > 0 && x["points"][0]["target"].is_string() && x["law"]["vote"].is_object()), "{list:?}");
+    let figures = g["figures"].as_array().unwrap();
+    assert!(ni_politics::goals::FIGURES.iter().all(|k| d.concepts.find(k).is_some_and(|x| x.1.good != 0)) && figures.len() > 8 && figures.iter().all(|f| f["spread"].as_f64().unwrap() > 0.0), "{figures:?}");
+    let jobs = figures.iter().find(|f| f["topic"] == "unemployment").unwrap()["now"].as_f64().unwrap();
+    assert!(handle(&s, 0, "action.execute", &json!({"action": "politics.goal", "params": {"figure": "unemployment", "value": jobs + 0.01}})).unwrap_err().contains("more than there is today"));
+    ask(&s, "action.execute", json!({"action": "politics.goal", "params": {"figure": "unemployment", "value": jobs - 0.01, "months": 12}}));
+    assert!(handle(&s, 0, "action.execute", &json!({"action": "politics.goal", "params": {"figure": "unemployment", "value": jobs - 0.02}})).unwrap_err().contains("already a goal"));
+    let partner = g["programme"].as_array().unwrap().iter().find(|p| p["lead"] == false && !p["points"].as_array().unwrap().is_empty()).unwrap().clone();
+    ask(&s, "action.execute", json!({"action": "politics.adopt", "params": {"party": partner["party"], "ops": partner["points"][0]["ops"]}}));
+    let now = ask(&s, "guide.goals", json!({"lang": "en"}));
+    let of = |now: &Value, f: &dyn Fn(&Value) -> bool| now["goals"].as_array().unwrap().iter().find(|x| f(x)).unwrap().clone();
+    let own = of(&now, &|x| x["figure"]["topic"] == "unemployment");
+    assert!(own["left"] == 12 && own["done"] == 0.0 && own["state"] == "on" && own["stake"]["missed"].as_f64().unwrap() < 0.0, "{own}");
+    let theirs = of(&now, &|x| x["to"]["party"] == partner["party"]);
+    assert!(theirs["pull"]["missed"].as_f64().unwrap() > theirs["pull"]["now"].as_f64().unwrap(), "{theirs}");
+    let trust = |s: &Shared| s.with(|g| Ok(g.engine.world.country(g.meta.players[0].country.unwrap()).politics.legitimacy)).unwrap();
+    let before = trust(&s);
+    ask(&s, "action.execute", json!({"action": "politics.drop_goal", "params": {"goal": own["id"]}}));
+    assert!(trust(&s) < before);
+    ask(&s, "action.execute", json!({"action": "politics.drop_goal", "params": {"goal": theirs["id"]}}));
+    let end = ask(&s, "guide.goals", json!({"brief": true}));
+    assert_eq!(end["goals"].as_array().unwrap().iter().filter(|x| x["state"] == "broken").count(), 2);
+}

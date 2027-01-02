@@ -88,7 +88,7 @@ pub fn near<'a>(e: &'a Engine, c: CountryId, found: &[(Found, Vec<Found>)], n: u
     list.truncate(n);
     list
 }
-fn full(e: &Engine) -> Vec<CountryId> { e.world.countries.iter().filter(|x| x.alive() && x.full()).map(|x| x.id).collect() }
+pub(super) fn full(e: &Engine) -> Vec<CountryId> { e.world.countries.iter().filter(|x| x.alive() && x.full()).map(|x| x.id).collect() }
 
 pub fn rank(e: &Engine, c: CountryId) -> Vec<(Found<'_>, Vec<Found<'_>>)> {
     let all = full(e);
@@ -99,9 +99,10 @@ pub fn rank(e: &Engine, c: CountryId) -> Vec<(Found<'_>, Vec<Found<'_>>)> {
     out
 }
 
-struct Reader<'a> { desk: Desk<'a>, c: CountryId, rule: &'a Rules }
+pub(super) struct Reader<'a> { pub desk: Desk<'a>, pub c: CountryId, rule: &'a Rules }
+impl<'a> Reader<'a> { pub fn new(g: &'a Game, v: Viewer, c: CountryId, lang: &'a str) -> Self { Reader { desk: Desk { g, v, lang, months: 12 }, c, rule: Rules::of(&g.engine.data) } } }
 impl Reader<'_> {
-    fn e(&self) -> &Engine { &self.desk.g.engine }
+    pub fn e(&self) -> &Engine { &self.desk.g.engine }
     fn names(&self, list: impl Iterator<Item = CountryId>) -> String { list.map(|x| self.e().world.name(&self.e().data, EntityRef::Country(x), self.desk.lang)).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ") }
     fn args(&self, x: &Problem) -> Args {
         let (w, d, c) = (&self.e().world, &self.e().data, self.c);
@@ -130,7 +131,7 @@ impl Reader<'_> {
         v["beside"] = match v["unit"].as_str().unwrap_or_default() {
             "money" => json!({"kind": "gdp", "value": now / co.econ.m.gdp.max(1e-9)}),
             "people" => json!({"kind": "people", "value": now / co.population().max(1e-9)}),
-            _ => { let mut all: Vec<f64> = full(e).into_iter().filter_map(|c| office::figure(e, c, topic)).collect(); json!({"kind": "median", "value": middle(&mut all)}) }
+            _ => { let mut all: Vec<f64> = full(e).into_iter().filter_map(|c| office::figure(e, c, topic)).collect(); if all.iter().all(|x| *x == now) { return None; } json!({"kind": "median", "value": middle(&mut all)}) }
         };
         Some(v)
     }
@@ -138,7 +139,7 @@ impl Reader<'_> {
         let (r, now) = (ni_economy::procedure::rules(&self.e().data), self.e().world.date);
         self.e().world.country(self.c).econ.x.fiscal.procedure.as_ref().map_or(Value::Null, |p| json!({"now": ni_economy::procedure::asked(r, p, now), "pace": p.pace, "end": ni_economy::procedure::asked(r, p, p.due), "due": p.due}))
     }
-    fn movers(&self, topic: &str) -> Vec<Value> {
+    pub fn movers(&self, topic: &str) -> Vec<Value> {
         let d = &self.e().data;
         let sign = |list: &[String]| list.iter().find(|a| a.trim_start_matches(['+', '-', '~']) == topic).map(|a| match a.chars().next() { Some('+') => 1, Some('-') => -1, _ => 0 });
         let mut out: Vec<Value> = d.concepts.iter().filter(|(k, x)| x.kind == "metric" && !k.contains('*') && k.as_str() != topic).filter_map(|(k, x)| { let s = sign(&x.affects)?; let mut v = self.tie(k).filter(|v| !v["value"].is_null())?; v["sign"] = json!(s); Some(v) }).collect();
@@ -146,25 +147,26 @@ impl Reader<'_> {
         out.truncate(self.rule.ties);
         out
     }
-    fn moves(&self, topic: &str) -> Vec<Value> {
+    pub fn moves(&self, topic: &str) -> Vec<Value> {
         let Some((_, x, _)) = self.e().data.concepts.find(topic) else { return vec![] };
-        self.desk.affects(&x.affects).into_iter().filter_map(|a| { let mut v = self.tie(a["topic"].as_str()?)?; v["sign"] = a["sign"].clone(); Some(v) }).take(self.rule.ties).collect()
+        let list = match topic.strip_prefix("policy.") { Some(id) => self.desk.uses(&format!("policy:{id}")), None => self.desk.affects(&x.affects) };
+        list.into_iter().filter_map(|a| { let mut v = self.tie(a["topic"].as_str()?)?; v["sign"] = a["sign"].clone(); Some(v) }).take(self.rule.ties).collect()
     }
     fn laws(&self, x: &Problem) -> Vec<Value> {
+        if x.issue.is_empty() { return vec![]; }
+        ni_politics::answers(&self.e().world, &self.e().data, self.c, &x.issue).into_iter().take(self.rule.laws).map(|op| self.law(vec![op])).collect()
+    }
+    pub fn law(&self, ops: Vec<LawOp>) -> Value {
         let (e, c) = (self.e(), self.c);
         let (w, d, ctx) = (&e.world, &e.data, e.ctx());
-        if x.issue.is_empty() { return vec![]; }
         let (co, seen) = (w.country(c), turn::Rules::of(d).step("number2"));
-        ni_politics::answers(w, d, c, &x.issue).into_iter().take(self.rule.laws).map(|op| {
-            let ops = vec![op];
-            let text = ni_politics::laws::describe_ops_for(w, d, Some(c), self.desk.lang, &ops);
-            let y = yields::expected(co, d, &ops);
-            let held = co.politics.seats_total > 0;
-            let (passes, yes, needed) = ni_politics::count(w, &ctx, c, &ops);
-            let minds: Vec<Value> = mandate::effects(w, d, c, &ops).iter().filter_map(|k| { let i = k.party?; ((k.after - k.now).abs() >= seen).then(|| json!({"party": EntityRef::Party(c, i), "name": w.name(d, EntityRef::Party(c, i), self.desk.lang), "glad": k.after < k.now, "leaves": k.after > 0.0 && k.now <= 0.0})) }).collect();
-            let topic = match &ops[0] { LawOp::SetPolicy { policy, .. } => format!("policy.{policy}"), _ => String::new() };
-            json!({"title": ni_politics::title(w, d, &ops), "text": text.join(" "), "ops": ops, "topic": topic, "vote": held.then(|| json!({"passes": passes, "yes": yes, "needed": needed})), "budget": (!y.measured.is_empty()).then(|| json!({"low": y.low * co.econ.m.gdp, "high": y.high * co.econ.m.gdp, "months": y.months, "clear": y.clear()})), "minds": minds})
-        }).collect()
+        let text = ni_politics::laws::describe_ops_for(w, d, Some(c), self.desk.lang, &ops);
+        let y = yields::expected(co, d, &ops);
+        let held = co.politics.seats_total > 0;
+        let n = ni_politics::count(w, &ctx, c, &ops);
+        let minds: Vec<Value> = mandate::effects(w, d, c, &ops).iter().filter_map(|k| { let i = k.party?; ((k.after - k.now).abs() >= seen).then(|| json!({"party": EntityRef::Party(c, i), "name": w.name(d, EntityRef::Party(c, i), self.desk.lang), "glad": k.after < k.now, "leaves": k.after > 0.0 && k.now <= 0.0})) }).collect();
+        let topic = match &ops[0] { LawOp::SetPolicy { policy, .. } => format!("policy.{policy}"), _ => String::new() };
+        json!({"title": ni_politics::title(w, d, &ops), "text": text.join(" "), "ops": ops, "topic": topic, "vote": held.then(|| json!({"passes": n.passes, "yes": n.yes, "needed": n.needed, "stop": n.stop, "over": n.over})), "budget": (!y.measured.is_empty()).then(|| json!({"low": y.low * co.econ.m.gdp, "high": y.high * co.econ.m.gdp, "months": y.months, "clear": y.clear()})), "minds": minds})
     }
     fn orders(&self, x: &Problem) -> Vec<Value> {
         x.levers.iter().filter(|l| { let id = l.trim_start_matches("action:").split('?').next().unwrap_or_default(); actions::shut(self.desk.g, self.c, id).is_none() }).filter_map(|l| self.desk.lever(l, "")).collect()
@@ -205,7 +207,7 @@ pub fn read(g: &Game, v: Viewer, c: CountryId, o: &Office, lang: &str, gate: boo
     let first = Facts::new(g, c, o).get("turns") == Some(0.0);
     let ready = !first || !b.priorities.is_empty() && orders > 0;
     if gate { return json!({"first": first, "ready": ready, "orders": orders, "priorities": b.priorities}); }
-    let r = Reader { desk: Desk { g, v, lang, months: 12 }, c, rule };
+    let r = Reader::new(g, v, c, lang);
     let found = rank(&g.engine, c);
     json!({
         "state": w.name(&g.engine.data, EntityRef::Country(c), lang), "date": w.date, "first": first, "money": r.desk.money(c),

@@ -90,7 +90,7 @@ impl Desk<'_> {
             _ => return None,
         })
     }
-    fn uses(&self, lever: &str) -> Vec<Value> {
+    pub(crate) fn uses(&self, lever: &str) -> Vec<Value> {
         let hit: Vec<String> = self.d().concepts.iter().filter(|(k, c)| !k.ends_with('*') && c.levers.iter().any(|l| l.split('?').next() == Some(lever))).map(|(k, _)| k.clone()).collect();
         self.affects(&hit)
     }
