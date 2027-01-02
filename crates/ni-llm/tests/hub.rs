@@ -249,6 +249,7 @@ fn an_answer_lost_to_reasoning_is_asked_for_with_more_room() {
     assert!(h.ask(Task::Press, None, &question()).is_ok());
     let rule = &catalogue().patience;
     assert_eq!(seen.lock().unwrap().iter().map(|v| v["max_tokens"].as_u64().unwrap()).collect::<Vec<_>>(), [900 + u64::from(rule.thinking_tokens), 900 + u64::from(rule.thinking_tokens_after_cut)]);
+    assert_eq!(h.describe()["usage"]["failed"], json!({"press": {"cut": 1}}));
 }
 
 #[test]

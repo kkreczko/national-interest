@@ -35,5 +35,19 @@
  "models.price.about": "Przy nazwie stoi cena miliona tokenów: pytań / odpowiedzi.",
  "models.say.pick": "Klucz jest zapisany, ale nie wybrano modelu. Wybierz go w kroku 3.",
  "models.say.unsendable": "W tym tekście są znaki, których nie da się wysłać jako klucza, na przykład polska litera albo koniec wiersza. Nic nie zostało wysłane ani zapisane. Skopiuj sam klucz.",
- "models.address.about": "Usługa musi rozumieć rozpowszechniony sposób pytania „chat completions”; jej adres zwykle kończy się na /v1. Jeśli nie wymaga klucza, zostaw pole klucza puste i naciśnij Sprawdź."
+ "models.address.about": "Usługa musi rozumieć rozpowszechniony sposób pytania „chat completions”; jej adres zwykle kończy się na /v1. Jeśli nie wymaga klucza, zostaw pole klucza puste i naciśnij Sprawdź.",
+ "models.failed": "próby bez skutku – {why}",
+ "models.failed.no_model": "nie wybrano modelu",
+ "models.failed.no_key": "brak klucza",
+ "models.failed.key": "odrzucony klucz",
+ "models.failed.model": "nie ma takiego modelu",
+ "models.failed.credit": "brak środków na koncie",
+ "models.failed.busy": "za dużo pytań naraz",
+ "models.failed.time": "odpowiedź nie przyszła na czas",
+ "models.failed.refused": "model odmówił",
+ "models.failed.budget": "wyczerpany miesięczny limit wydatków",
+ "models.failed.network": "brak połączenia",
+ "models.failed.error": "błąd po stronie dostawcy",
+ "models.failed.cut": "odpowiedź urwana, bo zabrakło na nią miejsca",
+ "models.failed.answer": "odpowiedzi nie dało się odczytać"
 }
