@@ -3,11 +3,13 @@
  "wild": 0.35,
  "lever": 0.5,
  "premium": 0.08,
+ "idle": [0.06, 1.5],
  "sources": {
   "estimate": {
    "comply": "share of strikes a registered union stops calling once they are banned, before any policing: it has money and officers to lose",
    "wild": "grievance of workers above which they stop work without a union and against the law",
    "lever": "share of the bargaining power of unions that rests on the right to strike",
+   "idle": "share of output lost when every worker strikes, and the power by which the loss grows with the reach of the strikes: a small strike stops less than its share, a general one stops supplies as well; the figures the weekly economy has used from the start",
    "premium": "real wage between full union rights and none: the 0.16 by which Fortin, Lemieux and Lloyd, 2022, find union members better paid in ordinary least squares, taken for half of the workers"
   }
  }
