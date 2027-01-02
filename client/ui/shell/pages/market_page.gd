@@ -162,57 +162,6 @@ static func goods(p: PanelBase) -> void:
 	p.add(Ledger.of([{"name": Kit.t("eco.good")}, {"name": Kit.t("eco.price"), "wide": 50.0, "figure": true, "topic": "good.price"}, {"name": Kit.t("eco.year"), "wide": 62.0, "figure": true, "topic": "good.price_year"}, {"name": Kit.t("eco.shortage"), "wide": 62.0, "figure": true, "topic": "good.shortage"}, {"name": Kit.t("eco.imported"), "wide": 58.0, "figure": true, "topic": "good.import_share"}, {"name": Kit.t("eco.demand"), "wide": 108.0, "figure": true, "topic": "good.demand"}], rows, 5))
 	p.add(Poster.note(Kit.t("eco.price.about")))
 
-static func good(p: PanelBase) -> void:
-	var g: Variant = await p.get_data("economy.good", {"good": p.args.good})
-	if g == null:
-		return
-	coin(p, g)
-	var id := str(g.id)
-	var ink := Book.ink("economy")
-	back(p, Poster.capital(str(g.name)))
-	p.add(Poster.lead(I18n.percent(g.price, 0), Kit.t("shell.good.lead", {"n": I18n.percent(g.world_price, 0)}), 0, 0, "good.price/" + id))
-	var weeks := func(v: float) -> String: return I18n.num(v, 1) + " " + Kit.t("unit.weeks")
-	p.add(Poster.facts([
-		Poster.fact(p._cash(g.demand), Poster.capital(Kit.t("eco.demand")), "good.demand/" + id),
-		Poster.fact(weeks.call(g.stock_weeks), Poster.capital(Kit.t("eco.stock")), "good.stock/" + id),
-		Poster.fact(weeks.call(g.reserve_weeks), Poster.capital(Kit.t("eco.reserve")), "good.reserve/" + id),
-	], 3))
-	var moves: Array = [Cards.skip(Kit.button(Kit.t("ui.on_map"), func() -> void: Game.show_layer("price", {"good": g.id})))]
-	if Game.can_act():
-		moves.push_front(Panels.act("economy.reserve", {"good": g.id}))
-		if not Game.action_def("nations.contract").is_empty():
-			moves.append(Panels.act("nations.contract", {"good": g.id}))
-	p.add(Poster.actions(moves))
-	p.section(Kit.t("shell.good.flow"))
-	var from: Array = []
-	for s: Array in [["eco.output", g.output, "good.output/", ink], ["eco.imports", g.imports, "good.imports/", Look.TEXT]]:
-		if float(s[1]) > 0.0:
-			from.append({"name": Poster.capital(Kit.t(s[0])), "value": float(s[1]), "words": p._cash(s[1]), "topic": str(s[2]) + id, "tone": s[3]})
-	var to: Array = []
-	var small := 0.0
-	var whole := maxf(float(g.demand) + float(g.exports), 1e-9)
-	for u in g.use:
-		if float(u.value) / whole > 0.03 and to.size() < 9:
-			to.append({"name": Poster.capital(str(u.name)), "value": float(u.value), "words": p._cash(u.value), "topic": "good.use/%s:%s" % [id, u.id], "tone": Look.TEXT_DIM})
-		else:
-			small += float(u.value)
-	if small > whole * 0.002:
-		to.append({"name": Kit.t("shell.flow.rest"), "value": small, "words": p._cash(small), "topic": "", "tone": Look.TEXT_DIM.lerp(Look.SHEET, 0.4)})
-	if float(g.exports) > 0.0:
-		to.append({"name": Poster.capital(Kit.t("eco.exports")), "value": float(g.exports), "words": p._cash(g.exports), "topic": "good.exports/" + id, "tone": Look.TEXT})
-	if not from.is_empty() and not to.is_empty():
-		p.add(Export.coin(Flow.of(from, to, 260.0), p._money))
-	for side: Array in [["eco.suppliers", g.suppliers, "good.imports/", "good.from/"], ["eco.buyers", g.buyers, "good.exports/", "good.to/"]]:
-		if side[1].is_empty():
-			continue
-		p.section(Kit.t(side[0]), str(side[2]) + id)
-		for s in side[1].slice(0, 8):
-			var deal: String = "%s%s:%d" % [side[3], id, p._number(s)]
-			p.add(Kit.row([cut(p._nation(s)), Cards.attach(Kit.fixed(ScaleBar.of([[float(s.share), ink]], 1.0, [], 12.0), 130), deal), Kit.fixed(figure(p._usd(s.usd), deal), 100), Kit.fixed(relation(s, p), 46)], 10))
-	if not g.firms.is_empty():
-		p.section(Kit.t("tab.firms"))
-		p.add(IndustryPage.firm_table(p, g.firms))
-
 static func relation(s: Dictionary, p: PanelBase) -> Control:
 	return figure(Kit.signed(s.relation / 100.0), "relation", "country:%d" % p._number(s), Kit.opinion_color(s.relation / 100.0))
 

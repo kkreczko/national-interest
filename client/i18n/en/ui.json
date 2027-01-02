@@ -777,8 +777,6 @@
  "eco.exports": "exports",
  "eco.stock": "market stock",
  "eco.reserve": "state reserve",
- "eco.suppliers": "Suppliers",
- "eco.buyers": "Buyers",
  "eco.industries.about": "Margin and capacity use show who is struggling. Inputs below 90% mean stoppages.",
  "eco.industry": "industry",
  "eco.margin": "margin",

@@ -41,6 +41,7 @@ static func one(p: PanelBase) -> void:
 	], 3))
 	p.add(Poster.share(Poster.capital(Kit.t("eco.load")), i.load, Book.ink("economy"), "industry.load/" + id))
 	p.add(Poster.line(Poster.capital(Kit.t("eco.margin")), Pull.of(float(i.margin), maxf(Pull.most([i.margin]), 0.2)), I18n.percent(i.margin), "industry.margin/" + id))
+	p.add(Poster.actions([GoodsPage.chain_button(p, {"industry": id})]))
 	p.section(Kit.t("eco.inputs"))
 	for x in i.inputs.slice(0, 12):
 		var bit := "industry.input/%s:%s" % [id, x.id]
@@ -124,6 +125,7 @@ static func firm(p: PanelBase) -> void:
 		p.add(Kit.text(Kit.t("minds.mark"), 13, Look.TEXT_DIM))
 	if Game.can_act():
 		p.add(Poster.actions([Panels.act("economy.inspect_firm", {"firm": own}), Panels.act("economy.rescue_firm", {"firm": own}), Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {"tab": "companies", "firm": own})), "share.price", own)]))
+	p.add(Poster.actions([GoodsPage.chain_button(p, {"firm": id})]))
 	p.section(Kit.t("eco.account"))
 	var steps: Array = []
 	for k: String in COSTS:

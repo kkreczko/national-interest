@@ -113,11 +113,14 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"budget/bank": await BankPage.rate(p)
 		"budget/currency": await BankPage.currency(p)
 		"economy/overview": await MarketPage.overview(p)
-		"economy/market":
+		"economy/goods", "economy/market":
 			if p.args.has("good"):
-				await MarketPage.good(p)
+				await GoodsPage.good(p)
+			elif p.tab == "goods":
+				await GoodsPage.list(p)
 			else:
 				await MarketPage.goods(p)
+		"economy/goods_chain": await LinksPage.fill(p)
 		"economy/industry":
 			if p.args.has("industry"):
 				await IndustryPage.one(p)

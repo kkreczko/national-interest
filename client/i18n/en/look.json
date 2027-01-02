@@ -416,8 +416,6 @@
   "shell.market.all": "goods on the market",
   "shell.market.dear": "dearer by more than 5% in a year",
   "shell.market.bare": "short in supply",
-  "shell.good.lead": "of the price from the start of the game. On the world market: {n}.",
-  "shell.good.flow": "Where it comes from and where it goes",
   "shell.trade.more": "more sold abroad than bought there in a year.",
   "shell.trade.less": "less sold abroad than bought there in a year.",
   "shell.industries.all": "industries at work",

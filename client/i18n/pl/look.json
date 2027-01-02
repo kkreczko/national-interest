@@ -416,8 +416,6 @@
   "shell.market.all": "towarów na rynku",
   "shell.market.dear": "droższych o ponad 5% w ciągu roku",
   "shell.market.bare": "towarów brakuje",
-  "shell.good.lead": "ceny z początku gry. Na rynku światowym: {n}.",
-  "shell.good.flow": "Skąd się bierze i dokąd trafia",
   "shell.trade.more": "o tyle więcej sprzedajemy za granicę, niż tam kupujemy w ciągu roku.",
   "shell.trade.less": "o tyle mniej sprzedajemy za granicę, niż tam kupujemy w ciągu roku.",
   "shell.industries.all": "działających branż",

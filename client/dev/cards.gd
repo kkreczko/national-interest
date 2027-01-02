@@ -3,7 +3,7 @@ extends Node
 const Watch := preload("res://dev/watch.gd")
 const PANELS := ["cabinet", "economy", "exchange", "budget", "interest", "society", "foreign", "military", "climate", "minds", "law", "powers", "people", "tech", "intel", "chronicle", "guide", "country", "region"]
 const BATCH := 32
-const DEEP := [["economy", {"tab": "market", "good": "steel"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
+const DEEP := [["economy", {"tab": "goods", "good": "steel"}], ["economy", {"tab": "goods_chain", "good": "natural_gas"}], ["economy", {"tab": "goods_chain", "industry": "steelmaking"}], ["economy", {"tab": "industry", "industry": "steelmaking"}], ["economy", {"tab": "firms", "firm": ""}], ["exchange", {"tab": "companies", "firm": ""}], ["minds", {"panel": "settings", "tab": "minds"}], ["minds", {"panel": "settings", "tab": "models"}]]
 var _wrong: Array[String] = []
 var _seen := {}
 var _number := RegEx.create_from_string("[−-]?[0-9][0-9\u00a0,]*(\\.[0-9]+)?")
