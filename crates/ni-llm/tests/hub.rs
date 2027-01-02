@@ -42,7 +42,7 @@ fn provider_without_schema_support_still_answers_and_is_remembered() {
     for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["parts"][0]["text"], "Go on."); }
     let s = seen.lock().unwrap();
     assert_eq!(s.len(), 3, "we learn that the format is refused only once");
-    assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("schema"));
+    assert!(s[1]["messages"][0]["content"].as_str().unwrap().contains("Only one JSON object"));
 }
 #[test]
 fn refusal_and_outage_move_to_next_provider() {
@@ -229,17 +229,18 @@ fn a_service_of_ones_own_is_kept_and_a_refusal_that_is_not_of_the_key_is_told() 
 }
 
 #[test]
-fn a_reasoning_model_thinks_shortly_where_the_question_is_easy() {
-    let (u, seen) = fake(|v, _| if v["reasoning_effort"] == "low" && v["model"] == "plain" { (400, json!({"error": {"message": "Unsupported parameter: 'reasoning_effort'"}})) }
+fn a_reasoning_model_thinks_as_much_as_the_task_needs() {
+    let (u, seen) = fake(|v, _| if v["model"] == "always" && v["thinking"]["type"] == "disabled" || v["model"] == "never" && (!v["thinking"].is_null() || !v["reasoning_effort"].is_null()) { (400, json!({"error": {"message": "Unsupported parameter of reasoning"}})) }
         else if v["response_format"]["type"] == "json_schema" { (400, json!({"error": {"message": "This response_format type is unavailable now"}})) } else { (200, chat(GOOD)) });
-    let mut plain = provider("b", &u);
-    plain.model = "plain".into();
-    let h = hub("effort", vec![provider("a", &u), plain], 100.0);
-    for who in ["a", "a", "b", "b"] { assert_eq!(h.ask(Task::Talk, Some(who), &question()).unwrap().provider, who); }
-    h.ask(Task::Law, Some("a"), &Request { hard: true, ..question() }).unwrap();
-    let sent: Vec<_> = seen.lock().unwrap().iter().map(|v| (v["reasoning_effort"].as_str().map(str::to_string), v["response_format"]["type"].as_str().unwrap().to_string())).collect();
-    let (low, schema, object) = (Some("low".to_string()), "json_schema".to_string(), "json_object".to_string());
-    assert_eq!(sent, [(low.clone(), schema.clone()), (low.clone(), object.clone()), (low.clone(), object.clone()), (low, schema.clone()), (None, schema), (None, object.clone()), (None, object.clone()), (None, object)]);
+    let asked = |model: &str, tasks: &[Task]| {
+        let h = hub(&format!("thinks-{model}"), vec![Provider { model: model.into(), ..provider("deepseek", &u) }], 100.0);
+        seen.lock().unwrap().clear();
+        for t in tasks { h.ask(*t, None, &question()).unwrap(); }
+        seen.lock().unwrap().iter().map(|v| format!("{} {} {}", v["thinking"]["type"].as_str().unwrap_or("-"), v["reasoning_effort"].as_str().unwrap_or("-"), v["response_format"]["type"].as_str().unwrap())).collect::<Vec<_>>()
+    };
+    assert_eq!(asked("m", &[Task::Talk, Task::Talk, Task::Law, Task::Nation]), ["disabled - json_schema", "disabled - json_object", "disabled - json_object", "- low json_object", "- - json_object"]);
+    assert_eq!(asked("always", &[Task::Talk, Task::Talk]), ["disabled - json_schema", "- low json_schema", "- low json_object", "- low json_object"]);
+    assert_eq!(asked("never", &[Task::Talk, Task::Talk]), ["disabled - json_schema", "- low json_schema", "- - json_schema", "- - json_object", "- - json_object"]);
 }
 
 #[test]
@@ -275,7 +276,7 @@ fn a_provider_that_only_keeps_the_line_open_has_run_out_of_time() {
         });
     });
     let short = std::time::Duration::from_millis(400);
-    assert_eq!(Http::new(short * 9).ask(&provider("x", &url), None, &question(), false, Some(short)).err(), Some(LlmError::Timeout));
+    assert_eq!(Http::new(short * 9).ask(&provider("x", &url), None, &question(), Ways { wait: Some(short), ..Ways::default() }).err(), Some(LlmError::Timeout));
 }
 
 #[test]
@@ -300,4 +301,35 @@ fn sheets_of_a_newspaper_wait_for_a_provider_that_takes_one_question_at_a_time()
     });
     let h = hub("single", vec![provider("x", &url)], 100.0);
     std::thread::scope(|s| for _ in 0..5 { s.spawn(|| h.ask(Task::Press, None, &question()).unwrap()); });
+}
+
+#[test]
+fn an_answer_is_told_while_it_is_written_and_can_be_stopped() {
+    use std::{sync::atomic::{AtomicBool, Ordering}, time::Duration};
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || for c in l.incoming() {
+        let mut c = c.unwrap();
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let (mut line, mut len) = (String::new(), 0);
+            loop { line.clear(); r.read_line(&mut line).unwrap(); if let Some(v) = line.to_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); } if line.trim().is_empty() { break; } }
+            let mut b = vec![0; len];
+            r.read_exact(&mut b).unwrap();
+            assert_eq!(serde_json::from_slice::<Value>(&b).unwrap()["stream"], true);
+            write!(c, "HTTP/1.1 200 X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n").unwrap();
+            let words: Vec<String> = GOOD.chars().collect::<Vec<_>>().chunks(9).map(|x| x.iter().collect()).collect();
+            for w in words { if write!(c, "data: {}\n\n", json!({"choices": [{"delta": {"content": w}}]})).is_err() { return; } std::thread::sleep(Duration::from_millis(5)); }
+            let _ = write!(c, "data: {}\n\ndata: [DONE]\n\n", json!({"choices": [{"delta": {}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1000, "completion_tokens": 500}}));
+        });
+    });
+    let h = hub("live", vec![provider("x", &url)], 100.0);
+    let (stop, told) = (AtomicBool::new(false), Mutex::new(vec![]));
+    let r = h.ask_live(Task::Talk, &question(), &Live { stop: &stop, heard: &|x| if let Heard::Text(t) = x { told.lock().unwrap().push(whole_items(t).is_some()); } });
+    assert_eq!(r.unwrap().json["parts"][0]["text"], "Go on.");
+    let told = told.into_inner().unwrap();
+    assert!(told.len() > 10 && told.iter().filter(|x| **x).count() > 5 && !told[0]);
+    assert_eq!(h.mean(Task::Talk), Some((1000.0, 500.0, 1)));
+    let r = h.ask_live(Task::Talk, &question(), &Live { stop: &stop, heard: &|x| if let Heard::Text(_) = x { stop.store(true, Ordering::SeqCst); } });
+    assert_eq!(r.unwrap_err(), LlmError::Stopped);
 }

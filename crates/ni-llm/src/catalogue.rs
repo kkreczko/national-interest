@@ -1,7 +1,8 @@
-use crate::config::{Kind, Provider};
+use crate::config::{Kind, Provider, Task};
 use ni_core::prelude::GameData;
 use serde::{Deserialize, Serialize};
-use std::sync::OnceLock;
+use serde_json::Value;
+use std::{collections::BTreeMap, sync::OnceLock};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Model {
@@ -26,9 +27,23 @@ pub struct Shop {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Trial { pub list_seconds: u64, pub answer_seconds: u64, pub answer_tokens: u32 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Thinking { pub tasks: BTreeMap<Task, String>, pub fields: BTreeMap<String, BTreeMap<String, Value>> }
+impl Thinking {
+    pub fn ways(&self, provider: &str, model: &str, task: Option<Task>) -> Vec<Value> {
+        let much = task.and_then(|t| self.tasks.get(&t)).map_or("full", String::as_str);
+        let own = self.fields.get(provider).or_else(|| self.fields.get("other"));
+        let from = LEVELS.iter().position(|l| *l == much).unwrap_or(LEVELS.len());
+        let mut out: Vec<Value> = vec![];
+        for l in &LEVELS[from..] { if let Some(f) = own.and_then(|o| o.get(&format!("{l} {model}")).or_else(|| o.get(*l))) { if !out.contains(f) { out.push(f.clone()); } } }
+        out.push(Value::Null);
+        out
+    }
+}
+const LEVELS: [&str; 2] = ["none", "low"];
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Patience { pub player_seconds: u64, pub press_seconds: u64, pub thinking_tokens: u32, pub thinking_tokens_after_cut: u32 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Catalogue { pub read_on: String, pub test: Trial, pub patience: Patience, pub providers: Vec<Shop> }
+pub struct Catalogue { pub read_on: String, pub test: Trial, pub patience: Patience, pub thinking: Thinking, pub providers: Vec<Shop> }
 
 impl Catalogue {
     pub fn of(&self, id: &str) -> Option<&Shop> { self.providers.iter().find(|s| s.id == id) }
