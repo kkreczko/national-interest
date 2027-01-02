@@ -16,6 +16,7 @@ pub mod formateur;
 pub mod goals;
 pub mod god;
 pub mod government;
+mod hangs;
 pub mod issue;
 pub mod laws;
 mod lexicon;

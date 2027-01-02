@@ -390,13 +390,15 @@ fn unmasked(w: &mut World, d: &GameData) {
         for y in w.country_ids().filter(|y| *y != u.by && *y != u.against && allied(w, *y, u.against)).collect::<Vec<_>>() { shift(w, y, u.by, -k.ally * (5.0 + 18.0 * u.weight), 0.5); }
     }
 }
+pub fn chill(what: &OfferKind) -> [f64; 3] { if let OfferKind::CallToArms { .. } = what { [-35.0, 0.6, 0.4] } else { [-2.0, 0.2, 1.0] } }
 pub fn refuse(w: &mut World, o: &Offer) {
+    let [cold, lasting, trust] = chill(&o.what);
+    shift(w, o.from, o.to, cold, lasting);
     if let OfferKind::CallToArms { .. } = o.what {
-        shift(w, o.from, o.to, -35.0, 0.6);
-        *w.diplomacy.trust_mut(o.from, o.to) *= 0.4;
+        *w.diplomacy.trust_mut(o.from, o.to) *= trust;
         let cause = w.cause(Some(o.to), "cause.betrayal", args! {"from" => cref(o.to), "to" => cref(o.from)}, false);
         w.emit(Event::new("ally_betrayed", 64.0).country(o.to).country(o.from).cause(cause).args(args! {"from" => cref(o.to), "to" => cref(o.from)}));
-    } else { shift(w, o.from, o.to, -2.0, 0.2); }
+    }
 }
 fn threats(w: &mut World, ctx: &Ctx, field: &crate::menace::Field) {
     for i in 0..w.diplomacy.threats.len() {

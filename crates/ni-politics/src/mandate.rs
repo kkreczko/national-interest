@@ -148,6 +148,8 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
     if owed > 0 { k = k.because("call.why.mandate_owed", args! {"n" => owed}); }
     let n = undo(w, ctx.data, c).len();
     if n > 0 { k = k.because("call.why.mandate_undo", args! {"n" => n}); }
-    (k.sole, k.grave, k.asks) = (true, true, Some(E::Country(c)));
+    let spare = p.coalition_seats() as i64 - government::majority(p) as i64;
+    k = k.stake(if spare >= 0 { "call.stake.mandate" } else { "call.stake.mandate_short" }, args! {"n" => spare.abs()});
+    (k.sole, k.grave, k.asks, k.who) = (true, true, Some(E::Party(c, l)), government::valid(w, c, Some(p.leader())));
     vec![k.reply(Answer::quiet("take", "reply.mandate.take"))]
 }

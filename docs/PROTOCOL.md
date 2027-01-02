@@ -516,7 +516,7 @@ One model for every decision that comes to a head of state. A system lists its o
 | `minister` | matters a minister does not decide alone (`Referral`); a minister asking for money or threatening to resign |
 | `coalition`, `congress`, `strike`, `general`, `press` | people who come with a demand (`politics.hear`); a motion of no confidence and a budget without a majority come in the class `coalition` |
 
-`cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, who, title, text, details[], why[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
+`cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, from, who, title, text, details[], effects[], now[], stakes[], why[], see[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
 
 Actions: `cabinet.decide {call, reply}` carries out the action of the chosen answer as the player's own order, with its price and its pins. `cabinet.leave {class, on}` leaves a class to the minister of its field: he answers its matters whatever the setting of the field, but never against a pin and never one marked `sole`. Setting the field to `mine` takes the class back. `cabinet.interrupt {class, level: usual|tray|notice|stop}`.
 
@@ -527,6 +527,22 @@ A head of state who dislikes a bill still weighs what a refusal is worth: whethe
 `politics.amend {bill, ops}` offers the votes of the government for a changed version of a party's bill before its first vote. The party agrees when it still gains by its own views and either trusts the government or needs its votes; the government then backs the bill. A bill of a party that moves a setting the player has settled himself or limited raises the matter `bill:<id>:limits` in the inbox (`ni-cabinet/src/overrides.rs`): the change, the forecast of the vote, whether the president would veto it with the government against, and the answers `oppose`, `amend`, `stand`. The card `cabinet_pin/<lever>` names the law that has changed the setting and the bill that would.
 `politics.persuade {bill}` buys the president's signature with political capital at the price ministers already paid for it; it is refused when the president is too far from the bill.
 `politics.soften {bill}` answers a bill of the government that the head of state has sent back: it keeps the largest whole percentage of every change of a setting that parliament would pass and the head of state would sign, found by the same forecast that the vote uses, and parliament votes on it from the start a month later. Other points of the bill stay as they are. The preview shows the share as `change_kept`; it is refused when no such share exists or the bill would be signed as it stands. In the matter `bill:<id>:desk` the answer `soften` names the share, and `stand` reads as insisting on the text where parliament has the votes to override (`call.bill_back`).
+
+### What a matter says about itself
+
+Every call answers five questions, and each answer is read from the state of the world when the card is asked for:
+
+| Question | Field | Built by |
+|---|---|---|
+| who | `who` (the person), `from` (their party, office or state) | `Call::from` |
+| what exactly | `title`; `effects[{key, name, value, unit}]` (`budget` in money a year, `budget_share` as a share of GDP); `details[]` when a law has more than one change | `Call::law(name, ops)` names a law by its heaviest change (`ni_politics::laws::gist`), `Call::titled(key)` takes another title |
+| why now | `now[]`, the cause in the simulation. Without one of its own a call shows its first reason here, and `why[]` then leaves it out | `Call::now` |
+| what hangs on it | `stakes[]`: what a refusal does, with the figure the rules would use | `Call::stake` |
+| by when | `due`, `left`, `lapse` | `Call::new`, `lapses` |
+
+`see[{panel, args: {tab}}]` lists the pages that show the matter whole. A title is looked up as `Call::title`, then `<key>.title`, then `call.class.<class>.title`.
+
+The stakes use the functions that later carry the answer out, so a card and its result cannot part: `ni_politics::hangs` (petitions: seats with and without the partner, the reach and the cost of a strike after a refusal, the chance of keeping a minister), `ni_nations::diplomacy::chill` (relations after a refused offer), `Bargain::lost` (output lost to strikes, `idle` in `data/society/strikes.json`). The strength of a foreign army is what our intelligence believes, and a threat is our own assessment, never the true figure of the other state. The test `crates/ni-cabinet/tests/cards.rs` prints cards of eight classes in both languages and fails on one that leaves a question unanswered; `tools/build.sh run --release -p ni-cabinet --example table -- <folder of saves> pl` writes the same desk as the save `table`.
 
 ## People who come with a demand (`politics.hear`)
 

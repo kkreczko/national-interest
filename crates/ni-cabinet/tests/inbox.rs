@@ -82,7 +82,9 @@ fn everything_that_waits_for_the_leader_is_in_one_place() {
         for k in ["crisis", "threat", "foreign", "bill", "court", "offer", "minister"] { assert!(classes.contains(k), "{k} missing in {classes:?}"); }
         for x in calls {
             for k in ["title", "class_name", "lapse"] { let s = x[k].as_str().unwrap(); assert!(!s.is_empty() && !s.contains('{') && !s.contains("call.") && !s.contains("lapse."), "{lang} {k}: {s} in {}", x["id"]); }
-            for s in x["why"].as_array().unwrap().iter().chain([&x["text"]]) { let s = s.as_str().unwrap(); assert!(!s.contains('{') && !s.contains("call.") && !s.contains('#'), "{lang}: {s} in {}", x["id"]); }
+            println!("{lang} {} | {} | {} | {} | {}", x["id"], x["title"], x["now"], x["stakes"], x["why"]);
+            assert!(!x["stakes"].as_array().unwrap().is_empty(), "nothing hangs on {}", x["id"]);
+            for s in ["why", "now", "stakes"].iter().flat_map(|k| x[*k].as_array().unwrap()).chain([&x["text"]]) { let s = s.as_str().unwrap(); assert!(!s.contains('{') && !s.contains("call.") && !s.contains('#'), "{lang}: {s} in {}", x["id"]); }
             let n = x["replies"].as_array().unwrap().len() + usize::from(!x["room"].is_null());
             assert!((2..=4).contains(&n), "{} answers to {}", n, x["id"]);
             for r in x["replies"].as_array().unwrap() { let s = r["name"].as_str().unwrap(); assert!(!s.contains("reply.") && !s.is_empty(), "{s}"); }
@@ -324,7 +326,7 @@ fn a_bill_of_a_party_that_moves_a_settled_figure_comes_to_the_desk() {
     act(&mut e, c, "cabinet.limit", json!({"lever": "policy:public_wages", "bound": "forbid"}));
     let x = item(&e, c, &format!("bill:{free}:limits"));
     assert_eq!(x.call.replies.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["oppose", "amend", "stand"]);
-    assert!(x.call.why.iter().any(|w| w.0 == "call.why.overrides_value") && x.call.why.iter().any(|w| w.0 == "call.why.lower_votes") && x.call.why.iter().any(|w| w.0.starts_with("call.why.would_")));
+    assert!(x.call.why.iter().any(|w| w.0 == "call.why.overrides_value") && x.call.stakes.iter().any(|w| w.0.starts_with("call.stake.bill_")) && x.call.why.iter().any(|w| w.0.starts_with("call.why.would_")));
     let (other, _) = table(&mut e, "spend_culture", 0.0);
     assert!(!has(&e, c, &format!("bill:{other}:limits")));
     act(&mut e, c, "politics.position", json!({"bill": free, "stance": "oppose"}));

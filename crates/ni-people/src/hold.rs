@@ -274,7 +274,8 @@ pub fn calls(w: &World, d: &GameData, me: CountryId) -> Vec<Call> {
     cases(w, me).filter(|(_, o)| o.case.asks && o.published.is_none() && o.case.noticed.is_some_and(|t| w.date.months_since(t) < r.answer)).map(|(i, o)| {
         let made = o.case.noticed.unwrap_or(w.date);
         let to = |id: &str, k: &str| Answer::new(id, k, &format!("people.{id}"), json!({"op": i}));
-        let mut c = Call::new(format!("spies:{i}"), "foreign", if o.kind == "recruit" && going(o) && o.case.hold.is_some() { "call.spies_double" } else if going(o) { "call.spies_live" } else { "call.spies_past" }, args! {"actor" => E::Country(o.actor), "kind" => format!("#op.{}", o.kind), "target" => o.target}, made, made.plus(r.answer)).from(E::Country(o.actor), None).reply(to("leave_be", "reply.leave_be"));
+        let known = args! {"actor" => E::Country(o.actor), "n" => w.date.months_since(o.started).max(0), "score" => w.diplomacy.score(me, o.actor).round()};
+        let mut c = Call::new(format!("spies:{i}"), "foreign", if o.kind == "recruit" && going(o) && o.case.hold.is_some() { "call.spies_double" } else if going(o) { "call.spies_live" } else { "call.spies_past" }, args! {"actor" => E::Country(o.actor), "kind" => format!("#op.{}", o.kind), "target" => o.target}, made, made.plus(r.answer)).from(E::Country(o.actor), None).reply(to("leave_be", "reply.leave_be")).now(if going(o) { "call.why.spies_live" } else { "call.why.spies_past" }, known.clone()).stake("call.stake.spies", known).see("intel", json!({"tab": "defence"}));
         if going(o) { c = c.reply(to("close", "reply.close_quietly")); if o.case.hold.is_some() { c = c.reply(to("play_back", "reply.play_back")); } }
         c.reply(to("unmask", "reply.unmask")).lapses("lapse.spies")
     }).collect()

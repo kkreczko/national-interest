@@ -209,7 +209,8 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
     let a = args! {"country" => E::Country(c), "party" => E::Party(c, me), "seats" => q.seats, "need" => government::majority(p)};
     let mut k = Call::new(format!("task:{}:{me}", w.date.0), "coalition", "call.task", a, w.date, w.date).room("cabinet", json!({"tab": "talks"})).lapses("lapse.task").because("call.why.task_seats", args! {"n" => q.seats, "need" => government::majority(p)});
     if t.r.talks > 0 { k = k.because("call.why.task_months", args! {"n" => t.months, "limit" => t.r.talks}); }
-    (k.sole, k.grave, k.asks) = (true, true, Some(E::Country(c)));
+    k = k.stake("call.stake.task", args! {"n" => government::majority(p).saturating_sub(q.seats)});
+    (k.sole, k.grave, k.asks, k.who) = (true, true, Some(E::Party(c, me)), government::valid(w, c, q.leader));
     vec![k.reply(Answer::quiet("leave", "reply.task.leave")).reply(Answer::new("back", "reply.task.back", IDS[1], json!({})))]
 }
 

@@ -37,7 +37,8 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
         if struck.is_empty() { continue; }
         let odds = amend::odds(w, ctx, c, b);
         let mut k = Call::new(format!("bill:{}:limits", b.id), "bill", "call.bill_overrides", args! {"country" => EntityRef::Country(c), "party" => b.proposer, "title" => b.title.clone()}, b.introduced, b.vote_on.plus(-1).max(w.date))
-            .from(b.proposer, None).room("law", json!({"tab": "bills"})).lapses("lapse.bill_overrides");
+            .from(b.proposer, None).room("law", json!({"tab": "bills"})).lapses("lapse.bill_overrides").law(&b.title, &b.ops);
+        k.who = match b.proposer { EntityRef::Party(x, i) => w.country(x).politics.parties.get(i as usize).and_then(|q| q.leader).filter(|p| w.person(*p).active()), _ => None };
         for h in &struck {
             let a = args! {"what" => lever_name(w, data, lang, &h.lever)};
             k = match laws::changes(co, data, std::slice::from_ref(&b.ops[h.op])).first() {
@@ -45,7 +46,7 @@ pub fn calls(w: &World, ctx: &Ctx, c: CountryId) -> Vec<Call> {
                 None => k.because("call.why.overrides", a),
             };
         }
-        k = k.because("call.why.lower_votes", args! {"yes" => odds.yes, "needed" => odds.needed});
+        k = k.stake(if odds.yes >= odds.needed { "call.stake.bill_passes" } else { "call.stake.bill_short" }, args! {"yes" => odds.yes, "needed" => odds.needed});
         if let Some(signs) = odds.signs { k = k.because(if signs { "call.why.would_sign" } else { "call.why.would_veto" }, args! {}); }
         k = k.reply(Answer::new("oppose", "reply.oppose_bill", "politics.position", json!({"bill": b.id, "stance": "oppose"})).worth(&[("ideology", rule.desk.oppose)]));
         let ops = amend::softened(co, data, &b.ops, &struck.iter().map(|h| h.op).collect::<Vec<_>>());

@@ -232,6 +232,7 @@ pub fn query(w: &World, ctx: &Ctx, viewer: Viewer, method: &str) -> Option<Resul
     }
 }
 
+fn points(v: f64) -> f64 { (v * 100.0).round() }
 pub fn calls(w: &World, c: CountryId) -> Vec<Call> {
     let Some(x) = &w.country(c).politics.crisis.open else { return vec![] };
     if x.ending.is_some() { return vec![]; }
@@ -239,6 +240,12 @@ pub fn calls(w: &World, c: CountryId) -> Vec<Call> {
     a.insert("phase".into(), json!(format!("#crisis.{}.{}", x.kind, x.phase)));
     a.insert("hours".into(), json!((x.due - x.hour).max(0.0).round()));
     let mut k = Call::new(format!("crisis:{}", x.id), "crisis", &format!("crisis.{}.brief", x.kind), a.clone(), x.since, w.date).because("call.why.crisis", a).room("crisis", json!({})).reply(Answer::new("delegate", "reply.delegate", "crisis.delegate", json!({}))).lapses("lapse.crisis");
+    k.args.insert("what".into(), json!(format!("#crisis.{}.title", x.kind)));
+    let worst = GAUGES.iter().filter(|g| x.gauges.contains_key(**g)).map(|g| (x.gauges[*g] - x.start.get(*g).copied().unwrap_or(x.gauges[*g]), *g)).max_by(|a, b| a.0.abs().total_cmp(&b.0.abs()));
+    let state: Vec<Value> = GAUGES.iter().filter(|g| x.gauges.contains_key(**g)).map(|g| json!({"text": "call.gauge", "what": format!("#crisis.gauge.{g}"), "n": points(x.gauges[*g])})).collect();
+    k = k.stake("call.stake.gauges", args! {"list" => state});
+    if let Some((_, g)) = worst.filter(|x| points(x.0) != 0.0) { k = k.stake("call.stake.crisis", args! {"what" => format!("#crisis.gauge.{g}"), "old" => points(x.start.get(g).copied().unwrap_or(x.gauges[g])), "new" => points(x.gauges[g])}); }
+    k = k.titled(if x.foe.is_some() { "call.crisis.foe" } else if x.region.is_some() { "call.crisis.place" } else { "call.crisis.plain" });
     k.asks = x.foe.map(E::Country);
     k.grave = true;
     vec![k]

@@ -13,10 +13,10 @@ fn source(m: &Referral) -> Option<String> {
     match m.action.as_str() { "nations.reply" => n("offer").map(|x| format!("offer:{x}")), "nations.answer" => n("threat").map(|x| format!("threat:{x}")), "nations.follow_through" => n("threat").map(|x| format!("ours:{x}")), _ => None }
 }
 
-fn left_out(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Option<Args> {
+fn left_out(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Option<(&'static str, Args)> {
     let (goals, rule) = (&w.country(c).ai.goals, rules(data));
     let heavy = |k: &str, v: f64| (goals.get(k).copied().unwrap_or(rule.steer.scale) * v).abs();
-    m.missed.iter().map(|(k, v)| (heavy(k, *v), k)).filter(|x| x.0 > rule.view.least).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, k)| args! {"what" => format!("#goalname.{k}")})
+    m.missed.iter().map(|(k, v)| (heavy(k, *v), k)).filter(|x| x.0 > rule.view.least).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, k)| (if m.missed[k] > 0.0 { "cabinet.missed.gain" } else { "cabinet.missed.cost" }, args! {"what" => format!("#goalname.{k}")}))
 }
 
 fn says(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Vec<(String, Args)> {
@@ -30,25 +30,38 @@ fn says(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Vec<(String, 
         "security" => share(w.country_ids().filter(|x| *x != c).map(|x| w.diplomacy.threat(c, x)).fold(0.0, f64::max)),
         _ => 0.0,
     };
-    let mut all: Vec<(&String, f64)> = m.value.iter().filter(|x| x.0 != "own_interest").map(|(k, v)| (k, if k == "priority" { *v } else { co.ai.goals.get(k).copied().unwrap_or(rule.steer.scale) * v })).filter(|x| x.1.abs() > rule.view.least).collect();
+    let mut all: Vec<(&String, f64)> = m.value.iter().filter(|x| x.0 != "own_interest").map(|(k, v)| (k, if k == "priority" { *v } else { co.ai.goals.get(k).copied().unwrap_or(rule.steer.scale) * v })).collect();
     all.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    if all.first().is_some_and(|x| x.1.abs() > rule.view.least) { all.retain(|x| x.1.abs() > rule.view.least); } else { all.truncate(1); }
     let told = |side: &str, k: &str| (format!("cabinet.says.{side}.{k}"), args! {"n" => figure(k)});
     all.iter().filter(|x| x.1 > 0.0).take(rule.view.said).map(|x| told("for", x.0)).chain(all.iter().find(|x| x.1 < 0.0).map(|x| told("against", x.0))).filter(|x| data.has_text(&x.0)).collect()
 }
 
 pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
-    w.country(c).politics.cabinet.open().map(|m| {
+    let (co, rule) = (w.country(c), rules(data));
+    co.politics.cabinet.open().map(|m| {
         let answer = |yes: bool| Answer::new(if yes { "yes" } else { "no" }, if yes { "reply.agree" } else { "reply.disagree" }, "cabinet.answer", json!({"matter": m.id, "accept": yes}));
         let mut yes = answer(true);
         yes.value = m.value.clone();
         let mut k = Call::new(format!("matter:{}", m.id), "minister", &m.key, m.args.clone(), m.made, m.due).reply(yes).reply(answer(false)).lapses(if m.go { "cabinet.default.go" } else { "cabinet.default.drop" });
+        let ops = crate::fields::ops_in(&m.params);
+        if !ops.is_empty() {
+            k = k.law("", &ops).titled("call.matter.law");
+            if m.args.contains_key("title") && data.has_text(&m.key) { let mut a = m.args.clone(); a.insert("title".into(), json!("")); k = k.now(&m.key, a); }
+        } else if !data.has_text(&m.key) { k = k.titled(&format!("action.{}", m.action)); }
+        if let Some(who) = m.who {
+            let old = co.politics.cabinet.strain.get(&who).copied().unwrap_or(0.0);
+            let new = (old + crate::minds::refusal(rule, w, who)).min(rule.minds.strain_most);
+            k = if m.kind != "option" { k.now("call.why.strain", args! {"n" => (100.0 * old).round(), "leaves" => (100.0 * rule.minds.relief).round()}) } else { k.stake("call.stake.minister", args! {"old" => (100.0 * old).round(), "new" => (100.0 * new).round(), "leaves" => (100.0 * rule.minds.relief).round()}) };
+        }
         k.who = m.who;
         k.asks = m.who.map(EntityRef::Person);
         k.grave = m.grave;
         k.sole = m.why.iter().any(|x| x == "sole");
         if m.kind == "option" { for (key, a) in says(w, data, c, m) { k = k.because(&key, a); } }
         for x in &m.why { k = k.because(&format!("cabinet.why.{x}"), Args::new()); }
-        if let Some(a) = left_out(w, data, c, m) { k = k.because("cabinet.missed", a); }
+        if let Some((key, a)) = left_out(w, data, c, m) { k = k.because(key, a); }
+        if m.kind == "option" { k = k.stake("call.stake.dropped", args! {"n" => rule.steer.again}); }
         k
     }).collect()
 }

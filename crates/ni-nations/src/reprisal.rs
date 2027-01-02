@@ -373,7 +373,8 @@ pub fn calls(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
         let g = open(w, foe, me).filter(|g| g.answer.is_empty()).max_by(|a, b| a.harm.total_cmp(&b.harm))?;
         let last = g.since.plus(k.months - 1).max(w.date);
         let a = args! {"from" => cref(foe), "rate" => (g.rate * 100.0).round(), "worth" => (g.hit / 100.0).round() / 10.0};
-        let mut c = Call::new(format!("trade:{}", g.id), "foreign", if g.kind == "embargo" { "call.trade_embargo" } else { "call.trade_barrier" }, a, g.since, last).from(cref(foe), crate::orgs::leader(w, foe)).because("call.why.trade_harm", args! {"n" => (g.harm / barter::gdp(w, me) * 10000.0).round() / 100.0});
+        let mut c = Call::new(format!("trade:{}", g.id), "foreign", if g.kind == "embargo" { "call.trade_embargo" } else { "call.trade_barrier" }, a, g.since, last).from(cref(foe), crate::orgs::leader(w, foe)).stake("call.why.trade_harm", args! {"n" => (g.harm / barter::gdp(w, me) * 10000.0).round() / 100.0}).law("", &g.ops).see("foreign", json!({"tab": "deals"}));
+        c = c.now("call.why.trade_since", args! {"n" => w.date.months_since(g.since)});
         let mut why: Vec<(&'static str, f64)> = vec![];
         for way in ["duties", "controls"] {
             let p = plan(w, ctx.data, &us, foe, way);
