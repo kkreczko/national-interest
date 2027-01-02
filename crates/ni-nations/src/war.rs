@@ -134,6 +134,7 @@ pub fn peace_value(w: &World, data: &GameData, i: usize, me: CountryId, terms: &
         ("why.war_trend", if met.is_some() { 0.0 } else { -k.trend * trend }),
         ("why.terms", deal),
         ("why.reparations", reparations_for_me),
+        ("why.held_income", crate::bond::returned(w, data, me, if attacker { &x.defenders } else { &x.attackers }, Kept::Return, 0.0)),
         ("why.pride", -(k.pride[0] + k.pride[1] * aggression(w, me)) * if met.is_some() { left } else { 1.0 }),
         ("why.army_worn", k.worn[2] * worn(co, k)),
         ("why.nuclear_risk", k.nuclear[0] * nuclear::limited(w, x) * (months / k.nuclear[1]).min(1.0)),
@@ -174,9 +175,16 @@ pub fn apart(w: &World, d: &GameData, near: &[std::collections::BTreeSet<Country
     v.push(("why.lost_trade", k.trade * trade_share(w, me, foe)));
     v
 }
-pub fn verdict(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str, reparations: f64) -> Vec<(&'static str, f64)> {
+#[derive(Clone, Copy, Default)]
+pub struct Bill { pub share: f64, pub held: Kept }
+pub fn asked(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str, bill: Bill) -> Vec<(&'static str, f64)> {
+    let mut v = peace_value(w, d, i, me, terms, -rules(d).paid(bill.share));
+    for p in v.iter_mut().filter(|p| p.0 == "why.held_income") { p.1 = crate::bond::returned(w, d, me, sides(w, i, me).1, bill.held, bill.share * crate::barter::gdp(w, me)); }
+    v
+}
+pub fn verdict(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str, bill: Bill) -> Vec<(&'static str, f64)> {
     let lead = sides(w, i, me).0[0];
-    if me == lead { peace_value(w, d, i, me, terms, reparations) } else { apart(w, d, &neighbors(w), i, me, lead, terms) }
+    if me == lead { asked(w, d, i, me, terms, bill) } else { apart(w, d, &neighbors(w), i, me, lead, terms) }
 }
 pub fn follows(w: &World, d: &GameData, i: usize, me: CountryId, terms: &str) -> Vec<(&'static str, f64)> {
     let (x, k) = (&w.wars[i], &rules(d).quit);
@@ -255,12 +263,13 @@ pub fn leave(w: &mut World, d: &GameData, i: usize, me: CountryId, terms: &str) 
     sign(w, me, foe, TreatyKind::NonAggression, false, Some(60));
     w.emit(Event::new("war_left", 74.0).country(me).country(foe).country(lead).cause(cause).args(args! {"country" => cref(me), "foe" => cref(foe), "side" => cref(lead), "terms" => format!("#peace.{terms}")}));
 }
-pub fn settle(w: &mut World, d: &GameData, i: usize, terms: &str, winner: CountryId, reparations: f64) {
+pub fn settle(w: &mut World, d: &GameData, i: usize, terms: &str, winner: CountryId, reparations: f64) { close(w, d, i, terms, winner, Bill { share: reparations, held: Kept::usual(terms) }); }
+pub fn close(w: &mut World, d: &GameData, i: usize, terms: &str, winner: CountryId, bill: Bill) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
     let stay = holdouts(w, d, i, terms, winner);
-    conclude(w, d, i, terms, winner, reparations, stay);
+    conclude(w, d, i, terms, winner, bill, stay);
 }
-pub fn conclude(w: &mut World, data: &GameData, i: usize, terms: &str, winner: CountryId, reparations: f64, stay: [Vec<CountryId>; 2]) {
+pub fn conclude(w: &mut World, data: &GameData, i: usize, terms: &str, winner: CountryId, bill: Bill, stay: [Vec<CountryId>; 2]) {
     if w.wars.get(i).is_none_or(|x| x.until.is_some()) { return; }
     let mut x = w.wars[i].clone();
     let (a, d) = (x.attackers[0], x.defenders[0]);
@@ -272,7 +281,7 @@ pub fn conclude(w: &mut World, data: &GameData, i: usize, terms: &str, winner: C
         x.defenders.retain(|c| !gone[1].contains(c));
         for (s, list) in gone.iter().enumerate() { for m in list {
             let foe = if s == 0 { w.wars[n].defenders[0] } else { w.wars[n].attackers[0] };
-            if answers_himself(w, *m) { offer(w, foe, *m, OfferKind::Peace { war: n as u32, terms: if terms == "white" { "white" } else { "status_quo" }.into(), reparations: 0.0 }); }
+            if answers_himself(w, *m) { offer(w, foe, *m, OfferKind::Peace { war: n as u32, terms: if terms == "white" { "white" } else { "status_quo" }.into(), reparations: 0.0, held: Kept::Return }); }
         } }
         let (p, q) = (w.wars[n].attackers[0], w.wars[n].defenders[0]);
         let cause = x.cause;
@@ -314,7 +323,10 @@ pub fn conclude(w: &mut World, data: &GameData, i: usize, terms: &str, winner: C
         grant(w, data, a, d, &q.demand, &q.params, cause);
         w.emit(Event::new("war_demand_met", 78.0).country(a).country(d).cause(cause).args(args! {"from" => cref(a), "to" => cref(d), "demand" => format!("#demand.{}", q.demand)}));
     } }
-    if reparations > 0.0 { let payer = if winner == a { d } else { a }; let sum = reparations * w.country(payer).econ.m.gdp; transfer(w, payer, winner, sum); }
+    let payer = if winner == a { d } else { a };
+    let owed = bill.share.max(0.0) * crate::barter::gdp(w, payer);
+    let kept = crate::bond::divide(w, &x, winner, bill.held, owed);
+    if owed > kept { let sum = (owed - kept) * w.country(payer).econ.m.fx; transfer(w, payer, winner, sum); }
     for c in x.attackers.iter().chain(&x.defenders) { if wars_of(w, *c).next().is_none() { w.country_mut(*c).military.mobilization = 0; } }
     for p in &x.attackers { for q in &x.defenders { shift(w, *p, *q, 8.0, 0.0); let r = w.diplomacy.rel_mut(*p, *q); r.base = r.base.max(-85.0); } }
     sign(w, a, d, TreatyKind::NonAggression, false, Some(60));

@@ -291,7 +291,7 @@ fn a_member_of_a_coalition_is_told_what_a_separate_peace_means() {
     let i = e.world.wars.len() - 1;
     e.world.wars[i].attackers = vec![foe];
     e.world.wars[i].defenders = vec![lead, c];
-    let k = offer(&mut e, foe, c, OfferKind::Peace { war: i as u32, terms: "white".into(), reparations: 0.0 });
+    let k = offer(&mut e, foe, c, OfferKind::Peace { war: i as u32, terms: "white".into(), reparations: 0.0, held: Kept::Return });
     let x = item(&e, c, &k);
     assert!(x.call.grave && x.call.sole && x.call.key == "call.offer.peace_alone");
     let v = ask(&e, c, "en");

@@ -273,11 +273,11 @@ pub fn accept(w: &mut World, ctx: &Ctx, o: &Offer) {
             let cause = w.cause(Some(o.from), "cause.contract", args! {"from" => cref(from), "to" => cref(to), "good" => format!("#good.{}", ctx.data.goods[good.i()].id)}, false);
             w.emit(Event::new("contract", 30.0).country(from).country(to).cause(cause).args(args! {"from" => cref(from), "to" => cref(to), "good" => format!("#good.{}", ctx.data.goods[good.i()].id), "months" => *months}));
         }
-        OfferKind::Peace { war, terms, reparations } => {
+        OfferKind::Peace { war, terms, reparations, held } => {
             let i = *war as usize;
             let Some(x) = w.wars.get(i) else { return };
             let led = |c: CountryId| x.attackers[0] == c || x.defenders[0] == c;
-            if !led(o.from) { war::leave(w, ctx.data, i, o.from, terms); } else if !led(o.to) { war::leave(w, ctx.data, i, o.to, terms); } else { war::settle(w, ctx.data, i, terms, o.from, *reparations); }
+            if !led(o.from) { war::leave(w, ctx.data, i, o.from, terms); } else if !led(o.to) { war::leave(w, ctx.data, i, o.to, terms); } else { war::close(w, ctx.data, i, terms, o.from, war::Bill { share: *reparations, held: *held }); }
         }
         OfferKind::CallToArms { war } => war::join(w, *war as usize, o.to, o.from),
         OfferKind::Truce => crate::reprisal::settle(w, ctx, o.from, o.to),
@@ -307,7 +307,7 @@ pub fn snub(w: &mut World, ctx: &Ctx, o: &Offer) {
 pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty),
-        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, ctx.data, *war as usize, me, terms, -crate::peace::rules(ctx.data).paid(*reparations)),
+        OfferKind::Peace { war, terms, reparations, held } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, ctx.data, *war as usize, me, terms, crate::war::Bill { share: *reparations, held: *held }),
         OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from),
         OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white").into_iter().map(|(k, x)| (k, -x)).collect(),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::grounds(w, ctx, me, o),

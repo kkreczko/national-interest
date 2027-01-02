@@ -62,11 +62,20 @@ impl Treaties {
 pub enum OfferKind {
     Treaty { treaty: TreatyKind, secret: bool },
     Contract { good: GoodId, weekly: f64, price: f64, months: i32, sell: bool },
-    Peace { war: u32, terms: String, reparations: f64 },
+    Peace { war: u32, terms: String, reparations: f64, #[serde(default)] held: Kept },
     CallToArms { war: u32 },
     Land { regions: Vec<RegionId>, price: f64, swap: Vec<RegionId>, ask: bool },
     Union { into: CountryId },
     Truce,
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kept { #[default] Return, Reparation, Take }
+impl Kept {
+    pub const ALL: [&'static str; 3] = ["return", "reparation", "take"];
+    pub fn id(self) -> &'static str { Kept::ALL[self as usize] }
+    pub fn parse(s: &str) -> Option<Kept> { match s { "return" => Some(Kept::Return), "reparation" => Some(Kept::Reparation), "take" => Some(Kept::Take), _ => None } }
+    pub fn usual(terms: &str) -> Kept { if terms == "capitulation" { Kept::Take } else { Kept::Return } }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Offer { pub id: u32, pub from: CountryId, pub to: CountryId, pub what: OfferKind, pub until: Date }

@@ -34,7 +34,7 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, -crate::peace::rules(ctx.data).paid(*reparations))) } else { -1.0 },
+        OfferKind::Peace { war, terms, reparations, held } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, war::Bill { share: *reparations, held: *held })) } else { -1.0 },
         OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
         OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),
@@ -196,8 +196,11 @@ pub fn candidates(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Candidate> {
             for terms in ["status_quo", "white", "demand", "puppet"] {
                 if terms == "demand" && x.ask.is_none() { continue; }
                 if terms == "puppet" && (a != me || x.score < 60.0 || x.goal == "regions" || c.politics.regime.democratic()) { continue; }
-                let v = sum(&war::peace_value(w, ctx.data, i, me, terms, 0.0));
-                if v > 0.0 { add("peace", json!({"country": iso(foe), "terms": terms}), &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
+                let take = war::Bill { share: 0.0, held: Kept::Take };
+                let take = crate::bond::spoils(w, ctx.data, me, foe, Kept::Take) > 0.0 && sum(&war::verdict(w, ctx.data, i, foe, terms, take)) > 0.0;
+                let held = if take { Kept::Take } else { Kept::Return };
+                let v = sum(&war::peace_value(w, ctx.data, i, me, terms, crate::bond::spoils(w, ctx.data, me, foe, held)));
+                if v > 0.0 { add("peace", if take { json!({"country": iso(foe), "terms": terms, "held": held.id()}) } else { json!({"country": iso(foe), "terms": terms}) }, &format!("peace_{terms}"), Some(foe), &[("security", 0.3 + v), ("survival", 0.2 + v), ("growth", 0.2)]); }
             }
             let s = usize::from(b == me);
             let losing = if a == me { -x.score } else { x.score } / 100.0;

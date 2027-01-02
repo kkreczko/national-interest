@@ -85,6 +85,10 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
         let mut r = if matches!(o.what, OfferKind::Land { .. } | OfferKind::Union { .. }) { vec![] } else { grounds(w, ctx, me, o) };
         r.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
         for (k, x) in r.into_iter().filter(|x| x.1.abs() > 0.05).take(3) { c = c.because(if x > 0.0 { "call.why.speaks_for" } else { "call.why.speaks_against" }, args! {"what" => format!("#{k}")}); }
+        if let OfferKind::Peace { held, .. } = o.what {
+            let sum = ni_economy::held::total(w, o.from, me);
+            if sum >= 1.0 { c = c.because(&format!("call.why.held_{}", held.id()), args! {"from" => cref(o.from), "n" => sum.round()}); }
+        }
         c.grave = match o.what { OfferKind::Contract { .. } => false, OfferKind::Treaty { treaty, .. } => matches!(treaty, TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::CustomsUnion | TreatyKind::BasingRights), _ => true };
         c.sole = c.grave;
         out.push(c);

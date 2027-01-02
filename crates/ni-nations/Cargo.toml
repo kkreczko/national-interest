@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 [dependencies]
 ni-core.workspace = true
+ni-economy.workspace = true
 ni-people.workspace = true
 ni-military.workspace = true
 serde.workspace = true

@@ -994,6 +994,7 @@ name = "ni-nations"
 version = "0.1.0"
 dependencies = [
  "ni-core",
+ "ni-economy",
  "ni-military",
  "ni-people",
  "rayon",
