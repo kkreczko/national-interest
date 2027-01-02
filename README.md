@@ -56,6 +56,18 @@ Households, firms, banks and governments buy, sell, borrow and go bankrupt on ma
 
 How it works: [the rules of the simulation](docs/SPEC.md) · [the exchange](docs/MANUAL.md#the-exchange) · [where every number comes from](docs/DATA.md)
 
+## Follow a good to the shop shelf
+
+![The chain of natural gas in Poland: where it comes from and by which pipeline or port, what is made of it three links on, and what people pay in the end](docs/screenshots/night/chain.jpg)
+
+Every good has a page that shows where it comes from and where it goes: what it is made of, which states send it and by which pipeline, port or crossing, who makes it at home, who uses it, and what is made of it several links on, down to what households pay. Gas that gets dearer reaches fertilisers, then cereals, then food and inflation, and every link says what part of its cost hangs on the one before. Nothing in the drawing is written by hand: it is read from the recipes of the industries and the flows of the month.
+
+![The map layer of one good: natural gas, who makes it and the routes it travels, with your own trade in green and red over the trade of other states](docs/screenshots/night/goods_map.jpg)
+
+The same good can be laid over the map: where it is made, the routes it travels between states, and who depends on whom. Beside the explanation of any figure stands what that figure moved in turn, with the amounts, and the page of a turn begins with the chains that moved in it.
+
+How it works: [goods, chains and what moves what](docs/CLIENT.md#goods-chains-and-what-moves-what)
+
 ## A society that is counted, not scored
 
 ![Prisons: who sits, for what, for how long, and who comes back](docs/screenshots/night/people.jpg)

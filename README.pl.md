@@ -58,6 +58,18 @@ Gospodarstwa domowe, firmy, banki i rządy kupują, sprzedają, pożyczają i ba
 
 Jak to działa: [reguły symulacji](docs/SPEC.md) · [giełda](docs/MANUAL.md#the-exchange) · [skąd pochodzi każda liczba](docs/DATA.md)
 
+## Prześledź towar aż na sklepową półkę
+
+![Łańcuch gazu ziemnego w Polsce: skąd przychodzi i którym gazociągiem albo portem, co z niego powstaje trzy ogniwa dalej i co na końcu płacą ludzie](docs/screenshots/night/chain.jpg)
+
+Każdy towar ma stronę, która pokazuje, skąd przychodzi i dokąd idzie: z czego powstaje, które państwa go przysyłają i którym gazociągiem, portem albo przejściem, kto wytwarza go w kraju, kto go zużywa i co z niego powstaje kilka ogniw dalej, aż po to, co płacą gospodarstwa domowe. Droższy gaz dochodzi do nawozów, potem do zbóż, potem do żywności i inflacji, a każde ogniwo mówi, jaka część jego kosztu wisi na poprzednim. Niczego na tym rysunku nie napisano ręcznie: jest odczytany z receptur gałęzi przemysłu i z przepływów miesiąca.
+
+![Warstwa mapy dla jednego towaru: gaz ziemny, kto go wytwarza i którędy płynie, z własnym handlem na zielono i czerwono na tle handlu innych państw](docs/screenshots/night/goods_map.jpg)
+
+Ten sam towar można położyć na mapie: gdzie powstaje, którymi drogami płynie między państwami i kto od kogo zależy. Przy wyjaśnieniu każdej liczby stoi to, co ta liczba z kolei poruszyła, razem z wielkościami, a strona tury zaczyna się od łańcuchów, które się w niej poruszyły.
+
+Jak to działa: [towary, łańcuchy i co czym porusza](docs/CLIENT.md#goods-chains-and-what-moves-what)
+
 ## Społeczeństwo policzone, a nie ocenione punktami
 
 ![Więzienia: kto siedzi, za co, jak długo i kto wraca](docs/screenshots/night/people.jpg)
