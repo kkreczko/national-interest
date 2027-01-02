@@ -133,8 +133,12 @@ func amounts(s: String) -> String:
 		return s
 	var parts := s.split("¤")
 	var me := Game.me() if Game.has_game() else -1
-	for i in range(1, parts.size(), 2):
-		parts[i] = local(parts[i].to_float(), me)
+	var i := 1
+	while i < parts.size():
+		var money_here := i + 1 < parts.size() and parts[i].is_valid_float()
+		if money_here:
+			parts[i] = local(parts[i].to_float(), me)
+		i += 2 if money_here else 1
 	return "".join(parts)
 
 func percent(x: float, decimals := 1) -> String:
