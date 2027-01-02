@@ -1,0 +1,19 @@
+{
+  "shell.domain.decide": "Decide",
+  "shell.area.decide": "All decisions",
+  "panel.decisions": "All decisions",
+  "deeds.title": "What you can do",
+  "deeds.all": "All decisions",
+  "deeds.read": "This page is only for reading. What it shows is decided here:",
+  "decisions.about": "Everything the government can do now. Choosing a decision opens its form with the cost and the effects; nothing happens before you confirm it. Key: Q.",
+  "decisions.now": "You can do now: {n}",
+  "decisions.blocked": "Blocked: {n}",
+  "decisions.none": "Nothing can be decided here now.",
+  "tab.decide_state": "Government and law",
+  "tab.decide_economy": "Economy and science",
+  "tab.decide_society": "People and disasters",
+  "tab.decide_world": "Other states",
+  "tab.decide_people": "Persons and services",
+  "tab.decide_force": "Armed forces",
+  "alerts.more": "More matters that need attention"
+}

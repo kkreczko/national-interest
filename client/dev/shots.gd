@@ -18,6 +18,8 @@ func _ready() -> void:
 		add_child(load("res://map/map.tscn").instantiate())
 	Game.notice.connect(func(t: String, bad: bool) -> void: print("MESSAGE ", "WRONG " if bad else "", t))
 	Game.defs_ready.connect(_run)
+	if OS.has_environment("NI_STUB"):
+		Way.stub = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("NI_STUB")))
 	Net.start_local()
 
 func _settled() -> void:

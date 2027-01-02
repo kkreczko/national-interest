@@ -2,11 +2,14 @@ class_name Strip
 extends Control
 
 const TALL := 62.0
+const SIGNED := 1500.0
 const FIGURES := [["treasury", "coins", "budget"], ["balance", "scales", "budget"], ["growth", "growth", "economy"], ["inflation", "price", "economy"], ["unemployment", "jobless", "economy"], ["approval", "hand", "society"], ["stability", "pillar", "cabinet"], ["capital", "stamp", "law"]]
 var home := 340.0
 var _seal := PanelContainer.new()
 var _name := HBoxContainer.new()
 var _row := HBoxContainer.new()
+var _side := HBoxContainer.new()
+var alerts := Alerts.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -18,7 +21,27 @@ func _ready() -> void:
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_row.add_theme_constant_override("separation", 0)
 	add_child(_row)
+	_side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_side.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_side.add_theme_constant_override("separation", 8)
+	_side.add_child(alerts)
+	_side.add_child(_menu())
+	add_child(_side)
+	alerts.minimum_size_changed.connect(func() -> void: fit.call_deferred(home))
+	_row.minimum_size_changed.connect(func() -> void: fit.call_deferred(home))
 	fit(home)
+
+func _menu() -> Button:
+	var menu := Button.new()
+	menu.custom_minimum_size = Vector2(58, TALL)
+	menu.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed"]:
+		menu.add_theme_stylebox_override(st, Look.box(Look.CARD if st != "normal" else Color.TRANSPARENT, Color.TRANSPARENT, 0, 0))
+	var mark := Sign.of("menu", 24)
+	mark.position = Vector2(17, (TALL - 24.0) * 0.5)
+	menu.add_child(mark)
+	menu.pressed.connect(func() -> void: Game.open_panel.emit("menu", {}))
+	return Cards.skip(menu)
 
 static func _box(c: Color, pad: float) -> StyleBoxFlat:
 	var s := Look.box(c, Color.TRANSPARENT, 0, 0)
@@ -30,6 +53,12 @@ func fit(wide: float) -> void:
 	home = wide
 	_seal.offset_right = wide
 	_row.offset_left = wide + 22.0
+	var free := size.x - _row.offset_left - 66.0
+	for s: Sign in _row.find_children("*", "Sign", true, false):
+		if s.has_meta("figure"):
+			s.visible = free >= SIGNED
+	alerts.fit(free - _row.get_combined_minimum_size().x - 20.0)
+	_row.offset_right = -_side.get_combined_minimum_size().x - 8.0
 
 func show_country(c: int) -> void:
 	Kit.clear(_name)
@@ -73,16 +102,7 @@ func fill(x: Dictionary, c: int, go: Callable) -> void:
 		Trend.note("top." + f[0], s[1])
 		_row.add_child(_figure(f, s, go))
 		_row.add_child(Kit.fill())
-	var menu := Button.new()
-	menu.custom_minimum_size = Vector2(58, TALL)
-	menu.focus_mode = Control.FOCUS_NONE
-	for st in ["normal", "hover", "pressed"]:
-		menu.add_theme_stylebox_override(st, Look.box(Look.CARD if st != "normal" else Color.TRANSPARENT, Color.TRANSPARENT, 0, 0))
-	var mark := Sign.of("menu", 24)
-	mark.position = Vector2(17, (TALL - 24.0) * 0.5)
-	menu.add_child(mark)
-	menu.pressed.connect(func() -> void: Game.open_panel.emit("menu", {}))
-	_row.add_child(Cards.skip(menu))
+	fit.call_deferred(home)
 
 func _figure(f: Array, s: Array, go: Callable) -> Control:
 	var words := Kit.col(-3)
@@ -91,7 +111,9 @@ func _figure(f: Array, s: Array, go: Callable) -> Control:
 	words.add_child(Kit.text(Kit.t("shell.top." + str(f[0]), {"coin": Game.defs.countries[Game.me()].currency.code}), 13, Look.TEXT_DIM))
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var r := Kit.row([Sign.of(str(f[1]), 28, Look.TEXT), words], 8)
+	var mark := Sign.of(str(f[1]), 28, Look.TEXT)
+	mark.set_meta("figure", true)
+	var r := Kit.row([mark, words], 8)
 	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
