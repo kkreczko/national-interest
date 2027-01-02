@@ -111,7 +111,7 @@ impl Hub {
         let c = self.config();
         let u = self.current_usage();
         json!({"presets": presets(), "config": c, "keys": presets().iter().chain(&c.providers).filter(|p| self.store.key(&p.id).is_some()).map(|p| p.id.clone()).collect::<std::collections::BTreeSet<_>>(),
-            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), self.ready(t))), "at_once": AT_ONCE, "desks": self.desks(), "catalogue": catalogue()})
+            "usage": u, "local": self.local.describe(&c.local), "ready": Task::ALL.map(|t| (serde_json::to_value(t).unwrap_or_default(), self.ready(t))), "at_once": AT_ONCE, "desks": self.desks(), "work": self.work(), "catalogue": catalogue()})
     }
     fn current_usage(&self) -> Usage {
         let mut u = self.usage.lock().unwrap();
@@ -179,6 +179,28 @@ impl Hub {
         match c.providers.iter_mut().find(|x| x.id == p.id) { Some(x) if x.model.is_empty() => *x = bare, Some(_) => return Ok(()), None => c.providers.push(bare) }
         self.set_config(c)
     }
+    fn fit(&self, c: &Config, p: &mut Provider, task: Task) {
+        let shop = catalogue().of(&p.id);
+        let lists = self.lists.lock().unwrap();
+        let find = |id: &str| shop.into_iter().flat_map(|s| &s.models).chain(lists.get(&p.id).into_iter().flat_map(|l| &l.models)).find(|m| m.id == id);
+        let price = |id: &str| find(id).and_then(|m| Some((m.price_in?, m.price_out?)));
+        let no_dearer = |id: &&String| price(id).zip(price(&p.model)).is_some_and(|(a, b)| a.0 <= b.0 && a.1 <= b.1);
+        let Some(model) = c.models.get(&p.id).and_then(|m| m.get(&task)).or_else(|| shop?.tasks.get(&task).filter(no_dearer)).filter(|m| !m.is_empty() && **m != p.model) else { return };
+        let known = find(model);
+        (p.price_in, p.price_out, p.price_cached) = known.map_or((0.0, 0.0, None), |m| (m.price_in.unwrap_or(0.0), m.price_out.unwrap_or(0.0), m.price_cached));
+        p.model = model.clone();
+    }
+    pub fn work(&self) -> Value {
+        let (c, u) = (self.config(), self.current_usage());
+        catalogue().typical.iter().map(|(task, typical)| {
+            let p = self.order(*task, false).into_iter().next();
+            let seen = p.as_ref().and_then(|p| u.by_model.get(&p.model)).and_then(|m| m.get(task)).filter(|t| t.2 > 0);
+            let each = seen.map_or((typical.0 as f64, typical.1 as f64), |t| (t.0 as f64 / t.2 as f64, t.1 as f64 / t.2 as f64));
+            json!({"task": task, "provider": p.as_ref().map(|p| &p.id), "model": p.as_ref().map(|p| &p.model), "set": p.as_ref().and_then(|p| c.models.get(&p.id)).and_then(|m| m.get(task)),
+                "suggested": p.as_ref().and_then(|p| catalogue().of(&p.id)).and_then(|s| s.tasks.get(task)), "seconds": seen.map(|t| t.3 / t.2 as f64), "measured": seen.map_or(0, |t| t.2),
+                "usd": p.as_ref().filter(|p| p.price_in > 0.0).map(|p| (each.0 * p.price_in + each.1 * p.price_out) / 1e6)})
+        }).collect()
+    }
     fn order(&self, task: Task, small: bool) -> Vec<Provider> {
         let c = self.config.lock().unwrap();
         let usable = |p: &&Provider| !p.model.is_empty() && (!p.needs_key || self.store.key(&p.id).is_some());
@@ -186,6 +208,7 @@ impl Hub {
             Some(ids) if !ids.is_empty() => ids.iter().filter_map(|id| c.providers.iter().find(|p| p.id == *id)).filter(usable).cloned().collect(),
             _ => c.providers.iter().filter(usable).cloned().collect(),
         };
+        if c.small.get(&task).is_none_or(|v| !small || v.is_empty()) { for p in &mut v { self.fit(&c, p, task); } }
         if c.local.enabled && self.local.running() && !v.iter().any(|p| p.id == LOCAL_ID) {
             v.push(Provider { id: LOCAL_ID.into(), label: "local".into(), kind: Kind::OpenAi, base_url: format!("http://127.0.0.1:{}/v1", c.local.port), model: "local".into(), price_in: 0.0, price_out: 0.0, price_cached: None, needs_key: false, at_once: None });
         }
@@ -240,9 +263,9 @@ impl Hub {
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;
         let ends = order.len();
-        for (n, p) in order.into_iter().enumerate() {
+        for (n, mut p) in order.into_iter().enumerate() {
             let mut said: Option<(String, String)> = None;
-            let thinking = catalogue().thinking.ways(&p.id, &p.model, Some(task));
+            let mut thinking = catalogue().thinking.ways(&p.id, &p.model, Some(task));
             let mut room = patience.thinking_tokens;
             let mut attempt = 0;
             while attempt < 3 {
@@ -269,6 +292,10 @@ impl Hub {
                 };
                 said = said.filter(|s| !s.0.trim().is_empty());
                 self.missed(task, &error);
+                if error == LlmError::NoModel {
+                    let own = self.config().providers.into_iter().find(|x| x.id == p.id && x.model != p.model && !x.model.is_empty());
+                    if let Some(x) = own { p = x; thinking = catalogue().thinking.ways(&p.id, &p.model, Some(task)); last = error; attempt += 1; continue; }
+                }
                 if task == Task::Press && error == LlmError::RateLimited && self.desk.give_way(&p) { last = error; continue; }
                 if error == LlmError::BadOutput(CUT.into()) { room = patience.thinking_tokens_after_cut; }
                 let pause = match &error {
@@ -304,6 +331,8 @@ impl Hub {
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
         let e = u.by_task.entry(task).or_default();
         *e = (e.0 + tin, e.1 + tout, e.2 + 1);
+        let e = u.by_model.entry(p.model.clone()).or_default().entry(task).or_default();
+        *e = (e.0 + tin, e.1 + tout, e.2 + 1, e.3 + seconds);
         let e = u.took.entry(task).or_default();
         *e = (e.0 + seconds, e.1 + 1);
         let _ = self.store.save_usage(&u);

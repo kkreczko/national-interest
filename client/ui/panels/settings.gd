@@ -75,6 +75,9 @@ func _models() -> void:
 			else:
 				_info.config.assign[t] = [ids[i]]
 			_save())
+		for w: Dictionary in _info.get("work", []):
+			if w.task == t and w.model != null:
+				_work(w)
 	section(Kit.t("ui.models.small"))
 	add(Kit.dim(Kit.t("ui.models.small.about")))
 	for t in ["nation", "bank", "firm", "club", "person"]:
@@ -132,6 +135,34 @@ func _models() -> void:
 	add(Kit.line())
 	add(Kit.row([Kit.wide(Kit.text(Kit.t("ui.models.used"), 16, Look.TEXT, Look.ui_bold)), Cards.skip(Kit.number(I18n.num(_info.usage.usd, 2) + " USD"))]))
 	add(Kit.flow([Kit.button(Kit.t("ui.models.to_minds"), func() -> void: Game.open_panel.emit("settings", {"tab": "minds"}))]))
+
+func _work(w: Dictionary) -> void:
+	var list: Array = []
+	for s in _info.catalogue.providers:
+		if s.id == w.provider:
+			list = s.models.map(func(m: Dictionary) -> String: return m.id)
+	var desk: Dictionary = _info.desks.get(w.provider, {})
+	if desk.get("list") != null and not desk.list.models.is_empty():
+		list = desk.list.models.map(func(m: Dictionary) -> String: return m.id)
+	if w.set != null and not list.has(w.set):
+		list.append(w.set)
+	if not list.is_empty():
+		var names: Array = [Kit.t("models.work.auto")]
+		names.append_array(list)
+		_choice(Kit.t("models.work.model"), names, 0 if w.set == null else list.find(w.set) + 1, func(i: int) -> void:
+			var all: Dictionary = _info.config.get("models", {})
+			var mine: Dictionary = all.get(w.provider, {})
+			if i == 0:
+				mine.erase(w.task)
+			else:
+				mine[w.task] = list[i - 1]
+			all[w.provider] = mine
+			_info.config["models"] = all
+			_save())
+	var words: Array = [Kit.t("models.work.now", {"model": w.model}), Kit.t("models.work.wait", {"n": I18n.num(w.seconds, 0), "times": I18n.num(w.measured, 0)}) if w.seconds != null else Kit.t("models.work.unmeasured"), Kit.t("models.work.price", {"usd": I18n.num(w.usd, 3)}) if w.usd != null else Kit.t("models.work.no_price")]
+	if w.set == null and w.suggested != null and w.suggested != w.model:
+		words.append(Kit.t("models.work.advice", {"model": w.suggested}))
+	add(Cards.skip(Kit.dim(" ".join(words), 13)))
 
 func _save(redraw := true) -> void:
 	var r: Dictionary = await Net.ask("llm.config", {"config": _info.config})

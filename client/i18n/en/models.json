@@ -49,5 +49,13 @@
  "models.failed.network": "no connection",
  "models.failed.error": "an error at the provider",
  "models.failed.cut": "the answer broke off for lack of room",
- "models.failed.answer": "the answer could not be read"
+ "models.failed.answer": "the answer could not be read",
+ "models.work.auto": "the game picks",
+ "models.work.model": "Model for this work",
+ "models.work.now": "Now: {model}.",
+ "models.work.wait": "An answer takes {n} s on average (measured: {times}).",
+ "models.work.unmeasured": "The time of an answer will show after the first question.",
+ "models.work.price": "One question costs about {usd} USD.",
+ "models.work.no_price": "The game does not know the price of this model.",
+ "models.work.advice": "For this work the game advises {model}, but it costs more, so the choice is yours."
 }

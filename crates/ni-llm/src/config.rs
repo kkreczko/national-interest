@@ -62,6 +62,7 @@ pub struct Config {
     pub providers: Vec<Provider>,
     pub assign: BTreeMap<Task, Vec<String>>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub small: BTreeMap<Task, Vec<String>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")] pub models: BTreeMap<String, BTreeMap<Task, String>>,
     pub monthly_limit_usd: f64,
     pub local: LocalConfig,
 }
@@ -73,7 +74,7 @@ impl Default for LocalConfig { fn default() -> Self { LocalConfig { enabled: fal
 
 pub const LOCAL_ID: &str = "local";
 impl Default for Config {
-    fn default() -> Self { Config { providers: vec![], assign: BTreeMap::new(), small: BTreeMap::new(), monthly_limit_usd: 10.0, local: LocalConfig::default() } }
+    fn default() -> Self { Config { providers: vec![], assign: BTreeMap::new(), small: BTreeMap::new(), models: BTreeMap::new(), monthly_limit_usd: 10.0, local: LocalConfig::default() } }
 }
 
 pub fn config_dir() -> PathBuf {
@@ -100,6 +101,7 @@ pub struct Usage { pub month: String, pub usd: f64,
     #[serde(default)] pub took: BTreeMap<Task, (f64, u64)>,
     #[serde(default)] pub cached: BTreeMap<Task, (u64, u64)>,
     #[serde(default)] pub usd_by_task: BTreeMap<Task, f64>,
+    #[serde(default)] pub by_model: BTreeMap<String, BTreeMap<Task, (u64, u64, u64, f64)>>,
     #[serde(default)] pub failed: BTreeMap<Task, BTreeMap<String, u64>> }
 
 pub struct Store { dir: PathBuf }

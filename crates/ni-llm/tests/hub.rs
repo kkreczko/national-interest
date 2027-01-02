@@ -142,6 +142,7 @@ fn claude_adapter_uses_structured_output_and_handles_refusal() {
     p.base_url = u;
     let h = hub("claude", vec![p], 100.0);
     h.set_key("claude", "test").unwrap();
+    h.set_config(Config { models: [("claude".to_string(), [(Task::Talk, h.config().providers[0].model.clone())].into())].into(), ..h.config() }).unwrap();
     assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["parts"][0]["text"], "Yes.");
     let q = seen.lock().unwrap()[0].clone();
     assert_eq!((q["model"].as_str(), q["output_config"]["format"]["type"].as_str(), q["fallbacks"].as_str()), (Some("claude-opus-5-6"), Some("json_schema"), Some("default")));
@@ -343,4 +344,23 @@ fn a_loose_answer_is_read_for_what_it_says() {
     assert_eq!((&v["parts"][1]["rests_on"], &v["commitments"]), (&json!([{"fact": "inflation", "says": "none"}]), &json!([])));
     assert!(decode("{\"parts\": []}", Some(&s)).unwrap_err().contains("attitude"));
     assert!(decode("{\"parts\": [{\"kind\": \"speech\"}], \"attitude\": 0}", Some(&s)).unwrap_err().contains("text"));
+}
+
+#[test]
+fn each_work_has_its_model_and_a_model_that_is_not_there_gives_way() {
+    let (u, seen) = fake(|v, _| if v["model"] == "gone" { (400, json!({"error": {"message": "Model Not Exist"}})) } else { (200, chat(GOOD)) });
+    let chosen = |m: &str| vec![Provider { model: m.into(), ..provider("deepseek", &u) }];
+    let h = hub("works", chosen("deepseek-flash"), 100.0);
+    h.ask(Task::Law, None, &question()).unwrap();
+    h.set_config(Config { providers: chosen("deepseek-v4-pro"), ..h.config() }).unwrap();
+    for t in [Task::Talk, Task::Law, Task::Bank] { h.ask(t, None, &question()).unwrap(); }
+    h.set_config(Config { models: [("deepseek".to_string(), [(Task::Talk, "gone".to_string()), (Task::Law, "deepseek-flash".to_string())].into())].into(), ..h.config() }).unwrap();
+    for t in [Task::Talk, Task::Law] { h.ask(t, None, &question()).unwrap(); }
+    let suggested = &catalogue().of("deepseek").unwrap().tasks;
+    assert_eq!(seen.lock().unwrap().iter().map(|v| v["model"].as_str().unwrap().to_string()).collect::<Vec<_>>(), ["deepseek-flash", suggested[&Task::Talk].as_str(), &suggested[&Task::Law], "deepseek-v4-pro", "gone", "deepseek-v4-pro", "deepseek-flash"]);
+    let work = h.describe()["work"].clone();
+    let law = work.as_array().unwrap().iter().find(|w| w["task"] == "law").unwrap();
+    assert_eq!((&suggested[&Task::Talk], &suggested[&Task::Law]), (&"deepseek-flash".to_string(), &"deepseek-v4-pro".to_string()));
+    assert_eq!((&law["model"], &law["set"], &law["measured"]), (&json!("deepseek-flash"), &json!("deepseek-flash"), &json!(2)));
+    assert!(catalogue().providers.iter().all(|s| s.tasks.values().all(|m| s.models.iter().any(|x| x.id == *m))));
 }
