@@ -143,8 +143,9 @@ impl Q<'_> {
         let made = (e.supply[g] - e.imports[g]).max(0.0);
         let stock: f64 = c.regions.iter().map(|r| r.econ.stock[g]).sum();
         let need = x.dem[g] + x.dem_ex[g];
+        let (rise, months) = self.rise(g);
         json!({
-            "id": self.d.goods[g].id, "name": self.good_name(g), "category": self.d.goods[g].category, "price": e.price[g], "price_change": e.price[g] / x.price0[g].max(1e-9) - 1.0, "price_real": e.price[g] / x.price0[g].max(1e-9) / e.m.cpi - 1.0,
+            "id": self.d.goods[g].id, "name": self.good_name(g), "category": self.d.goods[g].category, "price": e.price[g], "price_change": rise, "price_months": months, "price_real": (1.0 + rise) / months.map_or(e.m.cpi, |_| 1.0 + e.m.inflation) - 1.0,
             "output": made * WEEKS_PER_YEAR * e.price[g], "demand": x.dem[g] * WEEKS_PER_YEAR * e.price[g], "imports": e.imports[g] * WEEKS_PER_YEAR * e.price[g], "exports": e.exports[g] * WEEKS_PER_YEAR * e.price[g],
             "import_share": ratio(e.imports[g], e.supply[g]).min(1.0), "shortage": 1.0 - x.fill[g], "stock_weeks": if self.st.storable[g] && need > 0.0 { json!(stock / need) } else { Value::Null }, "world_price": self.w.trade.world_price[g] * e.m.fx, "capped": x.capped.get(g).copied().unwrap_or(false),
             "black_market": x.shadow.black_market.get(g).copied().unwrap_or(0.0) * WEEKS_PER_YEAR * e.price[g], "reserve_weeks": if self.sees && x.dem[g] > 0.0 { json!(e.reserves[g] / x.dem[g]) } else { Value::Null },
@@ -239,7 +240,7 @@ impl Q<'_> {
         let mut v = self.industry_row(i);
         v["money"] = self.money();
         v["year"] = yearly(&x.ind_avg[i]);
-        v["inputs"] = json!(self.st.recipe(self.d, i, &x.intensity, x.gasless).into_iter().map(|(g, a)| { json!({"id": self.d.goods[g].id, "name": self.good_name(g), "share": a, "price_change": c.econ.price[g] / x.price0[g].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[g]}) }).collect::<Vec<_>>());
+        v["inputs"] = json!(self.st.recipe(self.d, i, &x.intensity, x.gasless).into_iter().map(|(g, a)| { json!({"id": self.d.goods[g].id, "name": self.good_name(g), "share": a, "price_change": self.rise(g).0, "shortage": 1.0 - x.fill[g]}) }).collect::<Vec<_>>());
         v["outputs"] = json!(self.d.industries[i].outputs.iter().enumerate().map(|(o, (g, _))| json!({"id": self.d.goods[g.i()].id, "name": self.good_name(g.i()), "share": x.mix[i][o], "price_change": x.pd[g.i()] - 1.0})).collect::<Vec<_>>());
         let mut by = vec![(0.0, 0.0); c.regions.len()];
         for p in c.econ.plants.iter().filter(|p| p.industry.i() == i) { let b = &mut by[p.region as usize]; b.0 += p.capacity * p.utilization * WEEKS_PER_YEAR; b.1 += p.workers; }
@@ -498,10 +499,10 @@ impl Q<'_> {
         let total: f64 = st.id.power.iter().map(|i| x.output[*i]).sum::<f64>().max(1e-12);
         json!({
             "security": c.econ.m.energy_security,
-            "electricity": {"demand_twh": twh(x.dem[el]), "output_twh": twh(total), "imports_twh": twh(c.econ.imports[el]), "exports_twh": twh(c.econ.exports[el]), "price_change": c.econ.price[el] / x.price0[el].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[el], "crypto_twh": twh(self.l().mining),
+            "electricity": {"demand_twh": twh(x.dem[el]), "output_twh": twh(total), "imports_twh": twh(c.econ.imports[el]), "exports_twh": twh(c.econ.exports[el]), "price_change": self.rise(el).0, "shortage": 1.0 - x.fill[el], "crypto_twh": twh(self.l().mining),
                 "sources": st.id.power.iter().map(|i| { let cap: f64 = c.econ.plants.iter().filter(|p| p.industry.i() == *i).map(|p| p.capacity).sum(); json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "twh": twh(x.output[*i]), "share": x.output[*i] / total, "load": ratio(x.output[*i], cap), "cost_change": x.cost[*i] - 1.0}) }).collect::<Vec<_>>(), "partners": self.suppliers(el, 6)},
-            "gas": {"demand_twh": gas(x.dem[st.id.gas]), "import_share": ratio(c.econ.imports[st.id.gas], c.econ.supply[st.id.gas]).min(1.0), "price_change": c.econ.price[st.id.gas] / x.price0[st.id.gas].max(1e-9) - 1.0, "shortage": 1.0 - x.fill[st.id.gas], "lng_need_twh": gas(x.lng_need[0]), "lng_capacity_twh": gas(x.lng_in), "suppliers": self.gas_links()},
-            "oil": {"import_share": ratio(c.econ.imports[st.id.crude], c.econ.supply[st.id.crude]).min(1.0), "shortage": 1.0 - x.fill[st.id.crude], "price_change": c.econ.price[st.id.crude] / x.price0[st.id.crude].max(1e-9) - 1.0, "suppliers": self.suppliers(st.id.crude, 8)},
+            "gas": {"demand_twh": gas(x.dem[st.id.gas]), "import_share": ratio(c.econ.imports[st.id.gas], c.econ.supply[st.id.gas]).min(1.0), "price_change": self.rise(st.id.gas).0, "shortage": 1.0 - x.fill[st.id.gas], "lng_need_twh": gas(x.lng_need[0]), "lng_capacity_twh": gas(x.lng_in), "suppliers": self.gas_links()},
+            "oil": {"import_share": ratio(c.econ.imports[st.id.crude], c.econ.supply[st.id.crude]).min(1.0), "shortage": 1.0 - x.fill[st.id.crude], "price_change": self.rise(st.id.crude).0, "suppliers": self.suppliers(st.id.crude, 8)},
             "reserves": if self.sees { { let list: Vec<Value> = [st.id.crude, st.id.gas, st.id.coal, st.id.motor].iter().map(|g| json!({"id": self.d.goods[*g].id, "name": self.good_name(*g), "weeks": ratio(c.econ.reserves[*g], x.dem[*g]), "planned": x.reserve_plan.iter().find(|r| r.0.i() == *g).map_or(0.0, |r| ratio(r.1, x.dem[*g]))})).collect(); json!(list) } } else { Value::Null },
         })
     }
