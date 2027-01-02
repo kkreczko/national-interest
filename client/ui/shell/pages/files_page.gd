@@ -86,7 +86,7 @@ static func _one(p: PanelBase, about: String) -> void:
 		if w.has("error"):
 			shut.append(w)
 		else:
-			p.add(_way(w, about))
+			p.add(_way(p, w, about))
 	for w: Dictionary in shut:
 		p.add(Poster.line(Kit.t("files.to." + str(w.way)), Cards.skip(Kit.para(Poster.capital(I18n.error(str(w.error))), 14, Look.TEXT_DIM))))
 
@@ -102,7 +102,7 @@ static func _trail(p: PanelBase, f: Dictionary, about: String) -> void:
 		var acts: Array = []
 		for a: String in ["surveil", "gather"]:
 			acts.append(Panels.act("people." + a, {"person": id}))
-		p.add(Kit.row([Kit.wide(Kit.entity(id, who[id], 16)), Poster.actions(acts)], 12))
+		p.add(p.pick(Kit.entity(id, who[id], 16), id, who[id], acts if Game.can_act() else []))
 
 static func _leaf(l: Dictionary, id: String) -> Control:
 	var c := Kit.col(5)
@@ -138,7 +138,7 @@ static func _given(g: Dictionary) -> Control:
 		words.add_child(Cards.skip(Kit.para(Kit.t("files.out"), 14, Look.RED)))
 	return Kit.row([Kit.wide(words), Cards.skip(Kit.text(I18n.date(int(g.date)), 14, Look.TEXT_DIM))], 12)
 
-static func _way(w: Dictionary, about: String) -> Control:
+static func _way(p: PanelBase, w: Dictionary, about: String) -> Control:
 	var way := str(w.way)
 	var v: Dictionary = w.preview
 	var c := Kit.col(3)
@@ -155,14 +155,7 @@ static func _way(w: Dictionary, about: String) -> Control:
 		c.add_child(Cards.skip(Kit.para(" · ".join(facts), 15)))
 	for x: String in v.warnings:
 		c.add_child(Cards.skip(Kit.para(I18n.t(x), 14, Look.RED)))
-	var hands := Kit.col(6)
-	hands.add_child(Panels.act("people.give_file", w.params, Kit.t("files.give")))
+	var acts: Array = [Panels.act("people.give_file", w.params, Kit.t("files.give"))]
 	if w.talk != null:
-		hands.add_child(Cards.skip(Kit.button(Kit.t("files.talk"), func() -> void: Game.open_panel.emit("talk", {"person": str(w.talk), "lay": "file:" + about}))))
-	hands.custom_minimum_size.x = 170
-	hands.size_flags_horizontal = Control.SIZE_SHRINK_END
-	hands.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var box := Kit.col(8)
-	box.add_child(Kit.row([Kit.wide(c), hands], 16))
-	box.add_child(Kit.line())
-	return box
+		acts.append({"id": "", "title": Kit.t("files.talk"), "text": "", "run": func() -> void: Game.open_panel.emit("talk", {"person": str(w.talk), "lay": "file:" + about})})
+	return p.pick(Kit.card(c), "way:" + way, Kit.t("files.to." + way), acts if Game.can_act() else [])
