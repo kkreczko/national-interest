@@ -44,7 +44,7 @@
  "cause.market.state_sells": "Państwo sprzedaje akcje firmy {firm}",
  "cause.market.support": "Państwo skupuje akcje: {country}",
  "cause.market.support_sells": "Państwo sprzedaje portfel akcji: {country}",
- "cause.market.takeover": "Przejęcie firmy {firm} przez {buyer}",
+ "cause.market.takeover": "Przejęcie firmy {firm}. Kupujący: {buyer}",
  "concept.share.change": "zmiana ceny akcji",
  "concept.share.change.about": "O ile zmieniła się cena akcji i jakie wieści za tym stoją.",
  "concept.share.depth": "głębokość rynku",
