@@ -19,9 +19,9 @@ pub struct Save { pub version: u32, #[serde(default)] pub regions: Vec<String>, 
 pub struct Engine {
     pub data: Arc<GameData>,
     pub world: World,
-    systems: Vec<Box<dyn System>>,
-    brain: Box<dyn Brain>,
-    actions: BTreeMap<String, (usize, ActionDef)>,
+    systems: Arc<Vec<Box<dyn System>>>,
+    brain: Arc<dyn Brain>,
+    actions: Arc<BTreeMap<String, (usize, ActionDef)>>,
     pub log: Vec<(Date, Command)>,
     pub paranoid: bool,
     decided: bool,
@@ -42,7 +42,7 @@ impl Engine {
     pub fn new(data: Arc<GameData>, systems: Vec<Box<dyn System>>, brain: Box<dyn Brain>, seed: u64, lang: &str) -> Self {
         let world = genesis::new_world(&data, seed, lang);
         let mut e = Self::assemble(data, systems, brain, world, vec![]);
-        for s in &e.systems { s.init(&mut e.world, &Ctx { data: &e.data, seed, tick: 0, systems: &e.systems }); }
+        for s in e.systems.iter() { s.init(&mut e.world, &Ctx { data: &e.data, seed, tick: 0, systems: &e.systems }); }
         e.world.impacts.clear();
         e.record_history();
         e
@@ -52,7 +52,10 @@ impl Engine {
         for (i, s) in systems.iter().enumerate() {
             for a in s.actions(&data) { let id = a.id.clone(); assert!(actions.insert(id.clone(), (i, a)).is_none(), "action {id} registered twice"); }
         }
-        Engine { data, world, systems, brain, actions, log, paranoid: false, decided: false, spent: BTreeMap::new() }
+        Engine { data, world, systems: Arc::new(systems), brain: Arc::from(brain), actions: Arc::new(actions), log, paranoid: false, decided: false, spent: BTreeMap::new() }
+    }
+    pub fn fork(&self) -> Self {
+        Engine { data: self.data.clone(), world: self.world.clone(), systems: self.systems.clone(), brain: self.brain.clone(), actions: self.actions.clone(), log: self.log.clone(), paranoid: self.paranoid, decided: self.decided, spent: self.spent.clone() }
     }
     pub fn tick(&self) -> u64 { self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64 }
     pub fn ctx(&self) -> Ctx<'_> { Ctx { data: &self.data, seed: self.world.seed, tick: self.tick(), systems: &self.systems } }
@@ -74,7 +77,7 @@ impl Engine {
             if r.is_ok() {
                 self.world.settings.edited |= !Self::OPEN_ACTIONS.contains(&cmd.action.as_str());
                 let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-                for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
+                for s in self.systems.iter() { s.on_command(&mut self.world, &ctx, &cmd); }
                 self.log.push((self.world.date, cmd));
                 if self.world.opening.is_some() { self.open(); }
             }
@@ -90,7 +93,7 @@ impl Engine {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
         let from = self.world.told();
         let out = self.systems[i].apply(&mut self.world, &ctx, &cmd)?;
-        for s in &self.systems { s.on_command(&mut self.world, &ctx, &cmd); }
+        for s in self.systems.iter() { s.on_command(&mut self.world, &ctx, &cmd); }
         self.world.credit(&cmd.params, from);
         if !free {
             let c = self.world.country_mut(cmd.actor);
@@ -108,12 +111,12 @@ impl Engine {
         self.world.opening = None;
         if !self.world.fresh() { return; }
         let mut w = self.world.clone();
-        for s in &self.systems { s.opening(&mut w, &self.ctx()); }
+        for s in self.systems.iter() { s.opening(&mut w, &self.ctx()); }
         self.world.opening = Some(Arc::new(w));
     }
     pub fn step_week(&mut self) {
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
+        for s in self.systems.iter() { let t = std::time::Instant::now(); s.week(&mut self.world, &ctx); *self.spent.entry(format!("{} week", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
         self.world.week += 1;
     }
     fn decide(&mut self) {
@@ -187,8 +190,8 @@ impl Engine {
         }
         if self.world.week < WEEKS_PER_MONTH { self.step_week(); return false; }
         let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64 + self.world.week as u64, systems: &self.systems };
-        for s in &self.systems { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} month", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
-        if self.world.date.month() == 12 { for s in &self.systems { s.year(&mut self.world, &ctx); } }
+        for s in self.systems.iter() { let t = std::time::Instant::now(); s.month(&mut self.world, &ctx); *self.spent.entry(format!("{} month", s.id())).or_default() += t.elapsed().as_secs_f64() * 1000.0; if self.paranoid { self.check().unwrap_or_else(|e| panic!("{} {:?}: {e}", s.id(), self.world.date)); } }
+        if self.world.date.month() == 12 { for s in self.systems.iter() { s.year(&mut self.world, &ctx); } }
         if self.paranoid { self.check().unwrap_or_else(|e| panic!("{e}")); }
         for c in &mut self.world.countries { c.econ.ledger.close_month(); c.explain.close_month(); crate::why::close(c, self.world.date); }
         self.world.minds.lapse();
@@ -206,7 +209,7 @@ impl Engine {
             let Some(change) = crate::territory::carry(&mut self.world, &mut self.data, h) else { continue };
             let t = std::time::Instant::now();
             let ctx = Ctx { data: &self.data, seed: self.world.seed, tick: self.world.date.0 as u64 * WEEKS_PER_MONTH as u64, systems: &self.systems };
-            for s in &self.systems { s.territory(&mut self.world, &ctx, &change); }
+            for s in self.systems.iter() { s.territory(&mut self.world, &ctx, &change); }
             *self.spent.entry("borders".into()).or_default() += t.elapsed().as_secs_f64() * 1000.0;
             if self.paranoid { self.world.borders().and_then(|()| self.check()).unwrap_or_else(|e| panic!("{e}")); }
         }
