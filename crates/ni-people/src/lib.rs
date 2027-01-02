@@ -110,6 +110,7 @@ impl System for PeopleSystem {
         for c in w.country_ids() { let rng = ctx.rng("people.make", c.0 as u64); make::fill(w, ctx.data, c, rng, true); }
         make::init_agents(w, ctx);
         make::init_dossiers(w, rs);
+        make::init_watch(w, ctx);
         let now = w.date;
         for p in &mut w.people { p.settle_skills(now); }
         for _ in 0..2 { let g = governments(w, rs); attitude::refresh_all(w, &g, rs); }

@@ -94,6 +94,7 @@ impl Rules {
         exact("make.traits", &self.make.traits, crate::make::ROLES.map(crate::make::role_id));
         exact("make.views", &self.make.views, crate::make::ROLES.map(crate::make::role_id));
         exact("make.secrets", &self.make.secrets, crate::make::secret_keys());
+        exact("make.secret_rates", &self.make.secret_rates, crate::make::secret_keys());
         exact("ops.demand", &self.ops.demand, crate::ops::DEMANDS);
         same("ops.kinds", self.ops.kinds.iter().map(|k| k.id), &crate::ops::KINDS);
         exact("react.rest", &self.react.rest, ["lobby", "finance", "capital", "strike", "expose", "resign", "defect", "conspire", "speak", "support"]);

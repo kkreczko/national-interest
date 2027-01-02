@@ -46,7 +46,8 @@ fn about(w: &World, d: &GameData, a: CountryId, p: PersonId, old: bool, from: Op
         let forged = s.fake.then(|| w.ops.iter().rposition(|o| o.actor == a && o.kind == "fabricate" && o.target == who && o.status != OpStatus::Failed)).flatten();
         let how = forged.map_or_else(|| how.clone(), |i| ("fabricate".into(), Some(i)));
         let day = when("finding.people.secret", "secret", &format!("#secret.{}", s.key)).or_else(|| how.1.filter(|_| old).map(|i| w.ops[i].started));
-        let mut l = leaf(w, "secret", Some(i as u32), args! {"who" => who, "secret" => format!("#secret.{}", s.key)}, if from.is_some() { rs.intel.sure[3] } else { rs.intel.sure[1] }, how, from);
+        let sure = if from.is_some() { rs.intel.sure[3] } else if how.0 == "earlier" && !crate::intel::firm(w, a, p, &s.key) { rs.intel.sure[1] * w.country(a).services.counter } else { rs.intel.sure[1] };
+        let mut l = leaf(w, "secret", Some(i as u32), args! {"who" => who, "secret" => format!("#secret.{}", s.key)}, sure, how, from);
         l.date = day.unwrap_or(l.date);
         out.push(l);
     }
@@ -54,7 +55,8 @@ fn about(w: &World, d: &GameData, a: CountryId, p: PersonId, old: bool, from: Op
         let t = &w.ties.list[*i as usize];
         if !t.hidden || !t.known_to.contains(&a) || t.to == me { continue; }
         let day = when("finding.people.tie", "other", &t.to.to_string()).or_else(|| how.1.filter(|_| old).map(|i| w.ops[i].started));
-        let mut l = leaf(w, "tie", None, args! {"who" => who, "other" => t.to, "kind" => format!("#tie.{}", tie_id(t.kind))}, if from.is_some() { rs.intel.sure[2] } else { rs.intel.sure[0] }, how.clone(), from);
+        let sure = if from.is_some() { rs.intel.sure[2] } else if how.0 == "earlier" && !crate::intel::sure_of(w, a, p, t) { rs.intel.sure[0] * w.country(a).services.counter } else { rs.intel.sure[0] };
+        let mut l = leaf(w, "tie", None, args! {"who" => who, "other" => t.to, "kind" => format!("#tie.{}", tie_id(t.kind))}, sure, how.clone(), from);
         l.date = day.unwrap_or(l.date);
         out.push(l);
     }
@@ -77,7 +79,7 @@ fn abroad(w: &World, a: CountryId, c: CountryId) -> Vec<Leaf> {
     }).collect()
 }
 fn put(f: &mut Folder, l: Leaf) -> bool {
-    if let Some(x) = f.leaves.iter_mut().find(|x| same(x, &l)) { if !matches!(l.key.as_str(), "secret" | "tie") { x.sure = x.sure.max(l.sure); } return false; }
+    if let Some(x) = f.leaves.iter_mut().find(|x| same(x, &l)) { if x.how == "earlier" && l.from.is_none() && l.sure > x.sure { f.moved = f.moved.max(l.date); *x = l; return true; } if !matches!(l.key.as_str(), "secret" | "tie") { x.sure = x.sure.max(l.sure); } return false; }
     if f.leaves.is_empty() { f.since = l.date; }
     f.since = f.since.min(l.date);
     f.moved = f.moved.max(l.date);

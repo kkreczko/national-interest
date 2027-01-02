@@ -321,3 +321,23 @@ fn a_warning_laid_before_an_ally_makes_his_services_surer() {
     let again = e.world.diplomacy.warnings.iter().filter(|x| x.by == t && x.about == foe).count();
     assert_eq!(again, 1, "{r}");
 }
+
+#[test]
+fn services_start_with_leads_on_few_and_an_operation_firms_them() {
+    let d = data();
+    let e = engine(18);
+    let rate = |k: &str| { let (n, all) = e.world.people.iter().filter(|p| p.roles[0] == Role::Mp).fold((0, 0), |(n, all), p| (n + usize::from(p.secrets.iter().any(|s| s.key == k)), all + 1)); f64::from(n as u32) / f64::from(all.max(1)) };
+    assert!(rate("fatal_crash") < 0.01 && rate("gang_links") < 0.02 && rate("affair") > rate("bribe_taken"), "{} {} {} {}", rate("fatal_crash"), rate("gang_links"), rate("affair"), rate("bribe_taken"));
+    let rs = ni_people::rules::rules(&d);
+    for c in e.world.country_ids().filter(|c| e.world.country(*c).full()) {
+        let held = e.world.people.iter().filter(|p| p.country == c && p.secrets.iter().any(|s| s.known_by.contains(&E::Country(c)))).count() as f64;
+        assert!(held <= (ni_people::crew::share(&e.world, &d, c) * rs.make.watch_years * 12.0 / 2.0).round(), "{c:?} {held}");
+    }
+    let mut w = e.world.clone();
+    let (c, p) = w.people.iter().find_map(|p| p.secrets.iter().any(|s| s.known_by == [E::Country(p.country)]).then_some((p.country, p.id))).expect("some service knows something");
+    let sure = |w: &World| ni_people::files::folder(w, &d, c, E::Person(p)).leaves.iter().filter(|l| l.key == "secret").map(|l| l.sure).fold(0.0, f64::max);
+    let before = sure(&w);
+    let mut rng = Rng::new(1);
+    assert!(ni_people::intel::dig(&mut w, c, p, &mut rng, rs));
+    assert!(before < rs.intel.sure[1] && sure(&w) > before, "{before} {}", sure(&w));
+}
