@@ -1,0 +1,52 @@
+{
+ "shown": 5,
+ "laws": 3,
+ "parts": 4,
+ "ties": 6,
+ "aside": ["cabinet.priorities"],
+ "families": {
+  "budget": [], "prices": ["prices"], "work": ["jobs", "growth"], "health": [], "schools": [], "crime": ["order"], "housing": [], "rule": ["order"], "inequality": [], "energy": ["prices"], "currency": ["prices"],
+  "government": ["election", "programme"], "war": ["army", "alliances"]
+ },
+ "problems": [
+  {"id": "deficit", "family": "budget", "topic": "balance_gdp", "figure": "deficit", "unit": "percent", "line": {"law": "deficit"}, "who": "lenders", "issue": "deficit", "do": ["action:cabinet.instruct?order=deficit_cap"], "facts": ["interest", "bond_yield", "procedure_path"], "look": ["budget/revenue", "budget/taxes", "budget/spending"]},
+  {"id": "debt", "family": "budget", "topic": "debt_gdp", "line": {"law": "debt"}, "who": "lenders", "issue": "deficit", "facts": ["interest", "bond_yield"], "look": ["budget/revenue", "economy/finance"]},
+  {"id": "spread", "family": "budget", "topic": "spread", "line": "median", "who": "lenders", "issue": "deficit", "do": ["action:economy.bond_program"], "facts": ["bond_yield", "interest"], "look": ["economy/finance", "budget/revenue"]},
+  {"id": "inflation", "family": "prices", "topic": "inflation", "line": {"people": "prices"}, "who": "people", "issue": "prices", "do": ["action:economy.set_rate", "action:economy.pressure_bank", "action:cabinet.pact"], "facts": ["inflation_target", "policy_rate", "real_wage"], "look": ["budget/bank", "economy/market"]},
+  {"id": "unemployment", "family": "work", "topic": "unemployment", "line": {"people": "jobs"}, "who": "people", "issue": "jobs", "do": ["action:economy.project"], "facts": ["growth", "real_wage", "wage"], "look": ["economy/overview", "economy/industry"]},
+  {"id": "health", "family": "health", "topic": "health", "figure": "health", "less": true, "line": {"people": "health"}, "who": "people", "issue": "health", "do": ["action:society.health_care"], "facts": ["life_expectancy", "hospital_wait", "medics"], "look": ["society/hospitals", "society/health"]},
+  {"id": "schools", "family": "schools", "topic": "education", "figure": "schools", "less": true, "line": {"people": "schools"}, "who": "people", "issue": "schools", "facts": ["productivity", "school_age"], "look": ["society/services"]},
+  {"id": "crime", "family": "crime", "topic": "crime", "figure": "crime", "line": {"people": "crime"}, "who": "people", "issue": "crime", "facts": ["shadow_share", "prison_crowding", "trust"], "look": ["society/justice", "economy/shadow"]},
+  {"id": "housing", "family": "housing", "topic": "home.income", "figure": "housing", "unit": "percent0", "less": true, "line": {"people": "housing"}, "who": "people", "issue": "housing", "do": ["action:economy.project?kind=housing"], "facts": ["home.income", "home.rate", "home.building"], "look": ["economy/housing"]},
+  {"id": "corruption", "family": "rule", "topic": "capacity", "figure": "honesty", "unit": "percent0", "less": true, "line": {"people": "corruption"}, "who": "people", "issue": "corruption", "facts": ["capacity", "collection", "trust"], "look": ["cabinet/offices", "economy/shadow"]},
+  {"id": "freedom", "family": "rule", "topic": "policy.press_freedom", "figure": "freedom", "unit": "percent0", "less": true, "line": {"people": "freedom"}, "who": "people", "issue": "freedom", "facts": ["legitimacy", "trust"], "look": ["people/media", "powers/court"]},
+  {"id": "inequality", "family": "inequality", "topic": "gini", "line": {"people": "inequality"}, "who": "people", "issue": "inequality", "facts": ["wage", "old_burden"], "look": ["economy/overview", "society/groups"]},
+  {"id": "energy", "family": "energy", "topic": "energy_security", "figure": "power", "unit": "percent0", "less": true, "line": {"people": "energy"}, "who": "people", "issue": "energy", "do": ["action:economy.project", "action:economy.reserve"], "facts": ["energy_security", "power.imports"], "look": ["economy/energy"]},
+  {"id": "reserves", "family": "currency", "topic": "reserves_months", "less": true, "line": 3.0, "who": "lenders", "do": ["action:economy.swap_line", "action:nations.fund_program", "action:economy.currency_regime"], "facts": ["fx", "overvalued", "debt_gdp"], "look": ["budget/currency", "foreign/orgs"]},
+  {"id": "unrest", "family": "government", "topic": "unrest", "line": "median", "who": "people", "do": ["action:society.calm", "action:society.relief", "action:politics.address"], "facts": ["mood", "approval", "stability"], "look": ["society/groups", "society/opinion"]},
+  {"id": "partner", "family": "government", "topic": "coalition", "figure": "partner", "unit": "number2", "line": 0.0, "who": "partner", "do": ["action:politics.coalition"], "facts": ["approval", "stability"], "look": ["cabinet/majority", "cabinet/pledges"]},
+  {"id": "seats", "family": "government", "topic": "coalition", "figure": "seats", "unit": "percent0", "less": true, "line": 0.5, "who": "parliament", "do": ["action:politics.coalition", "action:politics.early_election"], "facts": ["approval", "stability", "capital"], "look": ["cabinet/majority", "law/parliament"]},
+  {"id": "war_own", "family": "war", "topic": "army_strength", "figure": "at_war", "unit": "number", "line": 0.0, "who": "enemy", "issue": "war", "do": ["action:nations.peace", "action:military.fortify", "action:economy.arms_order"], "facts": ["army_strength", "ammunition", "mood"], "look": ["military/wars", "military/military_fronts", "military/forces"]},
+  {"id": "war_near", "family": "war", "topic": "refugees_here", "figure": "wars_near", "unit": "number", "line": 0.0, "who": "allies", "issue": "war", "do": ["action:nations.aid", "action:nations.arms", "action:nations.talks", "action:society.refugees"], "facts": ["refugees_here", "army_strength", "energy_security"], "look": ["military/wars", "foreign/relations", "military/forces"]},
+  {"id": "rebels", "family": "war", "topic": "conflict.held", "line": 0.0, "who": "enemy", "do": ["action:conflict.strategy", "action:conflict.offer", "action:conflict.amnesty"], "facts": ["conflict.toll", "legitimacy"], "look": ["military/conflicts"]},
+  {"id": "ruins", "family": "war", "topic": "region.damage", "figure": "damage", "unit": "percent0", "line": 0.0, "who": "people", "do": ["action:economy.project"], "facts": ["net_migration"], "look": ["economy/logistics", "military/wars"]}
+ ],
+ "sources": {
+  "read": {
+   "problems.line.law": "no number of its own: `deficit` and `debt` of data/economy/procedure.json, for states of the Union; for the others the line is the median state",
+   "problems.line.people": "no number of its own: the lines of data/society/issues.json, from which people name a thing as a problem"
+  },
+  "second_hand": {"problems.reserves.line": "three months of imports, the usual rule of thumb for reserves as quoted by the IMF"},
+  "physical": {
+   "problems.seats.line": "a majority is more than half of the seats",
+   "problems.partner.line": "the point at which a partner gains as much by leaving as by staying",
+   "problems.war_own.line, problems.war_near.line, problems.rebels.line, problems.ruins.line": "none"
+  },
+  "estimate": {
+   "shown": "the five largest problems, by the owner's decision of 2.01.2027",
+   "laws": "laws offered as an answer to one problem",
+   "parts": "parts of a figure shown with it",
+   "ties": "figures shown on each side of a problem, what moves it and what it moves"
+  }
+ }
+}

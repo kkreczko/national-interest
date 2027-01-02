@@ -17,6 +17,8 @@ pub struct Body { pub id: String, pub page: String, pub events: Vec<String> }
 pub struct Rules { past: usize, shown: usize, each: usize, back: i32, ahead: i32, steps: BTreeMap<String, f64>, ratio: Vec<String>, pub bodies: Vec<Body>, pub states: Vec<String>, pub completed: Vec<String>, spread: f64 }
 impl Rules { pub fn of(d: &GameData) -> &Rules { d.table(|d| d.extra("guide/turn.json").and_then(|v| serde_json::from_value(v).ok()).expect("data/guide/turn.json does not hold the rules of the page of a turn")) } }
 
+impl Rules { pub fn step(&self, unit: &str) -> f64 { if unit == "number" { 0.0 } else { self.steps.get(unit).copied().unwrap_or(0.0) } } }
+
 impl Office {
     pub fn begin(&mut self, w: &World) { if self.country.is_some() { self.turns.retain(|t| t.date != w.date); self.turns.push(Mark { date: w.date, events: w.events.len() as u32 }); } }
     pub fn heard(&mut self, d: &GameData, w: &World, c: &Command, o: &Outcome) {
@@ -28,7 +30,7 @@ impl Office {
     }
 }
 
-fn middle(v: &mut [f64]) -> f64 {
+pub(crate) fn middle(v: &mut [f64]) -> f64 {
     if v.is_empty() { return 0.0; }
     v.sort_by(f64::total_cmp);
     let n = v.len();
@@ -202,6 +204,11 @@ impl Reader<'_> {
         let list = self.news().filter(|e| e.countries.first() == Some(&self.c) && self.rule.completed.contains(&e.key) && e.cause.is_none_or(|c| !mine.contains(&c)));
         json!(self.same(list).iter().map(|e| self.entry(e)).collect::<Vec<_>>())
     }
+}
+
+pub fn waiting(g: &Game, v: Viewer, c: CountryId, o: &Office, lang: &str) -> Value {
+    let w = &g.engine.world;
+    Reader { circle: Circle::of(w, c), desk: Desk { g, v, lang, months: 1 }, c, o, rule: Rules::of(&g.engine.data), start: Mark { date: w.date, events: w.events.len() as u32 }, months: 0 }.waits()
 }
 
 pub fn read(g: &Game, v: Viewer, c: CountryId, o: &Office, lang: &str) -> Result<Value, String> {

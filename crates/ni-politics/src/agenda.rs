@@ -18,6 +18,7 @@ fn remedies(issue: &str) -> &'static [(&'static str, f64)] {
         "inequality" => &[("income_tax_high", 0.2), ("social_assistance", 0.25), ("wealth_tax", 0.15)],
         "energy" => &[("subsidy_energy", 0.3), ("spend_infrastructure", 0.2)],
         "works" => &[("upkeep_share", 0.15), ("spend_infrastructure", 0.1)],
+        "deficit" => &[("vat", 0.08), ("income_tax_high", 0.12), ("corporate_tax", 0.12), ("public_wages", -0.06), ("subsidy_energy", -0.3), ("audit_large", 0.2), ("retirement_age", 0.12), ("spend_administration", -0.12)],
         _ => &[],
     }
 }
@@ -51,6 +52,10 @@ fn step(data: &GameData, c: &Country, p: PolicyId, by: f64) -> Option<LawOp> {
     let mut value = (old + by * laws::span(d)).clamp(d.min, d.max);
     value = if d.unit == "bool" { if by > 0.0 { 1.0 } else { 0.0 } } else if d.unit == "years" { if (value - old).abs() < 1.0 { old + by.signum() } else { value.round() } } else { laws::round(value, 4) }.clamp(d.min, d.max);
     ((value - old).abs() > laws::span(d) * 0.02).then(|| LawOp::SetPolicy { policy: d.id.clone(), value })
+}
+pub fn answers(w: &World, data: &GameData, c: CountryId, issue: &str) -> Vec<LawOp> {
+    let co = w.country(c);
+    remedies(issue).iter().filter(|(k, _)| !settled(co, k, w.date)).filter_map(|(k, by)| step(data, co, data.find_policy(k)?, *by)).filter(|op| !ni_core::treaty::barred(w, data, c, std::slice::from_ref(op))).collect()
 }
 pub fn raise(data: &GameData, c: &Country, id: &str, by: f64) -> Option<LawOp> { data.find_policy(id).and_then(|p| step(data, c, p, by)) }
 fn budgeted(c: &Country, data: &GameData, share: f64) -> Option<LawOp> {
@@ -180,7 +185,7 @@ pub fn ideas(w: &World, data: &GameData, c: CountryId, views: &Views, party: Opt
     for i in &co.society.issues { for (k, by) in remedies(&i.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(i)); } } }
     if tight > 0.1 {
         let deficit = ("issue.deficit".to_string(), tight);
-        for (k, by) in [("vat", 0.08), ("income_tax_high", 0.12), ("corporate_tax", 0.12), ("public_wages", -0.06), ("subsidy_energy", -0.3), ("audit_large", 0.2), ("retirement_age", 0.12), ("spend_administration", -0.12)] { if let Some(p) = data.find_policy(k) { push(p, by, Some(&deficit)); } }
+        for (k, by) in remedies(&deficit.0) { if let Some(p) = data.find_policy(k) { push(p, *by, Some(&deficit)); } }
     }
     for (i, d) in data.policies.iter().enumerate() {
         if d.domain == "system" && domain.is_none() { continue; }

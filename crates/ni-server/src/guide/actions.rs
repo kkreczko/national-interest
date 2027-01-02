@@ -60,6 +60,11 @@ fn seek(g: &Game, c: CountryId, def: &ActionDef, aim: Option<&(String, Value)>, 
     if all > most { Found::Open } else { Found::Shut(why) }
 }
 
+pub fn shut(g: &Game, c: CountryId, id: &str) -> Option<String> {
+    let def = g.engine.actions().find(|a| a.id == id)?;
+    match seek(g, c, def, None, Rules::of(&g.engine.data).tried) { Found::Shut(e) => Some(e), Found::Free | Found::Open => None }
+}
+
 pub fn read(g: &Game, v: Viewer, c: CountryId, lang: &str, p: &Value) -> Value {
     let rule = Rules::of(&g.engine.data);
     let desk = Desk { g, v, lang, months: 12 };
