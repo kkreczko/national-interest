@@ -18,7 +18,22 @@ fn told(e: &Engine) -> Vec<u8> {
     for c in &mut w.countries { c.why = Default::default(); }
     serde_json::to_vec(&w).unwrap()
 }
-fn played() -> &'static Engine { static E: OnceLock<Engine> = OnceLock::new(); E.get_or_init(|| { let mut e = world(11, true); for _ in 0..MONTHS { e.step_month(&[]); } e }) }
+fn run() -> &'static (Engine, usize) {
+    static E: OnceLock<(Engine, usize)> = OnceLock::new();
+    E.get_or_init(|| {
+        let (mut e, mut led) = (world(11, true), 0);
+        let me = data().find_country("POL").unwrap();
+        let lead = |e: &Engine| e.world.country(me).politics.government.coalition.first().copied();
+        for month in 1..=MONTHS {
+            let old = lead(&e);
+            e.step_month(&[]);
+            led = if lead(&e) == old { led + 1 } else { 0 };
+            assert_eq!(e.world.country(me).why.trails.get("polls").map_or(0, |t| t.months.len()), led, "month {month}: the record of polls is that of the party that leads the government");
+        }
+        (e, led)
+    })
+}
+fn played() -> &'static Engine { &run().0 }
 
 #[test]
 fn keeping_the_reasons_changes_no_result() {
@@ -52,7 +67,10 @@ fn parts_add_up_to_the_change_in_every_state() {
     }
     assert!(seen > 3000, "{seen}");
     let me = e.world.country(data().find_country("POL").unwrap());
-    for f in FIGURES { for m in [1, 12] { let x = me.why.change(f, m).unwrap_or_else(|| panic!("nothing kept of {f}")); assert_eq!(x.months, m, "{f}"); } }
+    for f in FIGURES {
+        let kept = if f == "polls" { run().1 } else { MONTHS };
+        for m in [1, 12] { assert_eq!(me.why.change(f, m).map_or(0, |x| x.months), m.min(kept), "{f}"); }
+    }
 }
 
 #[test]
