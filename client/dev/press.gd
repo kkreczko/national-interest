@@ -125,7 +125,7 @@ func _run() -> void:
 	Game.open_panel.emit("press", {})
 	for i in 30:
 		await get_tree().process_frame
-	_say("before the first turn the page says when the first issue comes", _paper() != null and _paper().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Kit.t("press.first") and l.is_visible_in_tree()))
+	_say("the first day has its paper", _bodies() > 3 and _paper().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Kit.t("press.opening") and l.is_visible_in_tree()), "%d articles in sight" % _bodies())
 	await _shot("press_first")
 	for i in turns:
 		await Watch.turn()

@@ -15,7 +15,7 @@ pub enum Line { At(f64), Named(Named), Median(String) }
 #[serde(default, deny_unknown_fields)]
 pub struct Problem { pub id: String, pub family: String, pub topic: String, pub figure: String, pub unit: String, pub less: bool, pub line: Option<Line>, pub who: String, pub issue: String, #[serde(rename = "do")] pub levers: Vec<String>, pub look: Vec<String>, pub facts: Vec<String> }
 #[derive(Clone, Deserialize)]
-pub struct Rules { shown: usize, laws: usize, parts: usize, ties: usize, told: Vec<String>, aside: Vec<String>, pub families: BTreeMap<String, Vec<String>>, pub problems: Vec<Problem> }
+pub struct Rules { pub shown: usize, laws: usize, parts: usize, ties: usize, told: Vec<String>, aside: Vec<String>, pub sections: BTreeMap<String, String>, pub families: BTreeMap<String, Vec<String>>, pub problems: Vec<Problem> }
 impl Rules { pub fn of(d: &GameData) -> &Rules { d.table(|d| serde_json::from_value(d.extra("guide/briefing.json").expect("data/guide/briefing.json is missing")).expect("data/guide/briefing.json does not hold the problems of a state")) } }
 
 pub const BUILT: [&str; 13] = ["health", "schools", "crime", "deficit", "housing", "honesty", "freedom", "power", "damage", "at_war", "wars_near", "partner", "seats"];
@@ -51,7 +51,7 @@ pub fn figure(e: &Engine, c: CountryId, x: &Problem) -> Option<f64> {
     }.filter(|v| v.is_finite())
 }
 
-fn unit<'a>(d: &'a GameData, x: &'a Problem) -> &'a str { if !x.unit.is_empty() { &x.unit } else { d.concepts.find(&x.topic).map_or("number", |k| k.1.unit.as_str()) } }
+pub(super) fn unit<'a>(d: &'a GameData, x: &'a Problem) -> &'a str { if !x.unit.is_empty() { &x.unit } else { d.concepts.find(&x.topic).map_or("number", |k| k.1.unit.as_str()) } }
 
 impl Problem { fn own(&self) -> bool { ["", "deficit", "health", "schools", "crime"].contains(&self.figure.as_str()) } }
 
@@ -113,11 +113,12 @@ impl Reader<'_> {
             _ => args! {},
         }
     }
-    fn say(&self, x: &Problem, part: &str) -> String { let (w, d) = (&self.e().world, &self.e().data); w.render(d, self.desk.lang, &format!("guide.problem.{}{part}", x.id), &self.args(x)) }
+    pub fn say(&self, x: &Problem, part: &str) -> String { let (w, d) = (&self.e().world, &self.e().data); w.render(d, self.desk.lang, &format!("guide.problem.{}{part}", x.id), &self.args(x)) }
+    pub fn whose(&self, f: &Found) -> String { self.desk.t(&format!("guide.line.{}", if f.law { "law" } else { match &f.what.line { Some(Line::Median(_) | Line::Named(Named::Law(_))) => "median", _ => &f.what.who } })) }
     fn face(&self, f: &Found) -> Value {
         let x = f.what;
         json!({"id": x.id, "family": x.family, "title": self.say(x, ""), "name": self.desk.t(&format!("guide.problem.{}.figure", x.id)), "topic": x.topic, "unit": unit(&self.e().data, x), "less": x.less, "now": f.now, "line": f.line, "far": f.far,
-            "whose": self.desk.t(&format!("guide.line.{}", if f.law { "law" } else { match &x.line { Some(Line::Median(_) | Line::Named(Named::Law(_))) => "median", _ => &x.who } })), "median": f.middle, "place": f.place, "of": f.of})
+            "whose": self.whose(f), "median": f.middle, "place": f.place, "of": f.of})
     }
     fn tie(&self, topic: &str) -> Option<Value> {
         let (e, x) = (self.e(), self.e().data.concepts.find(topic)?.1);

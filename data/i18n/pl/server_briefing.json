@@ -90,5 +90,13 @@
  "guide.line.partner": "odejście opłaca się tak samo jak pozostanie",
  "guide.line.parliament": "połowa mandatów",
  "guide.line.enemy": "pokój",
- "guide.line.allies": "pokój"
+ "guide.line.allies": "pokój",
+ "press.opening.title": "{country}: z czym kraj wchodzi w rok {year}",
+ "press.opening.leader": "Na czele państwa stoi {leader}.",
+ "press.opening.parties": "Rządzą: {parties}.",
+ "press.opening.seats": "Partie rządzące mają mandatów: {seats} z {total}. Większość to {need}.",
+ "press.opening.election": "Miesięcy do wyborów: {months}.",
+ "press.opening.worries": "Najczęstsze troski ludzi: {worries}.",
+ "press.opening.figure": "{figure}: {now}.",
+ "press.opening.measured": "{figure}: {now} (dla porównania {line}: {whose})."
 }

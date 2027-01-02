@@ -127,7 +127,12 @@ impl Shared {
         let key = format!("{}-{}", country.0, date.0);
         if let Some(v) = self.papers().get(&key) { return Ok(v.clone()); }
         let (mut issue, sheets, known, stem) = self.with(|g| {
-            let issue = ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang);
+            let mut issue = ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang);
+            if date.0 < g.meta.start * 12 && g.engine.world.date.0 == g.meta.start * 12 && country.i() < g.engine.world.countries.len() {
+                issue["articles"] = json!(crate::guide::opening::articles(g, viewer, country, &g.meta.lang));
+                issue["opening"] = json!(true);
+                return Ok((issue, vec![], Default::default(), Content::of(&g.engine.data).law.stem));
+            }
             let (sheets, known) = if self.hub.ready(Task::Press) { editorial::sheets(&g.engine, country, &g.meta.lang, &issue) } else { Default::default() };
             Ok((issue, sheets, known, Content::of(&g.engine.data).law.stem))
         })?;

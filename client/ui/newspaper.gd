@@ -107,6 +107,8 @@ func _print(issue: Dictionary, day: int, year: Dictionary) -> void:
 	_stay(_page.scroll_vertical if _shown == day else 0)
 	_shown = day
 	_front(str(issue.get("name", "")), day)
+	if issue.get("opening", false):
+		_body.add_child(_ink(Kit.t("press.opening"), 13, Look.serif_italic))
 	if int(issue.get("writing", 0)) > 0:
 		_body.add_child(_ink(Kit.t("press.writing", {"n": I18n.num(float(issue.writing), 0)}), 13, Look.serif_italic))
 	if issue.get("note") != null:

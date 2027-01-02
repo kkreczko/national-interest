@@ -2,6 +2,7 @@ pub mod actions;
 pub mod alerts;
 pub mod briefing;
 pub mod goals;
+pub mod opening;
 pub mod compendium;
 pub mod did;
 pub mod past;
