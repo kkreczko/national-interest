@@ -1,0 +1,29 @@
+{
+"make": {
+  "base": 0.42, "income": -0.045, "jobless": [0.9, 0.06], "inequality": [0.7, 0.32], "shadow": 0.8, "police": [-4.0, 0.015], "honesty": -0.12, "powers": -0.06,
+  "focus": -0.06, "drug_help": -2.0, "guns": 0.05, "damage": 0.3, "months": 24.0
+},
+"school": { "taught": 0.75, "full": 1.35, "money": [0.25, 0.055, 1.3], "months": 90.0 },
+"taught": { "years": [8.0, 12.0, 16.0], "crime": -0.11, "ages": [4, 12] },
+"leave": [1.0, 2.75, 9.25],
+"flight": { "leave": 0.1, "apart": 0.3, "months": 12.0, "homes": 0.25 },
+"sources": {
+  "read": {},
+  "second_hand": {
+    "taught.crime": "logarithm of arrests for one more year of the mean schooling of people of 20 to 60; Lochner and Moretti, The Effect of Education on Crime, American Economic Review 2004: 11% fewer arrests",
+    "taught.ages": "the age bands of five years that the same paper counts",
+    "leave": "how many times more often people with no more than primary, with secondary and with higher schooling live abroad, the middle of 157 states in 2000; table 2 of Docquier and Marfouk, Measuring the International Mobility of Skilled Workers, World Bank Policy Research Working Paper 3381, 2004; it counts those who live in the OECD, so it is too steep for moves between poor states",
+    "flight.leave": "part of the people that a town loses when crime rises by its logarithm of one: ten percent more crime takes slightly less than one percent of the people, 127 cities of the United States; Cullen and Levitt, Crime, Urban Flight, and the Consequences for Cities, 1999",
+    "flight.apart": "part of those who leave that go beyond the surroundings of the town, the same paper: 70% stay near",
+    "flight.homes": "elasticity of home prices to crime, the middle of -0.15 to -0.35; Pope and Pope, Crime and property values: Evidence from the 1990s crime drop, Regional Science and Urban Economics 2012"
+  },
+  "fitted": {},
+  "physical": {},
+  "estimate": {
+    "taught.years": "years of school that stand for each of the three levels of schooling the game knows",
+    "flight.months": "months in which people get used to a new level of crime in their region; the two papers compare years and decades and do not say",
+    "make": "the weights the game has given crime since its first version, moved here from the code: level, logarithm of income a head against 12 thousand dollars, unemployment and inequality above a usual level, shadow economy, police money above 1.5% of output, honesty of offices, powers of the police, work against gangs, help for addicts, free access to guns, ruins, and the months in which crime follows them",
+    "school": "the weights the game has given schooling since its first version, moved here from the code: schooling of people of 25 to 44, where full is the sum at which it counts as one, and money for schools against 5.5% of output, and the months in which the figure follows them"
+  }
+}
+}
