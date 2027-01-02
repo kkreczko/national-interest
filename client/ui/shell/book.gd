@@ -117,6 +117,7 @@ static func find(panel: String, tab := "") -> Array:
 	return spare
 
 const DECIDED := {
+	"goods": ["economy/market", "economy/trade"],
 	"command": ["decisions/decide_now"], "government": ["cabinet/delivery", "law/new_law"], "machine": ["cabinet/government", "law/new_law"], "powers": ["cabinet/majority", "law/new_law"],
 	"chamber": ["law/new_law", "cabinet/majority"], "law": ["law/new_law", "cabinet/majority"], "vote": ["law/trail", "law/programme"],
 	"budget": ["budget/taxes", "budget/spending"], "coin": ["budget/bank", "budget/taxes"], "debt": ["budget/bank", "budget/taxes"], "exchange": ["exchange/state_shares", "budget/bank"],

@@ -4,7 +4,7 @@ extends Control
 const HEAD := 26.0
 const EDGE := 6.0
 const PAD := 10.0
-const GAP := 48.0
+const GAP := 40.0
 const LEAN := 130.0
 const PARTS := 24
 const LEAST := 1.5
@@ -42,6 +42,10 @@ static func block(items: Array, tone: Color, hot := false) -> PanelContainer:
 	c.add_theme_stylebox_override("panel", box)
 	var inner := Kit.col(-1)
 	for x: Control in items:
+		if x is Label and x.clip_text:
+			x.clip_text = false
+			x.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		inner.add_child(x)
 	c.add_child(inner)
 	return c
@@ -198,7 +202,7 @@ func _draw() -> void:
 	for i in _cols.size():
 		var words := str(heads.get(int(_cols[i][0].col), ""))
 		if words != "":
-			Drawn.put(self, Look.ui, Vector2(roundf(i * _step()), 15.0), words, HORIZONTAL_ALIGNMENT_LEFT, _step() - 8.0, Look.sized(13), Look.TEXT_DIM)
+			Drawn.put(self, Look.ui, Vector2(roundf(i * _step()), 15.0), words, HORIZONTAL_ALIGNMENT_LEFT, _across() if i == _cols.size() - 1 else _step() - 8.0, Look.sized(13), Look.TEXT_DIM)
 	var order := ties.duplicate()
 	order.sort_custom(func(s: Dictionary, t: Dictionary) -> bool: return _lit.has(int(s.id)) < _lit.has(int(t.id)) if _lit.has(int(s.id)) != _lit.has(int(t.id)) else float(s.a) > float(t.a))
 	for t: Dictionary in order:

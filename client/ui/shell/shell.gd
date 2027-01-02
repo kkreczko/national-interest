@@ -9,6 +9,7 @@ const PAGE := 664.0
 const ROOMY := 1900.0
 const DOCKED := 3000.0
 const MAP := 240.0
+const BROAD := 1500.0
 const GLIDE := 0.18
 const EXPLAIN := 340.0
 const LEGEND := 200.0
@@ -394,7 +395,10 @@ func _settle() -> void:
 	var z := Screen.zone().size
 	var roomy := z.x >= ROOMY
 	var listed := _page != null and _domain != ""
-	inbox.set_slim(is_open() and not roomy)
+	var left := Rail.WIDE + (Contents.WIDE if listed else 0.0)
+	var act := Deeds.WIDE if _page != null and _deeds.on else 0.0
+	var short := _page != null and _page.wide >= BROAD and _page.wide > z.x - left - Desk.WIDE - act - MAP
+	inbox.set_slim(is_open() and (not roomy or short))
 	_footing.set_slim(inbox.slim)
 	var desk := Desk.SLIM if inbox.slim else Desk.WIDE
 	_strip.position = Vector2.ZERO
@@ -411,10 +415,8 @@ func _settle() -> void:
 	_count.visible = not inbox.calls.is_empty()
 	_contents.visible = listed
 	_head.visible = _page != null
-	var left := Rail.WIDE + (Contents.WIDE if listed else 0.0)
 	var end := 0.0
 	if _page:
-		var act := Deeds.WIDE if _deeds.on else 0.0
 		var wide := minf(_page.wide, z.x - left - desk - act - MAP)
 		_head.position = Vector2(Rail.WIDE, Strip.TALL)
 		_head.size = Vector2(left - Rail.WIDE + wide + act, HEAD)
