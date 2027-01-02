@@ -23,6 +23,13 @@ rules.add_argument("--alive", type=float, default=0.0)
 rules.add_argument("--thinks", type=int, default=0)
 rules.add_argument("--most", type=int, default=0)
 rules.add_argument("--log")
+rules.add_argument("--first", type=float, default=0.0)
+rules.add_argument("--pace", type=float, default=0.0)
+rules.add_argument("--reasons", type=int, default=0)
+rules.add_argument("--reasons-low", type=int, default=0)
+rules.add_argument("--always", action="store_true")
+rules.add_argument("--loose", action="store_true")
+rules.add_argument("--no-schema", action="store_true")
 SET = rules.parse_args()
 LOCK = Lock()
 SEEN = [0]
@@ -68,6 +75,36 @@ def sheet(words, shape):
     return {"articles": out}
 
 
+def spoken(words):
+    report = json.loads(words.split("<report>\n")[1].split("\n</report>")[0])
+    fact = next((k for k, v in report.items() if isinstance(v, str)), next(iter(report)))
+    say = ["Słucham, panie premierze, i odpowiem wprost.", "Sprawa jest mi dobrze znana, bo zajmuję się nią od dawna.", "Moim zdaniem trzeba działać spokojnie i po kolei, bez pośpiechu.", "Proszę powiedzieć, czego pan ode mnie oczekuje, a zrobię, co będzie można."]
+    kinds = ["speech", "fact", "opinion", "speech"]
+    parts = [{"text": t, "kind": k, "rests_on": [{"fact": fact, "says": "none"}] if k == "fact" else []} for t, k in zip(say, kinds)]
+    return {"parts": parts, "leader_demands": [], "leader_offers": [], "attitude": 0.0, "commitments": [], "threat": "none", "leader_promised": []}
+
+
+def drafted(words):
+    law = json.loads(words.split("<law>\n")[1].split("\n</law>")[0])
+    points = [p.strip() for p in law.replace("\n", ".").split(".") if p.strip()]
+    found = [(w, k) for w, k in (("VAT", "vat"), ("emeryt", "pension_level")) if w in law]
+    changes = [{"op": "set_policy", "quote": p, "names": w, "policy": k, "change": "by", "value": -1} for p in points for w, k in found if w in p]
+    left = [{"quote": p, "why": "Tego nie da się zapisać."} for p in points if not any(w in p for w, _ in found)]
+    return {"title": "Ustawa o zmianach", "changes": changes, "unsupported": left, "explanation": "Ustawa zmienia to, o czym mówi jej tekst."}
+
+
+def loosely(said):
+    said = dict(said)
+    for k in [k for k, v in said.items() if v == [] or v == "none"]:
+        del said[k]
+    for p in said.get("parts", []):
+        p["kind"] = p["kind"].capitalize()
+        p["rests_on"] = [x["fact"] for x in p["rests_on"]] or None
+    for c in said.get("changes", []):
+        c["value"] = f"{c['value']}%"
+    return "Oto odpowiedź {JSON}:\n```json\n" + json.dumps({"answer": said}, ensure_ascii=False, indent=1) + "\n```"
+
+
 class Answer(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -79,9 +116,14 @@ class Answer(BaseHTTPRequestHandler):
             if "<drafts>" in words:
                 self.write(asked, words)
                 return
+            if "<leader>" in words and "<report>" in words or "<law>\n" in words:
+                self.speak(asked, words, spoken(words) if "<report>" in words else drafted(words))
+                return
             line, why = SAY["pl" if "in Polish" in words else "en"]
             moves = json.loads(words.split("<moves>\n")[1].split("\n</moves>")[0])
             said = {"aside": [], "strategy": line, "choices": [{"option": i, "reason": why} for i in choose(moves, words)]}
+        except BrokenPipeError:
+            return
         except (KeyError, IndexError, ValueError):
             self.send_error(400)
             return
@@ -107,6 +149,50 @@ class Answer(BaseHTTPRequestHandler):
             if fault == "refused":
                 text, why_not = "", "I cannot help with this."
         self.reply(words, text, why_not, end)
+
+    def speak(self, asked, words, said):
+        body = {k: asked[k] for k in ("thinking", "reasoning", "reasoning_effort") if k in asked}
+        if SET.always and (asked.get("thinking") == {"type": "disabled"} or asked.get("reasoning_effort") == "none"):
+            self.refuse("This model always reasons: thinking cannot be disabled")
+            return
+        if SET.no_schema and asked.get("response_format", {}).get("type") == "json_schema":
+            self.refuse("This response_format type is unavailable now")
+            return
+        off = asked.get("thinking") == {"type": "disabled"} or "none" in (asked.get("reasoning_effort"), asked.get("reasoning", {}).get("effort"))
+        low = "low" in (asked.get("reasoning_effort"), asked.get("reasoning", {}).get("effort"))
+        thought = 0 if off else SET.reasons_low if low else SET.reasons
+        text = loosely(said) if SET.loose else json.dumps(said, ensure_ascii=False)
+        tokens = [text[i:i + 3] for i in range(0, len(text), 3)]
+        pace = 1.0 / SET.pace if SET.pace else 0.0
+        note({"said": "asked", "letters": len(words), "asks": body, "stream": asked.get("stream"), "form": asked.get("response_format", {}).get("type"), "reasons": thought, "answers": len(tokens)})
+        sleep(SET.first)
+        usage = {"prompt_tokens": len(words) // 3, "completion_tokens": thought + len(tokens)}
+        if not asked.get("stream"):
+            sleep((thought + len(tokens)) * pace)
+            self.reply(words, text, None, "stop")
+            return
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.send_header("connection", "close")
+        self.end_headers()
+        began = time()
+        for n in range(thought + len(tokens)):
+            sleep(max(began + n * pace - time(), 0.0))
+            self.event({"choices": [{"delta": {"reasoning_content": "hm"} if n < thought else {"content": tokens[n - thought]}}]})
+        self.event({"choices": [{"delta": {}, "finish_reason": "stop"}], "usage": usage})
+        self.wfile.write(b"data: [DONE]\n\n")
+
+    def event(self, said):
+        self.wfile.write(f"data: {json.dumps(said)}\n\n".encode())
+        self.wfile.flush()
+
+    def refuse(self, why):
+        body = json.dumps({"error": {"message": why}}).encode()
+        self.send_response(400)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def write(self, asked, words):
         with LOCK:
