@@ -25,7 +25,7 @@
  "briefing.place": "Place {place} from the worst among {of} states.",
  "briefing.also": "{title}. {what}.",
  "briefing.parts": "What it is made of: {name}",
- "briefing.changes": "Lately changed by: {list}.",
+ "briefing.changes": "Lately changed by ({unit}): {list}.",
  "briefing.movers": "What moves: {name}",
  "briefing.moves": "What is moved by: {name}",
  "briefing.up": "Up: {list}.",
@@ -62,5 +62,10 @@
  "briefing.path": "The limit of {limit} holds, but we are past it, so the Union runs a procedure against us. It has set the way down: today it allows a deficit of {now}, each year {pace} points less, down to {end} ({date}).",
  "briefing.path.end": "We are past the limit, so the Union runs a procedure against us. The way down is at its end: the deficit may no longer be above {end}.",
  "briefing.vote.veto": "The president's veto will stop it: {yes} votes, and overriding it takes {over}",
- "briefing.vote.upper": "The upper house will stop it: {yes} votes in the lower one, {needed} needed"
+ "briefing.vote.upper": "The upper house will stop it: {yes} votes in the lower one, {needed} needed",
+ "briefing.changes.first": "What changes this figure is recorded from the first turn on: at the start of a game there is nothing to show yet.",
+ "briefing.changes.none": "Over the last year no cause has changed this figure by an amount that would show.",
+ "briefing.changes.points": "points",
+ "briefing.changes.share": "percentage points",
+ "briefing.changes.part": "per cent"
 }
