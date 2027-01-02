@@ -1,13 +1,15 @@
 class_name Shell
 extends Control
 
-const RAIL := ["state", "economy", "society", "world", "force", "record", "wall"]
+const RAIL := ["decide", "state", "economy", "society", "world", "force", "record", "wall"]
 const LAYERS := ["political", "war", "relations", "approval", "mood", "unrest", "radicalism", "population", "gdp", "growth", "inflation", "unemployment", "borders", "transport", "power", "digital", "housing", "price", "stock", "stability", "shadow", "press_freedom", "damage", "faith_practice", "faith_tension", "epidemic", "flight", "refugees", "made", "flow_good", "flow_trade", "flow_people", "flow_refugees", "climate_temp", "climate_temp_anomaly", "climate_rain", "climate_rain_anomaly", "climate_soil", "climate_drought", "climate_crops", "climate_river", "climate_hazard", "climate_warning"]
 const WIDE := {"economy": 800.0, "economy/goods": 1560.0, "economy/goods_chain": 1560.0, "exchange": 860.0, "interest": 760.0, "law": 780.0, "tools": 800.0, "guide": 1080.0, "chronicle/why": 940.0, "chronicle/chain": 1560.0}
 const HEAD := 74.0
 const PAGE := 664.0
 const ROOMY := 1900.0
-const DOCKED := 2140.0
+const DOCKED := 3000.0
+const MAP := 240.0
+const GLIDE := 0.18
 const EXPLAIN := 340.0
 const LEGEND := 200.0
 const BESIDE := 756.0
@@ -24,6 +26,9 @@ var _close: Button
 var _save := MenuButton.new()
 var _pin := MenuButton.new()
 var _page: Page
+var _deeds := Deeds.new()
+var _ends := {}
+var _glide: Tween
 var _desk := PanelContainer.new()
 var _desk_name := Kit.text("", 23, Look.TEXT, Look.hero)
 var _count := Kit.text("", 23, Look.TEXT, Look.hero)
@@ -67,6 +72,8 @@ func _ready() -> void:
 	_hint.size.x = EXPLAIN - 40.0
 	_told.add_child(_hint)
 	_zone.add_child(_told)
+	_zone.add_child(_deeds)
+	_deeds.turned.connect(_settle)
 	_zone.add_child(_contents)
 	_zone.add_child(_head)
 	_zone.add_child(_rail)
@@ -113,7 +120,7 @@ func _ready() -> void:
 	add_child(_tack)
 	Game.pinned.connect(walls.pin)
 	walls.read()
-	for c: Control in [_rail, _contents, _head, _told, _desk, _layers, _strip._seal, wall]:
+	for c: Control in [_rail, _contents, _head, _told, _deeds, _desk, _layers, _strip._seal, wall]:
 		c.add_to_group(Toasts.SOLID)
 	_desk.add_to_group(Toasts.WINDOW)
 	if Game.mode() != "play":
@@ -231,6 +238,9 @@ func _build_layers() -> void:
 			_good.select(goods.find_custom(func(g: Array) -> bool: return g[0] == str(a.good)))
 		_draw_legend())
 	for x: OptionButton in [o, _good]:
+		x.fit_to_longest_item = false
+		x.clip_text = true
+		x.custom_minimum_size.x = LEGEND - 50.0
 		for st: Array in [["normal", Look.SHEET], ["hover", Look.CARD], ["pressed", Look.CARD]]:
 			var box := Look.box(st[1], Color.TRANSPARENT, 0, 4)
 			box.content_margin_left = 34
@@ -401,9 +411,10 @@ func _settle() -> void:
 	var left := Rail.WIDE + (Contents.WIDE if listed else 0.0)
 	var end := 0.0
 	if _page:
-		var wide := minf(_page.wide, z.x - left - desk - 40.0)
+		var act := Deeds.WIDE if _deeds.on else 0.0
+		var wide := minf(_page.wide, z.x - left - desk - act - MAP)
 		_head.position = Vector2(Rail.WIDE, Strip.TALL)
-		_head.size = Vector2(left - Rail.WIDE + wide, HEAD)
+		_head.size = Vector2(left - Rail.WIDE + wide + act, HEAD)
 		_place.position = Vector2(20, HEAD * 0.5 - _place.get_combined_minimum_size().y * 0.5 + 2.0)
 		_title.position = Vector2(left - Rail.WIDE + 28.0, HEAD * 0.5 - _title.get_combined_minimum_size().y * 0.5 - 2.0)
 		_close.position = Vector2(_head.size.x - 56.0, 10)
@@ -413,7 +424,9 @@ func _settle() -> void:
 		_page.position = Vector2(left, Strip.TALL + HEAD)
 		_page.custom_minimum_size.x = wide
 		_page.size = Vector2(wide, z.y - Strip.TALL - HEAD)
-		end = left + wide
+		_deeds.position = Vector2(left + wide, Strip.TALL + HEAD)
+		_deeds.size = Vector2(Deeds.WIDE, z.y - Strip.TALL - HEAD)
+		end = left + wide + act
 		if z.x >= DOCKED:
 			_told.position = Vector2(end - 2.0, Strip.TALL + HEAD)
 			_told.size = Vector2(EXPLAIN + 2.0, z.y - Strip.TALL - HEAD)
@@ -422,7 +435,11 @@ func _settle() -> void:
 			_head.size.x += EXPLAIN
 			_close.position.x += EXPLAIN
 		_put_save()
+	_deeds.visible = _page != null and _deeds.on
 	_told.visible = _page != null and z.x >= DOCKED
+	_ends = {}
+	for c: Control in [_head, _contents, _deeds, _told] + ([_page] if _page else []):
+		_ends[c] = c.position.x
 	_hang(end, z, desk)
 	Cards.set_dock(Rect2(Screen.zone().position + _told.position, _told.size) if _told.visible else Rect2())
 	Game.covered = Screen.zone().position.x + (z.x - desk if wall.visible else end) if is_open() or wall.visible else 0.0
@@ -434,6 +451,26 @@ func _settle() -> void:
 	_build_lengths(inbox.slim)
 	_shrink.call_deferred(desk)
 	_window(end, z.x - desk)
+
+func _slide() -> void:
+	if Screen.trial():
+		return
+	if _glide:
+		_glide.kill()
+	_glide = create_tween()
+	_glide.tween_method(_shift, 1.0, 0.0, GLIDE).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_shift(1.0)
+
+func _shift(part: float) -> void:
+	if _page == null:
+		return
+	var way := _page.size.x + (Contents.WIDE if _contents.visible else 0.0) + (Deeds.WIDE if _deeds.visible else 0.0)
+	for c: Control in _ends:
+		c.position.x = float(_ends[c]) - part * way
+
+func _ask_deeds() -> void:
+	if _page:
+		_deeds.show_page("%s/%s" % [_page.key, _page.panel.tab], _page.panel.args)
 
 func _hang(end: float, z: Vector2, desk: float) -> void:
 	var from := maxf(end, Rail.WIDE)
@@ -560,11 +597,13 @@ func open(name: String, a := {}) -> void:
 	if not ResourceLoader.exists("res://ui/panels/%s.gd" % name):
 		return
 	Sound.play("ui.open")
+	var fresh := _page == null
 	if _page:
 		_drop()
 	a = a.duplicate()
 	var found := Book.find(name, str(a.get("tab", "")))
 	_page = Page.create(name, a, WIDE.get("%s/%s" % [name, a.get("tab", "")], WIDE.get(name, PAGE)))
+	_page.panel.done.connect(_ask_deeds)
 	_zone.add_child(_page)
 	_zone.move_child(_page, _contents.get_index())
 	_page.add_to_group(Toasts.SOLID)
@@ -584,6 +623,8 @@ func open(name: String, a := {}) -> void:
 		_title.text = Kit.t("tab." + tab) if tab != "" else _page.panel.title()
 		_contents.show_domain(found[0], found[1].id, name, tab)
 	_settle()
+	if fresh:
+		_slide()
 	_explain.call_deferred()
 
 func _on_selected(entity: String) -> void:

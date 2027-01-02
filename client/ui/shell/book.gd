@@ -2,6 +2,9 @@ class_name Book
 extends RefCounted
 
 const DOMAINS := [
+	{"id": "decide", "sign": "stamp", "areas": [
+		{"id": "decide", "of": "decisions", "tabs": ["decide_state", "decide_economy", "decide_society", "decide_world", "decide_people", "decide_force"]},
+	]},
 	{"id": "state", "sign": "state", "areas": [
 		{"id": "government", "of": "cabinet", "tabs": ["government", "mandate", "majority", "talks", "matters", "reins", "delivery", "offices", "succession", "pillars", "pledges", "assessment", "report", "ask", "speech"]},
 		{"id": "law", "of": "law", "tabs": ["parliament", "parties", "elections", "trail", "night", "sway", "programme", "new_law", "bills", "laws", "policies"]},
@@ -86,8 +89,20 @@ static func find(panel: String, tab := "") -> Array:
 				spare = [d, a, tab if tab != "" or a.tabs.is_empty() else a.tabs[0]]
 	return spare
 
+const DECIDED := {
+	"government": ["cabinet/delivery", "law/new_law"], "law": ["law/new_law", "cabinet/majority"], "powers": ["cabinet/majority", "law/new_law"], "people": ["cabinet/government", "intel/new_operation"],
+	"budget": ["budget/taxes", "budget/spending"], "economy": ["budget/taxes", "law/new_law"], "exchange": ["exchange/state_shares", "budget/bank"], "tech": ["tech/tech_projects", "budget/spending"],
+	"folk": ["law/new_law", "budget/spending"], "care": ["budget/spending", "law/new_law"], "hazards": ["climate/preparedness", "climate/disasters"],
+	"foreign": ["foreign/relations", "foreign/offers"], "intel": ["intel/new_operation", "intel/agencies"], "forces": ["military/forces", "budget/spending"], "wars": ["military/wars", "foreign/relations"],
+	"guide": ["cabinet/matters", "law/new_law"], "chronicle": ["cabinet/matters", "law/new_law"], "interest": ["interest/private_offers", "interest/purchases"],
+}
+
+static func decided(key: String) -> Array:
+	var at := find(key.get_slice("/", 0), key.get_slice("/", 1))
+	return DECIDED.get(at[1].id if not at.is_empty() else "foreign", []).filter(func(to: String) -> bool: return to != key)
+
 static func ink(id: String) -> Color:
-	return Color(Looks.INKS.get(id, Looks.INKS.record))
+	return Color(Looks.INKS.get("state" if id == "decide" else id, Looks.INKS.record))
 
 static func open_tabs(panel: String) -> Array:
 	var path := "res://ui/panels/%s.gd" % panel
