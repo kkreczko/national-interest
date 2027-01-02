@@ -12,12 +12,7 @@ pub struct Office { pub country: Option<CountryId>, pub since: Date, pub months:
 pub fn topics(d: &GameData) -> Vec<&str> {
     d.concepts.iter().filter(|(k, c)| c.kind == "metric" && c.history.is_empty() && !k.contains('*')).map(|(k, _)| k.as_str()).collect()
 }
-pub fn figure(e: &Engine, c: CountryId, topic: &str) -> Option<f64> {
-    let (w, ctx) = (&e.world, e.ctx());
-    let (concept, _, item) = e.data.concepts.find(topic)?;
-    let ask = CardAsk { viewer: Viewer { country: Some(c), omniscient: false }, concept, item: &item, subject: EntityRef::Country(c), country: c, sees: true, lang: "en" };
-    ctx.systems.iter().find_map(|s| s.card(w, &ctx, &ask)).and_then(|x| x.value).filter(|v| v.is_finite())
-}
+pub fn figure(e: &Engine, c: CountryId, topic: &str) -> Option<f64> { ni_politics::goals::figure(&e.world, &e.ctx(), c, topic) }
 pub const PLACES: [&str; 9] = ["unemployment", "output", "people", "approval", "mood", "unrest", "damage", "transport", "housing"];
 fn place(c: &Country, r: &Region, k: &str) -> f64 {
     let size: f64 = r.groups.iter().map(|g| g.size).sum::<f64>().max(1e-9);
