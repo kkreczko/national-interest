@@ -222,20 +222,25 @@ fn candour(w: &World, x: PersonId, q: &Commission) -> Reply {
     let tell = 0.5 * t.integrity + 0.25 * t.courage - 0.45 * friend * q.truth.max(0.2) - 0.35 * p.fear + 0.25 * f64::from(u8::from(q.forum != Forum::Parliament));
     if tell > 0.12 { Reply::Told } else if t.cunning > 0.45 && t.integrity < 0.55 { Reply::Lied } else { Reply::Refused }
 }
-fn hear(w: &mut World, ctx: &Ctx, c: CountryId, n: usize, x: PersonId, reply: Reply, rng: &mut Rng) {
-    let q = w.country(c).politics.powers.commissions[n].clone();
-    let p = w.person(x);
-    let friend = x == q.subject || p.opinion_of(E::Person(q.subject)) > -0.1;
-    let knows = if x == q.subject || w.person(q.subject).secrets.iter().any(|s| s.known_by.contains(&E::Person(x))) { 1.0 } else { 0.55 };
-    let chair = q.chair.filter(|y| w.person(*y).active()).map_or(0.3, |y| 0.6 * w.person(y).skill(Skill::Law) + 0.4 * w.person(y).skill(Skill::Expertise));
-    let caught = reply == Reply::Lied && rng.chance(0.15 + 0.6 * chair * (1.0 - 0.7 * p.traits.cunning));
+fn sharp(w: &World, q: &Commission) -> f64 { q.chair.filter(|y| w.person(*y).active()).map_or(0.3, |y| 0.6 * w.person(y).skill(Skill::Law) + 0.4 * w.person(y).skill(Skill::Expertise)) }
+fn slip(w: &World, q: &Commission, x: PersonId) -> f64 { 0.15 + 0.6 * sharp(w, q) * (1.0 - 0.7 * w.person(x).traits.cunning) }
+fn aware(w: &World, q: &Commission, x: PersonId) -> bool { x == q.subject || w.person(q.subject).secrets.iter().any(|s| s.known_by.contains(&E::Person(x))) }
+fn weight(w: &World, q: &Commission, x: PersonId, reply: Reply, caught: bool) -> (f64, f64) {
+    let friend = x == q.subject || w.person(x).opinion_of(E::Person(q.subject)) > -0.1;
+    let knows = if aware(w, q, x) { 1.0 } else { 0.55 };
     let (signal, pull) = match reply {
         Reply::Told => (q.truth, 0.3 * knows),
         Reply::Lied if caught => ((q.truth + 0.25).min(1.0), 0.25),
         Reply::Lied => (if friend { 0.25 * q.truth } else { (q.truth + 0.4).min(1.0) }, 0.2 * knows),
         _ => (0.6, 0.08),
     };
-    let pull = pull * (0.6 + 0.8 * chair);
+    (signal, pull * (0.6 + 0.8 * sharp(w, q)))
+}
+fn hear(w: &mut World, ctx: &Ctx, c: CountryId, n: usize, x: PersonId, reply: Reply, rng: &mut Rng) {
+    let q = w.country(c).politics.powers.commissions[n].clone();
+    let p = w.person(x);
+    let caught = reply == Reply::Lied && rng.chance(slip(w, &q, x));
+    let (signal, pull) = weight(w, &q, x, reply, caught);
     let (now, k, infl) = (w.date, government::weight(w.country(c)), p.influence);
     let q = &mut w.country_mut(c).politics.powers.commissions[n];
     q.proof += pull * (signal - q.proof);
@@ -365,7 +370,7 @@ fn defied(w: &mut World, c: CountryId, n: usize) {
     let k = government::weight(w.country(c));
     let cause = w.cause(Some(c), "cause.politics.inquiry", args! {"who" => E::Person(x)}, false);
     let co = w.country_mut(c);
-    let hit = if co.politics.regime.democratic() { 0.012 } else { 0.004 };
+    let hit = defiance(co);
     co.politics.legitimacy = (co.politics.legitimacy - hit).max(0.0);
     co.explain.add("legitimacy", "why.legitimacy.inquiry_defied", -hit, Some(cause));
     co.services.pressure.scandal = (co.services.pressure.scandal + 0.08).min(1.0);
@@ -546,7 +551,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "inquiry_answer" => {
             let q = &p.powers.commissions[find(w, cmd)?];
             if q.demand.is_none() || q.obeyed.is_some() { return Err("the committee asks for nothing".into()); }
-            if !cmd.flag("accept") { out.effects.insert("legitimacy".into(), if p.regime.democratic() { -0.012 } else { -0.004 }); warn(&mut out, "inquiry_defied"); }
+            if !cmd.flag("accept") { out.effects.insert("legitimacy".into(), -defiance(w.country(c))); warn(&mut out, "inquiry_defied"); }
         }
         _ => return Err(format!("unknown action {}", cmd.action)),
     }
@@ -628,6 +633,67 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             out
         }
     })
+}
+
+const DEFIED: [f64; 2] = [0.012, 0.004];
+fn defiance(c: &Country) -> f64 { DEFIED[usize::from(!c.politics.regime.democratic())] }
+
+fn exposed(w: &World, d: &GameData, c: CountryId) -> Vec<Call> {
+    let co = w.country(c);
+    let pct = |x: f64| (x * 100.0).round();
+    let chief = succession::chief(w, c);
+    let mut out = vec![];
+    for &(office, x) in &co.politics.offices {
+        if Some(x) == chief || matches!(office, Office::OppositionLeader | Office::Speaker) { continue; }
+        let p = w.person(x);
+        let Some(s) = p.secrets.iter().filter(|s| s.public).max_by(|a, b| a.severity.total_cmp(&b.severity)) else { continue };
+        let a = charged(w, c, x);
+        let (_, n, all) = ballot(w, c, x, a.gravity);
+        let need = needed(d, co, all).0;
+        let who = args! {"who" => E::Person(x), "office" => format!("#office.{}", office.id())};
+        let mut known = s.args.clone();
+        known.extend(who.clone());
+        let mut k = Call::situation(format!("scandal:{}", x.0), "scandal", "call.scandal", who.clone(), w.date, None).now(&format!("secret.{}", s.key), known)
+            .because("call.why.scandal", args! {"n" => pct(s.severity), "infl" => pct(p.influence)}).stake("call.stake.scandal", args! {"n" => n, "need" => need});
+        k.who = Some(x);
+        k = k.reply(Answer::new("dismiss", "reply.scandal.dismiss", "politics.dismiss", json!({"office": office.id()})).says("call.says.scandal_dismiss", args! {"n" => pct(p.influence)}));
+        if !busy(&co.politics, x, w.date) { k = k.reply(Answer::new("inquiry", "reply.scandal.inquiry", "politics.inquiry_open", json!({"person": E::Person(x)})).says("call.says.scandal_inquiry", args! {"n" => n, "need" => need})); }
+        out.push(k.reply(Answer::quiet("none", "reply.scandal.none").says("call.says.scandal_none", args! {"n" => n, "need" => need})));
+    }
+    out
+}
+
+pub fn calls(w: &World, d: &GameData, c: CountryId) -> Vec<Call> {
+    let co = w.country(c);
+    if !co.played() { return vec![]; }
+    let all = candidates(w, c);
+    let pct = |x: f64| (x * 100.0).round();
+    let mut out = exposed(w, d, c);
+    for q in &co.politics.powers.commissions {
+        let Some(o) = all.iter().find(|o| o.params["inquiry"] == json!(q.id)) else { continue };
+        let named = args! {"who" => E::Person(q.subject)};
+        let proof = args! {"n" => pct(q.proof), "line" => pct(LINE)};
+        let with = |k: &str, v: Value| { let mut o = o.clone(); if o.params[k] != v { o.value.clear(); } o.params[k] = v; o };
+        if o.action == "politics.inquiry_testify" {
+            let Some(x) = q.hearings.iter().find(|h| h.reply == Reply::Called).map(|h| h.person) else { continue };
+            let mut k = Call::situation(format!("testify:{}", q.id), "scandal", "call.testify", named, w.date, Some(w.date)).now("call.why.proof", proof.clone()).stake("call.stake.proof", proof);
+            k.who = Some(x);
+            let after = |reply: Reply| { let (signal, pull) = weight(w, q, x, reply, false); pct(q.proof + pull * (signal - q.proof)) };
+            for (id, reply) in [("truth", Reply::Told), ("refuse", Reply::Refused), ("lie", Reply::Lied)] {
+                let mut a = Answer::of(id, &format!("reply.testify.{id}"), &with("reply", json!(id)));
+                a = if reply == Reply::Refused || aware(w, q, x) { a.says("call.says.proof", args! {"old" => pct(q.proof), "new" => after(reply), "line" => pct(LINE)}) } else { a.says("call.says.proof_unknown", Args::new()) };
+                if reply == Reply::Lied { a = a.says("call.says.caught", args! {"n" => pct(slip(w, q, x))}); }
+                k = k.reply(a);
+            }
+            out.push(k.reply(Answer::quiet("none", "reply.testify.none").says("call.says.proof", args! {"old" => pct(q.proof), "new" => after(Reply::Absent), "line" => pct(LINE)})));
+        } else {
+            let lost = (defiance(co) * 1000.0).round() / 10.0;
+            let mut k = Call::situation(format!("verdict:{}", q.id), "scandal", "call.inquiry_demand", named.clone(), w.date, q.demand).now("call.why.proof", proof).stake("call.stake.inquiry_demand", args! {"n" => lost, "legit" => pct(co.politics.legitimacy)});
+            k.who = Some(q.subject);
+            out.push(k.reply(Answer::of("yes", "reply.inquiry.yes", &with("accept", json!(true))).says("call.says.inquiry_yes", named)).reply(Answer::of("no", "reply.inquiry.no", &with("accept", json!(false))).says("call.says.inquiry_no", args! {"old" => pct(co.politics.legitimacy), "new" => ((co.politics.legitimacy - defiance(co)) * 1000.0).round() / 10.0})).reply(Answer::quiet("none", "reply.inquiry.none").says("call.says.inquiry_none", args! {"old" => pct(co.politics.legitimacy), "new" => ((co.politics.legitimacy - defiance(co)) * 1000.0).round() / 10.0})));
+        }
+    }
+    out
 }
 
 pub fn candidates(w: &World, c: CountryId) -> Vec<Candidate> {
