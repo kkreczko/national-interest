@@ -265,6 +265,26 @@
    "~balance"
   ]
  },
+ "budget.held_taken": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "revenue",
+  "name": "budget.held_taken",
+  "affects": [
+   "~balance"
+  ]
+ },
+ "budget.owners_repaid": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "budget",
+  "tab": "spending",
+  "name": "budget.owners_repaid",
+  "affects": [
+   "~balance"
+  ]
+ },
  "budget.support_given": {
   "kind": "metric",
   "unit": "money",
@@ -5472,6 +5492,20 @@
   "levers": [
    "action:nations.treaty",
    "action:nations.aid"
+  ]
+ },
+ "income_from": {
+  "kind": "metric",
+  "unit": "money",
+  "panel": "foreign",
+  "tab": "relations",
+  "item": "entity:country",
+  "affects": [
+   "+relation_with"
+  ],
+  "levers": [
+   "action:nations.sanction",
+   "action:nations.peace"
   ]
  },
  "trade_share": {

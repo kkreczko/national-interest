@@ -137,7 +137,7 @@ fn an_order_given_before_a_peace_is_told_as_not_carried_out() {
     let mut lost = 0;
     for _ in 0..4 {
         let pairs: Vec<(u32, CountryId, CountryId)> = e.world.wars.iter().enumerate().filter(|(i, x)| x.until.is_none() && e.world.warfare.sectors.iter().any(|s| s.war == *i as u32)).map(|(i, x)| { let (a, b) = (x.attackers[0], x.defenders[0]); (i as u32, a.min(b), a.max(b)) }).filter(|x| by_model(&e.world, x.1) && by_model(&e.world, x.2)).collect();
-        for (war, from, to) in &pairs { offer(&mut e.world, *from, *to, OfferKind::Peace { war: *war, terms: "status_quo".into(), reparations: 0.0 }); }
+        for (war, from, to) in &pairs { offer(&mut e.world, *from, *to, OfferKind::Peace { war: *war, terms: "status_quo".into(), reparations: 0.0, held: Kept::Return }); }
         minds::month(&mut e, &Peace, &[]);
         for (war, ..) in &pairs { assert!(e.world.wars[*war as usize].until.is_some()); }
         let gone: Vec<Directive> = e.world.minds.orders.iter().filter(|o| e.world.warfare.sector(o.sector).is_none()).cloned().collect();

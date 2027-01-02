@@ -2,6 +2,7 @@ mod actions;
 pub mod answers;
 pub mod barter;
 pub mod blocs;
+pub mod bond;
 pub mod borders;
 pub mod brain;
 pub mod calls;
@@ -47,6 +48,7 @@ impl System for NationsSystem {
         deals::month(w, ctx);
         diplomacy::month(w, ctx);
         reprisal::month(w, ctx);
+        bond::month(w, ctx);
         guard::month(w, ctx);
         orgs::month(w, ctx);
         territory::month(w, ctx);
