@@ -544,7 +544,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let assets = *loans + 0.15 * x.bonds.bank;
     let need = (capital.max(0.04) * assets).max(1e-6);
     x.weak_bank = if ledger.balance(bank) < 0.05 * need { x.weak_bank + 1 } else { 0 };
-    if x.weak_bank >= 4 {
+    if x.weak_bank >= WEAK {
         x.weak_bank = 0;
         let gap = 0.9 * need - ledger.balance(bank);
         let mut lost = 0.0;
@@ -586,6 +586,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     m.loan_rate += ((m.policy_rate + 0.02 + 0.6 * (x.spread_base + x.risk0) + 0.35 * (x.spread - x.spread_base - x.risk0) + 0.05 * (1.0 - x.credit).max(0.0) + 0.6 * shift + locked * (0.01 + 0.6 * m.policy_rate.max(0.0))).max(0.004) - m.loan_rate) * 0.3;
 }
 
+pub const WEAK: i32 = 4;
 pub fn score(st: &Stat, c: &Country) -> f64 {
     let p = |k: usize| c.policies[k];
     let (anti, regulation, cyber, engineering) = (c.honesty(), p(st.p.business_regulation), p(st.p.cyber_defense), p(st.p.engineering_focus));
