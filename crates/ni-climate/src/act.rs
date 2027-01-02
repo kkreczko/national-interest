@@ -241,7 +241,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
 }
 fn handler_risk(c: &Country) -> bool { c.honesty() < 0.45 }
 fn tone(cmd: &Command) -> Result<Tone, String> { Ok(match cmd.str("tone")? { "truth" => Tone::Truth, "calm" => Tone::Calm, "silence" => Tone::Silence, _ => return Err("unknown message".into()) }) }
-fn circle(w: &World, c: CountryId) -> Vec<PersonId> {
+pub fn circle(w: &World, c: CountryId) -> Vec<PersonId> {
     let p = &w.country(c).politics;
     let mut v: Vec<PersonId> = [Office::Interior, Office::Health, Office::HeadOfGovernment, Office::Defense].into_iter().filter_map(|o| p.holder(o)).filter(|x| *x != p.leader() && w.person(*x).active()).collect();
     v.sort();

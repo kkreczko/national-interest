@@ -284,6 +284,89 @@ pub fn need(w: &World, g: &Disaster) -> f64 {
 }
 fn fight(w: &World, g: &Disaster, d: &GameData) -> f64 { (care(w, g, d) + 0.25 * g.troops.min(20.0) / 20.0).min(1.0) }
 
+pub struct Course { pub dead: Vec<f64>, pub crops: f64, help: f64, hits: Vec<(RegionId, f64)>, spread: Vec<(RegionId, (u32, f64, f64), f64)> }
+pub fn course(w: &World, d: &GameData, st: &Stat, g: &mut Disaster) -> Course {
+    let now = w.date;
+    let (mut hits, mut spread) = (vec![], vec![]);
+    let c = g.country;
+    let p0 = place(w, d, g.sites[0].region, 0.0);
+    let help = care(w, g, d);
+    let push = fight(w, g, d);
+    g.need = need(w, g);
+    let used = g.stock.min(g.need);
+    let fed = g.food.min(1.0) * if g.kind == Drought { 0.6 } else { 0.25 };
+    g.stock -= used;
+    g.food = (g.food - 0.5).max(0.0);
+    let own = 0.15 + 0.45 * p0.dev;
+    g.met = if g.need > 0.0 { (own + fed + (1.0 - own) * used / g.need).min(1.0) } else { 1.0 };
+    let tone = g.tone.map_or(0.0, |t| match t { Tone::Truth => 0.1, Tone::Calm => -0.08, Tone::Silence => -0.2 });
+    let mut dead_now = vec![0.0; g.sites.len()];
+    let mut crops = 0.0;
+    for (n, s) in g.sites.iter_mut().enumerate() {
+        let z = &st.zones[s.region.i()];
+        let x = w.climate.now[s.region.i()];
+        let v = p0.weak();
+        let mut dead = s.hurt * 0.14 * (1.1 - help) * (0.4 + v);
+        s.hurt *= 0.4;
+        dead += s.displaced * 1000.0 * 2.5e-4 * (0.05 + v * v) * (1.0 - g.met);
+        let p = place(w, d, s.region, s.evacuated);
+        let back = 0.2 + 0.35 * g.met;
+        match g.kind {
+            Drought => {
+                let f = guess_force(Drought, &x, z, &p);
+                s.force = if f > s.force { f } else { s.force + (f - s.force) * 0.5 };
+                let lack = (1.0 - g.met) * s.force.max(0.0);
+                dead += s.exposed * 1000.0 * 1.4e-3 * v.powi(5) * lack.powf(1.3);
+                s.displaced = s.displaced * 0.92 + s.exposed * 0.01 * lack * v;
+                crops += farm(w, st, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0);
+            }
+            Wildfire => {
+                let dry = guess_force(Wildfire, &x, z, &p);
+                let grow = (0.55 + 0.35 * dry.clamp(-1.0, 2.0) - 0.75 * push).clamp(0.05, 1.5);
+                let next = s.force * grow;
+                let t = toll(Wildfire, next, 1.0, z, &p);
+                if next > 0.25 { dead += t.dead * 0.6; s.displaced = s.displaced.max(t.displaced * 0.8); let r = w.region(s.region); let hit = t.damage * 0.5 * (1.0 - r.damage); hits.push((s.region, hit)); s.damage += hit; g.loss += hit * 2.8 * r.econ.gdp_y; }
+                s.force = next;
+                s.displaced *= 1.0 - back;
+            }
+            HeatWave | ColdWave => {
+                let f = guess_force(g.kind, &x, z, &p);
+                let started = g.started == now;
+                if f > 0.0 && !started { dead += toll(g.kind, f, 1.0, z, &p).dead * (0.8 - 0.4 * help - tone); }
+                s.force = if f > 0.0 { f } else { s.force * 0.3 };
+            }
+            Epidemic => {
+                let (id, catch, lethal) = g.strain.unwrap_or((0, 1.0, 0.0));
+                let pop = w.region(s.region).pop.total();
+                let hygiene = hygiene(w, c) + 0.08 * g.met + 0.5 * tone;
+                let r = catch * (1.0 - s.immune / pop.max(1e-9)).max(0.0) * (1.0 - hygiene).max(0.2) * (1.0 - 0.62 * g.measures);
+                let r = r * (1.0 - (0.07 * now.months_since(g.started) as f64 * (0.6 + w.climate.care[c.i()].rescue.level)).min(0.55));
+                let new = (s.sick * (r + r * r + r * r * r + r.powi(4)) / 2.0).min((pop - s.immune) * 0.35).max(0.0);
+                dead += new * 1000.0 * lethal * (0.4 + 1.2 * v) * (1.35 - 0.6 * help) * (1.0 + 2.0 * (new / pop.max(1e-9)));
+                s.immune = (s.immune + new).min(pop);
+                s.sick = if new < 0.002 { 0.0 } else { new * 0.5 };
+                s.force = s.sick / pop.max(1e-9) * 1000.0;
+                if s.sick > 0.5 { for k in &z.near { let far = s.sick * 2e-4 * (600.0 / (k.1 + 200.0)) * (1.0 - 0.8 * g.measures); if far > 0.002 { spread.push((RegionId(k.0 as u16), (id, catch, lethal), far.min(0.5))); } } }
+            }
+            _ => {
+                let f = if g.kind == Flood { guess_force(Flood, &x, z, &p).max(0.0) } else { 0.0 };
+                s.force = (s.force * 0.45).max(f);
+                s.displaced *= 1.0 - back * (1.0 - 0.5 * w.region(s.region).damage.min(1.0));
+                if g.kind == Earthquake { s.force = (s.force - 1.0).max(0.0); }
+            }
+        }
+        s.crops *= 0.85;
+        s.dead += dead;
+        dead_now[n] = dead;
+    }
+    g.loss_crops += crops;
+    Course { dead: dead_now, crops, help, hits, spread }
+}
+pub struct NextMonth { pub dead: f64, pub displaced: f64, pub met: f64 }
+pub fn ahead(w: &World, d: &GameData, st: &Stat, mut g: Disaster) -> NextMonth {
+    let x = course(w, d, st, &mut g);
+    NextMonth { dead: x.dead.iter().sum(), displaced: g.sites.iter().map(|s| s.displaced).sum(), met: g.met }
+}
 pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
     let now = w.date;
     let travel: Vec<f64> = w.countries.iter().map(|c| (c.econ.m.gdp / c.econ.m.fx.max(1e-9)).max(0.0).sqrt()).collect();
@@ -292,83 +375,15 @@ pub fn ongoing(w: &mut World, ctx: &Ctx, st: &Stat) {
     for i in 0..w.climate.disasters.len() {
         if !w.climate.disasters[i].active() || w.climate.disasters[i].started > now { continue; }
         let mut g = w.climate.disasters[i].clone();
-        let c = g.country;
-        let p0 = place(w, ctx.data, g.sites[0].region, 0.0);
-        let help = care(w, &g, ctx.data);
-        let push = fight(w, &g, ctx.data);
-        g.need = need(w, &g);
-        let used = g.stock.min(g.need);
-        let fed = g.food.min(1.0) * if g.kind == Drought { 0.6 } else { 0.25 };
-        g.stock -= used;
-        g.food = (g.food - 0.5).max(0.0);
-        let own = 0.15 + 0.45 * p0.dev;
-        g.met = if g.need > 0.0 { (own + fed + (1.0 - own) * used / g.need).min(1.0) } else { 1.0 };
-        let tone = g.tone.map_or(0.0, |t| match t { Tone::Truth => 0.1, Tone::Calm => -0.08, Tone::Silence => -0.2 });
-        let mut dead_now = vec![0.0; g.sites.len()];
-        let mut crops = 0.0;
-        for (n, s) in g.sites.iter_mut().enumerate() {
-            let z = &st.zones[s.region.i()];
-            let x = w.climate.now[s.region.i()];
-            let v = p0.weak();
-            let mut dead = s.hurt * 0.14 * (1.1 - help) * (0.4 + v);
-            s.hurt *= 0.4;
-            dead += s.displaced * 1000.0 * 2.5e-4 * (0.05 + v * v) * (1.0 - g.met);
-            let p = place(w, ctx.data, s.region, s.evacuated);
-            let back = 0.2 + 0.35 * g.met;
-            match g.kind {
-                Drought => {
-                    let f = guess_force(Drought, &x, z, &p);
-                    s.force = if f > s.force { f } else { s.force + (f - s.force) * 0.5 };
-                    let lack = (1.0 - g.met) * s.force.max(0.0);
-                    dead += s.exposed * 1000.0 * 1.4e-3 * v.powi(5) * lack.powf(1.3);
-                    s.displaced = s.displaced * 0.92 + s.exposed * 0.01 * lack * v;
-                    crops += farm(w, st, s.region) / 12.0 * (1.0 - w.climate.effects[s.region.i()].crops as f64).max(0.0);
-                }
-                Wildfire => {
-                    let dry = guess_force(Wildfire, &x, z, &p);
-                    let grow = (0.55 + 0.35 * dry.clamp(-1.0, 2.0) - 0.75 * push).clamp(0.05, 1.5);
-                    let next = s.force * grow;
-                    let t = toll(Wildfire, next, 1.0, z, &p);
-                    if next > 0.25 { dead += t.dead * 0.6; s.displaced = s.displaced.max(t.displaced * 0.8); let r = w.region_mut(s.region); let hit = t.damage * 0.5 * (1.0 - r.damage); r.damage += hit; s.damage += hit; g.loss += hit * 2.8 * r.econ.gdp_y; }
-                    s.force = next;
-                    s.displaced *= 1.0 - back;
-                }
-                HeatWave | ColdWave => {
-                    let f = guess_force(g.kind, &x, z, &p);
-                    let started = g.started == now;
-                    if f > 0.0 && !started { dead += toll(g.kind, f, 1.0, z, &p).dead * (0.8 - 0.4 * help - tone); }
-                    s.force = if f > 0.0 { f } else { s.force * 0.3 };
-                }
-                Epidemic => {
-                    let (id, catch, lethal) = g.strain.unwrap_or((0, 1.0, 0.0));
-                    let pop = w.region(s.region).pop.total();
-                    let hygiene = hygiene(w, c) + 0.08 * g.met + 0.5 * tone;
-                    let r = catch * (1.0 - s.immune / pop.max(1e-9)).max(0.0) * (1.0 - hygiene).max(0.2) * (1.0 - 0.62 * g.measures);
-                    let r = r * (1.0 - (0.07 * now.months_since(g.started) as f64 * (0.6 + w.climate.care[c.i()].rescue.level)).min(0.55));
-                    let new = (s.sick * (r + r * r + r * r * r + r.powi(4)) / 2.0).min((pop - s.immune) * 0.35).max(0.0);
-                    dead += new * 1000.0 * lethal * (0.4 + 1.2 * v) * (1.35 - 0.6 * help) * (1.0 + 2.0 * (new / pop.max(1e-9)));
-                    s.immune = (s.immune + new).min(pop);
-                    s.sick = if new < 0.002 { 0.0 } else { new * 0.5 };
-                    s.force = s.sick / pop.max(1e-9) * 1000.0;
-                    if s.sick > 0.5 { for k in &z.near { let far = s.sick * 2e-4 * (600.0 / (k.1 + 200.0)) * (1.0 - 0.8 * g.measures); if far > 0.002 { spread.push((RegionId(k.0 as u16), (id, catch, lethal), far.min(0.5))); } } }
-                }
-                _ => {
-                    let f = if g.kind == Flood { guess_force(Flood, &x, z, &p).max(0.0) } else { 0.0 };
-                    s.force = (s.force * 0.45).max(f);
-                    s.displaced *= 1.0 - back * (1.0 - 0.5 * w.region(s.region).damage.min(1.0));
-                    if g.kind == Earthquake { s.force = (s.force - 1.0).max(0.0); }
-                }
-            }
-            s.crops *= 0.85;
-            s.dead += dead;
-            dead_now[n] = dead;
-        }
+        let x = course(w, ctx.data, st, &mut g);
+        for (r, hit) in x.hits { w.region_mut(r).damage += hit; }
+        spread.extend(x.spread);
+        let (dead_now, crops, help) = (x.dead, x.crops, x.help);
         for (s, dead) in g.sites.iter().zip(&dead_now) { let old = matches!(g.kind, HeatWave | ColdWave); kill(w.region_mut(s.region), *dead, old); }
         if let Some(strain) = g.strain {
             let away = g.sites.iter().map(|s| s.sick).sum::<f64>() * 2e-5 * (1.0 - 0.8 * g.measures);
             if away > 0.002 { let mut rng = ctx.rng("climate.travel", g.id as u64); for _ in 0..3 { if let Some(k) = rng.weighted(&travel) { spread.push((w.countries[k].capital, strain, away.min(0.5))); } } }
         }
-        g.loss_crops += crops;
         total(&mut g);
         w.climate.disasters[i] = g;
         judge(w, ctx, i, help);
@@ -392,6 +407,7 @@ pub fn farm(w: &World, st: &Stat, r: RegionId) -> f64 {
     e.plants.iter().filter(|p| p.region == n && ids.iter().any(|x| x.0 == p.industry)).map(|p| p.capacity * p.utilization * ids.iter().find(|x| x.0 == p.industry).map_or(0.0, |x| x.1.iter().map(|(g, q)| q * e.price[g.i()]).sum::<f64>())).sum::<f64>() * WEEKS_PER_YEAR
 }
 
+pub fn expected(w: &World, d: &GameData, c: CountryId) -> f64 { 0.42 + 0.22 * dev(w.country(c), d, &w.climate.care[c.i()]) }
 fn judge(w: &mut World, ctx: &Ctx, i: usize, help: f64) {
     let g = &w.climate.disasters[i];
     let c = g.country;
@@ -402,7 +418,7 @@ fn judge(w: &mut World, ctx: &Ctx, i: usize, help: f64) {
     let grade = g.grade + (now - g.grade) * 0.5;
     let people = w.country(c).population().max(1e-9);
     let serious = (g.dead / 1000.0 / people * 5000.0 + g.displaced / people * 6.0 + g.loss / w.country(c).econ.m.gdp.max(1e-9) * 6.0 + if g.kind == Drought { 0.25 * g.force * g.sites.iter().map(|s| s.exposed).sum::<f64>() / people } else { 0.0 }).min(1.0);
-    let expected = 0.42 + 0.22 * dev(w.country(c), ctx.data, &w.climate.care[c.i()]);
+    let expected = expected(w, ctx.data, c);
     w.climate.disasters[i].grade = grade;
     if serious < 0.02 { return; }
     let (gap, a) = (grade - expected, args! {"disaster" => format!("#disaster.{}", w.climate.disasters[i].kind.id()), "region" => worst(&w.climate.disasters[i]).map_or(E::Country(c), |s| E::Region(s.region))});

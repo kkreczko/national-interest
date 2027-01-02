@@ -185,6 +185,7 @@ pub fn offers(w: &mut World, d: &GameData) {
     }
 }
 
+pub const DOUBT: f64 = 0.35;
 pub fn secrets(w: &mut World, ctx: &Ctx) {
     let now = w.date;
     for i in 0..w.climate.disasters.len() {
@@ -195,7 +196,7 @@ pub fn secrets(w: &mut World, ctx: &Ctx) {
             let how = (importance(w, g) + 22.0).clamp(40.0, 82.0);
             let told = whole(tidy(g.official()));
             w.climate.disasters[i].revealed = true;
-            w.climate.care[c.i()].trust = (w.climate.care[c.i()].trust - 0.35 * hidden).max(0.05);
+            w.climate.care[c.i()].trust = (w.climate.care[c.i()].trust - DOUBT * hidden).max(0.05);
             let real = whole(tidy(w.climate.disasters[i].dead));
             let kind = format!("#disaster.{}", w.climate.disasters[i].kind.id());
             let by = responsible(w, c).map_or(E::Country(c), E::Person);
