@@ -205,12 +205,13 @@ fn a_person_knows_the_state_of_the_own_post_and_answers_without_a_model() {
 }
 
 #[test]
-fn a_figure_moved_the_wrong_way_is_sent_back_once_and_then_dropped() {
+fn a_figure_moved_the_wrong_way_is_dropped_and_sent_back_when_nothing_else_is_left() {
     let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let n = asked.clone();
     let url = stub(move |_| {
-        n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let before = n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let mut v = say("Dzień dobry.", "none", json!([]), json!([]));
+        if before > 0 { v["parts"].as_array_mut().unwrap().push(json!({"text": "Bezrobocie to 987654%.", "kind": "fact", "rests_on": [{"fact": "own_country_now.unemployment", "says": "none"}]})); return (200, v); }
         for says in ["up", "down", "steady"] { v["parts"].as_array_mut().unwrap().push(json!({"text": format!("Bezrobocie {says}."), "kind": "fact", "rests_on": [{"fact": "own_country_now.unemployment", "says": says}]})); }
         (200, v)
     });
@@ -220,8 +221,10 @@ fn a_figure_moved_the_wrong_way_is_sent_back_once_and_then_dropped() {
     let p = holder(&s, c, Office::Finance);
     let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "Jak bezrobocie?"})).unwrap();
     let line = s.with(|g| Ok(g.engine.world.talks.iter().find(|t| t.with == p).unwrap().lines[1].clone())).unwrap();
-    assert_eq!((asked.load(std::sync::atomic::Ordering::SeqCst), r["unfounded"].as_array().unwrap().len(), line.parts.len()), (2, 2, 2), "{r}");
+    assert_eq!((asked.load(std::sync::atomic::Ordering::SeqCst), r["unfounded"].as_array().unwrap().len(), line.parts.len()), (1, 2, 2), "{r}");
     assert_eq!((line.parts[0].kind.as_str(), line.parts[1].kind.as_str(), line.parts[1].topics.as_slice()), ("speech", "fact", ["unemployment".to_string()].as_slice()));
+    let r = s.talk(c, &json!({"person": EntityRef::Person(p), "text": "A dokładnie?"})).unwrap();
+    assert_eq!((asked.load(std::sync::atomic::Ordering::SeqCst), r["unfounded"].as_array().unwrap().len()), (3, 1), "{r}");
 }
 
 #[test]

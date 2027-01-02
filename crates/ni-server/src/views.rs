@@ -1,5 +1,6 @@
 use crate::game::*;
 use crate::game::Mode;
+use crate::live::Tell;
 use ni_core::prelude::*;
 use std::sync::{Arc, atomic::Ordering};
 
@@ -43,7 +44,9 @@ fn command(g: &Game, player: u8, p: &Value) -> Result<Command, String> {
     Ok(Command::new(actor, source, action, params))
 }
 
-pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Value, String> {
+pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Value, String> { handle_live(s, player, method, p, &|_, _| {}) }
+pub fn handle_live(s: &Arc<Shared>, player: u8, method: &str, p: &Value, say: &(dyn Fn(&str, Value) + Sync)) -> Result<Value, String> {
+    let tell = |of: &str| Tell { say, stop: s.asking.begin(player, of) };
     let text = |k: &str| p[k].as_str().ok_or(format!("missing “{k}”"));
     let hub = &s.hub;
     match method {
@@ -94,8 +97,9 @@ pub fn handle(s: &Arc<Shared>, player: u8, method: &str, p: &Value) -> Result<Va
 
         "action.preview" => s.with(|g| Ok(json!(g.engine.preview(&command(g, player, p)?)?))),
         "action.execute" => s.with_idle(|g| { let c = command(g, player, p)?; if c.action.starts_with("god.") { s.mark(g); } let step = if g.meta.mode == Mode::Play { None } else { crate::scenario::step::record(&g.engine, &c.action, &c.params, c.actor, None).ok() }; let deed = c.clone(); let o = g.engine.execute(c)?; crate::lesson::heard(s, &deed); if g.meta.mode == Mode::Play { s.office.lock().unwrap_or_else(|e| e.into_inner()).heard(&g.engine.data, &g.engine.world, &deed, &o); } Ok(json!({"step": step, "text": g.engine.world.render(&g.engine.data, &g.meta.lang, &o.key, &o.args), "outcome": o})) }),
-        "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk(a, p) }
-        "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law(a, text("text")?) }
+        "talk.send" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.talk_live(a, p, &tell("talk")) }
+        "law.translate" => { let a = s.with(|g| { let v = who(g, player)?.1; country(g, p, v) })?; s.translate_law_live(a, text("text")?, &tell("law")) }
+        "ask.stop" => Ok(json!({"stopped": s.asking.stop(player, text("of")?)})),
         "why.ask" => { let v = s.with(|g| Ok(who(g, player)?.1))?; s.why(v, text("question")?) }
         "why.study" => { let v = s.with(|g| Ok(who(g, player)?.1))?; s.study(v, text("question")?) }
         "speech.read" => { let a = s.with(|g| who(g, player)?.1.country.ok_or("you do not run a country".into()))?; s.read_speech(a, text("text")?) }
