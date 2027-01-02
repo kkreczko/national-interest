@@ -35,7 +35,7 @@ static func _line(p: PanelBase, x: Dictionary) -> Control:
 	words.add_child(Kit.row([Months.of(int(x.left)), Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
 	if x.handled:
 		words.add_child(Kit.dim(Kit.t("ui.inbox.handled"), 14))
-	return p.pick(Cards.attach(Kit.card(Kit.row([Desk.face(x, 60), Kit.wide(words)], 16)), topic), str(x.id), str(x.title), [{"id": "", "title": Kit.t("ui.inbox.open"), "text": "", "main": not x.handled, "run": func() -> void: Game.open_panel.emit("inbox", {"call": x.id})}])
+	return p.pick(Cards.attach(Kit.card(Kit.row([Desk.face(x, 60), Kit.wide(words)], 16)), topic), str(x.id), RichCard.plain(str(x.title)), [{"id": "", "title": Kit.t("ui.inbox.open"), "text": "", "main": not x.handled, "run": func() -> void: Game.open_panel.emit("inbox", {"call": x.id})}])
 
 static func _kind(p: PanelBase, k: Dictionary) -> Control:
 	var words := Kit.col(0)
