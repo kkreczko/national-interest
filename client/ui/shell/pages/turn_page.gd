@@ -16,21 +16,25 @@ static func fill(p: PanelBase) -> void:
 		var n := int(d.figures.over)
 		p.add(Cards.skip(Poster.lead(str(n), I18n.count("guide.turn.over", n))))
 		p.add(Poster.note(_span(d)))
-	_chains(p, d)
+	await _chains(p, d)
+	if not await p.breathe():
+		return
 	var left := Kit.col(12)
 	var right := Kit.col(12)
 	var beside := p.size.x >= ROOMY
 	if beside:
 		Poster.hold(right, SIDE)
-	_figures(left, d)
-	_decided(left, d)
-	_waits(right, d)
-	_orders(right, d)
 	if beside:
 		p.add(Kit.row([Kit.wide(left), right], 34))
 	else:
 		p.add(right)
 		p.add(left)
+	_waits(right, d)
+	if not await p.breathe() or not await _orders(p, right, d):
+		return
+	_figures(left, d)
+	if await p.breathe():
+		await _decided(p, left, d)
 
 static func _span(d: Dictionary) -> String:
 	return Kit.t("guide.turn.month", {"from": I18n.date(int(d.from))}) if int(d.months) == 1 else Kit.t("guide.turn.months", {"from": I18n.date(int(d.from)), "to": I18n.date(int(d.to))})
@@ -41,6 +45,8 @@ static func _chains(p: PanelBase, d: Dictionary) -> void:
 	p.section(Kit.t("turn.chains"))
 	p.add(Poster.note(Kit.t("turn.chains.about")))
 	for x: Dictionary in d.figures.chains:
+		if not await p.breathe():
+			return
 		var line := Kit.flow([], 8)
 		if x.root != null:
 			var why := str(x.root.cause) if x.root.cause != null else ""
@@ -119,7 +125,7 @@ static func _low(s: String) -> String:
 static func _reason(r: Dictionary) -> String:
 	return _low(str(r.text)) + (" (%s)" % str(r.cause) if r.get("cause") != null and str(r.cause) != str(r.text) else "")
 
-static func _decided(c: Container, d: Dictionary) -> void:
+static func _decided(p: PanelBase, c: Container, d: Dictionary) -> void:
 	if int(d.months) == 0:
 		return
 	_section(c, Kit.t("guide.turn.decided"))
@@ -127,6 +133,8 @@ static func _decided(c: Container, d: Dictionary) -> void:
 		var head := Kit.link(str(x.name), func() -> void: Game.open_panel.emit(str(x.panel), {"tab": str(x.tab)}), 16)
 		c.add_child(Cards.skip(head))
 		for e: Dictionary in x.events:
+			if not await p.breathe():
+				return
 			c.add_child(_event(e))
 		if int(x.more) > 0:
 			c.add_child(Cards.skip(Kit.link(I18n.count("guide.turn.more", int(x.more), {"n": int(x.more)}), func() -> void: Game.open_panel.emit("chronicle", {"tab": "events"}), 14)))
@@ -166,18 +174,23 @@ static func _waits(c: Container, d: Dictionary) -> void:
 	if d.waits.is_empty():
 		c.add_child(Poster.note(Kit.t("ui.matters.none")))
 
-static func _orders(c: Container, d: Dictionary) -> void:
+static func _orders(p: PanelBase, c: Container, d: Dictionary) -> bool:
 	_section(c, Kit.t("guide.turn.orders"))
 	for x: Dictionary in d.orders:
+		if not await p.breathe():
+			return false
 		c.add_child(_order(x, d))
 		c.add_child(Kit.line())
 	var done: Array = d.get("completed", [])
 	if not done.is_empty():
 		c.add_child(Kit.para(Kit.t("news.completed"), 15, Look.TEXT, Look.ui_medium))
 		for e: Dictionary in done:
+			if not await p.breathe():
+				return false
 			c.add_child(_event(e))
 	if d.orders.is_empty() and done.is_empty():
 		c.add_child(Poster.note(Kit.t("guide.turn.orders.none" if int(d.months) > 0 else "guide.turn.orders.first")))
+	return true
 
 static func _order(x: Dictionary, d: Dictionary) -> Control:
 	var words := Kit.col(2)

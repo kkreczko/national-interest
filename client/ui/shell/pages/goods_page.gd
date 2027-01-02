@@ -105,15 +105,22 @@ static func list(p: PanelBase) -> void:
 		Poster.fact(count.call(func(g: Dictionary) -> bool: return float(g.price_change) < -MOVED), Kit.t("goods.count.cheaper")),
 		Poster.fact(count.call(func(g: Dictionary) -> bool: return float(g.shortage) > SHORT), Kit.t("goods.count.short")),
 	], 5)))
+	if not await p.breathe():
+		return
 	_moving(p, goods)
 	var box := Kit.col(18)
+	var drawn := [0]
 	var draw := func() -> void:
+		drawn[0] += 1
+		var own: int = drawn[0]
 		Kit.clear(box)
 		for g: Dictionary in x.groups:
 			if _group != "" and _group != str(g.id):
 				continue
 			var rows: Array = goods.filter(func(y: Dictionary) -> bool: return y.category == g.id and (_find == "" or str(y.name).to_lower().contains(_find.to_lower())))
 			if not rows.is_empty():
+				if not await p.breathe() or own != drawn[0]:
+					return
 				box.add_child(_group_of(p, g, rows, full))
 	var find := LineEdit.new()
 	find.placeholder_text = Kit.t("goods.find")
@@ -136,7 +143,9 @@ static func list(p: PanelBase) -> void:
 	if not full:
 		p.add(Kit.row(keys, 16))
 	p.add(box)
-	draw.call()
+	await draw.call()
+	if not await p.breathe():
+		return
 	p.add(Poster.note(Kit.t("goods.amounts", {"code": p._money.code}) + " " + Kit.t("eco.price.about")))
 
 static func _key(tone: Color, words: String) -> Control:
