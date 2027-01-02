@@ -1,5 +1,6 @@
 mod act;
 mod ai;
+mod calls;
 mod card;
 pub mod disaster;
 pub mod loss;
@@ -135,5 +136,6 @@ impl System for ClimateSystem {
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(w, ctx, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(w, ctx, cmd) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { if w.climate.calm { vec![] } else { ai::candidates(w, ctx, actor) } }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::calls(w, ctx, actor) }
     fn query(&self, w: &World, ctx: &Ctx, v: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { query::query(w, ctx, v, method, params) }
 }
