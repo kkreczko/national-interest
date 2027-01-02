@@ -1,10 +1,10 @@
 use crate::{act, money, stat::*};
 use ni_core::prelude::*;
 
-struct Q<'a> { st: &'a Stat, w: &'a World, d: &'a GameData, id: CountryId, sees: bool, all: bool, lang: &'a str, p: &'a Value }
+pub(crate) struct Q<'a> { pub(crate) st: &'a Stat, pub(crate) w: &'a World, pub(crate) d: &'a GameData, pub(crate) id: CountryId, sees: bool, pub(crate) all: bool, lang: &'a str, pub(crate) p: &'a Value }
 
 pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> {
-    const METHODS: [&str; 22] = ["routes", "arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "upkeep", "network"];
+    const METHODS: [&str; 26] = ["goods", "good_flow", "chain", "good_map", "routes", "arms", "housing", "monetary", "overview", "budget", "market", "good", "industries", "industry", "firms", "firm", "trade", "finance", "shadow", "crypto", "projects", "project_kinds", "energy", "regions", "upkeep", "network"];
     if !METHODS.contains(&method) { return None; }
     let d = ctx.data;
     let id = match pick(d, w, &params["country"]) { Ok(Some(c)) => c, Ok(None) => viewer.country.unwrap_or(CountryId(0)), Err(e) => return Some(Err(e)) };
@@ -12,6 +12,7 @@ pub fn query(st: &Stat, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, para
     Some(match method {
         "overview" => Ok(q.overview()), "budget" => Ok(q.budget()), "market" => Ok(q.market()), "good" => q.good(), "industries" => Ok(q.industries()), "industry" => q.industry(),
         "firms" => q.firms(), "firm" => q.firm(viewer), "trade" => q.trade(), "finance" => Ok(q.finance()), "shadow" => Ok(q.shadow()), "crypto" => Ok(q.crypto(viewer)),
+        "goods" => Ok(q.goods()), "good_flow" => q.good_flow(), "chain" => q.chain(), "good_map" => q.good_map(),
         "housing" => Ok(q.housing()), "routes" => Ok(q.routes()),
         "arms" => Ok(crate::arms::view(d, w, q.c(), &|k| q.t(k))),
         "monetary" => Ok(q.monetary()), "projects" => Ok(q.projects()), "project_kinds" => q.kinds(), "energy" => Ok(q.energy()), "regions" => Ok(q.regions()), "upkeep" => Ok(q.upkeep()), _ => Ok(q.network()),
@@ -27,25 +28,25 @@ fn pick(d: &GameData, w: &World, v: &Value) -> Result<Option<CountryId>, String>
         _ => Err("unknown country".into()),
     }
 }
-fn mode_id(m: Mode) -> &'static str { match m { Mode::Road => "road", Mode::Rail => "rail", Mode::Sea => "sea", Mode::PipelineOil => "pipeline_oil", Mode::PipelineGas => "pipeline_gas", Mode::Power => "power" } }
+pub(crate) fn mode_id(m: Mode) -> &'static str { match m { Mode::Road => "road", Mode::Rail => "rail", Mode::Sea => "sea", Mode::PipelineOil => "pipeline_oil", Mode::PipelineGas => "pipeline_gas", Mode::Power => "power" } }
 fn yearly(p: &Pnl) -> Value { Value::Object(p.items().iter().map(|(k, v)| (k.to_string(), json!(v * 12.0))).chain([("profit".to_string(), json!(p.profit() * 12.0))]).collect()) }
 pub fn ownership(o: Ownership) -> &'static str { match o { Ownership::Private => "private", Ownership::Listed => "listed", Ownership::State => "state", Ownership::Foreign => "foreign" } }
 const SECTORS: [&str; 6] = ["farming", "mining", "industry", "energy", "construction", "services"];
 fn ratio(a: f64, b: f64) -> f64 { if b.abs() > 1e-9 { a / b } else { 0.0 } }
 
 impl Q<'_> {
-    fn c(&self) -> &Country { self.w.country(self.id) }
+    pub(crate) fn c(&self) -> &Country { self.w.country(self.id) }
     fn l(&self) -> &EconX { &self.w.late().country(self.id).econ.x }
     fn flow(&self, v: f64) -> Value { if self.w.opening.is_some() { Value::Null } else { json!(v) } }
     fn grid(&self) -> f64 { let v = &self.l().grid; v.iter().sum::<f64>() / v.len().max(1) as f64 }
-    fn t(&self, k: &str) -> String { self.d.text(self.lang, k).to_string() }
+    pub(crate) fn t(&self, k: &str) -> String { self.d.text(self.lang, k).to_string() }
     fn name(&self, e: EntityRef) -> String { self.w.name(self.d, e, self.lang) }
     fn entity(&self, e: EntityRef) -> Value { json!({"id": e, "name": self.name(e)}) }
-    fn good_name(&self, g: usize) -> String { let x = &self.d.goods[g]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
-    fn ind_name(&self, i: usize) -> String { let x = &self.d.industries[i]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
-    fn find_good(&self) -> Result<usize, String> { let k = self.p["good"].as_str().ok_or("choose a good")?; self.d.find_good(k).map(|g| g.i()).ok_or(format!("unknown good {k}")) }
-    fn find_industry(&self, v: &Value) -> Result<usize, String> { let k = v.as_str().ok_or("choose an industry")?; self.d.find_industry(k).or(match k.parse() { Ok(EntityRef::Industry(_, i)) => Some(i), _ => None }).map(|i| i.i()).filter(|i| *i < self.st.ni).ok_or(format!("unknown industry {k}")) }
-    fn money(&self) -> Value { let c = self.c(); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
+    pub(crate) fn good_name(&self, g: usize) -> String { let x = &self.d.goods[g]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
+    pub(crate) fn ind_name(&self, i: usize) -> String { let x = &self.d.industries[i]; if self.lang == "pl" { x.name_pl.clone() } else { x.name_en.clone() } }
+    pub(crate) fn find_good(&self) -> Result<usize, String> { let k = self.p["good"].as_str().ok_or("choose a good")?; self.d.find_good(k).map(|g| g.i()).ok_or(format!("unknown good {k}")) }
+    pub(crate) fn find_industry(&self, v: &Value) -> Result<usize, String> { let k = v.as_str().ok_or("choose an industry")?; self.d.find_industry(k).or(match k.parse() { Ok(EntityRef::Industry(_, i)) => Some(i), _ => None }).map(|i| i.i()).filter(|i| *i < self.st.ni).ok_or(format!("unknown industry {k}")) }
+    pub(crate) fn money(&self) -> Value { let c = self.c(); json!({"code": c.currency.code, "per_unit": c.currency.per_usd, "fx": c.econ.m.fx}) }
     fn secret(&self, g: usize) -> bool { self.st.illegal[g] && !self.all }
 
     fn tenths(&self) -> Vec<f64> {
@@ -136,7 +137,7 @@ impl Q<'_> {
         })
     }
 
-    fn good_row(&self, g: usize) -> Value {
+    pub(crate) fn good_row(&self, g: usize) -> Value {
         let c = self.c();
         let (e, x) = (&c.econ, &c.econ.x);
         let made = (e.supply[g] - e.imports[g]).max(0.0);
@@ -160,7 +161,7 @@ impl Q<'_> {
         cats.dedup();
         json!({"money": self.money(), "categories": cats.iter().map(|k| json!({"id": k, "name": self.t(&format!("category.{k}"))})).collect::<Vec<_>>(), "goods": v.into_iter().map(|g| self.good_row(g)).collect::<Vec<_>>()})
     }
-    fn good(&self) -> Result<Value, String> {
+    pub(crate) fn good(&self) -> Result<Value, String> {
         let g = self.find_good()?;
         if self.secret(g) { return Err("there is no official data on this market".into()); }
         let (c, st) = (self.c(), self.st);
@@ -190,12 +191,12 @@ impl Q<'_> {
         let k = g.map(|g| self.d.goods[g].id.as_str());
         self.c().measures.iter().filter(|m| match &m.op { LawOp::Tariff { good, .. } | LawOp::Embargo { good, .. } => k.is_none() || good.as_deref() == k, LawOp::ExportBan { good, .. } | LawOp::PriceControl { good, .. } | LawOp::GoodLegality { good, .. } => k.is_none_or(|k| k == good), LawOp::Subsidy { .. } => k.is_none(), _ => false }).take(60).map(|m| json!({"op": m.op, "since": m.since, "until": m.until})).collect()
     }
-    fn deal(&self, importer: usize, exporter: usize, g: usize) -> f64 {
+    pub(crate) fn deal(&self, importer: usize, exporter: usize, g: usize) -> f64 {
         let t = &self.w.trade;
         t.shares[importer][g].iter().position(|s| s.0.i() == exporter).and_then(|k| t.plan[importer][g].get(k)).copied().unwrap_or(0.0) as f64 * WEEKS_PER_YEAR * self.usd_price(exporter, g)
     }
     fn usd_price(&self, e: usize, g: usize) -> f64 { let c = &self.w.countries[e]; c.econ.x.pd[g] / c.econ.m.fx * c.econ.x.ex_fill[g] }
-    fn suppliers(&self, g: usize, n: usize) -> Vec<Value> {
+    pub(crate) fn suppliers(&self, g: usize, n: usize) -> Vec<Value> {
         let me = self.id.i();
         let mut v: Vec<(f64, CountryId)> = self.w.trade.shares[me][g].iter().map(|s| (self.deal(me, s.0.i(), g), s.0)).filter(|v| v.0 > 0.0).collect();
         v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -558,7 +559,7 @@ impl Q<'_> {
         let Some(o) = self.w.warfare.occupations.iter().find(|o| o.region == r) else { return vec![] };
         top.iter().take(8).map(|(_, i)| { let t = crate::havoc::taken(self.st, self.d, self.w, o, *i); json!({"id": self.d.industries[*i].id, "name": self.ind_name(*i), "staff": t.staff, "inputs": t.inputs, "missing": t.scarce.filter(|_| t.inputs < 0.95).map(|g| self.good_name(g))}) }).collect()
     }
-    fn place(&self, n: u16) -> Value {
+    pub(crate) fn place(&self, n: u16) -> Value {
         if n < self.w.network.regions { return self.entity(EntityRef::Region(RegionId(n))); }
         let b = &self.d.network.basins[(n - self.w.network.regions) as usize];
         json!({"id": b.id, "name": if self.lang == "pl" { &b.name_pl } else { &b.name_en }})
