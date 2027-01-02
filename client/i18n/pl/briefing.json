@@ -24,7 +24,7 @@
  "briefing.median": "środkowe państwo",
  "briefing.place": "{place}. miejsce od najgorszego wśród {of} państw.",
  "briefing.also": "{title}. {what}.",
- "briefing.parts": "Z czego się składa",
+ "briefing.parts": "Z czego się składa: {name}",
  "briefing.changes": "Ostatnio zmieniły to: {list}.",
  "briefing.movers": "Co wpływa na: {name}",
  "briefing.moves": "Na co wpływa: {name}",
@@ -54,5 +54,10 @@
  "briefing.wait.priorities": "Najpierw ustal priorytety.",
  "briefing.wait.orders": "Najpierw wydaj co najmniej jedno polecenie.",
  "briefing.hold": "W nowej grze zaczynaj od odprawy i wstrzymuj pierwszą turę do pierwszych decyzji",
- "briefing.held": "Przed końcem pierwszej tury ustal priorytety rządu i wydaj co najmniej jedno polecenie."
+ "briefing.held": "Przed końcem pierwszej tury ustal priorytety rządu i wydaj co najmniej jedno polecenie.",
+ "briefing.beside.median": "środkowe państwo: {n}",
+ "briefing.beside.gdp": "to {n} PKB",
+ "briefing.beside.people": "to {n} ludności",
+ "briefing.path": "Limit {limit} obowiązuje, ale przekroczyliśmy go, więc Unia prowadzi wobec nas procedurę. Wyznaczyła drogę zejścia: dziś dopuszcza deficyt {now}, z każdym rokiem o {pace} pkt proc. mniej, aż do {end} ({date}).",
+ "briefing.path.end": "Przekroczyliśmy limit, więc Unia prowadzi wobec nas procedurę. Droga zejścia się skończyła: deficyt nie może już być wyższy niż {end}."
 }

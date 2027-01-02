@@ -142,16 +142,18 @@ static func _detail(c: Container, x: Dictionary, d: Dictionary) -> void:
 	c.add_child(Cards.skip(Kit.para(str(x.about), 15)))
 	if not _counted(x):
 		_scale(c, x, money)
+	if x.get("path") != null:
+		c.add_child(Cards.attach(Kit.para(Kit.t("briefing.path" if float(x.path.now) > float(x.path.end) else "briefing.path.end", {"limit": _say(x, x.line, money), "now": _say(x, x.path.now, money), "pace": I18n.num(float(x.path.pace) * 100.0, 1), "end": _say(x, x.path.end, money), "date": I18n.date(int(x.path.due))}), 15), "procedure_path"))
 	for y: Dictionary in x.also:
 		c.add_child(Cards.attach(Kit.para(Kit.t("briefing.also", {"title": y.title, "what": _against(y, money)}), 15), str(y.topic)))
 	if not x.parts.is_empty():
-		_head(c, Kit.t("briefing.parts"))
+		_head(c, Kit.t("briefing.parts", {"name": _low(str(x.carrier))}))
 		_parts(c, x, money)
 	if not x.changes.is_empty():
 		c.add_child(Cards.rich(Kit.t("briefing.changes", {"list": ", ".join(x.changes.slice(0, 4).map(func(y: Dictionary) -> String: return _low(str(y.get("name", "")))))}), 14, Look.TEXT_DIM))
 	if not x.facts.is_empty():
 		c.add_child(Kit.gap(2))
-		c.add_child(Poster.facts(x.facts.map(func(f: Dictionary) -> Control: return Poster.fact(CardBody.show(float(f.value), str(f.unit), money), str(f.name), str(f.topic))), 3))
+		c.add_child(Poster.facts(x.facts.map(func(f: Dictionary) -> Control: return _fact(f, money)), 3))
 	_ties(c, x, money)
 	_head(c, Kit.t("briefing.left"))
 	c.add_child(Cards.skip(Kit.para(str(x.left), 15)))
@@ -198,6 +200,13 @@ static func _ties(c: Container, x: Dictionary, money: Dictionary) -> void:
 				c.add_child(Cards.rich(Kit.t(way[2], {"list": ", ".join(list)}), 15))
 	if not x.movers.is_empty() or not x.moves.is_empty():
 		c.add_child(Cards.skip(Kit.link(Kit.t("briefing.chain"), func() -> void: Game.open_panel.emit("chronicle", {"tab": "chain", "figure": str(x.topic)}), 15)))
+
+static func _fact(f: Dictionary, money: Dictionary) -> Control:
+	var c := Poster.fact(CardBody.show(float(f.value), str(f.unit), money), str(f.name), str(f.topic))
+	var b: Dictionary = f.beside
+	if b.value != null:
+		c.add_child(Kit.para(Kit.t("briefing.beside." + str(b.kind), {"n": CardBody.show(float(b.value), str(f.unit), money) if b.kind == "median" else I18n.percent(float(b.value), 1)}), 13, Look.TEXT_DIM))
+	return c
 
 static func _law(l: Dictionary, money: Dictionary) -> Control:
 	var words := Kit.col(2)

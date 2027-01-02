@@ -24,7 +24,7 @@
  "briefing.median": "the median state",
  "briefing.place": "Place {place} from the worst among {of} states.",
  "briefing.also": "{title}. {what}.",
- "briefing.parts": "What it is made of",
+ "briefing.parts": "What it is made of: {name}",
  "briefing.changes": "Lately changed by: {list}.",
  "briefing.movers": "What moves: {name}",
  "briefing.moves": "What is moved by: {name}",
@@ -54,5 +54,10 @@
  "briefing.wait.priorities": "First set the priorities.",
  "briefing.wait.orders": "First give at least one order.",
  "briefing.hold": "Start a new game with the briefing and hold the first turn until the first decisions",
- "briefing.held": "Before the first turn ends, set the government's priorities and give at least one order."
+ "briefing.held": "Before the first turn ends, set the government's priorities and give at least one order.",
+ "briefing.beside.median": "the median state: {n}",
+ "briefing.beside.gdp": "that is {n} of GDP",
+ "briefing.beside.people": "that is {n} of the population",
+ "briefing.path": "The limit of {limit} holds, but we are past it, so the Union runs a procedure against us. It has set the way down: today it allows a deficit of {now}, each year {pace} points less, down to {end} ({date}).",
+ "briefing.path.end": "We are past the limit, so the Union runs a procedure against us. The way down is at its end: the deficit may no longer be above {end}."
 }
