@@ -98,7 +98,7 @@ static func _gift(p: PanelBase, g: Dictionary) -> void:
 	p.add(_told(_t("effect.room", {"sum": I18n.local(x.room)}), "gift_room/%d" % int(x.party.id)))
 	p.add(Poster.note(_t("effect.about")))
 	for w in x.ways:
-		p.add(_way(g, x, w))
+		p.add(_way(p, g, x, w))
 
 static func _sums(g: Dictionary, x: Dictionary) -> Array:
 	var out: Array = [float(x.sum)]
@@ -117,7 +117,7 @@ static func _sums(g: Dictionary, x: Dictionary) -> Array:
 			clean.append(v)
 	return clean
 
-static func _way(g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
+static func _way(p: PanelBase, g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
 	var c := Kit.col(4)
 	var id := str(w.id)
 	var item := "%s:%d:%s" % [id, int(x.party.id), str(float(x.sum))]
@@ -134,6 +134,7 @@ static func _way(g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
 		c.add_child(_told(_t("gap.found" if w.found else "gap.passes", {"gap": I18n.percent(w.gap), "seen": I18n.percent(w.seen), "n": int(x.audit_months)}), "gift_gap/" + item, 14, Look.RED if w.found else Look.TEXT_DIM))
 	elif id != "open":
 		c.add_child(_told(_t("gap.none"), "gift_gap/" + item, 14, Look.TEXT_DIM))
+	var acts: Array = []
 	if w.stop != null:
 		c.add_child(_told(I18n.error(str(w.stop)), "action.people.fund_campaign", 14, Look.RED))
 	else:
@@ -142,8 +143,8 @@ static func _way(g: Dictionary, x: Dictionary, w: Dictionary) -> Control:
 			preset["via"] = w.via.id
 		if w.firm != null:
 			preset["firm"] = w.firm.id
-		c.add_child(Poster.actions([Panels.act("people.fund_campaign", preset, _t("give"))]))
-	return Kit.card(c)
+		acts = [Panels.act("people.fund_campaign", preset, _t("give"))]
+	return p.pick(Kit.card(c), "way:" + id, Kit.t("choice.fund_campaign.way." + id), acts if Game.can_act() else [])
 
 static func _date(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("date"))
@@ -151,7 +152,7 @@ static func _date(p: PanelBase, g: Dictionary) -> void:
 		p.add(_told(_t("date.closed", {"why": I18n.error(str(g.date.stop))}), "next_election"))
 		return
 	p.add(Kit.para(_t("date.open"), 15))
-	p.add(Poster.actions([Panels.act("politics.early_election")]))
+	p.offer([Panels.act("politics.early_election")], _t("date"))
 
 static func _rules(p: PanelBase, g: Dictionary) -> void:
 	var r: Dictionary = g.rules
@@ -189,21 +190,20 @@ static func _ahead(p: PanelBase, g: Dictionary) -> void:
 			p.add(_told(_t("ahead.back", {"kind": kind, "sum": I18n.local(r.owed)}), "ahead_owed", 15, Look.TEXT, Look.ui_bold))
 		return
 	for k in a.kinds:
-		p.add(_told(_t("ahead.kind", {"kind": Kit.t("choice.pay_ahead.kind." + str(k.kind)), "sum": I18n.local(k.monthly), "group": k.name, "part": I18n.percent(k.of_income)}), "paid_ahead." + str(k.kind)))
-		p.add(Poster.actions([Panels.act("economy.pay_ahead", {"kind": k.kind, "part": 0.2, "months": clampi(int(g.vote.months), 1, 12)})]))
+		p.add(p.pick(_told(_t("ahead.kind", {"kind": Kit.t("choice.pay_ahead.kind." + str(k.kind)), "sum": I18n.local(k.monthly), "group": k.name, "part": I18n.percent(k.of_income)}), "paid_ahead." + str(k.kind)), "ahead:%s" % k.kind, Kit.t("choice.pay_ahead.kind." + str(k.kind)), [Panels.act("economy.pay_ahead", {"kind": k.kind, "part": 0.2, "months": clampi(int(g.vote.months), 1, 12)})] if Game.can_act() else []))
 
 static func _press(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("press"))
 	p.add(_told(_t("press.about", {"owned": int(g.press.owned), "all": int(g.press.all)}), "state_newsrooms"))
 	p.add(Kit.term(str(g.policies.state_media), "policy.state_media", 15))
 	p.add(Kit.para(_t("press.risk"), 15))
-	p.add(Poster.actions([Panels.act("people.surveil"), Panels.act("people.gather"), Panels.act("people.fabricate")]))
+	p.offer([Panels.act("people.surveil"), Panels.act("people.gather"), Panels.act("people.fabricate")], _t("press"))
 
 static func _force(p: PanelBase) -> void:
 	p.section(_t("force"))
 	p.add(Kit.para(_t("force.about"), 15))
 	p.add(Kit.para(_t("force.ban"), 15))
-	p.add(Poster.actions([Panels.act("politics.register"), Panels.act("politics.rig")]))
+	p.offer([Panels.act("politics.register"), Panels.act("politics.rig")], _t("force"))
 
 static func _past(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("past"))

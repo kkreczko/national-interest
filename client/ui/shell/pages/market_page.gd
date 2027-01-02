@@ -176,7 +176,7 @@ static func trade(p: PanelBase) -> void:
 	p.add(Poster.line(Poster.capital(Kit.t("eco.exports")), ScaleBar.of([[float(x.exports_usd), ink]], most, [], 18.0), p._usd(x.exports_usd), "trade.exports"))
 	p.add(Poster.line(Poster.capital(Kit.t("eco.imports")), ScaleBar.of([[float(x.imports_usd), Look.TEXT]], most, [], 18.0), p._usd(x.imports_usd), "trade.imports"))
 	if Game.can_act() and not Game.action_def("nations.contract").is_empty():
-		p.add(Poster.actions([Panels.act("nations.contract")]))
+		p.offer([Panels.act("nations.contract")])
 	if not x.dependencies.is_empty():
 		p.section(Kit.t("eco.dependencies"), "good.dependency")
 		p.add(Poster.note(Kit.t("eco.dependencies.about")))

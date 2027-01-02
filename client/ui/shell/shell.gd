@@ -469,8 +469,15 @@ func _shift(part: float) -> void:
 		c.position.x = float(_ends[c]) - part * way
 
 func _ask_deeds() -> void:
-	if _page:
-		_deeds.show_page("%s/%s" % [_page.key, _page.panel.tab], _page.panel.args)
+	if _page == null:
+		return
+	var p := _page.panel
+	_deeds.show_page("%s/%s" % [_page.key, p.tab], p)
+	var asked := str(p.args.get("item", ""))
+	p.args.erase("item")
+	if asked != "" and asked != "motion" and not asked.contains(":"):
+		Cards.close_all()
+		Cards.open(asked, "country:%d" % Game.me())
 
 func _hang(end: float, z: Vector2, desk: float) -> void:
 	var from := maxf(end, Rail.WIDE)
@@ -604,6 +611,7 @@ func open(name: String, a := {}) -> void:
 	var found := Book.find(name, str(a.get("tab", "")))
 	_page = Page.create(name, a, WIDE.get("%s/%s" % [name, a.get("tab", "")], WIDE.get(name, PAGE)))
 	_page.panel.done.connect(_ask_deeds)
+	_deeds.on = Game.mode() == "play" and name != "decisions"
 	_zone.add_child(_page)
 	_zone.move_child(_page, _contents.get_index())
 	_page.add_to_group(Toasts.SOLID)

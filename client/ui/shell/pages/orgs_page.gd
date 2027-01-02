@@ -58,37 +58,37 @@ static func _council(p: PanelBase, o: Dictionary) -> void:
 		var acts: Array = [Panels.act("nations.resolution")]
 		if o.me != null and not o.me.permanent and not o.me.on_council and not o.me.running and not o.next_council.has(float(Game.me())):
 			acts.append(Panels.act("nations.candidacy"))
-		p.add(Poster.actions(acts))
+		p.offer(acts)
 	p.section(Kit.t("ui.orgs.drafts"))
 	var open: Array = o.drafts.filter(func(d: Dictionary) -> bool: return d.stage == "tabled")
 	if open.is_empty():
 		p.add(Poster.note(Kit.t("ui.orgs.no_drafts")))
 	for d in open:
-		p.add(_draft(d))
+		p.add(_draft(p, d))
 	p.section(Kit.t("ui.orgs.agenda"))
 	if o.agenda.is_empty():
 		p.add(Poster.note(Kit.t("ui.orgs.no_agenda")))
 	else:
 		p.add(Poster.note(Kit.t("shell.orgs.agenda")))
 	for i in mini(8, o.agenda.size()):
-		p.add(_issue(o.agenda[i], i == 0))
+		p.add(_issue(p, o.agenda[i], i == 0))
 	var closed: Array = o.drafts.filter(func(d: Dictionary) -> bool: return d.stage != "tabled")
 	if closed.is_empty():
 		return
 	p.section(Kit.t("ui.orgs.history"))
 	for d in closed.slice(0, 12):
-		p.add(_draft(d))
+		p.add(_draft(p, d))
 
-static func _issue(x: Dictionary, now: bool) -> Control:
+static func _issue(p: PanelBase, x: Dictionary, now: bool) -> Control:
 	var c := Kit.col(4)
 	c.add_child(Kit.row([Poster.hold(ForeignPage.whole(int(x.target)), NAME), Kit.wide(Kit.term(Poster.capital(str(x.text)), "un_gravity", 15)), Cards.attach(Poster.hold(ScaleBar.of([[float(x.gravity), Look.fill(Look.RED)]], 1.0, [], 12.0), 130), "un_gravity")], 10))
 	if x.victim != null:
 		c.add_child(Kit.row([Kit.term(Kit.t("ui.orgs.victim"), "un_gravity", 13, Look.TEXT_DIM), ForeignPage._who(int(x.victim), 14)], 8))
-	c.add_child(_fold(Kit.t("shell.orgs.options"), func() -> Control: return _options(x), now))
+	c.add_child(_fold(Kit.t("shell.orgs.options"), func() -> Control: return _options(p, x), now))
 	c.add_child(Kit.line())
 	return c
 
-static func _options(x: Dictionary) -> Control:
+static func _options(p: PanelBase, x: Dictionary) -> Control:
 	var c := Kit.col(5)
 	var list: Array = x.options.duplicate()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.yes > b.yes if a.passes == b.passes else a.passes)
@@ -101,12 +101,10 @@ static func _options(x: Dictionary) -> Control:
 			end.add_child(Panels.swatch(int(v), 20))
 		var told: String = Kit.t("ui.orgs.passes") if k.passes else Kit.t("ui.orgs.veto") if not k.vetoes.is_empty() else Kit.t("ui.orgs.too_few")
 		var r := Kit.row([Kit.wide(Cards.attach(Kit.para(Poster.capital(str(k.scope_text if k.kind == "sanctions" else k.text)), 15), "un_draft")), Cards.attach(Poster.hold(ScaleBar.of([[float(k.yes), tone]], SEATS, [9.0], 12.0, Callable(), 3), 110), "un_draft"), Kit.fixed(Cards.attach(Kit.number(str(int(k.yes)), Look.TEXT, 15), "un_draft"), 24), Kit.fixed(Kit.row([Kit.term(told, "un_draft", 13, tone if k.passes else Look.RED if not k.vetoes.is_empty() else Look.TEXT_DIM), end], 6), 168)], 10)
-		if Game.can_act():
-			r.add_child(Panels.act("nations.resolution", preset, Kit.t("shell.orgs.table")))
-		c.add_child(r)
+		c.add_child(p.pick(r, "option:%d/%s/%s" % [int(x.target), k.kind, k.get("scope", "")], "%s: %s" % [Game.country_name(int(x.target)), k.scope_text if k.kind == "sanctions" else k.text], [Panels.act("nations.resolution", preset, Kit.t("shell.orgs.table"))] if Game.can_act() else []))
 	return c
 
-static func _draft(d: Dictionary) -> Control:
+static func _draft(p: PanelBase, d: Dictionary) -> Control:
 	var c := Kit.col(6)
 	var open: bool = d.stage == "tabled"
 	var passed: bool = d.stage == "passed"
@@ -129,25 +127,22 @@ static func _draft(d: Dictionary) -> Control:
 	var rest := maxf(0.0, all - float(d.yes) - float(d.no))
 	c.add_child(Cards.attach(Kit.row([Poster.hold(ScaleBar.of([[float(d.yes), Look.TEXT], [rest, Look.NIGHT_RULE], [float(d.no), Look.fill(Look.RED)]], all, [float(d.needed)] if d.needed != null else [], 14.0, Callable(), 1), 230), Kit.para(tally, 14)], 12), "un_draft"))
 	if not d.ballots.is_empty():
-		c.add_child(_fold(Kit.t("shell.orgs.ballots"), func() -> Control: return _ballots(d.ballots, int(d.id) if open else -1), open))
+		c.add_child(_fold(Kit.t("shell.orgs.ballots"), func() -> Control: return _ballots(d.ballots), open))
+	var acts: Array = []
 	if open and Game.can_act():
-		var acts: Array = []
 		if d.voting:
 			var words := {"yes": 1, "no": -1, "abstain": 0}
 			for v: String in words:
 				var label: String = Kit.t("ui.orgs.cast.veto" if v == "no" and d.may_veto else "ui.orgs.cast." + v)
 				var b := Panels.act("nations.vote", {"draft": int(d.id), "vote": v}, label)
-				if d.mine != null and int(d.mine) == int(words[v]):
-					b.disabled = true
-				acts.append(b)
+				if d.mine == null or int(d.mine) != int(words[v]):
+					acts.append(b)
 			if d.may_veto and d.warned.is_empty():
 				acts.append(Panels.act("nations.veto_threat", {"draft": int(d.id)}))
 		acts.append(Panels.act("nations.lobby", {"draft": int(d.id)}))
-		c.add_child(Poster.actions(acts))
-	c.add_child(Kit.line())
-	return c
+	return p.pick(c, "draft:%d" % int(d.id), str(d.text), acts)
 
-static func _ballots(list: Array, draft := -1, topic := "un_draft") -> Control:
+static func _ballots(list: Array, topic := "un_draft") -> Control:
 	var c := Kit.col(5)
 	for v: Variant in [1, 0, -1, null]:
 		var some: Array = list.filter(func(b: Dictionary) -> bool: return b.vote == null if v == null else b.vote != null and int(b.vote) == v)
@@ -155,18 +150,16 @@ static func _ballots(list: Array, draft := -1, topic := "un_draft") -> Control:
 			continue
 		var f := Kit.flow([], 12)
 		for b in some:
-			f.add_child(_ballot(b, draft, topic))
+			f.add_child(_ballot(b, topic))
 		var name := Kit.term(Kit.t("shell.orgs.vote." + ("unknown" if v == null else VOTES[v]), {"n": some.size()}), topic, 14, Look.TEXT_DIM)
 		c.add_child(Kit.row([Poster.top(Kit.fixed(name, 120)), Kit.wide(f)], 10))
 	return c
 
-static func _ballot(b: Dictionary, draft: int, topic: String) -> Control:
+static func _ballot(b: Dictionary, topic: String) -> Control:
 	var c := int(b.country)
 	var iso: String = Game.defs.countries[c].iso3
 	var tone: Color = Look.RED if b.veto else Look.TEXT
 	var who: Control = Kit.text(iso, 14, tone)
-	if draft >= 0 and c != Game.me() and Game.can_act():
-		who = Kit.link(iso, func() -> void: Game.open_panel.emit("action", {"action": "nations.lobby", "params": {"draft": draft, "country": c}}), 14)
 	var cell := Kit.told([Panels.swatch(c, 20), who] + ([Kit.text(Kit.t("ui.orgs.veto"), 13, Look.RED)] if b.veto else []), topic, "", 5)
 	cell.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -188,10 +181,10 @@ static func _sanctions(p: PanelBase, o: Dictionary) -> void:
 			c.add_child(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.evaders"), "un_sanctions", 14, Look.RED)), Kit.wide(ForeignPage.members(r.evaders.map(func(e: Dictionary) -> float: return e.country)))], 10))
 		if r.on_us:
 			c.add_child(Kit.term(Kit.t("ui.orgs.on_us"), "un_sanctions", 15, Look.RED))
-		elif Game.can_act():
-			c.add_child(Poster.actions([Panels.act("nations.regime_policy", {"regime": int(r.id), "step": "enforce" if r.evading else "evade"}, Kit.t("ui.orgs.enforce" if r.evading else "ui.orgs.evade")), Panels.act("nations.resolution", {"country": int(r.target), "kind": "lift", "forum": "council"}, Kit.t("ui.orgs.propose_lift"))]))
-		c.add_child(Kit.line())
-		p.add(c)
+		var acts: Array = []
+		if Game.can_act() and not r.on_us:
+			acts = [Panels.act("nations.regime_policy", {"regime": int(r.id), "step": "enforce" if r.evading else "evade"}, Kit.t("ui.orgs.enforce" if r.evading else "ui.orgs.evade")), Panels.act("nations.resolution", {"country": int(r.target), "kind": "lift", "forum": "council"}, Kit.t("ui.orgs.propose_lift"))]
+		p.add(p.pick(c, "regime:%d" % int(r.id), "%s: %s" % [Game.country_name(int(r.target)), r.scope], acts))
 	if not o.mandates.is_empty():
 		p.section(Kit.t("ui.orgs.mandates"))
 		for m in o.mandates:
@@ -212,10 +205,7 @@ static func _sanctions(p: PanelBase, o: Dictionary) -> void:
 		if not m.waiting:
 			c.add_child(Poster.share(Poster.capital(Kit.t("ui.orgs.power")), float(m.power), Book.ink("world"), "peace_mission"))
 			c.add_child(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.dead", {"n": int(m.dead)}), "peace_mission", 14, Look.TEXT_DIM)), Kit.wide(ForeignPage.members(m.from.map(func(x: Dictionary) -> float: return x.country)))], 16))
-		if Game.can_act():
-			c.add_child(Poster.actions([Panels.act("nations.peacekeepers", {"mission": int(m.id)}, Kit.t("ui.orgs.our_troops", {"n": I18n.num(m.ours, 0)}) if m.ours != null else Kit.t("ui.orgs.send_troops"))]))
-		c.add_child(Kit.line())
-		p.add(c)
+		p.add(p.pick(c, "mission:%d" % int(m.id), Game.country_name(int(m.host)), [Panels.act("nations.peacekeepers", {"mission": int(m.id)}, Kit.t("ui.orgs.our_troops", {"n": I18n.num(m.ours, 0)}) if m.ours != null else Kit.t("ui.orgs.send_troops"))] if Game.can_act() else []))
 
 static func _reasons(list: Array, topic: String) -> Control:
 	var c := Kit.col(3)
@@ -240,12 +230,12 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 			p.add(_reasons(o.trouble.why.map(func(w: Dictionary) -> Dictionary: return {"text": w.text, "value": -float(w.value)}), "fund_reason"))
 		p.add(Cards.attach(Kit.para(Kit.t("ui.orgs.quota", {"x": I18n.percent(o.trouble.quota, 2)}), 15), "fund_quota"))
 		if Game.can_act():
-			p.add(Poster.actions([Panels.act("nations.fund_program"), Panels.act("nations.bank_loan")]))
+			p.offer([Panels.act("nations.fund_program"), Panels.act("nations.bank_loan")])
 	p.section(Kit.t("ui.orgs.programmes"))
 	if o.programmes.is_empty():
 		p.add(Poster.note(Kit.t("ui.orgs.no_programmes")))
 	for q in o.programmes:
-		p.add(_programme(q))
+		p.add(_programme(p, q))
 	if not o.loans.is_empty():
 		p.section(Kit.t("ui.orgs.loans"))
 		for l in o.loans:
@@ -260,9 +250,9 @@ static func _fund(p: PanelBase, o: Dictionary) -> void:
 		c.add_child(Kit.line())
 		p.add(c)
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("nations.trade_case")]))
+		p.offer([Panels.act("nations.trade_case")])
 
-static func _programme(q: Dictionary) -> Control:
+static func _programme(p: PanelBase, q: Dictionary) -> Control:
 	var c := Kit.col(7)
 	var bad: bool = q.phase in ["refused", "broken", "held"]
 	c.add_child(Kit.row([Kit.wide(ForeignPage._who(int(q.country), 17)), Kit.term(Poster.capital(Kit.t("ui.orgs.phase." + q.phase)), "fund_programme", 15, Look.RED if bad else Look.TEXT)], 10))
@@ -271,12 +261,11 @@ static func _programme(q: Dictionary) -> Control:
 		c.add_child(Kit.term(Kit.t("ui.orgs.next_review", {"date": I18n.date(int(q.next))}), "fund_programme", 14, Look.TEXT_DIM))
 	for x in q.conditions:
 		var r := Kit.row([Sign.of("plus" if x.met else "minus", 13, Look.GREEN if x.met else Look.RED), Kit.wide(Cards.attach(Kit.para(Poster.capital(str(x.text)), 15), "fund_programme")), Kit.term(Kit.t("shell.orgs.met") if x.met else Kit.t("ui.orgs.due", {"date": I18n.date(int(x.due))}), "fund_programme", 13, Look.TEXT_DIM)], 10)
-		if int(q.country) == Game.me() and not x.met and q.phase in ["active", "held"] and Game.can_act():
-			r.add_child(Panels.act("nations.fund_comply", {"condition": x.key}, Kit.t("ui.orgs.comply")))
-		c.add_child(r)
+		var due: bool = int(q.country) == Game.me() and not x.met and q.phase in ["active", "held"] and Game.can_act()
+		c.add_child(p.pick(r, "condition:%s" % x.key, str(x.text), [Panels.act("nations.fund_comply", {"condition": x.key}, Kit.t("ui.orgs.comply"))] if due else []))
 	if not q.ballots.is_empty():
 		c.add_child(Poster.share(Kit.t("shell.orgs.creditors"), float(q.support), Look.TEXT, "fund_programme"))
-		c.add_child(_fold(Kit.t("shell.orgs.ballots"), func() -> Control: return _ballots(q.ballots, -1, "fund_programme")))
+		c.add_child(_fold(Kit.t("shell.orgs.ballots"), func() -> Control: return _ballots(q.ballots, "fund_programme")))
 	c.add_child(Kit.line())
 	return c
 
@@ -297,14 +286,12 @@ static func _court(p: PanelBase, o: Dictionary) -> void:
 			var line: String = Kit.t("ui.orgs.custody." + s.fate)
 			if s.fate == "wanted" and s.protected:
 				line += ", " + Kit.t("ui.orgs.protected")
-			var extra: Control = null
-			if int(d.country) == Game.me() and s.fate == "wanted" and not s.protected and Game.can_act():
-				extra = Panels.act("nations.surrender_suspect", {"person": s.id}, Kit.t("ui.orgs.surrender"))
-			c.add_child(Panels.person_row(s.merged({"position": line}), extra))
+			var ours: bool = int(d.country) == Game.me() and s.fate == "wanted" and not s.protected and Game.can_act()
+			c.add_child(p.pick(Panels.person_row(s.merged({"position": line})), str(s.id), str(s.name), [Panels.act("nations.surrender_suspect", {"person": s.id}, Kit.t("ui.orgs.surrender"))] if ours else []))
 		c.add_child(Kit.line())
 		p.add(c)
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("nations.evidence")]))
+		p.offer([Panels.act("nations.evidence")])
 	p.section(Kit.t("ui.orgs.atom"))
 	p.add(Poster.note(Kit.t("ui.orgs.atom_about")))
 	var rows: Array = []
@@ -317,7 +304,7 @@ static func _court(p: PanelBase, o: Dictionary) -> void:
 	if not o.outside_atom.is_empty():
 		p.add(Kit.row([Poster.top(Kit.term(Kit.t("ui.orgs.outside_atom"), "atom_access", 14, Look.TEXT_DIM)), Kit.wide(ForeignPage.names(o.outside_atom))], 12))
 	if Game.can_act() and o.me != null and not o.me.permanent:
-		p.add(Poster.actions([Panels.act("nations.inspectors")]))
+		p.offer([Panels.act("nations.inspectors")])
 
 static func _membership(p: PanelBase, o: Dictionary) -> void:
 	if o.me != null:
@@ -327,7 +314,7 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 			p.add(Kit.term(Kit.t("ui.orgs.arrears", {"n": int(o.me.arrears)}), "world_body.un", 15, Look.RED))
 		if Game.can_act():
 			var owes: bool = o.me.withheld or o.me.arrears > 0
-			p.add(Poster.actions([Panels.act("nations.dues", {"step": "pay" if owes else "withhold"}, Kit.t("ui.orgs.pay_dues" if owes else "ui.orgs.hold_dues")), Panels.act("nations.observers", {"step": "invite" if o.me.closed_polls else "refuse"}, Kit.t("ui.orgs.invite_observers" if o.me.closed_polls else "ui.orgs.refuse_observers"))]))
+			p.offer([Panels.act("nations.dues", {"step": "pay" if owes else "withhold"}, Kit.t("ui.orgs.pay_dues" if owes else "ui.orgs.hold_dues")), Panels.act("nations.observers", {"step": "invite" if o.me.closed_polls else "refuse"}, Kit.t("ui.orgs.invite_observers" if o.me.closed_polls else "ui.orgs.refuse_observers"))])
 	var all := float(Game.defs.countries.size())
 	for b in o.bodies:
 		var state: String = b.mine if b.mine != null else "out"
@@ -336,10 +323,8 @@ static func _membership(p: PanelBase, o: Dictionary) -> void:
 		p.add(Poster.note(str(b.about)))
 		var words := Kit.t("ui.orgs.members", {"n": int(b.members)})
 		var r := Kit.row([Kit.fixed(Cards.attach(ScaleBar.of([[float(b.members), Book.ink("world")]], maxf(all, float(b.members)), [], 12.0), topic), 170), Kit.wide(Kit.term(words, topic, 15)), Kit.term(Poster.capital(Kit.t("ui.orgs.standing." + state)), topic, 14, Look.GREEN if state == "member" else Look.RED if state == "suspended" else Look.TEXT_DIM)], 12)
-		if Game.can_act():
-			var step := "join" if state == "out" else "leave"
-			r.add_child(Panels.act("nations.org", {"body": b.id, "step": step}, Kit.t("ui.orgs." + step)))
-		p.add(r)
+		var step := "join" if state == "out" else "leave"
+		p.add(p.pick(r, "body:%s" % b.id, str(b.name), [Panels.act("nations.org", {"body": b.id, "step": step}, Kit.t("ui.orgs." + step))] if Game.can_act() else []))
 		if b.head != null:
 			p.add(Kit.row([Kit.term(Kit.t("ui.orgs.head"), topic, 14, Look.TEXT_DIM), Kit.entity(b.head.id, b.head.name, 15), ForeignPage._who(int(b.head.country), 14)], 10))
 		if not b.suspended.is_empty():

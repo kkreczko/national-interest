@@ -37,7 +37,7 @@ static func _task(p: PanelBase, x: Dictionary, money: Dictionary) -> void:
 	p.add(Cards.skip(Kit.para(str(x.how), 15, Look.TEXT_DIM)))
 	p.add(_row("guide.tasks.look", x.look.map(func(t: Dictionary) -> Control: return Cards.skip(Kit.button(Kit.t("tab." + str(t.tab)), func() -> void: Game.open_panel.emit(str(t.panel), {"tab": str(t.tab)}))))))
 	if not x["do"].is_empty():
-		p.add(_row("guide.tasks.act", x["do"].map(func(l: Dictionary) -> Control: return _lever(l))))
+		p.offer(x["do"].map(func(l: Dictionary) -> Control: return _lever(l)), str(x.title))
 
 static func _row(key: String, list: Array) -> Control:
 	var words := Kit.text(Kit.t(key), 14, Look.TEXT_DIM)

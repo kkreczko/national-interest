@@ -41,7 +41,7 @@ static func energy(p: PanelBase) -> void:
 	for r in x.reserves:
 		var most := maxf(maxf(float(r.planned), float(r.weeks)), 1.0)
 		var line := Poster.apart(Poster.capital(str(r.name)), ScaleBar.of([[float(r.weeks), ink]], most, [float(r.planned)] if r.planned > 0.0 else [], 14.0), "%s / %s" % [I18n.num(r.weeks, 1), I18n.num(r.planned, 1)], "good.reserve/" + str(r.id))
-		p.add(Kit.row([Kit.wide(line), Panels.act("economy.reserve", {"good": r.id}, Kit.t("shell.energy.store"))], 10) if Game.can_act() else line)
+		p.add(p.pick(line, "good:%s" % r.id, str(r.name), [Panels.act("economy.reserve", {"good": r.id}, Kit.t("shell.energy.store"))] if Game.can_act() else []))
 	p.add(Poster.note(Kit.t("shell.energy.weeks")))
 
 static func _twh(v: float, key: String, topic: String, digits: int) -> Control:
@@ -85,7 +85,7 @@ static func finance(p: PanelBase) -> void:
 		Poster.fact(p._cash(k.loans), Poster.capital(Kit.t("eco.loans")), "loans"), Poster.fact(p._cash(k.deposits), Poster.capital(Kit.t("eco.deposits")), "deposits"), Poster.fact(I18n.percent(k.bad_share), Poster.capital(Kit.t("eco.bad_loans")), "bad_loans"), Poster.fact(I18n.percent(k.loan_rate), Poster.capital(Kit.t("eco.loan_rate")), "loan_rate"),
 	], 2))
 	if Game.can_act():
-		p.add(BankPage.moves(["economy.rescue_bank", "economy.print_money"], x.closed))
+		BankPage.moves(p, ["economy.rescue_bank", "economy.print_money"], x.closed)
 	p.section(Kit.t("eco.stocks"))
 	p.add(Poster.facts([
 		Poster.fact(I18n.num(x.stocks.index * (100.0 if x.stocks.index < 20 else 1.0), 0), Poster.capital(Kit.t("eco.index")), "stock_index"), Poster.fact(p._cash(x.stocks.value), Poster.capital(Kit.t("eco.value")), "stock_value"),
@@ -94,7 +94,7 @@ static func finance(p: PanelBase) -> void:
 	for f in x.stocks.top.slice(0, 8):
 		var id := IndustryPage._firm_id(f)
 		p.add(Kit.row([MarketPage.cut(p._go("firms", "firm", id, f.name, id)), Cards.attach(Kit.fixed(ScaleBar.of([[float(f.get("value", 0.0)) / top, ink]], 1.0, [], 12.0), 150), "firm.value", id), Kit.fixed(MarketPage.figure(p._cash(f.get("value", 0.0)), "firm.value", id), 118)], 12))
-	p.add(Poster.actions([Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {})), "stock_index")]))
+	p.offer([Cards.attach(Kit.button(Kit.t("ui.exchange.open"), func() -> void: Game.open_panel.emit("exchange", {})), "stock_index")])
 
 static func _interest(p: PanelBase, b: Dictionary, ink: Color) -> void:
 	var all: float = b.holders.reduce(func(n: float, h: Dictionary) -> float: return n + float(h.interest), 0.0)
@@ -168,7 +168,7 @@ static func housing(p: PanelBase) -> void:
 	var moves: Array = [Cards.skip(Kit.button(Kit.t("home.change"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": "finance"})))]
 	if Game.can_act():
 		moves.append(Panels.act("economy.project", {"kind": "housing"}))
-	p.add(Poster.actions(moves))
+	p.offer(moves)
 	p.section(Kit.t("shell.home.regions"))
 	var rows: Array = []
 	for r in x.regions:
@@ -188,7 +188,7 @@ static func regions(p: PanelBase) -> void:
 	p.add(Poster.note(Kit.t("ui.on_map")))
 	p.add(Poster.actions(moves))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("economy.project")]))
+		p.offer([Panels.act("economy.project")])
 	var rows: Array = []
 	for r in x.regions:
 		var at := "region:%s" % str(r.id).trim_prefix("region:")
@@ -204,8 +204,8 @@ static func regions(p: PanelBase) -> void:
 		rows.append({"cells": cells, "by": by})
 	var heads: Array = [{"name": Kit.t("eco.region")}]
 	for k: String in kinds:
-		heads.append({"name": Kit.t("layer." + k), "wide": 82.0, "figure": true, "topic": "region." + k})
-	heads.append_array([{"name": Kit.t("eco.jobless"), "wide": 104.0, "figure": true, "topic": "unemployment"}, {"name": Kit.t("layer.damage"), "wide": 80.0, "figure": true, "topic": "region.damage"}])
+		heads.append({"name": Kit.t("layer." + k), "wide": 68.0, "figure": true, "topic": "region." + k})
+	heads.append_array([{"name": Kit.t("eco.jobless"), "wide": 92.0, "figure": true, "topic": "unemployment"}, {"name": Kit.t("layer.damage"), "wide": 74.0, "figure": true, "topic": "region.damage"}])
 	p.add(Ledger.of(heads, rows, 1, false))
 	p.add(Poster.note(Kit.t("shell.logistics.same")))
 	await _works(p)
@@ -230,8 +230,9 @@ static func _works(p: PanelBase) -> void:
 		var parts := ScaleBar.of([[float(w.good), ink], [float(w.fair), Look.TEXT_DIM], [float(w.poor), Look.fill(Look.RED)]], 1.0, [], 14.0)
 		rows.append({"cells": [Kit.term(Poster.capital(str(w.name)), "works.condition/" + id, 15), Cards.attach(parts, "works.poor/" + id), MarketPage.figure(I18n.percent(w.condition, 0), "works.condition/" + id), Cards.skip(MarketPage.figure(I18n.percent(w.condition_start, 0), "")), MarketPage.figure(I18n.percent(w.ahead, 0), "works.ahead/" + id, "", Look.RED if w.ahead < w.condition - 0.02 else Look.TEXT), MarketPage.figure(I18n.percent(w.backlog, 1), "works.backlog/" + id)],
 			"by": [str(w.name), float(w.good), float(w.condition), float(w.condition_start), float(w.ahead), float(w.backlog)]})
-	p.add(Ledger.of([{"name": Kit.t("shell.works.name")}, {"name": Kit.t("shell.works.parts"), "wide": 170.0, "topic": "works.poor"}, {"name": Kit.t("eco.works.now"), "wide": 76.0, "figure": true, "topic": "works.condition"}, {"name": Kit.t("eco.works.start"), "wide": 72.0, "figure": true, "topic": "works.condition"}, {"name": Kit.t("eco.works.ahead"), "wide": 72.0, "figure": true, "topic": "works.ahead"}, {"name": Kit.t("eco.works.backlog"), "wide": 76.0, "figure": true, "topic": "works.backlog"}], rows, 2, false))
-	p.add(Kit.row([Kit.wide(Cards.attach(Kit.dim(Kit.t("eco.works.share", {"n": I18n.percent(float(u.share), 0)}), 14), "policy.upkeep_share")), Cards.skip(Kit.button(Kit.t("home.change"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": "spending"})))], 10))
+	p.add(Ledger.of([{"name": Kit.t("shell.works.name")}, {"name": Kit.t("shell.works.parts"), "wide": 156.0, "topic": "works.poor"}, {"name": Kit.t("eco.works.now"), "wide": 76.0, "figure": true, "topic": "works.condition"}, {"name": Kit.t("eco.works.start"), "wide": 72.0, "figure": true, "topic": "works.condition"}, {"name": Kit.t("eco.works.ahead"), "wide": 72.0, "figure": true, "topic": "works.ahead"}, {"name": Kit.t("eco.works.backlog"), "wide": 76.0, "figure": true, "topic": "works.backlog"}], rows, 2, false))
+	p.add(Cards.attach(Kit.dim(Kit.t("eco.works.share", {"n": I18n.percent(float(u.share), 0)}), 14), "policy.upkeep_share"))
+	p.offer([Cards.skip(Kit.button(Kit.t("home.change"), func() -> void: Game.open_panel.emit("law", {"tab": "policies", "domain": "spending"})))], Kit.t("eco.works"))
 	if u.breakdowns.is_empty():
 		return
 	p.section(Kit.t("eco.works.last"))
@@ -281,7 +282,7 @@ static func crypto(p: PanelBase) -> void:
 		var moves: Array = [Panels.act("economy.crypto_mine"), Panels.act("economy.crypto_trade")]
 		if not Game.action_def("people.steal_crypto").is_empty():
 			moves.append(Panels.act("people.steal_crypto"))
-		p.add(Poster.actions(moves))
+		p.offer(moves)
 	for m in x.coins:
 		var code := str(m.code)
 		var c := Kit.col(9)

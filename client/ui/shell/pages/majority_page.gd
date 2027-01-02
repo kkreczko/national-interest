@@ -28,7 +28,7 @@ static func fill(p: PanelBase) -> void:
 	for r in g.rules:
 		p.add(Kit.para(str(r), 15))
 	if Game.sees(Game.me()):
-		p.add(Poster.actions([Panels.act("politics.coalition"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election")]))
+		p.offer([Panels.act("politics.coalition"), Panels.act("politics.confidence_vote"), Panels.act("politics.early_election")])
 	if not g.past.is_empty():
 		p.section(Kit.t("ui.majority.past"), "censure")
 		for x in g.past:

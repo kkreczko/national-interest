@@ -87,7 +87,7 @@ static func card(p: PanelBase) -> void:
 		if int(x.country) == Game.me():
 			for a: String in ["reward", "punish", "arrest"]:
 				moves.append(Panels.act("people." + a, {"person": own}))
-		p.add(Poster.actions(moves))
+		p.offer(moves)
 	if not x.get("illnesses", []).is_empty():
 		p.add(Kit.row([Sign.of("heart", 24, Look.fill(Look.RED)), Kit.para("%s: %s" % [Kit.t("ui.succession.health"), ", ".join(x.illnesses)], 15)], 10))
 	if x.get("away") != null:
@@ -124,11 +124,11 @@ static func card(p: PanelBase) -> void:
 				continue
 			met[tie] = true
 			p.add(Kit.row([Kit.wide(Kit.entity(str(t.other), str(t.name))), Cards.skip(Kit.text(str(t.text) + (" · " + Kit.t("ui.secret") if t.secret else ""), 14, Look.TEXT_DIM)), Cards.skip(Poster.hold(Pull.of(float(t.strength), 1.0, 1, NAN, null, 10.0), 180))], 12))
-		p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("ui.ties.whole"), func() -> void: Game.open_panel.emit("people", {"tab": "network", "person": own})))]))
+		p.offer([Cards.skip(Kit.button(Kit.t("ui.ties.whole"), func() -> void: Game.open_panel.emit("people", {"tab": "network", "person": own})))])
 	if not x.secrets.is_empty():
 		p.section(Kit.t("ui.secrets"))
 		for s in x.secrets:
-			p.add(Kit.row([Sign.of("case", 20, Look.TEXT), Kit.para(str(s.text) + (" (%s)" % Kit.t("ui.fake") if s.fake else ""), 15), Panels.act("people.blackmail", {"person": own, "secret": int(s.index)}, Kit.t("ui.use")) if not s.public else Cards.skip(Kit.text(Kit.t("ui.public"), 14, Look.TEXT_DIM))], 10))
+			p.add(p.pick(Kit.row([Sign.of("case", 20, Look.TEXT), Kit.para(str(s.text) + (" (%s)" % Kit.t("ui.fake") if s.fake else ""), 15), Kit.gap(0) if not s.public else Cards.skip(Kit.text(Kit.t("ui.public"), 14, Look.TEXT_DIM))], 10), "secret:%d" % int(s.index), str(s.text), [Panels.act("people.blackmail", {"person": own, "secret": int(s.index)})] if not s.public and Game.can_act() else []))
 	if not x.memories.is_empty():
 		p.section(Kit.t("ui.memories"))
 		for m in x.memories:
@@ -171,9 +171,7 @@ static func conversations(p: PanelBase) -> void:
 		c.add_child(Kit.dim(_about(t.person), 13))
 		if t.last != null:
 			c.add_child(Kit.para(str(t.last.text).left(160), 15))
-		var b := Cards.skip(Kit.button(Kit.t("ui.open"), func() -> void: Game.open_panel.emit("talk", {"person": t.person.id})))
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		p.add(Kit.card(Kit.row([Poster.top(Posts.face(t.person, 52)), Kit.wide(c), b], 14)))
+		p.add(p.pick(Kit.card(Kit.row([Poster.top(Posts.face(t.person, 52)), Kit.wide(c)], 14)), str(t.person.id), str(t.person.name), [{"id": "", "title": Kit.t("ui.talk"), "text": "", "run": func() -> void: Game.open_panel.emit("talk", {"person": t.person.id})}]))
 
 static func _tone(slant: String) -> Color:
 	return Look.GREEN if slant == "friendly" else Look.fill(Look.RED) if slant == "hostile" else Look.TEXT_DIM
@@ -199,7 +197,7 @@ static func media(p: PanelBase) -> void:
 		c.add_child(Cards.skip(Poster.share(Kit.t("ui.reach"), m.reach, Look.TEXT)))
 		c.add_child(Cards.skip(Poster.line(Kit.t("ui.independence"), ScaleBar.of([[float(m.independence), Look.TEXT_DIM]], 1.0, [], 7.0), I18n.percent(m.independence, 0), "", Look.TEXT_DIM)))
 		for q in m.inquiries:
-			c.add_child(Kit.row([Sign.of("eye", 20, Look.fill(Look.RED)), Kit.para(Kit.t("ui.inquiry", {"about": q.about_name}), 15), Panels.act("people.kill_story", {"media": m.id, "story": int(q.story)})], 10))
+			c.add_child(p.pick(Kit.row([Sign.of("eye", 20, Look.fill(Look.RED)), Kit.para(Kit.t("ui.inquiry", {"about": q.about_name}), 15)], 10), "story:%d" % int(q.story), "%s: %s" % [m.name, Kit.t("ui.inquiry", {"about": q.about_name})], [Panels.act("people.kill_story", {"media": m.id, "story": int(q.story)})] if Game.can_act() else []))
 		if not m.journalists.is_empty():
 			var crew := Kit.flow([], 16)
 			for j in m.journalists.slice(0, 6):

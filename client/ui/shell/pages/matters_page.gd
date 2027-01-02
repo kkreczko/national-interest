@@ -12,7 +12,7 @@ static func fill(p: PanelBase) -> void:
 	if not g.calls.is_empty():
 		p.add(Poster.note(Kit.t("shell.matters.squares")))
 	for x in g.calls:
-		p.add(_line(x))
+		p.add(_line(p, x))
 	if not old.closed.is_empty():
 		p.section(Kit.t("ui.matters.closed"))
 		for m in old.closed:
@@ -25,7 +25,7 @@ static func fill(p: PanelBase) -> void:
 	for k in g.classes:
 		p.add(_kind(p, k))
 
-static func _line(x: Dictionary) -> Control:
+static func _line(p: PanelBase, x: Dictionary) -> Control:
 	var topic := "cabinet_call/" + str(x.id)
 	var words := Kit.col(3)
 	words.add_child(Kit.dim(Desk.asker(x), 13))
@@ -35,24 +35,25 @@ static func _line(x: Dictionary) -> Control:
 	words.add_child(Kit.row([Months.of(int(x.left)), Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
 	if x.handled:
 		words.add_child(Kit.dim(Kit.t("ui.inbox.handled"), 14))
-	var b := Kit.button(Kit.t("ui.inbox.open"), func() -> void: Game.open_panel.emit("inbox", {"call": x.id}), not x.handled)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return Cards.attach(Kit.card(Kit.row([Desk.face(x, 60), Kit.wide(words), b], 16)), topic)
+	return p.pick(Cards.attach(Kit.card(Kit.row([Desk.face(x, 60), Kit.wide(words)], 16)), topic), str(x.id), str(x.title), [{"id": "", "title": Kit.t("ui.inbox.open"), "text": "", "main": not x.handled, "run": func() -> void: Game.open_panel.emit("inbox", {"call": x.id})}])
 
 static func _kind(p: PanelBase, k: Dictionary) -> Control:
 	var words := Kit.col(0)
 	words.add_child(Cards.attach(Kit.para(Poster.capital(str(k.name)), 16, Look.TEXT, Look.ui_medium), "cabinet_class." + str(k.id)))
 	words.add_child(Kit.para(str(k.about), 13, Look.TEXT_DIM))
-	var levels := LEVELS.map(func(l: String) -> Dictionary: return {"id": l, "name": Kit.t("ui.inbox.level." + l) if l != "usual" else Kit.t("ui.inbox.level.usual", {"level": Kit.t("ui.inbox.level." + str(k.usual))})})
-	var c := Kit.col(2)
-	c.add_child(Kit.row([Kit.wide(words), Reins.choice(levels, str(k.level) if k.level != null else "usual", func(l: String) -> void: Reins.do(p, "interrupt", {"class": k.id, "level": l}), 210)], 14))
-	if str(k.field) != "":
-		var on := CheckButton.new()
-		on.text = Kit.t("ui.inbox.leave", {"field": k.field_name})
-		on.button_pressed = k.left
-		on.disabled = not Game.can_act()
-		on.toggled.connect(func(v: bool) -> void: Reins.do(p, "leave", {"class": k.id, "on": v}))
-		Cards.attach(on, "action.cabinet.leave", "", {"class": k.id, "on": not k.left})
-		c.add_child(on)
-	c.add_child(Kit.line())
-	return c
+	var now := str(k.level) if k.level != null else "usual"
+	var say := func(l: String) -> String: return Kit.t("ui.inbox.level." + l) if l != "usual" else Kit.t("ui.inbox.level.usual", {"level": Kit.t("ui.inbox.level." + str(k.usual))})
+	var state := Kit.col(0)
+	state.add_child(Cards.skip(Kit.para(Poster.capital(say.call(now)), 14, Look.TEXT, Look.ui_medium)))
+	if str(k.field) != "" and k.left:
+		state.add_child(Cards.skip(Kit.dim(Kit.t("ui.inbox.leave", {"field": k.field_name}), 13)))
+	state.custom_minimum_size.x = 220
+	state.size_flags_horizontal = Control.SIZE_FILL
+	var acts: Array = []
+	if Game.can_act():
+		for l: String in LEVELS:
+			if l != now:
+				acts.append(Reins._press(p, Poster.capital(say.call(l)), "interrupt", {"class": k.id, "level": l}))
+		if str(k.field) != "":
+			acts.append(Reins._press(p, Kit.t("shell.matters.take" if k.left else "ui.inbox.leave", {"field": k.field_name}), "leave", {"class": k.id, "on": not k.left}))
+	return p.pick(Kit.row([Kit.wide(words), state], 14), "kind:" + str(k.id), str(k.name), acts)

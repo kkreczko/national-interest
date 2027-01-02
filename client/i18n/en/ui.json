@@ -179,7 +179,7 @@
  "ui.law.submit": "Submit to parliament",
  "ui.law.sent": "Done. Follow it under “Bills”.",
  "ui.law.reset": "Discard changes",
- "ui.policies.about": "Move the sliders and a single law with every change, the vote forecast and those affected appears at the top.",
+ "ui.policies.about": "Choose an entry of the list and set it on the right. You may change several at once: they go to parliament as one law, and before that you see the forecast of the vote and who is affected.",
  "ui.policies.security": "Security spending",
  "ui.now": "now",
  "ui.chance": "chance of passing",

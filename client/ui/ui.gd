@@ -214,6 +214,8 @@ func _open(name: String, a: Dictionary) -> void:
 			f.done.connect(func(_o: Dictionary) -> void: close_modal())
 			f.cancelled.connect(close_modal)
 			modal(Game.action_text(a.action), f)
+		"sheet":
+			modal(str(a.title), a.inner, 860)
 		"scenario":
 			_form(Kit.t("scenario.received"), ScenarioSheet.create(a.scenario))
 		"premise":

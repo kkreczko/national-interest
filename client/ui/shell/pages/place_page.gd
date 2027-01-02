@@ -5,6 +5,9 @@ const Land := preload("res://ui/panels/land.gd")
 const COUNTS := ["nukes", "military"]
 const CARDS := ["coup_risk", "approval", "stability", "legitimacy"]
 
+const HIDDEN := ["people.cyberattack", "people.implant", "people.source", "people.rouse", "people.disinformation", "people.support_coup", "people.focus"]
+const SOME := ["nations.treaty", "nations.contract", "nations.aid", "nations.talks", "nations.diplomatic_ties", "nations.demand", "nations.sanction", "nations.war"]
+
 static func ink() -> Color:
 	return Book.ink("world")
 
@@ -40,10 +43,12 @@ static func country(p: PanelBase) -> void:
 	if c.has("relation"):
 		await _estimates(p, id)
 	await NightPage.of_state(p, id)
-	p.add(Poster.actions([
+	if id != Game.me():
+		p.offer(toward(id, SOME))
+	p.offer([
 		Cards.skip(Kit.button(Kit.t("panel.people"), func() -> void: Game.open_panel.emit("people", {"country": id}))),
 		Cards.skip(Kit.button(Kit.t("panel.minds"), func() -> void: Game.open_panel.emit("minds", {"country": id}))),
-	] + ([Cards.skip(Kit.button(Kit.t("ui.take_control"), func() -> void: Game.set_focus(id)))] if Game.mode() != "play" else [])))
+	] + ([Cards.skip(Kit.button(Kit.t("ui.take_control"), func() -> void: Game.set_focus(id)))] if Game.mode() != "play" else []), Kit.t("shell.place.look"))
 
 static func _macro(c: Dictionary, k: String) -> Variant:
 	var m: Dictionary = c.macro
@@ -102,19 +107,27 @@ static func deeds(p: PanelBase) -> void:
 		p.add(Poster.note(Kit.t("ui.own_country")))
 		return
 	p.add(Poster.note(Kit.t("ui.diplomacy.about", {"country": Game.country_name(id)})))
+	if Game.mode() != "play":
+		p.offer(toward(id))
+	var t: Variant = await p.get_data("nations.relations")
+	if t == null:
+		return
+	for x: Dictionary in t:
+		if int(x.country) == id:
+			p.add(Cards.attach(Poster.line(Kit.t("ui.relation"), Pull.of(float(x.score), 100.0), Kit.signed(float(x.score), false)), "relation_with/%d" % id))
+			p.add(Cards.attach(Poster.line(Kit.t("ui.trade_share"), ScaleBar.of([[float(x.trade), ink()]], 1.0, [], 14.0), I18n.percent(x.trade)), "trade_share/%d" % id))
+			if x.threat != null:
+				p.add(Cards.attach(Poster.line(Kit.t("ui.threat"), ScaleBar.of([[float(x.threat), Look.fill(Look.RED) if x.threat > 0.3 else Look.TEXT]], 1.0, [], 14.0), I18n.percent(x.threat, 0)), "threat_from/%d" % id))
+
+static func toward(id: int, only: Array = []) -> Array:
+	if not Game.can_act():
+		return []
+	var out: Array = []
 	for d in Game.defs.actions:
-		if d.editor or not (str(d.id).begins_with("nations.") or d.id in ["people.cyberattack", "people.implant", "people.source", "people.rouse", "people.disinformation", "people.support_coup", "people.focus"]):
+		if d.editor or not (str(d.id).begins_with("nations.") or d.id in HIDDEN) or not only.is_empty() and not d.id in only:
 			continue
-		var key := ""
-		for q in d.params:
-			if q.type == "country" and q.id in ["country", "to", "target"]:
-				key = q.id
-		if key == "":
-			continue
-		var about := Kit.col(0)
-		about.add_child(Cards.attach(Kit.para(Game.action_text(d.id), 16, Look.TEXT, Look.ui_medium), "action." + str(d.id)))
-		about.add_child(Cards.skip(Kit.para(Game.action_text(d.id, true), 14, Look.TEXT_DIM)))
-		p.add(Kit.row([Kit.wide(about), Poster.top(Panels.act(d.id, {key: id}, Kit.t("ui.prepare")))], 16))
+		out.append(Deed.toward(d.id, "country", id))
+	return out
 
 static func events(p: PanelBase) -> void:
 	var list: Variant = await p.get_data("world.events", {"country": p._id(), "since": Game.date() - 60, "min": 20, "joined": true})
@@ -240,5 +253,5 @@ static func _acts(p: PanelBase, id: int, owner: int) -> void:
 				list.append(Panels.act(d.id, {q.id: id}))
 	if list.is_empty():
 		return
-	p.section(Kit.t("shell.place.do"))
-	p.add(Poster.actions(list))
+	if Game.mode() != "play":
+		p.offer(list)

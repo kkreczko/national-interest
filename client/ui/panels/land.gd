@@ -41,30 +41,23 @@ static func region(p: PanelBase, id: int) -> void:
 		poll(p, x)
 	if not Game.can_act():
 		return
-	var f := Kit.flow([], 6)
-	if mine:
-		for a: String in OWN:
-			f.add_child(Panels.act(a, {"region": id}))
-	else:
-		f.add_child(Panels.act("nations.request_land", {"country": owner, "region": id}))
-		f.add_child(Panels.act("nations.swap_land", {"country": owner, "other": id}))
-		f.add_child(Panels.act("nations.land_claim", {"region": id, "step": "raise"}))
-	p.add(f)
+	p.offer(OWN.map(func(a: String) -> Control: return Panels.act(a, {"region": id})) if mine else [
+		Panels.act("nations.request_land", {"country": owner, "region": id}),
+		Panels.act("nations.swap_land", {"country": owner, "other": id}),
+		Panels.act("nations.land_claim", {"region": id, "step": "raise"}),
+	])
 
 static func contest(p: PanelBase, x: Dictionary) -> void:
 	p.add(Cards.attach(Kit.para(Kit.t("land.disputed", {"holder": Game.country_name(int(x.holder)), "count": x.accepted.size(), "total": int(x.total), "basis": x.basis}), 15, Look.TEXT if x.lawful else Look.RED), "land_contest"))
 	if x.we_accept != null and Game.can_act() and int(x.holder) != Game.me():
-		p.add(Kit.flow([Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))], 6))
+		p.offer([Panels.act("nations.recognise", {"country": int(x.holder), "step": "revoke" if x.we_accept else "accept"}, Kit.t("land.revoke" if x.we_accept else "land.accept"))])
 
 static func crisis(p: PanelBase, x: Dictionary) -> void:
 	p.add(Cards.attach(Kit.para(Kit.t("land.crisis." + str(x.stage), {"region": Game.region_name(int(x.regions[0])), "support": I18n.percent(x.support, 0), "date": _date(x.since)}), 15, Look.RED), "land_crisis"))
 	if x.answer != null:
 		p.add(Kit.dim(Kit.t("land.answered", {"answer": x.answer}), 14))
 	if int(x.country) == Game.me() and Game.can_act():
-		var f := Kit.flow([], 6)
-		for s in ["autonomy", "referendum", "release", "refuse"]:
-			f.add_child(Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s)))
-		p.add(f)
+		p.offer(["autonomy", "referendum", "release", "refuse"].map(func(s: String) -> Control: return Panels.act("nations.crisis", {"crisis": int(x.id), "step": s}, I18n.t("choice.crisis.step." + s))), Kit.t("land.crises"))
 
 static func poll(p: PanelBase, x: Dictionary) -> void:
 	var about := Kit.t("land.poll_held" if x.held else "land.poll_set", {"question": x.question, "date": _date(x.on), "yes": I18n.percent(x.yes, 1), "turnout": I18n.percent(x.turnout, 0)})

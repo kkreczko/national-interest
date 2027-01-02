@@ -2,6 +2,7 @@ class_name LawVote
 extends VBoxContainer
 
 var draft := {}
+var host: PanelBase
 
 static func create(d: Dictionary) -> LawVote:
 	var v := LawVote.new()

@@ -48,13 +48,11 @@ static func fields(p: PanelBase) -> void:
 	if d.fields[0].focus != null:
 		p.section(Kit.t("shell.tech.split"))
 		p.add(Poster.note(Kit.t("shell.tech.split.about")))
-		var changed := Kit.col(8)
 		for f in d.fields:
-			p.add(_told(_slider(p, f, d, changed), "focus." + str(f.id), Poster.capital(str(f.name)), Kit.t("ui.tech.public_tip")))
-		p.add(changed)
-		p._changed(changed, d)
+			p.add(_slider(p, f, d))
+		p._changed(d)
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("tech.strategy"), Panels.act("tech.share"), Panels.act("tech.license"), Panels.act("people.steal_tech"), Panels.act("tech.control")]))
+		p.offer([Panels.act("tech.strategy"), Panels.act("tech.share"), Panels.act("tech.license"), Panels.act("people.steal_tech"), Panels.act("tech.control")])
 	if not d.effects.is_empty():
 		p.section(Kit.t("ui.tech.effects"))
 		var list: Array = d.effects.duplicate()
@@ -73,7 +71,7 @@ static func fields(p: PanelBase) -> void:
 	for l in d.given:
 		p.add(_deal(l.to, Kit.t("ui.tech.they_learn", {"field": l.name, "date": I18n.date(int(l.until))}), "gate"))
 	for k in d.controls:
-		p.add(_deal(k.country, Kit.t("ui.tech.we_block", {"n": I18n.percent(k.level, 0)}), "stamp", Panels.act("tech.control", {"country": int(k.country.id), "level": 0.0}, Kit.t("ui.tech.lift"))))
+		p.add(p.pick(_deal(k.country, Kit.t("ui.tech.we_block", {"n": I18n.percent(k.level, 0)}), "stamp"), "control:%d" % int(k.country.id), Game.country_name(int(k.country.id)), [Panels.act("tech.control", {"country": int(k.country.id), "level": 0.0}, Kit.t("ui.tech.lift"))] if Game.can_act() else []))
 	for k in d.controlled_by:
 		p.add(_deal(k.country, Kit.t("ui.tech.they_block", {"n": I18n.percent(k.level, 0)}), "stamp"))
 
@@ -83,26 +81,35 @@ static func _dim(s: String) -> Label:
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return l
 
-static func _deal(who: Dictionary, words: String, sign: String, act: Control = null) -> Control:
-	var r := Kit.row([Sign.of(sign, 17, Look.TEXT_DIM), Kit.fixed(MarketPage.cut(Panels.country(int(who.id), 15)), 200), Cards.skip(Kit.wide(Kit.para(words, 15)))], 10)
-	if act != null:
-		r.add_child(act)
-	return r
+static func _deal(who: Dictionary, words: String, sign: String) -> Control:
+	return Kit.row([Sign.of(sign, 17, Look.TEXT_DIM), Kit.fixed(MarketPage.cut(Panels.country(int(who.id), 15)), 200), Cards.skip(Kit.wide(Kit.para(words, 15)))], 10)
 
-static func _slider(p: PanelBase, f: Dictionary, d: Dictionary, changed: VBoxContainer) -> Control:
+static func _slider(p: PanelBase, f: Dictionary, d: Dictionary) -> Control:
 	var now: float = p._shares.get(f.id, f.focus)
 	var shown := _figure(I18n.percent(now, 1))
+	var bar := Kit.col(0)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_child(ScaleBar.of([[now, Book.ink("economy")]], 0.5, [], 12.0))
+	var row := _told(Kit.row([Kit.fixed(Kit.text(Poster.capital(str(f.name)), 15), 252), Kit.wide(bar), Kit.fixed(shown, 58)], 12), "focus." + str(f.id), Poster.capital(str(f.name)), Kit.t("ui.tech.public_tip"))
+	if not Game.can_act():
+		return row
 	var s := HSlider.new()
 	s.max_value = 50.0
 	s.step = 0.1
 	s.value = now * 100.0
-	s.editable = Game.can_act()
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wanted := Cards.skip(Kit.number(I18n.percent(now, 1), Look.TEXT, 22))
 	s.value_changed.connect(func(v: float) -> void:
 		p._shares[f.id] = v / 100.0
-		shown.text = I18n.percent(v / 100.0, 1))
-	s.drag_ended.connect(func(_x: bool) -> void: p._changed(changed, d))
-	return Kit.row([Kit.fixed(Kit.text(Poster.capital(str(f.name)), 15), 252), Kit.wide(s), Kit.fixed(shown, 58)], 12)
+		shown.text = I18n.percent(v / 100.0, 1)
+		wanted.text = shown.text
+		Kit.clear(bar)
+		bar.add_child(ScaleBar.of([[v / 100.0, Look.TEXT]], 0.5, [], 12.0)))
+	s.drag_ended.connect(func(_x: bool) -> void: p._changed(d))
+	var knob := Kit.col(4)
+	knob.add_child(Kit.row([Kit.wide(Kit.dim(Kit.t("shell.policies.now", {"n": I18n.percent(f.focus, 1)}), 13)), wanted], 8))
+	knob.add_child(s)
+	return p.pick(row, "focus:" + str(f.id), str(f.name), [{"control": knob}])
 
 static func _title(name: String, side := "") -> Control:
 	var r := Kit.row([Kit.wide(Kit.para(Poster.capital(name), 19, Look.TEXT, Look.ui_bold))], 10)
@@ -163,10 +170,10 @@ static func _break(p: PanelBase, x: Dictionary) -> Control:
 	if x.stage == "ready":
 		c.add_child(Cards.skip(Poster.facts([_pair(I18n.local(x.cost), "ui.tech.cost"), _pair(Kit.t("ui.tech.months", {"n": int(x.months)}), "ui.tech.time"), _pair(I18n.percent(x.chance, 0), "ui.tech.chance")], 3)))
 		if Game.can_act():
-			c.add_child(Poster.actions([Panels.act("tech.program", {"breakthrough": x.id, "budget": minf(x.suggested * 1.05, 0.03)}, Kit.t("ui.tech.start"))]))
+			return p.pick(Kit.card(c), "break:%s" % x.id, str(x.name), [Panels.act("tech.program", {"breakthrough": x.id, "budget": minf(x.suggested * 1.05, 0.03)}, Kit.t("ui.tech.start"))])
 	return Kit.card(c)
 
-static func _venture(x: Dictionary) -> Control:
+static func _venture(p: PanelBase, x: Dictionary) -> Control:
 	var c := Kit.col(8)
 	c.add_child(_title(str(x.name), I18n.date(int(x.since))))
 	c.add_child(Cards.skip(Poster.share(Kit.t("ui.tech.progress"), x.progress, Book.ink("economy"))))
@@ -181,11 +188,12 @@ static func _venture(x: Dictionary) -> Control:
 		c.add_child(Cards.skip(Kit.para(Kit.t("ui.tech.stuck", {"n": I18n.num(-x.margin, 1)}), 14, Look.RED)))
 	for y in x.partners:
 		c.add_child(Kit.row([Kit.wide(Panels.country(int(y.country.id), 14)), Cards.skip(Kit.text(I18n.percent(y.share, 0), 14))]))
+	var acts: Array = []
 	if Game.can_act():
 		var again := {"breakthrough": x.id} if x.kind == "program" else {"megaproject": x.id}
 		again.budget = x.budget
-		c.add_child(Poster.actions([Panels.act("tech." + str(x.kind), again, Kit.t("ui.tech.budget")), Panels.act("tech.partner", {"venture": x.id}, Kit.t("ui.tech.invite")), Panels.act("tech.stop", {"venture": x.id}, Kit.t("ui.tech.stop"))]))
-	return Kit.card(c)
+		acts = [Panels.act("tech." + str(x.kind), again, Kit.t("ui.tech.budget")), Panels.act("tech.partner", {"venture": x.id}, Kit.t("ui.tech.invite")), Panels.act("tech.stop", {"venture": x.id}, Kit.t("ui.tech.stop"))]
+	return p.pick(Kit.card(c), "venture:%s" % x.id, str(x.name), acts)
 
 static func projects(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("tech.projects")
@@ -195,7 +203,7 @@ static func projects(p: PanelBase) -> void:
 	if d.running.is_empty():
 		p.add(Poster.note(Kit.t("ui.tech.none_running")))
 	for x in d.running:
-		p.add(_venture(x))
+		p.add(_venture(p, x))
 	for s: String in ["ready", "locked", "done"]:
 		var list: Array = d.list.filter(func(x: Dictionary) -> bool: return x.stage == s)
 		if list.is_empty():
@@ -210,9 +218,7 @@ static func projects(p: PanelBase) -> void:
 				c.add_child(_needs(p, x))
 			elif s == "ready":
 				c.add_child(Cards.skip(Poster.facts([_pair(I18n.local(x.cost), "ui.tech.cost"), _pair(Kit.t("ui.tech.months", {"n": int(x.months)}), "ui.tech.time"), _pair(I18n.percent(x.suggested, 2), "ui.tech.share_gdp")], 3)))
-				if Game.can_act():
-					c.add_child(Poster.actions([Panels.act("tech.project", {"megaproject": x.id, "budget": minf(x.suggested * 1.05, 0.03)}, Kit.t("ui.tech.build"))]))
-			p.add(Kit.card(c))
+			p.add(p.pick(Kit.card(c), "mega:%s" % x.id, str(x.name), [Panels.act("tech.project", {"megaproject": x.id, "budget": minf(x.suggested * 1.05, 0.03)}, Kit.t("ui.tech.build"))] if s == "ready" and Game.can_act() else []))
 
 static func races(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("tech.races")
@@ -223,6 +229,7 @@ static func races(p: PanelBase) -> void:
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.goal != null and b.goal == null)
 	for r in list:
 		var c := Kit.col(8)
+		var acts: Array = []
 		c.add_child(_title(str(r.name)))
 		for s in r.stages:
 			var line := Kit.row([Sign.of("banner", 14, ink if s.first != null else Look.RULE), Kit.wide(Kit.para(Poster.capital(str(s.name)), 15))], 9)
@@ -242,10 +249,10 @@ static func races(p: PanelBase) -> void:
 			if r.why != null:
 				c.add_child(Cards.skip(Kit.para(str(r.why), 14, Look.RED)))
 			if Game.can_act() and r.can_join:
-				c.add_child(Poster.actions([Panels.act("tech.program", {"breakthrough": r.goal}, Kit.t("ui.tech.join"))]))
+				acts = [Panels.act("tech.program", {"breakthrough": r.goal}, Kit.t("ui.tech.join"))]
 		elif r.winner != null:
 			c.add_child(Kit.row([Cards.skip(Kit.text(Kit.t("ui.tech.winner"), 15)), Panels.country(int(r.winner.country.id), 15)]))
-		p.add(Kit.card(c))
+		p.add(p.pick(Kit.card(c), "race:%s" % r.name, str(r.name), acts))
 
 static func ranking(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("tech.ranking", {"limit": 40})
@@ -261,4 +268,4 @@ static func ranking(p: PanelBase) -> void:
 		bar.custom_minimum_size.x = 60
 		rows.append({"cells": [Kit.row([Cards.skip(Kit.fixed(_figure("%d." % int(x.place)), 30)), MarketPage.cut(Panels.country(int(x.country.id), 15))], 8), Cards.skip(Kit.row([Kit.wide(bar), Kit.fixed(_figure(I18n.num(x.score, 1)), 44)], 8)), Cards.skip(_figure(p._year(x.average))), Cards.skip(_figure(str(x.leads.size()))), Cards.skip(_figure(str(int(x.firsts))))],
 			"by": [-float(x.place), float(x.score), float(x.average), float(x.leads.size()), float(x.firsts)], "mine": me})
-	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.tech.score"), "wide": 170.0}, {"name": Kit.t("ui.tech.level"), "wide": 80.0, "figure": true}, {"name": Kit.t("ui.tech.lead_fields"), "wide": 76.0, "figure": true}, {"name": Kit.t("ui.tech.firsts"), "wide": 100.0, "figure": true}], rows, 1))
+	p.add(Ledger.of([{"name": Kit.t("ui.country")}, {"name": Kit.t("ui.tech.score"), "wide": 110.0}, {"name": Kit.t("ui.tech.level"), "wide": 84.0, "figure": true}, {"name": Kit.t("ui.tech.lead_fields"), "wide": 76.0, "figure": true}, {"name": Kit.t("ui.tech.firsts"), "wide": 98.0, "figure": true}], rows, 1))

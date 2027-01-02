@@ -72,13 +72,14 @@ static func _card(p: PanelBase, x: Dictionary, ours: bool) -> Control:
 	if ours and Game.can_act():
 		for a in offers:
 			var from: int = p._place(a.from)
-			c.add_child(Kit.row([Kit.wide(Panels.country(from, 15)), Cards.skip(Kit.number(I18n.local(a.ours, p._place(x.purse)), Look.TEXT, 15)), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": true}, Kit.t("ui.climate.accept")), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": false}, Kit.t("ui.climate.refuse"))]))
+			c.add_child(p.pick(Kit.row([Kit.wide(Panels.country(from, 15)), Cards.skip(Kit.number(I18n.local(a.ours, p._place(x.purse)), Look.TEXT, 15))]), "aid:%d/%d" % [id, from], Game.country_name(from), [Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": true}, Kit.t("ui.climate.accept")), Panels.act("climate.answer", {"disaster": x.id, "country": from, "accept": false}, Kit.t("ui.climate.refuse"))]))
+	var acts: Array = []
 	if Game.can_act():
 		if x.get("decisions") is Array and not x.decisions.is_empty():
-			c.add_child(p._decisions(x.decisions))
+			acts = p._decisions(x.decisions)
 		elif where != Game.me() and x.active:
-			c.add_child(Poster.actions([Panels.act("climate.aid", {"disaster": x.id})]))
-	return Kit.card(c)
+			acts = [Panels.act("climate.aid", {"disaster": x.id})]
+	return p.pick(Kit.card(c), "disaster:%d" % id, str(x.title), acts)
 
 static func _many(n: float) -> String:
 	return Poster.short(n / 1000.0) if n >= 10000.0 else I18n.num(n)
@@ -108,9 +109,7 @@ static func forecast(p: PanelBase) -> void:
 		c.add_child(Kit.row([Matter._wide(Sign.of(Emblems.of(Emblems.DISASTERS, w.kind), 40, ink)), Kit.wide(words)], 14))
 		c.add_child(Poster.share(Kit.t("shell.forecast.chance"), w.chance, ink, "warning_chance/" + what))
 		c.add_child(Poster.share(Poster.capital(Kit.t("ui.climate.force")), w.force, Look.fill(Look.RED), "warning_force/" + what))
-		if Game.can_act() and not w.decisions.is_empty():
-			c.add_child(p._decisions(w.decisions))
-		p.add(Kit.card(c))
+		p.add(p.pick(Kit.card(c), what, "%s, %s" % [Poster.capital(str(w.kind_name)), w.name], p._decisions(w.decisions) if Game.can_act() else []))
 	p.section(Kit.t("ui.climate.outlook"))
 	var rows: Array = []
 	for r in d.regions:
@@ -144,15 +143,13 @@ static func preparedness(p: PanelBase) -> void:
 		words.add_child(Cards.attach(Kit.text(Poster.capital(str(k.name)), 18, Look.TEXT, Look.hero), "protection/" + str(k.kind)))
 		words.add_child(Kit.para(k.about, 13, Look.TEXT_DIM))
 		var head := Kit.row([Matter._wide(Sign.of(Emblems.of(Emblems.DEFENCES, k.kind, "shield"), 40, ink)), Kit.wide(words)], 14)
-		if Game.can_act():
-			head.add_child(Poster.top(Panels.act("climate.prepare", {"kind": k.kind, "level": minf(k.goal + 0.2, 1.0)}, Kit.t("ui.climate.invest"))))
 		c.add_child(head)
 		c.add_child(Cards.attach(Poster.line(Poster.capital(Kit.t("ui.climate.level")), Poster.level(k.level, ink, float(k.goal) if float(k.goal) > float(k.level) + 0.005 else NAN), I18n.percent(k.level, 0)), "protection/" + str(k.kind)))
 		if k.risk != null:
 			c.add_child(Poster.share(Poster.capital(Kit.t("climate.layer.hazard")), k.risk, Look.fill(Look.RED), "hazard_risk/" + str(k.kind)))
 		if float(k.monthly) > 0.0:
 			c.add_child(Cards.attach(Kit.dim(Kit.t("ui.climate.monthly", {"amount": I18n.local(k.monthly)}), 13), "protection/" + str(k.kind)))
-		p.add(Kit.card(c))
+		p.add(p.pick(Kit.card(c), "protection:%s" % k.kind, str(k.name), [Panels.act("climate.prepare", {"kind": k.kind, "level": minf(k.goal + 0.2, 1.0)}, Kit.t("ui.climate.invest"))] if Game.can_act() else []))
 	if not d.food_reserves.is_empty():
 		p.section(Kit.t("ui.climate.food"))
 		for g in d.food_reserves:

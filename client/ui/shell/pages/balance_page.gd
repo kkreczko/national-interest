@@ -77,9 +77,7 @@ static func _signature(p: PanelBase, b: Dictionary) -> void:
 	c.add_child(Kit.row([Kit.para(str(b.title), 17, Look.TEXT, Look.ui_bold), Sign.of("plus" if s.signs else "minus", 14, Look.GREEN if s.signs else Look.fill(Look.RED)), Kit.text(Kit.t("powers.will_sign" if s.signs else "powers.will_veto"), 15, Look.TEXT, Look.ui_medium)], 8))
 	c.add_child(Kit.dim(str(b.path.step_name), 14))
 	c.add_child(Cards.skip(Poster.facts(StatutePage.reasons(s.reasons), 2)))
-	if not s.signs and Game.can_act():
-		c.add_child(Poster.actions([Panels.act("politics.sign_deal", {"bill": int(b.id)}, Kit.t("powers.make_offer"))]))
-	p.add(Kit.card(c))
+	p.add(p.pick(Kit.card(c), "bill:%d" % int(b.id), str(b.title), [Panels.act("politics.sign_deal", {"bill": int(b.id)}, Kit.t("powers.make_offer"))] if not s.signs and Game.can_act() else []))
 
 static func _upper(p: PanelBase, all: Dictionary) -> void:
 	var h: Variant = all.house
@@ -132,16 +130,15 @@ static func _court(p: PanelBase, all: Dictionary) -> void:
 		bench.add_child(_judge(j))
 	p.add(bench)
 	if Game.can_act() and str(k.appoint).to_lower() != "commission":
-		p.add(Poster.actions([Panels.act("politics.pack_court")]))
+		p.offer([Panels.act("politics.pack_court")])
 	var open: int = k.judges.filter(func(j: Dictionary) -> bool: return j.vacant != null).size()
 	if open == 0:
 		return
 	p.section(Kit.t("powers.vacancies", {"n": open}))
 	for x in k.candidates:
 		var side := Kit.row([Sign.of("plus" if x.accepted else "minus", 12, Look.GREEN if x.accepted else Look.fill(Look.RED)), Kit.text(Kit.t("powers.accepted" if x.accepted else "powers.rejected"), 14)], 7)
-		if str(k.appoint).to_lower() != "commission":
-			side.add_child(Panels.act("politics.nominate_judge", {"person": x.person.id}, Kit.t("powers.nominate")))
-		p.add(_who(x.person, Kit.t("powers.skill", {"n": I18n.percent(x.competence, 0)}), 48.0, side))
+		var acts: Array = [Panels.act("politics.nominate_judge", {"person": x.person.id}, Kit.t("powers.nominate"))] if str(k.appoint).to_lower() != "commission" and Game.can_act() else []
+		p.add(p.pick(_who(x.person, Kit.t("powers.skill", {"n": I18n.percent(x.competence, 0)}), 48.0, side), str(x.person.id), str(x.person.name), acts))
 
 static func _judge(j: Dictionary) -> Control:
 	var c := Kit.col(0)
@@ -173,23 +170,24 @@ static func _case(p: PanelBase, x: Dictionary) -> Control:
 				Kit.clear(box)
 				return
 			for v in list:
-				box.add_child(_ballot(x, v, bad.call(v), state))))], 10))
+				box.add_child(_ballot(p, x, v, bad.call(v), state))
+			p.turned.emit()))], 10))
 		c.add_child(box)
 	if state == "pending":
 		c.add_child(Kit.dim(Kit.t("powers.ruling_by", {"date": I18n.date(int(x.due))}), 14))
+	var moves: Array = []
 	if state in ["struck", "defied"] and Game.can_act():
-		var moves: Array = [Panels.act("politics.verdict", {"case": int(x.id), "comply": true}, Kit.t("powers.accept_ruling"))]
+		moves.append(Panels.act("politics.verdict", {"case": int(x.id), "comply": true}, Kit.t("powers.accept_ruling")))
 		if state == "struck":
 			moves.append(Panels.act("politics.verdict", {"case": int(x.id), "comply": false}, Kit.t("powers.defy_ruling")))
-		c.add_child(Poster.actions(moves))
-	return Kit.card(c)
+	return p.pick(Kit.card(c), "case:%d" % int(x.id), str(x.title), moves)
 
-static func _ballot(x: Dictionary, v: Dictionary, bad: bool, state: String) -> Control:
+static func _ballot(p: PanelBase, x: Dictionary, v: Dictionary, bad: bool, state: String) -> Control:
 	var why: String = v.text if v.has("text") else ", ".join(v.reasons.slice(0, 2).map(func(r: Dictionary) -> String: return str(r.text)))
 	var line := Kit.row([Sign.of("scales", 18, Look.fill(Look.RED) if bad else Look.TEXT), Kit.entity(str(v.person.id), str(v.person.name), 15), Kit.wide(Kit.para(why, 13, Look.TEXT_DIM))], 9)
-	if bad and state == "pending" and Game.can_act():
-		line.add_child(Panels.act("people.deal", {"person": str(v.person.id), "demand": "vote", "matter": "case:%d" % int(x.id)}, Kit.t("powers.persuade")))
-	return line
+	if not bad or state != "pending" or not Game.can_act():
+		return line
+	return p.pick(line, str(v.person.id), str(v.person.name), [Panels.act("people.deal", {"person": str(v.person.id), "demand": "vote", "matter": "case:%d" % int(x.id)}, Kit.t("powers.persuade"))])
 
 static func _committees(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("politics.committees")
@@ -200,9 +198,9 @@ static func _committees(p: PanelBase) -> void:
 	p.add(Cards.skip(Kit.para(Kit.t("committees.rule.minority" if g.minority else "committees.rule.majority", {"n": int(g.needed), "all": int(g.seats)}) if g.free else Kit.t("committees.rule.quiet"), 15, Look.TEXT_DIM)))
 	if Game.can_act():
 		_grounds(p, g)
-		p.add(Poster.actions([Panels.act("politics.inquiry_open", {}, Kit.t("ui.grounds.other"))]))
+		p.offer([Panels.act("politics.inquiry_open", {}, Kit.t("ui.grounds.other"))])
 	for q in g.inquiries:
-		p.add(_inquiry(q))
+		p.add(_inquiry(p, q))
 	p.section(Kit.t("committees.standing"), "committee")
 	if g.panels.is_empty():
 		_none(p, "committees.none")
@@ -222,15 +220,12 @@ static func _grounds(p: PanelBase, g: Dictionary) -> void:
 		words.add_child(Cards.skip(Kit.para(" · ".join([x.person.office, x.matter].filter(func(s: Variant) -> bool: return s != null)), 13, Look.TEXT_DIM)))
 		if x.affair != null:
 			words.add_child(trail(x.affair))
-		var b := Panels.act("politics.inquiry_open", {"person": x.person.id}, Kit.t("ui.grounds.open"))
-		b.disabled = b.disabled or x.busy
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		c.add_child(Kit.row([Posts.face(x.person, 52), Kit.wide(words), b], 12))
+		c.add_child(Kit.row([Posts.face(x.person, 52), Kit.wide(words)], 12))
 		c.add_child(Poster.line(Kit.t("ui.grounds.votes"), ScaleBar.of([[float(x.votes), Look.TEXT if x.enough else Look.fill(Look.RED)]], float(g.seats), [float(g.needed)], 14.0), "%d / %d" % [int(x.votes), int(g.needed)], "inquiry"))
 		c.add_child(Cards.skip(Kit.flow(x["for"].map(func(y: Dictionary) -> Control: return Kit.text(str(y.short) if str(y.short) != "" else str(y.name), 14, Look.TEXT_DIM)), 12)))
 		if x.busy:
 			c.add_child(Poster.note(Kit.t("ui.grounds.busy")))
-		p.add(Kit.card(c))
+		p.add(p.pick(Kit.card(c), str(x.person.id), str(x.person.name), [] if x.busy else [Panels.act("politics.inquiry_open", {"person": x.person.id}, Kit.t("ui.grounds.open"))]))
 
 static func trail(a: Dictionary) -> Control:
 	return Cards.skip(Kit.para(Kit.t("ui.grounds.trail", {"body": a.body, "by": a.by, "date": I18n.date(int(a.date)), "sum": I18n.local(float(a.amount)), "end": a.end}), 14, Look.TEXT_DIM))
@@ -259,8 +254,9 @@ static func _panel(x: Dictionary) -> Control:
 	var face: Control = Posts.face(x.chair, 52) if x.chair != null else Sign.of("seat", 46, Look.RULE)
 	return Kit.card(Kit.row([Poster.top(face), Kit.wide(c)], 14))
 
-static func _inquiry(q: Dictionary) -> Control:
+static func _inquiry(p: PanelBase, q: Dictionary) -> Control:
 	var c := Kit.col(9)
+	var acts: Array = []
 	var id := int(q.id)
 	var state: String = Kit.t("committees.sitting")
 	if not q.open:
@@ -281,11 +277,11 @@ static func _inquiry(q: Dictionary) -> Control:
 	if q.called:
 		c.add_child(Kit.para(Kit.t("committees.called"), 16, Look.TEXT, Look.ui_bold))
 		if Game.can_act():
-			c.add_child(Poster.actions(["truth", "lie", "refuse"].map(func(r: String) -> Control: return Panels.act("politics.inquiry_testify", {"inquiry": id, "reply": r}, Kit.t("choice.reply." + r)))))
+			acts.append_array(["truth", "lie", "refuse"].map(func(r: String) -> Control: return Panels.act("politics.inquiry_testify", {"inquiry": id, "reply": r}, Kit.t("choice.reply." + r))))
 	if q.demand != null:
 		c.add_child(Kit.para(Kit.t("committees.demand", {"date": I18n.date(int(q.demand))}), 16, Look.TEXT, Look.ui_bold))
 		if Game.can_act():
-			c.add_child(Poster.actions([Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": true}, Kit.t("committees.accept")), Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": false}, Kit.t("committees.reject"))]))
+			acts.append_array([Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": true}, Kit.t("committees.accept")), Panels.act("politics.inquiry_answer", {"inquiry": id, "accept": false}, Kit.t("committees.reject"))])
 	elif q.obeyed != null:
 		c.add_child(Kit.dim(Kit.t("committees.obeyed" if q.obeyed else "committees.defied"), 14))
 	if q.ruling and q.forum == "parliament" and q.conduct != null:
@@ -295,7 +291,7 @@ static func _inquiry(q: Dictionary) -> Control:
 	if q.open and Game.can_act() and q.forum == "parliament" and q.ruling:
 		var ways: Array = ["cooperate", "stall", "withhold", "discredit"].filter(func(k: String) -> bool: return k != q.conduct or not q.chosen).map(func(k: String) -> Control: return Panels.act("politics.inquiry_conduct", {"inquiry": id, "way": k}, Kit.t("choice.way." + k)))
 		ways.append(Panels.act("politics.inquiry_fall", {"inquiry": id}, Kit.t("committees.fall")))
-		c.add_child(Poster.actions(ways))
+		acts.append_array(ways)
 	if not q.hearings.is_empty() or int(q.left) > 0:
 		c.add_child(Cards.skip(Kit.text(Kit.t("committees.witnesses"), 15, Look.TEXT, Look.ui_bold)))
 	for h in q.hearings:
@@ -311,10 +307,9 @@ static func _inquiry(q: Dictionary) -> Control:
 			row.append(Kit.dim(Kit.t("committees.chair"), 13))
 		if m.get("bought", false):
 			row.append(Cards.skip(Kit.text(Kit.t("committees.bought"), 13)))
-		elif m.has("price") and q.forum == "parliament" and Game.can_act():
-			row.append(Panels.act("politics.inquiry_bargain", {"inquiry": id, "person": m.id}, Kit.t("committees.buy", {"n": I18n.percent(m.price, 0)})))
-		c.add_child(Kit.row(row))
-	return Kit.card(c)
+		var buy: Array = [Panels.act("politics.inquiry_bargain", {"inquiry": id, "person": m.id}, Kit.t("committees.buy", {"n": I18n.percent(m.price, 0)}))] if not m.get("bought", false) and m.has("price") and q.forum == "parliament" and Game.can_act() else []
+		c.add_child(p.pick(Kit.row(row), "%d/%s" % [id, m.id], str(m.name), buy))
+	return p.pick(Kit.card(c), "inquiry:%d" % id, "%s: %s" % [q.forum_name, q.subject.name], acts)
 
 static func _regions(p: PanelBase, all: Dictionary) -> void:
 	if all.regions.is_empty():
@@ -330,8 +325,7 @@ static func _regions(p: PanelBase, all: Dictionary) -> void:
 		var c := Kit.col(6)
 		c.add_child(Kit.row([Kit.wide(Kit.entity(str(r.region), str(r.name), 18)), MajorityPage._party(r.party)], 10))
 		c.add_child(Cards.skip(Kit.para(Kit.t("powers.refuses", {"what": ", ".join(r.refuses.map(func(x: Dictionary) -> String: return "„%s”" % x.title))}), 15)))
-		c.add_child(Poster.actions([Panels.act("politics.region_deal", {"region": r.region}, Kit.t("powers.pay")), Panels.act("politics.force_region", {"region": r.region}, Kit.t("powers.force"))]))
-		p.add(Kit.card(c))
+		p.add(p.pick(Kit.card(c), str(r.region), str(r.name), [Panels.act("politics.region_deal", {"region": r.region}, Kit.t("powers.pay")), Panels.act("politics.force_region", {"region": r.region}, Kit.t("powers.force"))] if Game.can_act() else []))
 	p.section(Kit.t("shell.regions.table"))
 	var rows: Array = []
 	for r in all.regions:

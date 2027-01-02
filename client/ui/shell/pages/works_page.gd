@@ -24,7 +24,7 @@ static func delivery(p: PanelBase) -> void:
 	for x in g.parts:
 		p.add(Poster.apart(Poster.capital(str(x.name)), Pull.of(float(x.value), reach), Kit.signed(float(x.value)), "capacity"))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("politics.digitize"), Panels.act("politics.replace_staff"), Panels.act("politics.emergency")]))
+		p.offer([Panels.act("politics.digitize"), Panels.act("politics.replace_staff"), Panels.act("politics.emergency")])
 
 static func _step(p: PanelBase, action: String, params: Dictionary) -> void:
 	var r: Dictionary = await Game.act("politics." + action, params)
@@ -69,16 +69,17 @@ static func _decision(p: PanelBase, r: Dictionary, ink: Color) -> Control:
 		c.add_child(Cards.attach(why, "rollout_drag"))
 	if r.lost != null and r.lost > 0:
 		c.add_child(Cards.attach(Kit.row([Sign.of("coins", 20, Look.fill(Look.RED)), Kit.para(Kit.t("ui.delivery.stolen") + ": " + I18n.local(r.lost), 15)], 10), "rollout_stolen/" + own))
+	var acts: Array = []
 	if Game.can_act():
 		var law := int(r.law)
-		c.add_child(Poster.actions([
+		acts = [
 			Cards.attach(Kit.button(Kit.t("ui.delivery.unpriority" if r.priority else "ui.delivery.priority"), func() -> void: _step(p, "expedite", {"law": law, "on": not r.priority})), "action.politics.expedite", "", {"law": law, "on": not r.priority}),
 			Panels.act("politics.envoy", {"law": law}, Kit.t("ui.delivery.envoy")),
 			Panels.act("politics.rollout_money", {"law": law}, Kit.t("ui.delivery.money")),
 			Panels.act("politics.inspect", {"law": law}, Kit.t("ui.delivery.inspect")),
 			Cards.attach(Kit.button(Kit.t("ui.delivery.take_back" if r.local else "ui.delivery.entrust"), func() -> void: _step(p, "entrust", {"law": law, "on": not r.local})), "action.politics.entrust", "", {"law": law, "on": not r.local}),
-		]))
-	return Kit.card(c)
+		]
+	return p.pick(Kit.card(c), "law:%d" % int(r.law), str(r.title), acts)
 
 static func _hand(who: Dictionary, about: String, topic: String) -> Control:
 	var c := Kit.col(0)
@@ -107,7 +108,7 @@ static func bodies(p: PanelBase) -> void:
 		Poster.fact(I18n.percent(float(g.graft), 1), Kit.t("ui.offices.graft"), "graft"),
 	], 3))
 	if Game.can_act():
-		p.add(Poster.actions([Panels.act("state.purge"), Panels.act("state.chiefs"), Panels.act("state.freeze_pay")]))
+		p.offer([Panels.act("state.purge"), Panels.act("state.chiefs"), Panels.act("state.freeze_pay")])
 	p.section(Kit.t("shell.bodies.table"))
 	var rows: Array = []
 	for x in g.desks:
@@ -119,12 +120,13 @@ static func bodies(p: PanelBase) -> void:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			return Cards.skip(l)
 		var share := ScaleBar.of([[1.0 - float(x.honest), ink]], 1.0, [], 14.0)
-		share.custom_minimum_size.x = 56
+		share.custom_minimum_size.x = 34
 		var rotten := Kit.row([Kit.wide(share), _figure(rot.call(x.honest), "bribery/" + id, 40)], 8)
-		var check: Control = Cards.skip(Kit.para(Kit.t("ui.offices.checked"), 13, Look.TEXT_DIM)) if x.inquiry != null else Panels.act("state.inquiry", {"body": id}, Kit.t("shell.bodies.check")) if Game.can_act() else Control.new()
+		var check: Control = Cards.skip(Kit.para(Kit.t("ui.offices.checked"), 13, Look.TEXT_DIM)) if x.inquiry != null else Control.new()
+		var acts: Array = [Panels.act("state.inquiry", {"body": id}, Kit.t("shell.bodies.check"))] if x.inquiry == null and Game.can_act() else []
 		rows.append({"cells": [name, rotten, _figure(I18n.percent(float(x.work), 0), "office_work/" + id) if staffed else none.call(), _figure(I18n.num(float(x.staff)), "office_staff/" + id) if staffed else none.call(), _figure(I18n.percent(float(x.empty), 0), "office_empty/" + id) if staffed else none.call(), check],
-			"by": [str(x.name), 1.0 - float(x.honest), float(x.work), float(x.staff), float(x.empty), 0]})
-	p.add(Ledger.of([{"name": ""}, {"name": Kit.t("ui.offices.head.corruption"), "wide": 106.0, "topic": "corruption"}, {"name": Kit.t("ui.offices.head.work"), "wide": 44.0, "figure": true, "topic": "effectiveness"}, {"name": Kit.t("ui.offices.head.staff"), "wide": 66.0, "figure": true, "topic": "officials"}, {"name": Kit.t("ui.offices.head.empty"), "wide": 80.0, "figure": true, "topic": "officials"}, {"name": "", "wide": 76.0, "sorts": false}], rows, 1))
+			"by": [str(x.name), 1.0 - float(x.honest), float(x.work), float(x.staff), float(x.empty), 0], "wrap": func(line: Control) -> Control: return p.pick(line, "office/" + id, str(x.name), acts)})
+	p.add(Ledger.of([{"name": ""}, {"name": Kit.t("ui.offices.head.corruption"), "wide": 82.0, "topic": "corruption"}, {"name": Kit.t("ui.offices.head.work"), "wide": 44.0, "figure": true, "topic": "effectiveness"}, {"name": Kit.t("ui.offices.head.staff"), "wide": 60.0, "figure": true, "topic": "officials"}, {"name": Kit.t("ui.offices.head.empty"), "wide": 70.0, "figure": true, "topic": "officials"}, {"name": "", "wide": 76.0, "sorts": false}], rows, 1))
 	p.add(Poster.note(Kit.t("shell.bodies.work")))
 	p.section(Kit.t("ui.offices.affairs"))
 	if g.affairs.is_empty():

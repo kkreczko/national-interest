@@ -8,9 +8,7 @@ static func fill(p: PanelBase) -> void:
 	var text := field(Kit.t("ui.law.placeholder"), str(p._draft.get("text", "")), 120)
 	p.add(text)
 	var out := Kit.col(14)
-	p._go = Kit.button(Kit.t("ui.law.interpret"), func() -> void: p._interpret(text.text, out), true)
-	Cards.skip(p._go)
-	p.add(Poster.actions([p._go, Cards.skip(Kit.button(Kit.t("shell.draft.pick"), func() -> void: Game.open_panel.emit("law", {"tab": "policies"})))]))
+	p.offer([{"id": "", "title": Kit.t("ui.law.interpret"), "text": Kit.t("shell.draft.reads"), "main": true, "run": func() -> void: p._interpret(text.text, out)}, Cards.skip(Kit.button(Kit.t("shell.draft.pick"), func() -> void: Game.open_panel.emit("law", {"tab": "policies"})))])
 	p.add(out)
 	if p.args.has("ops"):
 		p._draft = {"title": str(p.args.get("title", "")), "text": "", "ops": p.args.ops, "changes": []}
@@ -46,10 +44,12 @@ static func read(p: PanelBase, out: VBoxContainer) -> void:
 	if not steps.is_empty():
 		out.add_child(Kit.heading(Kit.t("ui.law.decisions")))
 		out.add_child(Kit.dim(Kit.t("ui.law.decisions.about"), 14))
-		for a in steps:
-			out.add_child(step(a))
+		for i in steps.size():
+			out.add_child(step(p, steps[i], "step:%d" % i))
 	if not d.ops.is_empty():
-		out.add_child(LawVote.create(d))
+		var v := LawVote.create(d)
+		v.host = p
+		out.add_child(v)
 
 static func refused(words: String) -> Control:
 	var s := Sign.of("close", 14, Look.fill(Look.RED))
@@ -73,7 +73,7 @@ static func outcome(x: Dictionary) -> Control:
 	pad.add_child(c)
 	return pad
 
-static func step(a: Dictionary) -> Control:
+static func step(p: PanelBase, a: Dictionary, key: String) -> Control:
 	var c := Kit.col(4)
 	var where := Programme._where(a.params)
 	var label: String = str(a.name) + ("" if where == "" else ": " + where)
@@ -82,13 +82,13 @@ static func step(a: Dictionary) -> Control:
 	if later:
 		line.add_child(Kit.dim(Kit.t("programme.if_refused"), 14))
 	if a.available:
-		line.add_child(Panels.act(a.action, a.params, label))
+		line.add_child(Kit.para(Poster.capital(label), 15, Look.TEXT, Look.ui_medium))
 	else:
 		line.add_child(Kit.dim(Kit.t("programme.unavailable", {"what": label}), 14))
 	c.add_child(line)
 	if a.problem != null and not later:
 		c.add_child(refused(I18n.error(str(a.problem))))
-	return c
+	return p.pick(c, key, label, [Panels.act(a.action, a.params, label)] if a.available and Game.can_act() else [])
 
 static func sheet(v: LawVote, f: Dictionary) -> void:
 	var draft: Dictionary = v.draft
@@ -136,11 +136,17 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 			var out: Dictionary = await Game.act(action, {"title": name.text, "text": draft.get("text", ""), "ops": f.ops})
 			if out.ok and v.is_inside_tree():
 				Kit.clear(v)
+				if v.host:
+					v.host.withdraw(Kit.t("shell.draft.this"))
 				v.add_child(Kit.row([Sign.of("stamp", 30, Look.GREEN), Kit.wide(Kit.para(Kit.t("ui.law.sent"), 16, Look.TEXT, Look.ui_medium))], 12))
-		var buttons: Array = [Cards.attach(Kit.button(Kit.t("ui.law.submit"), func() -> void: send.call("politics.bill"), true), "action.politics.bill")]
+		var buttons: Array = [Deed.main(Cards.attach(Kit.button(Kit.t("ui.law.submit"), func() -> void: send.call("politics.bill")), "action.politics.bill"))] if v.host else [Cards.attach(Kit.button(Kit.t("ui.law.submit"), func() -> void: send.call("politics.bill"), true), "action.politics.bill")]
 		if f.decree != null:
 			buttons.append(Cards.attach(Kit.button(Kit.t("shell.draft.issue"), func() -> void: send.call("politics.decree")), "action.politics.decree"))
-		v.add_child(Poster.actions(buttons))
+		if v.host:
+			v.host.withdraw(Kit.t("shell.draft.this"))
+			v.host.offer(buttons, Kit.t("shell.draft.this"), true)
+		else:
+			v.add_child(Poster.actions(buttons))
 	v.add_child(Kit.heading(Kit.t("shell.draft.vote")))
 	v.add_child(StatutePage.vote(f.forecast))
 	var who := felt(f.exposure)
@@ -178,6 +184,7 @@ static func felt(list: Array) -> Control:
 static func point(own: Programme, i: int, p: Dictionary) -> Control:
 	var c := Kit.col(8)
 	var able := possible(p)
+	var acts: Array = []
 	var number := Kit.text(str(i + 1), Look.scale("lead", 30), Look.TEXT if able else Look.TEXT_DIM, Look.hero)
 	number.custom_minimum_size.x = 44
 	number.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -200,19 +207,17 @@ static func point(own: Programme, i: int, p: Dictionary) -> Control:
 			var ok: bool = Programme._status[key].ok
 			c.add_child(Kit.row([Sign.of("stamp" if ok else "close", 18, Look.GREEN if ok else Look.fill(Look.RED)), Kit.wide(Kit.para(str(Programme._status[key].text), 15))], 10))
 		var box := Kit.col(10)
-		var moves: Array = []
 		if Game.can_act() and not (sent and Programme._status[key].ok):
-			moves.append(Cards.attach(Kit.button(Kit.t("programme.submit"), func() -> void: own._submit(i)), "action.politics.bill"))
-		moves.append(Cards.skip(Kit.button(Kit.t("programme.forecast"), func() -> void:
+			acts.append(Cards.attach(Kit.button(Kit.t("programme.submit"), func() -> void: own._submit(i)), "action.politics.bill"))
+		c.add_child(Poster.actions([Cards.skip(Kit.button(Kit.t("programme.forecast"), func() -> void:
 			if box.get_child_count() > 0:
 				Kit.clear(box)
 			else:
-				box.add_child(LawVote.create({"text": p.text, "title": p.title, "ops": p.laws, "changes": []})))))
-		c.add_child(Poster.actions(moves))
+				box.add_child(LawVote.create({"text": p.text, "title": p.title, "ops": p.laws, "changes": []}))))]))
 		c.add_child(box)
-	for a in p.actions:
-		c.add_child(step(a))
-	return Kit.row([Cards.skip(number), Kit.wide(c)], 6)
+	for k in p.actions.size():
+		c.add_child(step(own.panel, p.actions[k], "point:%d/%d" % [i, k]))
+	return own.panel.pick(Kit.row([Cards.skip(number), Kit.wide(c)], 6), "point:%d" % i, "%d. %s" % [i + 1, p.text], acts)
 
 static func possible(p: Dictionary) -> bool:
 	return not p.laws.is_empty() or p.actions.any(func(a: Dictionary) -> bool: return a.available)
@@ -226,8 +231,10 @@ static func plan(own: Programme, out: VBoxContainer, plan_of: Dictionary, next: 
 		out.add_child(Kit.para(str(plan_of.title), 20, Look.TEXT, Look.ui_bold))
 	out.add_child(Cards.skip(Poster.lead("%d / %d" % [ready, points.size()], Kit.t("shell.programme.lead"))))
 	out.add_child(Cards.skip(Count.of([["paper", Book.ink("state"), ready], ["paper", Look.RULE, points.size() - ready]], 24.0)))
+	own.panel.unpick("point:")
+	own.panel.withdraw(Kit.t("tab.programme"))
 	if Game.can_act() and next >= 0:
-		out.add_child(Poster.actions([Cards.attach(Kit.button(Kit.t("programme.submit_all"), own._submit_all, true), "action.politics.bill")]))
+		own.panel.offer([Deed.main(Cards.attach(Kit.button(Kit.t("programme.submit_all"), own._submit_all), "action.politics.bill"))], Kit.t("tab.programme"), true)
 	for i in points.size():
 		out.add_child(Kit.line())
 		out.add_child(point(own, i, points[i]))

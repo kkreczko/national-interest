@@ -24,7 +24,7 @@ static func fill(p: PanelBase) -> void:
 	p.add(Poster.note(Kit.t("shell.services.covered")))
 	list.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return float(a.service) < float(c.service) - 0.02)
 	for i in list:
-		p.add(_one(i, editor, ink))
+		p.add(_one(p, i, editor, ink))
 	if not x.rules.is_empty():
 		p.section(Kit.t("inst.rules"))
 		for q in x.rules:
@@ -38,22 +38,13 @@ static func fill(p: PanelBase) -> void:
 		for q in x.payouts:
 			p.add(Kit.para(str(q.get("name", "")), 15))
 
-static func _one(i: Dictionary, editor: Institutions, ink: Color) -> Control:
+static func _one(p: PanelBase, i: Dictionary, editor: Institutions, ink: Color) -> Control:
 	var topic := "institution." + str(i.id)
 	var c := Kit.col(8)
-	var box := Kit.col(8)
 	var words := Kit.col(1)
 	words.add_child(Kit.term(Poster.capital(str(i.name)), topic, 18, Look.TEXT, Look.hero))
 	words.add_child(Kit.para(Kit.t("inst.now", {"provider": i.now.provider_name, "funding": i.now.funding_name, "access": i.now.access_name}), 13, Look.TEXT_DIM))
 	var head := Kit.row([Matter._wide(Sign.of(Emblems.of(Emblems.BODIES, i.id), 40, ink if float(i.service) >= 0.9 else Look.fill(Look.RED))), Kit.wide(words)], 14)
-	if Game.can_act():
-		var b := Kit.button(Kit.t("inst.change"), func() -> void:
-			if box.get_child_count() > 0:
-				Kit.clear(box)
-			else:
-				editor._editor(i, box))
-		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		head.add_child(Cards.skip(b))
 	c.add_child(head)
 	var by := {}
 	for g in i.covered:
@@ -71,5 +62,8 @@ static func _one(i: Dictionary, editor: Institutions, ink: Color) -> Control:
 		c.add_child(Poster.share(Poster.capital(Kit.t("inst.service")), clampf(i.service, 0, 1), ink if float(i.service) >= 0.9 else Look.fill(Look.RED), topic))
 	if float(i.disorder) > 0.02:
 		c.add_child(Poster.share(Poster.capital(Kit.t("inst.disorder")), i.disorder, Look.fill(Look.RED), "institution_disorder/" + str(i.id)))
-	c.add_child(box)
-	return Kit.card(c)
+	var change := Kit.button(Kit.t("inst.change"), func() -> void:
+		var box := Kit.col(8)
+		editor._editor(i, box)
+		Game.open_panel.emit("sheet", {"title": Poster.capital(str(i.name)), "inner": box})) if Game.can_act() else null
+	return p.pick(Kit.card(c), topic, str(i.name), [change])

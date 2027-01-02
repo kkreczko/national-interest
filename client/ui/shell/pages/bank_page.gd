@@ -46,7 +46,7 @@ static func rate(p: PanelBase) -> void:
 	if b.pressure > 0.01:
 		p.add(Poster.share(Kit.t("money.pressure"), b.pressure, Look.fill(Look.RED), "bank_pressure"))
 	if Game.can_act():
-		p.add(moves(["economy.set_rate", "economy.pressure_bank", "economy.rate_promise"], x.closed, [Panels.act("politics.appoint", {"office": "central_bank_governor"}, Kit.t("money.new_governor"))]))
+		moves(p, ["economy.set_rate", "economy.pressure_bank", "economy.rate_promise"], x.closed, [Panels.act("politics.appoint", {"office": "central_bank_governor"}, Kit.t("money.new_governor"))])
 	var s: Dictionary = x.balance_sheet
 	p.section(Kit.t("money.balance_sheet"))
 	p.add(Poster.facts([
@@ -58,24 +58,10 @@ static func rate(p: PanelBase) -> void:
 	if s.program_months > 0:
 		p.add(Cards.attach(Kit.para(Kit.t("money.program", {"n": I18n.percent(absf(s.program_gdp)), "months": int(s.program_months)}), 15), "bond_buying"))
 	if Game.can_act():
-		p.add(moves(["economy.bond_program", "economy.print_money", "economy.rescue_bank", "economy.deposit_freeze"], x.closed))
+		moves(p, ["economy.bond_program", "economy.print_money", "economy.rescue_bank", "economy.deposit_freeze"], x.closed)
 
-static func moves(ids: Array, closed: Dictionary, more: Array = []) -> Control:
-	var c := Kit.col(8)
-	var open: Array = []
-	var why := {}
-	for id: String in ids:
-		if closed.has(id):
-			why.get_or_add(str(closed[id]), []).append(id)
-		else:
-			open.append(Panels.act(id))
-	open.append_array(more)
-	if not open.is_empty():
-		c.add_child(Poster.actions(open))
-	for reason: String in why:
-		var names := ", ".join(why[reason].map(func(id: String) -> String: return Game.action_text(id)))
-		c.add_child(Cards.attach(Kit.para(Kit.t("shell.closed", {"what": names, "why": reason}), 14, Look.TEXT_DIM), "action." + str(why[reason][0])))
-	return c
+static func moves(p: PanelBase, ids: Array, closed: Dictionary, more: Array = []) -> void:
+	p.offer(ids.map(func(id: String) -> Dictionary: return {"id": id, "title": Game.action_text(id), "text": Deed.said(id), "order": {"action": id, "params": {}}, "blocked": closed.get(id)}) + more)
 
 static func currency(p: PanelBase) -> void:
 	var x: Variant = await p.get_data("economy.monetary")
@@ -123,7 +109,7 @@ static func currency(p: PanelBase) -> void:
 	for k in v.credits:
 		p.add(Cards.attach(Kit.para(Kit.t("money.credit." + str(k.kind), {"n": p._usd(k.owed_usd), "rate": I18n.percent(k.rate)}), 15, Look.TEXT if k.missed == 0 else Look.RED), "official_credit"))
 	if Game.can_act():
-		p.add(moves(["economy.intervene", "economy.reserve_mix", "economy.swap_line", "economy.redenominate"], x.closed))
+		moves(p, ["economy.intervene", "economy.reserve_mix", "economy.swap_line", "economy.redenominate"], x.closed)
 	p.section(Kit.t("money.other_regimes"), "fx_regime")
 	var last := ""
 	for g in x.regimes:
@@ -134,12 +120,12 @@ static func currency(p: PanelBase) -> void:
 			head.add_child(Kit.term(Poster.capital(str(g.name)), topic, 16, Look.TEXT, Look.ui_bold))
 			head.add_child(Kit.dim(str(g.about), 14))
 			p.add(head)
-		p.add(_way(g, topic))
+		p.add(_way(p, g, topic))
 
 static func _named(r: Dictionary) -> String:
 	return Poster.capital(str(r.name)) + (" (%s)" % r.anchor if r.get("anchor") != null else "")
 
-static func _way(g: Dictionary, topic: String) -> Control:
+static func _way(p: PanelBase, g: Dictionary, topic: String) -> Control:
 	var c := Kit.col(2)
 	var preset := {"regime": g.regime}
 	if g.anchor != null:
@@ -147,11 +133,7 @@ static func _way(g: Dictionary, topic: String) -> Control:
 	var words := Kit.para(("%s · " % g.anchor if g.anchor != null else "") + Kit.t("money.takes", {"n": int(g.months)}), 14)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := Kit.row([Kit.wide(Cards.attach(words, topic))], 12)
-	if Game.can_act():
-		var go := Panels.act("economy.currency_regime", preset, Kit.t("money.choose"))
-		go.disabled = go.disabled or g.error != null
-		row.add_child(go)
 	c.add_child(row)
 	for h in (g.hurdles if not g.hurdles.is_empty() else [g.error] if g.error != null else []):
 		c.add_child(Cards.attach(Kit.para(I18n.error(str(h)), 14, Look.RED), topic))
-	return c
+	return p.pick(c, "regime:%s/%s" % [g.regime, g.anchor], _named(g), [Panels.act("economy.currency_regime", preset, Kit.t("money.choose"))] if Game.can_act() and g.error == null else [])

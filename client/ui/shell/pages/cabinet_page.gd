@@ -30,8 +30,7 @@ static func fill(p: PanelBase) -> void:
 	var grid := Poster.facts(g.offices.filter(func(o: Dictionary) -> bool: return str(o.id) != "head_of_government").map(func(o: Dictionary) -> Control: return _post(p, o)), 2)
 	p.add(grid)
 	if Game.can_act():
-		p.section(Kit.t("shell.act"))
-		p.add(Poster.actions(["address", "appoint", "confidence_vote", "early_election", "emergency", "rig"].map(func(a: String) -> Button: return Panels.act("politics." + a))))
+		p.offer(["address", "appoint", "confidence_vote", "early_election", "emergency", "rig"].map(func(a: String) -> Button: return Panels.act("politics." + a)))
 	if not g.past.is_empty():
 		p.section(Kit.t("ui.past_governments"))
 		for i in g.past.size():
@@ -65,13 +64,11 @@ static func _post(p: PanelBase, o: Dictionary) -> Control:
 		words.add_child(Kit.entity("person:%d" % int(o.person.id), str(o.person.name), 16))
 	if o.has("competence") and o.person != null:
 		words.add_child(Cards.attach(ScaleBar.of([[float(o.competence), Look.TEXT]], 1.0, [], 7.0), "office_competence/" + str(o.id)))
-	if Game.can_act() and not str(o.id) in HELD:
-		var change := Kit.link(Kit.t("ui.change"), func() -> void:
-			p._office = str(o.id)
-			p.reload(), 13)
-		words.add_child(Cards.attach(change, "office." + str(o.id)))
 	var sign: Control = Poster.top(Posts.face(o.person, 52)) if o.person != null else Poster.top(Sign.of("seat", 52, Look.RULE))
-	return Kit.row([sign, Kit.wide(words)], 12)
+	var change: Array = [Cards.attach(Kit.button(Kit.t("ui.candidates.see"), func() -> void:
+		p._office = str(o.id)
+		p.reload()), "office." + str(o.id)), Panels.act("politics.appoint", {"office": str(o.id)}, Kit.t("ui.candidates.other"))] if Game.can_act() and not str(o.id) in HELD else []
+	return p.pick(Kit.row([sign, Kit.wide(words)], 12), "office:" + str(o.id), str(o.name) + (": " + str(o.person.name) if o.person != null else ""), change)
 
 static func candidates(p: PanelBase) -> void:
 	var g: Variant = await p.get_data("politics.candidates", {"office": p._office})
@@ -84,13 +81,13 @@ static func candidates(p: PanelBase) -> void:
 	p.add(Kit.para(Kit.t("ui.candidates.needs", {"first": g.skills[0].name, "second": g.skills[1].name}) + (" " + Kit.t("ui.candidates.subject", {"subject": g.subject}) if g.subject != null else ""), 15, Look.TEXT_DIM))
 	if g.holder != null:
 		p.section(Kit.t("ui.candidates.now"))
-		p.add(_nominee(g, g.holder, false))
+		p.add(_nominee(p, g, g.holder, false))
 	p.section(Kit.t("ui.candidates.list"))
 	for x in g.list:
-		p.add(_nominee(g, x, true))
+		p.add(_nominee(p, g, x, true))
 		p.add(Kit.line())
 
-static func _nominee(g: Dictionary, x: Dictionary, choose: bool) -> Control:
+static func _nominee(p: PanelBase, g: Dictionary, x: Dictionary, choose: bool) -> Control:
 	var ink := Book.ink("state")
 	var c := Kit.col(5)
 	var about := Kit.t("ui.years", {"n": int(x.age)})
@@ -102,11 +99,6 @@ static func _nominee(g: Dictionary, x: Dictionary, choose: bool) -> Control:
 	names.add_child(Kit.entity(str(x.id), str(x.name), 17))
 	names.add_child(Kit.dim(about, 13))
 	var head := Kit.row([Kit.wide(names)], 12)
-	if choose and Game.can_act():
-		var b := Panels.act("politics.appoint", {"office": g.office, "person": x.id}, Kit.t("ui.candidates.choose"))
-		b.disabled = b.disabled or bool(x.get("refuses", false))
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(b)
 	c.add_child(head)
 	var most := I18n.percent(x.ability, 0) + (" ± " + I18n.num(x.error * 100.0, 0) if x.error > 0.015 else "")
 	var fit := ScaleBar.of([[float(x.ability), ink]], 1.0, [], 14.0)
@@ -118,4 +110,4 @@ static func _nominee(g: Dictionary, x: Dictionary, choose: bool) -> Control:
 	c.add_child(Cards.skip(Kit.para("%s %s" % [Kit.t("ui.skills.basis", {"school": x.school, "subject": x.subject}), past], 13, Look.TEXT_DIM)))
 	if x.problem != null:
 		c.add_child(Cards.skip(Kit.row([Sign.of("minus", 13, Look.fill(Look.RED)), Kit.para(Poster.capital(I18n.error(str(x.problem))), 15)], 8)))
-	return Kit.row([Poster.top(Posts.face(x, 60)), Kit.wide(c)], 14)
+	return p.pick(Kit.row([Poster.top(Posts.face(x, 60)), Kit.wide(c)], 14), str(x.id), str(x.name), [{"id": "politics.appoint", "title": Kit.t("ui.candidates.choose"), "text": Deed.said("politics.appoint"), "order": {"action": "politics.appoint", "params": {"office": g.office, "person": x.id}}, "blocked": x.problem if bool(x.get("refuses", false)) else null, "own": true}] if choose and Game.can_act() else [])

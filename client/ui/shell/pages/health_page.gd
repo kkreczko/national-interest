@@ -60,14 +60,16 @@ static func _plagues(p: PanelBase, h: Dictionary, ink: Color) -> void:
 	for k: String in h.levels:
 		var now := float(h.levels[k])
 		var line := Poster.share(Kit.t("param.society.health_policy." + k), now, Look.fill(Look.RED) if k == "secrecy" else ink, "epidemic_rule." + k)
-		p.add(_steps(Poster.marked(Emblems.of(Emblems.RULES, k), line, 24.0), "society.health_policy", k, now, 0.3))
+		p.add(_steps(p, Poster.marked(Emblems.of(Emblems.RULES, k), line, 24.0), "society.health_policy", k, now, 0.3))
 	if Game.can_act():
-		p.add(Poster.actions([["research", 0.001], ["buy", 0.002], ["share", 0.0005], ["factories", 0.0006], ["release" if float(h.hoard) > 0.0 else "hoard", 0.0]].map(func(m: Array) -> Control: return Panels.act("society.vaccines", {"method": m[0], "budget": m[1]}, Poster.capital(Kit.t("choice.vaccines.method." + str(m[0])))))))
+		p.offer([["research", 0.001], ["buy", 0.002], ["share", 0.0005], ["factories", 0.0006], ["release" if float(h.hoard) > 0.0 else "hoard", 0.0]].map(func(m: Array) -> Control: return Panels.act("society.vaccines", {"method": m[0], "budget": m[1]}, Poster.capital(Kit.t("choice.vaccines.method." + str(m[0]))))))
 
-static func _steps(line: Control, act: String, key: String, now: float, by: float) -> Control:
-	if not Game.can_act():
-		return line
-	return Poster.stepper(line, Panels.act(act, {key: maxf(now - by, 0.0)}, "−") if now > 0.0 else null, Panels.act(act, {key: minf(now + by, 1.0)}, "+") if now < 1.0 else null)
+static func _steps(p: PanelBase, line: Control, act: String, key: String, now: float, by: float) -> Control:
+	var acts: Array = []
+	for to: Array in [["deeds.more", minf(now + by, 1.0)], ["deeds.less", maxf(now - by, 0.0)]]:
+		if Game.can_act() and absf(to[1] - now) > 0.001:
+			acts.append(Panels.act(act, {key: to[1]}, Kit.t(to[0], {"n": I18n.percent(to[1], 0)})))
+	return p.pick(line, "%s/%s" % [act, key], Poster.capital(Kit.t("param.%s.%s" % [act, key])), acts)
 
 static func _plague(p: PanelBase, g: Dictionary, ink: Color) -> Control:
 	var c := Kit.col(10)
@@ -174,7 +176,7 @@ static func _care(p: PanelBase, b: Dictionary, ink: Color) -> void:
 	for x in b.tools:
 		var now := float(x.level)
 		var line := Poster.line(Kit.t("param.society.health_care." + str(x.id)), Poster.level(now, ink, float(x.start)), I18n.percent(now, 0), "health_tool." + str(x.id))
-		p.add(_steps(Poster.marked(Emblems.of(Emblems.CARE, x.id), line, 24.0), "society.health_care", str(x.id), now, 0.2))
+		p.add(_steps(p, Poster.marked(Emblems.of(Emblems.CARE, x.id), line, 24.0), "society.health_care", str(x.id), now, 0.2))
 
 static func _known(p: PanelBase, b: Dictionary, ink: Color) -> void:
 	p.section(Kit.t("ui.society.known"))
@@ -182,10 +184,10 @@ static func _known(p: PanelBase, b: Dictionary, ink: Color) -> void:
 	for x in b.known:
 		var name: Control = Kit.term(Poster.capital(Kit.t("disease." + str(x.disease))), "known_disease." + str(x.disease))
 		if x.world_gone != null:
-			rows.append([name, Kit.dim(Kit.t("ui.society.eradicated"), 13), Kit.text(""), Kit.text(""), Kit.text("")])
+			rows.append([name, Kit.dim(Kit.t("ui.society.eradicated"), 13), Kit.text(""), Kit.text("")])
 			continue
-		rows.append([name, Kit.number(_many(x.cases), Look.RED if x.outbreak != null else Look.TEXT, 15), Kit.number(_many(x.dead), Look.TEXT, 15), Poster.level(x.cover, ink), Panels.act("society.disease_campaign", {"disease": x.disease, "budget": 0.0005}, Kit.t("ui.society.campaign")) if Game.can_act() else Kit.text("")])
-	p.add(Kit.table(["", Kit.t("ui.society.known.head.cases"), Kit.t("ui.society.known.head.dead"), Kit.t("shell.health.covered"), ""], rows, [1.2, 1.1, 1.0, 1.0, 0.9], ["known_disease.{}", "disease_cases/{}", "disease_deaths/{}", "disease_cover/{}"], b.known.map(func(x: Dictionary) -> String: return str(x.disease))))
+		rows.append([name, Kit.number(_many(x.cases), Look.RED if x.outbreak != null else Look.TEXT, 15), Kit.number(_many(x.dead), Look.TEXT, 15), Poster.level(x.cover, ink)])
+	p.add(p.pick_rows(Kit.table(["", Kit.t("ui.society.known.head.cases"), Kit.t("ui.society.known.head.dead"), Kit.t("shell.health.covered")], rows, [1.2, 1.1, 1.0, 1.0], ["known_disease.{}", "disease_cases/{}", "disease_deaths/{}", "disease_cover/{}"], b.known.map(func(x: Dictionary) -> String: return str(x.disease))), b.known.map(func(x: Dictionary) -> Dictionary: return {"key": "disease:%s" % x.disease, "name": Kit.t("disease." + str(x.disease)), "items": [Panels.act("society.disease_campaign", {"disease": x.disease, "budget": 0.0005}, Kit.t("ui.society.campaign"))] if x.world_gone == null and Game.can_act() else []})))
 
 static func _many(x: Variant) -> String:
 	var n := float(x)
@@ -206,4 +208,4 @@ static func _pact(p: PanelBase, x: Dictionary, ink: Color) -> void:
 	if not x.outside.is_empty():
 		p.add(Kit.flow([Kit.text(Kit.t("ui.society.pact.outside") + ":", 15, Look.TEXT_DIM)] + x.outside.map(func(o: Dictionary) -> Control: return Panels.country(int(str(o.country).get_slice(":", 1)), 15)), 8))
 	if Game.can_act():
-		p.add(Poster.actions((["strengthen", "weaken", "fund", "leave"] if bool(x.member) else ["join"]).map(func(m: String) -> Control: return Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m)))))
+		p.offer((["strengthen", "weaken", "fund", "leave"] if bool(x.member) else ["join"]).map(func(m: String) -> Control: return Panels.act("society.health_pact", {"method": m, "budget": 0.0004} if m == "fund" else {"method": m}, Kit.t("choice.health_pact.method." + m))))

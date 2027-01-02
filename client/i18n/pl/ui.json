@@ -179,7 +179,7 @@
  "ui.law.submit": "Złóż w parlamencie",
  "ui.law.sent": "Gotowe. Dalszy przebieg zobaczysz w zakładce „Projekty”.",
  "ui.law.reset": "Odrzuć zmiany",
- "ui.policies.about": "Przesuń suwaki, a na górze zobaczysz jedną ustawę ze wszystkimi zmianami, prognozą głosowania i listą dotkniętych osób.",
+ "ui.policies.about": "Wybierz pozycję z listy i ustaw ją po prawej. Możesz zmienić kilka naraz: złożysz je jako jedną ustawę, a przedtem zobaczysz prognozę głosowania i kogo zmiana dotknie.",
  "ui.policies.security": "Wydatki na bezpieczeństwo",
  "ui.now": "teraz",
  "ui.chance": "szansa uchwalenia",

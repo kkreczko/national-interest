@@ -15,8 +15,9 @@ func _year(x: float) -> String:
 func _big(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
 
-func _changed(box: VBoxContainer, d: Dictionary) -> void:
-	Kit.clear(box)
+func _changed(d: Dictionary) -> void:
+	var head := Kit.t("shell.tech.split")
+	withdraw(head)
 	if _shares.is_empty() or not Game.can_act():
 		return
 	var all := {}
@@ -26,17 +27,14 @@ func _changed(box: VBoxContainer, d: Dictionary) -> void:
 		sum += all[f.id]
 	if sum <= 0.0:
 		return
-	box.add_child(Kit.para(Kit.t("ui.tech.new_split", {"n": I18n.percent(sum, 0)}), 15, Look.AMBER))
 	var first: String = _shares.keys()[0]
-	box.add_child(Kit.flow([
-		Kit.button(Kit.t("ui.tech.apply"), func() -> void:
-			var r: Dictionary = await Game.act("tech.focus", {"field": first, "share": minf(all[first] / sum, 0.7), "shares": all})
-			if r.get("ok", false):
-				_shares.clear()
-			reload(), true),
-		Kit.button(Kit.t("ui.tech.reset"), func() -> void:
+	offer([{"id": "", "title": Kit.t("ui.tech.apply"), "text": Kit.t("ui.tech.new_split", {"n": I18n.percent(sum, 0)}), "main": true, "run": func() -> void:
+		var r: Dictionary = await Game.act("tech.focus", {"field": first, "share": minf(all[first] / sum, 0.7), "shares": all})
+		if r.get("ok", false):
 			_shares.clear()
-			reload())]))
+		reload()}, {"id": "", "title": Kit.t("ui.tech.reset"), "text": "", "run": func() -> void:
+		_shares.clear()
+		reload()}], head, true)
 
 func _gains(x: Dictionary) -> String:
 	var out: Array = []

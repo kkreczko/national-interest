@@ -72,20 +72,20 @@ static func _courts(p: PanelBase, c: Dictionary) -> void:
 static func _amnesty(p: PanelBase, s: Dictionary, many: Callable) -> void:
 	p.section(Kit.t("ui.justice.amnesty"))
 	p.add(Poster.note(Kit.t("ui.justice.amnesty.about")))
-	var draft := Kit.col(6)
 	var rows: Array = []
+	var picks: Array = []
 	for x in s.options:
 		if float(x.share) < 0.0005:
 			continue
 		var name := Kit.t("freed." + str(x.who))
 		if int(x.months) > 0:
 			name = Kit.t("ui.justice.short", {"n": int(x.months)})
-		var act: Control = Kit.text("")
+		var acts: Array = []
 		if Game.can_act():
 			if bool(x.by_law):
-				act = Kit.row([Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": floorf(1000.0 * float(s.pardon_limit) / float(x.share)) / 1000.0}, Kit.t("ui.justice.pardon")), Cards.attach(p._bill(x, name, draft), "amnesty_forecast")], 6)
+				acts = [Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": floorf(1000.0 * float(s.pardon_limit) / float(x.share)) / 1000.0}, Kit.t("ui.justice.pardon")), p._bill(x, name)]
 			else:
-				act = Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": 1.0}, Kit.t("ui.justice.release"))
-		rows.append([Kit.text(Poster.capital(name), 15), Kit.number(many.call(x.freed), Look.TEXT, 15), Kit.number(Kit.signed(float(x.crime)) + "%", Look.score(-5.0 * float(x.crime)), 15), act])
-	p.add(Cards.attach(Kit.table([Kit.t("ui.justice.amnesty.head.who"), Kit.t("ui.justice.amnesty.head.freed"), Kit.t("ui.justice.amnesty.head.crime"), ""], rows, [1.0, 0.0, 0.0, 0.0]), "amnesty_forecast"))
-	p.add(draft)
+				acts = [Panels.act("society.amnesty", {"who": x.who, "months": int(x.months), "share": 1.0}, Kit.t("ui.justice.release"))]
+		picks.append({"key": "%s/%d" % [x.who, int(x.months)], "name": name, "items": acts})
+		rows.append([Kit.text(Poster.capital(name), 15), Kit.number(many.call(x.freed), Look.TEXT, 15), Kit.number(Kit.signed(float(x.crime)) + "%", Look.score(-5.0 * float(x.crime)), 15)])
+	p.add(Cards.attach(p.pick_rows(Kit.table([Kit.t("ui.justice.amnesty.head.who"), Kit.t("ui.justice.amnesty.head.freed"), Kit.t("ui.justice.amnesty.head.crime")], rows, [1.0, 0.0, 0.0]), picks), "amnesty_forecast"))

@@ -75,7 +75,7 @@ static func _ours(p: PanelBase, g: Dictionary, x: Dictionary) -> void:
 		p.add(Kit.card(_stand(s)))
 	p.add(Poster.note(_t("ours.room", {"n": int(g.open), "k": x.stands.size()})))
 	if x.stands.size() < int(g.open):
-		p.add(Poster.actions([Panels.act("politics.campaign_promise", {}, _t("promise"))]))
+		p.offer([Panels.act("politics.campaign_promise", {}, _t("promise"))])
 
 static func _spots(p: PanelBase, g: Dictionary, x: Dictionary) -> void:
 	p.section(_t("map"), "action.politics.tour")
@@ -94,9 +94,9 @@ static func _spots(p: PanelBase, g: Dictionary, x: Dictionary) -> void:
 		var preset := {"region": r.ref, "days": mini(int(g.step), int(free))}
 		if r.best != null:
 			preset["group"] = r.best.id
-		var go: Control = Panels.act("politics.tour", preset, _t("region.go")) if free >= 1.0 and not x.stands.is_empty() and Game.can_act() else Kit.text("")
-		rows.append({"cells": [Kit.term(str(r.name), str(r.ref), 15), _spot(r, I18n.percent(r.share, 0), "region_share", r.share, "percent0", {"facts": [PageCards.fact("voters", float(r.voters), "people")]}), _spot(r, I18n.num(own, 0), "region_days", own, "number"), _spot(r, I18n.num(other, 0), "region_rivals", other, "number"), _spot(r, I18n.percent(r.heard, 0), "heard", r.heard, "percent0"), Cards.attach(Kit.para(best if float(r.gain) > 0.0 else "", 14, Look.TEXT_DIM), "group." + str(r.best.id) if r.best != null else PageCards.head("trail.best")), _spot(r, "+" + I18n.num(float(r.gain) * 1000.0, 0) if float(r.gain) > 0.0 else "–", "gain", float(r.gain) * 1000.0, "number", {"facts": [PageCards.fact("step", float(g.step), "number"), PageCards.said("best", best)], "levers": [PageCards.lever("politics.tour", preset)]}), go], "by": [str(r.name), float(r.share), own, other, float(r.heard), best, float(r.gain), 0]})
-	p.add(Ledger.of([{"name": Kit.t("ui.region")}, {"name": _t("region.share"), "wide": 62.0, "figure": true, "topic": PageCards.head("trail.region_share")}, {"name": _t("region.days"), "wide": 40.0, "figure": true, "topic": PageCards.head("trail.region_days")}, {"name": _t("region.rivals"), "wide": 50.0, "figure": true, "topic": PageCards.head("trail.region_rivals")}, {"name": _t("region.heard"), "wide": 62.0, "figure": true, "topic": PageCards.head("trail.heard")}, {"name": _t("region.best"), "wide": 116.0, "topic": PageCards.head("trail.best")}, {"name": _t("region.gain"), "wide": 58.0, "figure": true, "topic": PageCards.head("trail.gain")}, {"name": "", "wide": 58.0, "sorts": false}], rows, 6))
+		var acts: Array = [Panels.act("politics.tour", preset, _t("region.go"))] if free >= 1.0 and not x.stands.is_empty() and Game.can_act() else []
+		rows.append({"cells": [Kit.term(str(r.name), str(r.ref), 15), _spot(r, I18n.percent(r.share, 0), "region_share", r.share, "percent0", {"facts": [PageCards.fact("voters", float(r.voters), "people")]}), _spot(r, I18n.num(own, 0), "region_days", own, "number"), _spot(r, I18n.num(other, 0), "region_rivals", other, "number"), _spot(r, I18n.percent(r.heard, 0), "heard", r.heard, "percent0"), Cards.attach(Kit.para(best if float(r.gain) > 0.0 else "", 14, Look.TEXT_DIM), "group." + str(r.best.id) if r.best != null else PageCards.head("trail.best")), _spot(r, "+" + I18n.num(float(r.gain) * 1000.0, 0) if float(r.gain) > 0.0 else "–", "gain", float(r.gain) * 1000.0, "number", {"facts": [PageCards.fact("step", float(g.step), "number"), PageCards.said("best", best)], "levers": [PageCards.lever("politics.tour", preset)]})], "by": [str(r.name), float(r.share), own, other, float(r.heard), best, float(r.gain)], "wrap": func(line: Control) -> Control: return p.pick(line, str(r.ref), str(r.name), acts)})
+	p.add(Ledger.of([{"name": Kit.t("ui.region")}, {"name": _t("region.share"), "wide": 62.0, "figure": true, "topic": PageCards.head("trail.region_share")}, {"name": _t("region.days"), "wide": 40.0, "figure": true, "topic": PageCards.head("trail.region_days")}, {"name": _t("region.rivals"), "wide": 50.0, "figure": true, "topic": PageCards.head("trail.region_rivals")}, {"name": _t("region.heard"), "wide": 62.0, "figure": true, "topic": PageCards.head("trail.heard")}, {"name": _t("region.best"), "wide": 116.0, "topic": PageCards.head("trail.best")}, {"name": _t("region.gain"), "wide": 58.0, "figure": true, "topic": PageCards.head("trail.gain")}], rows, 6))
 
 static func _debate(p: PanelBase, g: Dictionary, ours: Dictionary) -> void:
 	p.section(_t("debate"), "action.politics.debate")
@@ -115,7 +115,7 @@ static func _debate(p: PanelBase, g: Dictionary, ours: Dictionary) -> void:
 	p.add(row)
 	if not ours.is_empty():
 		p.add(Kit.para(_t("debate.stay" if g.away else "debate.go"), 15, Look.TEXT, Look.ui_medium))
-		p.add(Poster.actions([Panels.act("politics.debate", {"attend": bool(g.away)}, _t("debate.join" if g.away else "debate.skip"))]))
+		p.offer([Panels.act("politics.debate", {"attend": bool(g.away)}, _t("debate.join" if g.away else "debate.skip"))])
 
 static func _rivals(p: PanelBase, g: Dictionary) -> void:
 	p.section(_t("rivals"))

@@ -71,7 +71,7 @@ static func _closed(p: PanelBase, g: Dictionary) -> void:
 	p.add(Kit.para(Kit.t("ui.talks.phase." + str(g.phase)), 18, Look.TEXT, Look.ui_medium))
 	if g.next_election != null:
 		p.add(Cards.attach(Kit.para(Kit.t("ui.next_election", {"date": I18n.date(int(g.next_election))}), 15, Look.TEXT_DIM), "next_election"))
-	p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("ui.inbox.room.coalition"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "majority"})))]))
+	p.offer([Cards.skip(Kit.button(Kit.t("ui.inbox.room.coalition"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "majority"})))])
 
 static func _list(laws: Dictionary) -> Array:
 	var out := []
@@ -82,13 +82,11 @@ static func _list(laws: Dictionary) -> Array:
 			out.append({"party": i, "ops": ops})
 	return out
 
-static func _do(p: PanelBase, action: String, params: Dictionary, words: String, great := false) -> Button:
-	var b := Kit.button(Kit.t(words), func() -> void:
+static func _do(p: PanelBase, action: String, params: Dictionary, words: String, great := false) -> Dictionary:
+	return {"id": action, "title": Kit.t(words), "text": Deed.said(action), "main": great, "card": ["action." + action, "", params], "run": func() -> void:
 		await Game.act(action, params)
 		if is_instance_valid(p) and p.is_inside_tree():
-			p.reload(), great)
-	Cards.attach(b, "action." + action, "", params)
-	return b
+			p.reload()}
 
 static func _hall(g: Dictionary, over: bool) -> Control:
 	var inside: Array = g.parties.filter(func(x: Dictionary) -> bool: return x.chosen)
@@ -130,15 +128,16 @@ static func _row(p: PanelBase, x: Dictionary, task: bool) -> Control:
 	var said := _answer(x)
 	var words := Kit.wide(Kit.para(str(said[0]), 15, Look.TEXT if said[1] != 0 else Look.TEXT_DIM))
 	var r := Kit.row([Kit.fixed(MajorityPage._party(x.party), 92), Kit.fixed(PageCards.give(Kit.number(str(int(x.seats)), Look.TEXT, 18), "talks.seats", str(x.party.ref), x.seats, "number", {"facts": [PageCards.fact("polls", float(x.polls), "percent", str(x.party.ref))]}, {"who": str(x.party.name)}), 44), Kit.fixed(_mark(said[1]), 16), _told(words, x) if x.has("why") else words], 12)
-	if task and not x.leads and x.asked:
-		r.add_child(Switch.of([{"id": "in", "name": Kit.t("ui.talks.in")}, {"id": "out", "name": Kit.t("ui.talks.out")}], "in" if x.chosen else "out", func(to: String) -> void:
-			var i := int(x.party.id)
-			_pick.parties.erase(i)
-			_pick.laws.erase(i)
-			if to == "in":
-				_pick.parties.append(i)
-			p.reload(), 72.0))
-	return r
+	if not task or x.leads or not x.asked:
+		return r
+	r.add_child(Cards.skip(Kit.text(Kit.t("ui.talks.in" if x.chosen else "ui.talks.out"), 15, Look.TEXT if x.chosen else Look.TEXT_DIM, Look.ui_bold)))
+	return p.pick(r, str(x.party.ref), str(x.party.name), [{"id": "", "title": Kit.t("shell.talks.drop" if x.chosen else "shell.talks.invite"), "text": "", "run": func() -> void:
+		var i := int(x.party.id)
+		_pick.parties.erase(i)
+		_pick.laws.erase(i)
+		if not x.chosen:
+			_pick.parties.append(i)
+		p.reload()}])
 
 static func _deal(p: PanelBase, g: Dictionary, laws: Dictionary) -> void:
 	p.section(Kit.t("ui.talks.deal"), "coalition")
@@ -159,7 +158,7 @@ static func _deal(p: PanelBase, g: Dictionary, laws: Dictionary) -> void:
 			p.reload())))
 	if not g.keeps:
 		list.append(_do(p, "politics.return_task", {}, "ui.talks.back"))
-	p.add(Poster.actions(list))
+	p.offer(list)
 	p.add(Poster.note(Kit.t("ui.talks.bounds" if g.keeps else "ui.talks.free")))
 
 static func _told(c: Control, x: Dictionary) -> Control:
@@ -208,7 +207,9 @@ static func _wishes(p: PanelBase, c: VBoxContainer, x: Dictionary, given: Array,
 	var i := int(x.party.id)
 	if not x.laws.is_empty():
 		c.add_child(Cards.skip(Kit.text(Kit.t("ui.talks.asks"), 14, Look.TEXT_DIM)))
-	for l in x.laws:
+	for k in x.laws.size():
+		var l: Dictionary = x.laws[k]
+		var acts: Array = []
 		var on := given.has(l.ops)
 		var text := Kit.col(0)
 		for s in l.text:
@@ -217,13 +218,13 @@ static func _wishes(p: PanelBase, c: VBoxContainer, x: Dictionary, given: Array,
 			text.add_child(Kit.dim(Kit.t("ui.talks.against", {"list": ", ".join(l.against.map(func(y: Dictionary) -> String: return str(y.name)))}), 13))
 		var r := Kit.row([Kit.wide(text)], 12)
 		if task and l.open and (on or given.size() < most):
-			r.add_child(Switch.of([{"id": "yes", "name": Kit.t("ui.talks.promise")}, {"id": "no", "name": Kit.t("ui.talks.leave")}], "yes" if on else "no", func(to: String) -> void:
+			acts = [{"id": "", "title": Kit.t("shell.talks.unpromise" if on else "shell.talks.promise"), "text": "", "run": func() -> void:
 				var next := given.duplicate()
 				next.erase(l.ops)
-				if to == "yes":
+				if not on:
 					next.append(l.ops)
 				_pick.laws[i] = next
-				p.reload(), 72.0))
-		elif on or l.usual and not task:
+				p.reload()}]
+		if on or l.usual and not task:
 			r.add_child(Kit.text(Kit.t("ui.talks.promised"), 14, Look.TEXT_DIM))
-		c.add_child(Cards.attach(r, MandatePage._of(l.ops, "pledge")))
+		c.add_child(p.pick(Cards.attach(r, MandatePage._of(l.ops, "pledge")), "wish:%d/%d" % [i, k], "%s: %s" % [x.party.name, ", ".join(l.text.map(func(s: Variant) -> String: return str(s)))], acts))

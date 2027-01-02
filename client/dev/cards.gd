@@ -115,6 +115,7 @@ func _visit(iso: String, name: String, a: Dictionary) -> void:
 		await _settings(panel)
 		return
 	_walk(panel.body)
+	_walk(_hud()._deeds)
 	for b: Node in panel.find_children("*", "AskBox", true, false) + panel.find_children("*", "SpeechBox", true, false):
 		var field: Control = b.get("_input")
 		if b is AskBox:
@@ -491,11 +492,13 @@ func _hands() -> void:
 	if not Cards.stack.is_empty():
 		_fail("the card stays after the pointer has left")
 	var act: Control = null
-	for x in (_hud()._page.panel if _hud() is Shell else _hud()._panel).body.find_children("*", "Button", true, false):
+	for x in _hud()._deeds.find_children("*", "Button", true, false):
 		if str(x.get_meta("card", "")).begins_with("action.") and x.is_visible_in_tree() and room.has_point(_spot(x)):
 			act = x
 			break
-	if act:
+	if act == null:
+		_fail("no order stands in the block of actions")
+	else:
 		_move(_spot(act))
 		await _stay(0.6)
 		if Cards.stack.size() != 1:
