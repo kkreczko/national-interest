@@ -67,17 +67,13 @@ pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option
         let check = w.country(c).media.iter().map(|m| m.quality * m.independence).fold(0.0, f64::max);
         let quality = s.args.get("quality").and_then(Value::as_f64).unwrap_or(rule.fake_none);
         if ctx.rng("people.fake", (x.0 as u64) << 8 | n as u64).chance(chance((check - quality) * rule.fake_scale, rs)) {
-            let p = w.person_mut(x);
-            p.secrets[n].public = true;
-            p.secrets[n].severity *= rule.fake_left;
-            p.influence = clamp01(p.influence + rule.fake_influence);
-            public_event(w, &[c], "people.fake_exposed", rule.loud_fake[0] + rule.loud_fake[1] * infl, args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key)}, &[E::Person(x)], None);
-            if let Some(i) = by_op { ops::expose(w, ctx, i, "fake"); }
+            forged(w, ctx, x, n, by_op);
             return;
         }
     }
     let cause = w.cause(None, "cause.people.scandal", args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key)}, false);
     let sev = s.severity;
+    if let Some(e) = s.args.get("with").and_then(Value::as_str).and_then(|e| e.parse::<E>().ok()) { for t in w.ties.list.iter_mut().filter(|t| t.from == E::Person(x) && t.to == e) { t.hidden = false; } }
     let p = w.person_mut(x);
     p.secrets[n].public = true;
     p.influence *= 1.0 - rule.shame_influence * sev;
@@ -94,6 +90,18 @@ pub fn secret_out(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option
     public_event(w, &[c], "people.scandal", rule.loud_scandal[0] + rule.loud_scandal[1] * sev * (rule.loud_scandal[2] + infl).min(1.0), args! {"who" => E::Person(x), "secret" => format!("#secret.{}", s.key), "a_story" => format!("#story.{}", s.key), "year" => s.args.get("year").cloned().unwrap_or(json!(date.year()))}, &[E::Person(x)], Some(cause));
     let shame = sev * policy(w, ctx.data, c, "press_freedom") - rule.shame[0] * w.person(x).traits.cunning - rule.shame[1] * w.person(x).traits.aggression;
     if office.is_some() && w.country(c).politics.leader() != x && shame > rule.resign_from { resign(w, x, Some(cause), false, rs); }
+}
+
+pub fn forged(w: &mut World, ctx: &Ctx, x: PersonId, n: usize, by_op: Option<usize>) {
+    let rule = &rules(ctx.data).press;
+    let p = w.person_mut(x);
+    let (c, infl) = (p.country, p.influence);
+    p.secrets[n].public = true;
+    p.secrets[n].severity *= rule.fake_left;
+    p.influence = clamp01(p.influence + rule.fake_influence);
+    let key = p.secrets[n].key.clone();
+    public_event(w, &[c], "people.fake_exposed", rule.loud_fake[0] + rule.loud_fake[1] * infl, args! {"who" => E::Person(x), "secret" => format!("#secret.{key}")}, &[E::Person(x)], None);
+    if let Some(i) = by_op { ops::expose(w, ctx, i, "fake"); }
 }
 
 pub fn slant(w: &World, m: &MediaOutlet, g: &Gov, rs: &'static Rules) -> i8 {
@@ -192,7 +200,7 @@ fn publish(w: &mut World, ctx: &Ctx, c: CountryId, m: usize, x: &Inquiry) {
                 _ => {}
             }
         }
-        (None, E::Person(p), Some(n)) if w.person(p).secrets.get(n as usize).is_some_and(|s| !s.public) => secret_out(w, ctx, p, n as usize, None),
+        (None, E::Person(p), Some(n)) if w.person(p).secrets.get(n as usize).is_some_and(|s| !s.public) => { let by = crate::files::behind(w, p, n as usize); secret_out(w, ctx, p, n as usize, by) }
         _ => return,
     }
     if let Some(e) = w.events[first..].iter().find(|e| e.visibility == Visibility::Public).cloned() {

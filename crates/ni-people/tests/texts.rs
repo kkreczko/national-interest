@@ -49,7 +49,9 @@ fn every_text_exists_in_both_languages() {
     }
     for s in ["none", "interception", "victim", "certain", "suspects", "service"] { need(format!("source.people.{s}")); }
     for s in ["opinion", "support", "silence", "information", "treaty", "agent", "resign", "threat"] { need(format!("suggest.people.{s}")); }
-    for s in ["leak", "intercept", "caught", "victim", "fake"] { need(format!("route.{s}")); }
+    for s in ["leak", "intercept", "caught", "victim", "fake", "court", "committee", "open"] { need(format!("route.{s}")); }
+    for x in files::WAYS { need(format!("files.way.{x}")); need(format!("choice.give_file.way.{x}")); need(format!("cause.people.files_{x}")); }
+    for l in &files::rules(&d).links { need(format!("secret.{}", l.deed)); need(format!("story.{}", l.deed)); }
     for i in 0..8 { need(format!("trap.detail.{i}")); if i < 7 { need(format!("agency.{i}")); } }
     for p in &engine(1).world.people {
         need(make::role_key(p));

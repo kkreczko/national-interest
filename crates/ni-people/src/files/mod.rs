@@ -1,4 +1,7 @@
+mod give;
+mod trade;
 pub mod view;
+pub use give::{WAYS, actions, apply, behind, hear, owns, preview};
 use crate::{attitude::tie_id, make::clamp01, ops, oversight, rules::{Rules as Book, rules as book}};
 use ni_core::prelude::*;
 use serde::Deserialize;
@@ -7,7 +10,7 @@ use EntityRef as E;
 #[derive(Deserialize)]
 pub struct Link { pub tie: String, pub to: String, pub deed: String, pub weight: f64 }
 #[derive(Deserialize)]
-pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String> }
+pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String>, pub uses: [f64; 4], pub grateful: f64, pub wronged: f64, pub goodwill: f64, pub thanks: f64, pub price: f64, pub news: [f64; 2] }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("people/files.json").expect("people/files.json")).expect("people/files.json")) }
 
 fn word(a: &Args, k: &str) -> Option<String> { a.get(k).and_then(Value::as_str).map(String::from) }
@@ -35,7 +38,7 @@ fn about(w: &World, d: &GameData, a: CountryId, p: PersonId, old: bool, from: Op
     let when = |key: &str, k: &str, v: &str| w.country(a).services.findings.iter().filter(|f| f.about == who && f.key == key && word(&f.args, k).is_some_and(|x| x == v)).map(|f| f.date).max().filter(|_| old);
     let how = match from { Some(_) => ("told".to_string(), None), None => via(w, d, a, p, old) };
     let mut out = vec![];
-    for (i, s) in x.secrets.iter().enumerate().filter(|(_, s)| s.known_by.contains(&me)) {
+    for (i, s) in x.secrets.iter().enumerate().filter(|(_, s)| s.known_by.contains(&me) && !s.args.contains_key("with")) {
         let forged = s.fake.then(|| w.ops.iter().rposition(|o| o.actor == a && o.kind == "fabricate" && o.target == who && o.status != OpStatus::Failed)).flatten();
         let how = forged.map_or_else(|| how.clone(), |i| ("fabricate".into(), Some(i)));
         let day = when("finding.people.secret", "secret", &format!("#secret.{}", s.key)).or_else(|| how.1.filter(|_| old).map(|i| w.ops[i].started));
@@ -124,23 +127,39 @@ pub fn link(d: &GameData, kind: &str, to: E) -> Option<&'static Link> {
     let at = match to { E::Country(_) => "country", E::Gang(_) => "gang", E::Firm(_) => "firm", _ => return None };
     rules(d).links.iter().find(|l| l.tie == kind && l.to == at)
 }
-fn tie(w: &World, p: PersonId, l: &Leaf) -> Option<(f64, String, E)> {
-    let (to, kind) = (other(l)?, word(&l.args, "kind")?);
-    let kind = kind.strip_prefix("#tie.")?.to_string();
-    let s = w.ties.of(E::Person(p)).find(|t| t.to == to && tie_id(t.kind) == kind).map(|t| t.strength.abs());
-    Some((s?, kind, to))
-}
-pub fn secret<'a>(w: &'a World, e: E, l: &Leaf) -> Option<&'a Secret> { match (e, l.key.as_str(), l.at) { (E::Person(p), "secret", Some(i)) => w.person(p).secrets.get(i as usize), _ => None } }
-pub fn weight(w: &World, d: &GameData, e: E, l: &Leaf) -> f64 {
+#[derive(Clone, Debug)]
+pub struct Stain { pub key: String, pub at: Option<usize>, pub op: Option<usize>, pub with: Option<E>, pub severity: f64, pub proof: f64, pub breach: f64, pub by: Option<OpId>, pub public: bool, pub since: i32 }
+fn laid(w: &World, p: PersonId, key: &str, with: E) -> Option<usize> { let with = with.to_string(); w.person(p).secrets.iter().position(|s| s.key == key && word(&s.args, "with").as_ref() == Some(&with)) }
+pub fn deed(w: &World, d: &GameData, e: E, l: &Leaf) -> Option<Stain> {
     let rs: &'static Book = book(d);
-    match (e, l.key.as_str()) {
-        (_, "secret") => secret(w, e, l).map_or(0.0, |s| s.severity),
-        (E::Person(p), "tie") => tie(w, p, l).and_then(|(s, k, to)| Some(s * link(d, &k, to)?.weight)).unwrap_or(0.0),
-        (E::Person(p), "plot") => if w.country(w.person(p).country).services.pressure.conspirators.contains(&p) { rs.ops.plot_proof } else { 0.0 },
-        (_, "op") => l.at.and_then(|i| w.ops.get(i as usize)).map_or(0.0, |o| ops::gravity(o, rs)),
-        _ => 0.0,
-    }
+    let found = |p: PersonId, key: &str, with: E, fresh: Option<(f64, i32)>| {
+        let at = laid(w, p, key, with);
+        let s = at.map(|i| &w.person(p).secrets[i]);
+        let (severity, since) = s.map(|s| (s.severity, w.date.year())).or(fresh)?;
+        Some((key.to_string(), at, None, Some(with), severity, s.is_some_and(|s| s.public), since))
+    };
+    let (key, at, op, with, severity, public, since) = match (e, l.key.as_str()) {
+        (E::Person(p), "secret") => { let i = l.at? as usize; let s = w.person(p).secrets.get(i)?; (s.key.clone(), Some(i), None, None, s.severity, s.public, w.date.year()) }
+        (E::Person(p), "tie") => {
+            let (to, kind) = (other(l)?, word(&l.args, "kind")?);
+            let kind = kind.strip_prefix("#tie.")?;
+            let law = link(d, kind, to)?;
+            let t = w.ties.of(E::Person(p)).find(|t| t.to == to && tie_id(t.kind) == kind);
+            found(p, &law.deed, to, t.map(|t| (t.strength.abs() * law.weight, t.since.year())))?
+        }
+        (E::Person(p), "plot") => { let c = w.person(p).country; found(p, "conspiracy", E::Country(c), w.country(c).services.pressure.conspirators.contains(&p).then(|| (rs.ops.plot_proof, w.date.year())))? }
+        (_, "op") => { let i = l.at? as usize; let o = w.ops.get(i)?; ("op".into(), None, Some(i), None, ops::gravity(o, rs), o.published.is_some(), o.started.year()) }
+        _ => return None,
+    };
+    Some(Stain { key, at, op, with, severity, proof: severity * l.sure, breach: l.breach, by: l.op, public, since })
 }
-pub fn proof(w: &World, d: &GameData, e: E, l: &Leaf) -> f64 { weight(w, d, e, l) * l.sure }
+pub fn lay(w: &mut World, a: CountryId, p: PersonId, x: &Stain) -> Option<usize> {
+    if x.at.is_some() { return x.at; }
+    let with = x.with?;
+    if let Some(i) = laid(w, p, &x.key, with) { return Some(i); }
+    w.person_mut(p).secrets.push(Secret { key: x.key.clone(), args: args! {"year" => x.since, "with" => with}, severity: x.severity, known_by: vec![E::Country(a)], public: false, fake: false });
+    Some(w.person(p).secrets.len() - 1)
+}
+pub fn deeds(w: &World, d: &GameData, e: E, f: &Folder) -> Vec<Stain> { f.leaves.iter().filter_map(|l| deed(w, d, e, l)).collect() }
 pub fn together(v: impl Iterator<Item = f64>) -> f64 { 1.0 - v.map(|x| 1.0 - clamp01(x)).product::<f64>() }
-pub fn stands(weight: f64, breach: f64) -> bool { breach <= weight }
+pub fn stands(severity: f64, breach: f64) -> bool { breach <= severity }
