@@ -1,0 +1,13 @@
+{
+ "files.how.caught": "found by our counter-intelligence",
+ "files.how.counter": "work of our own counter-intelligence",
+ "files.how.earlier": "the services already had it",
+ "files.how.handed": "passed to us by another state ({who})",
+ "files.how.recon": "work of our own intelligence",
+ "files.how.told": "told by someone who knew: {who}",
+ "files.leaf.leaker": "The source of a leak to the press",
+ "files.leaf.op": "A secret operation: {kind}, target: {target}",
+ "files.leaf.tie": "A hidden link ({kind}): {other}",
+ "secret.hidden_pay": "money from a firm kept from the public",
+ "story.hidden_pay": "The firm paid every month, and the declarations said not a word about it."
+}

@@ -51,7 +51,7 @@ pub fn open(w: &mut World, ctx: &Ctx, c: CountryId, who: PersonId, by: &str, evi
     if let Some(p) = w.interest.probes.iter_mut().find(|p| p.who == who && p.stage.open()) { if p.stage == ProbeStage::Inquiry { p.evidence = (p.evidence + rule.again * evidence).max(evidence); } return Some(p.id); }
     let id = w.interest.id();
     let now = w.date;
-    w.interest.probes.push(Probe { id, country: c, who, by: by.into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0, judge: None });
+    w.interest.probes.push(Probe { id, country: c, who, by: by.into(), since: now, evidence, stage: ProbeStage::Inquiry, moved: now, taken: 0.0, judge: None, papers: vec![] });
     Some(id)
 }
 
@@ -173,7 +173,7 @@ fn step(w: &mut World, ctx: &Ctx, i: usize) {
     let jail = g > rule.jail[0] || hunted > rule.jail[1];
     let mut a = title;
     a.insert("amount".into(), json!(money(deals::round2(got))));
-    if jail { arrest(w, who, cause, rs); intel::tell(w, c, who, rs); } else if w.person(who).office.is_some() { resign(w, who, Some(cause), true, rs); }
+    if jail { arrest(w, who, cause, rs); intel::tell(w, c, who, rs); crate::files::told(w, ctx.data, c, who); } else if w.person(who).office.is_some() { resign(w, who, Some(cause), true, rs); }
     public_event(w, &[c], if jail { "people.interest_jailed" } else { "people.interest_fined" }, rule.loud_sentence[0] + rule.loud_sentence[1] * infl, a, &[me], Some(cause));
     let others: Vec<PersonId> = w.interest.deals.iter().filter(|x| x.taker == who && x.country == c && now.months_since(x.since) < rule.testimony_months).filter_map(|x| x.by.or(super::chest::behind(x, who))).chain(w.interest.deals.iter().filter(|x| x.via == Some(who) && x.what == "campaign" && x.country == c).filter_map(|x| super::chest::behind(x, who))).collect::<BTreeSet<_>>().into_iter().take(rule.testimony).collect();
     for o in others { open(w, ctx, c, o, "testimony", rule.testimony_evidence); }

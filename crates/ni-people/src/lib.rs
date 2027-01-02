@@ -4,6 +4,7 @@ pub mod attitude;
 pub mod card;
 pub mod crew;
 pub mod deaths;
+pub mod files;
 pub mod hold;
 pub mod impact;
 pub mod info;
@@ -137,6 +138,7 @@ impl System for PeopleSystem {
         press::issue(w, ctx, &govs);
         ops::custody(w, ctx);
         impact::fade(w, rs);
+        files::month(w, ctx.data);
     }
     fn year(&self, w: &mut World, ctx: &Ctx) {
         react::year(w, ctx);

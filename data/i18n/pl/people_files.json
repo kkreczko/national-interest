@@ -1,0 +1,13 @@
+{
+ "files.how.caught": "wykrył to nasz kontrwywiad",
+ "files.how.counter": "praca własnego kontrwywiadu",
+ "files.how.earlier": "służby miały to już wcześniej",
+ "files.how.handed": "przekazało nam to inne państwo ({who})",
+ "files.how.recon": "praca własnego wywiadu",
+ "files.how.told": "powiedział nam o tym ktoś, kto wiedział: {who}",
+ "files.leaf.leaker": "Źródło przecieku do prasy",
+ "files.leaf.op": "Tajna operacja: {kind}, cel: {target}",
+ "files.leaf.tie": "Ukryte powiązanie ({kind}): {other}",
+ "secret.hidden_pay": "ukrywane pieniądze od firmy",
+ "story.hidden_pay": "Firma płaciła co miesiąc, a w oświadczeniach nie było o tym ani słowa."
+}

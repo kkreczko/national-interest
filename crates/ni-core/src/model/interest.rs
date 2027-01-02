@@ -85,11 +85,14 @@ impl ProbeStage {
     pub fn open(self) -> bool { matches!(self, ProbeStage::Inquiry | ProbeStage::Charged) }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Paper { pub deed: u32, pub weight: f64, pub breach: f64, #[serde(default)] pub op: Option<OpId>, #[serde(default)] pub out: bool }
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Probe {
     pub id: u32, pub country: CountryId, pub who: PersonId, pub by: String,
     pub since: Date, pub evidence: f64, pub stage: ProbeStage, pub moved: Date,
     #[serde(default)] pub taken: f64,
     #[serde(default)] pub judge: Option<PersonId>,
+    #[serde(default)] pub papers: Vec<Paper>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

@@ -149,7 +149,7 @@ pub fn month(w: &mut World, ctx: &Ctx, i: usize) {
         if due {
             let p = &w.country(c).politics;
             let who = match sector.as_str() { "government" => p.holder(Office::Interior), "parties" => { let l: Vec<PersonId> = p.parties.iter().filter(|q| q.dissolved.is_none()).filter_map(|q| q.leader).collect(); l.get((months / r.dig) as usize % l.len().max(1)).copied() } _ => None };
-            if let Some(x) = who.filter(|x| w.people.get(x.i()).is_some_and(|x| x.active())) { intel::dig(w, a, x, &mut rng, rs); }
+            if let Some(x) = who.filter(|x| w.people.get(x.i()).is_some_and(|x| x.active())) { intel::dig(w, a, x, &mut rng, rs); crate::files::note(w, ctx.data, a, x, None); }
         }
     }
     if kind == "source" { told_by_source(w, ctx, i, a, c, depth); }

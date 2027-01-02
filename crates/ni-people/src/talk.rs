@@ -235,7 +235,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             }
             let mut note = Value::Null;
             match demand.as_str() {
-                "information" => { let n = intel::tell(w, a, p, rs); note = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
+                "information" => { let n = intel::tell(w, a, p, rs); crate::files::told(w, ctx.data, a, p); note = json!(if n > 0 { "opres.told" } else { "opres.told_nothing" }); }
                 "silence" => for c in &mut w.countries { for o in &mut c.media { for q in &mut o.inquiries { if q.journalist == p || q.source == Some(p) { q.killed = true; } } } },
                 "resign" => resign(w, p, Some(cause), true, rs),
                 "vote" => promise(w, a, p, &matter, against, gap + rule.promise_over),

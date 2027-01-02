@@ -286,6 +286,7 @@ fn perform(w: &mut World, ctx: &Ctx, id: PersonId, act: Act, u: f64) -> Option<(
             let s = &mut w.country_mut(to).services.intel[c.i()];
             *s = (*s + rule.brings[0] + rule.brings[1] * p.influence as f32).min(1.0);
             intel::tell(w, to, id, rs);
+            crate::files::told(w, ctx.data, to, id);
             Some((args! {"haven" => E::Country(to)}, vec![E::Country(to)], rule.flee_loud))
         }
         Act::Conspire => {
