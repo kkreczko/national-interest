@@ -253,6 +253,22 @@ fn mood(rule: &Rules, w: &World, m: &Movement, b: &Base, s: &Counter, f: &Facts,
     })
 }
 
+pub fn pardoned(rule: &Rules, m: &Movement, faith: f64) -> f64 { if m.band == Band::Jihadist { 0.0 } else { rule.fight.amnesty * (rule.fight.amnesty_faith - faith) } }
+
+pub struct Look { pub odds: f64, pub dead: f64, pub faith: f64, pub aim: f64 }
+pub fn look(w: &World, d: &GameData, facts: &[Facts], m: &Movement, s: &Counter) -> Option<Look> {
+    let rule = rules(d);
+    let mut facts = facts.to_vec();
+    let foe = m.against().i();
+    facts[foe].effort = effort(rule, s);
+    let a = deployed(rule, w, &facts).get(&m.id).copied()?;
+    let (odds, faith) = standing(w, d, m, &a);
+    let f = &facts[foe];
+    let people: f64 = m.bases.iter().map(|b| w.region(b.region).pop.total()).sum::<f64>().max(1e-9);
+    let aim = m.bases.iter().map(|b| backing(w.region(b.region), &mood(rule, w, m, b, s, f, if m.band == Band::Separatist { onset::drive(w, d, b.region) } else { 0.0 })) * w.region(b.region).pop.total()).sum::<f64>() / people;
+    Some(Look { odds, dead: losses(rule, m, odds, s, f).iter().sum(), faith, aim })
+}
+
 pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
     let rule = rules(ctx.data);
     let force = deployed(rule, w, facts);
@@ -302,7 +318,7 @@ pub fn month(w: &mut World, ctx: &Ctx, facts: &[Facts]) {
         pool *= m.room * if alone { rule.fight.alone } else { 1.0 };
         let most = crowd * 1000.0 * rule.fight.most.of(m.band) * if alone { rule.fight.alone } else { 1.0 };
         pool /= (1.0 + (pool / most).powi(2)).sqrt();
-        let (grow, leave) = if frozen { (0.0, rule.fight.quit_frozen) } else { (swell(rule, faith) * (1.0 - own / pool.max(rule.fight.pool_least)).clamp(rule.fight.shrink_most, 1.0) * if own < pool { m.funded.max(rule.fight.funded_least) } else { 1.0 }, rule.fight.quit + rule.fight.quit_unpaid * (1.0 - m.funded) * f64::from(own > rule.fight.quit_from) + if s.amnesty.is_some_and(|d| d > today) && m.band != Band::Jihadist { rule.fight.amnesty * (rule.fight.amnesty_faith - faith) } else { 0.0 }) };
+        let (grow, leave) = if frozen { (0.0, rule.fight.quit_frozen) } else { (swell(rule, faith) * (1.0 - own / pool.max(rule.fight.pool_least)).clamp(rule.fight.shrink_most, 1.0) * if own < pool { m.funded.max(rule.fight.funded_least) } else { 1.0 }, rule.fight.quit + rule.fight.quit_unpaid * (1.0 - m.funded) * f64::from(own > rule.fight.quit_from) + if s.amnesty.is_some_and(|d| d > today) { pardoned(rule, &m, faith) } else { 0.0 }) };
         let men = (own * (1.0 + grow - leave) - n[0] * rule.fight.wounded).max(0.0);
         let (shot, gone) = (n[0] * rule.fight.wounded, own * (leave - grow.min(0.0)));
         let beaten = m.beaten + (shot / (shot + gone).max(1e-9) - m.beaten) / rule.fight.beaten_pace;
