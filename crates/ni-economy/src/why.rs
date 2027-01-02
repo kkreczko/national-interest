@@ -337,7 +337,7 @@ pub fn raise(why: &mut Why, use_: &[f64; 3], wage: &[f64; 3], parts: [[f64; 6]; 
     for (k, p) in parts.iter().enumerate() { for (r, v) in why.book.raise.iter_mut().zip(p) { *r += v * use_[k] * wage[k] / all; } }
 }
 
-pub fn bond(why: &mut Why, before: [f64; 2], after: [f64; 2], goal: [f64; 3], base: f64, risk: [f64; 3], since: [f64; 3], pace: [f64; 2]) {
+pub fn bond(why: &mut Why, before: [f64; 2], after: [f64; 2], goal: [f64; 3], base: f64, risk: [f64; 3], since: [f64; 3], pace: [f64; 2], calm: f64) {
     if why.off { return; }
     let b = &mut why.book;
     let want = [risk[0], risk[1], risk[2], since[0], since[1], since[2], base];
@@ -351,9 +351,12 @@ pub fn bond(why: &mut Why, before: [f64; 2], after: [f64; 2], goal: [f64; 3], ba
     for (v, w) in b.yields.iter_mut().zip(&aim) { *v += pace[1] * (w - *v); }
     b.yields[11] += after[0] - b.yields.iter().sum::<f64>();
     let (spread, yields) = (b.spread.clone(), b.yields.clone());
-    why.levels("spread", YIELD[2..9].iter().copied().chain([ni_core::why::REST]).zip(spread));
+    let split = |v: f64| [("why.yield.trust", v * calm), ("why.yield.faith", v * (1.0 - calm))];
+    let (lent, held) = (split(spread[1]), split(yields[3]));
+    let whole = |k: &&str| *k != YIELD[3];
+    why.levels("spread", YIELD[2..9].iter().copied().chain([ni_core::why::REST]).zip(spread).filter(|x| whole(&x.0)).chain(lent));
     why.say("spread", after[1]);
-    why.levels("bond_yield", YIELD.into_iter().zip(yields));
+    why.levels("bond_yield", YIELD.into_iter().zip(yields).filter(|x| whole(&x.0)).chain(held));
 }
 
 pub fn barrier(w: &World, from: CountryId, to: CountryId) -> Option<CauseId> {
@@ -425,6 +428,9 @@ fn trade(why: &mut Why, st: &Stat, d: &GameData, c: &Country) {
     let name = |g: usize, k: usize| format!("trade.{}.{}", ["out", "in"][k], d.goods[g].category);
     let list: Vec<(String, String, f64)> = (0..st.ng).flat_map(|g| (0..2).map(move |k| (g, k))).filter(|(g, k)| year[*g][*k] != 0.0).map(|(g, k)| (name(g, k), format!("good.{}", d.goods[g].id), year[g][k] / fx * [1.0, -1.0][k])).collect();
     why.levels("trade.balance", list.iter().map(|v| (v.0.as_str(), v.2)));
+    let paid = year[st.id.hospitality][0] / fx;
+    why.say("visitors", paid);
+    why.follow("visitors", crate::visits::PULLS.into_iter().zip(c.econ.x.visit.draw), crate::trade::pace(d), paid);
     if why.prices.is_none() { return; }
     let mut names: Vec<&String> = list.iter().map(|v| &v.0).collect();
     names.sort();

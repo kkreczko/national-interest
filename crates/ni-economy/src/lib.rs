@@ -12,6 +12,8 @@ pub mod housing;
 pub mod calib;
 mod card;
 pub mod gas;
+pub mod theft;
+pub mod visits;
 pub mod goods;
 pub mod effects;
 pub mod expo;

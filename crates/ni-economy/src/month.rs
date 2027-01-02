@@ -574,6 +574,11 @@ fn confidence(st: &Stat, c: &mut Country, date: Date) {
     let x = &c.econ.x;
     let cons = 0.8 * m.growth.clamp(-0.1, 0.08) - 1.2 * m.inflation.clamp(-0.01, 0.35) - 1.5 * m.unemployment.clamp(0.0, 0.4) - 0.3 * x.panic;
     let biz = 1.0 * m.growth.clamp(-0.1, 0.08) + 0.12 * c.politics.stability - x.spread.clamp(0.0, 0.2) - 0.8 * m.inflation.clamp(-0.01, 0.35) - 0.2 * c.policies[st.p.business_regulation] - 1.5 * x.access.max(0.0) + 0.25 * m.energy_security;
+    let parts = [
+        ("why.mood.growth", m.growth.clamp(-0.1, 0.08)), ("why.mood.stability", 0.12 * c.politics.stability), ("why.mood.spread", -x.spread.clamp(0.0, 0.2)), ("why.mood.prices", -0.8 * m.inflation.clamp(-0.01, 0.35)),
+        ("why.mood.rules", -0.2 * c.policies[st.p.business_regulation]), ("why.mood.markets", -1.5 * x.access.max(0.0)), ("why.mood.energy", 0.25 * m.energy_security), ("why.mood.habit", -x.mood0[1]),
+    ];
+    if x.mood0 != [0.0; 2] { c.why.follow("business", parts, 0.2, 1.0); }
     let x = &mut c.econ.x;
     if x.mood0 == [0.0; 2] { x.mood0 = [cons, biz]; }
     let (cons, biz) = ((0.5 + cons - x.mood0[0]).clamp(0.05, 0.95), (0.5 + biz - x.mood0[1]).clamp(0.05, 0.95));

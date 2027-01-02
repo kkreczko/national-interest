@@ -74,6 +74,9 @@ impl Look<'_> {
             "wage" => Card::of(m.wage).fact("#skill.low", crate::supply::lowest(x) / m.cpi - 1.0, "signed", "real_wage/low").fact("#skill.mid", x.wage[1] / m.cpi - 1.0, "signed", "real_wage/mid").fact("#skill.high", x.wage[2] / m.cpi - 1.0, "signed", "real_wage/high").note("card.wage_since"),
             "real_wage" => { let k = ["low", "mid", "high"].iter().position(|k| *k == ask.item)?; let pay = if k == 0 { crate::supply::lowest(x) } else { x.wage[k] }; Card::of(pay / m.cpi - 1.0).fact("#card.pay_nominal", pay - 1.0, "signed", "wage").fact("#card.prices_since_start", m.cpi - 1.0, "signed", "inflation") }
             "gini" => Card::of(m.gini),
+            "investment" => Card::of(x.wish).fact("#concept.business", m.business_confidence, "percent0", "business").fact("#concept.crime_toll", x.toll[0] + x.toll[1], "rate", "crime_toll"),
+            "crime_toll" => Card::of(x.toll[0] + x.toll[1]).fact("#why.toll.theft", x.toll[0], "rate", "").fact("#why.toll.guards", x.toll[1], "rate", "").fact("#concept.crime", c.society.crime, "percent0", "crime"),
+            "visitors" => { let g = self.st.id.hospitality; Card::of(c.econ.exports[g] * c.econ.price[g] * WEEKS_PER_YEAR / m.fx.max(1e-12)).fact("#concept.crime", c.society.crime, "percent0", "crime") }
             "consumers" | "business" => {
                 let k = usize::from(id == "business");
                 let from = 0.5 - x.mood0[k];

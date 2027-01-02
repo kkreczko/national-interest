@@ -59,6 +59,12 @@ pub fn potential(st: &Stat, d: &GameData, c: &mut Country, env: &Env) -> f64 {
     let sum: f64 = k.parts.iter().sum();
     let gate = ((0.5 * inst + 0.5 * order) / 0.42).clamp(0.12, 1.05).powf(1.5);
     k.catchup = if sum > 0.0 { sum * gate * (1.0 - 2.0 * hurt).max(0.0) } else { sum };
+    let plain = rules.clamp(0.0, 1.0);
+    let still = ((0.5 * plain + 0.5 * order) / 0.42).clamp(0.12, 1.05).powf(1.5) * (1.0 - 2.0 * hurt).max(0.0);
+    let without = (sum - k.parts[4] + far * 0.008 * (plain - 0.35).max(-0.1)) * if sum > 0.0 { still } else { 1.0 };
+    let taught = far * 0.0055 * (able - def.ind("secondary").clamp(0.0, 1.0)) * still;
+    let (built, opened) = (k.parts[1] * still, k.parts[2] * still);
+    k.due = [without - built - opened - taught, built, opened, taught, k.catchup - without];
     0.0105 + k.catchup
 }
 

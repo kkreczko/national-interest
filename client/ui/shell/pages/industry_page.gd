@@ -1,7 +1,7 @@
 class_name IndustryPage
 extends RefCounted
 
-const COSTS := ["revenue", "subsidy", "inputs", "energy", "wages", "tax", "audit", "interest", "carbon", "other"]
+const COSTS := ["revenue", "subsidy", "inputs", "energy", "wages", "tax", "audit", "interest", "carbon", "crime", "other"]
 
 static func _workers(v: float) -> String:
 	return CardBody.show(v, "people", {})

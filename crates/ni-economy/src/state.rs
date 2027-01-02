@@ -401,6 +401,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     let p = |k: usize| c.policies[k];
     let (indep, capital, guarantee, openness) = (p(st.p.cb_independence), p(st.p.bank_capital), p(st.p.deposit_guarantee), 1.0 - p(st.p.capital_controls));
     let trust = 0.5 * c.politics.stability + 0.5 * c.society.trust;
+    let calm = { let [a, b] = [c.politics.stability, c.society.trust].map(|v| (st.yields.trust.below - v).max(0.0)); if a + b > 0.0 { a / (a + b) } else { 0.5 } };
     let regions = &mut c.regions;
     let Econ { ledger, gov, bank, fx_dealer, x, m, loans, bad_loans, bank_equity, .. } = &mut c.econ;
     let (gov, bank, dealer) = (*gov, *bank, *fx_dealer);
@@ -486,7 +487,7 @@ pub fn finance(st: &Stat, c: &mut Country, env: &Env, out: &mut Out) {
     x.spread += (spread - x.spread) * rules.pace;
     let shift = crate::money::yield_shift(x, y);
     m.bond_yield += ((m.policy_rate + term + x.spread + shift).max(0.002) - m.bond_yield) * LAG;
-    crate::why::bond(&mut c.why, before, [m.bond_yield, x.spread], [m.policy_rate, term, shift], x.spread_base, doubts, book.since, [rules.pace, LAG]);
+    crate::why::bond(&mut c.why, before, [m.bond_yield, x.spread], [m.policy_rate, term, shift], x.spread_base, doubts, book.since, [rules.pace, LAG], calm);
     let freer = (openness - x.cheap[1]).max(0.0) + (indep - x.cheap[2]).max(0.0);
     x.cheap[0] += (1.0 - x.cheap[0]) * (freer / 18.0).min(0.1);
     let aid = (0.025 + x.expected.clamp(0.0, 1.0)).min(m.bond_yield);
@@ -632,7 +633,11 @@ pub fn wages_and_growth(st: &Stat, d: &GameData, c: &mut Country, env: &Env, out
     x.chase.rebound -= spring;
     x.tfp_trend = (formula + x.growth_gap + 12.0 * spring).clamp(-0.03, 0.12);
     let idle = if x.u_base > 0.0 { (m.unemployment - x.u_base.max(0.05) + x.own.idle[0] - 0.03).clamp(0.0, 0.3) } else { 0.0 };
+    let free = x.tfp_trend;
     if x.tfp_trend > 0.0 { x.tfp_trend *= 1.0 - 3.0 * idle; }
+    let part = x.chase.due;
+    let (taught, calm) = (0.05 * 0.3 * c.society.education, 0.05 * 0.2 * stable);
+    c.why.levels("productivity", [("why.tfp.distance", part[0]), ("why.tfp.investment", part[1]), ("why.tfp.trade", part[2]), ("why.tfp.education", part[3] + taught), ("why.tfp.stability", part[4] + calm), ("why.tfp.quality", 0.05 * score - taught - calm), ("why.tfp.recovery", x.growth_gap + 12.0 * spring), ("why.tfp.idle", x.tfp_trend - free)]);
     x.tfp_index *= 1.0 + x.tfp_trend / 12.0;
     let rule = crate::supply::hours(d);
     let hours = rule.made(p(st.p.working_week), x.hours0);

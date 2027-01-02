@@ -5,7 +5,7 @@ pub enum Sec { Agr = 0, Mining = 1, Manuf = 2, Utility = 3, Constr = 4, Service 
 
 pub struct Ids {
     pub crude: usize, pub gas: usize, pub coal: usize, pub uranium: usize, pub electricity: usize, pub motor: usize, pub aviation: usize, pub nuclear: usize,
-    pub retail: usize, pub freight: usize, pub housing: usize, pub education: usize, pub healthcare: usize, pub public: usize, pub construction: usize, pub machinery: usize,
+    pub retail: usize, pub hospitality: usize, pub freight: usize, pub housing: usize, pub education: usize, pub healthcare: usize, pub public: usize, pub construction: usize, pub machinery: usize,
     pub research: usize, pub alcohol: usize, pub cigarettes: usize, pub cannabis: usize, pub contraband: usize, pub counterfeits: usize, pub arms: usize, pub small_arms: usize,
     pub i_public: usize, pub i_education: usize, pub i_health: usize, pub i_real_estate: usize, pub i_construction: usize, pub i_finance: usize, pub finance: usize,
     pub power: [usize; 4], pub precious: usize,
@@ -95,7 +95,7 @@ impl Stat {
         let i = |k: &str| d.industry(k).i();
         let id = Ids {
             crude: g("crude_oil"), gas: g("natural_gas"), coal: g("coal"), uranium: g("uranium"), electricity: g("electricity"), motor: g("motor_fuels"), aviation: g("aviation_fuel"), nuclear: g("nuclear_fuel"),
-            retail: g("retail"), freight: g("freight"), housing: g("housing"), education: g("education"), healthcare: g("healthcare"), public: g("public_admin"), construction: g("construction"), machinery: g("machinery"),
+            retail: g("retail"), hospitality: g("hospitality"), freight: g("freight"), housing: g("housing"), education: g("education"), healthcare: g("healthcare"), public: g("public_admin"), construction: g("construction"), machinery: g("machinery"),
             research: g("research"), alcohol: g("alcohol"), cigarettes: g("cigarettes"), cannabis: g("cannabis"), contraband: g("contraband"), counterfeits: g("counterfeits"), arms: g("illicit_arms"), small_arms: g("small_arms"),
             i_public: i("public_ind"), i_education: i("education_ind"), i_health: i("healthcare_ind"), i_real_estate: i("real_estate"), i_construction: i("construction_ind"), i_finance: i("finance_ind"), finance: g("finance"),
             power: [i("power_coal"), i("power_gas"), i("power_nuclear"), i("power_renewable")], precious: g("precious_metals"),
