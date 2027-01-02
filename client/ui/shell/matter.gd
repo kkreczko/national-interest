@@ -81,11 +81,11 @@ static func act(r: Dictionary) -> String:
 	var key := "shell.act.%s.%s" % [r.action, r.id]
 	return Kit.t(key) if I18n.has(key) else str(r.name)
 
-static func _price(sign: String, words: String, topic: String) -> Control:
+static func _price(sign: String, words: String, topic: String, tight := false) -> Control:
 	var said := Kit.col(-4)
-	said.add_child(Kit.text(words, 32, Look.TEXT, Look.hero))
+	said.add_child(Kit.text(words, 24 if tight else 32, Look.TEXT, Look.hero))
 	said.add_child(Kit.text(Kit.t("shell.price." + sign), 13, Look.TEXT_DIM))
-	return Cards.attach(Kit.row([_wide(Sign.of(sign, 48)), said], 12), topic)
+	return Cards.attach(Kit.row([Sign.of(sign, 32) if tight else _wide(Sign.of(sign, 48)), said], 12), topic)
 
 static func _wide(s: Sign) -> Sign:
 	s.custom_minimum_size.x = maxf(s.custom_minimum_size.x, 48.0)
@@ -112,30 +112,32 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -
 	var cost := Kit.flow([], 24)
 	if r.preview != null and str(r.action) != "":
 		var v: Dictionary = r.preview
-		if float(v.cost.capital) > 0.0:
-			cost.add_child(_price("stamp", I18n.num(v.cost.capital, 0), "capital"))
+		if float(v.cost.capital) >= 0.5:
+			cost.add_child(_price("stamp", I18n.num(v.cost.capital, 0), "capital", tight))
 		if float(v.cost.money) > 0.0:
-			cost.add_child(_price("coins", I18n.local(v.cost.money), "treasury"))
+			cost.add_child(_price("coins", I18n.local(v.cost.money), "treasury", tight))
 		if float(v.cost.covert) > 0.0:
-			cost.add_child(_price("shield", I18n.num(v.cost.covert, 0), "covert"))
+			cost.add_child(_price("shield", I18n.num(v.cost.covert, 0), "covert", tight))
 		if v.success != null:
-			cost.add_child(_price("ballot", I18n.percent(v.success, 0), ""))
+			cost.add_child(_price("ballot", I18n.percent(v.success, 0), "", tight))
 	if cost.get_child_count() == 0:
 		var free := Kit.text(Kit.t("shell.matter.free"), 18, Look.TEXT_DIM, Look.ui_medium)
-		free.custom_minimum_size.y = 48
+		free.custom_minimum_size.y = 32 if tight else 48
 		cost.add_child(free)
 	for k: Control in cost.get_children():
 		k.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.add_child(cost)
+	for s in r.says:
+		c.add_child(Cards.rich(str(s), 15, Look.TEXT))
 	var why: Array = r.reasons.duplicate()
 	why.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p.value) > float(q.value))
 	var list := Kit.col(8)
 	for y in why:
 		if absf(float(y.value)) >= 0.0005:
-			list.add_child(_change(y))
+			list.add_child(_change(y, tight))
 	c.add_child(list)
 	if r.preview != null:
-		_effects(c, r.preview)
+		_effects(c, r.preview, r.says.is_empty())
 		if Game.mode() == "play" and str(r.action) != "" and (x.proposal == null or str(r.id) == "yes"):
 			c.add_child(Expect.of({"action": x.proposal.action, "params": x.proposal.params} if x.proposal != null else {"action": r.action, "params": r.params}, true))
 	if r.blocked != null:
@@ -154,20 +156,20 @@ static func _choice(x: Dictionary, r: Dictionary, done: Callable, tight: bool) -
 	card.add_child(all)
 	return card
 
-static func _change(y: Dictionary) -> Control:
+static func _change(y: Dictionary, tight := false) -> Control:
 	var v := float(y.value)
 	var many := Poster.weigh(v)
-	var signs := Count.of([["plus" if v > 0.0 else "minus", Look.GREEN if v > 0.0 else Look.fill(Look.RED), many]], 20.0, 24.0, 3)
-	signs.custom_minimum_size.x = 72.0
+	var signs := Count.of([["plus" if v > 0.0 else "minus", Look.GREEN if v > 0.0 else Look.fill(Look.RED), many]], 14.0 if tight else 20.0, 17.0 if tight else 24.0, 3)
+	signs.custom_minimum_size.x = 48.0 if tight else 72.0
 	signs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var said := Kit.para(str(y.text), 18, Look.TEXT)
+	var said := Kit.para(str(y.text), 15 if tight else 18, Look.TEXT)
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return Kit.row([_wide(Sign.of(AIMS.get(str(y.key), "state"), 32)), signs, said], 12)
+	return Kit.row([Sign.of(AIMS.get(str(y.key), "state"), 22) if tight else _wide(Sign.of(AIMS.get(str(y.key), "state"), 32)), signs, said], 8 if tight else 12)
 
-static func _effects(c: VBoxContainer, v: Dictionary) -> void:
+static func _effects(c: VBoxContainer, v: Dictionary, figures: bool) -> void:
 	for w in v.warnings:
 		c.add_child(Kit.para(str(I18n.t(w)), 13, Look.RED))
-	for k in v.effects:
+	for k in v.effects if figures else {}:
 		if k in ["private_cost", "budget"] or absf(float(v.effects[k])) < 0.0005:
 			continue
 		var x := float(v.effects[k])
