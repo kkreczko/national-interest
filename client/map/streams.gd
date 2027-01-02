@@ -1,5 +1,6 @@
 extends Control
 
+const Ways := preload("res://map/ways.gd")
 const WIDE := 1500.0
 const WORLD := 8192.0
 const MOST := 22.0
@@ -19,11 +20,14 @@ var _fade := 0.0
 var _hover := -1
 var _round := -1
 var _at := Vector2.ZERO
+var _ways: Ways
+var _who := {}
 
 func setup(store: RefCounted, rig: Camera3D, captions: Control) -> void:
 	_store = store
 	_rig = rig
 	_captions = captions
+	_ways = Ways.new(store, captions)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
@@ -34,6 +38,10 @@ func show_flows(f: Dictionary) -> void:
 	_top = 1e-9
 	for x: Dictionary in f.get("list", []):
 		_top = maxf(_top, maxf(float(x.out), float(x.in)))
+	_ways.take(f.get("edges", []))
+	_who = {}
+	for x: Dictionary in f.get("who", []):
+		_who[int(x.country)] = x
 	_fade = 0.0
 	queue_redraw()
 
@@ -46,7 +54,7 @@ func step(dt: float, moved: bool) -> void:
 func hover(country: int, at: Vector2) -> void:
 	if _f.is_empty():
 		return
-	var now := country if _f.list.any(func(x: Dictionary) -> bool: return int(x.country) == country) else -1
+	var now := country if _who.has(country) or _f.list.any(func(x: Dictionary) -> bool: return int(x.country) == country) else -1
 	if now != _hover or now >= 0:
 		_hover = now
 		_at = at
@@ -54,6 +62,9 @@ func hover(country: int, at: Vector2) -> void:
 
 func worth(v: float) -> String:
 	return I18n.money(v, "USD") if _f.unit == "usd" else Poster.people(v)
+
+func _inward() -> Color:
+	return Look.GREEN if _f.kind == "good" else Look.BLUE
 
 func _town(c: int) -> Vector2:
 	return _store.town(_store.capital(c))
@@ -64,7 +75,12 @@ func _draw() -> void:
 	var home := _town(int(_f.country))
 	var order: Array = _f.list.duplicate()
 	order.reverse()
+	var routed: bool = not _f.get("edges", []).is_empty()
+	if routed:
+		_ways.draw(self, _rig.span, _fade)
 	for x: Dictionary in order:
+		if routed:
+			break
 		for way: String in ["in", "out"]:
 			if float(x[way]) >= _top * LEAST or int(x.country) == _hover:
 				_stream(home, _town(int(x.country)), float(x[way]), way == "out", int(x.country))
@@ -90,6 +106,9 @@ func _draw() -> void:
 			_name(n)
 	for t: Array in placed:
 		_label(t)
+	if _who.has(_hover):
+		_depend(_who[_hover])
+		return
 	for x: Dictionary in _f.list:
 		if int(x.country) == _hover:
 			_tell(x)
@@ -108,7 +127,7 @@ func _stream(home: Vector2, other: Vector2, value: float, out: bool, id: int) ->
 	if line.size() < 3:
 		return
 	var wide := maxf(MOST * value / _top, 1.0)
-	var ink: Color = Look.fill(Look.RED) if out else Look.BLUE
+	var ink: Color = Look.fill(Look.RED) if out else _inward()
 	var strong := 0.86 if _hover < 0 or _hover == id else 0.22
 	var head := clampf(wide * 1.1 + 5.0, 6.0, 26.0)
 	var tip := line[-1]
@@ -159,10 +178,28 @@ func _label(t: Array) -> void:
 func _tell(x: Dictionary) -> void:
 	var key := "map.flow." + str(_f.kind)
 	var lines := [Game.country_name(int(x.country)), I18n.t(key + ".to", {"n": worth(float(x.out))}), I18n.t(key + ".from", {"n": worth(float(x.in))})]
+	_plate(lines, [Look.TEXT, Look.fill(Look.RED), Look.BLUE])
+
+func _depend(x: Dictionary) -> void:
+	var lines := [Game.country_name(int(x.country)), I18n.t("map.flow.good.used", {"used": worth(float(x.used)), "made": worth(float(x.made))})]
+	var inks := [Look.TEXT, Look.TEXT_DIM]
+	if x.supplier != null and float(x.abroad) >= 0.005:
+		lines.append(I18n.t("map.flow.good.abroad", {"n": I18n.percent(x.abroad, 0), "name": Game.country_name(int(x.supplier.country)), "share": I18n.percent(x.supplier.share, 0)}))
+		inks.append(Look.TEXT)
+	if x.buyer != null:
+		lines.append(I18n.t("map.flow.good.sells", {"n": worth(float(x.out)), "name": Game.country_name(int(x.buyer.country)), "share": I18n.percent(x.buyer.share, 0)}))
+		inks.append(Look.TEXT)
+	for y: Dictionary in _f.list:
+		if int(y.country) == int(x.country):
+			lines.append_array([I18n.t("map.flow.good.to", {"n": worth(float(y.out))}), I18n.t("map.flow.good.from", {"n": worth(float(y.in))})])
+			inks.append_array([Look.fill(Look.RED), _inward()])
+	_plate(lines, inks)
+
+func _plate(lines: Array, inks: Array) -> void:
 	var w := 0.0
-	for i in 3:
+	for i in lines.size():
 		w = maxf(w, (Look.ui_bold if i == 0 else Look.ui).get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-	var box := Rect2(clampf(_at.x + 18.0, 6.0, size.x - w - 30.0), clampf(_at.y + 18.0, 6.0, size.y - 74.0), w + 24.0, 68.0)
+	var box := Rect2(clampf(_at.x + 18.0, 6.0, size.x - w - 30.0), clampf(_at.y + 18.0, 6.0, size.y - 17.0 - 19.0 * lines.size()), w + 24.0, 11.0 + 19.0 * lines.size())
 	draw_rect(box, Look.SHEET)
-	for i in 3:
-		draw_string(Look.ui_bold if i == 0 else Look.ui, box.position + Vector2(12, 21 + i * 19), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, [Look.TEXT, Look.fill(Look.RED), Look.BLUE][i])
+	for i in lines.size():
+		draw_string(Look.ui_bold if i == 0 else Look.ui, box.position + Vector2(12, 21 + i * 19), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, inks[i])
