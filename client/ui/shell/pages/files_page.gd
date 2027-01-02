@@ -1,7 +1,11 @@
 class_name FilesPage
 extends RefCounted
 
+const GROUPS := ["cabinet", "coalition", "opposition", "home", "abroad"]
+const FIRST := 8
 const ORDER := ["files_proof", "files_kept", "files_months", "files_scandal"]
+
+static var _wide: Dictionary = {}
 
 static func fill(p: PanelBase) -> void:
 	if p.args.get("about") != null:
@@ -19,12 +23,25 @@ static func fill(p: PanelBase) -> void:
 	if heavy.is_empty():
 		p.add(Poster.note(Kit.t("files.none.heavy")))
 	else:
-		p.add(Ledger.of([{"name": Kit.t("files.who"), "wide": 190.0}, {"name": Kit.t("files.what")}, {"name": Kit.t("files.strength"), "wide": 120.0}], heavy.map(_entry), 2))
+		p.add(Poster.note(Kit.t("files.group.about")))
+		for g: String in GROUPS:
+			var part: Array = heavy.filter(func(f: Dictionary) -> bool: return f.group == g)
+			if part.is_empty():
+				continue
+			p.section("%s (%d)" % [Kit.t("files.group." + g), part.size()])
+			p.add(Ledger.of([{"name": Kit.t("files.who"), "wide": 176.0}, {"name": Kit.t("files.what")}, {"name": Kit.t("files.weight"), "wide": 92.0}, {"name": Kit.t("files.strength"), "wide": 92.0}], (part if _wide.has(g) else part.slice(0, FIRST)).map(_entry), 2))
+			if part.size() > FIRST:
+				p.add(Poster.actions([Cards.skip(Kit.button(Kit.t("files.fewer") if _wide.has(g) else Kit.t("files.all", {"n": part.size()}), _turn.bind(p, g)))]))
 	if light.is_empty():
 		return
 	p.section(Kit.t("files.light"))
 	p.add(Poster.note(Kit.t("files.light.about", {"n": light.size()})))
 	p.add(Kit.flow(light.map(func(f: Dictionary) -> Control: return Cards.skip(Kit.link(str(f.name), _open.bind(str(f.id)), 15))), 16))
+
+static func _turn(p: PanelBase, g: String) -> void:
+	if not _wide.erase(g):
+		_wide[g] = true
+	p.reload()
 
 static func _entry(f: Dictionary) -> Dictionary:
 	var who := Kit.col(-1)
@@ -37,13 +54,13 @@ static func _entry(f: Dictionary) -> Dictionary:
 	var what := Kit.col(-1)
 	what.add_child(Cards.skip(Kit.para(Poster.capital(_deed(f.leaves[0])), 15)))
 	what.add_child(Cards.skip(Kit.para(" · ".join(bits), 13, Look.TEXT_DIM if clean else Look.RED)))
-	return {"cells": [who, what, _bar(str(f.id).replace(":", "."), "strength", float(f.strength), Look.fill(Look.RED))], "by": [str(f.name), _deed(f.leaves[0]), float(f.strength)]}
+	return {"cells": [who, what, _bar(str(f.id).replace(":", "."), "weight", float(f.gravest), Look.fill(Look.RED)), _bar(str(f.id).replace(":", "."), "strength", float(f.strength), Look.fill(Look.RED))], "by": [str(f.name), _deed(f.leaves[0]), float(f.gravest), float(f.strength)]}
 
 static func _open(id: String) -> void:
 	Game.open_panel.emit("intel", {"tab": "files", "about": id})
 
 static func _bar(id: String, key: String, v: float, color: Color) -> Control:
-	return IntelPage._told(Poster.hold(ScaleBar.of([[v, color]], 1.0, [], 12.0), 100.0), "file.%s.%s" % [id, key], Kit.t("files." + key), Kit.t("files.%s.about" % key), v)
+	return IntelPage._told(Poster.hold(ScaleBar.of([[v, color]], 1.0, [], 12.0), 80.0), "file.%s.%s" % [id, key], Kit.t("files." + key), Kit.t("files.%s.about" % key), v)
 
 static func _deed(l: Dictionary) -> String:
 	return str(l.deed) if l.deed != null else str(l.text)
