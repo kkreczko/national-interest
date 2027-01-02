@@ -76,3 +76,20 @@ fn an_answer_that_breaks_off_is_not_half_taken() {
     stopped.stop.store(true, Ordering::SeqCst);
     assert_eq!(s.translate_law_live(data().find_country("POL").unwrap(), "VAT 15%", &stopped).unwrap_err(), "stopped by the player");
 }
+
+#[test]
+fn the_first_day_has_its_paper_with_and_without_a_model() {
+    for (lang, url) in [("pl", None), ("en", None), ("en", Some("http://127.0.0.1:9".to_string()))] {
+        let s = game(&format!("first-{lang}-{}", url.is_some()), lang, url);
+        let start = Instant::now();
+        let issue = views::handle(&s, 0, "press.issue", &json!({})).unwrap();
+        println!("{:?}", start.elapsed());
+        let list = issue["articles"].as_array().unwrap();
+        assert!(issue["opening"] == true && issue["writing"] == 0 && issue["note"].is_null() && list.len() > 3, "{issue}");
+        for a in list {
+            println!("{} | {} | {}", a["section"], a["title"], a["body"]);
+            for k in ["title", "body", "rich", "outlet"] { let t = a[k].as_str().unwrap(); assert!(!t.trim().is_empty() && !t.contains(['{', '}', '#']) && !t.contains("press.opening") && !t.contains("guide."), "{k} of {a}"); }
+        }
+        assert!(!list[0]["photo"].is_null());
+    }
+}

@@ -90,5 +90,13 @@
  "guide.line.partner": "leaving pays as much as staying",
  "guide.line.parliament": "half of the seats",
  "guide.line.enemy": "peace",
- "guide.line.allies": "peace"
+ "guide.line.allies": "peace",
+ "press.opening.title": "{country}: what the country brings into {year}",
+ "press.opening.leader": "The state is led by {leader}.",
+ "press.opening.parties": "In government: {parties}.",
+ "press.opening.seats": "Seats held by the governing parties: {seats} of {total}. A majority is {need}.",
+ "press.opening.election": "Months to the election: {months}.",
+ "press.opening.worries": "What people worry about most: {worries}.",
+ "press.opening.figure": "{figure}: {now}.",
+ "press.opening.measured": "{figure}: {now} (for comparison {line}: {whose})."
 }

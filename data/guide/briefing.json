@@ -5,6 +5,7 @@
  "ties": 6,
  "told": ["procedure_path"],
  "aside": ["cabinet.priorities"],
+ "sections": {"budget": "economy", "prices": "economy", "work": "economy", "health": "politics", "schools": "politics", "crime": "crime", "housing": "economy", "rule": "politics", "inequality": "economy", "energy": "economy", "currency": "economy", "government": "politics", "war": "world"},
  "families": {
   "budget": [], "prices": ["prices"], "work": ["jobs", "growth"], "health": [], "schools": [], "crime": ["order"], "housing": [], "rule": ["order"], "inequality": [], "energy": ["prices"], "currency": ["prices"],
   "government": ["election", "programme"], "war": ["army", "alliances"]

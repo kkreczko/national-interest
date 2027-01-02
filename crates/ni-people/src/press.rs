@@ -431,7 +431,11 @@ fn photo(w: &World, a: &Article, date: Date, lang: &str) -> Value {
     let inside = |v: &Value| v.as_str().and_then(|s| s.parse::<E>().ok());
     let refs = e.into_iter().flat_map(|e| e.entities.iter().copied().chain(e.args.values().filter_map(inside))).chain(a.args.values().filter_map(inside));
     let who = refs.filter_map(|r| if let E::Person(p) = r { Some(p) } else { None }).find(|p| Some(*p) != a.author);
-    json!(who.map(|p| { let x = w.person(p); json!({"id": E::Person(p), "name": x.called(lang), "female": x.female, "face": x.face, "age": x.age(date), "country": x.country, "role": role_id(x.roles[0])}) }))
+    json!(who.map(|p| face(w, p, date, lang)))
+}
+pub fn face(w: &World, p: PersonId, date: Date, lang: &str) -> Value {
+    let x = w.person(p);
+    json!({"id": E::Person(p), "name": x.called(lang), "female": x.female, "face": x.face, "age": x.age(date), "country": x.country, "role": role_id(x.roles[0])})
 }
 pub fn paper(w: &World, d: &GameData, c: CountryId, date: Date, lang: &str) -> Value {
     let order = |s: &str| ["front", "politics", "economy", "world", "crime", "opinion"].iter().position(|x| *x == s).unwrap_or(9);
