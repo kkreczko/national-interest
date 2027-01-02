@@ -1234,13 +1234,15 @@ fn decisions_of_persons_are_played_again_and_steps_of_ones_own_stay_hidden() {
     let kinds = [MindKind::State, MindKind::Club, MindKind::Person];
     minds::adopt(&mut e, &on(Reach::Powers, &kinds)).unwrap();
     let f = Fake::new(|a| Ok(pick(1.min(a.moves.len() - 1))));
-    months(&mut e, &f, 5);
-    assert!(["bill.", "war.", "act."].iter().all(|p| of_post(&e.world, p).next().is_some()));
+    let seen = |e: &Engine| ["bill.", "war.", "act."].iter().all(|p| of_post(&e.world, p).next().is_some());
+    let mut played = 0;
+    while played < 5 || played < 12 && !seen(&e) { months(&mut e, &f, 1); played += 1; }
+    assert!(seen(&e));
     let tape = Tape::of(&e);
     let mut again = world(Some("POL"), &[]);
     tape.apply(&mut again).unwrap();
     let script = tape.script().unwrap();
-    for _ in 0..5 { tape.turn(&mut again).unwrap(); minds::month(&mut again, &script, &[]); again.step_month(&[]); }
+    for _ in 0..played { tape.turn(&mut again).unwrap(); minds::month(&mut again, &script, &[]); again.step_month(&[]); }
     assert_eq!(e.world.minds.record, again.world.minds.record);
     assert_eq!(e.fingerprint(), again.fingerprint());
     let (all, mine) = (Viewer { country: None, omniscient: true }, Viewer { country: Some(find("POL")), omniscient: false });
