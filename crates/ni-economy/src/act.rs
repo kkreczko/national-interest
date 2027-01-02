@@ -170,8 +170,9 @@ fn ruined(d: &GameData, w: &World, cmd: &Command) -> Result<(RegionId, IndustryI
 }
 pub fn builder(st: &Stat, c: &Country) -> Option<FirmId> { c.firms.iter().filter(|f| !f.bankrupt && f.industry.i() == st.id.i_construction).max_by(|a, b| a.workers.total_cmp(&b.workers).then(b.id.cmp(&a.id))).map(|f| f.id) }
 pub fn bank_need(st: &Stat, c: &Country) -> f64 { (c.policies[st.p.bank_capital].max(0.04) * (c.econ.loans + 0.15 * c.econ.x.bonds.bank)).max(1e-9) }
-fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
+pub fn bank_hole(st: &Stat, c: &Country) -> f64 { (1.05 * bank_need(st, c) - c.econ.ledger.balance(c.econ.bank)).max(0.0) }
 
+pub fn soothed(share: f64) -> f64 { 1.0 - 0.7 * share.clamp(0.0, 1.0) }
 pub(crate) fn effort(share: f64) -> f64 { (1.0 + 3.0 * (share / 0.005).max(0.0).sqrt()).min(14.0) }
 fn graft(c: &Country) -> f64 { 0.04 + 0.14 * (1.0 - c.bureaus.honest(TENDERS)).clamp(0.0, 1.0) * (1.2 - c.honesty()) }
 pub fn value(f: &Firm) -> f64 { (f.share_price * f.shares).max(0.0) }
@@ -428,7 +429,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             c.econ.x.owing.run.assumed += v;
             if c.econ.x.funding > 0.8 { c.econ.x.bonds.bank += v; } else { c.econ.x.bonds.central += v; c.econ.x.printed += v; }
             c.econ.m.debt = c.econ.x.debt(c.econ.m.fx);
-            c.econ.x.panic *= 1.0 - 0.7 * (v / hole.max(1e-9)).clamp(0.0, 1.0);
+            c.econ.x.panic *= soothed(v / hole.max(1e-9));
             let a = args! {"country" => home, "amount" => v.round()};
             let cause = w.cause(Some(me), "cause.rescue_bank", a.clone(), false);
             w.impact(EntityRef::Industry(me, IndustryId(st.id.i_finance as u16)), 0.5, v, cause);

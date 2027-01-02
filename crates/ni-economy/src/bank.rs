@@ -366,7 +366,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
             let x = &mut w.country_mut(me).econ.x;
             x.cur.freeze = months;
             if months > 0 {
-                x.panic *= 0.35;
+                x.panic *= FROZEN;
                 x.trust_bank *= 0.6;
                 x.cur.credibility *= 0.85;
                 for (g, m) in [(3u8, -0.6), (6, -0.5), (8, -0.6), (0, -0.4), (4, -0.7)] { w.impact(EntityRef::Group(me, g), m, 0.0, cause); }
@@ -394,6 +394,7 @@ pub fn apply(st: &Stat, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outco
     }
 }
 
+pub const FROZEN: f64 = 0.35;
 pub fn candidates(st: &Stat, w: &World, me: CountryId) -> Vec<Candidate> {
     let c = w.country(me);
     let (x, m, cur) = (&c.econ.x, &c.econ.m, &c.econ.x.cur);
