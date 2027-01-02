@@ -11,6 +11,21 @@
   "thinking_tokens": 6000,
   "thinking_tokens_after_cut": 25000
  },
+ "thinking": {
+  "tasks": {
+   "talk": "none",
+   "press": "low",
+   "law": "low"
+  },
+  "fields": {
+   "deepseek": {"none": {"thinking": {"type": "disabled"}}, "low": {"reasoning_effort": "low"}},
+   "openai": {"none": {"reasoning_effort": "low"}, "low": {"reasoning_effort": "low"}},
+   "gemini": {"none": {"reasoning_effort": "low"}, "low": {"reasoning_effort": "low"}},
+   "mistral": {"none": {"reasoning_effort": "none"}, "low": {"reasoning_effort": "low"}},
+   "openrouter": {"none": {"reasoning": {"effort": "none"}}, "low": {"reasoning": {"effort": "low"}}},
+   "other": {"none": {"reasoning_effort": "low"}, "low": {"reasoning_effort": "low"}}
+  }
+ },
  "providers": [
   {
    "id": "deepseek",
@@ -268,6 +283,11 @@
   "read": {
    "patience.press_seconds": "https://raw.githubusercontent.com/openai/openai-python/main/README.md on 2.01.2027: requests of the provider's own library time out after 10 minutes; https://api-docs.deepseek.com/quick_start/rate_limit on 2.01.2027: a request whose work has not begun after 10 minutes is closed",
    "patience.thinking_tokens_after_cut": "https://developers.openai.com/api/docs/guides/reasoning on 2.01.2027: at least 25,000 tokens are to be kept for reasoning and the answer",
+   "thinking.fields.deepseek": "https://api-docs.deepseek.com/guides/thinking_mode on 2.01.2027: thinking is on by default with a high effort; {\"thinking\": {\"type\": \"disabled\"}} turns it off, reasoning_effort takes low, high or max",
+   "thinking.fields.openai": "https://developers.openai.com/api/docs/guides/reasoning on 2.01.2027: reasoning_effort takes low, medium, high, xhigh, and two of the models refuse none",
+   "thinking.fields.gemini": "https://ai.google.dev/gemini-api/docs/openai on 2.01.2027: reasoning_effort; minimal and none are refused by some models",
+   "thinking.fields.mistral": "https://docs.mistral.ai/capabilities/reasoning on 2.01.2027: none or high on the small and medium model, low, medium or high on the large one",
+   "thinking.fields.openrouter": "https://openrouter.ai/docs/guides/best-practices/reasoning-tokens on 2.01.2027: reasoning.effort, none is refused where reasoning is mandatory",
    "providers.0.models": "https://api-docs.deepseek.com/quick_start/pricing/ on 2.01.2027, US dollars a million tokens, the peak rate",
    "providers.1.models": "https://platform.claude.com/docs/en/models/overview on 2.01.2027",
    "providers.2.models": "https://developers.openai.com/api/docs/pricing on 2.01.2027, standard rate, short context",
@@ -278,6 +298,7 @@
    "providers.4.models": "the price of the same models at https://openrouter.ai/api/v1/models on 2.01.2027"
   },
   "estimate": {
+   "thinking.tasks": "a choice: a person answers without long thought, a newspaper and a law with little, decisions of states and offices as the provider has it; not yet judged with a real model",
    "test": "how long the check of a key waits for the list and for the first answer, and how long that answer may be",
    "patience.player_seconds": "how long a player waits for one answer in a talk, a law or a decision before it is asked again",
    "patience.thinking_tokens": "room for a model's own reasoning on top of the answer when a question is asked for the first time"

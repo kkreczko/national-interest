@@ -188,6 +188,19 @@ fn sizes(data: &Arc<GameData>) {
         println!("law: rules and lists {}, answer form {}, today and the text {}", q.system.chars().count(), q.schema.unwrap().to_string().chars().count(), q.turns[0].text.chars().count());
         let who = g.engine.world.country(c).politics.leader();
         let q = ni_server::dialogue::question(&g.engine, c, who, "pl", &[], "?").0;
+        let same = |a: &ni_llm::Request, b: &ni_llm::Request| {
+            let flat = |q: &ni_llm::Request| format!("{}{}", q.system, q.turns.iter().map(|t| t.text.as_str()).collect::<String>()).chars().collect::<Vec<_>>();
+            let (a, b) = (flat(a), flat(b));
+            (a.iter().zip(&b).take_while(|(x, y)| x == y).count(), b.len())
+        };
+        let (one, two) = (ni_server::reader::question(&g.engine, c, "pl", "VAT 20%"), ni_server::reader::question(&g.engine, c, "pl", "Podatek od spadków 10%"));
+        println!("law: of the second question {:?} letters are the same as in the first", same(&one, &two));
+        for (i, part) in one.system.split("\n\n").enumerate() { println!("  rules and lists, part {i}: {} {}", part.chars().count(), part.chars().take(50).collect::<String>().replace('\n', " ")); }
+        for (i, part) in one.turns[0].text.split("\n\n").enumerate() { println!("  today, part {i}: {} {}", part.chars().count(), part.chars().take(50).collect::<String>().replace('\n', " ")); }
+        println!("law: the form in words {} letters\n{}", ni_llm::in_words(one.schema.as_ref().unwrap(), &one.system).chars().count(), ni_llm::in_words(one.schema.as_ref().unwrap(), &one.system));
+        let turns = [ni_llm::Turn { user: true, text: "Jak idzie praca?".into() }, ni_llm::Turn { user: false, text: "Dobrze.".into() }];
+        let ask = |h: &[ni_llm::Turn], said: &str| ni_server::dialogue::question(&g.engine, c, g.engine.world.country(c).politics.leader(), "pl", h, said).0;
+        println!("talk: of the second question of a talk {:?} letters are the same as in the first", same(&ask(&[], "Jak idzie praca?"), &ask(&turns, "A co z inflacją?")));
         println!("talk: rules {}, answer form {}, report {}", q.system.chars().count(), q.schema.unwrap().to_string().chars().count(), q.turns[0].text.chars().count());
         Ok(())
     }).unwrap();

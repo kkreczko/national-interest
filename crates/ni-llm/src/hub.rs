@@ -1,17 +1,17 @@
-use crate::{catalogue::*, config::*, local::LocalServer, prompts, providers::{CUT, Http}};
+use crate::{catalogue::*, config::*, local::LocalServer, prompts, live::Live, providers::{CUT, Http, Ways}};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fmt, path::PathBuf, sync::{Condvar, Mutex}, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum LlmError {
-    None, NoKey, BadKey, NoModel, NoCredit, RateLimited, Timeout, Refused, Budget, Network(String), Http(u16, String), BadOutput(String), Recorded(String, String) }
+    None, NoKey, BadKey, NoModel, NoCredit, RateLimited, Timeout, Refused, Budget, Stopped, Network(String), Http(u16, String), BadOutput(String), Recorded(String, String) }
 impl fmt::Display for LlmError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Self::None => write!(f, "no model configured"), Self::NoKey => write!(f, "no API key"), Self::BadKey => write!(f, "key rejected"), Self::NoModel => write!(f, "the provider has no such model"),
             Self::NoCredit => write!(f, "no credit left on the provider account"), Self::RateLimited => write!(f, "too many requests"), Self::Timeout => write!(f, "timed out"),
-            Self::Refused => write!(f, "the model refused"), Self::Budget => write!(f, "the monthly spending limit is used up"), Self::Network(e) => write!(f, "network: {e}"),
+            Self::Refused => write!(f, "the model refused"), Self::Budget => write!(f, "the monthly spending limit is used up"), Self::Stopped => write!(f, "stopped by the player"), Self::Network(e) => write!(f, "network: {e}"),
             Self::Http(c, e) => write!(f, "error {c}: {e}"), Self::BadOutput(e) => write!(f, "invalid reply: {e}"), Self::Recorded(_, e) => write!(f, "{e}"),
         }
     }
@@ -73,7 +73,7 @@ impl LlmError {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::None => "no_model", Self::NoKey => "no_key", Self::BadKey => "key", Self::NoModel => "model", Self::NoCredit => "credit", Self::RateLimited => "busy", Self::Timeout => "time", Self::Refused => "refused",
-            Self::Budget => "budget", Self::Network(_) => "network", Self::Http(..) => "error", Self::BadOutput(e) if e == CUT => "cut", Self::BadOutput(_) => "answer", Self::Recorded(..) => "recorded",
+            Self::Budget => "budget", Self::Stopped => "stopped", Self::Network(_) => "network", Self::Http(..) => "error", Self::BadOutput(e) if e == CUT => "cut", Self::BadOutput(_) => "answer", Self::Recorded(..) => "recorded",
         }
     }
 }
@@ -158,7 +158,7 @@ impl Hub {
         }
         if p.model.is_empty() { return Err(LlmError::NoModel); }
         let q = Request { system: "You are being checked for a connection.".into(), turns: vec![Turn { user: true, text: "Answer with the one word: yes".into() }], schema: None, max_tokens: rule.answer_tokens + catalogue().patience.thinking_tokens, hard: false };
-        let r = Http::new(Duration::from_secs(rule.answer_seconds)).ask(p, key, &q, false, None)?;
+        let r = Http::new(Duration::from_secs(rule.answer_seconds)).ask(p, key, &q, Ways::default())?;
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
         u.usd += p.cost(&r.tokens);
@@ -226,7 +226,9 @@ impl Hub {
     }
 
     pub fn ask(&self, task: Task, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> { self.ask_for(task, false, prefer, q) }
-    pub fn ask_for(&self, task: Task, small: bool, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> {
+    pub fn ask_live(&self, task: Task, q: &Request, live: &Live) -> Result<Reply, LlmError> { self.put(task, false, None, q, Some(live)) }
+    pub fn ask_for(&self, task: Task, small: bool, prefer: Option<&str>, q: &Request) -> Result<Reply, LlmError> { self.put(task, small, prefer, q, None) }
+    fn put(&self, task: Task, small: bool, prefer: Option<&str>, q: &Request, live: Option<&Live>) -> Result<Reply, LlmError> {
         let mut q = q.clone();
         q.system = plain(&q.system);
         for t in &mut q.turns { t.text = plain(&t.text); }
@@ -240,6 +242,7 @@ impl Hub {
         let ends = order.len();
         for (n, p) in order.into_iter().enumerate() {
             let mut said: Option<(String, String)> = None;
+            let thinking = catalogue().thinking.ways(&p.id, &p.model, Some(task));
             let mut room = patience.thinking_tokens;
             let mut attempt = 0;
             while attempt < 3 {
@@ -250,7 +253,7 @@ impl Hub {
                 let mut pass = gate.map(|gate| { gate.enter(&p); Pass { gate, p: &p, crowded: false } });
                 let began = Instant::now();
                 if p.id != LOCAL_ID { q.max_tokens += room; }
-                let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, true, wait);
+                let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, Ways { keep: true, wait, thinking: &thinking, live });
                 if let (Some(x), Err(LlmError::RateLimited)) = (&mut pass, &got) { x.crowded = true; }
                 drop(pass);
                 if queued && matches!(got, Ok(_) | Err(LlmError::Timeout)) { self.timed(&p, began.elapsed().as_secs_f64()); }
@@ -275,6 +278,7 @@ impl Hub {
                     _ => None,
                 };
                 last = error;
+                if last == LlmError::Stopped { return Err(last); }
                 let Some(s) = pause else { break };
                 attempt += 1;
                 std::thread::sleep(Duration::from_secs(s));
