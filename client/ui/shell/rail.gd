@@ -20,10 +20,14 @@ class Cell extends Button:
 	func _draw() -> void:
 		var ink := Book.ink(id)
 		draw_rect(Rect2(Vector2.ZERO, size), ink if on else Look.CARD if is_hovered() else Look.PAPER)
-		var tall := minf(54.0, size.y - 46.0)
-		var top := (size.y - tall - 24.0) * 0.5
+		var words := Kit.t("shell.domain." + id)
+		var lines := [words] if Look.ui_medium.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= size.x - 4.0 or not words.contains(" ") else [words.left(words.rfind(" ")), words.substr(words.rfind(" ") + 1)]
+		var more := (lines.size() - 1) * 14.0
+		var tall := minf(54.0, size.y - 46.0 - more)
+		var top := (size.y - tall - 24.0 - more) * 0.5
 		Sign.put(self, mark, Vector2((size.x - Sign.wide(mark, tall)) * 0.5, top), tall, Look.OVER if on else ink)
-		Drawn.put(self, Look.ui_medium, Vector2(0, top + tall + 20.0), Kit.t("shell.domain." + id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Look.OVER if on else Look.TEXT)
+		for i in lines.size():
+			Drawn.put(self, Look.ui_medium, Vector2(0, top + tall + 20.0 + i * 14.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Look.OVER if on else Look.TEXT)
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 0)

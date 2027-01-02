@@ -39,7 +39,7 @@
  "call.class.general.about": "Commanders who want to act and need your word.",
  "call.class.general.title": "A general asks for leave",
  "call.class.minister": "ministers",
- "call.class.minister.about": "Matters a minister does not decide alone. How many there are is set in State → Cabinet → Who runs what.",
+ "call.class.minister.about": "Matters a minister does not decide alone. How many there are is set in Decide → Who decides what → Who runs what.",
  "call.class.minister.title": "A minister asks for a decision",
  "call.class.offer": "private offers",
  "call.class.offer.about": "Money and favours nobody talks about aloud.",

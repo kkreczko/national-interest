@@ -264,7 +264,7 @@ The look is called the night print: the statistics of the state printed as a pos
 - `Kit.reasons` stretches its bars to the largest reason (steps of 5, 10, 20, 50 and 100 points).
 - The map: the shader of the ground draws the colour of the state, its borders, the coast and what happens on the land (occupation, damage, unrest); the colours and widths of lines come from `LAND`. Names of states are in sentence case; their sheet of glyphs, `map/data/glyphs.*`, is made by `python3 tools/map_labels.py glyphs`. The places of names in `map/data/names.json` were fitted with the widths of Vollkorn, the typeface of the map before; `python3 tools/map_labels.py places seas` fits them with the present one and moves names, so it has not been run. `python3 tools/map_labels.py SDN` fits only the names of the regions of the states named and leaves the rest, for a state that was divided anew.
 - Inks (`INKS` in `core/looks.gd`) belong to domains: ochre economy, verdigris society, cobalt world, plum force, bone the state, ash the record. Vermilion and leaf are judgments and never stand without a sign or an arrow, because some inks are close to each other for people with colour-vision deficiencies.
-- The parts of the shell: `strip` (eight figures of the state), `rail` (six domains), `contents` (the areas of a domain and their pages, each with its headline figure), `page` (the page itself), `desk` (what waits for a decision, and the end of the turn). `book.gd` is the table that says which panel and tab belongs to which domain and area, what its headline is and which way is good.
+- The parts of the shell: `strip` (eight figures of the state), `rail` (the decisions, the domains and the wall), `contents` (the areas of a domain and their pages, each with its headline figure), `page` (the page itself), `deeds` (what can be done on it), `desk` (what waits for a decision, and the end of the turn). `book.gd` is the table that says which panel and tab belongs to which domain and area, what its headline is and which way is good.
 - `trend.gd` remembers the figures of the last two turns. An arrow means a change of at least half of the last digit shown, so there are none in the first turn.
 - A page is a file in `ui/shell/pages/`, named in `pages.gd` by panel and tab. `ui/panels/` holds the title and the tabs of each panel, what several pages of it share, and the tabs that need no page of their own (the question, the speech, the programme, the record, tools, settings, decisions of models). `poster.gd` has the common pieces: the lead figure, a line with a label and a drawing, a note, a reason with its signs.
 - Counting: `Count` draws rows of signs, and one sign always stands for the same number, which the page says in words. A sign is never made bigger for a bigger number. What is left over is shown as half a sign. `ScaleBar` is for shares, `Steps` for a series in time, `Crowd` for the pyramid of ages, `Chamber` for seats, `Months` for time left.
@@ -286,6 +286,31 @@ The look is called the night print: the statistics of the state printed as a pos
 - The size can be changed in a running game: `Screen.changed` lays the shell out again and redraws every control. `dev/shots.gd` does it with `size=0`, `1` or `2` among the arguments of a view.
 - Names on the map, both rules at once: the shader `name.gdshader` moves the name of a state into the free part of the window, or hides it, and `captions.gd` counts the same thing again to know which states need a name written for them. Both must have the same limits. The projection matrix of the shader has its vertical axis turned over in Vulkan, which is why the shader asks for its sign. A name written by `captions.gd` tries eight stretches of the state, three places in each, and takes the one with the least sea, border and foreign land under it and no capital.
 - Names of regions: `names.gd: _aside` moves the name of a region off the name of its state, but never to a place where more of it lies outside the region than before; a name with no room gives way (`captions.muted`). A region that bears the name of one of its cities (Berlin, Vienna, Prague) gives way while that city is named (`_twin`), so `captions.gd` places the cities first and mutes the regions after. To look at one place: `NI_ONLY="-/clear=1/focus=region:138/near=40"`, where `near` is the distance of the camera.
+
+### Where things are and what can be done
+
+The map is the main screen. A page slides in from the left beside it and never covers it all; the desk of decisions stays at the right. What a page tells and what it lets the player do are kept apart: the data stand on the left, and every order is in the same block "What you can do" at the right edge of the page.
+
+**The block** (`ui/shell/deeds.gd`, class `Deeds`). A page does not draw its orders, it hands them over; `PanelBase` keeps them until the page is whole.
+
+- `p.offer(items, head := "", first := false)` gives orders that concern the whole page, under a heading of their own when there is one. `p.withdraw(head)` takes such a group back.
+- `p.pick(row, key, name, items)` makes a row of a list something to choose: a click frames it, and the block then shows the orders for that one law, state, unit or building above the rest. `p.pick_rows(grid, rows)` does the same for the rows of a grid. `Ledger` takes it through `wrap` of a row. A page opened with `item` in its arguments chooses that row at once.
+- `p.sole = true` is for a page that has everything it needs and wants nothing added from the server.
+- An item is what `Panels.act` returns, a description (`id`, `title`, `text`, `order`) or a control of its own, such as a slider.
+- The block adds what `guide.actions` gives for the page and the page has not offered itself. An order that the server refuses for everyone now is grey and says why; an order with a target is never shut by the reason given for the same order without one. What an order costs is asked only when nothing is missing in it.
+- A page to read only says so and names the pages where the matter is decided (`Book.decided`).
+
+What stays in the middle on purpose is what changes the view and not the state: sorting, filters, fields of search, layers of the map, the choice of a figure or a year.
+
+**Alerts** (`ui/shell/alerts.gd`) are the row of signs at the right of the strip, from `guide.alerts`, the gravest first. A click leads to the page and the row where the matter is decided. What does not fit is under `+n`.
+
+**Decisions** (`ui/shell/pages/decisions_page.gd`) is the first entry of the rail: what waits now, and then every order of the server by domain and page, with the number of those possible at the moment, a field that filters all of them and a switch that leaves only the possible ones.
+
+**The menu** is `Book.DOMAINS`: domain, area, page, and nothing deeper. One area is one line of the table. A page stands in it once, in the domain where a player looks for it and not where the panel that draws it belongs; `INKS` keeps the colour of the domain. `Book.place(page)` gives the path in words.
+
+`Way` (`ui/shell/way.gd`) is the one place that asks for `guide.alerts` and `guide.actions` and follows what they return, an `order` or an `open`.
+
+- Trial: `dev/layout.tscn` (works with `--headless`) opens every page of the menu and looks for an order left between the data and for a page without the block, checks that every page stands in the menu once, follows every alert, finds every order, page and state by both of its names, and watches the page slide in. `NI_TURNS=6` plays six turns before the pages. Set `XDG_DATA_HOME` to a folder of your own first. For pictures `NI_ONLY=find` with `NI_FIND=<words>` opens the search, and `glide=1/strip=6` among the arguments of a view shows the slide in frames.
 
 ### The pages of the state
 
