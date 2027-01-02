@@ -44,6 +44,7 @@ pub struct Shared {
     pub clients: Mutex<BTreeMap<u64, std::sync::mpsc::Sender<Vec<u8>>>>,
     pub plans: crate::minds::Plans,
     pub press: Mutex<BTreeMap<String, Value>>,
+    pub asking: crate::live::Running,
     pub report: Mutex<Value>,
     pub lab: crate::lab::Lab,
     pub lesson: Mutex<Option<crate::lesson::Desk>>,
@@ -57,7 +58,7 @@ impl Shared {
         let hub = Arc::new(ni_llm::Hub::open(llm));
         let local = hub.config().local;
         if local.enabled { if let Err(e) = hub.local.start(&local) { eprintln!("local model: {e}"); } }
-        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, home, waiting: Default::default(), office: Default::default(), unwritten: false.into(), pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
+        Arc::new(Shared { eras: Mutex::new(BTreeMap::from([(data.start, data.clone())])), data, game: RwLock::new(None), hub, saves, home, waiting: Default::default(), office: Default::default(), unwritten: false.into(), pending: 0.into(), running: false.into(), auto: false.into(), private: false.into(), delay_ms: 400.into(), wake: Default::default(), clients: Default::default(), plans: Default::default(), press: Default::default(), asking: Default::default(), lab: Default::default(), lesson: Default::default(), report: Mutex::new(Value::Null), upload: Default::default(), saving: Default::default() })
     }
     pub fn read(&self) -> RwLockReadGuard<'_, Option<Game>> { self.game.read().unwrap_or_else(|e| e.into_inner()) }
     pub fn write(&self) -> RwLockWriteGuard<'_, Option<Game>> { self.game.write().unwrap_or_else(|e| e.into_inner()) }
@@ -135,6 +136,7 @@ impl Shared {
         self.auto.store(false, Ordering::SeqCst);
         self.plans.answered_by(None);
         self.papers().clear();
+        self.asking.stop_all();
         self.waiting.lock().unwrap_or_else(|e| e.into_inner()).clear();
         *self.office.lock().unwrap_or_else(|e| e.into_inner()) = Default::default();
         *self.write() = Some(g);

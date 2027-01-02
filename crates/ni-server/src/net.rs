@@ -98,7 +98,7 @@ fn client(shared: &Arc<Shared>, mut stream: TcpStream, me: &mut Client, token: O
         }
         if views::slow(&method) {
             let (shared, tx, player) = (shared.clone(), tx.clone(), me.player);
-            std::thread::spawn(move || { let r = views::handle(&shared, player, &method, &params); let _ = tx.send(frame(&views::envelope(id, r))); });
+            std::thread::spawn(move || { let heard = std::sync::Mutex::new(tx.clone()); let say = |kind: &str, data: Value| { let _ = heard.lock().unwrap_or_else(|e| e.into_inner()).send(frame(&json!({"push": kind, "data": data}))); }; let r = views::handle_live(&shared, player, &method, &params, &say); let _ = tx.send(frame(&views::envelope(id, r))); });
         } else {
             let r = views::handle(shared, me.player, &method, &params);
             if tx.send(frame(&views::envelope(id, r))).is_err() { return Ok(()); }

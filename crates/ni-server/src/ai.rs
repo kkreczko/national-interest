@@ -1,7 +1,7 @@
-use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, laid, reader};
+use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, laid, live::Tell, reader};
 use ni_core::prelude::*;
-use ni_llm::{LlmError, Task, Turn};
-use std::{collections::BTreeMap, sync::{Arc, MutexGuard, atomic::{AtomicU64, Ordering}}};
+use ni_llm::{Heard, Live, LlmError, Task, Turn, whole_items};
+use std::{collections::BTreeMap, sync::{Arc, Mutex, MutexGuard, atomic::{AtomicU64, Ordering}}};
 
 fn plainly(e: &LlmError) -> String {
     match e {
@@ -13,7 +13,8 @@ fn plainly(e: &LlmError) -> String {
 }
 
 impl Shared {
-    pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
+    pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> { self.talk_live(actor, p, &Tell::nobody()) }
+    pub fn talk_live(&self, actor: CountryId, p: &Value, tell: &Tell) -> Result<Value, String> {
         let text: String = p["text"].as_str().ok_or("nothing was said")?.chars().take(2000).collect();
         let mut base = Command::new(actor, Source::Player, "people.talk", json!({"person": p["person"], "text": text, "laid": p["laid"].as_array().cloned().unwrap_or_default()}));
         let (who, lang, stem, heard_before, text, base, q) = self.with(|g| {
@@ -34,13 +35,28 @@ impl Shared {
         if let Some((mut q, actions, report)) = q {
             let said = format!("{heard_before}{text}");
             let ground = Ground { report: &report, said: &said, known: report.to_string(), stem, spoken: true, broad: false };
-            let mut got = self.hub.ask(Task::Talk, None, &q);
+            let told = Mutex::new((0usize, false));
+            let hear = |h: Heard| {
+                let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
+                let say = |step: &str, parts: &[grounds::Part]| (tell.say)("talk", json!({"person": p["person"], "step": step, "parts": parts.iter().map(|x| json!({"text": x.text, "kind": x.kind, "topics": []})).collect::<Vec<_>>()}));
+                match h {
+                    Heard::Asked => { *told = (0, false); say("asked", &[]); }
+                    Heard::Thinking => if !told.1 { told.1 = true; say("thinking", &[]); },
+                    Heard::Text(t) => {
+                        let Some(v) = whole_items(t) else { return };
+                        let parts = ground.all(&v["parts"]).0;
+                        if parts.len() > told.0 { told.0 = parts.len(); say("speaking", &parts); }
+                    }
+                }
+            };
+            let live = Live { heard: &hear, stop: &tell.stop };
+            let mut got = self.hub.ask_live(Task::Talk, &q, &live);
             if let Ok(r) = &got {
-                let bad = ground.all(&r.json["parts"]).1;
-                if !bad.is_empty() {
+                let (good, bad) = ground.all(&r.json["parts"]);
+                if !bad.is_empty() && good.iter().all(|x| x.kind == "speech") {
                     q.turns.push(Turn { user: false, text: r.json.to_string() });
                     q.turns.push(Turn { user: true, text: grounds::complaint(&bad) });
-                    if let Ok(again) = self.hub.ask(Task::Talk, None, &q) { if ground.all(&again.json["parts"]).1.len() < bad.len() { got = Ok(again); } }
+                    if let Ok(again) = self.hub.ask_live(Task::Talk, &q, &live) { if ground.all(&again.json["parts"]).1.len() < bad.len() { got = Ok(again); } }
                 }
             }
             match got {
@@ -56,6 +72,7 @@ impl Shared {
                     refused = heard.refused;
                     by = r.provider;
                 }
+                Err(LlmError::Stopped) => return Err(LlmError::Stopped.to_string()),
                 Err(e) => note = json!(e.to_string()),
             }
         }
@@ -64,11 +81,12 @@ impl Shared {
             if let Some(x) = item { cmd.params["pending"] = json!([x]); }
             if let Some(x) = terms.filter(|_| ni_people::files::table::of(&cmd).is_empty()) { cmd.params["reply"] = json!(x); }
         }
-        let out = self.with_idle(|g| g.engine.execute(cmd))?;
+        let out = self.carry_out(cmd, tell)?;
         Ok(json!({"outcome": out, "note": note, "refused": refused, "unfounded": unfounded, "by": by}))
     }
 
-    pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> {
+    pub fn translate_law(&self, actor: CountryId, text: &str) -> Result<Value, String> { self.translate_law_live(actor, text, &Tell::nobody()) }
+    pub fn translate_law_live(&self, actor: CountryId, text: &str, tell: &Tell) -> Result<Value, String> {
         let (lang, text, rounds, mut q) = self.with(|g| {
             let r = &Content::of(&g.engine.data).law;
             let text: String = text.chars().take(r.letters).collect();
@@ -78,7 +96,21 @@ impl Shared {
         let (mut best, mut trouble): (Option<(reader::Reading, String)>, Option<String>) = (None, None);
         for round in 0..rounds {
             let Some(q) = q.as_mut() else { break };
-            let r = match self.hub.ask(Task::Law, None, q) { Ok(r) => r, Err(e) => { trouble = Some(e.to_string()); break; } };
+            let told = Mutex::new((0usize, false));
+            let say = |step: &str, changes: Value| (tell.say)("law", json!({"step": step, "round": round, "changes": changes}));
+            let hear = |h: Heard| {
+                let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
+                match h {
+                    Heard::Asked => { *told = (0, false); say("asked", json!([])); }
+                    Heard::Thinking => if !told.1 { told.1 = true; say("thinking", json!([])); },
+                    Heard::Text(t) => {
+                        let changes: Vec<Value> = whole_items(t).iter().flat_map(|v| v["changes"].as_array().cloned().unwrap_or_default()).map(|x| x["quote"].clone()).collect();
+                        if changes.len() > told.0 { told.0 = changes.len(); say("writing", json!(changes)); }
+                    }
+                }
+            };
+            let r = match self.hub.ask_live(Task::Law, q, &Live { heard: &hear, stop: &tell.stop }) { Ok(r) => r, Err(LlmError::Stopped) => return Err(LlmError::Stopped.to_string()), Err(e) => { trouble = Some(e.to_string()); break; } };
+            say("weighing", r.json["changes"].as_array().into_iter().flatten().map(|x| x["quote"].clone()).collect());
             let read = self.with(|g| Ok(reader::interpret(&g.engine, actor, &lang, &text, &r.json)))?;
             if round + 1 < rounds && !read.faults.is_empty() { q.turns.push(Turn { user: false, text: r.json.to_string() }); q.turns.push(Turn { user: true, text: reader::complaint(&read.faults) }); }
             let done = read.faults.is_empty();

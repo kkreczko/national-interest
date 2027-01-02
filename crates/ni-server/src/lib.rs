@@ -14,6 +14,7 @@ pub mod guide;
 pub mod lab;
 pub mod laid;
 pub mod lesson;
+pub mod live;
 pub mod minds;
 pub mod net;
 pub mod office;
