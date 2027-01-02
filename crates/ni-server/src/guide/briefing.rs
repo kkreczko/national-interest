@@ -184,6 +184,7 @@ impl Reader<'_> {
         v["parts"] = json!(parts);
         v["parts_unit"] = card["unit"].clone();
         v["changes"] = json!(card["changes"].as_array().cloned().unwrap_or_default());
+        v["recorded"] = json!(x.own() && self.e().data.concepts.find(&x.topic).is_some_and(|k| !k.1.changes.is_empty()));
         v["facts"] = json!(x.facts.iter().filter_map(|k| self.fact(k)).collect::<Vec<_>>());
         v["carrier"] = json!(self.desk.title(&x.topic));
         v["through"] = json!(!x.own());

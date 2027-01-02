@@ -155,8 +155,12 @@ static func _detail(c: Container, x: Dictionary, d: Dictionary) -> void:
 	if not x.parts.is_empty():
 		_head(c, Kit.t("briefing.parts", {"name": _low(str(x.carrier))}))
 		_parts(c, x, money)
-	if not x.changes.is_empty():
-		c.add_child(Cards.rich(Kit.t("briefing.changes", {"list": ", ".join(x.changes.slice(0, 4).map(func(y: Dictionary) -> String: return _low(str(y.get("name", "")))))}), 14, Look.TEXT_DIM))
+	var moved: Array = x.changes.filter(func(y: Dictionary) -> bool: return absf(float(y.value)) >= 0.0005)
+	if not moved.is_empty():
+		var measure := "points" if moved[0].points else "share" if str(x.parts_unit) in ["percent", "percent0", "rate", "signed"] else "part"
+		c.add_child(Cards.rich(Kit.t("briefing.changes", {"unit": Kit.t("briefing.changes." + measure), "list": ", ".join(moved.slice(0, 4).map(func(y: Dictionary) -> String: return "%s (%s)" % [_low(str(y.text)), Kit.signed(float(y.value), not y.points)]))}), 14, Look.TEXT_DIM))
+	elif x.recorded:
+		c.add_child(Poster.note(Kit.t("briefing.changes.first" if d.first else "briefing.changes.none")))
 	if not x.facts.is_empty():
 		c.add_child(Kit.gap(2))
 		c.add_child(Poster.facts(x.facts.map(func(f: Dictionary) -> Control: return _fact(f, money)), 3))
