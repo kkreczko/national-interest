@@ -194,3 +194,23 @@ fn people_whose_bonds_become_deposits_are_no_richer() {
     let (usual, swapped, given) = (plan(0.0, false), plan(0.05, false), plan(0.05, true));
     assert!((swapped / usual - 1.0).abs() < 0.25 * (given / usual - 1.0), "plans {usual}, after a swap {swapped}, after a gift {given}");
 }
+
+#[test]
+fn banks_send_abroad_a_windfall_and_not_the_profit_their_owners_live_on() {
+    let sent = |gift: f64| {
+        let (d, mut e) = game();
+        let id = d.find_country("IND").unwrap();
+        {
+            let c = &mut e.world.country_mut(id).econ;
+            let (bank, dealer, y) = (c.bank, c.fx_dealer, c.m.gdp);
+            c.ledger.issue(bank, gift * y, Flow::AssetSale);
+            c.ledger.retire(dealer, 0.01 * y, Flow::AssetSale);
+        }
+        e.step_month(&[]);
+        let c = &e.world.country(id).econ;
+        c.x.books.abroad * c.m.fx / c.m.gdp
+    };
+    let (usual, windfall) = (sent(0.0), sent(0.02));
+    println!("sent abroad by the banks of India in a month, share of yearly output: {usual:.5}, {windfall:.5} after a windfall of .02");
+    assert!(usual < 2e-4 && windfall > 2e-3, "{usual} {windfall}");
+}
