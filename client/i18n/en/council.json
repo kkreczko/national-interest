@@ -3,5 +3,14 @@
  "council.change": "Another figure",
  "council.now": "now {n}",
  "council.approve": "Approve with this figure",
- "council.leave": "From now on, decide on your own in this field"
+ "council.leave": "From now on, decide on your own in this field",
+ "council.budget.gain": "The budget gains {n} a year ({share} of GDP).",
+ "council.budget.loss": "The budget loses {n} a year ({share} of GDP).",
+ "council.cost": "Cost: {list}.",
+ "council.capital": "{n} political capital",
+ "council.see": "Open the page: {page}",
+ "council.part.law": "What would change",
+ "council.part.now": "Why now",
+ "council.part.stakes": "What hangs on it",
+ "council.part.known": "What else we know"
 }

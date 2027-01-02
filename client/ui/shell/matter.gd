@@ -30,12 +30,19 @@ static func build(x: Dictionary, done: Callable) -> Control:
 	if str(x.text) != "" and str(x.text) != str(x.title):
 		words.add_child(Cards.rich(x.text, 18))
 	var known := Kit.col(8)
-	for s in x.details + x.why:
-		if str(s) == str(x.title):
+	var law: Array = x.details + ([Desk.budget(x.effects)] if Desk.budget(x.effects) != "" else [])
+	for part: Array in [["law", law], ["now", x.now], ["stakes", x.stakes], ["known", x.why]]:
+		if part[1].is_empty():
 			continue
-		known.add_child(_known(str(s)))
+		if known.get_child_count() > 0:
+			known.add_child(Kit.gap(4))
+		known.add_child(Kit.text(Kit.t("council.part." + part[0]), 13, Look.TEXT_DIM, Look.ui_medium))
+		for s in part[1]:
+			known.add_child(_known(str(s)))
 	if x.room != null:
 		known.add_child(Kit.flow([Kit.button(Kit.t("ui.inbox.room." + (str(x.room.args.tab) if str(x.room.args.get("tab", "")) in ["talks", "mandate"] else str(x["class"]))), func() -> void: CallSheet.enter(x), x.replies.size() < 2)]))
+	if not x.see.is_empty():
+		known.add_child(Kit.flow(x.see.map(func(v: Dictionary) -> Control: return Kit.link(Kit.t("council.see", {"page": I18n.t("tab." + str(v.args.tab))}), func() -> void: Game.open_panel.emit(str(v.panel), v.args), 15))))
 	words.add_child(Kit.gap(2))
 	words.add_child(Kit.row([Kit.wide(known, 1.5), Kit.wide(_term(x), 1.0)], 32))
 	var c := Kit.col(20)
