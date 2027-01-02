@@ -546,7 +546,7 @@ fn refusal(w: &World, i: usize, rs: &'static Rules) -> Option<PersonId> {
     required(w, o.actor, kind(&o.kind, rs)?).into_iter().filter(|p| o.insiders.iter().any(|x| x.person == *p)).find(|p| { let x = w.person(*p); leak::opposition(w, o, *p, rs) - rule.refuse_loyalty * x.traits.loyalty - rule.refuse_opinion[0] * x.opinion_of(E::Country(o.actor)).max(-rule.refuse_opinion[1]) - rule.refuse_fear * x.fear > rule.refuse_from })
 }
 
-fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
+pub(crate) fn intercept(w: &mut World, ctx: &Ctx, i: usize, k: &Kind) {
     let rs = rules(ctx.data);
     let rule = &rs.ops;
     let a = w.ops[i].actor;

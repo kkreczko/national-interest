@@ -1,0 +1,8 @@
+{
+ "event.people.file_handed.body": "The services of another state ({by}) have handed us what they hold on this person. It says: {secret}. The file is on the page of files and says from whom it came.",
+ "event.people.file_handed.title": "A file from abroad: {who}",
+ "event.people.files_warned.body": "Papers on one of our people ({about}) were brought to {who} by a foreign state ({country}). The offer was not taken, and we now know who is behind it.",
+ "event.people.files_warned.title": "{who} warns us of a file from abroad",
+ "warn.people.files_warns": "The leader of this party is well disposed to this person and will most likely warn of who brought the file",
+ "why.people.files_partner": "its partner learns of the file"
+}
