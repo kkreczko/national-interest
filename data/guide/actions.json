@@ -1,0 +1,631 @@
+{
+ "pages": {
+  "cabinet/government": [
+   "politics.appoint",
+   "politics.dismiss",
+   "politics.confidence_vote",
+   "politics.early_election",
+   "politics.address",
+   "politics.emergency",
+   "politics.delegate"
+  ],
+  "cabinet/mandate": [
+   "politics.repeal",
+   "politics.promise",
+   "politics.coalition"
+  ],
+  "cabinet/majority": [
+   "politics.coalition",
+   "politics.confidence_vote",
+   "politics.negotiate",
+   "politics.promise",
+   "politics.provoke_split",
+   "politics.poach",
+   "politics.soften",
+   "politics.back_rival"
+  ],
+  "cabinet/talks": [
+   "politics.form_cabinet",
+   "politics.return_task",
+   "politics.negotiate",
+   "politics.sign_deal",
+   "politics.tour"
+  ],
+  "cabinet/matters": [
+   "cabinet.answer",
+   "cabinet.decide",
+   "cabinet.leave",
+   "cabinet.interrupt"
+  ],
+  "cabinet/reins": [
+   "cabinet.field",
+   "cabinet.all",
+   "cabinet.release",
+   "cabinet.priorities",
+   "cabinet.instruct",
+   "cabinet.limit",
+   "cabinet.lift",
+   "cabinet.reserve",
+   "cabinet.leave",
+   "cabinet.interrupt"
+  ],
+  "cabinet/delivery": [
+   "politics.expedite",
+   "politics.envoy",
+   "politics.digitize",
+   "politics.rollout_money",
+   "politics.inspect",
+   "politics.entrust",
+   "politics.replace_staff",
+   "politics.force_region"
+  ],
+  "cabinet/offices": [
+   "state.chiefs",
+   "state.freeze_pay",
+   "state.inquiry",
+   "state.purge",
+   "politics.replace_staff"
+  ],
+  "cabinet/succession": [
+   "politics.anoint",
+   "politics.testament",
+   "people.health_statement",
+   "people.leader_leave",
+   "people.leave_be"
+  ],
+  "cabinet/pillars": [
+   "politics.favor",
+   "politics.purge",
+   "politics.verdict",
+   "people.declaration"
+  ],
+  "cabinet/pledges": [
+   "politics.promise",
+   "politics.campaign_promise"
+  ],
+  "cabinet/report": [
+   "cabinet.study"
+  ],
+  "law/parliament": [
+   "politics.debate",
+   "politics.persuade",
+   "politics.position",
+   "politics.negotiate",
+   "politics.pack_court"
+  ],
+  "law/parties": [
+   "politics.legalize",
+   "politics.merge",
+   "politics.found_party",
+   "politics.rename_party",
+   "politics.party_leader",
+   "politics.build_base",
+   "politics.back_rival",
+   "politics.provoke_split",
+   "politics.poach"
+  ],
+  "law/elections": [
+   "politics.early_election",
+   "politics.campaign",
+   "politics.rig",
+   "politics.register",
+   "people.fund_campaign",
+   "people.fund_party"
+  ],
+  "law/trail": [
+   "politics.campaign",
+   "politics.campaign_promise",
+   "politics.debate",
+   "politics.tour"
+  ],
+  "law/programme": [
+   "politics.programme",
+   "politics.promise"
+  ],
+  "law/new_law": [
+   "politics.bill",
+   "politics.decree"
+  ],
+  "law/policies": [
+   "politics.bill",
+   "politics.decree"
+  ],
+  "law/bills": [
+   "politics.bill",
+   "politics.decree",
+   "politics.amend",
+   "politics.withdraw",
+   "politics.persuade",
+   "politics.position",
+   "politics.hear"
+  ],
+  "law/laws": [
+   "politics.repeal",
+   "politics.decree"
+  ],
+  "powers/president": [
+   "politics.persuade"
+  ],
+  "powers/committees": [
+   "politics.inquiry_open",
+   "politics.inquiry_answer",
+   "politics.inquiry_bargain",
+   "politics.inquiry_conduct",
+   "politics.inquiry_fall",
+   "politics.inquiry_testify"
+  ],
+  "powers/court": [
+   "politics.nominate_judge",
+   "politics.pack_court",
+   "politics.verdict"
+  ],
+  "powers/regions": [
+   "politics.region_deal",
+   "politics.force_region",
+   "nations.crisis",
+   "nations.autonomy",
+   "nations.referendum",
+   "nations.release_region"
+  ],
+  "people/list": [
+   "people.talk",
+   "people.reward",
+   "people.punish",
+   "people.protect",
+   "people.unprotect",
+   "people.arrest",
+   "people.bribe",
+   "people.recruit",
+   "people.release",
+   "people.confirm",
+   "people.close_talk",
+   "people.rouse",
+   "people.intimidate"
+  ],
+  "people/media": [
+   "people.info_outlet",
+   "people.info_censor",
+   "people.kill_story",
+   "people.info_campaign",
+   "people.plan"
+  ],
+  "budget/revenue": [
+   "economy.bond_program",
+   "nations.bank_loan",
+   "nations.fund_program",
+   "nations.fund_comply",
+   "cabinet.pact",
+   "economy.print_money"
+  ],
+  "budget/taxes": [
+   "politics.bill",
+   "politics.decree"
+  ],
+  "budget/spending": [
+   "politics.bill",
+   "politics.decree",
+   "economy.force_plan"
+  ],
+  "budget/bank": [
+   "economy.set_rate",
+   "economy.pressure_bank",
+   "economy.rate_promise",
+   "economy.print_money",
+   "economy.bond_program",
+   "economy.rescue_bank",
+   "economy.reserve",
+   "economy.deposit_freeze"
+  ],
+  "budget/currency": [
+   "economy.intervene",
+   "economy.currency_regime",
+   "economy.redenominate",
+   "economy.swap_line",
+   "economy.reserve_mix",
+   "economy.deposit_freeze",
+   "nations.fund_program"
+  ],
+  "budget/build": [
+   "economy.project",
+   "economy.cancel_project",
+   "economy.pay_ahead"
+  ],
+  "economy/overview": [
+   "economy.crisis_shield",
+   "cabinet.pact",
+   "economy.war_economy"
+  ],
+  "economy/market": [
+   "economy.reserve",
+   "society.relief"
+  ],
+  "economy/industry": [
+   "economy.disable_plants",
+   "economy.war_economy"
+  ],
+  "economy/firms": [
+   "economy.rescue_firm",
+   "economy.inspect_firm",
+   "economy.arms_order",
+   "economy.arms_cancel"
+  ],
+  "economy/trade": [
+   "nations.trade_talks",
+   "nations.contract",
+   "nations.lift_sanctions",
+   "nations.sanction"
+  ],
+  "economy/energy": [
+   "economy.reserve",
+   "economy.disable_plants",
+   "nations.pipeline",
+   "nations.contract"
+  ],
+  "economy/finance": [
+   "economy.rescue_bank",
+   "economy.crisis_shield",
+   "economy.deposit_freeze"
+  ],
+  "economy/logistics": [
+   "economy.project"
+  ],
+  "economy/shadow": [],
+  "economy/crypto": [
+   "economy.crypto_mine",
+   "economy.crypto_trade",
+   "people.steal_crypto"
+  ],
+  "exchange/floor": [
+   "market.short_ban",
+   "market.close",
+   "market.support"
+  ],
+  "exchange/companies": [
+   "market.order",
+   "market.cancel",
+   "market.float"
+  ],
+  "exchange/state_shares": [
+   "market.float",
+   "market.golden_share",
+   "market.order",
+   "market.cancel"
+  ],
+  "tech/tech_fields": [
+   "tech.focus",
+   "tech.program",
+   "tech.stop",
+   "tech.strategy"
+  ],
+  "tech/tech_projects": [
+   "tech.project",
+   "tech.stop",
+   "tech.partner"
+  ],
+  "tech/tech_races": [
+   "tech.partner",
+   "tech.share",
+   "tech.license",
+   "tech.control"
+  ],
+  "society/population": [
+   "society.refugees",
+   "society.sponsor"
+  ],
+  "society/opinion": [
+   "society.calm",
+   "politics.address",
+   "people.info_campaign",
+   "society.campaign"
+  ],
+  "society/groups": [
+   "society.calm",
+   "society.campaign"
+  ],
+  "society/faith": [
+   "society.clergy"
+  ],
+  "society/hospitals": [
+   "society.health_care"
+  ],
+  "society/health": [
+   "society.health_policy",
+   "society.disease_campaign",
+   "society.vaccines",
+   "society.health_pact",
+   "society.steal_research"
+  ],
+  "society/justice": [
+   "society.amnesty"
+  ],
+  "climate/disasters": [
+   "climate.army",
+   "climate.evacuate",
+   "climate.relief",
+   "climate.rebuild",
+   "climate.message",
+   "climate.appeal",
+   "climate.answer",
+   "climate.quarantine",
+   "climate.investigate",
+   "climate.aid"
+  ],
+  "climate/preparedness": [
+   "climate.prepare",
+   "climate.reserves"
+  ],
+  "climate/world_disasters": [
+   "climate.aid"
+  ],
+  "foreign/relations": [
+   "nations.treaty",
+   "nations.aid",
+   "nations.arms",
+   "nations.diplomatic_ties",
+   "nations.sanction",
+   "nations.lift_sanctions",
+   "nations.demand",
+   "nations.talks",
+   "nations.bank_loan",
+   "nations.lobby",
+   "nations.exercise",
+   "nations.recognise",
+   "nations.regime_policy",
+   "nations.war",
+   "nations.pledge",
+   "nations.indict",
+   "nations.surrender_suspect"
+  ],
+  "foreign/offers": [
+   "nations.reply",
+   "nations.answer",
+   "nations.follow_through",
+   "nations.trade_answer"
+  ],
+  "foreign/deals": [
+   "nations.trade_talks",
+   "nations.leave_talks",
+   "nations.trade_answer"
+  ],
+  "foreign/treaties": [
+   "nations.treaty",
+   "nations.end_treaty",
+   "nations.contract"
+  ],
+  "foreign/blocs": [
+   "nations.bloc",
+   "nations.bloc_stance",
+   "nations.found_bloc",
+   "nations.unify"
+  ],
+  "foreign/borders": [
+   "nations.border",
+   "nations.land_claim",
+   "nations.request_land",
+   "nations.swap_land",
+   "nations.cede",
+   "nations.release_region",
+   "nations.referendum",
+   "nations.autonomy"
+  ],
+  "foreign/crossings": [
+   "nations.crossing",
+   "nations.transit",
+   "nations.closure",
+   "nations.pipeline"
+  ],
+  "foreign/orgs": [
+   "nations.org",
+   "nations.dues",
+   "nations.vote",
+   "nations.veto_threat",
+   "nations.resolution",
+   "nations.candidacy",
+   "nations.evidence",
+   "nations.inspectors",
+   "nations.observers",
+   "nations.peacekeepers",
+   "nations.trade_case",
+   "nations.fund_program",
+   "nations.fund_comply",
+   "nations.list_person"
+  ],
+  "intel/agencies": [
+   "people.focus",
+   "people.surveil",
+   "people.turn_officer",
+   "people.trap",
+   "people.vet"
+  ],
+  "intel/information": [
+   "people.info_amplify",
+   "people.info_campaign",
+   "people.info_censor",
+   "people.info_checkers",
+   "people.info_expose",
+   "people.info_outlet",
+   "people.info_rebut",
+   "people.info_trace",
+   "people.info_trolls",
+   "people.disinformation"
+  ],
+  "intel/operations": [
+   "people.abort",
+   "people.unmask",
+   "people.play_back",
+   "people.leave_be",
+   "people.probe"
+  ],
+  "intel/new_operation": [
+   "people.arrest",
+   "people.assassinate",
+   "people.blackmail",
+   "people.cyberattack",
+   "people.disinformation",
+   "people.donate",
+   "people.fabricate",
+   "people.gather",
+   "people.implant",
+   "people.kidnap",
+   "people.recruit",
+   "people.sabotage",
+   "people.source",
+   "people.steal_tech",
+   "people.steal_crypto",
+   "people.support_coup",
+   "people.surveil",
+   "people.intimidate",
+   "people.interrogate",
+   "people.inform",
+   "people.rouse"
+  ],
+  "intel/defence": [
+   "people.trap",
+   "people.turn_officer",
+   "people.vet",
+   "people.play_back"
+  ],
+  "intel/findings": [
+   "people.disclose",
+   "people.blackmail",
+   "people.confirm"
+  ],
+  "military/forces": [
+   "military.alert",
+   "military.staff",
+   "military.stockpile",
+   "military.doctrine",
+   "nations.mobilize",
+   "economy.force_plan",
+   "economy.arms_order"
+  ],
+  "military/military_units": [
+   "military.raise",
+   "military.disband",
+   "military.move",
+   "military.deploy",
+   "military.commander",
+   "military.fortify"
+  ],
+  "military/military_air": [
+   "military.air_tasks",
+   "military.air_defense",
+   "military.wing",
+   "military.order_planes",
+   "military.dispersal",
+   "military.shelters"
+  ],
+  "military/military_navy": [
+   "military.fleet",
+   "military.order_ships",
+   "military.strait",
+   "nations.blockade",
+   "military.landing"
+  ],
+  "military/military_nuclear": [
+   "military.warheads",
+   "nations.nuclear_program",
+   "nations.nuclear_test",
+   "nations.nuclear_strike",
+   "military.dispersal"
+  ],
+  "military/wars": [
+   "nations.peace",
+   "nations.join_war",
+   "nations.aid",
+   "nations.arms",
+   "nations.talks",
+   "military.escalate",
+   "military.deescalate",
+   "nations.war"
+  ],
+  "military/conflicts": [
+   "conflict.amnesty",
+   "conflict.back",
+   "conflict.calm",
+   "conflict.clash",
+   "conflict.cut",
+   "conflict.dismiss",
+   "conflict.expose",
+   "conflict.hire",
+   "conflict.militia",
+   "conflict.offer",
+   "conflict.strategy",
+   "conflict.troops"
+  ],
+  "military/military_fronts": [
+   "military.sector",
+   "military.fortify",
+   "military.campaign",
+   "military.campaign_stop",
+   "military.deescalate"
+  ],
+  "military/military_battles": [
+   "military.battle_advance",
+   "military.battle_order",
+   "military.commander"
+  ],
+  "military/military_strikes": [
+   "military.campaign",
+   "military.campaign_stop"
+  ],
+  "military/military_occupation": [
+   "military.annex",
+   "military.occupation",
+   "military.release",
+   "military.free_puppet"
+  ],
+  "interest/fortune": [
+   "people.skim",
+   "people.stash",
+   "people.kickbacks",
+   "people.buy_private"
+  ],
+  "interest/private_offers": [
+   "people.take_offer",
+   "people.refuse_offer",
+   "people.inform"
+  ],
+  "interest/private_deals": [
+   "people.deal",
+   "people.pay",
+   "people.renege"
+  ],
+  "interest/exposure": [
+   "people.drop_probe",
+   "people.trade_shares",
+   "people.declaration"
+  ],
+  "crisis": [
+   "crisis.bluff",
+   "crisis.channel",
+   "crisis.choose",
+   "crisis.delegate",
+   "crisis.stall",
+   "crisis.talk",
+   "crisis.wait"
+  ],
+  "people/conversations": [
+   "people.talk",
+   "people.close_talk",
+   "people.close",
+   "people.threaten"
+  ],
+  "interest/purchases": [
+   "people.buy_private"
+  ]
+ },
+ "own": [
+  "cabinet.raise",
+  "cabinet.object",
+  "cabinet.hold",
+  "cabinet.pace",
+  "cabinet.purse"
+ ],
+ "tried": 3000,
+ "sources": {
+  "estimate": {
+   "tried": "targets and choices looked at before an order that needs one is called blocked; an order with more of them than this is shown as open"
+  }
+ }
+}

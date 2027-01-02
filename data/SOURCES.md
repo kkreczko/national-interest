@@ -403,6 +403,8 @@ A script marked *reproduces* was run on 27.12.2026 from the raw files in a separ
 | `data/tech/races.json` | estimate | levels of states in years, breakthroughs, races, megaprojects, industries: past dates from history as remembered, everything else by judgement; see `docs/DATA.md` | made for the game |
 | `data/library/*.json` | writing | scenarios and party programmes, one line each in the table below where a source is named in the file | made for the game; demands of parties are facts |
 | `data/guide/turn.json` | writing | what the page of a turn shows: units, kinds of events by who decided, lengths of lists | made for the game; the numbers carry marks in the file |
+| `data/guide/actions.json` | writing | on which page of the game each order is given, and the orders that are the ministers' own | made for the game; the number carries a mark in the file |
+| `data/guide/alerts.json` | writing | horizons and the weight of alerts | made for the game; the numbers carry marks in the file |
 | `data/guide/tasks.json` | writing | tasks of a first game: when each opens and when it is done | made for the game; the thresholds carry marks in the file |
 | `data/guide/trial.json` | writing | lengths of a trial of an order and the figures watched | made for the game; the numbers carry marks in the file |
 | `data/guide/did.json` | writing | how the work of a law in force is measured and the figures looked at | made for the game; the numbers carry marks in the file |
