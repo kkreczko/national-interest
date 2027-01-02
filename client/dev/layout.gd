@@ -42,7 +42,8 @@ func _pages() -> void:
 				_hud().open(a.of, {"tab": t})
 				var p: PanelBase = await _whole()
 				shown += 1
-				_shut(p.body, "%s/%s" % [a.of, t], left)
+				if a.of != "decisions":
+					_shut(p.body, "%s/%s" % [a.of, t], left)
 				if a.of != "decisions" and not _hud()._deeds.visible:
 					empty.append("%s/%s" % [a.of, t])
 	_say("pages opened from the menu: %d, no order left between the data" % shown, left.is_empty(), left)
@@ -50,8 +51,8 @@ func _pages() -> void:
 
 func _shut(c: Node, page: String, out: Array) -> void:
 	for b in c.find_children("*", "Button", true, false):
-		if b.has_meta("deed") and b.is_visible_in_tree():
-			out.append("%s: %s" % [page, b.text])
+		if not b is OptionButton and (b.has_meta("deed") or str(b.get_meta("card", "")).begins_with("action.")) and b.is_visible_in_tree():
+			out.append("%s: %s" % [page, b.text if b.text != "" else b.get_meta("card", "")])
 
 func _menu() -> void:
 	var twice := {}

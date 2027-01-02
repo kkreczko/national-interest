@@ -114,6 +114,7 @@ static func _both(p: PanelBase, both: HBoxContainer, d: Dictionary) -> void:
 	else:
 		_detail(detail, now, d)
 	both.add_child(Poster.top(Kit.wide(detail)))
+	_drafts(p, now)
 
 static func _rest(c: Container, key: String, list: Array, money: Dictionary) -> void:
 	if list.is_empty():
@@ -165,15 +166,26 @@ static func _detail(c: Container, x: Dictionary, d: Dictionary) -> void:
 	_head(c, Kit.t("briefing.do"))
 	for l: Dictionary in x.laws:
 		c.add_child(_law(l, money))
+		c.add_child(Kit.gap(2))
 	if x.laws.is_empty() and x["do"].is_empty():
 		c.add_child(Poster.note(Kit.t("briefing.do.none")))
 	if not x["do"].is_empty():
-		c.add_child(TasksPage._row("briefing.orders", x["do"].map(func(l: Dictionary) -> Control: return _lever(l))))
+		c.add_child(Poster.note(Kit.t("briefing.orders", {"list": "; ".join(x["do"].map(func(l: Dictionary) -> String: return _said(l)))})))
 	c.add_child(TasksPage._row("briefing.look", x.look.map(func(t: Dictionary) -> Control: return Cards.skip(Kit.button(Kit.t("tab." + str(t.tab)), func() -> void: Game.open_panel.emit(str(t.panel), {"tab": str(t.tab)}))))))
 
 static func _lever(l: Dictionary) -> Control:
-	var q: Dictionary = l.get("params", {})
-	return TasksPage._lever(l.merged({"text": Poster.capital(Kit.option_text("cabinet.instruct", "order", str(q.order)))}, true) if str(l.get("action", "")) == "cabinet.instruct" and q.has("order") else l)
+	return TasksPage._lever(l.merged({"text": _said(l)}, true) if _told(l) else l)
+
+static func _told(l: Dictionary) -> bool:
+	return str(l.get("action", "")) == "cabinet.instruct" and l.get("params", {}).has("order")
+
+static func _said(l: Dictionary) -> String:
+	if _told(l):
+		return Poster.capital(Kit.option_text("cabinet.instruct", "order", str(l.params.order)))
+	var b: Button = TasksPage._lever(l)
+	var words := b.text
+	b.free()
+	return words
 
 static func _scale(c: Container, x: Dictionary, money: Dictionary) -> void:
 	var rows: Array = [[Kit.t("briefing.ours"), x.now, Look.fill(Look.RED)], [str(x.whose), x.line, Look.TEXT_DIM]]
@@ -215,7 +227,7 @@ static func _fact(f: Dictionary, money: Dictionary) -> Control:
 		c.add_child(Kit.para(Kit.t("briefing.beside." + str(b.kind), {"n": CardBody.show(float(b.value), str(f.unit), money) if b.kind == "median" else I18n.percent(float(b.value), 1)}), 13, Look.TEXT_DIM))
 	return c
 
-static func _law(l: Dictionary, money: Dictionary, more: Array = []) -> Control:
+static func _law(l: Dictionary, money: Dictionary) -> Control:
 	var words := Kit.col(2)
 	var what := Kit.para(Poster.capital(RichCard.plain(str(l.text))), 15, Look.TEXT, Look.ui_medium)
 	words.add_child(Cards.skip(what) if str(l.topic) == "" else Cards.attach(what, str(l.topic)))
@@ -232,13 +244,19 @@ static func _law(l: Dictionary, money: Dictionary, more: Array = []) -> Control:
 	for m: Dictionary in l.minds:
 		if m.leaves:
 			words.add_child(Cards.skip(Kit.para(Kit.t("briefing.leaves", {"party": m.name}), 14, Look.fill(Look.RED))))
-	var door := Kit.button(Kit.t("briefing.draft"), func() -> void: Game.open_panel.emit("law", {"tab": "new_law", "ops": l.ops, "title": l.title}))
-	door.add_theme_font_size_override("font_size", 14)
-	door.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var doors := Kit.col(6)
-	for b: Control in [Cards.skip(door)] + more:
-		doors.add_child(b)
-	return Kit.row([Kit.wide(words), Poster.top(Poster.hold(doors, 128) if not more.is_empty() else doors)], 12)
+	return words
+
+static func draft(l: Dictionary) -> Dictionary:
+	var out := {"id": "", "title": Kit.t("goals.draft"), "text": "", "run": func() -> void: Game.open_panel.emit("law", {"tab": "new_law", "ops": l.ops, "title": l.title})}
+	return out if str(l.topic) == "" else out.merged({"card": [str(l.topic), "", {}]})
+
+static func _drafts(p: PanelBase, x: Dictionary) -> void:
+	for head: String in ["briefing.draft", "briefing.do.now"]:
+		p.withdraw(Kit.t(head))
+	if x.is_empty() or not Game.can_act():
+		return
+	p.offer(x["do"].map(func(l: Dictionary) -> Control: return _lever(l)), Kit.t("briefing.do.now"), true)
+	p.offer(x.laws.map(func(l: Dictionary) -> Dictionary: return draft(l).merged({"title": str(l.title)}, true)), Kit.t("briefing.draft"), true)
 
 static func _priorities(p: PanelBase, d: Dictionary) -> void:
 	p.add(Cards.skip(Kit.para(Kit.t("briefing.priorities.about"), 15)))
@@ -252,12 +270,10 @@ static func _decisions(p: PanelBase, d: Dictionary) -> void:
 	var left := Kit.col(10)
 	left.add_child(Cards.skip(Kit.para(Kit.t("briefing.decisions.about"), 15)))
 	left.add_child(Cards.skip(Kit.para(I18n.count("briefing.given", int(d.orders), {"n": int(d.orders)}), 18, Look.TEXT, Look.ui_bold)))
-	var end := Kit.button(Kit.t("briefing.end"), func() -> void: Game.open_panel.emit("end_turn", {}), true)
-	end.disabled = not d.ready
-	end.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	left.add_child(Cards.skip(end))
-	if not d.ready:
-		left.add_child(Poster.note(Kit.t("briefing.wait.both" if d.priorities.is_empty() and int(d.orders) == 0 else "briefing.wait.priorities" if d.priorities.is_empty() else "briefing.wait.orders")))
+	var wait := "" if d.ready else Kit.t("briefing.wait.both" if d.priorities.is_empty() and int(d.orders) == 0 else "briefing.wait.priorities" if d.priorities.is_empty() else "briefing.wait.orders")
+	if wait != "":
+		left.add_child(Poster.note(wait))
+	p.offer([{"id": "", "title": Kit.t("briefing.end"), "text": wait, "main": true, "shut": not d.ready, "run": func() -> void: Game.open_panel.emit("end_turn", {})}])
 	var right := Kit.col(10)
 	Poster.hold(right, TurnPage.SIDE)
 	TurnPage._waits(right, d)

@@ -10,19 +10,17 @@ static func fill(p: PanelBase) -> void:
 	var d: Variant = await p.get_data("guide.goals", {"lang": I18n.lang})
 	if d == null:
 		return
+	p.sole = true
 	var open: Array = d.goals.filter(func(x: Dictionary) -> bool: return x.kept == null)
 	var done: Array = d.goals.filter(func(x: Dictionary) -> bool: return x.kept != null)
 	p.add(Cards.skip(Poster.lead(str(open.size()), I18n.count("goals.lead", open.size()))))
 	p.add(Poster.note(Kit.t("goals.about", {"date": I18n.date(int(d.ends))})))
 	p.section(Kit.t("goals.open"), "pledge")
 	for i: int in open.size():
-		if i > 0:
-			p.add(Kit.line())
 		p.add(_goal(p, open[i], d.money))
 	if open.is_empty():
 		p.add(Poster.note(Kit.t("goals.none")))
 	elif not d.priorities.has("programme"):
-		p.add(Kit.line())
 		p.add(Kit.row([Kit.wide(Kit.para(Kit.t("goals.ministers"), 15)), Cards.skip(Kit.button(Kit.t("briefing.priorities"), func() -> void: Game.open_panel.emit("cabinet", {"tab": "reins"})))], 12))
 	p.section(Kit.t("goals.own"), "pledge")
 	_own(p, d)
@@ -57,13 +55,11 @@ static func _goal(p: PanelBase, x: Dictionary, money: Dictionary) -> Control:
 	c.add_child(Cards.skip(Kit.para(_state(x), 15, Look.fill(Look.RED) if x.state == "late" else Look.TEXT)))
 	_price(c, x)
 	_ties(c, x, money)
-	var drop := Kit.button(Kit.t("goals.drop"), func() -> void: Game.open_panel.emit("action", {"action": "politics.drop_goal", "params": {"goal": int(x.id)}}))
-	drop.disabled = not Game.can_act()
-	Cards.attach(drop, "action.politics.drop_goal", "", {"goal": int(x.id)})
+	var acts: Array = [Panels.act("politics.drop_goal", {"goal": int(x.id)}, Kit.t("goals.drop"))]
 	if x.get("law") != null:
-		c.add_child(BriefingPage._law(x.law, money, [drop]))
-		return c
-	return Kit.row([Kit.wide(c), Poster.top(drop)], 12)
+		c.add_child(BriefingPage._law(x.law, money))
+		acts.push_front(BriefingPage.draft(x.law))
+	return p.pick(c, "goal:%d" % int(x.id), _words(x), acts if Game.can_act() else [])
 
 static func _progress(c: Container, x: Dictionary, money: Dictionary) -> void:
 	var marks: Array = [float(x.time)] if float(x.time) > 0.0 else []
@@ -106,7 +102,8 @@ static func _own(p: PanelBase, d: Dictionary) -> void:
 	if d.figures.is_empty():
 		return
 	var box := Kit.col(8)
-	p.add(box)
+	if Game.can_act():
+		p.offer([box], Kit.t("goals.own"))
 	_form(p, box, d, str(p.args.get("figure", d.figures[0].topic)), int(p.args.get("term", TERMS[0])))
 
 static func _form(p: PanelBase, box: VBoxContainer, d: Dictionary, topic: String, term: int) -> void:
@@ -130,17 +127,20 @@ static func _form(p: PanelBase, box: VBoxContainer, d: Dictionary, topic: String
 	level.suffix = "%"
 	level.value = snappedf((float(f.now) + way * float(f.spread) * 0.5) * 100.0, 0.1)
 	level.custom_minimum_size.x = 130
-	var terms: Array = TERMS.map(func(n: int) -> Dictionary: return {"id": str(n), "name": Kit.t("goals.term.end") if n == 0 else Kit.t("goals.term", {"n": n})})
-	var when := Switch.of(terms, str(term), func(id: String) -> void:
-		p.args.term = int(id)
-		_form(p, box, d, topic, int(id)), 110.0)
+	var when := OptionButton.new()
+	for n: int in TERMS:
+		when.add_item(Kit.t("goals.term.end") if n == 0 else Kit.t("goals.term", {"n": n}))
+	when.select(maxi(0, TERMS.find(term)))
+	when.item_selected.connect(func(i: int) -> void:
+		p.args.term = TERMS[i]
+		_form(p, box, d, topic, TERMS[i]))
 	var give := Kit.button(Kit.t("goals.promise"), func() -> void:
 		var q := {"figure": str(f.topic), "value": level.value / 100.0}
 		if term > 0:
 			q.months = term
 		_send(p, "politics.goal", q), true)
 	give.disabled = not Game.can_act() or int(d.open.voters) >= int(d.open.most)
-	box.add_child(Kit.flow([Cards.skip(pick), Cards.skip(Kit.text(Kit.t("goals.most" if f.falls else "goals.least"), 15)), Cards.skip(level), when, Cards.attach(give, "action.politics.goal")], 12))
+	box.add_child(Kit.flow([Cards.skip(pick), Cards.skip(Kit.text(Kit.t("goals.most" if f.falls else "goals.least"), 15)), Cards.skip(level), Cards.skip(when), Cards.attach(give, "action.politics.goal")], 12))
 	var said := Kit.para("", 14, Look.TEXT_DIM)
 	var tell := func(_v: float) -> void:
 		var part := clampf(absf(level.value / 100.0 - float(f.now)) / maxf(float(f.spread), 0.000001), 0.0, 1.0)
@@ -163,7 +163,5 @@ static func _programme(p: PanelBase, d: Dictionary) -> void:
 		p.add(Kit.row([CardBody.link(str(x.name), str(x.party), "", 17), Cards.skip(Kit.text(Kit.t("goals.party.lead" if x.lead else "goals.party.partner"), 14, Look.TEXT_DIM))], 10))
 		for l: Dictionary in x.points:
 			var q := {"party": str(x.party), "ops": l.ops}
-			var take := Kit.button(Kit.t("goals.take"), func() -> void: _send(p, "politics.adopt", q))
-			take.add_theme_font_size_override("font_size", 14)
-			take.disabled = not Game.can_act()
-			p.add(BriefingPage._law(l, d.money, [Cards.attach(take, "action.politics.adopt", "", q)]))
+			var take := {"id": "", "title": Kit.t("goals.take"), "text": "", "card": ["action.politics.adopt", "", q], "run": func() -> void: _send(p, "politics.adopt", q)}
+			p.add(p.pick(BriefingPage._law(l, d.money), "point:%s:%s" % [str(x.party), str(l.title)], str(l.title), [take, BriefingPage.draft(l)] if Game.can_act() else []))
