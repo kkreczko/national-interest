@@ -220,6 +220,9 @@ func get_data(method: String, params := {}) -> Variant:
 	if not q.has("country"):
 		q.country = Game.me()
 	var r: Dictionary = await Net.ask(method, q)
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_from = Time.get_ticks_usec()
 	if not is_inside_tree() or now != _serial:
 		return null
 	if not r.ok:
