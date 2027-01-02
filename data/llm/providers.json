@@ -5,6 +5,12 @@
   "answer_seconds": 60,
   "answer_tokens": 16
  },
+ "patience": {
+  "player_seconds": 180,
+  "press_seconds": 600,
+  "thinking_tokens": 6000,
+  "thinking_tokens_after_cut": 25000
+ },
  "providers": [
   {
    "id": "deepseek",
@@ -260,6 +266,8 @@
  ],
  "sources": {
   "read": {
+   "patience.press_seconds": "https://raw.githubusercontent.com/openai/openai-python/main/README.md on 2.01.2027: requests of the provider's own library time out after 10 minutes; https://api-docs.deepseek.com/quick_start/rate_limit on 2.01.2027: a request whose work has not begun after 10 minutes is closed",
+   "patience.thinking_tokens_after_cut": "https://developers.openai.com/api/docs/guides/reasoning on 2.01.2027: at least 25,000 tokens are to be kept for reasoning and the answer",
    "providers.0.models": "https://api-docs.deepseek.com/quick_start/pricing/ on 2.01.2027, US dollars a million tokens, the peak rate",
    "providers.1.models": "https://platform.claude.com/docs/en/models/overview on 2.01.2027",
    "providers.2.models": "https://developers.openai.com/api/docs/pricing on 2.01.2027, standard rate, short context",
@@ -270,7 +278,9 @@
    "providers.4.models": "the price of the same models at https://openrouter.ai/api/v1/models on 2.01.2027"
   },
   "estimate": {
-   "test": "how long the check of a key waits for the list and for the first answer, and how long that answer may be"
+   "test": "how long the check of a key waits for the list and for the first answer, and how long that answer may be",
+   "patience.player_seconds": "how long a player waits for one answer in a talk, a law or a decision before it is asked again",
+   "patience.thinking_tokens": "room for a model's own reasoning on top of the answer when a question is asked for the first time"
   }
  }
 }
