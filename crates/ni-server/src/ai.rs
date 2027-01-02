@@ -1,7 +1,16 @@
 use crate::{content::Content, dialogue, editorial, game::*, grounds::{self, Ground}, reader};
 use ni_core::prelude::*;
-use ni_llm::{Task, Turn};
-use std::sync::Arc;
+use ni_llm::{LlmError, Task, Turn};
+use std::{collections::BTreeMap, sync::{Arc, MutexGuard, atomic::{AtomicU64, Ordering}}};
+
+fn plainly(e: &LlmError) -> String {
+    match e {
+        LlmError::BadOutput(_) => "the model gave no usable articles".into(),
+        LlmError::Network(_) => "there is no connection with the provider".into(),
+        LlmError::Http(code, _) => format!("the provider answered with error {code}"),
+        _ => e.to_string(),
+    }
+}
 
 impl Shared {
     pub fn talk(&self, actor: CountryId, p: &Value) -> Result<Value, String> {
@@ -74,25 +83,31 @@ impl Shared {
         self.with(|g| Ok(match &best { Some((r, by)) => reader::shown(&g.engine, actor, &lang, &text, r, by), None => reader::by_rules(&g.engine, actor, &lang, &text, trouble.clone())? }))
     }
 
+    pub fn papers(&self) -> MutexGuard<'_, BTreeMap<String, Value>> { self.press.lock().unwrap_or_else(|e| e.into_inner()) }
+    pub fn reprint(&self) { self.papers().retain(|_, v| v["writing"] != 0 || v["articles"].as_array().into_iter().flatten().any(|a| !a["written_by"].is_null())); }
     pub fn newspaper(self: &Arc<Self>, viewer: Viewer, date: Date) -> Result<Value, String> {
         let country = viewer.country.unwrap_or_default();
         let key = format!("{}-{}", country.0, date.0);
-        if let Some(v) = self.press.lock().unwrap().get(&key) { return Ok(v.clone()); }
+        if let Some(v) = self.papers().get(&key) { return Ok(v.clone()); }
         let (mut issue, sheets, known, stem) = self.with(|g| {
             let issue = ni_people::newspaper(&g.engine.world, &g.engine.ctx(), viewer, date, &g.meta.lang);
             let (sheets, known) = if self.hub.ready(Task::Press) { editorial::sheets(&g.engine, country, &g.meta.lang, &issue) } else { Default::default() };
             Ok((issue, sheets, known, Content::of(&g.engine.data).law.stem))
         })?;
+        static PRINTS: AtomicU64 = AtomicU64::new(0);
+        let print = json!(PRINTS.fetch_add(1, Ordering::Relaxed));
+        issue["print"] = print.clone();
         issue["writing"] = json!(sheets.len());
-        self.press.lock().unwrap().insert(key.clone(), issue.clone());
+        self.papers().insert(key.clone(), issue.clone());
         let known = Arc::new(known);
         for sheet in sheets {
-            let (me, key, known) = (self.clone(), key.clone(), known.clone());
+            let (me, key, known, print) = (self.clone(), key.clone(), known.clone(), print.clone());
             std::thread::spawn(move || {
                 let answer = me.hub.ask(Task::Press, None, &sheet.question);
-                if let Some(slot) = me.press.lock().unwrap().get_mut(&key) {
+                if let Some(slot) = me.papers().get_mut(&key).filter(|x| x["print"] == print) {
                     slot["writing"] = json!(slot["writing"].as_u64().unwrap_or(0).saturating_sub(1));
-                    match &answer { Ok(r) => { editorial::take(slot, &sheet, &known, &r.json, &r.provider, stem); } Err(e) => slot["note"] = json!(e.to_string()) }
+                    let failed = match &answer { Ok(r) if editorial::take(slot, &sheet, &known, &r.json, &r.provider, stem) > 0 => None, Ok(_) => Some(LlmError::BadOutput("no article rests on the facts".into())), Err(e) => Some(e.clone()) };
+                    if let Some(e) = failed { slot["note"] = json!(plainly(&e)); slot["why"] = json!(e.to_string()); }
                 }
                 me.push("press", json!({"key": key}));
             });
