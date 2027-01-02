@@ -4,7 +4,7 @@ use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::Arc, time::Instan
 
 fn data() -> Arc<GameData> { Arc::new(GameData::load_start(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").as_path(), ni_core::genesis::START_YEAR).unwrap()) }
 fn links(s: &str) -> Vec<String> { s.split("[[").skip(1).filter_map(|x| x.split_once('|').map(|y| y.0.to_string())).collect() }
-fn raw(s: &str) -> bool { s.is_empty() || !s.contains(' ') && s.contains('.') && s.chars().all(|c| c.is_ascii_lowercase() || "._0123456789".contains(c)) }
+fn raw(s: &str) -> bool { s.is_empty() || !s.contains(' ') && s.contains('.') && s.contains(|c: char| c.is_ascii_lowercase()) && s.chars().all(|c| c.is_ascii_lowercase() || "._0123456789".contains(c)) }
 
 #[test]
 fn every_concept_and_every_link_resolves_in_both_languages() {
