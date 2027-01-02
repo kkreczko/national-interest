@@ -1,5 +1,5 @@
 use crate::{growth::{self, Gain}, laws::{self, Law}, own::{self, FARM, TRADE}, stat::*};
-use ni_core::prelude::*;
+use ni_core::{bargain::Bargain, prelude::*};
 
 pub const U0: f64 = 0.82;
 
@@ -100,7 +100,7 @@ pub fn week(st: &Stat, d: &GameData, c: &mut Country, sky: &[ni_core::model::cli
     let law = &rules.law;
     let fire_guard = c.policies[st.p.labor_protection];
     let pw = c.policies[st.p.public_wages];
-    let strikes = 1.0 - 0.06 * c.society.strikes.clamp(0.0, 1.0).powf(1.5);
+    let strikes = 1.0 - Bargain::of(d).lost(c.society.strikes);
     let energy_sub = c.policies[st.p.subsidy_energy];
     let fuel_rule = c.policies[st.p.fuel_price];
     let kr = c.policies[st.p.corporate_tax];
