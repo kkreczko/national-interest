@@ -92,6 +92,32 @@ func _reach(words: String, pull: PackedStringArray) -> void:
 		return
 	print("MESSAGE WRONG nothing to point at with the words ", words)
 
+func _type(words: String) -> void:
+	for f: NumberField in get_tree().root.find_children("*", "NumberField", true, false):
+		if not f.is_visible_in_tree():
+			continue
+		var up: Node = f.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			up.ensure_control_visible(f)
+			await get_tree().create_timer(0.3).timeout
+		var line := f.get_line_edit()
+		line.grab_focus()
+		line.select_all()
+		var keys: Array = Array(words.split("")).map(func(c: String) -> Array: return [KEY_NONE, c.unicode_at(0)]) + [[KEY_ENTER, 0]]
+		for k: Array in keys:
+			for down in [true, false]:
+				var e := InputEventKey.new()
+				e.keycode = k[0]
+				e.unicode = k[1]
+				e.pressed = down
+				get_viewport().push_input(e, true)
+			await get_tree().process_frame
+		await get_tree().create_timer(2.5).timeout
+		return
+	print("MESSAGE WRONG no field to type ", words, " into")
+
 func _strike(words: String) -> void:
 	var parts := words.split("#")
 	var left := int(parts[1]) if parts.size() > 1 else 1
@@ -305,6 +331,8 @@ func _run() -> void:
 		if a.has("iso"):
 			a.country = Game.defs.countries.find_custom(func(c: Dictionary) -> bool: return c.iso3 == a.iso)
 			a.erase("iso")
+		var typed := str(a.get("typed", ""))
+		a.erase("typed")
 		var down := int(a.get("scroll", 0))
 		a.erase("scroll")
 		var tell: String = a.get("notice", "")
@@ -399,6 +427,9 @@ func _run() -> void:
 			for s in get_tree().root.find_children("*", "ScrollContainer", true, false):
 				if s.is_visible_in_tree():
 					s.scroll_vertical = down
+		if typed != "":
+			await get_tree().create_timer(1.5).timeout
+			await _type(typed)
 		for t in presses:
 			await get_tree().create_timer(0.8).timeout
 			await _strike(t)
