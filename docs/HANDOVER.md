@@ -18,6 +18,12 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
 
+## The owner's last word of 2.01.2027 (read this before the section below)
+
+After more play on Build 61 he added remarks (plan 1.3.1-11 to 1.3.1-14: files of the services can be handed on; the newspaper blank with a model; cards on the desk say too little; goods and connections are buried) and then said: all his remarks go into **1.4**, there is no build of 1.3.1, he will not play the day after, so the work goes on normally, on the plan and on his remarks. His aim in his words: "a very complex and realistic simulation in which very much can be done, and that very much is closely connected"; today the game "has buried" how connected it is and how much it simulates. His key for a model provider works; the fault is on the game's side (plan 1.3.1-1).
+
+So, for the next day: `powers9` is the batch of 1.4. Resume the five stopped stages with fresh builders at normal depth (the rule "How deep to go" in `target/briefs/v131.md`), and add stages for 1.3.1-11 (files), -12 (the newspaper, first: it is a fault in a released build), -13 (desk cards) and -14 (goods, chains, the map layer, "what this touches"). Where the section below says "build Beta v1.3.1", read "the batch of 1.4".
+
 ## State of 2.01.2027, 03:00: stopped on the owner's word; 1.3 is out, 1.3.1 has five stages just begun
 
 **The owner's order for the next day.** Everything spoken of in the night is to be done "at a good level". What matters now is a simulation that works, is realistic and can be played; the polishing of tests comes later. First the remarks from his playtest; when he plays that build, the next features and entries of the plan. The standing order of builders, `target/briefs/v131.md`, ends with this rule ("How deep to go") in place of the night's short-lived order for speed.

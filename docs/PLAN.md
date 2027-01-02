@@ -106,8 +106,8 @@ The owner read the theft of technology (`crates/ni-tech/src/theft.rs`) and found
 |---|---|
 | 1.2.0 (1.01.2027) | what is in work now and the small mends that are ready |
 | 1.3 (2.01.2027) | as much of the plan as could be done by then, and the first of the new features |
-| 1.3.1 | the owner's remarks from his first playtest (2.01.2027), and the mends of what the audits of 1.3 found |
-| 1.4 | the owner's remarks from playing 1.3 (on 1.01.2027 he said he plays 1.3 first; what does not fit goes to 1.5), and part of the new features |
+| 1.3.1 | not released on its own: on 2.01.2027 the owner moved all his remarks into 1.4 (he does not play the day after). Its entries keep their numbers and are the first part of 1.4 |
+| 1.4 | the owner's remarks from his playtests of 2.01.2027 (entries 1.3.1-1 to 1.3.1-14), the mends of what the audits of 1.3 found, and part of the new features; what does not fit goes to 1.5 |
 | 1.5 | the whole plan is done |
 | 1.6 | the final version with the last corrections; the owner sends it to people to play |
 | 1.7 | their remarks and suggestions; the version that is released |
@@ -213,7 +213,10 @@ Frozen on 2.01.2027 as the batch `powers8` (107 commits on `powers7`), laid on `
 
 **The debts of section 3** that are not marked 1.5.
 
-### 1.3.1
+### 1.3.1 (joined to 1.4 on the owner's word of 2.01.2027)
+
+**Where the owner set the aim, after playing Build 61:** this is to be "a very complex and realistic simulation in which very much can be done, and that very much is closely connected"; and "for now the game has buried quite deep how strongly it is connected and how much it really simulates". So the work of 1.4 has one measure above the rest: what the simulation already does must be seen and be reachable, and what the player can do must be wide and joined to everything else. A mechanism that works and cannot be seen or acted on counts as not delivered. Entries 1.3.1-3, -4, -5, -11, -13 and -14 are the heart of it. There is no separate build of 1.3.1: the batch `powers9` becomes the batch of 1.4, built whole, with the usual care.
+
 
 The batch `powers9`, on `powers8`. The standing order of its builders is `target/briefs/v131.md`.
 
