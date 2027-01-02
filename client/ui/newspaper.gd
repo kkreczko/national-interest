@@ -7,6 +7,8 @@ var close: Callable
 var _head := VBoxContainer.new()
 var _body := VBoxContainer.new()
 var _page: ScrollContainer
+var _asked := 0
+var _shown := -1
 
 static func create(d: int, on_close: Callable) -> Newspaper:
 	var n := Newspaper.new()
@@ -63,37 +65,58 @@ func _stay(at: int) -> void:
 		_page.scroll_vertical = at
 
 func _load(again := false) -> void:
-	var r: Dictionary = await Net.ask("press.issue", {"date": date, "country": Game.me()})
-	if not is_inside_tree():
+	_asked += 1
+	var mine := _asked
+	var day := date
+	if not again:
+		_wait()
+	var r: Dictionary = await Net.ask("press.issue", {"date": day, "country": Game.me()})
+	var year: Dictionary = {}
+	if r.ok and posmod(day, 12) == 0:
+		if not again:
+			_print(r.result, day, year)
+		year = await Yearbook.read(self, day / 12 - 1)
+	if not is_inside_tree() or mine != _asked:
 		return
-	_stay(_page.scroll_vertical if again else 0)
+	if r.ok:
+		_print(r.result, day, year)
+	elif _shown != day:
+		_front("", day)
+		_body.add_child(_ink(r.error, 18, Look.serif))
+
+func _wait() -> void:
+	_shown = -1
+	_page.scroll_vertical = 0
+	_front("", date)
+	_body.add_child(_ink(Kit.t("press.coming"), 18, Look.serif_italic))
+
+func _front(title: String, day: int) -> void:
 	Kit.clear(_head)
 	Kit.clear(_body)
 	_head.add_child(Kit.row([_tool("← " + Kit.t("press.older"), func() -> void: _turn(-1)), Kit.fill(), _tool(Kit.t("press.newer") + " →", func() -> void: _turn(1)), _tool("×", close)]))
-	if not r.ok:
-		_body.add_child(_ink(r.error, 18, Look.serif))
-		return
-	var issue: Dictionary = r.result
-	var name := _ink(str(issue.get("name", "")), 44, Look.serif_bold)
+	var name := _ink(title if title != "" else Kit.t("panel.press"), 44, Look.serif_bold)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_head.add_child(name)
 	_head.add_child(_rule(3))
-	var d := _ink("%s · %s" % [Game.country_name(Game.me()), I18n.date(date)], 14, Look.serif_italic)
+	var d := _ink("%s · %s" % [Game.country_name(Game.me()), I18n.date(day)], 14, Look.serif_italic)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_head.add_child(d)
 	_head.add_child(_rule())
+
+func _print(issue: Dictionary, day: int, year: Dictionary) -> void:
+	_stay(_page.scroll_vertical if _shown == day else 0)
+	_shown = day
+	_front(str(issue.get("name", "")), day)
 	if int(issue.get("writing", 0)) > 0:
 		_body.add_child(_ink(Kit.t("press.writing"), 13, Look.serif_italic))
 	if issue.get("note") != null:
 		_body.add_child(_ink(Kit.t("press.plain", {"why": I18n.error(str(issue.note))}), 13, Look.serif_italic))
+	_yearbook(year)
 	var list: Array = issue.articles
-	await _yearbook()
-	if not is_inside_tree():
-		return
 	if list.any(func(a: Dictionary) -> bool: return a.get("written_by") != null):
 		_body.add_child(_ink(Kit.t("press.written"), 13, Look.serif_italic))
 	if list.is_empty():
-		_body.add_child(_ink(Kit.t("press.empty"), 18, Look.serif_italic))
+		_body.add_child(_ink(Kit.t("press.first" if day < int(Game.status.meta.start) * 12 else "press.empty"), 18, Look.serif_italic))
 		return
 	var rest: Array = list.slice(1).filter(func(a: Dictionary) -> bool: return a.event == null or a.event != list[0].event)
 	var told := {str(list[0].get("kind", "")): true}
@@ -141,10 +164,7 @@ func get_data(method: String, params := {}) -> Variant:
 	var r: Dictionary = await Net.ask(method, params.merged({"country": Game.me()}) if method == "world.history" else params)
 	return r.result if r.ok and is_inside_tree() else null
 
-func _yearbook() -> void:
-	if posmod(date, 12) != 0:
-		return
-	var d := await Yearbook.read(self, date / 12 - 1)
+func _yearbook(d: Dictionary) -> void:
 	if d.is_empty() or d.moves.is_empty():
 		return
 	_body.add_child(_ink(Kit.t("press.yearbook", {"year": d.year}), 21, Look.serif_bold))
