@@ -112,6 +112,23 @@ fn a_figure_can_be_followed_down_to_its_roots() {
         let rows = chain["rows"].as_array().unwrap();
         assert!(rows.len() > 8 && rows.iter().enumerate().skip(1).all(|(i, r)| r["id"] == i && (r["parent"].as_u64().unwrap() as usize) < i && !raw(&r["name"]) && !r["name"].as_str().unwrap().contains("war.")), "{chain}");
     }
+    let list = |v: &Value| v.as_array().unwrap().clone();
+    let touched = |f: &str| ask("explain.why", json!({"figure": f, "months": 12})).unwrap()["touches"].clone();
+    let moved = list(&touched("inflation")["moved"]);
+    assert!(!moved.is_empty());
+    for x in &moved {
+        let back = ask("explain.why", json!({"figure": x["figure"], "months": 12})).unwrap();
+        let from: f64 = list(&back["parts"]).iter().filter(|p| p["next"] == "inflation").map(|p| p["value"].as_f64().unwrap()).sum();
+        assert!(!raw(&x["name"]) && (from - x["value"].as_f64().unwrap()).abs() < 1e-9 * from.abs().max(1.0), "{x}: its own record gives {from}");
+    }
+    let gas = touched("good.price/natural_gas");
+    let chain = ask("economy.chain", json!({"good": "natural_gas", "up": 0, "down": 1, "wide": 12})).unwrap();
+    for x in list(&gas["builds"]) {
+        let to = json!(x["figure"].as_str().unwrap().replace("good.", "good:"));
+        let Some(l) = list(&chain["links"]).into_iter().find(|l| l["to"] == to) else { continue };
+        assert!((l["cost"].as_f64().unwrap() - x["share"].as_f64().unwrap()).abs() < 1e-9, "{x} {l}");
+    }
+    assert!(!list(&gas["builds"]).is_empty() && list(&chain["links"]).len() > 1);
     let them = EntityRef::Country(data().find_country("DEU").unwrap());
     assert!(ask("explain.why", json!({"figure": "inflation", "subject": them})).is_ok());
     assert!(ask("explain.why", json!({"figure": "approval", "subject": them})).is_err());
