@@ -2,7 +2,7 @@ class_name Talk
 extends VBoxContainer
 
 const LEAST := 190.0
-const KINDS := ["file", "bill", "warning", "figure"]
+const KINDS := ["file", "study", "report", "bill", "warning", "figure"]
 var person := ""
 var _lines := VBoxContainer.new()
 var _side := VBoxContainer.new()

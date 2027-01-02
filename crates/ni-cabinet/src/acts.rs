@@ -205,7 +205,16 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.leave" => { let k = cmd.str("class")?; if cmd.flag("on") { b.left.insert(k.into()); } else { b.left.remove(k); } told("leave", args! {}) }
         "cabinet.interrupt" => { let k = cmd.str("class")?; match Press::parse(cmd.str("level")?) { Some(p) => { b.press.insert(k.into(), p); } None => { b.press.remove(k); } } told("interrupt", args! {}) }
         "cabinet.pact" => crate::purse::pact(rules(ctx.data), w, c),
-        "cabinet.study" => { let who = holder(w, c, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?; told("study", args! {"who" => EntityRef::Person(who)}) }
+        "cabinet.study" => { let who = holder(w, c, cmd.str("field")?).ok_or("this post is vacant, so nobody can prepare the estimate")?;
+            if let Ok(x) = serde_json::from_value::<Study>(cmd.params["_study"].clone()) {
+                let b = &mut w.country_mut(c).politics.cabinet;
+                let id = b.studies.last().map_or(0, |y| y.id + 1);
+                b.studies.retain(|y| y.what != x.what);
+                b.studies.push(Study { id, date, ..x });
+                let kept = rules(ctx.data).desk.kept_studies;
+                if b.studies.len() > kept { let n = b.studies.len() - kept; b.studies.drain(..n); }
+            }
+            told("study", args! {"who" => EntityRef::Person(who)}) }
         "cabinet.object" => { crate::minds::object(w, ctx, c, cmd)?; told("object", args! {}) }
         "cabinet.hold" => {
             let keys = held(w, ctx.data, cmd)?;

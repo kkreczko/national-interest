@@ -14,6 +14,11 @@ fn told(card: &Value) -> Value {
     let title: String = name.chars().take(1).flat_map(char::to_uppercase).chain(name.chars().skip(1)).collect();
     json!({"title": title, "what": top.map_or(Value::Null, |x| if x["cause"].is_string() { x["cause"].clone() } else { x["text"].clone() })})
 }
+fn worded(x: f64, unit: &str, money: &Value, lang: &str) -> String {
+    if matches!(unit, "money" | "usd") { return ni_people::talk::money(x); }
+    let s = counsel::shown(x, unit, money);
+    if lang == "pl" { s.replace('.', ",") } else { s }
+}
 pub fn table(g: &Game, actor: CountryId, who: PersonId, said: &str, cmd: &Command) -> Table {
     let (e, w, d) = (&g.engine, &g.engine.world, &g.engine.data);
     let ctx = e.ctx();
@@ -32,6 +37,17 @@ pub fn table(g: &Game, actor: CountryId, who: PersonId, said: &str, cmd: &Comman
             v["what_it_is"] = json!("the explanation of a figure of the leader's state");
             v
         }
+        Thing::Study(i) => {
+            let Some(y) = w.country(actor).politics.cabinet.studies.iter().find(|y| y.id == *i) else { return Value::Null };
+            let list: Vec<(Value, Value)> = y.figures.iter().filter_map(|f| {
+                let card = figure(g, actor, &f.topic)?;
+                let (unit, good) = (card["unit"].as_str().unwrap_or_default(), card["good"].as_f64().unwrap_or(0.0));
+                let say = |v: f64| counsel::shown(v, unit, &card["money"]);
+                Some((json!({"name": card["name"], "without_the_change": say(f.without), "with_the_change": say(f.with)}), json!({"what": y.what, "figure": card["name"], "without": worded(f.without, unit, &card["money"], &g.meta.lang), "with": worded(f.with, unit, &card["money"], &g.meta.lang), "good": good * (f.with - f.without)})))
+            }).collect();
+            figures[x.id()] = list.first().map_or_else(|| json!({"what": y.what}), |z| z.1.clone());
+            json!({"what_it_is": "a forecast made by the leader's ministry: worked out with the change and without it", "what_is_supposed": y.what, "figures": list.into_iter().map(|z| z.0).collect::<Vec<_>>(), "no_figure_listed_means": "almost nothing would change"})
+        }
         Thing::Bill(i) => w.country(actor).politics.bills.iter().find(|b| b.id == *i).map_or(Value::Null, |b| json!({"what_it_is": "a bill of the leader's state", "title": b.title, "what_it_changes": ni_politics::pledge_text(w, d, &g.meta.lang, actor, &PledgeKind::Law { ops: b.ops.clone() })})),
         _ => table::report(w, &ctx, actor, who, x),
     }).filter(|v| !v.is_null()).collect();
@@ -43,7 +59,7 @@ pub fn requests(e: &Engine, actor: CountryId, who: PersonId, actions: &Value) ->
     let open = |id: &str| actions.as_array().into_iter().flatten().any(|a| a["action"] == id);
     let mut v = vec!["an answer to a question, in words".to_string()];
     let things = table::offered(w, d, &w.settings.lang, actor, who);
-    for (kind, text) in [("file", "to see a file of the leader's services"), ("bill", "to see a bill that is before parliament"), ("warning", "to see a warning of the leader's services"), ("figure", "to see the explanation of a figure of the leader's state, such as prices, growth, unemployment, the debt or approval")] { if things.iter().any(|x| x["kind"] == kind) { v.push(text.into()); } }
+    for (kind, text) in [("file", "to see a file of the leader's services"), ("bill", "to see a bill that is before parliament"), ("warning", "to see a warning of the leader's services"), ("study", "to see a forecast made by a ministry"), ("report", "to see what a ministry has done lately"), ("figure", "to see the explanation of a figure of the leader's state, such as prices, growth, unemployment, the debt or approval")] { if things.iter().any(|x| x["kind"] == kind) { v.push(text.into()); } }
     if w.person(who).country == actor { v.push("a promise to change a law, a tax, a wage, a benefit or public spending".into()); }
     for (id, text) in [("people.deal", "money for the favour the leader wants"), ("politics.appoint", "a post in the government for this person"), ("politics.negotiate", "a concession to the person's party for its votes on a bill"), ("politics.coalition", "a place for the person's party in the government"), ("nations.treaty", "an agreement between the two states, of the kinds on the list of commitments"), ("nations.contract", "a contract for goods between the two states"), ("nations.lift_sanctions", "the lifting of sanctions"), ("nations.aid", "aid for the person's state"), ("nations.peace", "terms of peace")] { if open(id) { v.push(text.into()); } }
     v

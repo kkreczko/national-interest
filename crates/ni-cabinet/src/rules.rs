@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 #[serde(deny_unknown_fields)]
 pub struct DeskRules {
     pub kept_deeds: usize,
+    pub kept_studies: usize,
     pub kept_matters: usize,
     pub settled: i32,
     pub answer: [i32; 2],
