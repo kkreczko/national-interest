@@ -4,4 +4,4 @@ func title() -> String:
 	return Kit.t("panel.guide")
 
 func tabs() -> Array:
-	return ["tasks", "turn", "compendium"]
+	return ["briefing", "tasks", "turn", "compendium"]
