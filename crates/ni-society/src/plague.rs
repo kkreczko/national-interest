@@ -52,7 +52,7 @@ fn wave(g: &Plague, c: &Country, p: &P, d: &GameData) -> [f64; 2] {
     let (homes, people) = (ni_core::model::towns::town_rules(d), c.population().max(1e-9));
     let over = |f: &dyn Fn(&Region) -> f64| c.regions.iter().map(|r| f(r) * r.pop.total()).sum::<f64>() / people;
     let open = over(&|r| { let s = &g.spots[r.id.i()]; (1.0 - s.r - s.v).max(0.0) });
-    let each = g.r0 * over(&|r| crowd(r, homes)) * caution(c, p, g, 0.0);
+    let each = g.r0 * over(&|r| crowd(r, homes)) * caution(c, &c.society.response, p, g, 0.0);
     if each * open <= 1.0 { return [0.0; 2]; }
     let ill = (0..60).fold(open, |z, _| open * (1.0 - (-each * z).exp()));
     let kill = c.regions.iter().map(|r| { let k = 1.0 - 0.96 * g.spots[r.id.i()].primed; r.pop.ages.iter().zip(&g.lethal).map(|(a, l)| a.iter().sum::<f64>() * l * k).sum::<f64>() }).sum::<f64>() / people;
@@ -218,16 +218,24 @@ fn trips(w: &World) -> Vec<Vec<f32>> {
 fn effort(q: &Response) -> f64 { 1.0 - 0.27 * q.lockdown * (0.4 + 0.6 * q.compliance) - 0.03 * q.borders - 0.1 * q.fear * (1.0 - q.lockdown) }
 pub fn severity(g: &Plague) -> f64 { (g.lethal.iter().sum::<f64>() / g.lethal.len().max(1) as f64 * 12.0).min(1.0) }
 fn crowd(r: &Region, homes: &ni_core::model::towns::TownRules) -> f64 { (1.0 + 0.06 * (r.pop.total() * 1000.0 / r.area.max(50.0) / 100.0).max(0.02).ln()).clamp(0.8, 1.25) * crate::towns::contacts(r, homes) }
-fn caution(c: &Country, p: &P, g: &Plague, new: f64) -> f64 {
-    let q = &c.society.response;
+fn caution(c: &Country, q: &Response, p: &P, g: &Plague, new: f64) -> f64 {
     let good = ready(c);
     let trace = (0.3 * p.get(c, "public_health") + 0.65 * q.testing * if g.test.is_some() { 1.0 } else { 0.4 }).min(0.85) * good * (1.0 - g.hidden) / (1.0 + new * 900.0);
     let shun = 1.0 - 0.7 * severity(g) * (1.0 - g.hidden) * (0.45 + 0.55 * good);
     (1.0 - trace) * shun
 }
-fn contact(c: &Country, p: &P, g: &Plague, new: f64, lock: f64) -> f64 {
-    let q = &c.society.response;
-    (1.0 - lock * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.4 * q.fear * (1.0 - q.lockdown)) * caution(c, p, g, new)
+fn contact(c: &Country, q: &Response, p: &P, g: &Plague, new: f64, lock: f64) -> f64 {
+    (1.0 - lock * q.lockdown * q.compliance) * (1.0 - 0.2 * q.masks * q.compliance) * (1.0 - 0.4 * q.fear * (1.0 - q.lockdown)) * caution(c, q, p, g, new)
+}
+
+pub fn bite(w: &World, ctx: &Ctx, me: CountryId, g: &Plague, params: &Value) -> [f64; 2] {
+    let (c, p) = (w.country(me), P::new(ctx.data));
+    let (old, v) = (&c.society.response, wanted(c, &Command::new(me, Source::Player, "society.health_policy", params.clone())));
+    let mut q = old.clone();
+    (q.borders, q.lockdown, q.testing, q.masks) = (v[0], v[1], v[2], v[3]);
+    let lock = crate::schools::lockdown_only(school_rules(ctx.data));
+    let of = |q: &Response| contact(c, q, &p, g, old.cases / c.population().max(1e-9), lock);
+    [of(&q) / of(old).max(1e-9), effort(&q) - effort(old)]
 }
 
 pub(crate) fn month(w: &mut World, ctx: &Ctx, p: &P) {
@@ -305,7 +313,7 @@ fn spread(w: &mut World, ctx: &Ctx, p: &P, g: &mut Plague, roads: &[Vec<f32>], n
         let i = r.id.i();
         let tilt = (r.lat / 40.0).clamp(-1.0, 1.0);
         let season = 1.0 + g.season * tilt * ((month - 0.5) / 12.0 * std::f64::consts::TAU).cos();
-        (i, g.r0 / g.sick * season * crowd(r, homes) * contact(c, p, g, before[i] / pops[i].max(1e-9), locked) * crate::schools::damp(c, r, rules, now))
+        (i, g.r0 / g.sick * season * crowd(r, homes) * contact(c, &c.society.response, p, g, before[i] / pops[i].max(1e-9), locked) * crate::schools::damp(c, r, rules, now))
     }).fold(vec![0.0; nr], |mut v, (i, x)| { v[i] = x; v });
     let (wake, heal) = (1.0 - (-DAYS / g.latent).exp(), 1.0 - (-DAYS / g.sick).exp());
     let mut knocks = vec![0.0; nc];

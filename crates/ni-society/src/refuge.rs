@@ -448,6 +448,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
     Ok(Outcome::ok(&format!("result.refuge_{how}"), cause))
 }
 
+pub const CAMPS: f64 = 0.003;
 pub fn candidates(w: &World, _: &Ctx, actor: CountryId) -> Vec<Candidate> {
     let c = w.country(actor);
     let r = &c.society.refuge;
@@ -461,7 +462,7 @@ pub fn candidates(w: &World, _: &Ctx, actor: CountryId) -> Vec<Candidate> {
         out.push(make(json!({"method": "close", "budget": 0.0, "_turn": turn}), "option.refuge_close", &[("stability", 0.45 * r.strain), ("power", if open { -0.05 } else { 0.08 }), ("prestige", -0.15), ("ideology", if open { -0.12 } else { 0.05 })]));
     }
     if r.strain > 0.12 && r.camps < 0.6 && rich > 12.0 {
-        out.push(make(json!({"method": "camps", "budget": 0.003, "_turn": turn}), "option.refuge_camps", &[("stability", 0.3 + 0.5 * r.strain), ("prestige", 0.15), ("wealth", -0.08)]));
+        out.push(make(json!({"method": "camps", "budget": CAMPS, "_turn": turn}), "option.refuge_camps", &[("stability", 0.3 + 0.5 * r.strain), ("prestige", 0.15), ("wealth", -0.08)]));
     }
     if r.closed > 0.5 && r.strain < 0.12 && open {
         out.push(make(json!({"method": "open", "budget": 0.0, "_turn": turn}), "option.refuge_open", &[("prestige", 0.2), ("ideology", 0.12), ("stability", -0.05)]));
