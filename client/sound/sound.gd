@@ -3,7 +3,6 @@ extends Node
 signal finished(cue: String)
 const BUSES := ["Master", "Music", "Effects", "Interface", "Ambience"]
 const DEFAULTS := {"Master": 1.0, "Music": 0.8, "Effects": 0.9, "Interface": 0.8, "Ambience": 0.7}
-const FRESH := 0.12
 const LOUD_NEWS := 35.0
 const AUTO_NEWS := 60.0
 const NEWS_GAP := 20.0
@@ -18,11 +17,8 @@ var trial := {}
 var _players := {}
 var _asked := []
 var _last := {}
-var _moved := -10.0
 var _away := false
 var _presence := 1.0
-var _height := 0.0
-var _land := false
 var _date := -1
 var _event := -1
 var _news := -100.0
@@ -177,17 +173,12 @@ func _exit_tree() -> void:
 			p.stop()
 			p.stream = null
 
-func _input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion:
-		_moved = Time.get_ticks_msec() / 1000.0
-
 func _wire(n: Node) -> void:
 	if n.has_meta("heard"):
 		return
 	if n is BaseButton:
 		n.set_meta("heard", true)
 		n.pressed.connect(_pressed.bind(n))
-		n.mouse_entered.connect(_hovered.bind(n))
 		if n is OptionButton:
 			n.item_selected.connect(func(_i: int) -> void: play("ui.toggle"))
 	elif n is ItemList:
@@ -202,22 +193,11 @@ func _pressed(b: BaseButton) -> void:
 	else:
 		play("ui.press")
 
-func _hovered(b: BaseButton) -> void:
-	if not b.disabled and Time.get_ticks_msec() / 1000.0 - _moved < FRESH:
-		play("ui.hover")
-
-func over(span: float, land: bool) -> void:
-	_height = span
-	_land = land
-
 func beds() -> Dictionary:
 	if not trial.is_empty():
-		return {"ambience.wind": 1.0 if trial.has("ambience.wind") else 0.0, "ambience.town": 1.0 if trial.has("ambience.town") else 0.0}
+		return {"ambience.wind": 1.0 if trial.has("ambience.wind") else 0.0}
 	var shown := get_tree().get_nodes_in_group("map").any(func(m: Node) -> bool: return m is Node3D and m.can_process())
-	if not shown or _height <= 0.0:
-		return {"ambience.wind": 0.0, "ambience.town": 0.0}
-	var near := 1.0 - smoothstep(40.0, 220.0, _height)
-	return {"ambience.wind": lerpf(1.0, 0.55, near), "ambience.town": near if _land else 0.0}
+	return {"ambience.wind": 1.0 if shown else 0.0}
 
 func _process(dt: float) -> void:
 	var goal := 0.0 if _away and hush else 1.0

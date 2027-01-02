@@ -9,7 +9,6 @@ from dsp import RATE, band, clock, count, crackle, curve, drop, faded, glide, hi
 OUT = Path(__file__).resolve().parents[2] / "client/assets/sound"
 
 LEVELS = {
-    "touch": -42.0,
     "interface": -28.0,
     "map": -31.0,
     "turn": -26.0,
@@ -79,10 +78,6 @@ def brass(freq, seconds, attack=0.07, release=0.22, shine=1.0):
     for k in range(1, 11):
         out += np.sin(k * phase) * k ** -0.7 * np.exp(-k * (0.62 - 0.33 * shine * env)) * env
     return out
-
-
-def ui_hover(rng):
-    return modes(0.05, [(640 * rng.uniform(0.97, 1.03), 1.0, 0.007), (1130, 0.3, 0.004)], 0.002)
 
 
 def ui_press(rng):
@@ -180,10 +175,6 @@ def state_toll(rng):
 
 def map_select(rng):
     return mix(0.16, (0, knock(rng, "table", rng.uniform(1.08, 1.18), 0.9, 0.35)), (0.004, modes(0.12, [(1370, 0.7, 0.028), (2140, 0.3, 0.016)]), 0.35))
-
-
-def map_zoom(rng):
-    return paper(rng, 0.2, [(0, 0), (0.07, 1), (0.2, 0)], 1100, 60, 0.9, [600, 1200, 900])
 
 
 def map_layer(rng):
@@ -414,21 +405,7 @@ def ambience_wind(rng):
     return np.stack(sides)
 
 
-def ambience_town(rng):
-    long = 36.0
-    n = count(long)
-    sides = [endless(rng, long, hill(130, 1.0)) * swell(rng, long, (2, 5), 0.3) + 0.35 * endless(rng, long, hill(620, 0.8)) * swell(rng, long, (3, 4, 7), 0.6) for _ in range(2)]
-    out = np.stack(sides)
-    for _ in range(11):
-        width = count(rng.uniform(3.5, 6.0))
-        pass_by = endless(rng, width / RATE, hill(rng.uniform(170, 330), 0.7))[:width] * np.hanning(width) ** 1.5
-        at = (rng.integers(0, n) + np.arange(width)) % n
-        out[:, at] += rng.uniform(0.4, 1.0) * pan(pass_by, rng.uniform(-0.8, 0.8))
-    return out
-
-
 CUES = {
-    "ui.hover": (ui_hover, "touch", 3),
     "ui.press": (ui_press, "interface", 4),
     "ui.tab": (ui_tab, "interface", 3),
     "ui.toggle": (ui_toggle, "interface", 2),
@@ -438,7 +415,6 @@ CUES = {
     "ui.refuse": (ui_refuse, "interface", 2),
     "ui.error": (ui_error, "interface", 1),
     "map.select": (map_select, "map", 4),
-    "map.zoom": (map_zoom, "map", 3),
     "map.layer": (map_layer, "map", 2),
     "turn.end": (turn_end, "turn", 1),
     "turn.month": (turn_month, "turn", 4),
@@ -475,7 +451,6 @@ CUES = {
     "matter.foreign": (matter_foreign, "matter", 1),
     "matter.press": (matter_press, "matter", 1),
     "ambience.wind": (ambience_wind, "ambience", 1),
-    "ambience.town": (ambience_town, "ambience", 1),
 }
 
 

@@ -1,24 +1,22 @@
 {
  "families": {
-  "interface": ["ui.press", "ui.tab", "ui.toggle", "ui.open", "ui.close", "ui.confirm", "ui.refuse", "ui.error", "ui.hover"],
-  "map": ["map.select", "map.zoom", "map.layer"],
+  "interface": ["ui.press", "ui.tab", "ui.toggle", "ui.open", "ui.close", "ui.confirm", "ui.refuse", "ui.error"],
+  "map": ["map.select", "map.layer"],
   "turn": ["turn.end", "turn.month", "turn.done"],
   "state": ["state.stamp", "state.gavel", "state.coins", "state.paper", "state.pen", "state.seal", "state.toll"],
   "matter": ["matter.minister", "matter.coalition", "matter.congress", "matter.bill", "matter.court", "matter.strike", "matter.general", "matter.battle", "matter.crisis", "matter.foreign", "matter.threat", "matter.offer", "matter.press"],
   "war": ["war.drums", "war.guns", "war.siren", "war.order"],
   "disaster": ["disaster.quake", "disaster.storm", "disaster.flood", "disaster.fire", "disaster.plague"],
   "exchange": ["exchange.bell", "exchange.crash"],
-  "ambience": ["ambience.wind", "ambience.town"]
+  "ambience": ["ambience.wind"]
  },
  "tour": ["ui.press", "ui.tab", "ui.open", "ui.close", "ui.confirm", "ui.refuse", "map.select", "turn.end", "turn.month", "state.paper", "state.stamp", "state.coins", "matter.minister", "matter.coalition", "matter.congress", "matter.bill", "matter.court", "matter.strike", "matter.general", "matter.battle", "matter.crisis", "matter.foreign", "matter.threat", "matter.offer", "matter.press", "war.guns", "disaster.storm", "exchange.bell"],
  "cues": {
-  "ui.hover": {"bus": "Interface", "files": 3, "rank": 0, "gap": 0.07, "pitch": 1.03},
   "ui.press": {"bus": "Interface", "files": 4, "rank": 1, "gap": 0.04, "pitch": 1.02},
   "ui.toggle": {"bus": "Interface", "files": 2, "rank": 2, "gap": 0.05, "pitch": 1.02},
   "ui.tab": {"bus": "Interface", "files": 3, "rank": 2, "gap": 0.05, "pitch": 1.02},
   "ui.close": {"bus": "Interface", "files": 3, "rank": 3, "gap": 0.1, "pitch": 1.02},
   "ui.open": {"bus": "Interface", "files": 3, "rank": 4, "gap": 0.1, "pitch": 1.02},
-  "map.zoom": {"bus": "Interface", "files": 3, "rank": 1, "gap": 0.35, "pitch": 1.06},
   "map.layer": {"bus": "Interface", "files": 2, "rank": 4, "gap": 0.2, "pitch": 1.02},
   "map.select": {"bus": "Interface", "files": 4, "rank": 5, "gap": 0.08, "pitch": 1.03},
   "ui.confirm": {"bus": "Interface", "files": 1, "rank": 6, "gap": 0.3, "pitch": 1.0},
@@ -58,8 +56,7 @@
   "matter.threat": {"bus": "Effects", "files": 1, "rank": 11, "gap": 3.0, "pitch": 1.0},
   "matter.offer": {"bus": "Effects", "files": 1, "rank": 10, "gap": 2.0, "pitch": 1.0},
   "matter.press": {"bus": "Effects", "files": 1, "rank": 10, "gap": 2.0, "pitch": 1.0},
-  "ambience.wind": {"bus": "Ambience", "files": 1, "rank": 0, "gap": 0.0, "pitch": 1.0, "loop": true},
-  "ambience.town": {"bus": "Ambience", "files": 1, "rank": 0, "gap": 0.0, "pitch": 1.0, "loop": true}
+  "ambience.wind": {"bus": "Ambience", "files": 1, "rank": 0, "gap": 0.0, "pitch": 1.0, "loop": true}
  },
  "panels": {"press": "state.paper", "chronicle": "state.paper", "finale": "state.toll"},
  "actions": [
