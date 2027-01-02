@@ -44,7 +44,7 @@
  "cause.conflict.insurgency": "{country}: zbrojny opór w regionie {region}",
  "cause.conflict.jihadist": "{country}: komórki dżihadystów w regionie {region}",
  "cause.conflict.mutiny": "{country}: bunt oddziałów {name}",
- "cause.conflict.secession": "oderwanie się nowego państwa: {to} od {from}",
+ "cause.conflict.secession": "oderwanie się nowego państwa: {to} (dotąd: {from})",
  "cause.conflict.separatist": "{country}: walka o niepodległość regionu {region}",
  "cause.conflict.terror": "zamach za granicą: {name}",
  "cause.conflict.victory": "{country}: zwycięstwo rebeliantów ({name})",

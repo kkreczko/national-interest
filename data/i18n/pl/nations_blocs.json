@@ -1,8 +1,8 @@
 {
  "why.peoples_vote": "poparcie w głosowaniu obywateli",
  "warn.bloc_vote": "Obywatele już raz to odrzucili, więc przed wysłaniem wniosku zostaną zapytani ponownie. Jeśli znowu odmówią, wniosku nie będzie.",
- "cause.bloc_vote": "Głosowanie obywateli o wejściu do {bloc} ({country}): {yes}% za",
- "result.bloc_vote_no": "Obywatele zagłosowali przeciw wejściu do {bloc}. Wniosek nie zostanie wysłany.",
+ "cause.bloc_vote": "Głosowanie obywateli o członkostwie: {bloc} ({country}): {yes}% za",
+ "result.bloc_vote_no": "Obywatele zagłosowali przeciw członkostwu ({bloc}). Wniosek nie zostanie wysłany.",
  "event.bloc_vote_no.title": "{country}: obywatele mówią „nie” ({bloc})",
  "event.bloc_vote_no.body": "Za wejściem zagłosowało {yes}%. Rząd zostawia wniosek w szufladzie.",
  "event.bloc_vote_yes.title": "{country}: obywatele mówią „tak” ({bloc})",
