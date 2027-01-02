@@ -83,7 +83,7 @@ fn a_hostile_minister_drags_and_a_new_one_helps() {
             e.step_month(&[]);
             against += usize::from(roll(&mut e, c, law).drags.iter().any(|d| d.key == "why.rollout.minister_against" && d.who == Some(E::Person(x))));
         }
-        let left = e.world.events.iter().any(|v| v.key.starts_with("people.resigned") && v.entities.contains(&E::Person(x)));
+        let left = e.world.events.iter().any(|v| (v.key.starts_with("people.resigned") || v.key == "politics.minister_left") && v.entities.contains(&E::Person(x)));
         (roll(&mut e, c, law).work, against, left, e.world.country(c).politics.holder(office) == Some(x))
     };
     let (loyal, ..) = run(0.6, 0.8, false);
