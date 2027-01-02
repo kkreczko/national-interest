@@ -59,6 +59,10 @@ impl Q<'_> {
         let c = self.c();
         match moved(c, &self.d.goods[g].id, YEAR) { Some((v, n)) => (v, Some(n)), None => (c.econ.price[g] / c.econ.x.price0[g].max(1e-9) - 1.0, None) }
     }
+    fn usual(&self) -> f64 {
+        let m = &self.c().econ.m;
+        match self.rise(0).1 { Some(n) => (1.0 + m.inflation).powf(n as f64 / YEAR as f64) - 1.0, None => m.cpi - 1.0 }
+    }
     fn course(&self, g: usize) -> Value { self.c().why.trails.get(&format!("good.{}", self.d.goods[g].id)).filter(|t| t.months.len() > 1).map_or(Value::Null, |t| json!(t.months.iter().map(|m| m.value).collect::<Vec<_>>())) }
 
     pub(crate) fn goods(&self) -> Value {
@@ -76,7 +80,7 @@ impl Q<'_> {
         let sum = |v: &[&Value], k: &str| v.iter().filter_map(|x| x[k].as_f64()).sum::<f64>();
         let mut groups: Vec<Value> = groups.into_iter().map(|(k, v)| json!({"id": k, "name": self.t(&format!("category.{k}")), "output": sum(&v, "output"), "demand": sum(&v, "demand"), "imports": sum(&v, "imports"), "exports": sum(&v, "exports"), "count": v.len()})).collect();
         groups.sort_by(|a, b| b["demand"].as_f64().unwrap_or(0.0).total_cmp(&a["demand"].as_f64().unwrap_or(0.0)));
-        json!({"money": self.money(), "groups": groups, "goods": rows})
+        json!({"money": self.money(), "usual": self.usual(), "groups": groups, "goods": rows})
     }
 
     fn end(&self, x: u16) -> Value {
@@ -103,6 +107,7 @@ impl Q<'_> {
         let g = self.find_good()?;
         let (c, x) = (self.c(), &self.c().econ.x);
         v["course"] = self.course(g);
+        v["usual"] = json!(self.usual());
         let worth = |k: usize, q: f64| q * WEEKS_PER_YEAR * c.econ.price[k];
         let mut inputs: BTreeMap<usize, (f64, Vec<Value>)> = BTreeMap::new();
         for (i, o) in self.st.makers[g].iter().filter(|m| x.output[m.0] > 0.0) {
@@ -279,7 +284,7 @@ impl Q<'_> {
             nodes.push(Node { key: format!("shelf:{id}"), col: last, value: *v, owes: ratio(*owed, all), body: json!({"kind": "shelf", "id": id, "name": self.t(SHELVES[*k]), "basket": ratio(all, homes), "inflation": rise, "trail": rise.map(|_| trail)}) });
         }
         Ok(json!({
-            "money": self.money(), "inflation": c.econ.m.inflation, "rise_months": c.why.trails.iter().find(|t| t.0.starts_with("good.")).map(|t| t.1.months.len().min(YEAR)),
+            "money": self.money(), "usual": self.usual(), "rise_months": c.why.trails.iter().find(|t| t.0.starts_with("good.")).map(|t| t.1.months.len().min(YEAR)),
             "nodes": nodes.into_iter().map(|n| { let mut v = n.body; v["key"] = json!(n.key); v["col"] = json!(n.col); v["value"] = json!(n.value); v["owes"] = json!(n.owes); v }).collect::<Vec<_>>(),
             "links": links.into_iter().map(|l| json!({"from": l.from, "to": l.to, "value": l.value, "cost": l.cost, "used": l.used, "push": l.push})).collect::<Vec<_>>(),
         }))
