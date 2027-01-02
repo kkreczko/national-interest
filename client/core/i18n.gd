@@ -42,6 +42,9 @@ func has(key: String) -> bool:
 func event_keys() -> Array:
 	return _texts[lang].keys().filter(func(k: String) -> bool: return k.begins_with("event.") and k.ends_with(".title")).map(func(k: String) -> String: return k.trim_prefix("event.").trim_suffix(".title"))
 
+func in_lang(l: String, key: String) -> String:
+	return str(_texts[l].get(key, key))
+
 func set_lang(l: String) -> void:
 	lang = l
 	var cfg := ConfigFile.new()

@@ -201,6 +201,9 @@ func _open(name: String, a: Dictionary) -> void:
 				_ask([str(a.call)] if a.has("call") else hud.inbox.ids(str(a.get("class", ""))), func() -> void: pass)
 		"end_turn":
 			_end_turn()
+		"find":
+			if hud:
+				hud.find()
 		"battle":
 			_fight(int(a.battle))
 		"crisis":
@@ -310,6 +313,11 @@ func _key(i: int) -> void:
 	if i < hud.RAIL.size():
 		hud.toggle(hud.RAIL[i])
 
+func _input(e: InputEvent) -> void:
+	if hud and not _modal and not _battle and e is InputEventKey and e.pressed and not e.echo and e.ctrl_pressed and e.keycode == KEY_K:
+		hud.find()
+		get_viewport().set_input_as_handled()
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if _modal:
@@ -324,5 +332,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_end_turn()
 		elif e.keycode == KEY_Q and not e.ctrl_pressed:
 			hud.toggle("decide")
+		elif e.keycode == KEY_0:
+			_key(9)
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
 			_key(e.keycode - KEY_1)
