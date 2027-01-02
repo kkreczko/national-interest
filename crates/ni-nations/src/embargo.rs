@@ -10,7 +10,7 @@ pub fn ops(w: &World, on: CountryId, scope: &str, set: bool) -> Vec<LawOp> {
     let k = &w.country(on).iso3;
     scope_goods(scope).into_iter().map(|good| LawOp::Embargo { country: k.clone(), good, on: set }).collect()
 }
-fn basket(w: &World, d: &GameData, scope: &str) -> Vec<usize> {
+pub fn basket(w: &World, d: &GameData, scope: &str) -> Vec<usize> {
     if scope == "everything" { return (0..barter::goods(w)).collect(); }
     scope_goods(scope).iter().filter_map(|g| d.find_good(g.as_deref()?)).map(|g| g.i()).collect()
 }
@@ -23,13 +23,16 @@ pub fn bites(w: &World, d: &GameData, me: CountryId, x: CountryId) -> Vec<Bite> 
     let held = [bond::share(w, d, me, x), bond::share(w, d, x, me)];
     let turnover = [barter::turnover(w, me), barter::turnover(w, x)];
     let harm = |share: f64| (k[0] * share).min(k[1]);
-    let most = harm(whole[1] + held[1]);
+    let most = harm(whole[1] + held[1] + bond::need(w, d, x, me));
     SCOPES.iter().map(|scope| {
         let [ours, theirs] = if *scope == "everything" { whole } else {
             let sum: f64 = basket(w, d, scope).into_iter().map(|g| barter::sale(w, me, x, g) + barter::sale(w, x, me, g)).sum();
             [(sum / turnover[0]).min(whole[0]), (sum / turnover[1]).min(whole[1])]
         };
+        let list = basket(w, d, scope);
+        let lack = |a: CountryId, b: CountryId| bond::lacks(w, d, a, b, |g| list.contains(&g));
         let more = if holds(scope) { held } else { [0.0; 2] };
+        let more = [more[0] + lack(me, x), more[1] + lack(x, me)];
         let harm = harm(theirs + more[1]);
         Bite { scope, ours: ours + more[0], harm, part: if *scope == "everything" { 1.0 } else if most > 0.0 { harm / most } else { 0.0 } }
     }).collect()

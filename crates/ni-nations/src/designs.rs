@@ -41,7 +41,7 @@ pub fn settle(w: &mut World, d: &GameData) {
             let want = w.diplomacy.threat(*a, *x) + guard + f.claim(*a, *x) + war + aid + dislike * temper + grievance(w, d, *a, *x);
             let calm = 1.0 - dislike;
             let weighs = menace::reached(w, d, &f, *a, *x);
-            let lose = calm * weighs + k.trade * (trade_share(w, *a, *x) + if shut.between(*a, *x) { 0.0 } else { crate::bond::worth(w, d, *a, ni_economy::held::earned(w, *a, *x)) }) + (w.diplomacy.score(*a, *x) / 100.0).max(0.0) + f64::from(u8::from(friends[a].contains(x)));
+            let lose = calm * weighs + k.trade * (trade_share(w, *a, *x) + if shut.between(*a, *x) { 0.0 } else { crate::bond::worth(w, d, *a, ni_economy::held::earned(w, *a, *x)) } + crate::bond::need(w, d, *a, *x)) + (w.diplomacy.score(*a, *x) / 100.0).max(0.0) + f64::from(u8::from(friends[a].contains(x)));
             out[a.i() * n + x.i()] = [want as f32, lose as f32, weighs as f32];
         }
     }

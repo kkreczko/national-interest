@@ -313,6 +313,7 @@ fn finish(st: &Stat, w: &mut World, ctx: &Ctx) {
     }
     crate::upkeep::begin(st, d, w);
     crate::held::earnings(w);
+    crate::needs::month(st, d, w);
 }
 
 fn settle(st: &Stat, w: &mut World, data: &GameData, env: &Env, outs: &mut [Out], frozen: bool) {
@@ -536,6 +537,7 @@ pub fn month(st: &Stat, w: &mut World, ctx: &Ctx) {
     for (i, n) in late { outs[i].notes.push(n); }
     settle(st, w, ctx.data, &e, &mut outs, false);
     crate::held::earnings(w);
+    crate::needs::month(st, ctx.data, w);
     crate::effects::publish(w, outs);
     shadow::world(st, w, ctx);
     crate::act::projects(st, w, ctx);
