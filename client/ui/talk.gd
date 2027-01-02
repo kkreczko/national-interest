@@ -2,6 +2,7 @@ class_name Talk
 extends VBoxContainer
 
 const LEAST := 190.0
+const KINDS := ["file", "bill", "warning", "figure"]
 var person := ""
 var _lines := VBoxContainer.new()
 var _side := VBoxContainer.new()
@@ -10,10 +11,17 @@ var _input := TextEdit.new()
 var _send: Button
 var _hints := HFlowContainer.new()
 var _ruled := Kit.dim(Kit.t("talk.rules"), 13)
+var _things := []
+var _most := 0
+var _laid: Array[String] = []
+var _open_kind := ""
+var _table := Kit.col(6)
 
-static func create(p: String) -> Talk:
+static func create(p: String, lay := "") -> Talk:
 	var t := Talk.new()
 	t.person = p
+	if lay != "":
+		t._laid.append(lay)
 	return t
 
 func _ready() -> void:
@@ -34,6 +42,7 @@ func _ready() -> void:
 	_lines.minimum_size_changed.connect(_grow)
 	talk.add_child(_scroll)
 	talk.add_child(_hints)
+	talk.add_child(_table)
 	_input.custom_minimum_size.y = 76
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_input.placeholder_text = Kit.t("talk.say")
@@ -64,16 +73,78 @@ func _load() -> void:
 	_side.add_child(Kit.row([Kit.wide(Kit.text(Kit.t("ui.opinion"), 15)), Kit.signed_bar(p.opinion, 100), Kit.number(Kit.signed(p.opinion), Kit.opinion_color(p.opinion))]))
 	for l in r.result.lines:
 		_bubble(l.text, l.player, l.get("parts", []))
+		if not l.get("laid", []).is_empty():
+			_lines.add_child(_evidence(l.laid))
 	for i in r.result.pending.size():
 		_lines.add_child(_deal(r.result.pending[i], i, r.result.talk))
 	for s in r.result.suggestions:
 		_hints.add_child(Kit.button(Kit.t("talk.hint." + s.id), func() -> void:
 			_input.text = s.text
 			_input.grab_focus()))
+	_things = r.result.get("table", [])
+	_most = int(r.result.get("table_most", 0))
+	_laid = _laid.filter(func(id: String) -> bool: return _things.any(func(x: Dictionary) -> bool: return x.id == id))
+	_set_table()
 	_down()
 
+func _evidence(list: Array) -> Control:
+	var l := Kit.para(Kit.t("talk.laid") + " " + ", ".join(list.map(func(x: Dictionary) -> String: return str(x.title))), 14, Look.TEXT_DIM)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
+
+func _set_table() -> void:
+	_fill_table()
+	_grow()
+
+func _fill_table() -> void:
+	Kit.clear(_table)
+	if _things.is_empty():
+		return
+	var kinds := Kit.flow([Kit.text(Kit.t("talk.table"), 15, Look.TEXT, Look.ui_bold)], 8)
+	kinds.mouse_filter = Control.MOUSE_FILTER_PASS
+	kinds.tooltip_text = Kit.t("talk.table.about")
+	for k: String in KINDS:
+		var n := _things.filter(func(x: Dictionary) -> bool: return x.kind == k).size()
+		if n > 0:
+			kinds.add_child(Kit.button("%s (%d)" % [Kit.t("talk.table." + k), n], _turn.bind(k), _open_kind == k))
+	_table.add_child(kinds)
+	for id in _laid:
+		var x: Dictionary = _things.filter(func(y: Dictionary) -> bool: return y.id == id)[0]
+		_table.add_child(_item(x, true))
+	if _open_kind == "":
+		return
+	var list := Kit.col(6)
+	if _laid.size() >= _most:
+		list.add_child(Kit.para(Kit.t("talk.table.full", {"n": _most}), 14, Look.AMBER))
+	else:
+		for x: Dictionary in _things:
+			if x.kind == _open_kind and not _laid.has(str(x.id)):
+				list.add_child(_item(x, false))
+	var s := Kit.scroll(list)
+	s.size_flags_vertical = Control.SIZE_FILL
+	s.custom_minimum_size.y = minf(list.get_combined_minimum_size().y + 6.0, 230.0)
+	_table.add_child(s)
+
+func _item(x: Dictionary, on: bool) -> Control:
+	var words := Kit.col(-1)
+	words.add_child(Kit.para(Poster.capital(str(x.title)), 15, Look.TEXT, Look.ui_bold if on else Look.ui))
+	words.add_child(Kit.para(str(x.effect), 13, Look.TEXT_DIM))
+	return Kit.row([Kit.wide(words), Kit.button(Kit.t("talk.table.take" if on else "talk.table"), _lay.bind(str(x.id), not on))], 12)
+
+func _turn(k: String) -> void:
+	_open_kind = "" if _open_kind == k else k
+	_set_table()
+
+func _lay(id: String, on: bool) -> void:
+	if on:
+		_laid.append(id)
+	else:
+		_laid.erase(id)
+	_open_kind = ""
+	_set_table()
+
 func _grow() -> void:
-	_scroll.custom_minimum_size.y = clampf(_lines.get_combined_minimum_size().y + 6.0, LEAST, get_viewport_rect().size.y - 420.0)
+	_scroll.custom_minimum_size.y = clampf(_lines.get_combined_minimum_size().y + 6.0, LEAST, maxf(LEAST, get_viewport_rect().size.y - 420.0 - _table.get_combined_minimum_size().y))
 
 func _down() -> void:
 	await get_tree().process_frame
@@ -137,15 +208,18 @@ func _decide(talk: Variant, i: int, reject: bool) -> void:
 
 func _say() -> void:
 	var s := _input.text.strip_edges()
-	if s == "" or _send.disabled:
+	if s == "" and _laid.is_empty() or _send.disabled:
 		return
 	_send.disabled = true
 	_input.text = ""
-	_bubble(s, true)
+	if s != "":
+		_bubble(s, true)
+	if not _laid.is_empty():
+		_lines.add_child(_evidence(_things.filter(func(x: Dictionary) -> bool: return _laid.has(str(x.id)))))
 	var wait := Kit.dim(Kit.t("talk.thinking"), 15)
 	_lines.add_child(wait)
 	_down()
-	var r: Dictionary = await Net.ask("talk.send", {"person": person, "text": s})
+	var r: Dictionary = await Net.ask("talk.send", {"person": person, "text": s, "laid": _laid})
 	if not is_inside_tree():
 		return
 	_send.disabled = false
@@ -154,6 +228,7 @@ func _say() -> void:
 		_input.text = s
 		Game.notice.emit(r.error, true)
 		return
+	_laid.clear()
 	if r.result is Dictionary and r.result.get("note") != null:
 		Game.notice.emit(Kit.t("talk.no_model") + " " + I18n.error(str(r.result.note)), true)
 	await _load()
