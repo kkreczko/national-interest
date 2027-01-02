@@ -159,8 +159,14 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     x.back = back.iter().sum();
     x.died = dead * x.total();
     let (mut entered, mut left) = (0.0, 0.0);
+    let (held_before, political) = (x.total(), x.held[POLITICAL]);
+    let mut pushed = [0.0; 5];
     for k in 0..4 {
         let fresh = x.first[k] * crime * solved * decided * sent * if k == 2 { drug } else { 1.0 } + back[k];
+        let forces = [crime, solved, decided, sent, if k == 2 { drug } else { 1.0 }].map(|f: f64| f.max(1e-9).ln());
+        let force: f64 = forces.iter().sum();
+        let more = x.first[k] * if force.abs() > 1e-9 { force.exp_m1() / force } else { 1.0 };
+        for (p, f) in pushed.iter_mut().zip(forces) { *p += more * f; }
         let judged = x.wait[k] / x.stay.max(1.0);
         let [brief, long] = x.leaving(r, k).map(|v| v * relief);
         let gone = (brief + long).min(x.held[k]);
@@ -177,6 +183,14 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     x.held[POLITICAL] += (goal - x.held[POLITICAL]) / if goal > x.held[POLITICAL] { r.political_months[0] } else { r.political_months[1] };
     x.loose = x.out.iter().sum();
     (x.entered, x.left) = (entered, left);
+    if x.at("total") > 0.0 && held_before > 0.0 {
+        let went = (held_before + entered + x.held[POLITICAL] - political - x.total()) / held_before;
+        let usual = x.at("entered") / x.at("total");
+        let returned = x.back - (x.at("entered") - x.first.iter().sum::<f64>());
+        let list = [("why.prison.crime", pushed[0]), ("why.prison.police", pushed[1]), ("why.prison.courts", pushed[2]), ("why.prison.sentences", pushed[3] - (went - usual) * x.at("total")), ("why.prison.drug_law", pushed[4]), ("why.prison.returns", returned)];
+        c.why.stock("prisoners", list, went);
+        c.why.add("prisoners", "why.prison.political", None, x.held[POLITICAL] - political);
+    }
 
     let bear = x.at("crowd").max(1.0);
     let short = x.crowd() / bear - 1.0;
@@ -191,6 +205,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     if x.crowd() <= 1.0 || law < r.ruling_law { x.ruling = None; }
     x.redress = if x.ruling.is_some() { (x.total() - x.room).max(0.0) * r.ruling_pay * 1e-5 } else { 0.0 };
     x.due = x.cost(r) * gdp;
+    c.why.levels("prison_cost", [("why.prison_cost.staff", r.staff_pay * x.crew * 1e-5), ("why.prison_cost.keep", r.keep * x.total() * 1e-5)]);
     let bill = (x.due - x.at("cost") * gdp) / 12.0 + (x.redress / 12.0 + fresh_room * 1e-5 * r.place_price * x.price) * gdp;
 
     let push = x.tension(r) + r.unpaid_push * starved + r.crew_push * x.short_of_staff();
@@ -213,6 +228,7 @@ pub(crate) fn month(c: &mut Country, ctx: &Ctx, p: &P, now: Date) -> Vec<Event> 
     let bite = (-(r.spared(dangerous) - r.spared(x.at("dangerous"))) * if gap < 0.0 { tempt } else { 1.0 }).exp();
     let mut crime_now = c.society.crime;
     restrain(&mut crime_now, x, r, bite);
+    c.why.add("crime", "why.crime.prisons", None, crime_now - c.society.crime);
     c.society.crime = crime_now;
     let idle = |rate: f64, busy: f64| rate * (r.labour - r.work_worth * busy);
     let away = (idle(x.total(), work(x)) - idle(x.at("total"), x.at("made.work"))) * 1e-5 * people / adults;

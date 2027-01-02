@@ -21,6 +21,8 @@ pub struct Population {
     #[serde(default)]
     pub slum0: f64,
     #[serde(default)]
+    pub crime: super::Offence,
+    #[serde(default)]
     pub gap: Option<[f64; 3]>,
     #[serde(default)]
     pub moved_y: f64,
@@ -111,6 +113,10 @@ pub struct Society {
     pub mood: f64, pub trust: f64, pub cohesion: f64,
     pub education: f64, pub health: f64, pub crime: f64,
     pub graduates: [f64; 4],
+    #[serde(default)]
+    pub taught: f64,
+    #[serde(default)]
+    pub made: [Vec<f64>; 2],
     pub issues: Vec<(String, f64)>,
     pub strikes: f64,
     #[serde(default)]
