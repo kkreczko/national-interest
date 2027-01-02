@@ -1,0 +1,7 @@
+{
+ "council.calm": "They bring nothing this turn, because nothing in their fields calls for it: {list}.",
+ "council.change": "Another figure",
+ "council.now": "now {n}",
+ "council.approve": "Approve with this figure",
+ "council.leave": "From now on, decide on your own in this field"
+}

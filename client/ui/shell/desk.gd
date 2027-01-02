@@ -34,12 +34,20 @@ func _fill() -> void:
 		Sound.play(Sound.matter(fresh))
 	for x: Dictionary in calls:
 		add_child(_entry(x))
-	if calls.is_empty() and Game.mode() == "play" and Game.has_game():
-		var pad := MarginContainer.new()
-		pad.add_theme_constant_override("margin_left", 14)
-		pad.add_theme_constant_override("margin_right", 14)
-		pad.add_child(Cards.skip(Kit.para(Kit.t("ui.matters.none"), 13 if slim else 15, Look.TEXT_DIM)))
-		add_child(pad)
+	if Game.mode() == "play" and Game.has_game():
+		if calls.is_empty():
+			_remark(Kit.t("ui.matters.none"))
+		if not calm.is_empty() and not slim:
+			_remark(Kit.t("council.calm", {"list": ", ".join(calm.map(func(x: Dictionary) -> String: return str(x.name)))}))
+
+func _remark(s: String) -> void:
+	var pad := MarginContainer.new()
+	for side: String in ["margin_left", "margin_right"]:
+		pad.add_theme_constant_override(side, 14)
+	for side: String in ["margin_top", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 8)
+	pad.add_child(Cards.skip(Kit.para(s, 13 if slim else 15, Look.TEXT_DIM)))
+	add_child(pad)
 
 static func face(x: Dictionary, wide: float) -> Control:
 	if x.who != null:
@@ -52,6 +60,8 @@ static func whose(x: Dictionary) -> String:
 	return Reins.first(str(x.asks.name if x.asks != null and (x.who == null or str(x.who.ref) != str(x.asks.ref)) else x.class_name))
 
 static func gist(x: Dictionary) -> String:
+	if x.proposal != null and not x.why.is_empty():
+		return RichCard.plain(str(x.why[0]))
 	return Poster.capital(RichCard.plain(str(x.details[0] if not x.details.is_empty() else x.text)))
 
 func _entry(x: Dictionary) -> Control:

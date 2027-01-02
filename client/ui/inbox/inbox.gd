@@ -7,6 +7,7 @@ static var _known := {}
 static var _later := {}
 static var _tucked := {}
 var calls: Array = []
+var calm: Array = []
 var _serial := 0
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func check() -> void:
 	if not is_inside_tree() or serial != _serial or not r.ok:
 		return
 	calls = r.result.calls
+	calm = r.result.calm
 	_fill()
 	changed.emit()
 
