@@ -79,7 +79,9 @@ pub fn desk(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Des
     let mut list = vec![];
     let mut cases: Vec<(String, Value, Case)> = vec![];
     let mut barred = BTreeMap::new();
+    let asked = inbox::asked(w, ctx, me);
     for mut o in options {
+        if asked.iter().any(|x| x.0 == o.action && same(&x.1, &o.params)) { continue; }
         let Some(field) = fields::of(data, &o.action, &o.params) else { continue };
         if rein_on(b, field, &o.action) == Rein::Mine { continue; }
         let missed = overlook(rule, field, skill(w, data, me, field), &mut o.value);

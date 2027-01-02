@@ -534,7 +534,27 @@ One model for every decision that comes to a head of state. A system lists its o
 | `minister` | matters a minister does not decide alone (`Referral`); a minister asking for money or threatening to resign |
 | `coalition`, `congress`, `strike`, `general`, `press` | people who come with a demand (`politics.hear`); a motion of no confidence and a budget without a majority come in the class `coalition` |
 
-`cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, from, who, title, text, details[], effects[], brief: {now, hangs}, now[], stakes[], why[], see[], room: {panel, args}?, replies[{id, name, action, params, reasons[], preview, blocked}], lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
+`cabinet.inbox` → `calls[{id, class, class_name, press: tray|notice|stop, handled, grave, sole, made, due, left, asks, from, who, title, text, details[], effects[], brief: {now, hangs}, now[], stakes[], why[], see[], room: {panel, args}?, replies[{id, name, says[], orders[{action, params}], action, params, reasons[], preview, blocked}], situation, lapse, advice: {who, reply, reasons}?}]`, `classes[{id, name, about, field, field_name, usual, level, left, rein}]`, `pace`, `capital`. `handled` means a minister will answer; `room` names the panel or view where the matter is settled; `lapse` says what happens without an answer.
+
+### Situations
+
+A situation is a matter that nobody sent: the state of the country itself asks (`Call::situation`, `situation: true`). It stands as long as its cause stands, and it is read from the world each time, so nothing about it is drawn or scripted. It is raised only for a state with a player, from the same options that the chooser of a state without one weighs (`System::candidates`), which is why such a state answers the same situations by itself.
+
+| Id | Class | Stands while | Answers besides doing nothing |
+|---|---|---|---|
+| `disaster:<id>`, `aid:<id>`, `toll:<id>`, `evacuate:<region>:<date>`, `rebuild:<region>` | `disaster` | a disaster needs help, offers of help wait, a toll is not told yet, a warning stands, ruins wait | money, the army, quarantine, food, an appeal; all offers, those of friends, none of them; the truth, less, silence; two sizes of an evacuation; up to three sizes of rebuilding |
+| `protest:<region>` | `strike` | unrest in the region makes the chooser act | talks, relief, the police or force, whichever the leader values more |
+| `epidemic:<id>` | `health` | a plague calls for other restrictions | light, medium, hard; contain or hide an outbreak at home |
+| `refugees` | `refuge` | the load of guests makes the chooser act | camps, a closed border |
+| `bank`, `firm:<id>`, `currency` | `business` | banks lack capital, a large firm runs out of money, the currency is under stress | all or a part of the capital, frozen deposits; help for shares or as a gift; buying the currency, a swap line, a free rate |
+| `shortage:<good>` | `supply` | buyers do not get the good and the state has a stock | all or a part of the stock, a bill that bans exports |
+| `testify:<id>`, `verdict:<id>`, `scandal:<person>` | `scandal` | an inquiry calls the leader, demands a dismissal, a secret of a minister is public | truth, refusal, a lie; yes or no; dismissal, an inquiry |
+| `rebels:<id>`, `border:<iso>` | `conflict` | an armed movement fights the state, a border is tense | the three options the leader values most; an offer of calm, a probe, a strike |
+
+- An answer holds one or more `orders`, each an action that exists and is carried out as if given from its own page. `says` tells what it does in figures that the simulation computes for that answer: the next month of a disaster is played on a copy (`disaster::ahead`), the edge in a fight and the backing of a movement are computed for the other strategy (`fight::look`), contacts and activity under other restrictions come from the spread itself (`plague::bite`), and everything else from the order's own preview. `preview` is the sum of the previews of all orders.
+- An answer that cannot be given now is not shown. A situation left with only the quiet answer is not shown.
+- `Cabinet.arisen` keeps the month a situation arose. Without a deadline of its own it waits as long as any other matter (`pace`), then counts as left alone: a minister whose field is not `mine` does what `lapse` says he will (`inbox::lean`, never a grave order, never against a pin, never into the reserve of capital), in a field that is `mine` nothing is done. Either way it does not ask again until its cause has gone and come back.
+- A minister does not propose an order that stands on the card of a situation.
 
 Actions: `cabinet.decide {call, reply}` carries out the action of the chosen answer as the player's own order, with its price and its pins. `cabinet.leave {class, on}` leaves a class to the minister of its field: he answers its matters whatever the setting of the field, but never against a pin and never one marked `sole`. Setting the field to `mine` takes the class back. `cabinet.interrupt {class, level: usual|tray|notice|stop}`.
 

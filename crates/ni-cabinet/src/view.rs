@@ -44,11 +44,16 @@ impl Q<'_> {
     }
     fn lines(&self, list: &[(String, Args)]) -> Vec<String> { list.iter().map(|(key, a)| { let s = capital(self.line(key, a).trim_start_matches([':', ' '])); if s.ends_with(['.', '!', '?']) { s } else { format!("{s}.") } }).collect() }
     fn short(&self, x: Option<&(String, Args)>) -> Value {
-        x.map_or(Value::Null, |(key, a)| { let own = format!("{key}.brief"); let s = self.line(if self.ctx.data.has_text(&own) { &own } else { key }, a); json!(capital(s.trim_start_matches([':', ' ']).trim_end_matches('.'))) })
+        x.map_or(Value::Null, |(key, a)| { let own = format!("{key}.brief"); let cut = self.ctx.data.has_text(&own); let s = self.line(if cut { &own } else { key }, a); let s = s.trim_start_matches([':', ' ']); json!(capital(if cut { s } else { s.trim_end_matches('.') })) })
     }
     fn brief(&self, k: &Call, offer: bool) -> Value {
         let hangs = if offer { k.why.iter().find(|x| x.0.starts_with("cabinet.says.for.")) } else { None }.or(k.stakes.first());
         json!({"now": self.short(k.now.first().or(k.why.first())), "hangs": self.short(hangs)})
+    }
+    fn lapse(&self, x: &inbox::Item) -> String {
+        if x.handled { return self.t("lapse.handled"); }
+        if !x.call.lapse.is_empty() || !x.call.situation { return self.t(&x.call.lapse); }
+        match inbox::lean(self.w, self.ctx, self.c, &x.call, true).filter(|r| !r.action.is_empty()) { Some(r) => self.line("lapse.situation.does", &args! {"answer" => self.t(&r.key)}), None => self.t("lapse.situation.none") }
     }
     fn from(&self, k: &Call) -> Value {
         let post = k.who.and_then(|p| self.co().politics.offices.iter().find(|o| o.1 == p)).map(|o| self.t(&format!("office.{}", o.0.id())));
@@ -151,16 +156,14 @@ impl Q<'_> {
     pub fn inbox(&self) -> Value {
         let (w, b, data) = (self.w, self.b(), self.ctx.data);
         let preview = |r: &Answer| -> (Value, Value) {
-            if r.action.is_empty() { return (json!(Preview::default()), Value::Null); }
-            match self.ctx.systems.iter().find(|s| r.action.split('.').next() == Some(s.id())).map(|s| s.preview(w, self.ctx, &Command::new(self.c, Source::Player, &r.action, r.params.clone()))) {
-                Some(Ok(p)) => { let short = p.cost.capital > self.co().politics.capital; (json!(p), if short { json!(format!("not enough political capital: {:.0} needed, {:.0} available", p.cost.capital, self.co().politics.capital)) } else { Value::Null }) }
-                Some(Err(e)) => (Value::Null, json!(e)),
-                None => (Value::Null, json!(format!("unknown action {}", r.action))),
+            match inbox::weigh(w, self.ctx, self.c, Source::Player, r) {
+                Ok(p) => { let short = p.cost.capital > self.co().politics.capital; (json!(p), if short { json!(format!("not enough political capital: {:.0} needed, {:.0} available", p.cost.capital, self.co().politics.capital)) } else { Value::Null }) }
+                Err(e) => (Value::Null, json!(e)),
             }
         };
         let calls: Vec<Value> = inbox::open(w, self.ctx, self.c).into_iter().map(|x| {
             let k = &x.call;
-            let replies: Vec<Value> = k.replies.iter().map(|r| { let (p, bar) = preview(r); json!({"id": r.id, "name": self.line(&r.key, &self.told(k)), "action": r.action, "params": r.params, "reasons": self.reasons(&r.value), "preview": p, "blocked": bar}) }).collect();
+            let replies: Vec<Value> = k.replies.iter().map(|r| { let (p, bar) = preview(r); json!({"id": r.id, "name": self.line(&r.key, &{ let mut a = self.told(k); a.extend(r.args.clone()); a }), "says": self.lines(&r.says), "orders": r.orders().map(|(a, p)| json!({"action": a, "params": p})).collect::<Vec<_>>(), "action": r.action, "params": r.params, "reasons": self.reasons(&r.value), "preview": p, "blocked": bar}) }).collect();
             let referral = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| b.open().find(|m| m.id == n));
             json!({
                 "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
@@ -169,8 +172,8 @@ impl Q<'_> {
                 "text": if k.title == "call.matter.law" { String::new() } else { self.line(&k.key, &self.told(k)) }, "details": if k.ops.len() > 1 { ni_politics::describe_ops(w, data, self.lang, &k.ops) } else { vec![] }, "effects": self.costs(&k.ops),
                 "now": self.lines(if k.now.is_empty() { &k.why[..k.why.len().min(1)] } else { &k.now }), "stakes": self.lines(&k.stakes), "see": k.see.iter().map(|x| json!({"panel": x.0, "args": x.1})).collect::<Vec<_>>(),
                 "why": self.lines(if k.now.is_empty() { k.why.get(1..).unwrap_or_default() } else { &k.why }), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
-                "lapse": self.t(if x.handled { "lapse.handled" } else { &k.lapse }),
-                "advice": x.advice.as_ref().map(|m| { let yes = m.params["accept"].as_bool().or(m.params["act"].as_bool()).unwrap_or(true); json!({"who": self.person(m.who), "reply": if k.id.starts_with("ours:") { if yes { "act" } else { "back" } } else if yes { "yes" } else { "no" }, "reasons": self.reasons(&m.value)}) }),
+                "lapse": self.lapse(&x), "situation": k.situation,
+                "advice": if k.situation { steer::holder(w, self.c, k.field()).and_then(|who| inbox::lean(w, self.ctx, self.c, k, false).map(|r| json!({"who": self.person(Some(who)), "reply": r.id, "reasons": self.reasons(&r.value)}))).unwrap_or_default() } else { json!(x.advice.as_ref().map(|m| { let yes = m.params["accept"].as_bool().or(m.params["act"].as_bool()).unwrap_or(true); json!({"who": self.person(m.who), "reply": if k.id.starts_with("ours:") { if yes { "act" } else { "back" } } else if yes { "yes" } else { "no" }, "reasons": self.reasons(&m.value)}) })) },
             })
         }).collect();
         let classes: Vec<Value> = CLASSES.iter().map(|(id, field, usual)| json!({"id": id, "name": self.t(&format!("call.class.{id}")), "about": self.t(&format!("call.class.{id}.about")), "field": field, "field_name": if field.is_empty() { Value::Null } else { json!(self.t(&format!("cabinet.field.{field}"))) }, "usual": usual, "level": b.press.get(*id), "left": b.left.contains(*id), "rein": if field.is_empty() { Value::Null } else { json!(b.rein(field)) }})).collect();
