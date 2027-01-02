@@ -4,6 +4,7 @@ pub mod act;
 pub mod ahead;
 pub mod bank;
 pub mod books;
+mod calls;
 pub mod buildup;
 pub mod fiscal;
 pub mod held;
@@ -73,6 +74,7 @@ impl System for Economy {
     fn preview(&self, w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> { act::preview(&Stat::new(ctx.data), ctx.data, w, cmd) }
     fn apply(&self, w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String> { act::apply(&Stat::new(ctx.data), w, ctx, cmd) }
     fn exposure(&self, w: &World, ctx: &Ctx, actor: CountryId, ops: &[LawOp]) -> Vec<Exposure> { expo::exposure(&Stat::new(ctx.data), w, ctx, actor, ops) }
+    fn calls(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Call> { calls::calls(&Stat::new(ctx.data), w, ctx, actor) }
     fn candidates(&self, w: &World, ctx: &Ctx, actor: CountryId) -> Vec<Candidate> { act::candidates(&Stat::new(ctx.data), w, ctx, actor) }
     fn card(&self, w: &World, ctx: &Ctx, ask: &CardAsk) -> Option<Card> { card::card(&Stat::new(ctx.data), w, ctx, ask) }
     fn query(&self, w: &World, ctx: &Ctx, viewer: Viewer, method: &str, params: &Value) -> Option<Result<Value, String>> { view::query(&Stat::new(ctx.data), w, ctx, viewer, method, params) }
