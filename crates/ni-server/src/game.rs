@@ -106,6 +106,7 @@ impl Shared {
             if !engine.world.country(c).alive() { return Err("this state no longer exists".into()); }
             if !engine.world.country(c).full() { return Err("this country is not playable".into()); }
             engine.execute(control(&data, c, &Controller::Player { player: 0 }))?;
+            engine.execute(council(c))?;
             engine.execute(usual(c))?;
         }
         let programme = match (&chosen, country) {
@@ -404,6 +405,7 @@ fn inherit(g: &mut Game) {
     if g.meta.mode == Mode::Play && g.meta.players.iter().all(|p| p.country.is_none()) { g.meta.mode = Mode::Observer; }
 }
 
+pub fn council(c: CountryId) -> Command { Command::new(c, Source::System, "cabinet.council", json!({"on": true})) }
 pub fn usual(c: CountryId) -> Command { Command::new(c, Source::System, "cabinet.all", json!({"rein": "usual"})) }
 pub fn control(data: &GameData, c: CountryId, to: &Controller) -> Command {
     Command::new(c, Source::Player, "editor.control", json!({"country": data.countries[c.i()].iso3, "controller": to}))

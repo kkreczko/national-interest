@@ -114,12 +114,14 @@
  "view": {
   "least": 0.004,
   "budget": 5e-05,
-  "figure": 0.0005
+  "figure": 0.0005,
+  "said": 2
  },
  "forms": {
   "instruct": { "value": [0.0, 1.0] },
   "limit": { "value": [-1000000.0, 1000000.0] },
   "reserve": { "value": [0.0, 80.0] },
+  "answer": { "figure": [-1000000000.0, 1000000000.0] },
   "pace": { "months": [1.0, 12.0] },
   "raise": { "due": [-1000000.0, 1000000.0] },
   "object": { "weight": [0.0, 1000.0] }
@@ -129,7 +131,8 @@
    "forms.instruct.value": "the whole of a scale: from none to all, or from one end to the other"
   },
   "estimate": {
-   "forms.limit.value, forms.raise.due, forms.object.weight": "width of the field only: the value is judged by the lever, the date or the minister it concerns",
+   "view.said": "reasons for a proposal that a minister names before the one against it",
+   "forms.limit.value, forms.answer.figure, forms.raise.due, forms.object.weight": "width of the field only: the value is judged by the lever, the date or the minister it concerns",
    "forms.pace.months": "months that a matter may be told to wait for an answer",
    "forms.reserve.value": "political capital that the ministers may be told to leave alone",
    "desk.kept_deeds": "decisions of ministers kept in the record of a state",

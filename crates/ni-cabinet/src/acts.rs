@@ -18,7 +18,8 @@ pub fn defs() -> Vec<ActionDef> {
         act("instruct", vec![param("order", ids(orders::PRESETS.iter().map(|p| p.id))), optional("value", num("share"))]),
         act("limit", vec![param("lever", ParamKind::Text), param("bound", ids(Bound::ALL.iter().map(|b| b.id()))), optional("value", num("number"))]),
         act("lift", vec![param("id", ParamKind::index("id"))]),
-        act("answer", vec![param("matter", ParamKind::index("id")), param("accept", ParamKind::Bool)]),
+        act("answer", vec![param("matter", ParamKind::index("id")), param("accept", ParamKind::Bool), optional("figure", num("number"))]),
+        act("council", vec![param("on", ParamKind::Bool)]),
         act("decide", vec![param("call", ParamKind::Text), param("reply", ParamKind::Text)]),
         act("leave", vec![param("class", ids(classes())), param("on", ParamKind::Bool)]),
         act("interrupt", vec![param("class", ids(CLASSES.iter().map(|c| c.0))), param("level", ids(["usual"].into_iter().chain(Press::ALL.iter().map(|p| p.id()))))]),
@@ -36,6 +37,8 @@ fn matter<'a>(w: &'a World, cmd: &Command) -> Result<&'a Referral, String> {
     let id = cmd.num("matter")? as u32;
     w.country(cmd.actor).politics.cabinet.open().find(|m| m.id == id).ok_or("this matter is already closed".into())
 }
+fn meant(ctx: &Ctx, cmd: &Command, m: &Referral) -> Result<Value, String> { match cmd.num("figure") { Ok(x) => crate::figure::with(ctx, &m.action, &m.params, x), Err(_) => Ok(m.params.clone()) } }
+pub fn council(w: &mut World, ctx: &Ctx, c: CountryId) { if w.country(c).politics.cabinet.council { for x in steer::council(w, ctx, c) { let _ = apply(w, ctx, &x); } } }
 fn rein(cmd: &Command) -> Result<Rein, String> { Rein::parse(cmd.str("rein")?).ok_or("unknown setting".into()) }
 fn system<'a>(ctx: &'a Ctx, action: &str) -> Result<&'a dyn System, String> { ctx.systems.iter().find(|s| action.split('.').next() == Some(s.id())).map(|s| s.as_ref()).ok_or(format!("unknown action {action}")) }
 fn ranked(cmd: &Command) -> Result<Vec<String>, String> {
@@ -80,11 +83,12 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "cabinet.instruct" | "cabinet.limit" => { standing(w, ctx.data, cmd)?; }
         "cabinet.lift" => { let id = cmd.num("id")? as u32; if !c.politics.cabinet.orders.iter().any(|o| o.id == id) { return Err("there is no such instruction".into()); } }
         "cabinet.reserve" => { cmd.num("value")?; }
+        "cabinet.council" => {}
         "cabinet.pace" if own => { cmd.num("months")?; }
         "cabinet.answer" => {
             let m = matter(w, cmd)?;
             if !cmd.flag("accept") { return Ok(Preview::default()); }
-            return system(ctx, &m.action)?.preview(w, ctx, &Command::new(cmd.actor, Source::Player, &m.action, m.params.clone()));
+            return system(ctx, &m.action)?.preview(w, ctx, &Command::new(cmd.actor, Source::Player, &m.action, meant(ctx, cmd, m)?));
         }
         "cabinet.decide" => {
             let (_, r) = inbox::find(w, ctx, cmd)?;
@@ -151,10 +155,12 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.all" => {
             let k = cmd.str("rein")?;
             if k == "mine" { b.left.clear(); }
-            for (f, _) in FIELDS { if k != "usual" || cmd.source != Source::System || !b.reins.contains_key(f) { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(usual(f))); } }
+            for (f, _) in FIELDS { if k != "usual" || cmd.source != Source::System || !b.reins.contains_key(f) { b.reins.insert(f.into(), Rein::parse(k).unwrap_or(if b.council { Rein::Ask } else { usual(f) })); } }
             if k == "usual" && b.reserve <= 0.0 { b.reserve = rules(ctx.data).steer.reserve; }
+            if k == "usual" { council(w, ctx, c); }
             told("all", args! {"rein" => format!("#cabinet.rein.{k}")})
         }
+        "cabinet.council" => { b.council = cmd.flag("on"); council(w, ctx, c); told("council", args! {}) }
         "cabinet.release" => { let l = cmd.str("lever")?; b.pins.retain(|p| l != "*" && p.lever != l); told("release", args! {}) }
         "cabinet.priorities" => { b.priorities = ranked(cmd)?; told("priorities", args! {}) }
         "cabinet.instruct" | "cabinet.limit" => {
@@ -170,7 +176,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "cabinet.reserve" => { b.reserve = rules(ctx.data).forms.held("reserve", "value", cmd.num("value")?); told("reserve", args! {"value" => b.reserve.round()}) }
         "cabinet.pace" => { b.pace = rules(ctx.data).forms.held("pace", "months", cmd.num("months")?) as i32; told("pace", args! {}) }
         "cabinet.answer" => {
-            let m = matter(w, cmd)?.clone();
+            let mut m = matter(w, cmd)?.clone();
             if matches!(m.action.as_str(), "nations.reply" | "nations.answer") {
                 let b = &mut w.country_mut(c).politics.cabinet;
                 b.pins.retain(|p| !m.levers.contains(&p.lever));
@@ -181,7 +187,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 crate::minds::refused(w, ctx, c, &m);
                 return Ok(told("declined", args! {}));
             }
+            m.params = meant(ctx, cmd, &m)?;
             let out = act_on(w, ctx, c, &m, "leader", false)?;
+            if let Some(x) = w.country_mut(c).politics.cabinet.matters.iter_mut().find(|x| x.id == m.id) { x.params = m.params.clone(); }
             close(rules(ctx.data), w, c, m.id, ReferralState::Approved);
             out
         }
@@ -218,8 +226,9 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
                 grave: cmd.flag("grave"), go: cmd.flag("go"), levers: serde_json::from_value(s["levers"].clone()).unwrap_or_default(), missed: serde_json::from_value(s["missed"].clone()).unwrap_or_default(), state: ReferralState::Open, closed: None,
             };
             let sole = m.why.iter().any(|x| x == "sole");
-            let (field, who, due) = (m.field.clone(), m.who, m.due);
+            let (field, who, due, quiet) = (m.field.clone(), m.who, m.due, b.council && m.why.is_empty());
             b.matters.push(m);
+            if quiet { return Ok(told("raise", args! {})); }
             let mut a = args! {"country" => EntityRef::Country(c), "field" => format!("#cabinet.field.{field}"), "matter" => id, "due" => due.0};
             if let Some(x) = who { a.insert("who".into(), json!(EntityRef::Person(x))); }
             let news = &rules(ctx.data).desk.news;
@@ -340,7 +349,12 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
     let b = &mut w.country_mut(c).politics.cabinet;
     for p in &mut b.pins { if p.bill.is_some_and(|x| gone.contains(&x)) { p.bill = None; } }
     b.mail = mail;
-    let open: Vec<Referral> = b.open().cloned().collect();
+    let mut open: Vec<Referral> = b.open().cloned().collect();
+    let council = b.council;
+    let rule = rules(ctx.data);
+    let weigh = |w: &World, m: &Referral| ni_nations::worth(w.country(c), &Candidate { action: m.action.clone(), params: Value::Null, value: m.value.clone(), key: String::new(), args: Args::new() });
+    if council { open.sort_by(|x, y| weigh(w, y).total_cmp(&weigh(w, x)).then(x.id.cmp(&y.id))); }
+    let mut left = rule.steer.most_moves;
     for m in open {
         if m.due > date {
             let fits = system(ctx, &m.action).is_ok_and(|s| s.preview(w, ctx, &Command::new(c, Source::Algorithm, &m.action, m.params.clone())).is_ok());
@@ -348,7 +362,10 @@ pub fn month(w: &mut World, ctx: &Ctx, c: CountryId) {
             continue;
         }
         let pinned = w.country(c).politics.cabinet.pins.iter().any(|p| levers::touches(&m.levers, &p.lever));
-        let state = if pinned { ReferralState::Void } else if !m.go { ReferralState::Lapsed } else if act_on(w, ctx, c, &m, "silence", true).is_ok() { ReferralState::Defaulted } else { ReferralState::Void };
+        let own = council && m.kind == "option" && m.go && !inbox::mailed(&m.action);
+        let free = w.country(c).politics.capital - w.country(c).politics.cabinet.reserve;
+        let state = if pinned || own && (left == 0 || m.cost.capital > free) { ReferralState::Void } else if !m.go { ReferralState::Lapsed } else if act_on(w, ctx, c, &m, "silence", true).is_ok() { ReferralState::Defaulted } else { ReferralState::Void };
+        if own && state == ReferralState::Defaulted { left -= 1; }
         close(rules(ctx.data), w, c, m.id, state);
     }
 }
