@@ -4,7 +4,7 @@
  "ui.law.decisions.about": "These need no vote in parliament. Each is taken separately.",
  "talk.refused": "{what} This cannot be carried out: {why}.",
  "press.plain": "Some articles appear in their plain version: {why}.",
- "press.writing": "The articles are still being written. Until each is ready, its plain version stands here.",
+ "press.writing": "A language model is rewriting this issue, parts still in work: {n}. With a slow model this takes several minutes. Until a part is ready, its plain version stands here.",
  "talk.rules": "Answered without a language model, by simple rules. They recognise a request, a question or a threat, but not a promise or an exchange put in your own words. You can add a model in settings.",
  "press.written": "Bodies and headlines in this issue were written by a language model from the facts of the game.",
  "tab.ask": "Ask why",

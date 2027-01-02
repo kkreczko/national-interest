@@ -108,7 +108,7 @@ func _print(issue: Dictionary, day: int, year: Dictionary) -> void:
 	_shown = day
 	_front(str(issue.get("name", "")), day)
 	if int(issue.get("writing", 0)) > 0:
-		_body.add_child(_ink(Kit.t("press.writing"), 13, Look.serif_italic))
+		_body.add_child(_ink(Kit.t("press.writing", {"n": I18n.num(float(issue.writing), 0)}), 13, Look.serif_italic))
 	if issue.get("note") != null:
 		_body.add_child(_ink(Kit.t("press.plain", {"why": I18n.error(str(issue.note))}), 13, Look.serif_italic))
 	_yearbook(year)

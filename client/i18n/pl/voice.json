@@ -4,7 +4,7 @@
  "ui.law.decisions.about": "Nie wymagają głosowania w parlamencie. Każdą podejmujesz osobno.",
  "talk.refused": "{what} Nie da się tego wykonać: {why}.",
  "press.plain": "Część artykułów ukazuje się w prostej wersji: {why}.",
- "press.writing": "Artykuły jeszcze się piszą. Zanim któryś będzie gotowy, stoi tu jego prosta wersja.",
+ "press.writing": "Model językowy pisze ten numer od nowa, części w pracy: {n}. Powolnemu modelowi zajmuje to kilka minut. Dopóki część nie jest gotowa, stoi tu jej prosta wersja.",
  "talk.rules": "Odpowiedź bez modelu językowego, prostymi regułami. Rozpoznają prośbę, pytanie i groźbę, ale nie obietnicę ani wymianę opisaną własnymi słowami. Model ustawisz w ustawieniach.",
  "press.written": "Treść i tytuły w tym numerze napisał model językowy na podstawie faktów z gry.",
  "tab.ask": "Zapytaj dlaczego",
