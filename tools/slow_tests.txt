@@ -39,6 +39,7 @@ ni-server/minds_told
 ni-server/names
 ni-server/opening
 ni-server/powers
+ni-server/press_written
 ni-server/programme
 ni-server/records
 ni-server/roads
