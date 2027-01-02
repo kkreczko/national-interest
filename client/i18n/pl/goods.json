@@ -1,0 +1,9 @@
+{
+ "moved.title": "Co z tego ruszyło się dalej (mies.: {n})",
+ "moved.about": "Wielkości, które w zapisie przyczyn zmieniły się z powodu tej jednej, i jaka część ich zmiany stąd pochodzi. Strzałka prowadzi na stronę wielkości.",
+ "moved.none": "Zapis przyczyn nie wskazuje w tych miesiącach niczego, co ta wielkość by ruszyła.",
+ "moved.part": "{n} całej zmiany",
+ "moved.still": "bez zmian",
+ "goods.passes": "koszt {n}",
+ "goods.of_cost": "{n} kosztu"
+}

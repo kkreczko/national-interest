@@ -1,0 +1,9 @@
+{
+ "moved.title": "What this moved in turn (months: {n})",
+ "moved.about": "Figures which the record of causes shows moved because of this one, and what part of their change came from it. The arrow leads to the figure's page.",
+ "moved.none": "The record of causes shows nothing that this figure moved in these months.",
+ "moved.part": "{n} of the whole change",
+ "moved.still": "no change",
+ "goods.passes": "cost {n}",
+ "goods.of_cost": "{n} of its cost"
+}

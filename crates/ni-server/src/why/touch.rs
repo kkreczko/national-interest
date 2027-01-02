@@ -60,7 +60,7 @@ impl Reader<'_> {
         let mut out = vec![];
         self.recorded(&aims, months, &mut out);
         out.sort_by(|a, b| b.weight.total_cmp(&a.weight).then(a.of.cmp(&b.of)));
-        json!({"months": months, "moved": out.into_iter().take(SHOWN).map(|h| h.body).collect::<Vec<_>>(), "builds": good.map_or(vec![], |g| self.built(g, months))})
+        json!({"months": months, "money": self.desk.money(self.c), "moved": out.into_iter().take(SHOWN).map(|h| h.body).collect::<Vec<_>>(), "builds": good.map_or(vec![], |g| self.built(g, months))})
     }
 }
 

@@ -2,6 +2,7 @@ class_name CardBody
 extends RefCounted
 
 const LIMIT := 9
+const TOUCHED := 5
 
 static func show(v: float, unit: String, money: Dictionary, sign := false) -> String:
 	var per := float(money.get("per_unit", 1.0))
@@ -84,6 +85,7 @@ static func build(box: Container, d: Dictionary, topic: String, subject: String)
 	_parts(box, d, unit, money, good, subject)
 	_changes(box, d, good)
 	_minds(box, d, topic)
+	_touches(box, d, subject)
 	_affects(box, d)
 	_levers(box, d)
 	var foot := Kit.dim(Kit.t("cards.hint.pin") if topic != "" else "", 12)
@@ -252,6 +254,14 @@ static func _minds(box: Container, d: Dictionary, topic: String) -> void:
 		box.add_child(c)
 	if d.has("blocked"):
 		box.add_child(Kit.para(Kit.t("cards.blocked", {"why": I18n.error(str(d.blocked))}), 15, Look.RED))
+
+static func _touches(box: Container, d: Dictionary, subject: String) -> void:
+	var t: Dictionary = d.get("touches", {})
+	if not Moved.any(t):
+		return
+	box.add_child(_title(Kit.t("moved.title", {"n": int(t.months)})))
+	for r: Control in Moved.rows(t, subject).slice(0, TOUCHED):
+		box.add_child(r)
 
 static func _affects(box: Container, d: Dictionary) -> void:
 	var by := {}
