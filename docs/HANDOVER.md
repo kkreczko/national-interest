@@ -18,6 +18,18 @@ Things only the owner can do or decide, kept in one place. None of them blocks t
 8. **The name of the walking launcher.** The what-if scenario of January 2027 (a state with one working walking nuclear launcher) and its branch of the technology tree are in `docs/PLAN.md`. The idea is free to use; the name and the world of the game that made it famous are not, so the scenario needs a name of its own. Working title: "The Walker", in Polish "Kroczący".
 9. **Standing, unchanged:** the removal of `CLAUDE.md`, `docs/AGENTS.md`, `docs/PLAN.md` and this file together with their history; muting the crash notices of Godot; portraits made by a generative model; MetaHuman. None is done without the owner's explicit word.
 
+## State of 2.01.2027, 03:00: stopped on the owner's word; 1.3 is out, 1.3.1 has five stages just begun
+
+**The owner's order for the next day.** Everything spoken of in the night is to be done "at a good level". What matters now is a simulation that works, is realistic and can be played; the polishing of tests comes later. First the remarks from his playtest; when he plays that build, the next features and entries of the plan. The standing order of builders, `target/briefs/v131.md`, ends with this rule ("How deep to go") in place of the night's short-lived order for speed.
+
+**Published.** "Beta v1.3.0 (Build 61)", tag `build-61`, 16 files, notes with the state of tests. The release workflow is disabled. The full set was started on it and stopped; it is owed (plan, 1.3.1-10).
+
+**The batch of 1.3.1** is `powers9` in `target/wt2`, 23 commits on `powers8`, tip 1b7874263, pushed as a copy; the type check was green one commit group earlier (f1da54f18) and ran again at the stop (`target/b131-check3.log`). In it: the restated trade tests and the mend of crossings, the central bank's rule, the peace and after it, the Union's law and worries of states, the Polish headlines, three red tests closed.
+
+**Stopped half-way, each with a note that begins "State on stopping, 2.01.2027"** under `target/briefs/state/`: `keys`, `input`, `briefing`, `matters`, `layout` (trees `target/<name>-wt`, branches of the same names, from `powers9`). They had worked for under an hour. Resume each with a fresh builder that reads `v131.md` and the note; the contract between them (`guide.alerts`, `guide.actions`, who owns which client files) is in `v131.md`.
+
+**What to do from here.** Resume the five stages; take them into `powers9` as they come, `layout` in parts; look at every changed page before the owner sees it; lay `powers8..powers9` on `main`, quick set, push, build "Beta v1.3.1 (Build 62)". Then, while the owner plays: the large open findings of the audits (plan 1.3-57 and 1.3-59: household saving behind the swings of the world, rebuilding money after a war, blocs nobody joins, what a state owns abroad and its dependence on energy in its decisions, a price for breaking a treaty), the tests owed, and the queue of 1.4.
+
 ## State of 2.01.2027, 02:30: 1.3 is out as Build 61; the owner played for the first time and 1.3.1 is in work
 
 **Published.** `main` is at the batch of 1.3 (`powers8`, 107 commits on `powers7`) and was pushed on the quick set (477 passed, 0 failed, 3 ignored; build, a played month of Poland, import of the client). The release workflow built it on the push and is disabled again; tag `build-61`, title "Beta v1.3.0 (Build 61)". The full set on it is to be run and its result written into the release notes; `tested` has not moved.
