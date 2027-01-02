@@ -883,6 +883,7 @@ dependencies = [
  "ni-people",
  "ni-politics",
  "ni-server",
+ "ni-tech",
  "serde",
  "serde_json",
 ]

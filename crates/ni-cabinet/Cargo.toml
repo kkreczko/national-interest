@@ -9,6 +9,7 @@ ni-politics.workspace = true
 ni-people.workspace = true
 ni-nations.workspace = true
 ni-god.workspace = true
+ni-tech.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 [dev-dependencies]

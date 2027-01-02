@@ -50,7 +50,7 @@ fn plan(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut A
     for (f, k) in st.r.act.strategies.get(s).map_or(&[][..], |y| &y.0) { if let Some(v) = want.get_mut(TECH_FIELDS[*f]) { *v *= k; } }
     let sum: f64 = want.values().sum();
     let shift = want.iter().map(|(k, v)| (v / sum - c.tech.focus.get(k).copied().unwrap_or(0.0)).abs()).sum::<f64>() / 2.0;
-    if shift > rule.plan_shift { add("strategy", json!({"strategy": s}), args! {"strategy" => format!("#choice.strategy.strategy.{s}")}, &[(if s == "military" { "security" } else { "growth" }, rule.plan_worth[0] * x + rule.plan_worth[1] * shift), ("prestige", rule.plan_worth[2])]); }
+    if shift > rule.plan_shift { add("strategy", json!({"strategy": s}), args! {"strategy" => format!("#choice.strategy.strategy.{s}"), "because" => match s { "military" if m.war => "war", "military" => "security", "digital" if digital && !c.tech.pace.is_empty() => "near", _ => "growth" }}, &[(if s == "military" { "security" } else { "growth" }, rule.plan_worth[0] * x + rule.plan_worth[1] * shift), ("prestige", rule.plan_worth[2])]); }
 }
 
 fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &mut Add) {
@@ -66,7 +66,7 @@ fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
     let ceiling = (rule.ceiling[0] + rule.ceiling[1] * m.rich + rule.ceiling[2] * m.fear + if m.war { rule.ceiling[3] } else { 0.0 }) * if m.rank < rule.rank_top { rule.ceiling_top } else { 1.0 };
     let room = ceiling - burden;
     if running >= rule.programs[0] + usize::from(m.rank < rule.rank_high) + rule.programs[1] * usize::from(m.rank < rule.rank_top) || room < rule.room_least { return; }
-    let mut list: Vec<(f64, &Break, f64)> = st.breaks.iter().filter_map(|b| {
+    let mut list: Vec<(f64, &Break, f64, &str)> = st.breaks.iter().filter_map(|b| {
         if c.tech.has(&b.id) || c.tech.ventures.iter().any(|v| v.what == b.id) || !b.after.iter().all(|a| c.tech.has(a)) { return None; }
         let margin = lead(c, &b.needs);
         let open = !w.progress.firsts.contains_key(&b.id);
@@ -82,15 +82,19 @@ fn programs(w: &World, d: &GameData, st: &Stat, me: CountryId, m: &Mood, add: &m
         let yearly = cost * hurdle(&st.r.venture, margin) / months.max(st.r.venture.least_months) * 12.0 / gdp;
         let room = held(c, m, room, weapon(&b.id, &b.effects));
         if yearly > rule.slow * room || yearly / rule.slow > rule.share_most { return None; }
-        let gain = b.prestige * if open { rule.gain_fame[0] } else { rule.gain_fame[1] } * (rule.gain_rich[0] + rule.gain_rich[1] * m.rich) + if arms { rule.gain_arms[0] + rule.gain_arms[1] * m.fear + if m.war { rule.gain_arms[2] } else { 0.0 } } else { 0.0 } + if race && open { rule.gain_race } else { 0.0 } + if b.id == "atomic_bomb" { rule.gain_bomb } else { 0.0 };
-        Some((gain - rule.gain_cost * yearly, b, yearly))
+        let fame = b.prestige * if open { rule.gain_fame[0] } else { rule.gain_fame[1] } * (rule.gain_rich[0] + rule.gain_rich[1] * m.rich);
+        let (need, war) = if arms { (rule.gain_arms[0] + rule.gain_arms[1] * m.fear, if m.war { rule.gain_arms[2] } else { 0.0 }) } else { (0.0, 0.0) };
+        let race = if race && open { rule.gain_race } else { 0.0 };
+        let gain = fame + need + war + race + if b.id == "atomic_bomb" { rule.gain_bomb } else { 0.0 };
+        let why = [("fame", fame), ("security", need), ("war", war), ("race", race)].into_iter().max_by(|a, b| a.1.total_cmp(&b.1)).map_or("fame", |x| x.0);
+        Some((gain - rule.gain_cost * yearly, b, yearly, if why == "fame" && open { "first" } else { why }))
     }).collect();
     list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
-    for (gain, b, yearly) in list.into_iter().take(rule.programs_try) {
+    for (gain, b, yearly, why) in list.into_iter().take(rule.programs_try) {
         if gain < rule.gain_least { continue; }
         let arms = b.effects.iter().any(|e| e.0.starts_with("military.") || e.0.starts_with("defense.")) || b.id.ends_with("_bomb");
         let v = if arms { [("security", rule.worth_arms[0]), ("power", rule.worth_arms[1]), ("prestige", rule.worth_arms[2])] } else { [("prestige", rule.worth_civil[0]), ("growth", rule.worth_civil[1]), ("power", rule.worth_civil[2])] };
-        add("program", json!({"breakthrough": b.id, "budget": st.r.forms.held("program", "budget", yearly * rule.budget_spare)}), args! {"what" => title(&b.id, false)}, &v.iter().map(|(k, x)| (*k, x * gain.min(rule.gain_most))).collect::<Vec<_>>());
+        add("program", json!({"breakthrough": b.id, "budget": st.r.forms.held("program", "budget", yearly * rule.budget_spare)}), args! {"what" => title(&b.id, false), "because" => why}, &v.iter().map(|(k, x)| (*k, x * gain.min(rule.gain_most))).collect::<Vec<_>>());
     }
 }
 fn bomb(w: &World, rule: &AiRules, me: CountryId, m: &Mood) -> bool {
