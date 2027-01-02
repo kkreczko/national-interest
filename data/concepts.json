@@ -541,6 +541,35 @@
    "~balance"
   ]
  },
+ "crime_toll": {
+  "kind": "metric",
+  "unit": "rate",
+  "good": -1,
+  "panel": "society",
+  "tab": "justice",
+  "affects": [
+   "-investment"
+  ],
+  "levers": [
+   "policy:spend_police",
+   "policy:organized_crime_focus"
+  ]
+ },
+ "investment": {
+  "kind": "metric",
+  "unit": "percent",
+  "good": 1,
+  "panel": "economy",
+  "tab": "overview",
+  "affects": [
+   "+use/investment",
+   "+productivity"
+  ],
+  "levers": [
+   "policy:business_regulation",
+   "policy:corporate_tax"
+  ]
+ },
  "procedure_path": {
   "kind": "metric",
   "unit": "percent",
@@ -1533,7 +1562,11 @@
   "affects": [
    "-approval",
    "-trust",
-   "-mood"
+   "-mood",
+   "+crime_toll",
+   "-home.price",
+   "-visitors",
+   "+prisoners"
   ],
   "levers": [
    "policy:spend_police",
@@ -1654,7 +1687,10 @@
   "history": "education",
   "affects": [
    "+approval",
-   "+productivity"
+   "+productivity",
+   "-crime",
+   "-births_per_woman",
+   "-net_migration"
   ],
   "levers": [
    "policy:spend_education"
@@ -3916,7 +3952,9 @@
    "+productivity",
    "+business",
    "-spread",
-   "+capital_inflow"
+   "+capital_inflow",
+   "+investment",
+   "+visitors"
   ],
   "levers": [
    "action:politics.address",
@@ -4380,6 +4418,19 @@
   "item": "card.use.{}",
   "affects": [
    "+gdp"
+  ]
+ },
+ "visitors": {
+  "kind": "metric",
+  "unit": "usd",
+  "good": 1,
+  "panel": "economy",
+  "tab": "trade",
+  "affects": [
+   "+trade.balance"
+  ],
+  "levers": [
+   "policy:spend_police"
   ]
  },
  "wage": {

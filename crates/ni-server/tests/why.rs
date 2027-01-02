@@ -44,7 +44,8 @@ fn keeping_the_reasons_changes_no_result() {
         a.step_month(&[]);
         b.step_month(&[]);
     }
-    assert!(b.world.countries.iter().all(|c| c.why.trails.is_empty()));
+    let kept: std::collections::BTreeSet<&String> = b.world.countries.iter().flat_map(|c| c.why.trails.keys()).collect();
+    assert!(kept.is_empty(), "kept with the record off: {kept:?}");
     assert!(a.world.country(me).why.trails.len() > FIGURES.len());
     assert!(told(&a) == told(&b), "the world is another one when the reasons are kept");
 }

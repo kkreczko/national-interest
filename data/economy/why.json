@@ -117,6 +117,90 @@
     "id": "cause",
     "trail": "trade.balance"
    }
+  ],
+  "crime": [
+   {
+    "id": "cause",
+    "trail": "crime"
+   }
+  ],
+  "education": [
+   {
+    "id": "cause",
+    "trail": "education"
+   }
+  ],
+  "crime_toll": [
+   {
+    "id": "cause",
+    "trail": "crime_toll"
+   }
+  ],
+  "investment": [
+   {
+    "id": "cause",
+    "trail": "investment"
+   }
+  ],
+  "visitors": [
+   {
+    "id": "cause",
+    "trail": "visitors"
+   }
+  ],
+  "home.price": [
+   {
+    "id": "cause",
+    "trail": "home.price"
+   }
+  ],
+  "prisoners": [
+   {
+    "id": "cause",
+    "trail": "prisoners"
+   }
+  ],
+  "prison_cost": [
+   {
+    "id": "cause",
+    "trail": "prison_cost"
+   }
+  ],
+  "business": [
+   {
+    "id": "cause",
+    "trail": "business"
+   }
+  ],
+  "productivity": [
+   {
+    "id": "cause",
+    "trail": "productivity"
+   }
+  ],
+  "trust": [
+   {
+    "id": "cause",
+    "trail": "trust"
+   }
+  ],
+  "births_per_woman": [
+   {
+    "id": "cause",
+    "trail": "births_per_woman"
+   }
+  ],
+  "net_migration": [
+   {
+    "id": "cause",
+    "trail": "net_migration"
+   }
+  ],
+  "capital_inflow": [
+   {
+    "id": "cause",
+    "trail": "capital_inflow"
+   }
   ]
  },
  "families": {
@@ -169,7 +253,52 @@
   "why.prices": "inflation",
   "why.jobs": "unemployment",
   "why.stability.approval": "approval",
-  "why.polls.mood": "approval"
+  "why.polls.mood": "approval",
+  "why.use.investment": "investment",
+  "why.crime": "crime",
+  "why.trust.crime": "crime",
+  "why.schools": "education",
+  "why.trust.approval": "approval",
+  "why.crime.income": "growth",
+  "why.crime.jobs": "unemployment",
+  "why.crime.schooling": "education",
+  "why.crime.prisons": "prisoners",
+  "why.prison.crime": "crime",
+  "why.prison_cost.staff": "prisoners",
+  "why.prison_cost.keep": "prisoners",
+  "budget.prisons": "prison_cost",
+  "why.toll.theft": "crime",
+  "why.toll.guards": "crime",
+  "why.home.income": "wage",
+  "why.home.credit": "policy_rate",
+  "why.home.jobs": "unemployment",
+  "why.home.crime": "crime",
+  "why.invest.demand": "growth",
+  "why.invest.crime": "crime_toll",
+  "why.invest.rates": "policy_rate",
+  "why.invest.confidence": "business",
+  "why.invest.hands": "unemployment",
+  "why.invest.inflation": "inflation",
+  "why.invest.stability": "stability",
+  "why.visits.crime": "crime",
+  "why.visits.stability": "stability",
+  "why.visits.price": "fx",
+  "why.mood.growth": "growth",
+  "why.mood.stability": "stability",
+  "why.mood.spread": "spread",
+  "why.mood.prices": "inflation",
+  "why.tfp.investment": "investment",
+  "why.tfp.trade": "trade.balance",
+  "why.tfp.education": "education",
+  "why.tfp.stability": "stability",
+  "why.tfp.idle": "unemployment",
+  "why.move.schooling": "education",
+  "why.births.schooling": "education",
+  "why.births.homes": "home.price",
+  "why.capital.rates": "policy_rate",
+  "why.capital.stability": "stability",
+  "why.capital.spread": "spread",
+  "why.yield.faith": "trust"
  },
  "imports": [
   "why.src.abroad",
@@ -242,6 +371,48 @@
   "why.critical_press": [
    "press_freedom",
    "state_media"
+  ],
+  "why.crime.police": [
+   "spend_police"
+  ],
+  "why.crime.powers": [
+   "police_powers"
+  ],
+  "why.crime.sentences": [
+   "sentencing"
+  ],
+  "why.crime.gangs": [
+   "organized_crime_focus"
+  ],
+  "why.crime.guns": [
+   "gun_rights"
+  ],
+  "why.school.money": [
+   "spend_education"
+  ],
+  "why.prison.sentences": [
+   "sentencing"
+  ],
+  "why.prison.police": [
+   "spend_police"
+  ],
+  "why.prison.courts": [
+   "judicial_independence"
+  ],
+  "why.mood.rules": [
+   "business_regulation"
+  ],
+  "why.invest.rules": [
+   "business_regulation"
+  ],
+  "why.home.rules": [
+   "vacancy_tax"
+  ],
+  "why.births.benefits": [
+   "child_benefit"
+  ],
+  "why.births.abortion": [
+   "abortion_access"
   ]
  }
 }
