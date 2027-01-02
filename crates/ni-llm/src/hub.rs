@@ -315,9 +315,48 @@ pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     let start = text.find('{').ok_or("no JSON")?;
     let end = text.rfind('}').filter(|e| *e > start).ok_or("no JSON")?;
     let read = |from: usize| serde_json::from_str::<Value>(&text[from..=end]).map_err(|e| e.to_string());
-    let v = read(start).or_else(|e| text[start + 1..end].match_indices('{').find_map(|(i, _)| read(start + 1 + i).ok()).ok_or(e))?;
+    let mut v = read(start).or_else(|e| text[start + 1..end].match_indices('{').find_map(|(i, _)| read(start + 1 + i).ok()).ok_or(e))?;
+    mend(&mut v, s, s);
     check(&v, s, s, "")?;
     Ok(v)
+}
+fn mend(v: &mut Value, s: &Value, root: &Value) {
+    if let Some(r) = s["$ref"].as_str() { if let Some(x) = root.pointer(r.trim_start_matches('#')) { mend(v, x, root); } return; }
+    if let Some(any) = s["anyOf"].as_array() {
+        let named = |b: &&Value| b["properties"].as_object().is_some_and(|p| p.iter().any(|(k, x)| x["enum"].as_array().is_some_and(|e| e.len() == 1 && Some(&e[0]) == v.get(k))));
+        if let Some(b) = any.iter().find(named) { mend(v, b, root); }
+        return;
+    }
+    if let (Some(said), Some(e)) = (v.as_str(), s["enum"].as_array()) {
+        let same = |x: &&Value| x.as_str().is_some_and(|x| x.to_lowercase() == said.trim().to_lowercase());
+        if !e.contains(v) { if let Some(x) = e.iter().find(same) { *v = x.clone(); } }
+        return;
+    }
+    match s["type"].as_str().unwrap_or_default() {
+        "number" | "integer" => if let Some(x) = v.as_str().and_then(|x| x.trim().trim_end_matches('%').trim().replace(',', ".").parse::<f64>().ok()) { *v = json!(x); },
+        "boolean" => match v.as_str().map(|x| x.trim().to_lowercase()).as_deref() { Some("true") => *v = json!(true), Some("false") => *v = json!(false), _ => {} },
+        "string" => if v.is_number() || v.is_boolean() { *v = json!(v.to_string()); },
+        "array" => {
+            if v.is_null() { *v = json!([]); } else if !v.is_array() { *v = json!([v.take()]); }
+            for x in v.as_array_mut().into_iter().flatten() { mend(x, &s["items"], root); }
+        }
+        "object" => {
+            let Some(props) = s["properties"].as_object() else { return };
+            if let Some(text) = v.as_str().map(str::to_string) { if let Some(k) = props.iter().find(|(_, x)| x["type"] == "string" && x["enum"].is_null()).map(|x| x.0) { *v = json!({k.as_str(): text}); } }
+            let inside = v.as_object().filter(|o| o.len() == 1 && !o.keys().any(|k| props.contains_key(k))).and_then(|o| o.values().next()).filter(|x| x.is_object()).cloned();
+            if let Some(x) = inside { *v = x; }
+            let Some(o) = v.as_object_mut() else { return };
+            for (k, x) in props {
+                if o.get(k).is_none_or(Value::is_null) {
+                    let none = x["enum"].as_array().and_then(|e| e.iter().find(|x| **x == "none" || **x == ""));
+                    if x["type"] == "array" { o.insert(k.clone(), json!([])); } else if let Some(x) = none { o.insert(k.clone(), x.clone()); }
+                }
+                if let Some(y) = o.get_mut(k) { mend(y, x, root); }
+            }
+        }
+        _ => {}
+    }
+    if s["type"] == "integer" { if let Some(x) = v.as_f64().filter(|x| !v.is_i64() && !v.is_u64() && x.fract() == 0.0) { *v = json!(x as i64); } }
 }
 fn check(v: &Value, s: &Value, root: &Value, at: &str) -> Result<(), String> {
     if let Some(r) = s["$ref"].as_str() { return check(v, root.pointer(r.trim_start_matches('#')).ok_or(format!("{at}: no such definition {r}"))?, root, at); }
