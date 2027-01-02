@@ -103,3 +103,20 @@ fn a_state_asked_to_pay_reparations_signs_less_gladly() {
     let cost = |p: &Preview| p.losers.iter().filter(|x| x.0 == EntityRef::Country(id("CHL")) && x.2 == "why.reparations").map(|x| x.1).sum::<f64>();
     assert!((cost(&paid) + peace::rules(&data()).paid(0.05)).abs() < 1e-9 && cost(&free).abs() < 1e-9, "{} {}", cost(&free), cost(&paid));
 }
+
+#[test]
+fn the_end_of_aid_hurts_by_what_the_aid_was_worth() {
+    let mut e = Engine::new(data(), vec![Box::new(NationsSystem), Box::new(ni_military::MilitarySystem)], Box::new(Idle), 203, "en");
+    let (from, to) = (id("DEU"), id("UKR"));
+    let near = menace::Field::new(&e.world, &data()).near;
+    let harm = |e: &Engine| diplomacy::harm(&e.world, &data(), &near, from, to, "end_aid");
+    let set = |e: &mut Engine, k: f64| for t in e.world.diplomacy.treaties.iter_mut().filter(|t| t.members == [from, to]) { if let Some(p) = &mut t.pays { p.share *= k; } };
+    let given = power::given(&e.world, from, to);
+    let now = harm(&e);
+    set(&mut e, 0.1);
+    let small = harm(&e);
+    set(&mut e, 100.0);
+    let large = harm(&e);
+    println!("Germany gives {given:.0} m a year: the end of it hurts {now:.3}, of a tenth {small:.3}, of ten times as much {large:.3}");
+    assert!(given > 0.0 && small < now && now < large);
+}
