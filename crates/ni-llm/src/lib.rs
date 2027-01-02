@@ -9,3 +9,4 @@ pub use answers::*;
 pub use catalogue::*;
 pub use config::*;
 pub use hub::*;
+pub use providers::{Http, Raw};

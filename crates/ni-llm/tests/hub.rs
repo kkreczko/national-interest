@@ -227,3 +227,76 @@ fn a_service_of_ones_own_is_kept_and_a_refusal_that_is_not_of_the_key_is_told() 
     assert_eq!(h.list("own1").unwrap().unwrap().models[0].id, "mine");
     assert_eq!(h.describe()["desks"]["own1"]["list"]["models"][0]["id"], "mine");
 }
+
+#[test]
+fn a_reasoning_model_thinks_shortly_where_the_question_is_easy() {
+    let (u, seen) = fake(|v, _| if v["reasoning_effort"] == "low" && v["model"] == "plain" { (400, json!({"error": {"message": "Unsupported parameter: 'reasoning_effort'"}})) }
+        else if v["response_format"]["type"] == "json_schema" { (400, json!({"error": {"message": "This response_format type is unavailable now"}})) } else { (200, chat(GOOD)) });
+    let mut plain = provider("b", &u);
+    plain.model = "plain".into();
+    let h = hub("effort", vec![provider("a", &u), plain], 100.0);
+    for who in ["a", "a", "b", "b"] { assert_eq!(h.ask(Task::Talk, Some(who), &question()).unwrap().provider, who); }
+    h.ask(Task::Law, Some("a"), &Request { hard: true, ..question() }).unwrap();
+    let sent: Vec<_> = seen.lock().unwrap().iter().map(|v| (v["reasoning_effort"].as_str().map(str::to_string), v["response_format"]["type"].as_str().unwrap().to_string())).collect();
+    let (low, schema, object) = (Some("low".to_string()), "json_schema".to_string(), "json_object".to_string());
+    assert_eq!(sent, [(low.clone(), schema.clone()), (low.clone(), object.clone()), (low.clone(), object.clone()), (low, schema.clone()), (None, schema), (None, object.clone()), (None, object.clone()), (None, object)]);
+}
+
+#[test]
+fn an_answer_lost_to_reasoning_is_asked_for_with_more_room() {
+    let (u, seen) = fake(|v, _| if v["max_tokens"].as_u64() < Some(20_000) { (200, json!({"choices": [{"finish_reason": "length", "message": {"content": "", "reasoning_content": "First I look"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 6900}})) } else { (200, chat(GOOD)) });
+    let h = hub("room", vec![provider("x", &u)], 100.0);
+    assert!(h.ask(Task::Press, None, &question()).is_ok());
+    let rule = &catalogue().patience;
+    assert_eq!(seen.lock().unwrap().iter().map(|v| v["max_tokens"].as_u64().unwrap()).collect::<Vec<_>>(), [900 + u64::from(rule.thinking_tokens), 900 + u64::from(rule.thinking_tokens_after_cut)]);
+}
+
+#[test]
+fn an_answer_in_pieces_or_after_a_preface_is_read() {
+    let answer = GOOD.trim_start_matches("```json\n").trim_end_matches("\n```");
+    let pieces = json!({"choices": [{"finish_reason": "stop", "message": {"content": [{"type": "thinking", "thinking": [{"type": "text", "text": "Hm"}]}, {"type": "text", "text": answer}]}}]});
+    let preface = chat(&format!("The form {{parts}} is kept:\n{answer}"));
+    let (u, seen) = fake(move |_, n| (200, if n == 0 { pieces.clone() } else { preface.clone() }));
+    let h = hub("pieces", vec![provider("x", &u)], 100.0);
+    for _ in 0..2 { assert_eq!(h.ask(Task::Talk, None, &question()).unwrap().json["parts"][0]["text"], "Go on."); }
+    assert_eq!(seen.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn a_provider_that_only_keeps_the_line_open_has_run_out_of_time() {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || for c in l.incoming() {
+        let mut c = c.unwrap();
+        std::thread::spawn(move || {
+            let _ = write!(c, "HTTP/1.1 200 X\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n");
+            while writeln!(c).is_ok() { std::thread::sleep(std::time::Duration::from_millis(50)); }
+        });
+    });
+    let short = std::time::Duration::from_millis(400);
+    assert_eq!(Http::new(short * 9).ask(&provider("x", &url), None, &question(), false, Some(short)).err(), Some(LlmError::Timeout));
+}
+
+#[test]
+fn sheets_of_a_newspaper_wait_for_a_provider_that_takes_one_question_at_a_time() {
+    use std::{sync::atomic::{AtomicUsize, Ordering}, time::Duration};
+    let now = Arc::new(AtomicUsize::new(0));
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || for c in l.incoming() {
+        let (mut c, now) = (c.unwrap(), now.clone());
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let (mut line, mut len) = (String::new(), 0);
+            loop { line.clear(); r.read_line(&mut line).unwrap(); if let Some(v) = line.to_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); } if line.trim().is_empty() { break; } }
+            r.read_exact(&mut vec![0; len]).unwrap();
+            let free = now.fetch_add(1, Ordering::SeqCst) == 0;
+            if free { std::thread::sleep(Duration::from_secs(1)); }
+            now.fetch_sub(1, Ordering::SeqCst);
+            let (code, out) = if free { (200, chat(GOOD).to_string()) } else { (429, "{}".into()) };
+            write!(c, "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len()).unwrap();
+        });
+    });
+    let h = hub("single", vec![provider("x", &url)], 100.0);
+    std::thread::scope(|s| for _ in 0..5 { s.spawn(|| h.ask(Task::Press, None, &question()).unwrap()); });
+}

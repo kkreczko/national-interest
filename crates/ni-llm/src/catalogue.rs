@@ -26,7 +26,9 @@ pub struct Shop {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Trial { pub list_seconds: u64, pub answer_seconds: u64, pub answer_tokens: u32 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Catalogue { pub read_on: String, pub test: Trial, pub providers: Vec<Shop> }
+pub struct Patience { pub player_seconds: u64, pub press_seconds: u64, pub thinking_tokens: u32, pub thinking_tokens_after_cut: u32 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Catalogue { pub read_on: String, pub test: Trial, pub patience: Patience, pub providers: Vec<Shop> }
 
 impl Catalogue {
     pub fn of(&self, id: &str) -> Option<&Shop> { self.providers.iter().find(|s| s.id == id) }

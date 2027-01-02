@@ -1,4 +1,4 @@
-use crate::{catalogue::*, config::*, local::LocalServer, prompts, providers::Http};
+use crate::{catalogue::*, config::*, local::LocalServer, prompts, providers::{CUT, Http}};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fmt, path::PathBuf, sync::{Condvar, Mutex}, time::{Duration, Instant}};
@@ -26,13 +26,13 @@ pub struct Reply { pub text: String, pub json: Value, pub provider: String }
 
 const PAUSES: [u64; 2] = [2, 6];
 #[derive(Default)]
-struct Gate { doors: Mutex<BTreeMap<String, (usize, f64)>>, moved: Condvar }
+struct Gate { doors: Mutex<BTreeMap<String, (usize, f64, u64)>>, moved: Condvar }
 impl Gate {
     fn enter(&self, p: &Provider) {
         let mut d = self.doors.lock().unwrap_or_else(|e| e.into_inner());
         loop {
             let most = p.at_once() as f64;
-            let x = d.entry(p.id.clone()).or_insert((0, most));
+            let x = d.entry(p.id.clone()).or_insert((0, most, 0));
             x.1 = x.1.min(most);
             if x.0 < x.1 as usize { x.0 += 1; return; }
             d = self.moved.wait(d).unwrap_or_else(|e| e.into_inner());
@@ -42,9 +42,16 @@ impl Gate {
         let mut d = self.doors.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(x) = d.get_mut(&p.id) {
             x.0 = x.0.saturating_sub(1);
+            x.2 += u64::from(!crowded);
             x.1 = if crowded { (x.1 / 2.0).max(1.0) } else { (x.1 + 1.0 / x.1).min(p.at_once() as f64) };
         }
         self.moved.notify_all();
+    }
+    fn give_way(&self, p: &Provider) -> bool {
+        let mut d = self.doors.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(at) = d.get(&p.id).filter(|x| x.0 > 0).map(|x| x.2) else { return false };
+        while d.get(&p.id).is_some_and(|x| x.0 > 0 && x.2 == at) { d = self.moved.wait(d).unwrap_or_else(|e| e.into_inner()); }
+        true
     }
 }
 struct Pass<'a> { gate: &'a Gate, p: &'a Provider, crowded: bool }
@@ -63,7 +70,7 @@ fn verdict(e: &LlmError) -> &'static str {
     }
 }
 fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
-pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, tested: Mutex<BTreeMap<String, Test>>, lists: Mutex<BTreeMap<String, List>>, pub local: LocalServer }
+pub struct Hub { recent: Mutex<BTreeMap<String, std::collections::VecDeque<f64>>>, gate: Gate, desk: Gate, store: Store, config: Mutex<Config>, usage: Mutex<Usage>, http: Http, tested: Mutex<BTreeMap<String, Test>>, lists: Mutex<BTreeMap<String, List>>, pub local: LocalServer }
 
 fn plain(s: &str) -> String {
     s.split('¤').enumerate().map(|(i, x)| if i % 2 == 1 { format!("{x} million USD") } else { x.to_string() }).collect()
@@ -86,7 +93,7 @@ impl Hub {
         let mut config = store.config();
         for p in &mut config.providers { if p.model.is_empty() { if let Some(x) = presets().into_iter().find(|x| x.id == p.id) { (p.model, p.price_in, p.price_out, p.price_cached) = (x.model, x.price_in, x.price_out, x.price_cached); } } }
         let local = LocalServer::new(store.dir().join("local"));
-        Hub { recent: Default::default(), tested: Default::default(), lists: Default::default(), gate: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(180)), local, store }
+        Hub { recent: Default::default(), tested: Default::default(), lists: Default::default(), gate: Gate::default(), desk: Gate::default(), usage: Mutex::new(store.usage()), config: Mutex::new(config), http: Http::new(Duration::from_secs(catalogue().patience.player_seconds)), local, store }
     }
     pub fn config(&self) -> Config { self.config.lock().unwrap().clone() }
     pub fn set_config(&self, c: Config) -> Result<(), String> { self.store.save_config(&c)?; *self.config.lock().unwrap() = c; Ok(()) }
@@ -142,8 +149,8 @@ impl Hub {
             Err(e) => return Err(e),
         }
         if p.model.is_empty() { return Err(LlmError::NoModel); }
-        let q = Request { system: "You are being checked for a connection.".into(), turns: vec![Turn { user: true, text: "Answer with the one word: yes".into() }], schema: None, max_tokens: rule.answer_tokens, hard: false };
-        let r = Http::new(Duration::from_secs(rule.answer_seconds)).ask(p, key, &q, false)?;
+        let q = Request { system: "You are being checked for a connection.".into(), turns: vec![Turn { user: true, text: "Answer with the one word: yes".into() }], schema: None, max_tokens: rule.answer_tokens + catalogue().patience.thinking_tokens, hard: false };
+        let r = Http::new(Duration::from_secs(rule.answer_seconds)).ask(p, key, &q, false, None)?;
         self.current_usage();
         let mut u = self.usage.lock().unwrap();
         u.usd += p.cost(&r.tokens);
@@ -218,18 +225,24 @@ impl Hub {
         let q = &q;
         let mut order = self.order(task, small);
         let queued = Task::DECIDING.contains(&task);
+        let patience = &catalogue().patience;
+        let wait = if task == Task::Press { Some(Duration::from_secs(patience.press_seconds)) } else { None };
         if let Some(id) = prefer { order.sort_by_key(|p| p.id != id); }
         let mut last = LlmError::None;
         let ends = order.len();
         for (n, p) in order.into_iter().enumerate() {
             let mut said: Option<(String, String)> = None;
-            for attempt in 0..3 {
+            let mut room = patience.thinking_tokens;
+            let mut attempt = 0;
+            while attempt < 3 {
                 if self.spent_out(&p) { last = LlmError::Budget; break; }
                 let mut q = q.clone();
                 if let Some((text, why)) = &said { q.turns.extend([Turn { user: false, text: text.clone() }, Turn { user: true, text: prompts::again(why) }]); }
-                let mut pass = queued.then(|| { self.gate.enter(&p); Pass { gate: &self.gate, p: &p, crowded: false } });
+                let gate = if task == Task::Press { Some(&self.desk) } else { queued.then_some(&self.gate) };
+                let mut pass = gate.map(|gate| { gate.enter(&p); Pass { gate, p: &p, crowded: false } });
                 let began = Instant::now();
-                let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, true);
+                if p.id != LOCAL_ID { q.max_tokens += room; }
+                let got = self.http.ask(&p, self.store.key(&p.id).as_deref(), &q, true, wait);
                 if let (Some(x), Err(LlmError::RateLimited)) = (&mut pass, &got) { x.crowded = true; }
                 drop(pass);
                 if queued && matches!(got, Ok(_) | Err(LlmError::Timeout)) { self.timed(&p, began.elapsed().as_secs_f64()); }
@@ -244,13 +257,17 @@ impl Hub {
                     Err(e) => e,
                 };
                 said = said.filter(|s| !s.0.trim().is_empty());
-                let wait = match &error {
+                if task == Task::Press && error == LlmError::RateLimited && self.desk.give_way(&p) { last = error; continue; }
+                if error == LlmError::BadOutput(CUT.into()) { room = patience.thinking_tokens_after_cut; }
+                let pause = match &error {
+                    LlmError::Timeout if wait.is_some() => None,
                     LlmError::BadOutput(_) | LlmError::Timeout if attempt == 0 => Some(0),
                     LlmError::RateLimited | LlmError::Http(500..=599, _) if n + 1 == ends || attempt == 0 && error == LlmError::RateLimited => PAUSES.get(attempt).copied(),
                     _ => None,
                 };
                 last = error;
-                let Some(s) = wait else { break };
+                let Some(s) = pause else { break };
+                attempt += 1;
                 std::thread::sleep(Duration::from_secs(s));
             }
         }
@@ -278,7 +295,8 @@ pub fn decode(text: &str, schema: Option<&Value>) -> Result<Value, String> {
     let Some(s) = schema else { return if text.trim().is_empty() { Err("empty reply".into()) } else { Ok(Value::Null) } };
     let start = text.find('{').ok_or("no JSON")?;
     let end = text.rfind('}').filter(|e| *e > start).ok_or("no JSON")?;
-    let v: Value = serde_json::from_str(&text[start..=end]).map_err(|e| e.to_string())?;
+    let read = |from: usize| serde_json::from_str::<Value>(&text[from..=end]).map_err(|e| e.to_string());
+    let v = read(start).or_else(|e| text[start + 1..end].match_indices('{').find_map(|(i, _)| read(start + 1 + i).ok()).ok_or(e))?;
     check(&v, s, s, "")?;
     Ok(v)
 }
