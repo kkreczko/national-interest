@@ -35,6 +35,7 @@
  "goals.price.leaves": "{party}: na ile trzyma się rządu: {now}. Po dotrzymaniu {met}, po złamaniu {missed}. Wychodzi poniżej 50%, więc złamanie grozi jej odejściem.",
  "goals.movers": "Zależy od: {list}.",
  "goals.moves": "Wpływa na: {list}.",
+ "goals.draft": "Napisz projekt ustawy",
  "goals.drop": "Porzuć",
  "goals.own.about": "Obiecaj wyborcom, do jakiego poziomu dojdzie wybrany wskaźnik. Obietnice, z których naród rozlicza teraz rząd: {n}, a naraz najwyżej {most}.",
  "goals.most": "najwyżej",

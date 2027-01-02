@@ -35,6 +35,7 @@
  "goals.price.leaves": "{party}, its hold on the government: {now}. After a kept promise {met}, after a broken one {missed}. Below 50% it leaves, so breaking this may cost you the partner.",
  "goals.movers": "Depends on: {list}.",
  "goals.moves": "Affects: {list}.",
+ "goals.draft": "Draft the bill",
  "goals.drop": "Give up",
  "goals.own.about": "Promise the voters what level a figure will reach. Promises the nation holds the government to now: {n}, at most {most} at once.",
  "goals.most": "at most",
