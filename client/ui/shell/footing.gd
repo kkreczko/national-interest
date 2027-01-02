@@ -1,9 +1,11 @@
 class_name Footing
 extends MarginContainer
 
+const GOALS := 3
 var slim := false
 var _box := Kit.col(6)
 var _serial := 0
+var _goals: Array = []
 
 func _ready() -> void:
 	for side: Array in [["margin_left", 14], ["margin_right", 14], ["margin_top", 10], ["margin_bottom", 12]]:
@@ -21,7 +23,14 @@ func set_slim(on: bool) -> void:
 func check() -> void:
 	_serial += 1
 	var now := _serial
-	if Game.mode() != "play" or not Game.has_game() or not Guided.on():
+	if Game.mode() != "play" or not Game.has_game():
+		_fill([], 0, 0)
+		return
+	var g: Dictionary = await Net.ask("guide.goals", {"lang": I18n.lang, "brief": true})
+	if not is_inside_tree() or now != _serial:
+		return
+	_goals = g.result.goals.filter(func(x: Dictionary) -> bool: return x.kept == null).slice(0, GOALS) if g.ok else []
+	if not Guided.on():
 		_fill([], 0, 0)
 		return
 	var r: Dictionary = await Net.ask("guide.tasks", {"lang": I18n.lang})
@@ -34,8 +43,9 @@ func check() -> void:
 
 func _fill(open: Array, done: int, all: int) -> void:
 	Kit.clear(_box)
+	_aims()
 	if open.is_empty():
-		visible = false
+		visible = not slim and not _goals.is_empty()
 		return
 	_box.add_child(Kit.rule())
 	var head := Kit.link(Kit.t("tab.tasks"), _go, 17)
@@ -48,3 +58,16 @@ func _fill(open: Array, done: int, all: int) -> void:
 
 func _go() -> void:
 	Game.open_panel.emit("guide", {"tab": "tasks"})
+
+func _aims() -> void:
+	if _goals.is_empty():
+		return
+	_box.add_child(Kit.rule())
+	var to := func() -> void: Game.open_panel.emit("guide", {"tab": "goals"})
+	_box.add_child(Cards.skip(Kit.link(Kit.t("tab.goals"), to, 17)))
+	for x: Dictionary in _goals:
+		var b := Kit.link(GoalsPage._words(x), to, 15)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var bar := ScaleBar.of([[float(x.done), Look.TEXT]], 1.0, [float(x.time)] if float(x.time) > 0.0 else [], 5.0)
+		_box.add_child(Cards.skip(Kit.row([Kit.wide(b), Kit.text(I18n.percent(float(x.done), 0), 15, Look.fill(Look.RED) if x.state == "late" else Look.TEXT_DIM)], 6)))
+		_box.add_child(Cards.skip(bar))

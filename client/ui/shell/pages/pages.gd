@@ -184,6 +184,7 @@ static func _fill(p: PanelBase, at: String, tab: String) -> bool:
 		"country/events_here": await PlacePage.events(p)
 		"country/ai": await PlacePage.plans(p)
 		"guide/briefing": await BriefingPage.fill(p)
+		"guide/goals": await GoalsPage.fill(p)
 		"guide/turn": await TurnPage.fill(p)
 		"guide/tasks": await TasksPage.fill(p)
 		"guide/compendium": await CompendiumPage.fill(p)
