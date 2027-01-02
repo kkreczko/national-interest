@@ -83,6 +83,11 @@
    "politics.promise",
    "politics.campaign_promise"
   ],
+  "guide/goals": [
+   "politics.goal",
+   "politics.adopt",
+   "politics.drop_goal"
+  ],
   "cabinet/report": [
    "cabinet.study"
   ],

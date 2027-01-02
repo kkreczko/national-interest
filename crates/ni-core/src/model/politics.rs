@@ -134,7 +134,7 @@ pub struct Ruler { pub person: Option<PersonId>, pub name: String, pub female: b
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum PledgeKind { Law { ops: Vec<LawOp> }, Office { office: Office }, Region { region: RegionId, money: f64 }, Bill { bill: u32 } }
+pub enum PledgeKind { Law { ops: Vec<LawOp> }, Office { office: Office }, Region { region: RegionId, money: f64 }, Bill { bill: u32 }, Figure { figure: String, value: f64, from: f64, weight: f64 } }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Pledge { pub to: Option<u8>, #[serde(default, skip_serializing_if = "Option::is_none")] pub who: Option<PersonId>, #[serde(flatten)] pub what: PledgeKind, pub made: Date, pub due: Date, pub kept: Option<bool> }
 

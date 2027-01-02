@@ -56,6 +56,7 @@ pub fn format_value(data: &GameData, lang: &str, p: &PolicyDef, v: f64) -> Strin
     }
 }
 
+pub fn share(data: &GameData, lang: &str, v: f64) -> String { let s = trim_num(v * 100.0, 2); data.text(lang, "law.unit.rate").replace("{x}", &if lang == "pl" { s.replace('.', ",") } else { s }) }
 fn money(x: f64, code: &str, pl: bool) -> String {
     let digits = if x.abs() < 20.0 { 1 } else if x.abs() < 1000.0 { 0 } else { -((x.abs().log10().floor() as i32) - 2).min(2) };
     let v = round(x, digits);

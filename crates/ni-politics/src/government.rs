@@ -93,22 +93,24 @@ pub fn ideal(p: &Politics, d: &PolicyDef, i: usize, v: &Views) -> f64 {
 fn programme(c: &Country, data: &GameData, date: Date) -> Vec<Pledge> {
     let p = &c.politics;
     let Some(l) = lead(p) else { return vec![] };
+    let due = crate::goals::ends(p, date);
+    points(c, data, date, l).into_iter().map(|op| Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![op] }, made: date, due, kept: None }).collect()
+}
+pub fn points(c: &Country, data: &GameData, date: Date, l: u8) -> Vec<LawOp> {
+    let p = &c.politics;
     let v = &p.parties[l as usize].views;
     let mut best: Vec<(f64, usize, f64)> = data.policies.iter().enumerate().filter(|(_, d)| d.domain != "system" && d.unit != "bool").map(|(i, d)| {
         let gap = (crate::manifesto::wanted(c, data, i, v, Some(l)) - c.policies[i]) / laws::span(d);
         (gap.abs() * laws::axis_norm(&d.axes), i, gap)
     }).filter(|x| x.0 > 0.04).collect();
     best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-    let due = p.next_election.filter(|n| n.months_since(date) > 6).unwrap_or(date.plus(p.term_months.max(24)));
-    let mut domains: Vec<&str> = vec![];
+    let mut domains: Vec<&str> = p.pledges.iter().filter(|x| x.to.is_none() && x.kept.is_none()).filter_map(|x| match &x.what { PledgeKind::Law { ops } => Some(ops), _ => None }).flatten().filter_map(|o| match o { LawOp::SetPolicy { policy, .. } => data.find_policy(policy).map(|i| data.policies[i.i()].domain.as_str()), _ => None }).collect();
     best.into_iter().map(|(_, i, gap)| {
         let d = &data.policies[i];
         let mut value = c.policies[i] + gap * laws::span(d) * 0.6;
         value = if d.unit == "years" { value.round() } else { laws::round(value, 3) }.clamp(d.min, d.max);
         (d, LawOp::SetPolicy { policy: d.id.clone(), value })
-    }).filter(|(d, op)| { let new = !parliament::in_force(c, data, op) && ni_core::treaty::bar(data, c, date, op).is_none() && !domains.contains(&d.domain.as_str()); if new { domains.push(d.domain.as_str()); } new }).take(3).map(|(_, op)| {
-        Pledge { to: None, who: None, what: PledgeKind::Law { ops: vec![op] }, made: date, due, kept: None }
-    }).collect()
+    }).filter(|(d, op)| { let new = !parliament::in_force(c, data, op) && ni_core::treaty::bar(data, c, date, op).is_none() && !domains.contains(&d.domain.as_str()); if new { domains.push(d.domain.as_str()); } new }).take(3).map(|(_, op)| op).collect()
 }
 
 pub fn share_portfolio(p: &mut Politics) {
@@ -524,6 +526,7 @@ pub fn pledge_text(w: &World, data: &GameData, lang: &str, c: CountryId, what: &
         PledgeKind::Law { ops } => laws::sentences(laws::describe_ops_for(w, data, None, lang, ops)),
         PledgeKind::Office { office } => data.text(lang, "pledge.office").replace("{office}", data.text(lang, &format!("office.{}", office.id()))),
         PledgeKind::Region { region, money } => data.text(lang, "pledge.region").replace("{region}", &w.name(data, EntityRef::Region(*region), lang)).replace("{money}", &format!("{money:.0}")),
+        PledgeKind::Figure { figure, value, .. } => data.text(lang, if crate::goals::falls(data, figure) { "pledge.figure.most" } else { "pledge.figure.least" }).replace("{figure}", data.text(lang, &format!("concept.{figure}"))).replace("{value}", &laws::share(data, lang, *value)),
         PledgeKind::Bill { bill } => data.text(lang, "pledge.bill").replace("{title}", w.country(c).politics.bills.iter().find(|b| b.id == *bill).map_or("", |b| &b.title)),
     }
 }
@@ -536,6 +539,7 @@ impl Vow { pub fn of(data: &GameData) -> &'static Vow { data.table(|d| serde_jso
 pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
     let date = w.date;
     let mut news = vec![];
+    let seen: BTreeMap<String, f64> = w.country(c).politics.pledges.iter().filter(|x| x.kept.is_none() && date >= x.due).filter_map(|x| match &x.what { PledgeKind::Figure { figure, .. } => Some((figure.clone(), crate::goals::figure(w, ctx, c, figure)?)), _ => None }).collect();
     let co = w.country_mut(c);
     let mut list = std::mem::take(&mut co.politics.pledges);
     for x in list.iter_mut().filter(|x| x.kept.is_none()) {
@@ -543,6 +547,7 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
             PledgeKind::Law { ops } => ops.iter().all(|o| parliament::in_force(co, ctx.data, o)),
             PledgeKind::Office { office } => co.politics.portfolio.iter().any(|(o, p)| o == office && Some(*p) == x.to),
             PledgeKind::Region { .. } => false,
+            PledgeKind::Figure { figure, value, .. } => seen.get(figure).is_some_and(|now| crate::goals::met(ctx.data, figure, *now, *value)),
             PledgeKind::Bill { bill } => co.politics.bills.iter().any(|b| b.id == *bill && b.stage != BillStage::Debate && b.stage != BillStage::Draft && b.government > 0.0),
         };
         let kept = if done { true } else if date >= x.due { false } else { continue };
@@ -550,6 +555,12 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
         news.push((x.to, x.who, kept, x.what.clone()));
     }
     co.politics.pledges = list;
+    settle(w, ctx, c, news);
+}
+pub type Settled = (Option<u8>, Option<PersonId>, bool, PledgeKind);
+pub fn stake(kept: bool) -> f64 { if kept { 0.01 } else { -0.02 } }
+pub fn settle(w: &mut World, ctx: &Ctx, c: CountryId, news: Vec<Settled>) {
+    let date = w.date;
     let mut broken: BTreeMap<Option<u8>, Vec<PledgeKind>> = BTreeMap::new();
     let word = tenure::book(ctx.data).w.word;
     for (to, who, kept, what) in news {
@@ -570,10 +581,15 @@ pub fn pledges(w: &mut World, ctx: &Ctx, c: CountryId) {
         match to {
             Some(i) => { if let Some(q) = p.parties.get_mut(i as usize) { q.relation = (q.relation + word[usize::from(!kept)]).clamp(-1.0, 1.0); } }
             None => {
-                let d = if kept { 0.01 } else { -0.02 };
+                let heavy = match &what { PledgeKind::Figure { weight, .. } => *weight, _ => 1.0 };
+                let d = stake(kept) * heavy;
                 p.legitimacy = (p.legitimacy + d).clamp(0.0, 1.0);
-                if let Some(l) = lead(p) { let q = &mut p.parties[l as usize]; q.appeal += d * 4.0; q.word[usize::from(!kept)] += 1.0; }
+                if let Some(l) = lead(p) { let q = &mut p.parties[l as usize]; q.appeal += d * 4.0; q.word[usize::from(!kept)] += heavy; }
             }
+        }
+        if kept && to.is_none() && w.country(c).played() {
+            let words = pledge_text(w, ctx.data, &w.settings.lang, c, &what);
+            w.emit(Event::new("politics.pledge_kept", 24.0 * weight(w.country(c))).country(c).args(args! {"country" => EntityRef::Country(c), "what" => words}));
         }
         if !kept { broken.entry(to).or_default().push(what); }
     }
