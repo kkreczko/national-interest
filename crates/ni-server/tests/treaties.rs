@@ -79,7 +79,7 @@ fn a_treaty_is_found_by_its_pair_as_soon_as_the_list_changes() {
     same(&w);
     let (us, tw) = (id("USA"), id("TWN"));
     let since = w.date;
-    w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members: vec![us, tw], since, until: None, name: None, secret: false, pays: None });
+    w.diplomacy.treaties.push(Treaty { kind: TreatyKind::FreeTrade, members: vec![us, tw], since, until: None, name: None, secret: false, pays: None, scope: None });
     assert!(w.diplomacy.treaty(us, tw, TreatyKind::FreeTrade));
     for t in &mut w.diplomacy.treaties { t.members.retain(|m| *m != tw); }
     assert!(!w.diplomacy.treaty(us, tw, TreatyKind::FreeTrade));

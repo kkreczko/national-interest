@@ -59,6 +59,7 @@ pub fn query(w: &World, ctx: &Ctx, v: Viewer, method: &str, p: &Value) -> Option
             if let (Some(e), true) = (about, out[0].is_object()) { out[0]["ways"] = json!(crate::files::ways(w, ctx, c, e)); }
             Ok(out)
         } } else { Err("these are another country's services".into()) }),
+        "sharing" => need().and_then(|c| if v.sees(c) { Ok(json!({"partners": crate::files::share::view(w, ctx.data, c, lang), "tabled": crate::files::proof::view(w, ctx.data, c, lang)})) } else { Err("these are another country's services".into()) }),
         "defence" => need().and_then(|c| if v.sees(c) { Ok(crate::hold::view(w, ctx.data, c, lang)) } else { Err("these are another country's services".into()) }),
         "media" => country.or(v.country).ok_or("choose a country".to_string()).map(|c| media(&q, c)),
         "estimate" => need().and_then(|c| { let s = country.ok_or("choose a country")?; let all: BTreeMap<&str, Value> = METRICS.iter().filter(|m| p["metric"].as_str().is_none_or(|x| x == **m)).filter_map(|m| intel::estimate(w, c, s, m, rs).map(|e| (*m, json!({"name": q.text(&format!("metric.{m}")), "value": e.value, "low": e.low, "high": e.high, "confidence": round(e.confidence)})))).collect(); Ok(json!(all)) }),

@@ -168,13 +168,13 @@ fn nations(w: &mut World, data: &GameData, x: &serde_json::Value) {
     }
     for t in x["treaties"].as_array().into_iter().flatten() {
         let Ok(kind) = serde_json::from_value(t["kind"].clone()) else { continue };
-        w.diplomacy.treaties.push(Treaty { kind, members: list(&t["members"]), since: t["recorded"].as_i64().map_or(start.plus(-60), |y| Date::new(y as i32, 1)), until: None, name: t["name"].as_str().map(str::to_string), secret: false, pays: None });
+        w.diplomacy.treaties.push(Treaty { kind, members: list(&t["members"]), since: t["recorded"].as_i64().map_or(start.plus(-60), |y| Date::new(y as i32, 1)), until: None, name: t["name"].as_str().map(str::to_string), secret: false, pays: None, scope: serde_json::from_value(t["scope"].clone()).ok() });
     }
     let month = |v: &serde_json::Value| v.as_str().and_then(|s| { let (y, m) = s.split_once('-')?; Some(Date::new(y.parse().ok()?, m.parse().ok()?)) });
     for s in x["support"].as_array().into_iter().flatten() {
         let (Some(from), Some(to), Some(musd)) = (id(&s["from"]), id(&s["to"]), s["musd"].as_f64()) else { continue };
         let share = musd / data.countries[from.i()].ind("gdp_musd").max(1e-9);
-        w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![from, to], since: month(&s["since"]).unwrap_or(start), until: month(&s["until"]), name: None, secret: false, pays: Some(Pays { share, line: 0.0 }) });
+        w.diplomacy.treaties.push(Treaty { kind: TreatyKind::Aid, members: vec![from, to], since: month(&s["since"]).unwrap_or(start), until: month(&s["until"]), name: None, secret: false, pays: Some(Pays { share, line: 0.0 }), scope: None });
     }
     w.diplomacy.neutral = list(&x["neutral"]);
     let cause = w.cause(None, "cause.history", args! {}, false);

@@ -2,10 +2,10 @@ use super::{trade, *};
 use crate::{attitude::{reasons_about, remember}, crew, interest::risk, leak, make::policy, ops::{DEMANDS, chance, crime, expose, public_event, seen_traits}, press};
 use ni_core::prelude::*;
 
-pub const WAYS: [&str; 9] = ["court", "press", "leak", "party", "committee", "person", "state", "family", "tribunal"];
-const ASKS: [&str; 2] = ["goodwill", "file"];
+pub const WAYS: [&str; 10] = ["court", "press", "leak", "party", "committee", "person", "state", "table", "family", "tribunal"];
+const ASKS: [&str; 3] = ["goodwill", "file", "money"];
 const ACTION: &str = "people.give_file";
-const KIND: &str = "hand_over";
+pub const KIND: &str = "hand_over";
 
 pub fn owns(a: &str) -> bool { a == ACTION }
 pub fn actions() -> Vec<ActionDef> {
@@ -42,7 +42,7 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
     if f.leaves.is_empty() { return Err("there is no file on this subject".into()); }
     let boss = w.country(a).politics.leader();
     let lawful = cmd.str("part").is_ok_and(|x| x == "lawful");
-    let ground = match way { "court" | "committee" => (true, true), "tribunal" | "state" => (true, false), _ => (false, false) };
+    let ground = match way { "court" | "committee" => (true, true), "tribunal" | "state" | "table" => (way != "table", false), _ => (false, false) };
     let deeds: Vec<Stain> = deeds(w, d, file, &f).into_iter().filter(|x| x.severity > 0.0 && !(lawful && x.breach > 0.0) && (ground.0 || !x.public) && (!ground.1 || crime(&x.key))).collect();
     if deeds.is_empty() { return Err("nothing in this file can be used in this way".into()); }
     let home = person.filter(|p| w.person(*p).country == a);
@@ -71,6 +71,13 @@ pub fn plan(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Plan, String> {
         "state" => {
             let t = match to { Some(E::Country(t)) => t, Some(E::Person(q)) if q.i() < w.people.len() => w.person(q).country, _ => return Err("choose a foreign country".into()) };
             if t == a || t.i() >= w.countries.len() || !w.country(t).alive() || file == E::Country(t) { return Err("choose a foreign country".into()); }
+            E::Country(t)
+        }
+        "table" => {
+            let t = person.map_or_else(|| ops::target_country(w, file).unwrap_or(a), |p| w.person(p).country);
+            if t == a { return Err("this file does not concern a foreign state".into()); }
+            if !deeds.iter().any(|x| proof::fear(w, d, t, file, x) > 0.0) { return Err("this state has nothing to fear from this file".into()); }
+            if person.is_some_and(|p| !choose::cabinet(w, t).contains(&p)) { return Err("this person does not speak for the government of that state".into()); }
             E::Country(t)
         }
         _ => { let c = person.map_or(file, |p| E::Country(w.person(p).country)); if c == E::Country(a) { return Err("this file does not concern a foreign state".into()); } c }
@@ -195,12 +202,27 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
         "state" => {
             let E::Country(t) = p.to else { return Err("choose a foreign country".into()) };
             let worth = trade::worth(w, t, p.file, &p.deeds);
-            if cmd.str("ask").is_ok_and(|x| x == "file") { out.effects.insert("files_fair".into(), trade::trust(w, a, t)); warn(&mut out, "files_trade"); } else { out.effects.insert("files_relations".into(), rule.goodwill * worth); }
+            let own = p.person.is_some_and(|x| w.person(x).country == t);
+            if own && proof::risky(w, d, a, t, p.file, &p.deeds) { warn(&mut out, "files_burnt"); }
+            if cmd.str("ask").is_ok_and(|x| x == "money") { out.effects.insert("files_money".into(), ops::fx(w, t, a, trade::price(w, d, a, t, worth))); } else if cmd.str("ask").is_ok_and(|x| x == "file") { out.effects.insert("files_fair".into(), trade::trust(w, a, t)); warn(&mut out, "files_trade"); } else { out.effects.insert("files_relations".into(), rule.goodwill * worth); }
             out.winners.push((p.to, worth, "why.people.files_given".into()));
             if p.person.is_some_and(|x| w.person(x).country == a) { warn(&mut out, "files_ours"); }
         }
+        "table" => {
+            let E::Country(t) = p.to else { return Err("choose a foreign country".into()) };
+            let (fear, proud) = (p.deeds.iter().map(|x| proof::fear(w, d, t, p.file, x)).fold(0.0, f64::max), proof::pride(w, d, t));
+            out.effects.insert("files_fear".into(), fear);
+            out.effects.insert("files_pride".into(), proud);
+            out.effects.insert("files_relations".into(), proof::asked(d));
+            out.effects.insert("files_stands_for".into(), f64::from(rule.tabled));
+            out.winners.push((p.to, fear, "why.proof_on_us".into()));
+            out.losers.push((p.to, -proud, "why.proof_pride".into()));
+            warn(&mut out, if fear > proud { "files_presses" } else { "files_offends" });
+            if proof::risky(w, d, a, t, p.file, &p.deeds) { warn(&mut out, "files_burnt"); }
+        }
         _ => { let q = system(ctx, "nations")?.preview(w, ctx, &tribunal(&p, a))?; return Ok(Preview { losers: [out.losers, q.losers].concat(), ..q }); }
     }
+    if matches!(p.way, "court" | "press" | "committee" | "state" | "table") && proof::lent(w, a, p.file).is_some_and(|z| E::Country(z) != p.to) { warn(&mut out, "files_lent"); }
     if quiet(p.way) {
         out.cost.covert += ops::kind(KIND, rs).map_or(0.0, |k| k.covert);
         if p.insiders.iter().any(|x| leak::seems_risky(w, v, *x, rs)) { warn(&mut out, "risky_insider"); }
@@ -212,7 +234,7 @@ pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     Ok(out)
 }
 
-fn order(w: &mut World, ctx: &Ctx, a: CountryId, p: &Plan, secrets: &[usize], cause: CauseId) -> OpId {
+pub fn order(w: &mut World, ctx: &Ctx, a: CountryId, p: &Plan, secrets: &[usize], cause: CauseId) -> OpId {
     let id = OpId(w.ops.len() as u32);
     let date = w.date;
     let mut params = json!({"file": p.file, "way": p.way, "to": p.to, "deeds": secrets, "title": format!("#files.way.{}", p.way)});
@@ -311,18 +333,57 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
             let E::Country(t) = p.to else { return Err("choose a foreign country".into()) };
             let worth = trade::worth(w, t, p.file, &p.deeds);
             trade::pass(w, ctx, a, t, &p, &each);
+            w.diplomacy.shared.push(PassedOn { date, by: a, to: t, file: p.file, worth, op });
+            let about = p.person.map_or_else(|| ops::target_country(w, p.file), |x| Some(w.person(x).country));
+            if worth > 0.0 && about != Some(t) { w.diplomacy.tabled.retain(|x| !(x.by == a && x.to == t && x.file == p.file)); w.diplomacy.tabled.push(Tabled { by: a, to: t, file: p.file, own: false, weight: worth * trade::trust(w, t, a), pride: 0.0, date, op: p.strongest().op.map(|i| OpId(i as u32)) }); }
+            if about == Some(t) { proof::burn(w, ctx, a, t, p.file, &p.deeds); }
+            if cmd.str("ask").is_ok_and(|x| x == "money") {
+                let sum = trade::price(w, d, a, t, worth);
+                let got = trade::pay(w, t, a, sum);
+                log(w, a, &p, proof, op);
+                if let Some(o) = op { noticed(w, ctx, o.0 as usize, &p); }
+                args.insert("n".into(), json!(crate::talk::money(got)));
+                return Ok(Outcome { cause: Some(cause), key: "result.people.files_state_money".into(), args, data });
+            }
             let back = if cmd.str("ask").is_ok_and(|x| x == "file") { trade::back(w, ctx, t, a, worth * trade::trust(w, a, t)) } else { None };
             w.diplomacy.add_score(a, t, rule.goodwill * (worth - back.map_or(0.0, |x| x.1)).max(0.0));
             if let Some((e, _)) = back { args.insert("back".into(), json!(e)); data["back"] = json!(e); key = "result.people.files_state_back".into(); }
             else if cmd.str("ask").is_ok_and(|x| x == "file") { key = "result.people.files_state_nothing".into(); }
         }
+        ("table", _) => {
+            let E::Country(t) = p.to else { return Err("choose a foreign country".into()) };
+            proof::lay_before(w, ctx, a, t, p.file).ok_or("this state has nothing to fear from this file")?;
+            data["burnt"] = json!(proof::burn(w, ctx, a, t, p.file, &p.deeds));
+        }
         ("tribunal", _) => { let out = system(ctx, "nations")?.apply(w, ctx, &tribunal(&p, a))?; log(w, a, &p, proof, None); return Ok(out); }
         _ => return Err("nothing in this file can be used in this way".into()),
     }
+    if matches!(p.way, "court" | "press" | "committee" | "state" | "table") { proof::breach_of_trust(w, d, a, p.file, if let E::Country(t) = p.to { Some(t).filter(|t| *t != a) } else { None }, proof); }
     log(w, a, &p, proof, op);
     if let Some(o) = op { noticed(w, ctx, o.0 as usize, &p); }
     if let Some(x) = p.person { crate::attitude::refresh(w, x, rs); }
     Ok(Outcome { cause: Some(cause), key, args, data })
+}
+fn outlet(w: &World, p: PersonId, rs: &'static Book) -> Option<(CountryId, u8, PersonId)> {
+    let x = w.person(p);
+    let free = w.country(x.country).media.iter().enumerate().filter(|(_, m)| m.independence > rs.leak.outlet_free).map(|(i, m)| (i as u8, m.independence + view_distance(&m.views, &x.views)));
+    free.filter_map(|(i, v)| at_desk(w, x.country, i).filter(|d| d.2 != p).map(|d| (v, d))).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.1.cmp(&a.1.1))).map(|x| x.1)
+}
+fn warned(w: &mut World, ctx: &Ctx, op: usize, by: PersonId, about: PersonId, c: CountryId) {
+    let rs = book(ctx.data);
+    let a = w.ops[op].actor;
+    ops::notice(w, ctx.data, op, c);
+    let args = args! {"who" => E::Person(by), "about" => E::Person(about), "country" => E::Country(a)};
+    crate::intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"actor" => E::Country(a), "target" => E::Person(about), "kind" => format!("#op.{KIND}")}, rs.intel.sure[2], true, rs);
+    ops::secret_event(w, c, "people.files_warned", rs.ops.loud_uncovered, args, &[E::Person(by), E::Person(about), E::Country(a)]);
+}
+fn noticed(w: &mut World, ctx: &Ctx, op: usize, p: &Plan) {
+    let rs = book(ctx.data);
+    let a = w.ops[op].actor;
+    let (Some(t), Some(k)) = (ops::target_country(w, p.file).filter(|t| *t != a), ops::kind(KIND, rs)) else { return };
+    ops::intercept(w, ctx, op, k);
+    if p.way == "state" || w.ops[op].detected_by.contains(&t) { return; }
+    if ctx.rng("people.handed", op as u64).chance(ops::traced(w, a, t, k, true, rs)) { ops::uncover(w, ctx, op, t); }
 }
 fn log(w: &mut World, a: CountryId, p: &Plan, weight: f64, op: Option<OpId>) {
     let date = w.date;
@@ -357,25 +418,4 @@ pub fn hear(w: &mut World, ctx: &Ctx, i: usize) -> f64 {
     by.dedup();
     for o in by { expose(w, ctx, o, "court"); }
     w.interest.probes[i].papers.iter().filter(|y| !y.out).filter_map(|y| deed(w, y)).map(|y| y.0).fold(0.0, f64::max)
-}
-fn outlet(w: &World, p: PersonId, rs: &'static Book) -> Option<(CountryId, u8, PersonId)> {
-    let x = w.person(p);
-    let free = w.country(x.country).media.iter().enumerate().filter(|(_, m)| m.independence > rs.leak.outlet_free).map(|(i, m)| (i as u8, m.independence + view_distance(&m.views, &x.views)));
-    free.filter_map(|(i, v)| at_desk(w, x.country, i).filter(|d| d.2 != p).map(|d| (v, d))).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.1.cmp(&a.1.1))).map(|x| x.1)
-}
-fn warned(w: &mut World, ctx: &Ctx, op: usize, by: PersonId, about: PersonId, c: CountryId) {
-    let rs = book(ctx.data);
-    let a = w.ops[op].actor;
-    ops::notice(w, ctx.data, op, c);
-    let args = args! {"who" => E::Person(by), "about" => E::Person(about), "country" => E::Country(a)};
-    crate::intel::finding(w, c, E::Country(a), "finding.people.foreign_op", args! {"actor" => E::Country(a), "target" => E::Person(about), "kind" => format!("#op.{KIND}")}, rs.intel.sure[2], true, rs);
-    ops::secret_event(w, c, "people.files_warned", rs.ops.loud_uncovered, args, &[E::Person(by), E::Person(about), E::Country(a)]);
-}
-fn noticed(w: &mut World, ctx: &Ctx, op: usize, p: &Plan) {
-    let rs = book(ctx.data);
-    let a = w.ops[op].actor;
-    let (Some(t), Some(k)) = (ops::target_country(w, p.file).filter(|t| *t != a), ops::kind(KIND, rs)) else { return };
-    ops::intercept(w, ctx, op, k);
-    if p.way == "state" || w.ops[op].detected_by.contains(&t) { return; }
-    if ctx.rng("people.handed", op as u64).chance(ops::traced(w, a, t, k, true, rs)) { ops::uncover(w, ctx, op, t); }
 }

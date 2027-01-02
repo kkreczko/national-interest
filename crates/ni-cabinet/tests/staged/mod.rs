@@ -48,7 +48,7 @@ pub fn full(e: &mut Engine, c: CountryId) {
     raise(e, c, "guard", EntityRef::Person(chief), Some(chief), args! {"who" => EntityRef::Person(chief), "rival" => EntityRef::Country(rival)}, |p| { p.about = Some(EntityRef::Country(rival)); p.why.push(("call.why.ready".into(), args! {"n" => 40})); });
     let _ = home;
     offer(e, id("DEU"), c, OfferKind::Contract { good: data.find_good("copper").unwrap_or(GoodId(0)), weekly: 20.0, price: 0.9, months: 24, sell: true });
-    offer(e, id("UKR"), c, OfferKind::Treaty { treaty: TreatyKind::DefensePact, secret: false });
+    offer(e, id("UKR"), c, OfferKind::Treaty { treaty: TreatyKind::DefensePact, secret: false, scope: None });
     threat(e, rival, c, "tribute", "sanctions", json!({"share": 0.005}));
     let l = e.world.chief(c).expect("a leader");
     let firm = e.world.country(c).firms[0].id;

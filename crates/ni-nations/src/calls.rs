@@ -5,7 +5,7 @@ pub fn what(w: &World, ctx: &Ctx, o: &Offer) -> (&'static str, Args) {
     let mut a = args! {"from" => cref(o.from), "country" => cref(o.to)};
     let list = |v: &[RegionId]| v.first().map_or(json!(""), |r| json!(EntityRef::Region(*r)));
     let key = match &o.what {
-        OfferKind::Treaty { treaty, secret } => { a.insert("what".into(), json!(format!("#treaty.{}", kind_id(*treaty)))); if *secret { "treaty_secret" } else { "treaty" } }
+        OfferKind::Treaty { treaty, secret, .. } => { a.insert("what".into(), json!(format!("#treaty.{}", kind_id(*treaty)))); if *secret { "treaty_secret" } else { "treaty" } }
         OfferKind::Contract { good, weekly, months, price, sell } => {
             a.insert("good".into(), json!(format!("#good.{}", ctx.data.goods[good.i()].id)));
             a.insert("months".into(), json!(months));
@@ -89,6 +89,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
             let sum = ni_economy::held::total(w, o.from, me);
             if sum >= 1.0 { c = c.because(&format!("call.why.held_{}", held.id()), args! {"from" => cref(o.from), "n" => sum.round()}); }
         }
+        if let OfferKind::Treaty { scope: Some(k), .. } = o.what { c = c.because("call.why.scope", args! {"scope" => format!("#sharing.{}", k.id())}); }
         c.grave = match o.what { OfferKind::Contract { .. } => false, OfferKind::Treaty { treaty, .. } => matches!(treaty, TreatyKind::Alliance | TreatyKind::DefensePact | TreatyKind::CustomsUnion | TreatyKind::BasingRights), _ => true };
         c.sole = c.grave;
         out.push(c);
@@ -110,6 +111,7 @@ pub fn open(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Call> {
                 .reply(ni_core::calls::accept(false, "reply.defy", "nations.answer", "threat", t.id).worth(&[("prestige", 0.25), ("security", -v)]))
                 .lapses("lapse.threat");
             if matches!(t.action.as_str(), "sanctions" | "end_aid" | "break_relations") { c = c.stake("call.stake.trade", args! {"from" => cref(t.from), "n" => (100.0 * trade_share(w, me, t.from)).round()}); }
+            if let Some(g) = ni_people::files::proof::grip(w, ctx.data, t.from, me).filter(|_| t.action == "evidence") { c = c.because("call.why.evidence", args! {"who" => g.file}); }
             if t.shown > 0.0 { c = c.because("call.why.shown", args! {"from" => cref(t.from)}); }
             if let Some(n) = next.filter(|n| n.odds >= 0.005) { c = c.because("call.why.next", args! {"from" => cref(t.from), "demand" => format!("#demand.{}", n.demand), "n" => (n.odds * 100.0).round()}); }
             c

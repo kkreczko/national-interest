@@ -93,7 +93,7 @@ pub fn value(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
             let mut s = 0.0;
             for r in regions { s += if *ask { sum(&give(w, ctx, me, *r, o.from, *price)) } else { sum(&take(w, ctx, me, *r, *price)) }; }
             for r in swap { s += if *ask { sum(&take(w, ctx, me, *r, 0.0)) } else { sum(&give(w, ctx, me, *r, o.from, 0.0)) }; }
-            s
+            s + sum(&crate::diplomacy::shown(w, me, o.from, false))
         }
         OfferKind::Union { into } => sum(&marry(w, me, o.from, *into)),
         _ => 0.0,
@@ -103,7 +103,7 @@ pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static 
     match &o.what {
         OfferKind::Land { regions, price, swap, ask } => {
             let hand = |r: &RegionId, out: bool, price: f64| if out { give(w, ctx, me, *r, o.from, price) } else { take(w, ctx, me, *r, price) };
-            regions.iter().flat_map(|r| hand(r, *ask, *price)).chain(swap.iter().flat_map(|r| hand(r, !*ask, 0.0))).collect()
+            regions.iter().flat_map(|r| hand(r, *ask, *price)).chain(swap.iter().flat_map(|r| hand(r, !*ask, 0.0))).chain(crate::diplomacy::shown(w, me, o.from, false)).collect()
         }
         OfferKind::Union { into } => marry(w, me, o.from, *into),
         _ => vec![],

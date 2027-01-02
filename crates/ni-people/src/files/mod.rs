@@ -1,5 +1,7 @@
 pub mod choose;
 mod give;
+pub mod proof;
+pub mod share;
 pub mod table;
 mod trade;
 pub mod view;
@@ -12,7 +14,7 @@ use EntityRef as E;
 #[derive(Deserialize)]
 pub struct Link { pub tie: String, pub to: String, pub deed: String, pub weight: f64 }
 #[derive(Deserialize)]
-pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String>, pub uses: [f64; 4], pub grateful: f64, pub wronged: f64, pub goodwill: f64, pub thanks: f64, pub price: f64, pub news: [f64; 2], pub table: usize, pub figures: Vec<String> }
+pub struct Rules { pub links: Vec<Link>, pub learns: Vec<String>, pub uses: [f64; 4], pub grateful: f64, pub wronged: f64, pub goodwill: f64, pub thanks: f64, pub price: f64, pub news: [f64; 2], pub money: f64, pub tabled: i32, pub table: usize, pub figures: Vec<String> }
 pub fn rules(d: &GameData) -> &'static Rules { d.table(|d| serde_json::from_value(d.extra("people/files.json").expect("people/files.json")).expect("people/files.json")) }
 
 fn word(a: &Args, k: &str) -> Option<String> { a.get(k).and_then(Value::as_str).map(String::from) }

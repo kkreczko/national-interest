@@ -381,7 +381,7 @@ def treaties(y):
     add("FreeTrade", ("USA", "CAN", "MEX"), "USMCA" if y == 2022 else "NAFTA")
     add("CustomsUnion", ("BRA", "ARG", "URY", "PRY"), "Mercosur")
     add("FreeTrade", "IDN MYS PHL SGP THA VNM BRN LAO KHM MMR".split(), "ASEAN")
-    add("IntelSharing", ("USA", "GBR", "CAN", "AUS", "NZL"), "Five Eyes")
+    add("IntelSharing", ("USA", "GBR", "CAN", "AUS", "NZL"), "Five Eyes"); out[-1]["scope"] = "all"
     if y >= 2022: add("DefensePact", ("AUS", "GBR", "USA"), "AUKUS")
     for kind, key in (("Alliance", "ally"), ("DefensePact", "pact"), ("BasingRights", "basing"), ("IntelSharing", "intel"), ("CustomsUnion", "union"), ("FreeTrade", "trade")):
         for p in x[key].split():

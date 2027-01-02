@@ -62,7 +62,7 @@ fn contract() -> OfferKind { OfferKind::Contract { good: data().find_good("coppe
 fn everything_that_waits_for_the_leader_is_in_one_place() {
     let (mut e, c) = game(1, "POL", "mine"); months(&mut e, 1);
     let (de, cz, by) = (id("DEU"), id("CZE"), id("BLR"));
-    offer(&mut e, de, c, OfferKind::Treaty { treaty: TreatyKind::IntelSharing, secret: true });
+    offer(&mut e, de, c, OfferKind::Treaty { treaty: TreatyKind::IntelSharing, secret: true, scope: None });
     offer(&mut e, cz, c, contract());
     let home = EntityRef::Region(e.world.country(c).regions[0].id);
     if let EntityRef::Region(r) = home { offer(&mut e, by, c, OfferKind::Land { regions: vec![r], price: 0.0, swap: vec![], ask: true }); }
@@ -98,7 +98,7 @@ fn everything_that_waits_for_the_leader_is_in_one_place() {
 fn an_answer_does_what_the_ordinary_order_does_and_closes_the_matter() {
     let (mut e, c) = game(2, "POL", "mine");
     let de = id("DEU");
-    let x = offer(&mut e, de, c, OfferKind::Treaty { treaty: TreatyKind::IntelSharing, secret: false });
+    let x = offer(&mut e, de, c, OfferKind::Treaty { treaty: TreatyKind::IntelSharing, secret: false, scope: None });
     act(&mut e, c, "cabinet.decide", json!({"call": x, "reply": "yes"}));
     assert!(e.world.diplomacy.treaty(c, de, TreatyKind::IntelSharing) && !has(&e, c, &x));
     assert!(e.world.country(c).politics.cabinet.pinned("treaty:DEU:intel_sharing"), "{:?}", e.world.country(c).politics.cabinet.pins);
@@ -163,7 +163,7 @@ fn a_class_left_to_a_minister_is_answered_by_the_minister() {
     act(&mut e, c, "cabinet.leave", json!({"class": "foreign", "on": true}));
     struck(&mut e, c);
     let o = offer(&mut e, id("CZE"), c, contract());
-    let call = offer(&mut e, id("JPN"), c, OfferKind::Treaty { treaty: TreatyKind::Alliance, secret: false });
+    let call = offer(&mut e, id("JPN"), c, OfferKind::Treaty { treaty: TreatyKind::Alliance, secret: false, scope: None });
     for k in ["case:700", o.as_str()] { let x = item(&e, c, k); assert!(x.handled && x.press == Press::Tray, "{k}"); }
     months(&mut e, 1);
     let b = &e.world.country(c).politics.cabinet;

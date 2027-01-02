@@ -1269,7 +1269,8 @@
     "AUS",
     "NZL"
    ],
-   "name": "Five Eyes"
+   "name": "Five Eyes",
+   "scope": "all"
   },
   {
    "kind": "Alliance",

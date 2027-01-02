@@ -1,0 +1,12 @@
+{
+ "call.why.evidence": "They hold this and would publish it: {who}",
+ "call.why.scope": "What would be shared: {scope}",
+ "choice.treaty.scope.all": "everything, also own citizens in foreign service",
+ "choice.treaty.scope.rivals": "also files on third states",
+ "choice.treaty.scope.threats": "plots against the partner",
+ "means.evidence": "publication of what our services hold on them",
+ "option.end_sharing": "End the sharing of intelligence: {country}",
+ "option.intel_sharing": "Propose to share intelligence: {country}",
+ "option.lay_evidence": "Lay evidence before their government: {country}",
+ "param.nations.treaty.scope": "What is shared (only for the sharing of intelligence)"
+}

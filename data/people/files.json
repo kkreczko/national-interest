@@ -9,6 +9,8 @@
   "thanks": "estimate: relation of a party to the government for a file on a rival, for the gravest one",
   "price": "estimate: political capital of laying a file before the prosecutors without proof; a full proof costs nothing",
   "news": "estimate: weight of the news that a court has thrown evidence out: base, and by the influence of the accused",
+  "money": "estimate: months of its whole budget of intelligence that a state pays for a file worth as much as one on the first person of its own state for the gravest deed, less by as much as it distrusts us",
+  "tabled": "estimate: months for which evidence laid before a state still counts in its answers",
   "table": "estimate: how many things are laid before a person with one sentence",
   "figures": "estimate: figures of the state whose explanation can be laid before a person: those the country talks about"
  },
@@ -32,6 +34,8 @@
  "thanks": 0.1,
  "price": 8.0,
  "news": [44.0, 24.0],
+ "money": 1.0,
+ "tabled": 12,
  "table": 3,
  "figures": ["approval", "growth", "inflation", "unemployment", "real_wage", "balance_gdp", "debt_gdp", "stability", "crime"]
 }

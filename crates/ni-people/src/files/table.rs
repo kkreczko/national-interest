@@ -55,7 +55,7 @@ pub fn route(w: &World, a: CountryId, p: PersonId, file: E) -> Option<(&'static 
     let (x, me) = (w.person(p), E::Person(p));
     let boss = w.country(a).politics.leader();
     if file == me { return Some(("person", me)); }
-    if x.country != a { return if leak_desk(w, p) { Some(("leak", me)) } else if speaks(w, p) { Some(("state", E::Country(x.country))) } else { None }; }
+    if x.country != a { return if leak_desk(w, p) { Some(("leak", me)) } else if speaks(w, p) { Some((if presses(w, a, x.country, file) { "table" } else { "state" }, E::Country(x.country))) } else { None }; }
     if x.office == Some(Office::Justice) { return Some(("court", me)); }
     if leak_desk(w, p) { return Some(("leak", me)); }
     if x.office == Some(Office::Foreign) && matches!(file, E::Country(_)) { return Some(("tribunal", file)); }
@@ -64,6 +64,7 @@ pub fn route(w: &World, a: CountryId, p: PersonId, file: E) -> Option<(&'static 
     let l = head(w, a, i).filter(|l| *l != boss)?;
     (l == p || x.office.is_none() && w.person(boss).party != Some(i)).then_some(("party", E::Party(a, i)))
 }
+fn presses(w: &World, a: CountryId, t: CountryId, file: E) -> bool { file == E::Country(t) || matches!(file, E::Person(q) if w.person(q).country == t && w.diplomacy.score(a, t) < 0.0 && choose::cabinet(w, t).contains(&q)) }
 fn leak_desk(w: &World, p: PersonId) -> bool { give::desk(w, E::Person(p)).is_some() }
 pub fn handing(w: &World, a: CountryId, p: PersonId, file: E, demand: &str) -> Option<Value> {
     let (way, to) = route(w, a, p, file)?;
@@ -131,6 +132,7 @@ pub fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, x: &Thing, text: 
                     change = rs.talk.said_threat * top;
                     if ops::blackmail_margin(top, &me.traits, me.stress, demand, rs) > 0.0 { "yields" } else { "defies" }
                 }
+                "table" => if warned("files_presses") { "presses" } else { "offends" },
                 _ => "yes",
             };
             Some(Said { key: format!("talk.file.{way}.{how}"), args, change, give: Some((summary(&way), v)) })
@@ -201,7 +203,7 @@ pub fn report(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, x: &Thing) -> Val
             let holds: Vec<Value> = f["leaves"].as_array().into_iter().flatten().map(|l| json!({"what": l["text"], "deed": l["deed"], "how_sure_0_to_1": l["sure"], "how_it_was_got": l["how"], "a_free_court_would_take_it": l["stands"], "already_public": l["public"]})).collect();
             let free = crate::make::policy(w, d, a, "judicial_independence");
             json!({"what_it_is": "a file of the services of the leader's state, which the person has just read", "about": f["name"], "position": f["person"]["position"], "about_the_person_who_reads": *e == E::Person(p), "holds": holds, "courts_of_the_leaders_state_are_free_0_to_1": (free * 100.0).round() / 100.0,
-                "what_this_person_can_do_with_it": match route(w, a, p, *e).map(|r| r.0) { Some("court") => "pass it to the prosecutors and open a case", Some("leak") => "write about it", Some("party") => "use it against a rival or keep it", Some("state") => "pass it to the own government", Some("committee") => "lay it before the committee", Some("tribunal") => "take it to the international court", Some("person") => "yield to what the leader asks, or refuse", _ => "nothing but give advice" }})
+                "what_this_person_can_do_with_it": match route(w, a, p, *e).map(|r| r.0) { Some("court") => "pass it to the prosecutors and open a case", Some("leak") => "write about it", Some("party") => "use it against a rival or keep it", Some("state") => "pass it to the own government", Some("table") => "give way in talks between the two states so that it stays secret, or take offence at the pressure", Some("committee") => "lay it before the committee", Some("tribunal") => "take it to the international court", Some("person") => "yield to what the leader asks, or refuse", _ => "nothing but give advice" }})
         }
         Thing::Warning(c, k) => { let Some(o) = omen(w, a, *c, *k) else { return Value::Null }; json!({"what_it_is": "a warning of the services of the leader's state", "says": title(w, d, lang, a, x), "how_sure_0_to_1": (o.sure * 100.0).round() / 100.0, "about_the_persons_own_state": *c == w.person(p).country, "threatens_the_persons_own_state": o.on == w.person(p).country && *k == Peal::Attack}) }
         _ => json!({"title": title(w, d, lang, a, x)}),

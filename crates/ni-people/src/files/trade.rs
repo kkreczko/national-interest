@@ -12,6 +12,17 @@ fn unknown(w: &World, t: CountryId, e: E, x: &Stain) -> bool {
 }
 pub fn worth(w: &World, t: CountryId, e: E, deeds: &[Stain]) -> f64 { deeds.iter().filter(|x| unknown(w, t, e, x)).map(|x| x.op.map_or_else(|| value(w, t, e, x.proof), |i| x.proof * target(w, t, i))).fold(0.0, f64::max) }
 
+pub fn price(w: &World, d: &GameData, a: CountryId, t: CountryId, worth: f64) -> f64 { rules(d).money * worth * trust(w, t, a) * w.country(t).econ.m.gdp * crate::make::policy(w, d, t, "spend_intelligence") / 12.0 }
+pub fn pay(w: &mut World, from: CountryId, to: CountryId, amount: f64) -> f64 {
+    let c = w.country_mut(from);
+    let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
+    let sent = c.econ.ledger.pay(gov, dealer, amount.max(0.0), Flow::ForeignAid);
+    let there = ops::fx(w, from, to, sent);
+    let c = w.country_mut(to);
+    let (gov, dealer) = (c.econ.gov, c.econ.fx_dealer);
+    c.econ.ledger.pay(dealer, gov, there, Flow::ForeignAid)
+}
+
 pub fn pass(w: &mut World, ctx: &Ctx, a: CountryId, t: CountryId, p: &Plan, secrets: &[usize]) {
     let rs = book(ctx.data);
     if let Some(x) = p.person {
