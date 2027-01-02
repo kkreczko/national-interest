@@ -264,7 +264,7 @@ func _notification(what: int) -> void:
 		_leave()
 
 func _rolls(event: InputEvent) -> bool:
-	return event is InputEventGesture or event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+	return event is InputEventGesture or event is InputEventScreenDrag or event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
 
 func _hover(region: int) -> void:
 	if region == hover:
@@ -281,6 +281,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _beneath():
 			return
 	if event is InputEventMouseMotion:
+		if event.button_mask == 0:
+			_button = 0
 		if _button != 0:
 			if Game.brush != null and _button == MOUSE_BUTTON_LEFT:
 				_paint(event.position, false, event.shift_pressed)

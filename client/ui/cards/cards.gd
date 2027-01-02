@@ -171,8 +171,11 @@ func _slipped() -> bool:
 	var c := get_viewport().gui_get_hovered_control()
 	return c != null and not Rect2(Vector2.ZERO, c.size).has_point(c.get_global_transform_with_canvas().affine_inverse() * _at)
 
-func _elsewhere() -> bool:
-	return get_viewport().get_embedded_subwindows().any(func(w: Window) -> bool: return w.visible and not w.get_flag(Window.FLAG_MOUSE_PASSTHROUGH))
+func _windows(passing: bool) -> bool:
+	return get_viewport().get_embedded_subwindows().any(func(w: Window) -> bool: return w.visible and w.get_flag(Window.FLAG_MOUSE_PASSTHROUGH) == passing)
+
+func _look_again(hit: Dictionary) -> bool:
+	return _rolled or hit.key != "" and stack.any(func(v: CardView) -> bool: return v.key == hit.key) or _slipped() and (not stack.is_empty() or _windows(true))
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_MOUSE_EXIT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
@@ -207,12 +210,13 @@ func _process(dt: float) -> void:
 			close_all()
 		return
 	_warm = maxf(0.0, _warm - dt)
-	if _elsewhere():
+	if _windows(false):
 		_at = OUT
-	if _at != OUT and (_rolled or not stack.is_empty() and _slipped()):
+	var hit := _spot()
+	if _at != OUT and _look_again(hit):
 		_rolled = false
 		Screen.nudge(_at)
-	var hit := _spot()
+		hit = _spot()
 	if hit.key != _quiet:
 		_quiet = ""
 	_keep(hit, dt)
@@ -274,7 +278,9 @@ func _seek(hit: Dictionary) -> void:
 	if level > 0 and stack[level - 1].pinned == 0:
 		return
 	if now - _since >= delay * (0.35 if _warm > 0.0 or level > 0 and delay > 0.3 else 1.0):
-		_show(hit)
+		Screen.nudge(_at)
+		if _spot().key == hit.key:
+			_show(hit)
 
 func _show(hit: Dictionary) -> void:
 	if not told.has(hit.topic) and _cache.get(_key(hit.topic, hit.subject, hit.params)) == null:

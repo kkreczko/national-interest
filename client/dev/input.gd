@@ -40,12 +40,37 @@ func _wheel(at: Vector2, way := MOUSE_BUTTON_WHEEL_DOWN) -> void:
 		e.factor = 1.0
 		get_viewport().push_input(e, true)
 
+func _press(at: Vector2, on: bool, which := MOUSE_BUTTON_MIDDLE) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = at
+	e.global_position = at
+	e.button_index = which
+	e.button_mask = MOUSE_BUTTON_MASK_MIDDLE if on else 0
+	e.pressed = on
+	get_viewport().push_input(e, true)
+
+func _pull(from: Vector2, by: Vector2) -> bool:
+	var was: Vector2 = _map.rig.goal
+	_press(from, true)
+	for k in 4:
+		var e := InputEventMouseMotion.new()
+		e.position = from + by * (k + 1) / 4.0
+		e.global_position = e.position
+		e.relative = by / 4.0
+		e.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+		get_viewport().push_input(e, true)
+	_press(from + by, false)
+	var moved: bool = _map.rig.goal != was
+	_map.rig.goal = was
+	return moved
+
 func _over() -> bool:
 	return get_viewport().gui_get_hovered_control() != null
 
 func _sweep(where: String) -> void:
 	var room := get_viewport().get_visible_rect().size
 	var through: Array = []
+	var pulled: Array = []
 	var covered := 0
 	var y := 20.0
 	while y < room.y:
@@ -54,6 +79,9 @@ func _sweep(where: String) -> void:
 			_point(Vector2(x, y))
 			if _over():
 				covered += 1
+				if _pull(Vector2(x, y), Vector2(40, 24)):
+					pulled.append(Vector2(x, y))
+				_point(Vector2(x, y))
 				var before: float = _map.rig.goal_reach
 				for way in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_DOWN]:
 					_wheel(Vector2(x, y), way)
@@ -64,6 +92,7 @@ func _sweep(where: String) -> void:
 			x += STEP
 		y += STEP
 	_say("the map stands under %s (%d points)" % [where, covered], covered > 0 and through.is_empty(), str(through.slice(0, 5)))
+	_say("a drag begun on %s leaves the map alone" % where, pulled.is_empty(), str(pulled.slice(0, 5)))
 
 func _hud() -> Shell:
 	return get_tree().root.find_children("*", "Shell", true, false)[0]
@@ -88,6 +117,32 @@ func _show(c: Control) -> bool:
 	_point(c.get_global_rect().get_center())
 	await _wait(0.9)
 	return not Cards.stack.is_empty()
+
+func _tips() -> bool:
+	return get_viewport().get_embedded_subwindows().any(func(w: Window) -> bool: return w.visible and w.get_flag(Window.FLAG_MOUSE_PASSTHROUGH))
+
+func _tip() -> void:
+	for how: String in ["freed", "hidden", "moved"]:
+		var b := Button.new()
+		b.text = "A"
+		b.tooltip_text = "B"
+		b.size = Vector2(60, 40)
+		b.position = Game.clear.get_center()
+		_hud().add_child(b)
+		await _wait(0.1)
+		_point(b.position + Vector2(10, 10))
+		await _wait(1.5)
+		_say("a line of help opens", _tips())
+		match how:
+			"freed": b.queue_free()
+			"hidden": b.hide()
+			"moved": b.position.x += 300.0
+		await _wait(0.5)
+		_say("a line of help closes when its source is " + how, not _tips())
+		if is_instance_valid(b):
+			b.queue_free()
+		_point(Vector2(5, 5))
+		await _wait(0.2)
 
 func _gone(how: String, c: Control, f: Callable) -> void:
 	if c == null or not await _show(c):
@@ -116,6 +171,8 @@ func _run() -> void:
 		_wheel(open, MOUSE_BUTTON_WHEEL_UP)
 		await _wait(0.1)
 	_say("the wheel over the open map moves it", _map.rig.goal_reach < was)
+	_say("a drag over the open map moves it", _pull(open, Vector2(60, 30)))
+	_point(open)
 	_say("the map moves without a sound", Sound.played.keys().all(func(k: String) -> bool: return Sound.played[k] == heard.get(k, 0) or Sound.table.cues[k].has("loop")), str(Sound.played))
 	_sweep("the shell")
 	for x: Array in [["economy", {"tab": "market"}], ["society", {"tab": "population"}], ["budget", {"tab": "taxes"}]]:
@@ -133,8 +190,37 @@ func _run() -> void:
 	await _gone("the pointer leaves the window", _source(), func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_MOUSE_EXIT))
 	await _gone("the window loses focus", _source(), func() -> void: get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT))
 	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	await _gone("a list drops down", _source(), func() -> void:
+		var o: OptionButton = _hud()._layers.find_children("*", "OptionButton", true, false)[0]
+		o.show_popup())
+	for o: OptionButton in _hud()._layers.find_children("*", "OptionButton", true, false):
+		o.get_popup().hide()
+	await _gone("another page opens", _carded(_hud()._page.panel.body), func() -> void: Game.open_panel.emit("economy", {"tab": "finance"}))
+	Game.open_panel.emit("budget", {"tab": "taxes"})
+	await _wait(1.5)
+	Cards.set_dock(Rect2())
+	await _gone("a window opens over it", _source(), func() -> void: Game.open_panel.emit("menu", {}))
+	for u in get_tree().root.find_children("*", "", true, false):
+		if u.has_method("close_modal"):
+			u.close_modal()
+	Cards.set_dock(Rect2())
+	await _gone("its panel is hidden", _source(), func() -> void: _hud()._strip.hide())
+	_hud()._strip.show()
+	await _gone("its panel slides away", _source(), func() -> void: _hud()._strip.position.y -= 400.0)
+	_hud()._settle()
+	Cards.set_dock(Rect2())
+	await _tip()
+	await _gone("the turn ends under the pointer", _source(), func() -> void: await Watch.turn())
+	await _wait(2.0)
+	for u in get_tree().root.find_children("*", "", true, false):
+		if u.has_method("close_modal"):
+			u.close_modal()
+	Cards.set_dock(Rect2())
 	var first := _source()
 	await _gone("its source is freed", first, func() -> void: first.queue_free())
+	Game.open_panel.emit("budget", {"tab": "taxes"})
+	await _wait(1.5)
+	Cards.set_dock(Rect2())
 	var body: PanelBase = _hud()._page.panel
 	var far := _carded(body.body)
 	var roll: Node = far
