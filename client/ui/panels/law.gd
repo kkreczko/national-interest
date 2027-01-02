@@ -3,7 +3,6 @@ extends PanelBase
 var _draft := {}
 var _knobs := {}
 var _domain := ""
-var _reading := false
 
 func title() -> String:
 	return Kit.t("panel.law")
@@ -19,28 +18,64 @@ func fill(t: String) -> void:
 			add(x)
 
 func _interpret(text: String, out: VBoxContainer) -> void:
-	if text.strip_edges() == "" or _reading:
+	if text.strip_edges() == "" or Asking.law.running:
 		return
-	_reading = true
-	Kit.clear(out)
-	out.add_child(Kit.dim(Kit.t("ui.law.reading"), 15))
-	var r: Dictionary = await Net.ask("law.translate", {"text": text, "country": Game.me()})
+	_read(text)
+	_follow(out)
+
+static func _read(text: String) -> void:
+	var a := Asking.law
+	var r: Dictionary = await a.ask("law.translate", {"text": text, "country": Game.me()}, text, text)
+	if Asking.stopped(r):
+		return
 	var note := ""
 	if not r.ok:
 		note = Kit.t("ui.law.simple")
 		r = await Net.ask("politics.draft", {"text": text, "country": Game.me()})
-	_reading = false
-	if not is_instance_valid(out) or not out.is_inside_tree():
-		return
-	Kit.clear(out)
-	if not r.ok:
-		out.add_child(Kit.para(r.error, 15, Look.AMBER))
-		return
-	if str(r.result.get("by", "")) == "rules":
+	elif str(r.result.get("by", "")) == "rules":
 		note = Kit.t("ui.law.simple")
 		if r.result.get("note") != null:
 			note = Kit.t("ui.law.model_failed", {"why": I18n.error(str(r.result.note))})
-	_draft = {"actions": r.result.get("actions", []), "text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "unread": r.result.get("unread", []), "note": note, "explanation": r.result.get("explanation", "")}
+	if not a.running:
+		a.kept = {"text": text, "error": r.error} if not r.ok else {"actions": r.result.get("actions", []), "text": text, "title": r.result.title, "ops": r.result.ops, "changes": r.result.get("described", r.result.get("changes", [])), "unsupported": r.result.unsupported, "unread": r.result.get("unread", []), "note": note, "explanation": r.result.get("explanation", "")}
+	a.changed.emit()
+	if a.kept.get("shown", false):
+		return
+	Game.notice.emit(Kit.t("asking.law.ready"), false)
+
+func _follow(out: VBoxContainer) -> void:
+	var a := Asking.law
+	Kit.clear(out)
+	var steps := Kit.col(8)
+	out.add_child(steps)
+	out.add_child(AskingLine.of(a))
+	out.add_child(Kit.dim(Kit.t("asking.law.leave"), 13))
+	var hear := func() -> void:
+		Kit.clear(steps)
+		for x in a.parts:
+			steps.add_child(DraftPage.change(str(x)))
+	hear.call()
+	a.changed.connect(hear)
+	steps.tree_exiting.connect(func() -> void:
+		if a.changed.is_connected(hear):
+			a.changed.disconnect(hear))
+	var r: Dictionary = await a.done
+	if not Asking.stopped(r):
+		await a.changed
+	if not is_instance_valid(out) or not out.is_inside_tree():
+		return
+	Kit.clear(out)
+	_take(out)
+
+func _take(out: VBoxContainer) -> void:
+	var k: Dictionary = Asking.law.kept
+	if k.is_empty():
+		return
+	k["shown"] = true
+	if k.has("error"):
+		out.add_child(Kit.para(k.error, 15, Look.AMBER))
+		return
+	_draft = k
 	_show_draft(out)
 
 func _show_draft(out: VBoxContainer) -> void:

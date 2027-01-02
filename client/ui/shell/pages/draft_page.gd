@@ -13,11 +13,17 @@ static func fill(p: PanelBase) -> void:
 	if p.args.has("ops"):
 		p._draft = {"title": str(p.args.get("title", "")), "text": "", "ops": p.args.ops, "changes": []}
 		p.args.erase("ops")
-	if p._draft.has("ops"):
+	if Asking.law.running:
+		text.text = Asking.law.said
+		p._follow(out)
+	elif p._draft.has("ops"):
 		read(p, out)
 	elif p.args.has("text"):
 		text.text = p.args.text
 		p._interpret(text.text, out)
+	elif not Asking.law.kept.is_empty():
+		text.text = Asking.law.kept.text
+		p._take(out)
 
 static func field(hint: String, now: String, tall: float) -> TextEdit:
 	var t := TextEdit.new()
@@ -134,6 +140,8 @@ static func sheet(v: LawVote, f: Dictionary) -> void:
 	if Game.can_act() and Game.sees(Game.me()):
 		var send := func(action: String) -> void:
 			var out: Dictionary = await Game.act(action, {"title": name.text, "text": draft.get("text", ""), "ops": f.ops})
+			if out.ok and Asking.law.kept.get("text", "") == draft.get("text", ""):
+				Asking.law.kept = {}
 			if out.ok and v.is_inside_tree():
 				Kit.clear(v)
 				if v.host:
