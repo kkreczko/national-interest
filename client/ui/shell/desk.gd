@@ -82,6 +82,46 @@ static func price(x: Dictionary) -> String:
 		parts.append(Kit.t("council.capital", {"n": I18n.num(float(cost.capital), 0)}))
 	return Kit.t("council.cost", {"list": ", ".join(parts)}) if not parts.is_empty() else ""
 
+static func soon(x: Dictionary) -> String:
+	return "%02d.%d" % [int(x.due) % 12 + 1, int(x.due) / 12]
+
+static func brief(x: Dictionary) -> Array:
+	var what := budget(x.effects)
+	if what == "":
+		what = price(x)
+	if what == "" and x.brief.now != null:
+		what = RichCard.plain(str(x.brief.now))
+	var out: Array = [[what.trim_suffix("."), Look.TEXT_DIM]] if what != "" else []
+	if x.brief.hangs != null:
+		out.append([RichCard.plain(str(x.brief.hangs)), Look.TEXT])
+	return out
+
+static func whole(x: Dictionary) -> String:
+	var out := PackedStringArray([asker(x), RichCard.plain(str(x.title))])
+	for s: String in [budget(x.effects), price(x)]:
+		if s != "":
+			out.append(s)
+	for s in x.now + x.stakes + x.why.slice(0, 2):
+		out.append(RichCard.plain(str(s)))
+	out.append("%s, %s" % [Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))}), str(x.lapse)])
+	return "\n".join(out)
+
+static func _cut(s: String, size: int, ink: Color) -> Label:
+	var l := Kit.text(s, size, ink)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+static func _headed(s: String, size: int, wide: float) -> Label:
+	var l: Label = Kit.para(s, size, Look.TEXT, Look.ui_bold)
+	var px := Look.sized(size)
+	var line := Look.ui_bold.get_height(px)
+	l.max_lines_visible = 2
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.add_theme_constant_override("line_spacing", -3)
+	l.custom_minimum_size.y = line if Look.ui_bold.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, wide, px).y < line * 1.5 else line * 2.0 - 3.0
+	return l
+
 static func said(x: Dictionary) -> Array:
 	var out: Array = []
 	for s: String in [budget(x.effects), price(x)]:
@@ -101,10 +141,10 @@ func _entry(x: Dictionary) -> Control:
 	for st: Array in [["normal", Look.SHEET if slim else Look.CARD], ["hover", Look.NIGHT_RULE], ["pressed", Look.NIGHT_RULE]]:
 		b.add_theme_stylebox_override(st[0], Look.box(st[1], Color.TRANSPARENT, 0, 0))
 	b.pressed.connect(func() -> void: Game.open_panel.emit("inbox", {"call": x.id}))
-	b.tooltip_text = "%s\n%s\n%s" % [asker(x), RichCard.plain(str(x.title)), Kit.t("ui.matters.due", {"date": I18n.date(int(x.due))})]
+	b.tooltip_text = whole(x)
 	var inner: Control
-	var months := Months.of(int(x.left), 3 if slim else 6)
 	if slim:
+		var months := Months.of(int(x.left), 3)
 		var c := Kit.col(6)
 		var f := face(x, FACE)
 		f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -119,18 +159,20 @@ func _entry(x: Dictionary) -> Control:
 		c.add_child(months)
 		inner = c
 	else:
-		var words := Kit.col(3)
-		words.add_child(Kit.para(asker(x), 13, Look.TEXT_DIM))
-		words.add_child(Kit.para(RichCard.plain(str(x.title)), 15, Look.TEXT, Look.ui_bold))
-		for s: Array in said(x):
-			words.add_child(Kit.para(s[0], 13, s[1]))
-		words.add_child(Kit.gap(1))
-		words.add_child(Kit.row([months, Kit.text(I18n.date(int(x.due)), 13, Look.RED if x.left <= 1 else Look.TEXT_DIM)], 8))
-		var f := face(x, FACE)
-		f.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		inner = Kit.row([f, words], 12)
+		var words := Kit.col(0)
+		words.add_child(_headed(RichCard.plain(str(x.title)), 15, WIDE - FACE - 44.0))
+		for s: Array in brief(x):
+			words.add_child(_cut(s[0], 13, s[1]))
+		var left := Kit.col(1)
+		left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(face(x, FACE))
+		var date := Kit.text(soon(x), 12, Look.RED if x.left <= 1 else Look.TEXT_DIM)
+		date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		left.add_child(date)
+		inner = Kit.row([left, Kit.wide(words)], 10)
 	var pad := MarginContainer.new()
-	for side: Array in [["margin_left", 10 if slim else 14], ["margin_right", 10 if slim else 12], ["margin_top", 12], ["margin_bottom", 12]]:
+	for side: Array in [["margin_left", 10 if slim else 14], ["margin_right", 10 if slim else 12], ["margin_top", 12 if slim else 5], ["margin_bottom", 12 if slim else 5]]:
 		pad.add_theme_constant_override(side[0], side[1])
 	pad.add_child(inner)
 	pad.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
