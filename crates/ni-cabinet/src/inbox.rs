@@ -5,6 +5,7 @@ use ni_nations::worth;
 pub struct Item { pub call: Call, pub press: Press, pub handled: bool, pub advice: Option<Referral> }
 
 pub fn class_of(action: &str) -> &'static str { match action { "nations.reply" => "foreign", "nations.answer" | "nations.follow_through" => "threat", _ => "" } }
+pub fn mailed(action: &str) -> bool { matches!(action, "nations.answer" | "nations.reply") }
 pub fn rein_on(b: &Cabinet, field: &str, action: &str) -> Rein { if b.left.contains(class_of(action)) { Rein::Run } else { b.rein(field) } }
 
 fn source(m: &Referral) -> Option<String> {
@@ -18,6 +19,23 @@ fn left_out(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Option<Ar
     m.missed.iter().map(|(k, v)| (heavy(k, *v), k)).filter(|x| x.0 > rule.view.least).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, k)| args! {"what" => format!("#goalname.{k}")})
 }
 
+fn says(w: &World, data: &GameData, c: CountryId, m: &Referral) -> Vec<(String, Args)> {
+    let (co, rule) = (w.country(c), rules(data));
+    let share = |x: f64| (x * 1000.0).round() / 10.0;
+    let figure = |k: &str| match k {
+        "growth" => share(co.econ.m.growth),
+        "wealth" => share((co.econ.m.revenue - co.econ.m.spending) / co.econ.m.gdp.max(1e-9)),
+        "stability" => share(co.politics.stability),
+        "survival" => share(co.politics.approval),
+        "security" => share(w.country_ids().filter(|x| *x != c).map(|x| w.diplomacy.threat(c, x)).fold(0.0, f64::max)),
+        _ => 0.0,
+    };
+    let mut all: Vec<(&String, f64)> = m.value.iter().filter(|x| x.0 != "own_interest").map(|(k, v)| (k, if k == "priority" { *v } else { co.ai.goals.get(k).copied().unwrap_or(rule.steer.scale) * v })).filter(|x| x.1.abs() > rule.view.least).collect();
+    all.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    let told = |side: &str, k: &str| (format!("cabinet.says.{side}.{k}"), args! {"n" => figure(k)});
+    all.iter().filter(|x| x.1 > 0.0).take(rule.view.said).map(|x| told("for", x.0)).chain(all.iter().find(|x| x.1 < 0.0).map(|x| told("against", x.0))).filter(|x| data.has_text(&x.0)).collect()
+}
+
 pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
     w.country(c).politics.cabinet.open().map(|m| {
         let answer = |yes: bool| Answer::new(if yes { "yes" } else { "no" }, if yes { "reply.agree" } else { "reply.disagree" }, "cabinet.answer", json!({"matter": m.id, "accept": yes}));
@@ -28,6 +46,7 @@ pub fn referrals(w: &World, data: &GameData, c: CountryId) -> Vec<Call> {
         k.asks = m.who.map(EntityRef::Person);
         k.grave = m.grave;
         k.sole = m.why.iter().any(|x| x == "sole");
+        if m.kind == "option" { for (key, a) in says(w, data, c, m) { k = k.because(&key, a); } }
         for x in &m.why { k = k.because(&format!("cabinet.why.{x}"), Args::new()); }
         if let Some(a) = left_out(w, data, c, m) { k = k.because("cabinet.missed", a); }
         k

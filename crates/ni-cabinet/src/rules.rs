@@ -124,6 +124,7 @@ pub struct ViewRules {
     pub least: f64,
     pub budget: f64,
     pub figure: f64,
+    pub said: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]

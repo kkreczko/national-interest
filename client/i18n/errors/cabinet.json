@@ -1,4 +1,6 @@
 [
+ ["w tym poleceniu nie ma liczby, którą można by zmienić", "this order holds no figure that could be changed"],
+ ["ta liczba wykracza poza to, na co pozwala to polecenie", "the figure lies outside what this order allows"],
  [
   "tę dziedzinę ustawia tylko przywódca, którym gra człowiek",
   "only a leader played by a human sets this"

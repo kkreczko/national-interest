@@ -1,4 +1,4 @@
-use crate::{fields, inbox::{self, rein_on}, levers, orders, rules::{Rules, rules}, stakes};
+use crate::{fields, inbox::{self, mailed, rein_on}, levers, orders, rules::{Rules, rules}, stakes};
 use ni_core::prelude::*;
 use ni_nations::{Purse, pick, worth};
 use std::collections::BTreeMap;
@@ -97,12 +97,12 @@ pub fn desk(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Des
     Desk { list, cases, barred }
 }
 
-pub fn choose(w: &World, ctx: &Ctx, me: CountryId, desk: &Desk) -> Vec<(Command, Candidate)> {
+pub fn choose(w: &World, ctx: &Ctx, me: CountryId, desk: &Desk, fits: impl Fn(&Candidate, &Case) -> bool) -> Vec<(Command, Candidate)> {
     let rule = rules(ctx.data);
     let co = w.country(me);
     let purse = Purse { capital: (co.politics.capital - co.politics.cabinet.reserve).max(0.0), covert: co.services.points, most: rule.steer.most_moves };
     let voted = w.minds.rate(me, w.date).is_some();
-    let list = desk.list.iter().zip(&desk.cases).filter(|x| !w.minds.took(me, x.1.2.field) && !(voted && x.1.2.levers.iter().any(|l| l == RATE_LEVER))).map(|x| x.0.clone()).collect();
+    let list = desk.list.iter().zip(&desk.cases).filter(|x| fits(x.0, &x.1.2) && !w.minds.took(me, x.1.2.field) && !(voted && x.1.2.levers.iter().any(|l| l == RATE_LEVER))).map(|x| x.0.clone()).collect();
     pick(w, ctx, me, list, purse)
 }
 
@@ -114,13 +114,13 @@ pub fn send(w: &World, ctx: &Ctx, me: CountryId, case: &Case, mut cmd: Command, 
     let mut s = stakes::judge(w, ctx.data, me, case.who, &o.action, &o.params, &p);
     if case.ask { s.why.insert(0, "order".into()); }
     let run = rein_on(b, case.field, &o.action) == Rein::Run;
-    let ask = case.ask || s.sole || !run && !s.why.is_empty();
+    let post = mailed(&o.action);
+    let ask = case.ask || s.sole || !run && (b.council && !post || !s.why.is_empty());
     let mut story = json!({"key": o.key, "args": o.args, "value": o.value, "field": case.field, "who": case.who, "cost": p.cost, "levers": case.levers, "missed": case.missed});
     if ask {
-        let mailed = matches!(o.action.as_str(), "nations.answer" | "nations.reply");
-        if *open >= rule.steer.most_open && !mailed { return None; }
+        if *open >= if b.council { rule.steer.most_moves } else { rule.steer.most_open } && !post { return None; }
         *open += 1;
-        let go = !s.never && !case.ask && (run || !s.grave || mailed);
+        let go = !s.never && !case.ask && (run || !s.grave || post);
         return Some(Command::new(me, cmd.source, "cabinet.raise", json!({"action": o.action, "params": cmd.params, "story": story, "why": s.why, "grave": s.grave, "go": go, "due": due(rule, w, me, &o).0})));
     }
     if cmd.source == Source::Llm { story["by"] = json!("model"); }
@@ -131,11 +131,34 @@ pub fn send(w: &World, ctx: &Ctx, me: CountryId, case: &Case, mut cmd: Command, 
 pub fn plan(w: &World, ctx: &Ctx, me: CountryId, options: Vec<Candidate>) -> Vec<Command> {
     let rule = rules(ctx.data);
     let desk = desk(w, ctx, me, options);
-    let mut open = w.country(me).politics.cabinet.open().count();
+    let b = &w.country(me).politics.cabinet;
+    let mut open: BTreeMap<&str, usize> = BTreeMap::new();
     let mut out = inbox::clerk(w, ctx, me);
-    for (cmd, o) in choose(w, ctx, me, &desk) { if let Some(case) = desk.case(&o) { out.extend(send(w, ctx, me, case, cmd, o, &mut open)); } }
+    for (cmd, o) in choose(w, ctx, me, &desk, |o, case| !b.council || mailed(&o.action) || b.rein(case.field) == Rein::Run) {
+        let Some(case) = desk.case(&o) else { continue };
+        let full = open.entry(if b.council { case.field } else { "" }).or_insert_with(|| waiting(b, case.field));
+        out.extend(send(w, ctx, me, case, cmd, o, full));
+    }
     for (field, (x, o, lever)) in desk.barred {
         if x > rule.steer.object { if let Some(who) = holder(w, me, field) { out.push(Command::new(me, Source::Algorithm, "cabinet.object", json!({"who": who, "field": field, "weight": x, "lever": lever, "action": o.action, "key": o.key, "args": o.args, "value": o.value}))); } }
+    }
+    out
+}
+
+pub fn waiting(b: &Cabinet, field: &str) -> usize { b.open().filter(|m| !b.council || m.field == field && m.kind == "option" && !mailed(&m.action)).count() }
+
+pub fn council(w: &World, ctx: &Ctx, me: CountryId) -> Vec<Command> {
+    let rule = rules(ctx.data);
+    let co = w.country(me);
+    let b = &co.politics.cabinet;
+    let desk = desk(w, ctx, me, ctx.systems.iter().flat_map(|s| s.candidates(w, ctx, me)).collect());
+    let mut out = vec![];
+    for (field, _) in FIELDS {
+        let mut open = waiting(b, field);
+        if b.rein(field) != Rein::Ask || open >= rule.steer.most_moves { continue; }
+        let list = desk.open(field).filter(|o| !mailed(&o.action)).cloned().collect();
+        let purse = Purse { capital: co.politics.capital, covert: co.services.points, most: rule.steer.most_moves };
+        for (cmd, o) in pick(w, ctx, me, list, purse) { if let Some(case) = desk.case(&o) { out.extend(send(w, ctx, me, case, cmd, o, &mut open)); } }
     }
     out
 }

@@ -32,10 +32,29 @@ impl Q<'_> {
     fn co(&self) -> &Country { self.w.country(self.c) }
     fn line(&self, key: &str, args: &Args) -> String { if key.is_empty() { String::new() } else { self.w.render_linked(self.ctx.data, self.lang, key, args) } }
     fn title(&self, k: &Call, linked: bool) -> String {
-        if let Some(m) = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| self.b().open().find(|m| m.id == n)) { return self.t(&format!("action.{}", m.action)); }
+        if let Some(m) = k.id.strip_prefix("matter:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| self.b().open().find(|m| m.id == n)) { return self.asked(m, linked); }
         let own = format!("{}.title", k.key);
         let key = if self.ctx.data.has_text(&own) { own } else { format!("call.class.{}.title", k.class) };
         if linked { self.line(&key, &k.args) } else { self.w.render(self.ctx.data, self.lang, &key, &k.args) }
+    }
+    fn asked(&self, m: &Referral, linked: bool) -> String {
+        if m.kind != "option" { return self.t(&format!("action.{}", m.action)); }
+        let mut said = self.details(&m.action, &m.params);
+        if said.len() == 1 { return said.swap_remove(0); }
+        if linked { self.line(&m.key, &m.args) } else { self.w.render(self.ctx.data, self.lang, &m.key, &m.args) }
+    }
+    fn proposal(&self, m: &Referral) -> Value {
+        let figure = crate::figure::of(self.ctx, &m.action, &m.params).map(|f| {
+            let name = f.policy.as_deref().map(|p| lever_name(self.w, self.ctx.data, self.lang, &format!("policy:{p}")));
+            let now = f.policy.as_deref().and_then(|p| self.ctx.data.find_policy(p)).map(|p| self.co().enacted(self.ctx.data, p));
+            json!({"param": f.param, "policy": f.policy, "name": name, "unit": f.unit, "value": f.value, "now": now, "min": f.min, "max": f.max})
+        });
+        json!({"matter": m.id, "field": m.field, "action": m.action, "params": m.params, "figure": figure})
+    }
+    fn calm(&self) -> Vec<Value> {
+        let b = self.b();
+        if !b.council { return vec![]; }
+        FIELDS.iter().filter(|(f, _)| b.rein(f) == Rein::Ask && !b.open().any(|m| m.field == *f)).map(|(f, _)| json!({"field": f, "name": self.t(&format!("cabinet.field.{f}")), "who": self.person(steer::holder(self.w, self.c, f))})).collect()
     }
     pub fn worth(&self, v: &BTreeMap<String, f64>) -> Vec<(String, f64)> {
         let (g, rule) = (&self.co().ai.goals, rules(self.ctx.data));
@@ -136,7 +155,7 @@ impl Q<'_> {
             json!({
                 "id": k.id, "class": k.class, "class_name": self.t(&format!("call.class.{}", k.class)), "press": x.press, "handled": x.handled, "grave": k.grave, "sole": k.sole, "made": k.made, "due": k.due, "left": k.due.months_since(w.date).max(0),
                 "asks": k.asks.map(|e| json!({"ref": e, "name": w.name(data, e, self.lang)})), "who": self.person(k.who),
-                "title": self.title(k, true),
+                "title": self.title(k, true), "proposal": referral.filter(|m| m.kind == "option").map(|m| self.proposal(m)),
                 "text": self.line(&k.key, &k.args), "details": referral.map(|m| self.details(&m.action, &m.params)).unwrap_or_default(),
                 "why": k.why.iter().map(|(key, a)| self.line(key, a)).collect::<Vec<_>>(), "room": k.room.as_ref().map(|r| json!({"panel": r.0, "args": r.1})), "replies": replies,
                 "lapse": self.t(if x.handled { "lapse.handled" } else { &k.lapse }),
@@ -144,7 +163,7 @@ impl Q<'_> {
             })
         }).collect();
         let classes: Vec<Value> = CLASSES.iter().map(|(id, field, usual)| json!({"id": id, "name": self.t(&format!("call.class.{id}")), "about": self.t(&format!("call.class.{id}.about")), "field": field, "field_name": if field.is_empty() { Value::Null } else { json!(self.t(&format!("cabinet.field.{field}"))) }, "usual": usual, "level": b.press.get(*id), "left": b.left.contains(*id), "rein": if field.is_empty() { Value::Null } else { json!(b.rein(field)) }})).collect();
-        json!({"calls": calls, "classes": classes, "pace": b.pace, "capital": self.co().politics.capital})
+        json!({"calls": calls, "calm": self.calm(), "council": b.council, "classes": classes, "pace": b.pace, "capital": self.co().politics.capital})
     }
     pub fn report(&self, back: i32) -> Value {
         let b = self.b();

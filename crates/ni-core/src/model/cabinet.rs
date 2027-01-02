@@ -85,6 +85,7 @@ pub struct Cabinet {
     pub left: BTreeSet<String>,
     pub press: BTreeMap<String, Press>,
     pub settled: Vec<Settled>,
+    pub council: bool,
 }
 impl Cabinet {
     pub fn rein(&self, field: &str) -> Rein { self.reins.get(field).copied().unwrap_or_default() }

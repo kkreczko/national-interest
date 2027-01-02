@@ -1,5 +1,6 @@
 mod acts;
 mod brief;
+pub mod figure;
 pub mod fields;
 pub mod inbox;
 pub mod levers;
@@ -38,6 +39,7 @@ impl System for CabinetSystem {
             purse::month(w, ctx, c);
             acts::month(w, ctx, c);
             minds::month(w, ctx, c);
+            acts::council(w, ctx, c);
         }
     }
     fn actions(&self, d: &GameData) -> Vec<ActionDef> { rules::rules(d).forms.fill(acts::defs()) }

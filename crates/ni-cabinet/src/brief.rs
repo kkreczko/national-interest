@@ -51,7 +51,7 @@ pub fn offers(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Can
 
 pub fn usual_moves(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, but: Option<&str>) -> Vec<Candidate> {
     let desk = steer::desk(w, ctx, me, options);
-    steer::choose(w, ctx, me, &desk).into_iter().map(|x| x.1).filter(|o| but.is_none_or(|l| desk.free_of(o, l)) && fields::of(ctx.data, &o.action, &o.params) == Some(field)).collect()
+    steer::choose(w, ctx, me, &desk, |_, _| true).into_iter().map(|x| x.1).filter(|o| but.is_none_or(|l| desk.free_of(o, l)) && fields::of(ctx.data, &o.action, &o.params) == Some(field)).collect()
 }
 
 pub fn entrust(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Candidate>, wish: &Candidate, reason: &str) -> Result<Command, String> {
@@ -65,7 +65,7 @@ pub fn entrust(w: &World, ctx: &Ctx, me: CountryId, field: &str, options: Vec<Ca
     let case = desk.case(&o).ok_or("this move is no longer possible")?;
     let mut params = o.params.clone();
     if let Some(m) = params.as_object_mut() { m.insert(MIND.into(), json!(w.minds.next)); if !reason.is_empty() { m.insert("_reason".into(), json!(reason)); } }
-    let mut open = co.politics.cabinet.open().count();
+    let mut open = steer::waiting(&co.politics.cabinet, field);
     let mut cmd = steer::send(w, ctx, me, case, Command::new(me, Source::Llm, &o.action, params), o, &mut open).ok_or("too many matters already wait for the leader")?;
     cmd.params[MIND] = json!(w.minds.next);
     Ok(cmd)
