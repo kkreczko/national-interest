@@ -23,6 +23,7 @@ mod homefront;
 mod prisons;
 pub mod folk;
 mod hospitals;
+pub mod crime;
 pub mod towns;
 mod roads;
 mod schools;
@@ -69,6 +70,7 @@ pub use homefront::*;
 pub use prisons::*;
 pub use folk::*;
 pub use hospitals::*;
+pub use crime::{Offence, crime_rules};
 pub use towns::{TownBook, Towns};
 pub use roads::*;
 pub use schools::*;
@@ -199,6 +201,7 @@ impl Country {
     pub fn blame_trust(&mut self, key: &str, was: f64, cause: Option<CauseId>) {
         let d = self.society.trust - was;
         self.explain.add("trust", key, d, cause);
+        if self.why.trails.contains_key("trust") { self.why.add("trust", key, cause, d); }
         self.society.causes.trust += d;
         tell(&mut self.society.causes.trust_told, key, d, cause);
     }

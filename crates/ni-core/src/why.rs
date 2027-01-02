@@ -58,6 +58,30 @@ impl Trail {
         }
         self.level = next;
     }
+    pub fn follow<'a>(&mut self, list: impl IntoIterator<Item = (&'a str, f64)>, pace: f64, scale: f64) {
+        let fresh = self.level.is_empty();
+        for (key, v) in list {
+            if !v.is_finite() { continue; }
+            let i = self.at(key, None);
+            if self.level.len() <= i { self.level.resize(i + 1, 0.0); }
+            let step = if fresh { v } else { (v - self.level[i]) * pace };
+            self.level[i] += step;
+            if fresh { continue; }
+            if self.now.len() <= i { self.now.resize(i + 1, 0.0); }
+            self.now[i] += step * scale;
+        }
+    }
+    pub fn stock<'a>(&mut self, list: impl IntoIterator<Item = (&'a str, f64)>, leaving: f64) {
+        for (key, v) in list {
+            let i = self.at(key, None);
+            if self.level.len() <= i { self.level.resize(i + 1, 0.0); }
+            let step = v - self.level[i] * leaving;
+            if !step.is_finite() { continue; }
+            self.level[i] += step;
+            if self.now.len() <= i { self.now.resize(i + 1, 0.0); }
+            self.now[i] += step;
+        }
+    }
     pub fn close(&mut self, at: Date, value: f64, keep: usize) {
         let now = std::mem::take(&mut self.now);
         let Some(old) = self.value.replace(value) else { return };
@@ -201,6 +225,8 @@ impl Why {
     }
     pub fn struck(&mut self, name: &str) -> f64 { self.book.struck.remove(name).unwrap_or(0.0) }
     pub fn levels<'a>(&mut self, name: &str, list: impl IntoIterator<Item = (&'a str, f64)>) { if self.on() { self.trail(name).levels(list); } }
+    pub fn follow<'a>(&mut self, name: &str, list: impl IntoIterator<Item = (&'a str, f64)>, pace: f64, scale: f64) { if self.on() { self.trail(name).follow(list, pace, scale); } }
+    pub fn stock<'a>(&mut self, name: &str, list: impl IntoIterator<Item = (&'a str, f64)>, leaving: f64) { if self.on() { self.trail(name).stock(list, leaving); } }
     pub fn say(&mut self, name: &str, value: f64) { if self.on() { self.trail(name).said = Some(value); } }
     pub fn told(&self, name: &str) -> f64 { self.trails.get(name).map_or(0.0, |t| t.now.iter().sum()) }
     pub fn change(&self, name: &str, months: usize) -> Option<Change> { self.trails.get(name)?.change(months) }
@@ -230,6 +256,9 @@ pub fn figure(c: &Country, name: &str) -> Option<f64> {
         "balance" => m.revenue - m.spending, "balance_gdp" => (m.revenue - m.spending) / y,
         "debt" => m.debt, "debt_gdp" => m.debt / y, "bond_yield" => m.bond_yield, "policy_rate" => m.policy_rate,
         "approval" => p.approval, "stability" => p.stability, "fx" => m.fx, "wage" => m.wage, "trade.balance" => (m.exports - m.imports) / m.fx.max(1e-12),
+        "crime" => c.society.crime, "education" => c.society.education, "investment" => c.econ.x.wish, "crime_toll" => c.econ.x.toll[0] + c.econ.x.toll[1], "home.price" => { let (v, n) = c.regions.iter().filter(|r| r.econ.home.count > 0.0).fold((0.0, 1e-12), |a, r| { let h = &r.econ.home; (a.0 + h.count * h.price * h.base, a.1 + h.count) }); v / n } "prison_cost" => c.society.prisons.due / y,
+        "trust" => c.society.trust, "births_per_woman" => c.society.folk.period, "net_migration" => c.society.migration, "business" => m.business_confidence, "productivity" => c.econ.x.tfp_trend, "capital_inflow" => c.econ.x.capital_in / m.fx.max(1e-12) * 12.0,
+        "prisoners" => c.society.prisons.total(),
         "polls" => p.parties.get(*p.government.coalition.first()? as usize)?.polls,
         _ => return None,
     })

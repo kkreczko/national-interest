@@ -15,7 +15,6 @@ pub fn overview(c: &Country) -> Value {
 }
 pub fn crowding(c: &Country, r: &TownRules) -> f64 { let all = c.population().max(1e-9); let was = c.regions.iter().map(|x| x.pop.slum0 * x.pop.total()).sum::<f64>() / all; ((1.0 + r.slum_ill * slums(c)) / (1.0 + r.slum_ill * was)).ln() }
 pub fn contacts(x: &Region, r: &TownRules) -> f64 { (1.0 + r.slum_plague * x.pop.slums()) / (1.0 + r.slum_plague * r.slum_world) }
-pub fn crime(c: &Country, r: &TownRules) -> f64 { r.slum_crime * slums(c) + r.town_crime * urban(c) }
 pub fn mood(x: &Region, r: &TownRules) -> f64 { -r.slum_mood * (x.pop.slums() - x.pop.slum0) }
 
 fn settle(pop: &mut Population, town: f64, r: &TownRules) {

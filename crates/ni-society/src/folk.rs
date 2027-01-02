@@ -124,13 +124,20 @@ pub fn wish(c: &mut Country, p: &P, r: &FolkRules, h: &HomeRules) {
         ("mood", r.mood * (c.society.mood - f.at("mood"))), ("war", -r.uprooted * (crate::body::uprooted(c) - f.at("uprooted"))), ("away", (apart / f.start.get("away").copied().unwrap_or(apart)).ln()), ("laws", (1.0 + c.institutions.effect("births")).max(0.3).ln()), ("hunger", -hunger), ("abortion", p.abortion * (f.at("abortion") - p.get(c, "abortion_access"))),
     ];
     let (taught, dying, faith) = (mothers(f, r), under5(f), devout(c));
+    let first = *c.society.folk.start.entry("taught".into()).or_insert(taught);
     let f = &mut c.society.folk;
     f.planned = (f.planned + r.planned_pace / 12.0 * (r.planned_full - f.planned).max(0.0) * access).clamp(0.0, 0.95);
+    let f_level = (f.children - r.floor).max(r.least);
     f.children = (f.children + drift(f, r, taught, dying, faith) / 12.0).max(0.5);
     f.late += later(f, r) / 12.0;
     f.family += (paid - f.family) / r.family_memory;
     f.period = f.children * why.iter().map(|x| x.1).sum::<f64>().exp().clamp(r.birth_bound[0], r.birth_bound[1]);
+    let bear = f.period / f.children;
+    let mut parts: Vec<(String, f64)> = why.iter().map(|x| (format!("why.births.{}", x.0), x.1 * f.period)).collect();
+    parts.sort_by(|a, b| a.0.cmp(&b.0));
     f.why = why.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    c.why.levels("births_per_woman", parts.iter().map(|x| (x.0.as_str(), x.1)));
+    c.why.add("births_per_woman", "why.births.schooling", None, r.wish[2] * (taught - first) / 60.0 * (f_level) * bear);
 }
 
 pub fn live(f: &mut Folk, born: f64, harm: f64, passed: f64, _: &FolkRules) {

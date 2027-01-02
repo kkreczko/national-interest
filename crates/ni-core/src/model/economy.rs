@@ -54,16 +54,16 @@ pub struct Firm {
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
-pub struct Pnl { pub revenue: f64, pub inputs: f64, pub energy: f64, pub wages: f64, pub tax: f64, pub audit: f64, pub subsidy: f64, pub interest: f64, pub carbon: f64, pub other: f64 }
+pub struct Pnl { pub revenue: f64, pub inputs: f64, pub energy: f64, pub wages: f64, pub tax: f64, pub audit: f64, pub subsidy: f64, pub interest: f64, pub carbon: f64, pub other: f64, #[serde(default)] pub crime: f64 }
 impl Pnl {
-    pub fn profit(&self) -> f64 { self.revenue + self.subsidy - self.inputs - self.energy - self.wages - self.tax - self.audit - self.interest - self.carbon - self.other }
-    pub fn items(&self) -> [(&'static str, f64); 10] { [("revenue", self.revenue), ("subsidy", self.subsidy), ("inputs", -self.inputs), ("energy", -self.energy), ("wages", -self.wages), ("tax", -self.tax), ("audit", -self.audit), ("interest", -self.interest), ("carbon", -self.carbon), ("other", -self.other)] }
+    pub fn profit(&self) -> f64 { self.revenue + self.subsidy - self.inputs - self.energy - self.wages - self.tax - self.audit - self.interest - self.carbon - self.other - self.crime }
+    pub fn items(&self) -> [(&'static str, f64); 11] { [("revenue", self.revenue), ("subsidy", self.subsidy), ("inputs", -self.inputs), ("energy", -self.energy), ("wages", -self.wages), ("tax", -self.tax), ("audit", -self.audit), ("interest", -self.interest), ("carbon", -self.carbon), ("other", -self.other), ("crime", -self.crime)] }
     pub fn blend(&mut self, o: &Pnl, k: f64) {
-        for (a, b) in [(&mut self.revenue, o.revenue), (&mut self.inputs, o.inputs), (&mut self.energy, o.energy), (&mut self.wages, o.wages), (&mut self.tax, o.tax), (&mut self.audit, o.audit), (&mut self.subsidy, o.subsidy), (&mut self.interest, o.interest), (&mut self.carbon, o.carbon), (&mut self.other, o.other)] { *a += (b - *a) * k; }
+        for (a, b) in [(&mut self.revenue, o.revenue), (&mut self.inputs, o.inputs), (&mut self.energy, o.energy), (&mut self.wages, o.wages), (&mut self.tax, o.tax), (&mut self.audit, o.audit), (&mut self.subsidy, o.subsidy), (&mut self.interest, o.interest), (&mut self.carbon, o.carbon), (&mut self.other, o.other), (&mut self.crime, o.crime)] { *a += (b - *a) * k; }
     }
     pub fn add(&mut self, o: &Pnl) { self.blend_add(o) }
     fn blend_add(&mut self, o: &Pnl) {
-        self.revenue += o.revenue; self.inputs += o.inputs; self.energy += o.energy; self.wages += o.wages; self.tax += o.tax; self.audit += o.audit; self.subsidy += o.subsidy; self.interest += o.interest; self.carbon += o.carbon; self.other += o.other;
+        self.revenue += o.revenue; self.inputs += o.inputs; self.energy += o.energy; self.wages += o.wages; self.tax += o.tax; self.audit += o.audit; self.subsidy += o.subsidy; self.interest += o.interest; self.carbon += o.carbon; self.other += o.other; self.crime += o.crime;
     }
 }
 
@@ -365,6 +365,11 @@ pub struct Home {
     pub contract: f64, pub loans: [f64; 10], pub aided: [f64; 10], pub weight: [f64; 10], pub plain: [f64; 10], pub distress: f64, pub strain: f64,
 }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Visit { pub first: Option<[f64; 2]>, pub draw: [f64; 3] }
+impl Visit { pub fn pull(&self) -> f64 { (self.draw[0] + self.draw[1]).exp() } }
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Homes {
@@ -417,6 +422,12 @@ pub struct Monetary {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct EconX {
+    #[serde(default)]
+    pub wish: f64,
+    #[serde(default)]
+    pub toll: [f64; 2],
+    #[serde(default)]
+    pub visit: Visit,
     #[serde(default)]
     pub cur: Monetary,
     pub merchant: Option<Acc>,
@@ -553,7 +564,7 @@ pub struct EconX {
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Chase { pub known: bool, pub level0: f64, pub level: f64, pub real0: f64, pub invest0: f64, pub farm0: f64, pub school0: f64, pub lag0: f64, pub trade0: f64, pub stable0: f64, pub wide0: f64, pub gap: f64, pub catchup: f64, pub rebound: f64, pub under: f64, pub worth: f64, pub parts: [f64; 6] }
+pub struct Chase { pub known: bool, pub level0: f64, pub level: f64, pub real0: f64, pub invest0: f64, pub farm0: f64, pub school0: f64, pub lag0: f64, pub trade0: f64, pub stable0: f64, pub wide0: f64, pub gap: f64, pub catchup: f64, pub rebound: f64, pub under: f64, pub worth: f64, pub parts: [f64; 6], pub due: [f64; 5] }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
