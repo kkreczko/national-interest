@@ -34,7 +34,7 @@ pub fn appeal(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> f64 {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => sum(&willing(w, me, o.from, *treaty)),
         OfferKind::Contract { good, price, sell, .. } => contract_value(w, me, o.from, *good, *price, !sell),
-        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, crate::peace::rules(ctx.data).paid(*reparations))) } else { -1.0 },
+        OfferKind::Peace { war, terms, reparations } => if w.wars[*war as usize].until.is_none() { sum(&war::verdict(w, ctx.data, *war as usize, me, terms, -crate::peace::rules(ctx.data).paid(*reparations))) } else { -1.0 },
         OfferKind::CallToArms { war } => if w.wars[*war as usize].until.is_none() { -sum(&war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white")) } else { -1.0 },
         OfferKind::Truce => sum(&crate::reprisal::truce(w, ctx.data, me, o.from)),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::value(w, ctx, me, o),

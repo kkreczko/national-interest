@@ -206,7 +206,7 @@ fn peace_reasons(w: &World, d: &GameData, i: usize, me: CountryId, t: CountryId,
     if !led(&w.wars[i], me) { return war::released(w, d, i, t, me, terms); }
     if !led(&w.wars[i], t) { return war::verdict(w, d, i, t, terms, 0.0); }
     if terms == "capitulation" { let mut v = war::peace_value(w, d, i, t, "status_quo", 0.0); v.push(("why.surrender", -crate::peace::rules(d).surrender)); return v; }
-    war::peace_value(w, d, i, t, terms, crate::peace::rules(d).paid(reparations))
+    war::peace_value(w, d, i, t, terms, -crate::peace::rules(d).paid(reparations))
 }
 fn params(ctx: &Ctx, cmd: &Command) -> Value {
     let mut p = cmd.params.clone();

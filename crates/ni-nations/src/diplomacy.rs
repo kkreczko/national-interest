@@ -307,7 +307,7 @@ pub fn snub(w: &mut World, ctx: &Ctx, o: &Offer) {
 pub fn grounds(w: &World, ctx: &Ctx, me: CountryId, o: &Offer) -> Vec<(&'static str, f64)> {
     match &o.what {
         OfferKind::Treaty { treaty, .. } => willing(w, me, o.from, *treaty),
-        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, ctx.data, *war as usize, me, terms, crate::peace::rules(ctx.data).paid(*reparations)),
+        OfferKind::Peace { war, terms, reparations } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => crate::war::verdict(w, ctx.data, *war as usize, me, terms, -crate::peace::rules(ctx.data).paid(*reparations)),
         OfferKind::Truce => crate::reprisal::truce(w, ctx.data, me, o.from),
         OfferKind::CallToArms { war } if w.wars.get(*war as usize).is_some_and(|x| x.until.is_none()) => war::apart(w, ctx.data, &neighbors(w), *war as usize, me, o.from, "white").into_iter().map(|(k, x)| (k, -x)).collect(),
         OfferKind::Land { .. } | OfferKind::Union { .. } => crate::territory::acts::grounds(w, ctx, me, o),

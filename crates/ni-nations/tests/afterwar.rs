@@ -94,3 +94,12 @@ fn a_peace_that_keeps_the_line_counts_what_it_keeps_inside_a_region() {
     };
     assert!(part(0.0) == 0.0 && (part(0.4) - 0.4).abs() < 1e-9 && (part(0.9) - 0.9).abs() < 1e-9);
 }
+
+#[test]
+fn a_state_asked_to_pay_reparations_signs_less_gladly() {
+    let Small { e, .. } = small_war(0.4);
+    let reasons = |share: f64| e.preview(&Command::new(id("PER"), Source::Player, "nations.peace", json!({"country": "CHL", "terms": "white", "reparations": share}))).unwrap();
+    let (free, paid) = (reasons(0.0), reasons(0.05));
+    let cost = |p: &Preview| p.losers.iter().filter(|x| x.0 == EntityRef::Country(id("CHL")) && x.2 == "why.reparations").map(|x| x.1).sum::<f64>();
+    assert!((cost(&paid) + peace::rules(&data()).paid(0.05)).abs() < 1e-9 && cost(&free).abs() < 1e-9, "{} {}", cost(&free), cost(&paid));
+}
