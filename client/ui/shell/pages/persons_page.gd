@@ -82,6 +82,8 @@ static func card(p: PanelBase) -> void:
 	p.add(Kit.row([Poster.top(Posts.face(x, 212)), Kit.wide(who)], 24))
 	if Game.can_act() and x.status != "dead":
 		var moves: Array = [Cards.skip(Kit.button(Kit.t("ui.talk"), func() -> void: Game.open_panel.emit("talk", {"person": own}), true)), Cards.skip(Kit.button(Kit.t("ui.operations"), func() -> void: Game.open_panel.emit("intel", {"tab": "new_operation", "person": own})))]
+		if x.get("file", false):
+			moves.append(Cards.skip(Kit.button(Kit.t("files.open"), func() -> void: Game.open_panel.emit("intel", {"tab": "files", "about": own}))))
 		if int(x.country) == Game.me():
 			for a: String in ["reward", "punish", "arrest"]:
 				moves.append(Panels.act("people." + a, {"person": own}))
