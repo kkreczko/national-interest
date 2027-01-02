@@ -1,6 +1,7 @@
 {
  "desk": {
   "kept_deeds": 400,
+  "kept_studies": 6,
   "kept_matters": 60,
   "settled": 24,
   "answer": [2, 12],
@@ -136,6 +137,7 @@
    "forms.pace.months": "months that a matter may be told to wait for an answer",
    "forms.reserve.value": "political capital that the ministers may be told to leave alone",
    "desk.kept_deeds": "decisions of ministers kept in the record of a state",
+   "desk.kept_studies": "forecasts of ministries kept to be shown to others",
    "desk.kept_matters": "matters put before the leader kept in the record, closed ones included",
    "desk.settled": "months for which an answer given to a call is remembered",
    "desk.answer": "least and most months a matter waits for the answer of the leader",

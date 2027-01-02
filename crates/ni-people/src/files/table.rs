@@ -3,7 +3,7 @@ use crate::{attitude::remember, press, talk::{Intent, intent, matters}};
 use ni_core::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Thing { File(E), Bill(u32), Warning(CountryId, Peal), Figure(String) }
+pub enum Thing { File(E), Bill(u32), Warning(CountryId, Peal), Figure(String), Study(u32), Report(String) }
 fn peal(s: &str) -> Option<Peal> { [Peal::Attack, Peal::Coup, Peal::Unrest].into_iter().find(|k| k.id() == s) }
 impl Thing {
     pub fn parse(s: &str) -> Option<Thing> {
@@ -13,12 +13,23 @@ impl Thing {
             "bill" => Thing::Bill(rest.parse().ok()?),
             "warning" => { let (c, k) = rest.rsplit_once(':')?; let E::Country(c) = c.parse().ok()? else { return None }; Thing::Warning(c, peal(k)?) }
             "figure" => Thing::Figure(rest.into()),
+            "study" => Thing::Study(rest.parse().ok()?),
+            "report" => Thing::Report(rest.into()),
             _ => return None,
         })
     }
-    pub fn id(&self) -> String { match self { Thing::File(e) => format!("file:{e}"), Thing::Bill(i) => format!("bill:{i}"), Thing::Warning(c, k) => format!("warning:{}:{}", E::Country(*c), k.id()), Thing::Figure(s) => format!("figure:{s}") } }
+    pub fn id(&self) -> String { match self { Thing::File(e) => format!("file:{e}"), Thing::Bill(i) => format!("bill:{i}"), Thing::Warning(c, k) => format!("warning:{}:{}", E::Country(*c), k.id()), Thing::Figure(s) => format!("figure:{s}"), Thing::Study(i) => format!("study:{i}"), Thing::Report(f) => format!("report:{f}") } }
 }
 fn omen<'a>(w: &'a World, a: CountryId, c: CountryId, k: Peal) -> Option<&'a Omen> { w.diplomacy.warnings.iter().find(|x| x.by == a && x.about == c && x.kind == k) }
+fn report_of<'a>(w: &'a World, a: CountryId, field: &str) -> Vec<&'a Errand> {
+    let b = &w.country(a).politics.cabinet;
+    let last = b.deeds.iter().filter(|x| x.field == field).map(|x| x.date).max();
+    let mut v: Vec<&Errand> = b.deeds.iter().filter(|x| x.field == field && Some(x.date) == last).collect();
+    let size = |x: &Errand| x.value.values().map(|y| y.abs()).sum::<f64>();
+    v.sort_by(|x, y| size(y).total_cmp(&size(x)).then(x.id.cmp(&y.id)));
+    v
+}
+fn did(w: &World, d: &GameData, lang: &str, x: &Errand) -> String { w.render(d, lang, &x.key, &x.args) }
 pub fn lies(w: &World, d: &GameData, a: CountryId, x: &Thing) -> bool {
     match x {
         Thing::File(E::Person(p)) if p.i() >= w.people.len() => false,
@@ -27,6 +38,8 @@ pub fn lies(w: &World, d: &GameData, a: CountryId, x: &Thing) -> bool {
         Thing::Bill(i) => w.country(a).politics.bills.iter().any(|b| b.id == *i),
         Thing::Warning(c, k) => omen(w, a, *c, *k).is_some(),
         Thing::Figure(s) => rules(d).figures.contains(s),
+        Thing::Study(i) => w.country(a).politics.cabinet.studies.iter().any(|x| x.id == *i),
+        Thing::Report(f) => !report_of(w, a, f).is_empty(),
     }
 }
 pub fn of(cmd: &Command) -> Vec<Thing> {
@@ -47,6 +60,8 @@ pub fn title(w: &World, d: &GameData, lang: &str, a: CountryId, x: &Thing) -> Op
         Thing::Bill(i) => w.country(a).politics.bills.iter().find(|b| b.id == *i)?.title.clone(),
         Thing::Warning(c, k) => { let o = omen(w, a, *c, *k)?; w.render(d, lang, &format!("warning.{}{}", k.id(), if *c == a { "_home" } else { "" }), &args! {"country" => E::Country(*c), "on" => E::Country(o.on), "level" => format!("#warning.band.{}", o.band)}) }
         Thing::Figure(s) => d.text(lang, &format!("concept.{s}")).to_string(),
+        Thing::Study(i) => press::say(w, d, lang, "table.study", &args! {"what" => w.country(a).politics.cabinet.studies.iter().find(|x| x.id == *i)?.what.clone()}),
+        Thing::Report(f) => press::say(w, d, lang, "table.report", &args! {"field" => format!("#cabinet.field.{f}"), "what" => did(w, d, lang, report_of(w, a, f).first()?)}),
     })
 }
 
@@ -74,12 +89,15 @@ pub fn handing(w: &World, a: CountryId, p: PersonId, file: E, demand: &str) -> O
 }
 pub fn summary(way: &str) -> String { format!("pending.people.give_file.{way}") }
 
+fn minister(w: &World, a: CountryId, p: PersonId, field: &str) -> bool { report_of(w, a, field).iter().any(|x| x.who == Some(p)) }
 fn effect(w: &World, a: CountryId, p: PersonId, x: &Thing) -> String {
     match x {
         Thing::File(f) => format!("table.effect.file.{}", route(w, a, p, *f).map_or("none", |r| r.0)),
         Thing::Bill(i) => if matters(w, a, p).iter().any(|m| m.0 == format!("bill:{i}")) { "table.effect.bill.votes" } else { "table.effect.bill.none" }.into(),
         Thing::Warning(c, k) => if !speaks(w, p) || w.person(p).country == a { "table.effect.warning.ours" } else if w.person(p).country == *c { "table.effect.warning.caught" } else if *k == Peal::Attack && omen(w, a, *c, *k).is_some_and(|o| o.on == w.person(p).country) { "table.effect.warning.target" } else { "table.effect.warning.given" }.into(),
         Thing::Figure(_) => "table.effect.figure".into(),
+        Thing::Study(_) => "table.effect.study".into(),
+        Thing::Report(f) => if minister(w, a, p, f) { "table.effect.report_own" } else { "table.effect.report" }.into(),
     }
 }
 pub fn offered(w: &World, d: &GameData, lang: &str, a: CountryId, p: PersonId) -> Vec<Value> {
@@ -91,6 +109,13 @@ pub fn offered(w: &World, d: &GameData, lang: &str, a: CountryId, p: PersonId) -
     let mut omens: Vec<&Omen> = w.diplomacy.warnings.iter().filter(|o| o.by == a && o.band > 0).collect();
     omens.sort_by(|x, y| (y.level * y.sure).total_cmp(&(x.level * x.sure)).then(x.about.cmp(&y.about)).then(x.kind.cmp(&y.kind)));
     v.extend(omens.into_iter().map(|o| Thing::Warning(o.about, o.kind)));
+    let b = &w.country(a).politics.cabinet;
+    v.extend(b.studies.iter().rev().map(|x| Thing::Study(x.id)));
+    let mut fields: Vec<&String> = b.deeds.iter().map(|x| &x.field).collect();
+    fields.sort_unstable();
+    fields.dedup();
+    fields.sort_by_key(|f| std::cmp::Reverse(minister(w, a, p, f)));
+    v.extend(fields.into_iter().map(|f| Thing::Report(f.clone())));
     v.extend(rules(d).figures.iter().filter(|k| w.country(a).history.contains_key(k.as_str())).map(|k| Thing::Figure(k.clone())));
     v.into_iter().filter_map(|x| Some(json!({"id": x.id(), "kind": x.id().split(':').next(), "title": title(w, d, lang, a, &x)?, "effect": d.text(lang, &effect(w, a, p, &x))}))).collect()
 }
@@ -151,6 +176,13 @@ pub fn answer(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, x: &Thing, text: 
             let new = fresh(w, a, me.country, o) > 0.0;
             say(if !new { "talk.warning.known" } else if o.on == me.country { "talk.warning.target" } else { "talk.warning.given" }, args)
         }
+        Thing::Study(_) => {
+            let told = told?;
+            let good = told["good"].as_f64();
+            let args: Args = ["what", "figure", "without", "with"].into_iter().map(|k| (k.to_string(), told[k].clone())).filter(|x| !x.1.is_null()).collect();
+            say(match good { None => "talk.study.flat", Some(x) if x < 0.0 => "talk.study.bad", Some(_) => "talk.study.good" }, args)
+        }
+        Thing::Report(f) => say(if minister(w, a, p, f) { "talk.report.own" } else { "talk.report.other" }, args! {"what" => did(w, d, &w.settings.lang, report_of(w, a, f).first()?)}),
         Thing::Figure(_) => {
             let told = told?;
             let word = |k: &str| told[k].as_str().unwrap_or_default().to_string();
@@ -206,6 +238,7 @@ pub fn report(w: &World, ctx: &Ctx, a: CountryId, p: PersonId, x: &Thing) -> Val
                 "what_this_person_can_do_with_it": match route(w, a, p, *e).map(|r| r.0) { Some("court") => "pass it to the prosecutors and open a case", Some("leak") => "write about it", Some("party") => "use it against a rival or keep it", Some("state") => "pass it to the own government", Some("table") => "give way in talks between the two states so that it stays secret, or take offence at the pressure", Some("committee") => "lay it before the committee", Some("tribunal") => "take it to the international court", Some("person") => "yield to what the leader asks, or refuse", _ => "nothing but give advice" }})
         }
         Thing::Warning(c, k) => { let Some(o) = omen(w, a, *c, *k) else { return Value::Null }; json!({"what_it_is": "a warning of the services of the leader's state", "says": title(w, d, lang, a, x), "how_sure_0_to_1": (o.sure * 100.0).round() / 100.0, "about_the_persons_own_state": *c == w.person(p).country, "threatens_the_persons_own_state": o.on == w.person(p).country && *k == Peal::Attack}) }
+        Thing::Report(f) => json!({"what_it_is": "a report of a ministry of the leader's state on what it did lately", "ministry": d.text(lang, &format!("cabinet.field.{f}")), "the_person_runs_this_ministry": minister(w, a, p, f), "what_it_did": report_of(w, a, f).into_iter().map(|x| did(w, d, lang, x)).collect::<Vec<_>>()}),
         _ => json!({"title": title(w, d, lang, a, x)}),
     }
 }

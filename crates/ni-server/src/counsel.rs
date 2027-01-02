@@ -40,7 +40,7 @@ pub fn topics(e: &Engine, c: CountryId, lang: &str, question: &str) -> Vec<Strin
     out
 }
 
-fn shown(x: f64, unit: &str, money: &Value) -> String {
+pub fn shown(x: f64, unit: &str, money: &Value) -> String {
     let (per, code) = (money["per_unit"].as_f64().unwrap_or(1.0), money["code"].as_str().unwrap_or("USD"));
     match unit {
         "percent" | "percent0" | "rate" | "index" | "signed" | "opinion" => format!("{:.1}%", 100.0 * x),
@@ -244,8 +244,15 @@ impl Shared {
             Ok((x, sheet, if g.meta.mode == game::Mode::Play { Content::of(&g.engine.data).why.copies } else { 1 }))
         })?;
         let found = supposed.effects(self, copies);
-        if found.is_ok() { if let Some(f) = sheet["adviser"]["field"].as_str().map(str::to_string) { self.with_idle(|g| g.engine.execute(study(c, &f)))?; sheet["offer"] = Value::Null; } }
+        let done = found.is_ok();
         self.with(|g| { supposed.fill(g, &mut sheet, found, copies); Ok(()) })?;
+        if let Some(f) = sheet["adviser"]["field"].as_str().filter(|_| done).map(str::to_string) {
+            let mut order = study(c, &f);
+            let what: Vec<&str> = sheet["described"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|x| x.trim_end_matches('.')).collect();
+            order.params["_study"] = json!({"date": 0, "what": what.join("; "), "figures": sheet["figures"].as_array().into_iter().flatten().map(|x| json!({"topic": x["topic"], "without": x["without"], "with": x["with"]})).collect::<Vec<_>>()});
+            self.with_idle(|g| g.engine.execute(order))?;
+            sheet["offer"] = Value::Null;
+        }
         Ok(json!({"question": question, "forecast": sheet}))
     }
     pub fn read_speech(&self, c: CountryId, text: &str) -> Result<Value, String> {

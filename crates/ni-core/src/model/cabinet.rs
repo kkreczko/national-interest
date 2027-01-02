@@ -61,6 +61,11 @@ pub struct Errand {
 pub struct Protest { pub date: Date, pub field: String, pub who: PersonId, pub kind: String, pub lever: String, pub expect: BTreeMap<String, f64> }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Study { #[serde(default)] pub id: u32, pub date: Date, pub what: String, pub figures: Vec<StudyFigure> }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StudyFigure { pub topic: String, pub without: f64, pub with: f64 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settled { pub call: String, pub reply: String, pub date: Date }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -87,6 +92,7 @@ pub struct Cabinet {
     pub settled: Vec<Settled>,
     pub council: bool,
     pub arisen: BTreeMap<String, Date>,
+    #[serde(skip_serializing_if = "Vec::is_empty")] pub studies: Vec<Study>,
 }
 impl Cabinet {
     pub fn rein(&self, field: &str) -> Rein { self.reins.get(field).copied().unwrap_or_default() }
