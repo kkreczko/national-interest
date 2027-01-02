@@ -654,7 +654,7 @@ fn exposed(w: &World, d: &GameData, c: CountryId) -> Vec<Call> {
         let mut known = s.args.clone();
         known.extend(who.clone());
         let mut k = Call::situation(format!("scandal:{}", x.0), "scandal", "call.scandal", who.clone(), w.date, None).now(&format!("secret.{}", s.key), known)
-            .because("call.why.scandal", args! {"n" => pct(s.severity), "infl" => pct(p.influence)}).stake("call.stake.scandal", args! {"n" => n, "need" => need});
+            .because("call.why.affair", args! {"n" => pct(s.severity), "infl" => pct(p.influence)}).stake("call.stake.scandal", args! {"n" => n, "need" => need});
         k.who = Some(x);
         k = k.reply(Answer::new("dismiss", "reply.scandal.dismiss", "politics.dismiss", json!({"office": office.id()})).says("call.says.scandal_dismiss", args! {"n" => pct(p.influence)}));
         if !busy(&co.politics, x, w.date) { k = k.reply(Answer::new("inquiry", "reply.scandal.inquiry", "politics.inquiry_open", json!({"person": E::Person(x)})).says("call.says.scandal_inquiry", args! {"n" => n, "need" => need})); }
