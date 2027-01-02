@@ -1,5 +1,7 @@
 extends Node
 
+const LIKE := {"opposition": "coalition", "disaster": "crisis", "health": "crisis", "refuge": "strike", "conflict": "threat", "business": "minister", "supply": "minister", "scandal": "press"}
+
 signal finished(cue: String)
 const BUSES := ["Master", "Music", "Effects", "Interface", "Ambience"]
 const DEFAULTS := {"Master": 1.0, "Music": 0.8, "Effects": 0.9, "Interface": 0.8, "Ambience": 0.7}
@@ -66,7 +68,7 @@ func _ready() -> void:
 			play("ui.error"))
 
 func matter(kind: String) -> String:
-	return "matter." + ("coalition" if kind == "opposition" else kind)
+	return "matter." + str(LIKE.get(kind, kind))
 
 func play(cue: String) -> void:
 	if not table.cues.has(cue):
