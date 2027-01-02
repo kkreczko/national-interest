@@ -42,10 +42,7 @@ func _output(cue: String) -> float:
 	return top * (AudioServer.get_bus_volume_linear(0) if AudioServer.get_bus_volume_linear(0) < 1.0 else 1.0)
 
 func _beds() -> void:
-	for x in [[1200.0, true, 1.0, 0.0], [20.0, true, 0.55, 1.0], [20.0, false, 0.55, 0.0]]:
-		Sound.over(x[0], x[1])
-		var b: Dictionary = Sound.beds()
-		_say("the ground at %d" % x[0], is_equal_approx(b["ambience.wind"], x[2]) and is_equal_approx(b["ambience.town"], x[3]), str(b))
+	_say("the wind over the map is steady", Sound.beds() == {"ambience.wind": 1.0}, str(Sound.beds()))
 	await _wait(1.0)
 	_say("the wind blows", Sound._player("ambience.wind").playing)
 

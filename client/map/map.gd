@@ -222,7 +222,6 @@ func _look_through() -> void:
 
 func _track() -> void:
 	var span := rig.span
-	Sound.over(span, store.pick(rig.focus) >= 0)
 	drawn = smoothstep(620.0, 1450.0, span)
 	var rise := lerpf(1.0, 0.35, drawn)
 	shade.put("eye", rig.global_position)
