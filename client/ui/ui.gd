@@ -145,7 +145,7 @@ func _pass() -> void:
 	await Game.end_turn()
 
 func _end_turn() -> void:
-	if Game.busy or not hud:
+	if Game.busy or not hud or await Guided.holds():
 		return
 	var ids: Array = hud.inbox.pressing().map(func(x: Dictionary) -> String: return x.id)
 	if ids.is_empty():

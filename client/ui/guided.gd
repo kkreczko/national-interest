@@ -30,6 +30,21 @@ static func turn(v: bool) -> void:
 	save("tasks", v)
 	Game.guide_switched.emit()
 
+static func briefed() -> bool:
+	return bool(read("briefing", true))
+
+static func holds() -> bool:
+	if Game.mode() != "play" or not briefed():
+		return false
+	var r: Dictionary = await Net.ask("guide.briefing", {"lang": I18n.lang, "gate": true})
+	if not r.ok or bool(r.result.ready):
+		return false
+	Game.open_panel.emit("guide", {"tab": "briefing"})
+	Game.notice.emit(Kit.t("briefing.held"), false)
+	return true
+
 static func begin() -> void:
-	if on():
+	if briefed():
+		Game.open_panel.emit("guide", {"tab": "briefing"})
+	elif on():
 		Game.open_panel.emit("guide", {"tab": "tasks"})
