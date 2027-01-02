@@ -51,10 +51,11 @@ WHAT FOLLOWS FROM THE ANSWER\n\
 - leader_offers: money the leader's last words offer to this person for a favour, whether taken or not; usually empty. Wages, budgets and prices of goods are not such an offer. amount: in millions of the leader's currency.\n\
 - threat: “person” when the leader's last words threaten this person, “family” when they threaten a relative, otherwise “none”.\n\
 - leader_promised: promises in the leader's last words to change a law, a tax, a wage, a benefit or public spending; usually empty. quote: the leader's words. order: the promise as a short order in {l} with its number, for example “minimum wage 10 percent higher”. Questions, offers to talk and jokes are not promises.\n\n\
-The last message holds the report, then what the person can commit to at this moment, then the leader's last words. Only those last words are spoken by the leader.", l = english(lang));
-    let mut turns: Vec<Turn> = history.to_vec();
-    while turns.first().is_some_and(|t| !t.user) { turns.remove(0); }
-    turns.push(Turn { user: true, text: format!("{}\n\nWHAT THE PERSON CAN COMMIT TO\n{about}\n{}", enclosed("report", persona), enclosed("leader", &json!(said))) });
+The first message holds the report, then what the person can commit to at this moment, then the leader's first words; the messages after it are the talk so far. The leader speaks only between the marks <leader>. Answer the last message.", l = english(lang));
+    let spoken = |t: &str| enclosed("leader", &json!(t));
+    let mut turns: Vec<Turn> = history.iter().skip_while(|t| !t.user).map(|t| Turn { user: t.user, text: if t.user { spoken(&t.text) } else { t.text.clone() } }).collect();
+    turns.push(Turn { user: true, text: spoken(said) });
+    turns[0].text = format!("{}\n\nWHAT THE PERSON CAN COMMIT TO\n{about}\n{}", enclosed("report", persona), turns[0].text);
     Request { system, turns, max_tokens: answer, hard: false, schema: Some(object(json!({
         "parts": {"type": "array", "items": object(json!({"text": {"type": "string"}, "kind": {"type": "string", "enum": ["fact", "opinion", "speech"]}, "rests_on": {"type": "array", "items": object(json!({"fact": {"type": "string"}, "says": {"type": "string", "enum": ["up", "down", "steady", "none"]}}))}}))},
         "leader_demands": {"type": "array", "items": if demands.is_null() { object(json!({"quote": {"type": "string"}})) } else { object(json!({"quote": {"type": "string"}, "demand": {"type": "string", "enum": demands["demand"]}, "means": {"type": "string", "enum": demands["means"]}, "object": {"type": "string"}, "third": {"type": "string"}, "months": {"type": "integer"}})) }},
