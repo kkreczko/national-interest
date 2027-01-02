@@ -228,10 +228,16 @@ impl Shared {
             self.apply_plans(g);
             (first, stops(g))
         };
-        loop {
+        let mut next = self.read().as_ref()?.engine.fork();
+        next.step_month(&[]);
+        let past = {
             let mut g = self.write();
-            if g.as_mut()?.engine.step(&[]) { inherit(g.as_mut()?); break; }
-        }
+            let g = g.as_mut()?;
+            let past = std::mem::replace(&mut g.engine, next);
+            inherit(g);
+            past
+        };
+        drop(past);
         self.simulated(began.elapsed().as_secs_f64());
         if crate::lesson::month_passed(self) { return None; }
         if let Some(g) = self.write().as_mut() { if let Some(run) = g.meta.programme.as_mut() { crate::programme::tick(&mut g.engine, run); } if let Some(run) = g.meta.scenario.as_mut() { let told = crate::scenario::tick(&mut g.engine, run); if !told.is_empty() { self.push("scenario", json!(told)); } } }
