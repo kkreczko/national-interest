@@ -40,6 +40,7 @@ pub fn blaze(rule: &Rules, w: &World, c: CountryId) -> f64 {
     ((1.0 + w.conflict.intensity(c)).log10() / rule.facts.blaze).max(if war { rule.facts.blaze_war } else { 0.0 }).min(1.0)
 }
 
+pub fn effort(rule: &Rules, s: &Counter) -> f64 { rule.facts.effort.of(s.approach) + rule.facts.effort_more * s.effort }
 pub fn learn(w: &World, d: &GameData, near: &[BTreeSet<CountryId>]) -> Vec<Facts> {
     let rule = rules(d);
     let mut hit = vec![[false; 2]; w.countries.len()];
@@ -76,7 +77,7 @@ fn one(w: &World, d: &GameData, near: &[BTreeSet<CountryId>], c: &Country, hit: 
         income: c.econ.m.gdp / (n * 1000.0).max(1.0), fx: c.econ.m.fx.max(1e-9), men: (m.personnel - front).max(rule.facts.men_left * m.personnel),
         quality: ((gear / rule.facts.gear).clamp(rule.facts.gear_range[0], rule.facts.gear_range[1])).powf(rule.facts.gear_power) * (rule.facts.trained[0] + rule.facts.trained[1] * m.training) * (rule.facts.supplied[0] + rule.facts.supplied[1] * m.supplies), will,
         police: n * 1000.0 * rule.facts.police * (c.policy(d.policy("spend_police")) / d.policies[d.policy("spend_police").i()].default.max(1e-6)).clamp(rule.facts.police_paid[0], rule.facts.police_paid[1]) * (rule.facts.police_able[0] + rule.facts.police_able[1] * cap.clamp(0.0, 1.0)),
-        effort: rule.facts.effort.of(s.approach) + rule.facts.effort_more * s.effort, near: near_now,
+        effort: effort(rule, &s), near: near_now,
     }
 }
 pub fn remember(rule: &Rules, w: &mut World, near: &[BTreeSet<CountryId>]) {

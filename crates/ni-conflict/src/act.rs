@@ -32,6 +32,10 @@ fn quarrel(w: &World, a: CountryId, b: CountryId) -> Option<usize> {
 }
 pub fn knows(rule: &Rules, w: &World, me: CountryId, m: &Movement) -> bool { m.opened.is_some() || m.home == me || w.country(me).services.intel.get(m.home.i()).copied().unwrap_or(0.0) > rule.act.knows }
 
+pub fn stance(rule: &Rules, params: &Value, old: Counter) -> Counter {
+    let a = params["approach"].as_str().and_then(Strategy::parse).unwrap_or_default();
+    Counter { approach: a, hearts: params["hearts"].as_f64().unwrap_or(if a == Strategy::Hearts { rule.act.hearts } else { 0.0 }).clamp(0.0, 1.0), effort: params["effort"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0), ..old }
+}
 pub fn preview(w: &World, ctx: &Ctx, cmd: &Command) -> Result<Preview, String> {
     let rule = rules(ctx.data);
     let me = cmd.actor;
@@ -140,7 +144,7 @@ pub fn apply(w: &mut World, ctx: &Ctx, cmd: &Command) -> Result<Outcome, String>
         "strategy" => {
             let a = Strategy::parse(cmd.str("approach")?).unwrap_or_default();
             let old = w.conflict.stances.get(&me).copied().unwrap_or_default();
-            let s = Counter { approach: a, hearts: cmd.opt_num("hearts", if a == Strategy::Hearts { rule.act.hearts } else { 0.0 }).clamp(0.0, 1.0), effort: cmd.opt_num("effort", 0.0).clamp(0.0, 1.0), since: today, chosen: mine, ..old };
+            let s = Counter { since: today, chosen: mine, ..stance(rule, &cmd.params, old) };
             w.conflict.stances.insert(me, s);
             if a != old.approach && w.conflict.of(me).any(|m| m.phase.armed() && m.opened.is_some()) { w.emit(Event::new("conflict.strategy", rule.act.loud_strategy).country(me).cause(cause).args(args! {"country" => cref(me), "approach" => format!("#choice.approach.{}", a.id())})); }
         }
