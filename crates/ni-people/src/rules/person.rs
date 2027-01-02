@@ -3,6 +3,9 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Rate { pub rate: f64, pub bent: i32, pub corrupt: i32 }
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MakeRules {
     pub capital_pull: f64,
     pub women: [f64; 2],
@@ -22,10 +25,9 @@ pub struct MakeRules {
     pub trait_range: [f64; 2],
     pub corrupt_usual: f64,
     pub corrupt_integrity: f64,
-    pub secret_common: [f64; 2],
-    pub secret_role: f64,
-    pub secret_role_power: i32,
-    pub secret_role_corrupt: f64,
+    pub secret_rates: BTreeMap<String, Rate>,
+    pub secret_integrity: f64,
+    pub secret_corrupt: f64,
     pub secrets_most: usize,
     pub adult_from: i32,
     pub secret_years: [i32; 2],
@@ -61,7 +63,6 @@ pub struct MakeRules {
     pub health_age: f64,
     pub health_spread: f64,
     pub health_least: f64,
-    pub tie_known: f64,
     pub size: [f64; 2],
     pub size_from: f64,
     pub size_span: f64,
@@ -189,7 +190,7 @@ pub struct MakeRules {
     pub in_law_close: [f64; 2],
     pub in_law_hidden: f64,
     pub secret_friend: f64,
-    pub secret_state: f64,
+    pub watch_years: f64,
     pub hold_from: f64,
     pub hold: f64,
     pub hold_part: f64,

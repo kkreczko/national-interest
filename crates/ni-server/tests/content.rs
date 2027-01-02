@@ -264,7 +264,7 @@ fn an_offered_bribe_is_remembered_and_can_leak_with_and_without_a_model() {
     let mut v = say("Nie jestem na sprzedaż.", "none", json!([]), json!([]));
     v["leader_offers"] = json!([{"quote": "Dam panu 40 tysięcy złotych", "amount": 0.04}]);
     let c = find("POL");
-    let p_of = |s: &Shared| s.with(|g| { let w = &g.engine.world; Ok(w.people.iter().filter(|p| p.country == c && p.active() && p.office.is_some() && w.country(c).politics.leader() != p.id).max_by(|a, b| a.traits.integrity.total_cmp(&b.traits.integrity)).unwrap().id) }).unwrap();
+    let p_of = |s: &Shared| s.with(|g| Ok(g.engine.world.country(c).politics.holder(Office::OppositionLeader).unwrap())).unwrap();
     for (name, url) in [("bribe", Some(stub(move |_| (200, v.clone())))), ("plain-bribe", None)] {
         let s = game(name, "POL", "pl", url);
         let p = p_of(&s);

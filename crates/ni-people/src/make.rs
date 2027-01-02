@@ -73,7 +73,8 @@ impl<'a> Maker<'a> {
         let mut secrets = vec![];
         for (k, roles) in SECRETS {
             if !roles.is_empty() && !roles.contains(&role) { continue; }
-            let p = if roles.is_empty() { rule.secret_common[0] + rule.secret_common[1] * (1.0 - t[3]) } else { rule.secret_role * (1.0 - t[3]).powi(rule.secret_role_power) * (rule.secret_role_corrupt + self.corrupt) };
+            let r = &rule.secret_rates[*k];
+            let p = r.rate * ((1.0 - t[3]) / (1.0 - rule.secret_integrity)).powi(r.bent) * (self.corrupt / rule.secret_corrupt).powi(r.corrupt);
             if secrets.len() < rule.secrets_most && rng.chance(p) { secrets.push(Secret { key: k.to_string(), args: args! {"year" => year - 1 - rng.below((age - rule.adult_from).clamp(rule.secret_years[0], rule.secret_years[1]) as usize) as i32}, severity: rng.range(rule.secrets[*k][0], rule.secrets[*k][1]), known_by: vec![], public: false, fake: false }); }
         }
         let mut family = vec![];
@@ -105,11 +106,9 @@ impl<'a> Maker<'a> {
         id
     }
     pub fn tie(&mut self, w: &mut World, from: E, to: E, kind: TieKind, strength: f64, hidden: f64) {
-        let rule = &rules(self.d).make;
         if from == to || w.ties.of(from).any(|t| t.to == to && t.kind == kind) { return; }
         let hidden = self.rng.chance(hidden);
-        let known_to = if hidden && self.rng.chance(w.country(self.c).services.counter * rule.tie_known) { vec![self.c] } else { vec![] };
-        w.ties.add(Tie { from, to, kind, strength: strength.clamp(-1.0, 1.0), since: w.date, hidden, known_to });
+        w.ties.add(Tie { from, to, kind, strength: strength.clamp(-1.0, 1.0), since: w.date, hidden, known_to: vec![] });
     }
 }
 
@@ -427,13 +426,10 @@ pub fn connect(w: &mut World, m: &mut Maker, id: PersonId, pool: &[PersonId]) {
         }
     }
     let circle: Vec<E> = w.ties.of(me).filter(|t| matches!(t.to, E::Person(_))).map(|t| t.to).collect();
-    let counter = w.country(c).services.counter;
     for i in 0..w.person(id).secrets.len() {
         let knows = m.rng.pick(&circle).copied().filter(|_| m.rng.chance(rule.secret_friend));
-        let state = m.rng.chance(counter * rule.secret_state);
         let s = &mut w.person_mut(id).secrets[i];
         s.known_by.extend(knows);
-        if state { s.known_by.push(E::Country(c)); }
         if let (Some(E::Person(k)), true) = (knows, s.severity > rule.hold_from) { let sv = s.severity; if m.rng.chance(rule.hold) { m.tie(w, me, E::Person(k), TieKind::Leverage, sv * rule.hold_part, 1.0); } }
     }
 }
@@ -485,6 +481,27 @@ pub fn init_agents(w: &mut World, ctx: &Ctx) {
             let cand: Vec<PersonId> = (0..rule.agents_met).filter_map(|_| rng.pick(&people[b]).copied()).filter(|p| !crate::intel::leads(w, *p)).collect();
             let fit: Vec<f64> = cand.iter().map(|p| { let t = &w.person(*p).traits; (rule.agent_fit[0] - t.loyalty) * (rule.agent_fit[1] + t.greed) * (rule.agent_fit[2] - t.integrity) }).collect();
             if let Some(i) = rng.weighted(&fit) { let s = rng.range(rule.agent_tie[0], rule.agent_tie[1]); tie_between(w, E::Person(cand[i]), E::Country(x), TieKind::Agent, s, true, vec![x]); }
+        }
+    }
+}
+pub fn init_watch(w: &mut World, ctx: &Ctx) {
+    let rs = rules(ctx.data);
+    let months = crate::ops::kind("gather", rs).map_or(1, |k| k.months.max(1));
+    for c in w.country_ids() {
+        let free = 1.0 - crate::oversight::courts(w, ctx.data, c);
+        let q = &w.country(c).politics;
+        let boss = q.leader();
+        let why = |p: &Person| if p.id == boss { 0.0 } else if p.roles.iter().any(|r| matches!(r, Role::Officer | Role::Spy | Role::Diplomat)) { 1.0 } else if p.party.is_some_and(|i| !q.governing(i)) || p.roles.iter().any(|r| matches!(r, Role::Activist | Role::Journalist | Role::Editor)) { free } else { 0.0 };
+        let mut v: Vec<(f64, PersonId)> = w.people.iter().filter(|p| p.country == c && p.active()).map(|p| (why(p) * p.influence, p.id)).filter(|x| x.0 > 0.0).collect();
+        v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let able = crate::crew::share(w, ctx.data, c) * rs.make.watch_years * 12.0 / f64::from(months);
+        let looks = v.iter().map(|x| x.0).sum::<f64>().min(able).round() as usize;
+        let mut rng = ctx.rng("people.watched_before", u64::from(c.0));
+        let counter = w.country(c).services.counter;
+        for (_, p) in v.into_iter().take(looks) {
+            if !rng.chance(counter) { continue; }
+            if let Some(i) = crate::intel::pick(w, c, p, &mut rng, rs) { w.person_mut(p).secrets[i].known_by.push(E::Country(c)); }
+            if let Some(i) = crate::intel::strongest(w, c, p) { w.ties.list[i].known_to.push(c); }
         }
     }
 }

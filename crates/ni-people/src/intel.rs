@@ -17,23 +17,41 @@ pub fn learn(w: &mut World, a: CountryId, p: PersonId, amount: f64, rs: &'static
     let rule = &rs.intel;
     let d = w.country_mut(a).services.dossiers.entry(p).or_insert(0.0);
     *d = (*d + amount as f32).min(1.0);
-    let best = w.ties.indices_of(E::Person(p)).iter().map(|i| *i as usize).filter(|i| { let t = &w.ties.list[*i]; t.hidden && !t.known_to.contains(&a) }).max_by(|x, y| w.ties.list[*x].strength.abs().total_cmp(&w.ties.list[*y].strength.abs()));
-    if let Some(i) = best { reveal(w, a, i, rule.sure[0], rs); }
+    let guess = w.ties.indices_of(E::Person(p)).iter().map(|i| *i as usize).find(|i| { let t = &w.ties.list[*i]; t.hidden && t.to != E::Country(a) && t.known_to.contains(&a) && !sure_of(w, a, p, t) });
+    if let Some(i) = guess.or_else(|| strongest(w, a, p)) { reveal(w, a, i, rule.sure[0], rs); }
+}
+pub fn strongest(w: &World, a: CountryId, p: PersonId) -> Option<usize> { w.ties.indices_of(E::Person(p)).iter().map(|i| *i as usize).filter(|i| { let t = &w.ties.list[*i]; t.hidden && !t.known_to.contains(&a) }).max_by(|x, y| w.ties.list[*x].strength.abs().total_cmp(&w.ties.list[*y].strength.abs())) }
+pub fn sure_of(w: &World, a: CountryId, p: PersonId, t: &Tie) -> bool {
+    let (to, kind) = (json!(t.to), json!(format!("#tie.{}", tie_id(t.kind))));
+    w.country(a).services.findings.iter().any(|f| f.about == E::Person(p) && f.key == "finding.people.tie" && f.args.get("other") == Some(&to) && f.args.get("kind") == Some(&kind))
 }
 fn reveal(w: &mut World, a: CountryId, i: usize, conf: f64, rs: &'static Rules) {
-    w.ties.list[i].known_to.push(a);
+    if !w.ties.list[i].known_to.contains(&a) { w.ties.list[i].known_to.push(a); }
     let t = &w.ties.list[i];
     let (from, to, k) = (t.from, t.to, tie_id(t.kind));
     finding(w, a, from, "finding.people.tie", args! {"who" => from, "other" => to, "kind" => format!("#tie.{k}")}, conf, true, rs);
 }
-pub fn dig(w: &mut World, a: CountryId, p: PersonId, rng: &mut Rng, rs: &'static Rules) -> bool {
+pub fn firm(w: &World, a: CountryId, p: PersonId, key: &str) -> bool {
+    let (who, word) = (E::Person(p), format!("#secret.{key}"));
+    w.country(a).services.findings.iter().any(|f| f.about == who && f.key == "finding.people.secret" && f.args.get("secret").and_then(Value::as_str) == Some(&word))
+}
+fn lead(w: &World, a: CountryId, p: PersonId) -> Option<usize> {
+    let s = &w.person(p).secrets;
+    (0..s.len()).filter(|i| !s[*i].public && !s[*i].fake && s[*i].known_by.contains(&E::Country(a)) && !firm(w, a, p, &s[*i].key)).max_by(|x, y| s[*x].severity.total_cmp(&s[*y].severity).then(y.cmp(x)))
+}
+pub fn pick(w: &World, a: CountryId, p: PersonId, rng: &mut Rng, rs: &'static Rules) -> Option<usize> {
     let rule = &rs.intel;
     let me = E::Country(a);
     let ws: Vec<f64> = w.person(p).secrets.iter().map(|s| if s.known_by.contains(&me) || s.public { 0.0 } else { rule.dig_pull + s.severity }).collect();
     let talk = w.person(p).secrets.iter().enumerate().filter(|(i, _)| ws[*i] > 0.0).map(|(i, s)| (i, crate::vitals::loose(w, rs, p, s))).filter(|x| x.1 > 0.0).max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
-    let Some(i) = talk.map(|x| x.0).or_else(|| rng.weighted(&ws)) else { return false };
+    talk.map(|x| x.0).or_else(|| rng.weighted(&ws))
+}
+pub fn dig(w: &mut World, a: CountryId, p: PersonId, rng: &mut Rng, rs: &'static Rules) -> bool {
+    let rule = &rs.intel;
+    let me = E::Country(a);
+    let Some(i) = lead(w, a, p).or_else(|| pick(w, a, p, rng, rs)) else { return false };
     let s = &mut w.person_mut(p).secrets[i];
-    s.known_by.push(me);
+    if !s.known_by.contains(&me) { s.known_by.push(me); }
     let (key, sev) = (s.key.clone(), s.severity);
     finding(w, a, E::Person(p), "finding.people.secret", args! {"who" => E::Person(p), "secret" => format!("#secret.{key}"), "severity" => (sev * 100.0).round()}, rule.sure[1], true, rs);
     true
