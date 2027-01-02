@@ -31,6 +31,7 @@ func _playing() -> void:
 func _slider(bus: String) -> Control:
 	var value := Kit.fixed(Kit.number(I18n.percent(Sound.volume[bus], 0)), 58)
 	var s := HSlider.new()
+	s.scrollable = false
 	s.min_value = 0.0
 	s.max_value = 1.0
 	s.step = 0.01

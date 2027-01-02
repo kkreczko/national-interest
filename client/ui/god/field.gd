@@ -117,6 +117,7 @@ static func _number(f: Dictionary, value: float, put: Callable) -> Control:
 	s.value_changed.connect(func(v: float) -> void: put.call(f.id, v / k))
 	var steep := lo >= 0.0 and hi > 300.0
 	var bar := HSlider.new()
+	bar.scrollable = false
 	var top := log(1.0 + hi - lo)
 	var to_bar := func(v: float) -> float: return log(1.0 + v - lo) / top if steep else v
 	bar.min_value = 0.0 if steep else lo

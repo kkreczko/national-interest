@@ -51,6 +51,7 @@ func _time() -> void:
 	Cards.attach(auto, "god.time")
 	add(auto)
 	var speed := HSlider.new()
+	speed.scrollable = false
 	speed.max_value = 3000
 	speed.step = 100
 	speed.value = 3000 - float(Game.status.delay_ms)

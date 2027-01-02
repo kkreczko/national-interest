@@ -140,6 +140,11 @@ func hover(at: Vector2) -> bool:
 		queue_redraw()
 	return id >= 0
 
+func leave() -> void:
+	if _hover >= 0:
+		_hover = -1
+		queue_redraw()
+
 func title(id: int) -> String:
 	for x: Dictionary in _battles:
 		if int(x.id) == id:

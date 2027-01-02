@@ -43,6 +43,7 @@ func _build() -> void:
 	_go.custom_minimum_size.x = 104
 	_slide.max_value = _long()
 	_slide.step = 0.01
+	_slide.scrollable = false
 	_slide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_slide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_slide.focus_mode = Control.FOCUS_NONE
