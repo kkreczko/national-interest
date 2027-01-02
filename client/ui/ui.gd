@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const PANELS := ["cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "guide", "tools", "minds", "settings", "country", "region"]
+const PANELS := ["decisions", "cabinet", "economy", "exchange", "budget", "law", "powers", "society", "people", "intel", "foreign", "military", "climate", "tech", "interest", "chronicle", "guide", "tools", "minds", "settings", "country", "region"]
 var root := Control.new()
 var hud: Control
 var menu: Menu
@@ -320,5 +320,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif hud and not _modal and e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER:
 			_end_turn()
+		elif e.keycode == KEY_Q and not e.ctrl_pressed:
+			hud.toggle("decide")
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_9:
 			_key(e.keycode - KEY_1)
