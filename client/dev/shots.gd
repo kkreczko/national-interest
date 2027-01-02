@@ -284,6 +284,8 @@ func _run() -> void:
 	if OS.has_environment("NI_SPEECH"):
 		SpeechBox._text = OS.get_environment("NI_SPEECH")
 		SpeechBox._country = Game.me()
+	if OS.has_environment("NI_FIND"):
+		Finder._last = OS.get_environment("NI_FIND")
 	if OS.has_environment("NI_ASK"):
 		AskBox._last = {"question": OS.get_environment("NI_ASK")}
 	for w in want:
@@ -406,6 +408,8 @@ func _run() -> void:
 		if over.size() == 2:
 			await _aim(Vector2(int(over[0]), int(over[1])))
 			await get_tree().create_timer(0.6).timeout
+		if a.has("glide"):
+			get_child(0).hud.glide()
 		for i in strip:
 			await _frame("%s_%d" % [name, i + 1])
 			await get_tree().create_timer(STRIP).timeout
