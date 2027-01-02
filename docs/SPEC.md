@@ -219,6 +219,24 @@ System `market`, right after `economy`. State: `Country.market` (`Floor`: listin
 - Births do not read the share of towns: added to the law of births it did not improve the forecast from 2000 to 2023 (0.44 of a child with it and without it).
 - **Two known misses from 2000 to 2022.** The law gives China 0.55 against 0.65 in the record and Poland 0.67 against 0.60. Both records follow the national definition of a town. On one grid for all states (degree of urbanisation) China moves from 0.815 to 0.837 and Poland from 0.600 to 0.602: so most of the Chinese rise comes from how dense countryside is counted, and most of the Polish fall from boundaries, which leave the new suburbs outside. The pace of China does not change after the loosening of the household registration in 2001 and 2014 (0.055 in logits a year in 2000 to 2005 against 0.067 in the five years before). No state has a weight of its own.
 
+### What crime, schooling and stability lead to
+
+The weights that make crime and schooling are in `data/society/crime.json`; `demography::raw` returns them as named parts, and both figures follow their parts over months (24 and 90).
+
+Crime in a region (`Population::crime`) is the crime of the state plus the distance of the region from the mean of the state in unemployment, ruins, slums and towns. It keeps the value of the first day and the value people are used to. The accounts of the first day already hold the crime of that day, so every effect works on the ratio to it:
+
+- **Firms** (`ni-economy::theft`). Each state starts with the share of sales its firms lose to theft and pay for guards. When crime in a region rises, firms and small businesses there pay the difference: the stolen part goes to the account of crime, the guards are paid as wages of service workers of the region. When crime falls, it comes back the same way. The bill lowers the profit, so it lowers the rate at which the industry renews its plants, and within an industry more in the regions where theft is worse.
+- **Homes** (`housing::month`). Buyers offer less in a region with more crime, by the elasticity of prices to crime.
+- **Moves** (`demography::internal`). People leave a region where crime has lately risen above what they are used to. Only the part that goes beyond the surroundings of the town changes the region.
+- **Visitors** (`ni-economy::visits`). Buyers of `hospitality` abroad choose suppliers by price, road and politics; crime and stability of the seller are two more factors of that choice, so the trade moves at the pace at which buyers change suppliers.
+- **Prisons, trust, support, deaths by violence** read crime as before; now they are recorded.
+
+Schooling works through people, by cohort. Adults of 20 to 60 with more years of school commit fewer crimes; mothers with secondary schooling want fewer children; people with higher schooling leave the state more often, and more often still when the pay of their skill has fallen behind other pay, so a state that teaches graduates and has no industry for them loses them. Productivity reads schooling through the catching up with the leaders and the quality of the state.
+
+Stability enters the rate at which firms invest, the confidence of companies, the premium of lenders (half of the trust they ask for, the other half is trust in the state), the flight of capital when it is low, productivity and the choice of visitors. Moving abroad does not read it: in 205 states over 24 years net migration does not follow it measurably.
+
+Every one of these effects is a named part of a trail in `Why` (`crime`, `education`, `crime_toll`, `investment`, `home.price`, `visitors`, `prisoners`, `prison_cost`, `business`, `productivity`, `trust`, `births_per_woman`, `net_migration`, `capital_inflow`). `Why::follow` records parts that act with a delay, `Why::stock` parts of a number of people who enter and leave.
+
 ### Schools in an epidemic
 - `ni-society/src/schools.rs`, `ni-core/src/model/schools.rs`. Closing schools is the seventh level of `society.health_policy` (`schools`, 0 to 1); with `region` it holds in one region only and overrides the national level there, both ways. A state with `decentralization` of 0.6 or more has regions that close their schools on their own while their hospitals are over capacity, and open them again when they are not. When no known disease is left, all schools open.
 - **Contacts:** the part of infections that goes through schools falls, in proportion to the share of children in the region. The strength is set on France, where a prolonged closure would save 13 to 17% of the cases of a flu pandemic. The holidays (July and August, in the south December and January) change nothing. The lockdown no longer holds the schools: both together do what the lockdown did before.
