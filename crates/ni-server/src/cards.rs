@@ -142,6 +142,12 @@ impl Desk<'_> {
             v["knowledge"] = json!("estimate");
             return Ok(v);
         }
+        if (sees || !c.inside) && c.kind == "metric" && whole {
+            let touched = crate::why::touches(self.g, self.v, self.lang, country, topic, self.months);
+            let told: std::collections::BTreeSet<&str> = touched["moved"].as_array().into_iter().flatten().filter_map(|x| x["topic"].as_str()).collect();
+            if let Some(list) = v["affects"].as_array_mut() { list.retain(|x| x["topic"].as_str().is_none_or(|t| !told.contains(t))); }
+            v["touches"] = touched;
+        }
         if (sees || !c.inside) && !c.changes.is_empty() && whole { v["changes"] = json!(crate::why::moved(self.g, self.v, self.lang, country, &id, self.months).unwrap_or_else(|| self.changes(country, &c.changes.replace("{}", match item.as_str() { "clergy" | "apparatus" => "fourth", x => x })))); }
         let Some(mut card) = card else { if sees && c.kind == "metric" { v["knowledge"] = json!("exact"); v["note"] = json!(self.t("card.absent")); } return Ok(v) };
         if let Some(p) = card.purse { v["money"] = self.money(p); }
