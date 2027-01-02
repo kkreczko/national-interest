@@ -37,6 +37,24 @@ func _frame(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("screenshot ", name)
+	for s: ScrollContainer in get_tree().root.find_children("*", "ScrollContainer", true, false):
+		if s.is_visible_in_tree() and s.get_child_count() > 0 and s.get_child(0) is Control:
+			var over: float = s.get_child(0).get_combined_minimum_size().x - s.size.x
+			if over > 1.0:
+				print("TOO WIDE ", name, " by ", roundi(over), " ", _widest(s.get_child(0)))
+
+func _widest(c: Control) -> String:
+	var out := ""
+	while true:
+		var most: Control
+		for k in c.get_children():
+			if k is Control and k.visible and (most == null or k.get_combined_minimum_size().x > most.get_combined_minimum_size().x):
+				most = k
+		if most == null:
+			return out + " " + str(c.get("text")).left(40)
+		c = most
+		out += "%s %d > " % [c.get_class(), c.get_combined_minimum_size().x]
+	return out
 
 func _point(to: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
