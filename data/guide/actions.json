@@ -498,6 +498,10 @@
   "intel/files": [
    "people.give_file"
   ],
+  "intel/sharing": [
+   "nations.treaty",
+   "nations.end_treaty"
+  ],
   "intel/findings": [
    "people.disclose",
    "people.blackmail",
